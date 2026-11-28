@@ -558,3 +558,40 @@ fn plan_generic_names_are_not_matched() {
         f.must_not_item(&f.plan(&app), &dir);
     }
 }
+
+#[test]
+fn launchd_label_with_dotless_i_is_not_the_bundle_id() {
+    // Go's strings.EqualFold does not fold U+0131 to i, so this label is not the app's.
+    let f = Fx::new();
+    let app = f.app(&f.apps, "Mail", "com.foo.mail", "");
+    let lookalike = f.launchd(&f.user_path(&["LaunchAgents", "com.foo.mail.plist"]), "com.foo.ma\u{131}l", "/opt/foo/mail", "");
+    let p = f.plan(&app);
+    assert!(item_at(&p, &lookalike).is_none(), "dotless-i label matched: {:?}", item_at(&p, &lookalike));
+    let (_, err) = f.apply(&p, ApplyOptions::default());
+    assert!(err.is_none(), "{err:?}");
+    assert!(f.exists(&lookalike), "lookalike plist was moved");
+}
+
+#[test]
+fn apply_leftovers_refuses_id_lowercased_by_go_to_an_installed_app() {
+    // Go lowercases U+0130 to a plain i, so an installed `com.foo.İtem` owns `com.foo.item`.
+    let f = Fx::new();
+    f.app(&f.apps, "Item", "com.foo.\u{130}tem", "");
+    let app = f.app(&f.apps, "Foo", "com.foo.app", "");
+    let base = f.plan(&app);
+    let data = f.mkdir(&f.user_path(&["Application Support", "com.foo.item"]));
+    let mut p = base.clone();
+    p.app.path = format!("{}/Gone.app", f.apps);
+    p.app.bundle_id = "com.foo.item".into();
+    p.items = vec![Item {
+        path: data.clone(),
+        kind: kind::SUPPORT.into(),
+        reason: reason::BUNDLE_ID.into(),
+        confidence: CONFIDENCE_HIGH.into(),
+        action: action::TRASH.into(),
+        ..Item::default()
+    }];
+    let (_, err) = f.apply(&p, ApplyOptions { leftovers: true, ..ApplyOptions::default() });
+    assert!(kind_of(&err) == Some(ErrorKind::PlanRejected) && err.expect("err").message.contains("installed app"));
+    assert!(f.exists(&data), "data moved");
+}

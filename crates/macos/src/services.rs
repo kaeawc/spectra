@@ -2,6 +2,7 @@
 //! with `launchctl list`'s pids and exit statuses. Plists are read through
 //! [`spectra_base::fs::Fs`] and `launchctl` runs through [`spectra_base::proc::Runner`].
 
+use crate::gostrings::go_to_lower;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -118,7 +119,7 @@ impl Filter {
 
 /// Go's `strings.ToLower`.
 fn go_lower(s: &str) -> String {
-    s.to_lowercase()
+    go_to_lower(s)
 }
 
 /// Whether [`list`] understands `domain` by name (Go's `services.ValidDomain`).

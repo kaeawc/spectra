@@ -13,6 +13,7 @@ use super::guard::valid_id;
 use super::{App, ERR_APP_NOT_FOUND, ERR_SYSTEM_APP, Error, ErrorKind, Resolved};
 use crate::codesignout;
 use crate::detect::parse_signing_output;
+use crate::gostrings::{go_equal_fold, go_to_lower};
 
 /// The subset of Info.plist the planner uses.
 #[derive(Clone, Debug, Default)]
@@ -66,7 +67,7 @@ pub(crate) fn resolve_app(o: &Resolved<'_>, target: &str) -> Result<String, Erro
     // "Foo.app" falls back to a relative path.
     if valid_id(target) {
         for app in installed_apps(o.fs, &o.app_roots) {
-            if read_bundle_info(o.fs, &app).is_ok_and(|bi| equal_fold(&bi.id, target)) {
+            if read_bundle_info(o.fs, &app).is_ok_and(|bi| go_equal_fold(&bi.id, target)) {
                 return Ok(app);
             }
         }
@@ -129,7 +130,7 @@ pub(crate) fn inside(path: &str, root: &str) -> bool {
 
 /// [`inside`] ignoring case, as the default APFS volume compares names.
 pub(crate) fn inside_fold(path: &str, root: &str) -> bool {
-    inside(&path.to_lowercase(), &root.to_lowercase())
+    inside(&go_to_lower(path), &go_to_lower(root))
 }
 
 /// Builds the app identity from the bundle on disk (Go's `readIdentity`).
@@ -270,7 +271,7 @@ pub(crate) fn run_ok(r: &dyn Runner, name: &str, args: &[&str]) -> bool {
 /// Whether `id` is in Apple's namespace: `com.apple`, `com.apple.*`, or the app group
 /// `group.com.apple.*`.
 pub(crate) fn is_apple_id(id: &str) -> bool {
-    equal_fold(id, "com.apple") || has_fold_prefix(id, "com.apple.") || has_fold_prefix(id, "group.com.apple.")
+    go_equal_fold(id, "com.apple") || has_fold_prefix(id, "com.apple.") || has_fold_prefix(id, "group.com.apple.")
 }
 
 impl App {
@@ -330,12 +331,12 @@ pub(crate) fn read_app_groups(r: &dyn Runner, bundle: &str) -> Vec<String> {
 /// Go's `strings.HasPrefix` ignoring ASCII case: bundle ids name folders on a case-insensitive
 /// volume.
 pub(crate) fn has_fold_prefix(s: &str, prefix: &str) -> bool {
-    s.len() >= prefix.len() && s.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
+    s.get(..prefix.len()).is_some_and(|head| go_equal_fold(head, prefix))
 }
 
 /// Whether `id` is `main_id` itself or `main_id` followed by more dot segments, ignoring case.
 pub(crate) fn owns_id(main_id: &str, id: &str) -> bool {
-    valid_id(id) && (equal_fold(id, main_id) || extends_id(id, main_id))
+    valid_id(id) && (go_equal_fold(id, main_id) || extends_id(id, main_id))
 }
 
 /// Whether `id` is `main_id` followed by more dot segments.
@@ -343,37 +344,8 @@ pub(crate) fn extends_id(id: &str, main_id: &str) -> bool {
     valid_id(id) && id.len() > main_id.len() + 1 && has_fold_prefix(id, &format!("{main_id}."))
 }
 
-/// Go's `strings.EqualFold`: equal under simple Unicode case folding.
-pub(crate) fn equal_fold(a: &str, b: &str) -> bool {
-    let one = |mut it: std::char::ToLowercase| match (it.next(), it.next()) {
-        (Some(c), None) => Some(c),
-        _ => None,
-    };
-    let upper = |c: char| {
-        let mut it = c.to_uppercase();
-        match (it.next(), it.next()) {
-            (Some(u), None) => Some(u),
-            _ => None,
-        }
-    };
-    let (mut x, mut y) = (a.chars(), b.chars());
-    loop {
-        match (x.next(), y.next()) {
-            (None, None) => return true,
-            (Some(c), Some(d)) if c == d => {}
-            (Some(c), Some(d)) => {
-                let lower_same = one(c.to_lowercase()).is_some_and(|l| Some(l) == one(d.to_lowercase()));
-                if !lower_same && !upper(c).is_some_and(|u| Some(u) == upper(d)) {
-                    return false;
-                }
-            }
-            _ => return false,
-        }
-    }
-}
-
 pub(crate) fn contains_fold(list: &[String], s: &str) -> bool {
-    list.iter().any(|v| equal_fold(v, s))
+    list.iter().any(|v| go_equal_fold(v, s))
 }
 
 fn non_empty(vals: &[&str]) -> Vec<String> {

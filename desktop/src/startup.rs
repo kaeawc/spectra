@@ -156,7 +156,7 @@ impl Source for Direct {
         label: &str,
         deadline: Duration,
     ) -> Result<(Change, Option<String>), String> {
-        let _changing = Changing::new();
+        // The caller holds the `Changing` guard from before the worker thread spawns.
         direct::call(&self.0, deadline, cancel_for(true), |ctx| {
             api::startup_change(ctx, action == Action::Enable, label, USER_SCOPE)
         })
@@ -1102,6 +1102,10 @@ impl App {
         });
         let source = Arc::clone(&st.source);
         let label = item.label.clone();
+        // Taken here on the UI thread, not on the worker: a Quit processed before the thread
+        // starts must still wait for this change. The closure owns it, so it also drops if the
+        // thread never starts.
+        let changing = Changing::new();
         let failed = Landed::Changed {
             job,
             status: ChangeStatus::Failed(format!(
@@ -1113,6 +1117,7 @@ impl App {
             st,
             self.wake.clone(),
             move || {
+                let _changing = changing;
                 let status = match source.change(action, &label, CHANGE_DEADLINE) {
                     Ok((change, err)) => outcome(action, &name, &change, err.as_deref()),
                     Err(why) => {
@@ -1222,6 +1227,7 @@ pub(crate) mod tests {
                 .lock()
                 .unwrap()
                 .push(Asked::Change(action, label.to_owned()));
+            drop(self.gate.lock());
             self.change.clone()
         }
     }
@@ -1568,8 +1574,40 @@ pub(crate) mod tests {
         assert!(services_options().filter == spectra_macos::services::Filter::default());
     }
 
+    /// Serializes the tests that look at the process-wide [`CHANGING`] count.
+    static CHANGING_TESTS: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn a_confirmed_change_holds_quit_before_its_thread_starts() {
+        let _serial = CHANGING_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        let fake = Arc::new(Fake::new());
+        let mut s = crate::app::init();
+        s.startup.source = fake.clone();
+        s.startup.listing = Some(crate::sample_startup::listing());
+        s.ask_startup(
+            "com.github.facebook.watchman",
+            "/Users/me/Library/LaunchAgents/com.github.facebook.watchman.plist",
+            Action::Disable,
+        );
+        assert!(s.startup.confirm.is_some(), "the confirmation opened");
+        // The change blocks on the gate, so the worker can't finish (or have started) yet.
+        let gate = fake.gate.lock().unwrap();
+        s.confirm_startup();
+        assert!(
+            !wait_for_change(Duration::ZERO),
+            "quit must wait from the confirm press"
+        );
+        drop(gate);
+        assert!(
+            wait_for_change(Duration::from_secs(5)),
+            "released when done"
+        );
+        assert_eq!(fake.changes().len(), 1);
+    }
+
     #[test]
     fn quit_stops_a_read_but_not_a_change() {
+        let _serial = CHANGING_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         assert!(std::ptr::eq(cancel_for(false), &CANCEL));
         let flag = cancel_for(true);
         assert!(

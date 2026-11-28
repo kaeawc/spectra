@@ -2,6 +2,7 @@
 //! `log stream --style ndjson` through [`spectra_base::proc::Runner`], with the predicate built
 //! from the filters and each NDJSON line decoded as Go's `encoding/json` decodes it. macOS only.
 
+use crate::gostrings::go_to_lower;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -207,7 +208,7 @@ pub fn build_predicate(q: &Query) -> String {
 }
 
 fn min_level_predicate(level: &str) -> &'static str {
-    match level.to_lowercase().as_str() {
+    match go_to_lower(level).as_str() {
         "fault" => r#"messageType == "Fault""#,
         "error" => r#"(messageType == "Error" OR messageType == "Fault")"#,
         "info" => r#"(messageType == "Info" OR messageType == "Default" OR messageType == "Error" OR messageType == "Fault")"#,

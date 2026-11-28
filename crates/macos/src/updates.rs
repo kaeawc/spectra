@@ -2,6 +2,7 @@
 //! `install.log.N.gz` copies, read through [`spectra_base::fs::Fs`], and `system_profiler`'s
 //! install history, run through [`spectra_base::proc::Runner`]. macOS only.
 
+use crate::gostrings::go_to_lower;
 use std::io::Read;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -206,7 +207,7 @@ fn history_string_slice(v: Option<&Value>) -> Vec<String> {
 }
 
 fn normalize_history_source(raw: &str) -> String {
-    let lower = raw.trim().to_lowercase();
+    let lower = go_to_lower(raw.trim());
     if lower.is_empty() {
         String::new()
     } else if lower.contains("apple") {
@@ -219,7 +220,7 @@ fn normalize_history_source(raw: &str) -> String {
 }
 
 fn normalize_source_filter(raw: &str) -> &'static str {
-    match raw.trim().to_lowercase().as_str() {
+    match go_to_lower(raw.trim()).as_str() {
         "apple" => "Apple",
         "third-party" | "third party" | "3rd-party" | "3rd party" => "3rd Party",
         _ => "",

@@ -11,7 +11,8 @@ use spectra_host::pressure::gopath;
 use super::Resolved;
 use super::fs::{self as ufs};
 use super::guard::valid_id;
-use super::identity::{equal_fold, extends_id, inside_fold, installed_apps, owns_id, read_app_groups, read_bundle_info, unique_sorted};
+use super::identity::{extends_id, inside_fold, installed_apps, owns_id, read_app_groups, read_bundle_info, unique_sorted};
+use crate::gostrings::{go_equal_fold, go_to_lower};
 
 /// Bounds the mdfind lookup for other copies of the app.
 const SPOTLIGHT_WAIT: Duration = Duration::from_secs(5);
@@ -44,11 +45,11 @@ impl<'o, 'a> OtherApps<'o, 'a> {
         if self.this.is_empty() {
             return false;
         }
-        if equal_fold(&gopath::clean(p), &gopath::clean(&self.this)) {
+        if go_equal_fold(&gopath::clean(p), &gopath::clean(&self.this)) {
             return true;
         }
         match (ufs::eval_symlinks(self.o.fs, p), ufs::eval_symlinks(self.o.fs, &self.this)) {
-            (Ok(rp), Ok(rs)) => equal_fold(&rp, &rs),
+            (Ok(rp), Ok(rs)) => go_equal_fold(&rp, &rs),
             _ => false,
         }
     }
@@ -84,15 +85,15 @@ impl<'o, 'a> OtherApps<'o, 'a> {
             let mut names = BTreeMap::new();
             for p in self.list() {
                 let base = gopath::base(&p);
-                names.insert(base.strip_suffix(".app").unwrap_or(&base).to_lowercase(), true);
+                names.insert(go_to_lower(base.strip_suffix(".app").unwrap_or(&base)), true);
                 if let Ok(bi) = read_bundle_info(self.o.fs, &p) {
-                    names.insert(bi.name.to_lowercase(), true);
-                    names.insert(bi.display_name.to_lowercase(), true);
+                    names.insert(go_to_lower(&bi.name), true);
+                    names.insert(go_to_lower(&bi.display_name), true);
                 }
             }
             self.names = Some(names);
         }
-        self.names.as_ref().is_some_and(|n| n.contains_key(&name.to_lowercase()))
+        self.names.as_ref().is_some_and(|n| n.contains_key(&go_to_lower(name)))
     }
 
     fn id_map(&mut self) -> &mut BTreeMap<String, String> {
@@ -111,13 +112,13 @@ impl<'o, 'a> OtherApps<'o, 'a> {
         if bi.id.is_empty() {
             return false;
         }
-        self.ids.get_or_insert_with(BTreeMap::new).entry(bi.id.to_lowercase()).or_insert_with(|| p.to_string());
+        self.ids.get_or_insert_with(BTreeMap::new).entry(go_to_lower(&bi.id)).or_insert_with(|| p.to_string());
         true
     }
 
     /// The path of another installed app whose bundle id equals `id` ignoring case.
     pub fn same_id(&mut self, id: &str) -> Option<String> {
-        self.id_map().get(&id.to_lowercase()).cloned()
+        self.id_map().get(&go_to_lower(id)).cloned()
     }
 
     /// The id and path of another installed app whose bundle id has `main_id` as a dotted prefix
@@ -153,7 +154,7 @@ impl<'o, 'a> OtherApps<'o, 'a> {
                 continue;
             }
             let p = gopath::clean(p);
-            if read_bundle_info(self.o.fs, &p).is_ok_and(|bi| equal_fold(&bi.id, SPOTLIGHT_CANARY)) {
+            if read_bundle_info(self.o.fs, &p).is_ok_and(|bi| go_equal_fold(&bi.id, SPOTLIGHT_CANARY)) {
                 canary = true;
             }
             hits.push(p);
@@ -176,7 +177,7 @@ impl<'o, 'a> OtherApps<'o, 'a> {
         if !self.add_bundle(p) {
             // A hit whose Info.plist cannot be read matched one of the ids; count it against the
             // main id.
-            self.ids.get_or_insert_with(BTreeMap::new).entry(main_id.to_lowercase()).or_insert_with(|| p.to_string());
+            self.ids.get_or_insert_with(BTreeMap::new).entry(go_to_lower(main_id)).or_insert_with(|| p.to_string());
         }
     }
 
@@ -186,11 +187,11 @@ impl<'o, 'a> OtherApps<'o, 'a> {
             let mut groups = BTreeMap::new();
             for p in self.list() {
                 for other in read_app_groups(self.o.runner, &p) {
-                    groups.insert(other.to_lowercase(), true);
+                    groups.insert(go_to_lower(&other), true);
                 }
             }
             self.groups = Some(groups);
         }
-        self.groups.as_ref().is_some_and(|m| m.contains_key(&g.to_lowercase()))
+        self.groups.as_ref().is_some_and(|m| m.contains_key(&go_to_lower(g)))
     }
 }

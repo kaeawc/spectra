@@ -6,6 +6,7 @@
 //! Every pass reads the bundle through one [`Scan`]: each walk root is walked once and each file
 //! is opened at most once (marker hits and version files are memoized by path), as in Go.
 
+use crate::gostrings::go_to_lower;
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
@@ -256,7 +257,7 @@ impl Scan<'_> {
         }
         packages.sort_by(
             |a: &PythonPackage, b: &PythonPackage| {
-                if a.name == b.name { a.path.cmp(&b.path) } else { a.name.to_lowercase().cmp(&b.name.to_lowercase()) }
+                if a.name == b.name { a.path.cmp(&b.path) } else { go_to_lower(&a.name).cmp(&go_to_lower(&b.name)) }
             },
         );
         exts.sort_by(|a, b| a.path.cmp(&b.path));
@@ -294,7 +295,7 @@ impl Scan<'_> {
             if e.is_dir() {
                 continue;
             }
-            let name = e.name.to_lowercase();
+            let name = go_to_lower(&e.name);
             if name.contains("nuitka") || (name.ends_with(".so") && self.file_markers(&path, &e).nuitka) {
                 return true;
             }
@@ -362,7 +363,7 @@ impl Scan<'_> {
 
     fn scan_file_markers(&self, path: &str, e: &Entry) -> FileMarkers {
         let launcher = path == self.macos || path.starts_with(&format!("{}/", self.macos));
-        let so = e.name.to_lowercase().ends_with(".so");
+        let so = go_to_lower(&e.name).ends_with(".so");
         if !launcher && !so {
             return FileMarkers::default();
         }
@@ -583,7 +584,7 @@ fn version_file(data: &[u8]) -> String {
     let text = String::from_utf8_lossy(data);
     for line in text.split('\n') {
         let line = line.trim_matches(go_space);
-        let lower = line.to_lowercase();
+        let lower = go_to_lower(line);
         if (lower.starts_with("version") || lower.starts_with("cfbundleshortversionstring"))
             && let Some(idx) = line.find('=')
         {
@@ -646,7 +647,7 @@ fn native_extension_hints(libs: &[String]) -> Vec<String> {
 
 fn native_extension_risk_hints(libs: &[String], name: &str) -> Vec<String> {
     let mut hints = Vec::new();
-    let lower = name.to_lowercase();
+    let lower = go_to_lower(name);
     if lower.contains("keychain") || lower.contains("security") {
         hints.push("credential or security API access".to_string());
     }

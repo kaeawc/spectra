@@ -7,9 +7,10 @@ use spectra_host::pressure::gopath;
 
 use super::fs::{self as ufs};
 use super::guard::id_path;
-use super::identity::{contains_fold, equal_fold, inside, owns_id};
+use super::identity::{contains_fold, inside, owns_id};
 use super::matcher::Matcher;
 use super::{kind, reason};
+use crate::gostrings::go_equal_fold;
 
 /// The subset of a launchd plist used for matching.
 #[derive(Default)]
@@ -68,7 +69,7 @@ impl Matcher<'_, '_> {
             return Some((reason::LAUNCHD_PROGRAM, ""));
         }
         let own = owns_id(&self.app.bundle_id, &j.label);
-        if equal_fold(&j.label, &self.app.bundle_id) {
+        if go_equal_fold(&j.label, &self.app.bundle_id) {
             return Some((reason::BUNDLE_ID, ""));
         }
         if contains_fold(&self.app.helper_ids, &j.label) {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/kaeawc/spectra/internal/proc"
 	"github.com/kaeawc/spectra/internal/xattrinspect"
 )
 
@@ -36,5 +37,24 @@ func TestRunXattrInspectExitStatus(t *testing.T) {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s", got, tc.want, stdout.String())
 			}
 		})
+	}
+}
+
+func TestXattrOutputExitText(t *testing.T) {
+	cases := []struct {
+		name string
+		res  proc.Result
+		want string
+	}{
+		{"exit", proc.Result{ExitCode: 1, ExitText: "exit status 1"}, "exit status 1"},
+		{"signal", proc.Result{ExitCode: -1, ExitText: "signal: killed"}, "signal: killed"},
+		{"fake without text", proc.Result{ExitCode: 2}, "exit status 2"},
+	}
+	for _, c := range cases {
+		f := proc.NewFake().On(proc.MatchExact("xattr", "/x"), proc.Response{Result: c.res})
+		_, err := xattrOutput(f, []string{"/x"})
+		if err == nil || err.Error() != c.want {
+			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
+		}
 	}
 }

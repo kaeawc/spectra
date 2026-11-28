@@ -39,4 +39,9 @@ fn xattr_failures_read_as_go() {
     runner.on(match_prefix("xattr", &[]), spectra_base::proc::Output { stdout: Vec::new(), stderr: Vec::new(), exit_code: 1 });
     let deps = CtxDeps { runner: &runner, fs: &MemFs::default() };
     assert_eq!(deps.run(&["/x"]), Err("exit status 1".into()));
+
+    let killed = FakeRunner::new();
+    killed.on(match_prefix("xattr", &[]), spectra_base::proc::Output { stdout: Vec::new(), stderr: Vec::new(), exit_code: -1 });
+    let deps = CtxDeps { runner: &killed, fs: &MemFs::default() };
+    assert_eq!(deps.run(&["/x"]), Err("signal: killed".into()));
 }

@@ -5,9 +5,10 @@ use spectra_base::proc::{Cmd, Runner, output};
 use spectra_host::pressure::gopath;
 
 use super::guard::{id_path, valid_id};
-use super::identity::{equal_fold, inside, unique_sorted};
+use super::identity::{inside, unique_sorted};
 use super::matcher::Matcher;
 use super::{kind, reason};
+use crate::gostrings::go_equal_fold;
 
 /// Bounds the per-file pkgutil lookups that decide whether a receipt-listed file is shared;
 /// files past it are reported as shared rather than guessed at.
@@ -99,7 +100,7 @@ impl Matcher<'_, '_> {
             } else {
                 let owners = run_output(self.o.runner, &["--file-info", p]).map(|o| pkg_id_lines(&o));
                 match owners {
-                    Some(o) if o.len() == 1 && equal_fold(&o[0], id) => None,
+                    Some(o) if o.len() == 1 && go_equal_fold(&o[0], id) => None,
                     _ => Some("listed by more than one receipt, or ownership unknown"),
                 }
             };

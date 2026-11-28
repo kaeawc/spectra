@@ -8,9 +8,10 @@ use spectra_host::pressure::gopath;
 
 use super::fs::{self as ufs};
 use super::guard::{check_item_path, check_resolved_parent, id_path};
-use super::identity::{equal_fold, extends_id, has_fold_prefix, id_segments, inside, is_apple_id, unique_sorted};
+use super::identity::{extends_id, has_fold_prefix, id_segments, inside, is_apple_id, unique_sorted};
 use super::others::OtherApps;
 use super::{App, CONFIDENCE_HIGH, CONFIDENCE_LOW, Item, Resolved, action, kind, reason};
+use crate::gostrings::{go_equal_fold, go_to_lower};
 
 /// A per-bundle-id location: `<dir>/<id><suffix>`.
 pub(crate) struct IdLocation {
@@ -181,7 +182,7 @@ impl<'o, 'a> Matcher<'o, 'a> {
         let dir = gopath::join(&[&self.o.user_library, "Group Containers"]);
         let mut listed = std::collections::BTreeSet::new();
         for g in self.app.app_groups.clone() {
-            listed.insert(g.to_lowercase());
+            listed.insert(go_to_lower(&g));
             let Some(p) = id_path(&dir, &g) else { continue };
             let reason = if !self.app.team_id.is_empty() && has_fold_prefix(&g, &format!("{}.", self.app.team_id)) {
                 reason::TEAM_ID
@@ -209,7 +210,7 @@ impl<'o, 'a> Matcher<'o, 'a> {
         let Ok(entries) = ufs::read_dir(self.o.fs, &dir) else { return };
         let team = format!("{}.", self.app.team_id);
         for e in entries {
-            if listed.contains(&e.name.to_lowercase()) || !has_fold_prefix(&e.name, &team) {
+            if listed.contains(&go_to_lower(&e.name)) || !has_fold_prefix(&e.name, &team) {
                 continue;
             }
             if let Some(p) = id_path(&dir, &e.name) {
@@ -229,7 +230,7 @@ impl<'o, 'a> Matcher<'o, 'a> {
     /// already covers them.
     fn match_names(&mut self) {
         for n in self.app.display_names.clone() {
-            if GENERIC_NAMES.contains(&n.trim().to_lowercase().as_str()) || self.others.claims_name(&n) {
+            if GENERIC_NAMES.contains(&go_to_lower(n.trim()).as_str()) || self.others.claims_name(&n) {
                 continue;
             }
             for (sub, kind) in [("Application Support", kind::SUPPORT), ("Caches", kind::CACHE), ("Logs", kind::LOGS)] {
@@ -277,7 +278,7 @@ impl<'o, 'a> Matcher<'o, 'a> {
         if is_apple_id(detail) && !self.app.apple_signed {
             return APPLE_NOTE.into();
         }
-        if equal_fold(detail, &self.app.bundle_id) {
+        if go_equal_fold(detail, &self.app.bundle_id) {
             return String::new();
         }
         match self.others.same_id(detail) {

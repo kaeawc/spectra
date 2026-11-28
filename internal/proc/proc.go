@@ -48,6 +48,10 @@ type Result struct {
 	Stdout   []byte
 	Stderr   []byte
 	ExitCode int
+	// ExitText is os.ProcessState.String() ("exit status 2", "signal: killed")
+	// when the process ran and did not exit 0, so callers can print what
+	// exec.ExitError would. It is empty otherwise, including for fakes.
+	ExitText string
 }
 
 // Runner runs commands. Implementations must be safe for concurrent use.
@@ -87,6 +91,9 @@ func (OS) Run(ctx context.Context, cmd Cmd) (Result, error) {
 	}
 	if c.ProcessState != nil {
 		res.ExitCode = c.ProcessState.ExitCode()
+		if res.ExitCode != 0 {
+			res.ExitText = c.ProcessState.String()
+		}
 	} else {
 		// Start failed (binary not found, fork failure, etc.) so
 		// we never got a process to ask. Convention: -1.

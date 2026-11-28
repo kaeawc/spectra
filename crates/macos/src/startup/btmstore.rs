@@ -2,6 +2,7 @@
 //! NSKeyedArchiver archive that lists Login Items without root and without sfltool's
 //! authorization dialog. Only store versions checked against a real store are decoded.
 
+use crate::gostrings::go_equal_fold;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -97,7 +98,7 @@ impl Env<'_> {
 
 /// Go's `btmUID` for the caller `uid`.
 pub fn btm_uid(uid: i64, key: &str, me: &str) -> Option<i64> {
-    if key.eq_ignore_ascii_case(me) {
+    if go_equal_fold(key, me) {
         return Some(uid);
     }
     let up = key.to_ascii_uppercase();

@@ -12,10 +12,11 @@ use spectra_host::pressure::gopath;
 
 use super::fs::{self as ufs};
 use super::guard::{check_item_path, check_resolved_parent, id_path};
-use super::identity::{equal_fold, id_segments, is_apple_id, read_identity, same_identity, under_any, validate_identity};
+use super::identity::{id_segments, is_apple_id, read_identity, same_identity, under_any, validate_identity};
 use super::matcher::{action_for, collect, collect_leftovers, root_command};
 use super::others::OtherApps;
 use super::{App, ERR_SYSTEM_APP, Error, ErrorKind, Item, Options, PLAN_SCHEMA, Plan, Process, Resolved, action, app_processes, kind};
+use crate::gostrings::{go_equal_fold, go_to_lower};
 
 pub const ERR_PROCESSES_RUNNING: &str = "the app is running; quit it or pass --quit";
 pub const ERR_QUIT_TIMEOUT: &str = "processes still running after SIGTERM";
@@ -269,7 +270,7 @@ fn verify_plan_identity(o: &Resolved<'_>, plan: &Plan, ao: ApplyOptions) -> std:
     }
     if ufs::exists(o.fs, &plan.app.path) {
         let mut fresh = read_identity(o, &plan.app.path).map_err(|e| rejected(e.message))?;
-        if equal_fold(&fresh.bundle_id, &plan.app.bundle_id) {
+        if go_equal_fold(&fresh.bundle_id, &plan.app.bundle_id) {
             if ao.leftovers {
                 return Err(rejected(format!("{} is still installed; --leftovers is only for an app whose bundle is gone", plan.app.path)));
             }
@@ -332,7 +333,7 @@ fn check_plan_paths(o: &Resolved<'_>, plan: &Plan) -> std::result::Result<(), Er
         {
             return Err(rejected(e));
         }
-        if !seen.insert(it.path.to_lowercase()) {
+        if !seen.insert(go_to_lower(&it.path)) {
             return Err(rejected(format!("{} is listed more than once", it.path)));
         }
     }
@@ -520,7 +521,7 @@ fn bootout_agents(o: &Resolved<'_>, ident: &App, todo: &[Item], dry: bool, res: 
 /// Whether a bootout error only says the job was not loaded, which leaves nothing for launchd to
 /// keep or respawn.
 fn not_loaded(msg: &str) -> bool {
-    let m = msg.to_lowercase();
+    let m = go_to_lower(msg);
     m.contains("not loaded") || m.contains("no such process") || m.contains("could not find specified service")
 }
 

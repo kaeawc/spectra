@@ -19,6 +19,7 @@ pub mod asar;
 pub mod electronfuse;
 pub mod gojsondecode;
 pub mod goregexp;
+pub mod gostrings;
 pub mod leveldbcheck;
 pub mod logquery;
 pub mod plistany;

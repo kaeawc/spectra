@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -112,13 +113,17 @@ func xattrDepsWith(r proc.Runner, fsys fsutil.ReadFS) xattrinspect.Deps {
 }
 
 // xattrOutput is exec.Command("xattr", args...).Output() through r: stdout,
-// and an "exit status N" error for a non-zero exit.
+// and for a non-zero exit the error exec.ExitError carries: "exit status N",
+// or "signal: killed" when a signal ended it.
 func xattrOutput(r proc.Runner, args []string) ([]byte, error) {
 	res, err := r.Run(context.Background(), proc.Cmd{Name: "xattr", Args: args})
 	if err != nil {
 		return nil, err
 	}
 	if res.ExitCode != 0 {
+		if res.ExitText != "" {
+			return res.Stdout, errors.New(res.ExitText)
+		}
 		return res.Stdout, fmt.Errorf("exit status %d", res.ExitCode)
 	}
 	return res.Stdout, nil

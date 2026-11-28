@@ -6,6 +6,7 @@
 //! [`Runner`]; [`FixedSchedule`] records every write and removal in a [`Log`] instead of touching
 //! the disk. Only launchd (macOS) is implemented; the command layer refuses elsewhere.
 
+use crate::gostrings::go_to_lower;
 use std::io::{self, Write};
 use std::path::Path;
 use std::sync::Mutex;
@@ -338,7 +339,7 @@ pub fn status(s: &Seams<'_>) -> Result<Option<Vec<u8>>, String> {
 
 /// Go's `isServiceNotFound`.
 fn is_service_not_found(out: &[u8], err: &str) -> bool {
-    let blob = format!("{} {err}", String::from_utf8_lossy(out)).to_lowercase();
+    let blob = go_to_lower(&format!("{} {err}", String::from_utf8_lossy(out)));
     blob.contains("could not find") || blob.contains("no such process")
 }
 

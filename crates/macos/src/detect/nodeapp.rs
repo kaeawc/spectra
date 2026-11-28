@@ -1,6 +1,7 @@
 //! Electron payloads (Go's `nodeAppInspector`): native add-ons under `app.asar.unpacked` and
 //! `app`, embedded npm packages and frameworks, and URL hosts in the binary and `app.asar`.
 
+use crate::gostrings::go_to_lower;
 use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
@@ -42,7 +43,7 @@ const RISK_HINTS: &[(&str, &str)] = &[
 ];
 
 fn hints_for(table: &[(&str, &str)], package: &str) -> Vec<String> {
-    let key = package.to_lowercase();
+    let key = go_to_lower(package);
     table.iter().filter(|(p, _)| *p == key).map(|(_, h)| h.to_string()).collect()
 }
 
@@ -191,7 +192,7 @@ pub fn classify_native_module(src: &dyn NodeSources, abs_path: &str, rel_path: &
     }
     let swift = joined.contains("/libswift")
         || joined.contains("/Swift.framework/")
-        || sidecars.iter().any(|s| gopath::base(s).to_lowercase().contains("swift"));
+        || sidecars.iter().any(|s| go_to_lower(&gopath::base(s)).contains("swift"));
     if swift {
         m.language = "Swift".into();
         m.hints.push("links Swift runtime / Swift sidecar dylib".into());

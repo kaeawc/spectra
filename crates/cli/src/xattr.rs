@@ -36,6 +36,9 @@ impl Deps for CtxDeps<'_> {
     fn run(&self, args: &[&str]) -> Result<Vec<u8>, String> {
         match self.runner.run(&Cmd::new("xattr", args.iter().copied())) {
             Ok(out) if out.exit_code == 0 => Ok(out.stdout),
+            // Go's exec.ExitError text: a signal-ended process has no exit code. The runner
+            // can't say which signal, and SIGKILL (the usual one) prints "signal: killed".
+            Ok(out) if out.exit_code == -1 => Err("signal: killed".into()),
             Ok(out) => Err(format!("exit status {}", out.exit_code)),
             Err(e) => Err(spectra_macos::xpcattr::go_run_error("xattr", &e)),
         }

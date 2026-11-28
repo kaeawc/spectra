@@ -4,6 +4,7 @@
 //! [`spectra_base::plist::prefs`]. Commands are read as Go's `CombinedOutput` reads them: stdout
 //! then stderr, a non-zero exit an `exit status N` error.
 
+use crate::gostrings::go_to_lower;
 use std::collections::BTreeMap;
 
 use jiff::Timestamp;
@@ -175,12 +176,12 @@ fn launchctl_loaded(runner: &dyn Runner, service: &str) -> Result<bool, Error> {
 }
 
 fn is_empty_output(out: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(out).to_lowercase();
+    let text = go_to_lower(&String::from_utf8_lossy(out));
     text.trim().is_empty() || text.contains("no destinations configured") || text.contains("no local snapshots")
 }
 
 fn is_permission_output(out: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(out).to_lowercase();
+    let text = go_to_lower(&String::from_utf8_lossy(out));
     text.contains("operation not permitted") || text.contains("full disk access") || text.contains("permission denied")
 }
 
