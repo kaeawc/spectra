@@ -1,0 +1,7 @@
+core:          /cores/core.102
+format:        unknown
+size:          30 bytes
+runtime:       jvm
+analyzers:     jvm-serviceability-agent
+serviceability_agent: offline JVM inspection requires a matching JDK for the crashed JVM
+executable_path: missing; pass --exe so jhsdb can resolve VM symbols

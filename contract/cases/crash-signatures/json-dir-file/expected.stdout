@@ -1,0 +1,12 @@
+[
+  {
+    "process": "Ledger",
+    "exception": "EXC_CRASH (SIGABRT)",
+    "top_frame": "Ledger`abort + 3",
+    "count": 1,
+    "first_seen": "2026-11-19 08:00:00.00 -0500",
+    "last_seen": "2026-11-19 08:00:00.00 -0500",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips",
+    "sample_incident": "INC-LEDGER"
+  }
+]

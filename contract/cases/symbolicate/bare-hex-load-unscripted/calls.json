@@ -1,0 +1,14 @@
+[
+  {
+    "name": "atos",
+    "args": [
+      "-o",
+      "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "-l",
+      "100000000",
+      "0x1"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched atos -o /Applications/Chatter.app/Contents/MacOS/Chatter -l 100000000 0x1"
+  }
+]

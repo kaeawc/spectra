@@ -1,0 +1,31 @@
+{
+  "app": "Locked In",
+  "checks": [
+    {
+      "name": "kern.coredump",
+      "status": "ok",
+      "detail": "full core dumps are enabled; core file pattern /cores/core.%P"
+    },
+    {
+      "name": "core size limit",
+      "status": "ok",
+      "detail": "RLIMIT_CORE soft=9223372036854775807 hard=9223372036854775807"
+    },
+    {
+      "name": "/cores",
+      "status": "ok",
+      "detail": "/cores exists — the kernel writes core files here as root"
+    },
+    {
+      "name": "CrashReporter",
+      "status": "ok",
+      "detail": "DialogType=crashreport — crash reports are written to ~/Library/Logs/DiagnosticReports regardless."
+    },
+    {
+      "name": "app: Locked In",
+      "status": "warn",
+      "detail": "hardened runtime without get-task-allow — task_for_pid is blocked, so lldb attach fails and cores may be unsymbolicable. Normal for release builds.",
+      "fix": "To debug it, use a build signed with the com.apple.security.get-task-allow entitlement (an Xcode Debug build, or re-sign with it)."
+    }
+  ]
+}

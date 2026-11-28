@@ -1,0 +1,22 @@
+[
+  {
+    "time": "2026-11-23 07:00:00.00 -0600",
+    "process": "Hungry",
+    "reason": "resident memory crossed a high-watermark limit",
+    "limit": "1500",
+    "observed": "1620",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips"
+  },
+  {
+    "time": "2026-11-17 01:02:03.00 -0600",
+    "process": "Gulp",
+    "reason": "resident memory crossed a high-watermark limit",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Gulp-2026-11-17-010203.ips"
+  },
+  {
+    "time": "2026-11-16 11:11:11.00 -0600",
+    "process": "Jetted",
+    "reason": "jetsam / low-memory kill",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/JetsamEvent-2026-11-16-111111.ips"
+  }
+]

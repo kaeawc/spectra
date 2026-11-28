@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "name": "kern.coredump",
+      "status": "ok",
+      "detail": "full core dumps are enabled"
+    },
+    {
+      "name": "core size limit",
+      "status": "ok",
+      "detail": "RLIMIT_CORE soft=1048576 hard=9223372036854775807"
+    },
+    {
+      "name": "/cores",
+      "status": "warn",
+      "detail": "/cores is absent while kern.coredump is enabled — confirm kern.corefile points at an existing, writable directory.",
+      "fix": "Create it (`sudo mkdir -m 1777 /cores`) or point kern.corefile at a writable path."
+    },
+    {
+      "name": "CrashReporter",
+      "status": "ok",
+      "detail": "DialogType unset (default) — crash reports are written to ~/Library/Logs/DiagnosticReports regardless."
+    }
+  ]
+}

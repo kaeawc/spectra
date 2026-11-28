@@ -1,0 +1,10 @@
+[
+  {
+    "time": "2026-11-19 08:00:00.00 -0500",
+    "process": "Ledger",
+    "kind": "crash",
+    "exception": "EXC_CRASH (SIGABRT)",
+    "incident_id": "INC-LEDGER",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips"
+  }
+]

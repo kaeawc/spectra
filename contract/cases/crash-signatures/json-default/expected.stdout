@@ -1,0 +1,107 @@
+[
+  {
+    "process": "Chatter",
+    "exception": "EXC_BAD_ACCESS (SIGSEGV)",
+    "top_frame": "libsystem_kernel.dylib`__pthread_kill + 8",
+    "count": 3,
+    "first_seen": "2026-11-20 09:30:00.00 -0800",
+    "last_seen": "2026-11-22 10:15:00.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-22-101500.ips",
+    "sample_incident": "INC-CHAT-2"
+  },
+  {
+    "process": "Hungry",
+    "exception": "EXC_RESOURCE",
+    "top_frame": "Hungry`grow + 3",
+    "count": 1,
+    "first_seen": "2026-11-23 07:00:00.00 -0600",
+    "last_seen": "2026-11-23 07:00:00.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips",
+    "sample_incident": "INC-HUNGRY"
+  },
+  {
+    "process": "Ledger",
+    "exception": "EXC_CRASH (SIGABRT)",
+    "top_frame": "Ledger`abort + 3",
+    "count": 1,
+    "first_seen": "2026-11-19 08:00:00.00 -0500",
+    "last_seen": "2026-11-19 08:00:00.00 -0500",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips",
+    "sample_incident": "INC-LEDGER"
+  },
+  {
+    "process": "Helper",
+    "exception": "EXC_RESOURCE",
+    "top_frame": "Helper`busyLoop + 3",
+    "count": 1,
+    "first_seen": "2026-11-18 12:00:00.00 +0000",
+    "last_seen": "2026-11-18 12:00:00.00 +0000",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Helper-2026-11-18-120000.ips",
+    "sample_incident": "INC-HELPER"
+  },
+  {
+    "process": "Gulp",
+    "exception": "EXC_RESOURCE",
+    "top_frame": "Gulp`eat + 3",
+    "count": 1,
+    "first_seen": "2026-11-17 01:02:03.00 -0600",
+    "last_seen": "2026-11-17 01:02:03.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Gulp-2026-11-17-010203.ips",
+    "sample_incident": "INC-GULP"
+  },
+  {
+    "process": "Jetted",
+    "top_frame": "(no frame)",
+    "count": 1,
+    "first_seen": "2026-11-16 11:11:11.00 -0600",
+    "last_seen": "2026-11-16 11:11:11.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/JetsamEvent-2026-11-16-111111.ips",
+    "sample_incident": "INC-JETSAM"
+  },
+  {
+    "process": "Spinner",
+    "top_frame": "Spinner`spin + 3",
+    "count": 1,
+    "first_seen": "2026-11-15 12:12:12.00 -0600",
+    "last_seen": "2026-11-15 12:12:12.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Spinner-2026-11-15-121212.hang.ips",
+    "sample_incident": "INC-HANG"
+  },
+  {
+    "process": "Hidden",
+    "exception": "EXC_GUARD",
+    "top_frame": "Hidden`guard + 3",
+    "count": 1,
+    "first_seen": "2026-11-14 00:00:00.00 -0600",
+    "last_seen": "2026-11-14 00:00:00.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/.Hidden-2026-11-14-000000.ips"
+  },
+  {
+    "process": "Café Ünïcode Ëditor With A Very Long Name Indeed",
+    "exception": "EXC_ARITHMETIC (SIGFPE)",
+    "top_frame": "Café Ünïcode Ëditor With A Very Long Name Indeed`divide + 3",
+    "count": 1,
+    "first_seen": "2026-11-13 13:13:13.00 -0600",
+    "last_seen": "2026-11-13 13:13:13.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Café-2026-11-13-131313.ips",
+    "sample_incident": "INC-CAFE"
+  },
+  {
+    "process": "Old",
+    "exception": "EXC_BREAKPOINT (SIGTRAP)",
+    "top_frame": "Old`fatalError + 3",
+    "count": 1,
+    "first_seen": "2026-01-02 03:04:05.00 -0600",
+    "last_seen": "2026-01-02 03:04:05.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips",
+    "sample_incident": "INC-OLD"
+  },
+  {
+    "process": "NoTime",
+    "exception": "EXC_BAD_INSTRUCTION (SIGILL)",
+    "top_frame": "NoTime`trap + 3",
+    "count": 1,
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/NoTime-unknown.ips",
+    "sample_incident": "INC-NOTIME"
+  }
+]

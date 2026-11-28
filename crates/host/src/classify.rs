@@ -12,8 +12,9 @@ mod elf;
 mod engine;
 mod files;
 mod gopath;
-mod macho;
-mod reader;
+// Public for `spectra_macos::crashreport` and `corefile`, which read Mach-O UUIDs and headers.
+pub mod macho;
+pub mod reader;
 mod role;
 mod runtime;
 pub(crate) mod sha256;

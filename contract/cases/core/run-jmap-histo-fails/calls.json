@@ -1,0 +1,16 @@
+[
+  {
+    "name": "jhsdb",
+    "args": [
+      "jmap",
+      "--histo",
+      "--exe",
+      "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java",
+      "--core",
+      "/cores/core.101"
+    ],
+    "stdout": "partial histogram\n",
+    "stderr": "Error: core file is truncated\n",
+    "exit_code": 1
+  }
+]

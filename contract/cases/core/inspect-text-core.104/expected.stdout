@@ -1,0 +1,4 @@
+core:          /cores/core.104
+format:        mach-o-core
+architecture:  CpuArm64
+size:          56 bytes

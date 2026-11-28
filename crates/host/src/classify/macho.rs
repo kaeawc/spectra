@@ -16,6 +16,7 @@ const LC_SYMTAB: u32 = 0x2;
 const LC_DYSYMTAB: u32 = 0xb;
 const LC_DYLIB: u32 = 0xc;
 const LC_SEGMENT64: u32 = 0x19;
+const LC_UUID: u32 = 0x1b;
 const LC_RPATH: u32 = 0x8000_001c;
 
 /// Go's `macho.Cpu.String()`.
@@ -71,10 +72,17 @@ pub enum Load {
 }
 
 pub struct File {
+    /// The header's CPU type, subtype and file type (Go's `FileHeader.Cpu`, `SubCpu`, `Type`).
+    pub cpu: u32,
+    pub sub_cpu: u32,
+    pub typ: u32,
     pub loads: Vec<Load>,
     pub sections: Vec<Section>,
     /// `None` without an LC_SYMTAB (Go's nil `Symtab`).
     pub symtab: Option<Vec<Symbol>>,
+    /// The first LC_UUID load command's 16 bytes, when it is at least 24 bytes long: what a
+    /// loop over Go's `File.Loads` checking `Raw()` finds first.
+    pub uuid: Option<[u8; 16]>,
 }
 
 impl File {
@@ -130,7 +138,15 @@ pub fn parse(r: &dyn ReadAt) -> Result<File, String> {
     let cmdsz = bo.u32(&hdr[20..]);
     let mut offset: u64 = if magic == MAGIC64 { 32 } else { 28 };
     let dat = read_data_at(r, u64::from(cmdsz), offset)?;
-    let mut f = File { loads: Vec::new(), sections: Vec::new(), symtab: None };
+    let mut f = File {
+        cpu: bo.u32(&hdr[4..]),
+        sub_cpu: bo.u32(&hdr[8..]),
+        typ: bo.u32(&hdr[12..]),
+        loads: Vec::new(),
+        sections: Vec::new(),
+        symtab: None,
+        uuid: None,
+    };
     let mut dat: &[u8] = &dat;
     for _ in 0..ncmd {
         if dat.len() < 8 {
@@ -143,6 +159,11 @@ pub fn parse(r: &dyn ReadAt) -> Result<File, String> {
         let cmddat = &dat[..siz as usize];
         dat = &dat[siz as usize..];
         offset += u64::from(siz);
+        if cmd == LC_UUID && f.uuid.is_none() && cmddat.len() >= 24 {
+            let mut u = [0u8; 16];
+            u.copy_from_slice(&cmddat[8..24]);
+            f.uuid = Some(u);
+        }
         load_command(r, &mut f, bo, magic, cmd, cmddat, offset)?;
     }
     Ok(f)
@@ -292,6 +313,82 @@ fn parse_symtab(symdat: &[u8], strtab: &[u8], bo: Endian, symsz: usize, nsyms: u
             s.remove(0);
         }
         out.push(Symbol { name: s, typ });
+    }
+    Ok(out)
+}
+
+/// One slice of a universal binary (Go's `macho.FatArch`): the fat header's CPU and subtype, and
+/// the slice parsed.
+pub struct FatArch {
+    pub cpu: u32,
+    pub sub_cpu: u32,
+    pub file: File,
+}
+
+/// Why [`new_fat_file`] returned no slices.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FatError {
+    /// A thin little-endian Mach-O (Go's `macho.ErrNotFat`).
+    NotFat,
+    /// Go's error text.
+    Format(String),
+}
+
+/// Go's `macho.NewFatFile(r)`: the big-endian fat header, each slice parsed with [`parse`], no
+/// duplicate CPU and subtype, and every slice of the first one's file type.
+pub fn new_fat_file(r: &dyn ReadAt) -> Result<Vec<FatArch>, FatError> {
+    let mut m = [0u8; 4];
+    if read_full_at(r, 0, &mut m).is_err() {
+        return Err(FatError::Format(format_error(0, "error reading magic number", None)));
+    }
+    let magic = u32::from_be_bytes(m);
+    if magic != MAGIC_FAT {
+        let le = u32::from_le_bytes(m);
+        if le == MAGIC32 || le == MAGIC64 {
+            return Err(FatError::NotFat);
+        }
+        return Err(FatError::Format(format_error(0, "invalid magic number", None)));
+    }
+    let mut offset: u64 = 4;
+    let mut n = [0u8; 4];
+    if read_full_at(r, 4, &mut n).is_err() {
+        return Err(FatError::Format(format_error(offset, "invalid fat_header", None)));
+    }
+    let narch = u32::from_be_bytes(n);
+    offset += 4;
+    if narch < 1 {
+        return Err(FatError::Format(format_error(offset, "file contains no images", None)));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let mut first_type = 0u32;
+    let mut out = Vec::new();
+    for i in 0..narch {
+        let mut h = [0u8; 20];
+        if read_full_at(r, offset, &mut h).is_err() {
+            return Err(FatError::Format(format_error(offset, "invalid fat_arch header", None)));
+        }
+        offset += 20;
+        let be = |i: usize| u32::from_be_bytes([h[i], h[i + 1], h[i + 2], h[i + 3]]);
+        let (cpu, sub_cpu, off, size) = (be(0), be(4), be(8), be(12));
+        let section = SectionReader { r, off: u64::from(off), size: u64::from(size) };
+        let file = parse(&section).map_err(FatError::Format)?;
+        if !seen.insert((u64::from(cpu) << 32) | u64::from(sub_cpu)) {
+            return Err(FatError::Format(format_error(
+                offset,
+                &format!("duplicate architecture cpu={}, subcpu={sub_cpu:#x}", cpu_name(cpu)),
+                None,
+            )));
+        }
+        if i == 0 {
+            first_type = file.typ;
+        } else if file.typ != first_type {
+            return Err(FatError::Format(format_error(
+                offset,
+                &format!("Mach-O type for architecture #{i} (type={:#x}) does not match first (type={first_type:#x})", file.typ),
+                None,
+            )));
+        }
+        out.push(FatArch { cpu, sub_cpu, file });
     }
     Ok(out)
 }

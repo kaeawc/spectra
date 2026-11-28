@@ -1,0 +1,12 @@
+{
+  "binary": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+  "load_address": "0x100000000",
+  "frames": [
+    {
+      "address": "0x100004000",
+      "symbol": "\u003cb\u003e\u0026amp;\u003c/b\u003e",
+      "raw": "\u003cb\u003e\u0026amp;\u003c/b\u003e",
+      "resolved": true
+    }
+  ]
+}

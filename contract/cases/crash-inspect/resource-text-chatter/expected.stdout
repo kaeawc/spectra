@@ -1,0 +1,2 @@
+Chatter is not a resource-limit kill (exception EXC_BAD_ACCESS (SIGSEGV)).
+Use `spectra crash inspect` for a full decode.

@@ -28,6 +28,16 @@ func runCore(args []string) int {
 	return 2
 }
 
+// coreInspector and coreRunCommand are what `spectra core` probes cores with
+// and runs jhsdb through; contract tests replay a fixture tree and recorded
+// answers through them.
+var (
+	coreInspector = func() corefile.Inspector {
+		return corefile.Inspector{Analyzers: []corefile.Analyzer{corefile.JVMAnalyzer{}}}
+	}
+	coreRunCommand coreRunner = defaultCoreRunner
+)
+
 // coreRunner executes an external inspection command, streaming its output to
 // the provided writers as it is produced. It stays injectable for testing.
 type coreRunner func(ctx context.Context, stdout, stderr io.Writer, name string, args ...string) error
@@ -55,13 +65,13 @@ func runCoreRun(args []string) int {
 		fmt.Fprintln(os.Stderr, "usage: spectra core run [--exe <path>] <jstack|jmap-histo> <core-file>")
 		return 2
 	}
-	return coreRun(context.Background(), os.Stdout, os.Stderr, fs.Arg(0), fs.Arg(1), *exePath, defaultCoreRunner)
+	return coreRun(context.Background(), os.Stdout, os.Stderr, fs.Arg(0), fs.Arg(1), *exePath, coreRunCommand)
 }
 
 // coreRun is the testable core of `spectra core run`: it inspects the core,
 // selects the requested command, and executes it through run.
 func coreRun(ctx context.Context, stdout, stderr io.Writer, action, corePath, exePath string, run coreRunner) int {
-	inspector := corefile.Inspector{Analyzers: []corefile.Analyzer{corefile.JVMAnalyzer{}}}
+	inspector := coreInspector()
 	report, err := inspector.Inspect(ctx, corePath, exePath)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -96,10 +106,7 @@ func runCoreInspect(args []string) int {
 		return 2
 	}
 
-	inspector := corefile.Inspector{Analyzers: []corefile.Analyzer{
-		corefile.JVMAnalyzer{},
-	}}
-	report, err := inspector.Inspect(context.Background(), fs.Arg(0), *exePath)
+	report, err := coreInspector().Inspect(context.Background(), fs.Arg(0), *exePath)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

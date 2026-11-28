@@ -1,0 +1,46 @@
+{
+  "process": "Hungry",
+  "version": "9",
+  "bundle_id": "com.example.hungry",
+  "os_version": "macOS 15.6.1 (24G90)",
+  "time": "2026-11-23 07:00:00.00 -0600",
+  "incident_id": "INC-HUNGRY",
+  "pid": 42,
+  "kind": "crash",
+  "bug_type": "309",
+  "exception": "EXC_RESOURCE",
+  "exception_detail": "resource limit exceeded (CPU time, memory, or wakeups)",
+  "codes": "0x0",
+  "termination": "MEMORY",
+  "resource": {
+    "flavor": "MEMORY",
+    "explanation": "resident memory crossed a high-watermark limit",
+    "limit": "1500",
+    "observed": "1620",
+    "detail": "MEMORY (Limit 1500 MB Observed 1620 MB)"
+  },
+  "faulting_thread": 0,
+  "threads": [
+    {
+      "index": 0,
+      "queue": "work",
+      "triggered": true,
+      "frames": [
+        "Hungry`grow + 3"
+      ],
+      "frame_details": [
+        {
+          "image": "Hungry",
+          "image_offset": "0xa",
+          "symbol": "grow",
+          "symbol_offset": 3
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "name": "Hungry"
+    }
+  ]
+}

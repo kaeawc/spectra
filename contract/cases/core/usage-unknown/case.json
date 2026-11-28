@@ -1,0 +1,16 @@
+{
+  "args": [
+    "core",
+    "bogus"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "executables": [
+    "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java",
+    "/opt/tool/bin/tool"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -1,0 +1,3 @@
+flag provided but not defined: -bogus
+usage: spectra crash signatures [--json] [--limit N] [--dir <path>]
+Group crash reports into recurring signatures, ranked by occurrence.

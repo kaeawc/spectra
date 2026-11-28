@@ -53,7 +53,7 @@ func runCrashList(args []string, stdout, stderr io.Writer) int {
 	if !requireCrashDir("crash list", *dir, stderr) {
 		return 1
 	}
-	return runCrashListWithDeps(*asJSON, *limit, stdout, stderr, crashquery.DirSource(*dir))
+	return runCrashListWithDeps(*asJSON, *limit, stdout, stderr, crashquery.DirSourceFS(crashSeams().fsys, *dir))
 }
 
 func runCrashListWithDeps(asJSON bool, limit int, stdout, stderr io.Writer, src crashquery.Source) int {

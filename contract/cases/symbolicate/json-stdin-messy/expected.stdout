@@ -1,0 +1,36 @@
+{
+  "binary": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+  "load_address": "0x100000000",
+  "frames": [
+    {
+      "address": "0x100004000",
+      "symbol": "main",
+      "location": "main.swift:42",
+      "raw": "main (in Chatter) (main.swift:42)",
+      "resolved": true
+    },
+    {
+      "address": "0x100029f50",
+      "symbol": "-[Sync flush] + 214",
+      "raw": "-[Sync flush] (in Chatter) + 214",
+      "resolved": true
+    },
+    {
+      "address": "0x10002a000",
+      "raw": "0x10002a000",
+      "resolved": false
+    },
+    {
+      "address": "0x10002b000",
+      "raw": "",
+      "resolved": false
+    },
+    {
+      "address": "0x10002c000",
+      "symbol": "helper",
+      "location": "/src/My Dir/helper.c:9:3",
+      "raw": "helper (in Chatter) (/src/My Dir/helper.c:9:3)",
+      "resolved": true
+    }
+  ]
+}

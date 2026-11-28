@@ -1,0 +1,5 @@
+Usage of spectra core inspect:
+  -exe string
+    	Executable path for the crashed process
+  -json
+    	Emit JSON instead of a human summary

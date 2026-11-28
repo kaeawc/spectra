@@ -45,6 +45,10 @@ pub mod uninstall;
 // w6.1: JVM discovery and thread dumps, and runtime identification.
 pub mod jvm;
 pub mod runtime;
+// w6.3: crash reports and readiness, core files, symbolication.
+pub mod core;
+pub mod crash;
+pub mod symbolicate;
 
 use std::io::Write;
 

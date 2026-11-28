@@ -305,6 +305,24 @@ jobs:
             # shellcheck disable=SC2086
             cmp <(./spectra-go jvm $args "$w/live.hprof" 2>&1) <(target/ci/spectra jvm $args "$w/live.hprof" 2>&1)
           done
+      # crash, core and symbolicate over the checked-in synthetic reports and cores: the images
+      # they name are absent on the runner, so both builds see the same files. readiness reads
+      # the runner's own sysctl, RLIMIT_CORE and /cores; symbolicate runs atos on this build.
+      - run: |
+          d=contract/cases/crash-inspect/inspect-json-chatter/root/Users/user/Library/Logs/DiagnosticReports
+          for sub in list signatures oom; do
+            target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash "$sub" --json --dir "$d"
+          done
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash inspect --json "$d/Chatter-2026-11-20-093000.ips"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash inspect --json --source-lines "$d/Chatter-2026-11-20-093000.ips"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash resource --json "$d/Helper-2026-11-18-120000.ips"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- core inspect --json contract/cases/core/inspect-json-core.101/root/cores/core.101
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- core inspect --json contract/cases/core/inspect-json-core.106/root/cores/core.106
+      - if: runner.os == 'macOS'
+        run: |
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash readiness --json
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash readiness --json /System/Applications/Calculator.app
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- symbolicate --json -o target/ci/spectra -l 0x100000000 0x100001000 0x100002000
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

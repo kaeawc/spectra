@@ -37,3 +37,11 @@ pub mod xpcattr;
 pub mod mutlog;
 pub mod schedule;
 pub mod uninstall;
+// Crash reports, readiness, core files, symbolication and binary-image mapping (w6.3): Go's
+// internal/crashreport, crashquery, crashready, corefile, symbolicate and binaryimages.
+pub mod binaryimages;
+pub mod corefile;
+pub mod crashquery;
+pub mod crashready;
+pub mod crashreport;
+pub mod symbolicate;

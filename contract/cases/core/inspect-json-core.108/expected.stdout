@@ -1,0 +1,21 @@
+{
+  "artifact": {
+    "path": "/cores/core.108",
+    "format": "elf",
+    "size_bytes": 30
+  },
+  "runtime": "jvm",
+  "analyzers": [
+    "jvm-serviceability-agent"
+  ],
+  "observations": [
+    {
+      "key": "serviceability_agent",
+      "value": "offline JVM inspection requires a matching JDK for the crashed JVM"
+    },
+    {
+      "key": "executable_path",
+      "value": "missing; pass --exe so jhsdb can resolve VM symbols"
+    }
+  ]
+}

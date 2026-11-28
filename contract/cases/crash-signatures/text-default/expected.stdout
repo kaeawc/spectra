@@ -1,0 +1,23 @@
+Crash signatures (11 distinct, 13 report(s)):
+  [3×] Chatter  EXC_BAD_ACCESS (SIGSEGV)  libsystem_kernel.dylib`__pthread_kill + 8
+        first 2026-11-20 09:30 · last 2026-11-22 10:15 · e.g. /Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-22-101500.ips
+  [1×] Hungry  EXC_RESOURCE  Hungry`grow + 3
+        first 2026-11-23 07:00 · last 2026-11-23 07:00 · e.g. /Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips
+  [1×] Ledger  EXC_CRASH (SIGABRT)  Ledger`abort + 3
+        first 2026-11-19 08:00 · last 2026-11-19 08:00 · e.g. /Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips
+  [1×] Helper  EXC_RESOURCE  Helper`busyLoop + 3
+        first 2026-11-18 12:00 · last 2026-11-18 12:00 · e.g. /Users/user/Library/Logs/DiagnosticReports/Helper-2026-11-18-120000.ips
+  [1×] Gulp  EXC_RESOURCE  Gulp`eat + 3
+        first 2026-11-17 01:02 · last 2026-11-17 01:02 · e.g. /Users/user/Library/Logs/DiagnosticReports/Gulp-2026-11-17-010203.ips
+  [1×] Jetted    (no frame)
+        first 2026-11-16 11:11 · last 2026-11-16 11:11 · e.g. /Users/user/Library/Logs/DiagnosticReports/JetsamEvent-2026-11-16-111111.ips
+  [1×] Spinner    Spinner`spin + 3
+        first 2026-11-15 12:12 · last 2026-11-15 12:12 · e.g. /Users/user/Library/Logs/DiagnosticReports/Spinner-2026-11-15-121212.hang.ips
+  [1×] Hidden  EXC_GUARD  Hidden`guard + 3
+        first 2026-11-14 00:00 · last 2026-11-14 00:00 · e.g. /Users/user/Library/Logs/DiagnosticReports/.Hidden-2026-11-14-000000.ips
+  [1×] Café Ünïcode Ëditor With A Very Long Name Indeed  EXC_ARITHMETIC (SIGFPE)  Café Ünïcode Ëditor With A Very Long Name Indeed`divide + 3
+        first 2026-11-13 13:13 · last 2026-11-13 13:13 · e.g. /Users/user/Library/Logs/DiagnosticReports/Café-2026-11-13-131313.ips
+  [1×] Old  EXC_BREAKPOINT (SIGTRAP)  Old`fatalError + 3
+        first 2026-01-02 03:04 · last 2026-01-02 03:04 · e.g. /Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips
+  [1×] NoTime  EXC_BAD_INSTRUCTION (SIGILL)  NoTime`trap + 3
+        e.g. /Users/user/Library/Logs/DiagnosticReports/NoTime-unknown.ips

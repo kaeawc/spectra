@@ -182,6 +182,9 @@ pub struct Ctx {
     /// Where `spectra schedule` writes the launch agent's plist and folders, and this binary's
     /// path; recorded cases replay a [`spectra_macos::schedule::FixedSchedule`].
     pub schedule: Arc<dyn spectra_macos::schedule::Source>,
+    /// This process's `RLIMIT_CORE`, for `spectra crash readiness`; recorded cases replay a
+    /// [`spectra_macos::crashready::FixedCoreLimit`].
+    pub core_limit: Arc<dyn spectra_macos::crashready::CoreLimit>,
 }
 
 impl Ctx {
@@ -218,6 +221,7 @@ impl Ctx {
             accounts: Arc::new(spectra_macos::startup::HostAccounts),
             uninstall: Arc::new(spectra_macos::uninstall::HostUninstall),
             schedule: Arc::new(spectra_macos::schedule::HostSchedule),
+            core_limit: Arc::new(spectra_macos::crashready::HostCoreLimit),
         }
     }
 
@@ -744,4 +748,54 @@ pub fn jvm_nmt_baseline(ctx: &Ctx, pid: i64) -> Result<(), String> {
 /// when both are detail captures.
 pub fn jvm_nmt_compare(ctx: &Ctx, opts: crate::jvm::nmt::CompareOptions) -> Result<crate::jvm::nmt::CompareReport, String> {
     crate::jvm::nmt::compare(ctx, &opts)
+}
+
+/// What `spectra crash list` reports: the `.ips` reports under `opts.dir`, newest first, at most
+/// `opts.limit`, with how many were parsed and skipped (Go's `crashquery.List`). `Err` is the
+/// text Go prints.
+pub fn crash_list(ctx: &Ctx, opts: crate::crash::SweepOptions) -> Result<spectra_macos::crashquery::ListResult, String> {
+    crate::crash::collect_list(ctx, &opts)
+}
+
+/// What `spectra crash signatures` reports: the reports under `opts.dir` grouped by process,
+/// exception and top faulting frame, ranked by count (Go's `crashquery.Signatures`).
+pub fn crash_signatures(ctx: &Ctx, opts: crate::crash::SweepOptions) -> Result<spectra_macos::crashquery::SignaturesResult, String> {
+    crate::crash::collect_signatures(ctx, &opts)
+}
+
+/// What `spectra crash oom` reports: the memory and jetsam kills under `opts.dir`, newest first
+/// (Go's `crashquery.OOM`).
+pub fn crash_oom(ctx: &Ctx, opts: crate::crash::SweepOptions) -> Result<spectra_macos::crashquery::OomResult, String> {
+    crate::crash::collect_oom(ctx, &opts)
+}
+
+/// What `spectra crash inspect --json` reports: one `.ips` report decoded, its frames resolved to
+/// source lines when asked, and each image checked against the binary on disk (Go's
+/// `crashquery.Inspect`). `Err` is the text Go prints.
+pub fn crash_inspect(ctx: &Ctx, opts: crate::crash::InspectOptions) -> Result<spectra_macos::crashreport::Report, String> {
+    crate::crash::collect_inspect(ctx, &opts)
+}
+
+/// What `spectra crash resource` reports: one `.ips` report decoded, its resource-limit kill in
+/// `resource` (Go's `crashquery.Load`).
+pub fn crash_resource(ctx: &Ctx, path: &str) -> Result<spectra_macos::crashreport::Report, String> {
+    crate::crash::load(ctx, path)
+}
+
+/// What `spectra crash readiness` reports: whether this Mac, and with `app` that bundle, can
+/// produce a debuggable crash (Go's `crashready.Evaluate`). macOS only.
+pub fn crash_readiness(ctx: &Ctx, app: &str) -> Result<spectra_macos::crashready::Report, crate::crash::ReadinessError> {
+    crate::crash::collect_readiness(ctx, app)
+}
+
+/// What `spectra core inspect` reports: a core file's format, executable and the offline analyzers
+/// that support it (Go's `corefile.Inspector.Inspect`). `Err` is the text Go prints.
+pub fn core_inspect(ctx: &Ctx, opts: crate::core::Options) -> Result<spectra_macos::corefile::Report, String> {
+    crate::core::collect(ctx, &opts)
+}
+
+/// What `spectra symbolicate` reports: `req.addresses` resolved against `req.binary` with atos
+/// (Go's `symbolicate.Symbolicate`). `Err` is the text Go prints.
+pub fn symbolicate(ctx: &Ctx, req: spectra_macos::symbolicate::Request) -> Result<spectra_macos::symbolicate::Result, String> {
+    crate::symbolicate::collect(ctx, &req)
 }

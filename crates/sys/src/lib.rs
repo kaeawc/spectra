@@ -87,6 +87,19 @@ pub fn groups() -> Vec<i64> {
     buf.into_iter().map(i64::from).collect()
 }
 
+/// The soft and hard `RLIMIT_CORE` of this process, raw (Go's
+/// `syscall.Getrlimit(RLIMIT_CORE, ...)`; macOS reports unlimited as `RLIM_INFINITY`, `2^63-1`).
+#[cfg(unix)]
+pub fn core_rlimit() -> std::io::Result<(u64, u64)> {
+    // SAFETY: an all-zero rlimit is a valid value to overwrite.
+    let mut rl: libc::rlimit = unsafe { std::mem::zeroed() };
+    // SAFETY: `rl` is a valid, writable rlimit for the call.
+    if unsafe { libc::getrlimit(libc::RLIMIT_CORE, &mut rl) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok((rl.rlim_cur, rl.rlim_max))
+}
+
 /// The logical CPUs this process may run on (Go's `runtime.NumCPU`): `hw.ncpu` on macOS, the
 /// scheduler affinity mask on Linux (not the cgroup quota), at least 1.
 #[cfg(target_os = "macos")]

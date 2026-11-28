@@ -1,0 +1,9 @@
+{
+  "artifact": {
+    "path": "/cores/core.103",
+    "executable_path": "/opt/tool/bin/tool",
+    "executable_resolved": true,
+    "format": "unknown",
+    "size_bytes": 38
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "args": [
+    "symbolicate",
+    "-o",
+    "/Applications/Chatter.app/Contents/MacOS/Chatter",
+    "-l",
+    "0x100000000"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "stdin": "0x100004000\n0x100029f50\n0x10002a000\n0x10002b000\n0x10002c000\n",
+  "tz_offset": -21600
+}

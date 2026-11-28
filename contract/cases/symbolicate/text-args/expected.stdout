@@ -1,0 +1,6 @@
+symbolicate /Applications/Chatter.app/Contents/MacOS/Chatter @ 0x100000000
+  0x100004000  main  (main.swift:42)
+  0x100029f50  -[Sync flush] + 214
+  0x10002a000  <unresolved>
+  0x10002b000  <unresolved>
+  0x10002c000  helper  (/src/My Dir/helper.c:9:3)

@@ -29,7 +29,7 @@ func runCrashOOM(args []string, stdout, stderr io.Writer) int {
 	if !requireCrashDir("crash oom", *dir, stderr) {
 		return 1
 	}
-	return runCrashOOMWithDeps(*asJSON, *limit, stdout, stderr, crashquery.DirSource(*dir))
+	return runCrashOOMWithDeps(*asJSON, *limit, stdout, stderr, crashquery.DirSourceFS(crashSeams().fsys, *dir))
 }
 
 func runCrashOOMWithDeps(asJSON bool, limit int, stdout, stderr io.Writer, src crashquery.Source) int {

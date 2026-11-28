@@ -1,0 +1,224 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/.Hidden-2026-11-14-000000.ips",
+      "type": "file",
+      "size": 534,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Broken-2026.ips",
+      "type": "file",
+      "size": 38,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Café-2026-11-13-131313.ips",
+      "type": "file",
+      "size": 785,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-20-093000.ips",
+      "type": "file",
+      "size": 3514,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-21-235959.ips",
+      "type": "file",
+      "size": 3514,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-22-101500.ips",
+      "type": "file",
+      "size": 3516,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Gulp-2026-11-17-010203.ips",
+      "type": "file",
+      "size": 539,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Helper-2026-11-18-120000.ips",
+      "type": "file",
+      "size": 586,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips",
+      "type": "file",
+      "size": 592,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/JetsamEvent-2026-11-16-111111.ips",
+      "type": "file",
+      "size": 232,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips",
+      "type": "file",
+      "size": 567,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Legacy-2019.ips",
+      "type": "file",
+      "size": 64,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Linked-2026.ips",
+      "type": "symlink",
+      "size": 19,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000,
+      "target": "/nowhere/Linked.ips"
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Locked",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000,
+      "denied": true
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/NoTime-unknown.ips",
+      "type": "file",
+      "size": 549,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Old.crash",
+      "type": "file",
+      "size": 17,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Retired",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips",
+      "type": "file",
+      "size": 563,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Spinner-2026-11-15-121212.hang.ips",
+      "type": "file",
+      "size": 538,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/power.diag",
+      "type": "file",
+      "size": 3,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    }
+  ]
+}

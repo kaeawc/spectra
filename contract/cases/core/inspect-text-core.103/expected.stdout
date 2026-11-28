@@ -1,0 +1,4 @@
+core:          /cores/core.103
+executable:    /opt/tool/bin/tool (auto-resolved from core image; override with --exe)
+format:        unknown
+size:          38 bytes

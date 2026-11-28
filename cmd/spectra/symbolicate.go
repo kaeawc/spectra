@@ -13,8 +13,15 @@ import (
 	"github.com/kaeawc/spectra/internal/symbolicate"
 )
 
+// symbolicateStdin and symbolicateRunner are where `spectra symbolicate` reads
+// addresses and runs atos; contract tests replace them.
+var (
+	symbolicateStdin  io.Reader          = os.Stdin
+	symbolicateRunner symbolicate.Runner = symbolicate.HostRunner
+)
+
 func runSymbolicate(args []string) int {
-	return runSymbolicateWithIO(args, os.Stdin, os.Stdout, os.Stderr, symbolicate.HostRunner)
+	return runSymbolicateWithIO(args, symbolicateStdin, os.Stdout, os.Stderr, symbolicateRunner)
 }
 
 func runSymbolicateWithIO(args []string, stdin io.Reader, stdout, stderr io.Writer, runner symbolicate.Runner) int {

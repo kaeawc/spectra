@@ -1,0 +1,39 @@
+[
+  {
+    "name": "defaults",
+    "args": [
+      "read",
+      "com.apple.CrashReporter",
+      "DialogType"
+    ],
+    "stdout": "  \n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.coredump"
+    ],
+    "stdout": " 1 \n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.coredump"
+    ],
+    "stdout": " 1 \n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.corefile"
+    ],
+    "stderr": "sysctl: unknown oid 'kern.corefile'\n",
+    "exit_code": 1
+  }
+]

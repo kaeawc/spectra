@@ -1,0 +1,2 @@
+usage: spectra crash inspect [--json] [--all] [--source-lines] <report.ips>
+Decode a macOS .ips crash report into a readable summary.

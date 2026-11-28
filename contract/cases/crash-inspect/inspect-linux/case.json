@@ -1,0 +1,18 @@
+{
+  "args": [
+    "crash",
+    "inspect",
+    "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-20-093000.ips"
+  ],
+  "core_limit": {
+    "soft": 0,
+    "hard": 0,
+    "error": ""
+  },
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "tz_offset": -21600
+}

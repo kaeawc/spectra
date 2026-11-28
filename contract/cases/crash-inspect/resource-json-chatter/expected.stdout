@@ -1,0 +1,209 @@
+{
+  "process": "Chatter",
+  "version": "3.0",
+  "bundle_id": "com.example.chatter",
+  "path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+  "os_version": "macOS 15.6.1 (24G90)",
+  "time": "2026-11-20 09:30:00.00 -0800",
+  "incident_id": "INC-CHAT-1",
+  "pid": 7050,
+  "kind": "crash",
+  "bug_type": "309",
+  "exception": "EXC_BAD_ACCESS (SIGSEGV)",
+  "exception_detail": "invalid memory access (segmentation fault / bad pointer)",
+  "signal": "SIGSEGV",
+  "codes": "0x0000000000000001, 0x0000000000000000",
+  "termination": "Segmentation fault: 11",
+  "faulting_thread": 1,
+  "threads": [
+    {
+      "index": 0,
+      "queue": "com.apple.main-thread",
+      "frames": [
+        "Chatter`main + 0",
+        "libsystem_kernel.dylib`start + 2840"
+      ],
+      "frame_details": [
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x4000",
+          "address": "0x100004000",
+          "symbol": "main",
+          "symbol_offset": 0
+        },
+        {
+          "image": "libsystem_kernel.dylib",
+          "image_path": "/usr/lib/system/libsystem_kernel.dylib",
+          "image_uuid": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+          "arch": "arm64e",
+          "image_base": "0x18e0a4000",
+          "image_offset": "0x1234",
+          "address": "0x18e0a5234",
+          "symbol": "start",
+          "symbol_offset": 2840
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "queue": "sync.queue",
+      "triggered": true,
+      "frames": [
+        "libsystem_kernel.dylib`__pthread_kill + 8",
+        "Engine`Engine.run() + 120",
+        "Gone + 0x1234",
+        "Chatter + 0x29f50",
+        "Stripped + 0x200",
+        "AppKit + 0x40",
+        "Locked + 0x20",
+        "Chatter + 0x4000",
+        "??? + 0x75bcd15",
+        "??? + 0x1000"
+      ],
+      "frame_details": [
+        {
+          "image": "libsystem_kernel.dylib",
+          "image_path": "/usr/lib/system/libsystem_kernel.dylib",
+          "image_uuid": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+          "arch": "arm64e",
+          "image_base": "0x18e0a4000",
+          "image_offset": "0x92cc",
+          "address": "0x18e0ad2cc",
+          "symbol": "__pthread_kill",
+          "symbol_offset": 8
+        },
+        {
+          "image": "Engine",
+          "image_path": "/Applications/Chatter.app/Contents/Frameworks/Engine.framework/Versions/A/Engine",
+          "image_uuid": "33333333-4444-5555-6666-777777777777",
+          "arch": "arm64",
+          "image_base": "0x101100000",
+          "image_offset": "0x12110",
+          "address": "0x101112110",
+          "symbol": "Engine.run()",
+          "symbol_offset": 120
+        },
+        {
+          "image": "Gone",
+          "image_path": "/Applications/Chatter.app/Contents/PlugIns/Gone.bundle/Contents/MacOS/Gone",
+          "image_uuid": "22222222-3333-4444-5555-666666666666",
+          "arch": "arm64",
+          "image_base": "0x101000000",
+          "image_offset": "0x1234",
+          "address": "0x101001234"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x29f50",
+          "address": "0x100029f50"
+        },
+        {
+          "image": "Stripped",
+          "image_path": "/Applications/Chatter.app/Contents/Frameworks/Stripped.framework/Versions/A/Stripped",
+          "image_uuid": "44444444-5555-6666-7777-888888888888",
+          "arch": "arm64",
+          "image_base": "0x101200000",
+          "image_offset": "0x200",
+          "address": "0x101200200"
+        },
+        {
+          "image": "AppKit",
+          "image_path": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+          "image_uuid": "66666666-0000-0000-0000-000000000000",
+          "arch": "arm64e",
+          "image_base": "0x200000000",
+          "image_offset": "0x40",
+          "address": "0x200000040"
+        },
+        {
+          "image": "Locked",
+          "image_path": "/Applications/Chatter.app/Contents/Frameworks/Locked.framework/Versions/A/Locked",
+          "image_uuid": "55555555-6666-7777-8888-999999999999",
+          "arch": "arm64",
+          "image_base": "0x101300000",
+          "image_offset": "0x20",
+          "address": "0x101300020"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x4000",
+          "address": "0x100004000"
+        },
+        {
+          "image_offset": "0x75bcd15"
+        },
+        {
+          "image_offset": "0x1000"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "Worker \u003cio\u003e \u0026 more",
+      "frames": null
+    }
+  ],
+  "images": [
+    {
+      "name": "Chatter",
+      "path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "uuid": "11111111-2222-3333-4444-555555555555",
+      "arch": "arm64",
+      "base": "0x100000000"
+    },
+    {
+      "name": "libsystem_kernel.dylib",
+      "path": "/usr/lib/system/libsystem_kernel.dylib",
+      "uuid": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      "arch": "arm64e",
+      "base": "0x18e0a4000"
+    },
+    {
+      "name": "Engine",
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Engine.framework/Versions/A/Engine",
+      "uuid": "33333333-4444-5555-6666-777777777777",
+      "arch": "arm64",
+      "base": "0x101100000"
+    },
+    {
+      "name": "Gone",
+      "path": "/Applications/Chatter.app/Contents/PlugIns/Gone.bundle/Contents/MacOS/Gone",
+      "uuid": "22222222-3333-4444-5555-666666666666",
+      "arch": "arm64",
+      "base": "0x101000000"
+    },
+    {
+      "name": "Stripped",
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Stripped.framework/Versions/A/Stripped",
+      "uuid": "44444444-5555-6666-7777-888888888888",
+      "arch": "arm64",
+      "base": "0x101200000"
+    },
+    {
+      "name": "AppKit",
+      "path": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+      "uuid": "66666666-0000-0000-0000-000000000000",
+      "arch": "arm64e",
+      "base": "0x200000000"
+    },
+    {
+      "name": "Locked",
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Locked.framework/Versions/A/Locked",
+      "uuid": "55555555-6666-7777-8888-999999999999",
+      "arch": "arm64",
+      "base": "0x101300000"
+    }
+  ]
+}

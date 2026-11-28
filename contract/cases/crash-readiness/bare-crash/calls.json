@@ -1,0 +1,30 @@
+[
+  {
+    "name": "defaults",
+    "args": [
+      "read",
+      "com.apple.CrashReporter",
+      "DialogType"
+    ],
+    "stdout": "crashreport\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.coredump"
+    ],
+    "stdout": "1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.corefile"
+    ],
+    "stdout": "/cores/core.%P\n",
+    "exit_code": 0
+  }
+]

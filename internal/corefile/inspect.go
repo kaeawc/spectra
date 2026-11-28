@@ -1,11 +1,15 @@
 package corefile
 
 import (
+	"bytes"
 	"context"
 	"debug/macho"
 	"fmt"
+	"io"
 	"os"
 	"strings"
+
+	"github.com/kaeawc/spectra/internal/fsutil"
 )
 
 const defaultProbeBytes = 1 << 20
@@ -16,6 +20,12 @@ const machOTypeCore macho.Type = 4
 type Inspector struct {
 	Analyzers []Analyzer
 	ReadProbe func(path string, limit int64) ([]byte, error)
+	// FS is where the core and its executable are read; nil is the host
+	// filesystem. Contract tests replay a fixture tree.
+	FS fsutil.ReadFS
+	// Executable reports whether an auto-resolved path is a runnable file;
+	// nil checks the file's mode.
+	Executable func(path string) bool
 }
 
 // Inspect probes path and runs every analyzer that supports the artifact.
@@ -44,7 +54,11 @@ func (i Inspector) Inspect(ctx context.Context, path, executablePath string) (Re
 }
 
 func (i Inspector) describe(path, executablePath string) (Artifact, []byte, error) {
-	info, err := os.Stat(path)
+	stat := os.Stat
+	if i.FS != nil {
+		stat = i.FS.Stat
+	}
+	info, err := stat(path)
 	if err != nil {
 		return Artifact{}, nil, fmt.Errorf("stat core file: %w", err)
 	}
@@ -52,6 +66,9 @@ func (i Inspector) describe(path, executablePath string) (Artifact, []byte, erro
 		return Artifact{}, nil, fmt.Errorf("core file %q is a directory", path)
 	}
 	readProbe := i.ReadProbe
+	if readProbe == nil && i.FS != nil {
+		readProbe = func(p string, limit int64) ([]byte, error) { return readPrefixFS(i.FS, p, limit) }
+	}
 	if readProbe == nil {
 		readProbe = readPrefix
 	}
@@ -64,12 +81,20 @@ func (i Inspector) describe(path, executablePath string) (Artifact, []byte, erro
 		ExecutablePath: executablePath,
 		SizeBytes:      info.Size(),
 	}
-	artifact.Format, artifact.Architecture = identifyMachO(path)
+	if i.FS != nil {
+		artifact.Format, artifact.Architecture = identifyMachOFS(i.FS, path)
+	} else {
+		artifact.Format, artifact.Architecture = identifyMachO(path)
+	}
 	if artifact.Format == "" {
 		artifact.Format = identifyProbe(probe)
 	}
+	executable := i.Executable
+	if executable == nil {
+		executable = statExecutable
+	}
 	if artifact.ExecutablePath == "" {
-		if resolved := resolveExecutableFromProbe(probe, statExecutable); resolved != "" {
+		if resolved := resolveExecutableFromProbe(probe, executable); resolved != "" {
 			artifact.ExecutablePath = resolved
 			artifact.ExecutableResolved = true
 		}
@@ -155,21 +180,60 @@ func readPrefix(path string, limit int64) ([]byte, error) {
 func identifyMachO(path string) (format, arch string) {
 	if f, err := macho.Open(path); err == nil {
 		defer f.Close()
-		if f.Type == machOTypeCore {
-			return "mach-o-core", f.Cpu.String()
-		}
-		return "mach-o-" + strings.ToLower(f.Type.String()), f.Cpu.String()
+		return thinFormat(f)
 	}
 	if fat, err := macho.OpenFat(path); err == nil {
 		defer fat.Close()
-		for _, arch := range fat.Arches {
-			if arch.Type == machOTypeCore {
-				return "fat-mach-o-core", arch.Cpu.String()
-			}
-		}
-		return "fat-mach-o", ""
+		return fatFormat(fat)
 	}
 	return "", ""
+}
+
+// identifyMachOFS is identifyMachO over a file read from fsys.
+func identifyMachOFS(fsys fsutil.ReadFS, path string) (format, arch string) {
+	data, err := fsys.ReadFile(path)
+	if err != nil {
+		return "", ""
+	}
+	if f, err := macho.NewFile(bytes.NewReader(data)); err == nil {
+		return thinFormat(f)
+	}
+	if fat, err := macho.NewFatFile(bytes.NewReader(data)); err == nil {
+		return fatFormat(fat)
+	}
+	return "", ""
+}
+
+func thinFormat(f *macho.File) (format, arch string) {
+	if f.Type == machOTypeCore {
+		return "mach-o-core", f.Cpu.String()
+	}
+	return "mach-o-" + strings.ToLower(f.Type.String()), f.Cpu.String()
+}
+
+func fatFormat(fat *macho.FatFile) (format, arch string) {
+	for _, arch := range fat.Arches {
+		if arch.Type == machOTypeCore {
+			return "fat-mach-o-core", arch.Cpu.String()
+		}
+	}
+	return "fat-mach-o", ""
+}
+
+// readPrefixFS is readPrefix over fsys: an empty file is io.EOF, as a first
+// Read of one is.
+func readPrefixFS(fsys fsutil.ReadFS, path string, limit int64) ([]byte, error) {
+	data, err := fsys.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if len(data) == 0 {
+		return nil, io.EOF
+	}
+	if int64(len(data)) > limit {
+		data = data[:limit]
+	}
+	return data, nil
 }
 
 func identifyProbe(probe []byte) string {

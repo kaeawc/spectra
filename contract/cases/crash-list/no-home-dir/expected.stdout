@@ -1,0 +1,103 @@
+[
+  {
+    "time": "2026-11-23 07:00:00.00 -0600",
+    "process": "Hungry",
+    "kind": "crash",
+    "exception": "EXC_RESOURCE",
+    "incident_id": "INC-HUNGRY",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips"
+  },
+  {
+    "time": "2026-11-22 10:15:00.00 -0600",
+    "process": "Chatter",
+    "kind": "crash",
+    "exception": "EXC_BAD_ACCESS (SIGSEGV)",
+    "incident_id": "INC-CHAT-2",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-22-101500.ips"
+  },
+  {
+    "time": "2026-11-21 23:59:59.00 +0100",
+    "process": "Chatter",
+    "kind": "crash",
+    "exception": "EXC_BAD_ACCESS (SIGSEGV)",
+    "incident_id": "INC-CHAT-3",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-21-235959.ips"
+  },
+  {
+    "time": "2026-11-20 09:30:00.00 -0800",
+    "process": "Chatter",
+    "kind": "crash",
+    "exception": "EXC_BAD_ACCESS (SIGSEGV)",
+    "incident_id": "INC-CHAT-1",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-20-093000.ips"
+  },
+  {
+    "time": "2026-11-19 08:00:00.00 -0500",
+    "process": "Ledger",
+    "kind": "crash",
+    "exception": "EXC_CRASH (SIGABRT)",
+    "incident_id": "INC-LEDGER",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips"
+  },
+  {
+    "time": "2026-11-18 12:00:00.00 +0000",
+    "process": "Helper",
+    "kind": "crash",
+    "exception": "EXC_RESOURCE",
+    "incident_id": "INC-HELPER",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Helper-2026-11-18-120000.ips"
+  },
+  {
+    "time": "2026-11-17 01:02:03.00 -0600",
+    "process": "Gulp",
+    "kind": "crash",
+    "exception": "EXC_RESOURCE",
+    "incident_id": "INC-GULP",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Gulp-2026-11-17-010203.ips"
+  },
+  {
+    "time": "2026-11-16 11:11:11.00 -0600",
+    "process": "Jetted",
+    "kind": "crash report (bug_type 298)",
+    "incident_id": "INC-JETSAM",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/JetsamEvent-2026-11-16-111111.ips"
+  },
+  {
+    "time": "2026-11-15 12:12:12.00 -0600",
+    "process": "Spinner",
+    "kind": "hang",
+    "incident_id": "INC-HANG",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Spinner-2026-11-15-121212.hang.ips"
+  },
+  {
+    "time": "2026-11-14 00:00:00.00 -0600",
+    "process": "Hidden",
+    "kind": "crash report (bug_type 999)",
+    "exception": "EXC_GUARD",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/.Hidden-2026-11-14-000000.ips"
+  },
+  {
+    "time": "2026-11-13 13:13:13.00 -0600",
+    "process": "Café Ünïcode Ëditor With A Very Long Name Indeed",
+    "kind": "crash",
+    "exception": "EXC_ARITHMETIC (SIGFPE)",
+    "incident_id": "INC-CAFE",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Café-2026-11-13-131313.ips"
+  },
+  {
+    "time": "2026-01-02 03:04:05.00 -0600",
+    "process": "Old",
+    "kind": "crash",
+    "exception": "EXC_BREAKPOINT (SIGTRAP)",
+    "incident_id": "INC-OLD",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips"
+  },
+  {
+    "time": "sometime yesterday",
+    "process": "NoTime",
+    "kind": "crash",
+    "exception": "EXC_BAD_INSTRUCTION (SIGILL)",
+    "incident_id": "INC-NOTIME",
+    "file": "/Users/user/Library/Logs/DiagnosticReports/NoTime-unknown.ips"
+  }
+]

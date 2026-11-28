@@ -30,7 +30,7 @@ func runCrashSignatures(args []string, stdout, stderr io.Writer) int {
 	if !requireCrashDir("crash signatures", *dir, stderr) {
 		return 1
 	}
-	return runCrashSignaturesWithDeps(*asJSON, *limit, stdout, stderr, crashquery.DirSource(*dir))
+	return runCrashSignaturesWithDeps(*asJSON, *limit, stdout, stderr, crashquery.DirSourceFS(crashSeams().fsys, *dir))
 }
 
 func runCrashSignaturesWithDeps(asJSON bool, limit int, stdout, stderr io.Writer, src crashquery.Source) int {

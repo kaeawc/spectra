@@ -1,0 +1,27 @@
+Crash reports (13 shown of 13, 3 skipped):
+  2026-11-23 07:00  Hungry                       crash    EXC_RESOURCE
+      incident INC-HUNGRY · /Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips
+  2026-11-22 10:15  Chatter                      crash    EXC_BAD_ACCESS (SIGSEGV)
+      incident INC-CHAT-2 · /Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-22-101500.ips
+  2026-11-21 23:59  Chatter                      crash    EXC_BAD_ACCESS (SIGSEGV)
+      incident INC-CHAT-3 · /Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-21-235959.ips
+  2026-11-20 09:30  Chatter                      crash    EXC_BAD_ACCESS (SIGSEGV)
+      incident INC-CHAT-1 · /Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-20-093000.ips
+  2026-11-19 08:00  Ledger                       crash    EXC_CRASH (SIGABRT)
+      incident INC-LEDGER · /Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips
+  2026-11-18 12:00  Helper                       crash    EXC_RESOURCE
+      incident INC-HELPER · /Users/user/Library/Logs/DiagnosticReports/Helper-2026-11-18-120000.ips
+  2026-11-17 01:02  Gulp                         crash    EXC_RESOURCE
+      incident INC-GULP · /Users/user/Library/Logs/DiagnosticReports/Gulp-2026-11-17-010203.ips
+  2026-11-16 11:11  Jetted                       crash report (bug_type 298) 
+      incident INC-JETSAM · /Users/user/Library/Logs/DiagnosticReports/JetsamEvent-2026-11-16-111111.ips
+  2026-11-15 12:12  Spinner                      hang     
+      incident INC-HANG · /Users/user/Library/Logs/DiagnosticReports/Spinner-2026-11-15-121212.hang.ips
+  2026-11-14 00:00  Hidden                       crash report (bug_type 999) EXC_GUARD
+      /Users/user/Library/Logs/DiagnosticReports/.Hidden-2026-11-14-000000.ips
+  2026-11-13 13:13  Café Ünïcode Ëditor With A … crash    EXC_ARITHMETIC (SIGFPE)
+      incident INC-CAFE · /Users/user/Library/Logs/DiagnosticReports/Café-2026-11-13-131313.ips
+  2026-01-02 03:04  Old                          crash    EXC_BREAKPOINT (SIGTRAP)
+      incident INC-OLD · /Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips
+  sometime yesterday  NoTime                       crash    EXC_BAD_INSTRUCTION (SIGILL)
+      incident INC-NOTIME · /Users/user/Library/Logs/DiagnosticReports/NoTime-unknown.ips
