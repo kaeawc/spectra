@@ -1,11 +1,13 @@
-//! The live readings an open page takes while it's open: network in and out from
-//! `spectra network top --pid`, and energy impact from `spectra impact`. Each is parsed into one
-//! point of a short series.
+//! The live readings an open page takes while it's open: network in and out from the command
+//! layer's `network top` for the page's pid, and energy impact from its `impact`, both called
+//! in-process. Each gives one point of a short series.
 
 use std::collections::VecDeque;
 use std::time::Duration;
 
-use serde::Deserialize;
+use spectra_base::gojson::GoDuration;
+use spectra_host::nettop;
+use spectra_host::sysinfo::energy_impact::ScoredImpact;
 
 /// Points kept per series: a few minutes at one every few seconds.
 pub const POINTS: usize = 60;
@@ -32,28 +34,23 @@ pub const NET_DEADLINE: Duration = Duration::from_secs(15);
 pub const IMPACT_DEADLINE: Duration = Duration::from_secs(10);
 
 /// Asks for every pid's score, so the page's own are among them.
-const IMPACT_TOP: &str = "100000";
+const IMPACT_TOP: i64 = 100_000;
 
-pub fn net_args(pid: u32) -> Vec<String> {
-    [
-        "network",
-        "top",
-        "--pid",
-        &pid.to_string(),
-        "--json",
-        "--duration",
-        &format!("{NET_SECS}s"),
-    ]
-    .into_iter()
-    .map(str::to_owned)
-    .collect()
+/// `pid`'s (and its descendants') traffic over a [`NET_SECS`] window.
+pub fn net_options(pid: u32) -> spectra_cli::network::top::Options {
+    spectra_cli::network::top::Options {
+        pid: i64::from(pid),
+        duration: GoDuration(i64::try_from(NET_SECS).unwrap_or(0) * 1_000_000_000),
+        ..spectra_cli::network::top::Options::default()
+    }
 }
 
-pub fn impact_args() -> Vec<String> {
-    ["impact", "--json", "--top", IMPACT_TOP]
-        .into_iter()
-        .map(str::to_owned)
-        .collect()
+/// Every pid's energy impact over the default window.
+pub fn impact_options() -> spectra_cli::impact::Options {
+    spectra_cli::impact::Options {
+        top: IMPACT_TOP,
+        ..spectra_cli::impact::Options::default()
+    }
 }
 
 /// Bytes a second in and out, averaged over the window.
@@ -63,62 +60,25 @@ pub struct NetPoint {
     pub out_bps: f64,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct NetTotals {
-    avg_in_bytes_per_sec: f64,
-    avg_out_bytes_per_sec: f64,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct NetTop {
-    samples: u64,
-    totals: NetTotals,
-}
-
 /// The pid's (and its descendants') traffic over the window.
-pub fn parse_net(json: &str) -> Result<NetPoint, String> {
-    let t: NetTop =
-        serde_json::from_str(json).map_err(|e| format!("Couldn't read Spectra's output: {e}"))?;
-    if t.samples == 0 {
+pub fn net_point(r: &nettop::Report) -> Result<NetPoint, String> {
+    if r.samples == 0 {
         return Err("Spectra measured no intervals".into());
     }
     Ok(NetPoint {
-        in_bps: t.totals.avg_in_bytes_per_sec,
-        out_bps: t.totals.avg_out_bytes_per_sec,
+        in_bps: r.totals.avg_in_rate,
+        out_bps: r.totals.avg_out_rate,
     })
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct ImpactInput {
-    pid: u32,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct Breakdown {
-    total: f64,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct Impact {
-    input: ImpactInput,
-    breakdown: Breakdown,
-}
-
-/// The summed energy impact of `pids`, or `None` when Spectra scored none of them this round.
-pub fn parse_impact(json: &str, pids: &[u32]) -> Result<Option<f64>, String> {
-    let all: Vec<Impact> =
-        serde_json::from_str(json).map_err(|e| format!("Couldn't read Spectra's output: {e}"))?;
+/// The summed energy impact of `pids`, or `None` when none of them was scored this round.
+pub fn energy(all: &[ScoredImpact], pids: &[u32]) -> Option<f64> {
     let mine: Vec<f64> = all
         .iter()
-        .filter(|i| pids.contains(&i.input.pid))
+        .filter(|i| pids.iter().any(|p| i64::from(*p) == i.input.pid))
         .map(|i| i.breakdown.total)
         .collect();
-    Ok((!mine.is_empty()).then(|| mine.iter().sum()))
+    (!mine.is_empty()).then(|| mine.iter().sum())
 }
 
 /// One series' latest points, and why it stopped if it did.
@@ -185,21 +145,47 @@ pub fn fmt_score(v: f64) -> String {
 pub(crate) mod tests {
     use super::*;
 
+    use spectra_host::sysinfo::energy_impact::{ImpactBreakdown, ImpactInput};
+
     /// Shaped like `network top --pid N --json` (limitations shortened).
     pub const NET: &str = r#"{"duration_ms":2037,"interval_ms":1000,"samples":3,"samples_failed":0,"samples_skipped":0,
         "basis":"nettop","remotes_basis":"end-snapshot","pid":4242,
         "totals":{"bytes_in":5794615,"bytes_out":8540,"avg_in_bytes_per_sec":2840731.26,"avg_out_bytes_per_sec":4186.6,
                   "peak_in_bytes_per_sec":3819645.6,"peak_out_bytes_per_sec":5286.4,"peak_total_bytes_per_sec":3824932,"active_processes":1},
         "processes":[],"started":[],"stopped":[],"limitations":["nettop -t external: loopback traffic is not counted"]}"#;
-    /// Shaped like `impact --json`.
-    pub const IMPACT: &str = r#"[{"input":{"pid":900,"command":"Chat","interval_ns":1000000000,"billed_energy_j":0.0123,"interrupt_wakeups":23},
-        "breakdown":{"total":6.25,"from_energy":1.23,"from_wakeups":0.023,"from_gpu":0,"from_assertions":5,"from_io":0}},
-        {"input":{"pid":901,"command":"Chat Helper","interval_ns":1000000000},"breakdown":{"total":1.5}},
-        {"input":{"pid":77,"command":"other","interval_ns":1000000000},"breakdown":{"total":20.1}}]"#;
+
+    /// `NET` as the command layer answers it.
+    pub fn net() -> nettop::Report {
+        serde_json::from_str(NET).expect("the network top fixture reads")
+    }
+
+    fn scored(pid: i64, command: &str, total: f64) -> ScoredImpact {
+        ScoredImpact {
+            input: ImpactInput {
+                pid,
+                command: command.into(),
+                interval: GoDuration(1_000_000_000),
+                ..ImpactInput::default()
+            },
+            breakdown: ImpactBreakdown {
+                total,
+                ..ImpactBreakdown::default()
+            },
+        }
+    }
+
+    /// Chat (900), its helper (901) and another app, as `impact` scores them.
+    pub fn impact() -> Vec<ScoredImpact> {
+        vec![
+            scored(77, "other", 20.1),
+            scored(900, "Chat", 6.25),
+            scored(901, "Chat Helper", 1.5),
+        ]
+    }
 
     #[test]
     fn network_top_gives_the_average_in_and_out() {
-        let p = parse_net(NET).unwrap();
+        let p = net_point(&net()).unwrap();
         assert_eq!(
             p,
             NetPoint {
@@ -210,25 +196,26 @@ pub(crate) mod tests {
         assert_eq!(fmt_rate(p.in_bps), "2.7 MB/s");
         assert_eq!(fmt_rate(p.out_bps), "4 KB/s");
         assert_eq!(fmt_rate(0.2), "0 B/s");
-        assert!(parse_net(r#"{"samples":0}"#).is_err(), "nothing measured");
+        assert!(
+            net_point(&nettop::Report::default()).is_err(),
+            "nothing measured"
+        );
+        let o = net_options(9);
         assert_eq!(
-            net_args(9),
-            ["network", "top", "--pid", "9", "--json", "--duration", "2s"]
+            (o.pid, o.duration, o.interval, o.top),
+            (9, GoDuration(2_000_000_000), GoDuration(1_000_000_000), 10)
         );
     }
 
     #[test]
     fn impact_sums_the_pages_pids() {
-        assert_eq!(parse_impact(IMPACT, &[900, 901]).unwrap(), Some(7.75));
-        assert_eq!(parse_impact(IMPACT, &[900]).unwrap(), Some(6.25));
-        assert_eq!(
-            parse_impact(IMPACT, &[5]).unwrap(),
-            None,
-            "not scored this round"
-        );
-        assert!(parse_impact("{}", &[5]).is_err());
+        let all = impact();
+        assert_eq!(energy(&all, &[900, 901]), Some(7.75));
+        assert_eq!(energy(&all, &[900]), Some(6.25));
+        assert_eq!(energy(&all, &[5]), None, "not scored this round");
         assert_eq!(fmt_score(7.75), "7.8");
         assert_eq!(fmt_score(20.1), "20");
+        assert_eq!(impact_options().top, 100_000);
     }
 
     #[test]

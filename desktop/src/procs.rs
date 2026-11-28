@@ -355,6 +355,16 @@ impl Process {
     }
 }
 
+/// A command-layer pid as the app's; one out of range (never a real process) is 0.
+pub fn pid32(pid: i64) -> u32 {
+    u32::try_from(pid).unwrap_or(0)
+}
+
+/// `t` as `2026-11-19 19:28`, in the time zone it was given in ([`fmt_start`] of its RFC 3339).
+pub fn fmt_time(t: &spectra_base::gojson::GoTime) -> String {
+    fmt_start(&t.to_string())
+}
+
 /// `2026-11-19T19:28:38-05:00` as `2026-11-19 19:28`, in the time zone it was given in.
 pub fn fmt_start(s: &str) -> String {
     match (s.get(..10), s.get(11..16)) {

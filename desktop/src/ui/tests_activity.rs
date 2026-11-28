@@ -1,5 +1,5 @@
 //! Headless runs of the Activity page: the sidebar row, the summary and its links, the table's
-//! filters and open rows, the spawn-storm finding, and an older Spectra.
+//! filters and open rows, the spawn-storm finding, and a system that can't trace.
 
 use rune::{Env, Runtime};
 

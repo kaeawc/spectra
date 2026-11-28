@@ -1,7 +1,8 @@
 //! What an open page runs: its tools, on demand and one at a time; its live network and energy
 //! readings, one round at a time while it's open; and an app page's bundle, read once per
-//! opening. Everything runs Spectra off the UI thread with a deadline, and lands only on the
-//! page it was for.
+//! opening. Everything runs off the UI thread with a deadline, and lands only on the page it was
+//! for: lineage, owner, the memory trend and the live readings through the command layer
+//! in-process ([`Host`]), the rest by running Spectra ([`Spectra`]).
 
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
@@ -11,15 +12,19 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use rune::TextEdit;
+use spectra_cli::{Ctx, api};
+use spectra_host::nettop;
+use spectra_host::sysinfo::energy_impact::ScoredImpact;
 
 use crate::app::App;
 use crate::bundle::{self, Bundle};
+use crate::direct;
 use crate::jvm_tools::{self, HistogramReport, Recording, ThreadState};
 use crate::live::{self, NetPoint, Round, Series};
 use crate::logs::{LogsPage, LogsReport};
 use crate::procs::{self, ProcSample, Process, Role};
 use crate::run::{self, Ended};
-use crate::tools::{Kind, Paths, Report, Tool};
+use crate::tools::{Kind, LineageReport, MemtraceReport, OwnerReport, Paths, Report, Tool};
 
 /// How long stopping a flight recording may take.
 const STOP_DEADLINE: Duration = Duration::from_secs(15);
@@ -113,14 +118,203 @@ pub fn failure_line(bin: &str, args: &[String], stderr: &[u8], code: Option<i32>
     }
 }
 
+/// What the command layer reads about a process, in-process: its lineage, who holds it, its
+/// memory trend, and a page's live network and energy readings. Each stops at `deadline` or once
+/// `cancel` is set, its commands killed and its waits ended. Tests swap in a fake.
+pub trait Host: Send + Sync {
+    fn lineage(
+        &self,
+        opts: spectra_cli::lineage::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<LineageReport, Failure>;
+
+    fn owner(
+        &self,
+        opts: spectra_cli::owner::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<OwnerReport, Failure>;
+
+    /// A watch: cancel ends it early and drops what it saw.
+    fn memtrace(
+        &self,
+        opts: spectra_cli::memtrace::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<MemtraceReport, Failure>;
+
+    /// A watch of the window `opts` asks for.
+    fn network_top(
+        &self,
+        opts: spectra_cli::network::top::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<nettop::Report, Failure>;
+
+    fn impact(
+        &self,
+        opts: spectra_cli::impact::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<ScoredImpact>, Failure>;
+}
+
+/// What a call that didn't answer means, as a failed run of Spectra said it.
+pub fn stopped(e: Ended) -> Failure {
+    match e {
+        Ended::Cancelled => Failure::Cancelled,
+        Ended::Failed(e) => Failure::Failed(procs::run_failure("spectra", e)),
+    }
+}
+
+/// [`direct::call`] of `f` on `ctx`, its error as what `spectra <cmd>` printed after `cmd: `
+/// (`cmd` empty when the error says it all).
+pub fn called<T, E: std::fmt::Display>(
+    ctx: &Ctx,
+    cmd: &str,
+    deadline: Duration,
+    cancel: &AtomicBool,
+    f: impl FnOnce(&Ctx) -> Result<T, E>,
+) -> Result<T, Failure> {
+    direct::call(ctx, deadline, cancel, f)
+        .map_err(stopped)?
+        .map_err(|e| {
+            Failure::Failed(if cmd.is_empty() {
+                e.to_string()
+            } else {
+                format!("{cmd}: {e}")
+            })
+        })
+}
+
+/// The command layer, in-process.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Host for Direct {
+    fn lineage(
+        &self,
+        opts: spectra_cli::lineage::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<LineageReport, Failure> {
+        called(&self.0, "lineage", deadline, cancel, |ctx| {
+            api::lineage(ctx, opts)
+        })
+    }
+
+    fn owner(
+        &self,
+        opts: spectra_cli::owner::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<OwnerReport, Failure> {
+        let answer = called(&self.0, "owner", deadline, cancel, |ctx| {
+            api::owner(ctx, opts)
+        })?;
+        match answer {
+            spectra_cli::owner::Answer::Target(r) => Ok(r),
+            spectra_cli::owner::Answer::Under(_) => Err(Failure::Failed(
+                "owner: asked who works under a folder".into(),
+            )),
+        }
+    }
+
+    fn memtrace(
+        &self,
+        opts: spectra_cli::memtrace::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<MemtraceReport, Failure> {
+        let pid = opts.pid;
+        direct::call(&self.0, deadline, cancel, |ctx| api::memtrace(ctx, opts))
+            .map_err(stopped)?
+            .map_err(|e| {
+                Failure::Failed(match e {
+                    spectra_host::memtrace::Error::NotFound(_) => {
+                        format!("memtrace: pid {pid} not found in the process table")
+                    }
+                    e => format!("memtrace: {e}"),
+                })
+            })
+    }
+
+    fn network_top(
+        &self,
+        opts: spectra_cli::network::top::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<nettop::Report, Failure> {
+        called(&self.0, "network top", deadline, cancel, |ctx| {
+            api::network_top(ctx, opts)
+        })
+    }
+
+    fn impact(
+        &self,
+        opts: spectra_cli::impact::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<ScoredImpact>, Failure> {
+        called(&self.0, "", deadline, cancel, |ctx| api::impact(ctx, opts))
+    }
+}
+
 /// Stands in for Spectra where the pids are made up (the sample scenes): runs nothing.
 pub struct Inert;
 
+const INERT: &str = "This is sample data; there is no process to look at.";
+
 impl Spectra for Inert {
     fn run(&self, _: &[String], _: Duration, _: &AtomicBool) -> Result<String, Failure> {
-        Err(Failure::Failed(
-            "This is sample data; there is no process to look at.".into(),
-        ))
+        Err(Failure::Failed(INERT.into()))
+    }
+}
+
+impl Host for Inert {
+    fn lineage(
+        &self,
+        _: spectra_cli::lineage::Options,
+        _: Duration,
+        _: &AtomicBool,
+    ) -> Result<LineageReport, Failure> {
+        Err(Failure::Failed(INERT.into()))
+    }
+
+    fn owner(
+        &self,
+        _: spectra_cli::owner::Options,
+        _: Duration,
+        _: &AtomicBool,
+    ) -> Result<OwnerReport, Failure> {
+        Err(Failure::Failed(INERT.into()))
+    }
+
+    fn memtrace(
+        &self,
+        _: spectra_cli::memtrace::Options,
+        _: Duration,
+        _: &AtomicBool,
+    ) -> Result<MemtraceReport, Failure> {
+        Err(Failure::Failed(INERT.into()))
+    }
+
+    fn network_top(
+        &self,
+        _: spectra_cli::network::top::Options,
+        _: Duration,
+        _: &AtomicBool,
+    ) -> Result<nettop::Report, Failure> {
+        Err(Failure::Failed(INERT.into()))
+    }
+
+    fn impact(
+        &self,
+        _: spectra_cli::impact::Options,
+        _: Duration,
+        _: &AtomicBool,
+    ) -> Result<Vec<ScoredImpact>, Failure> {
+        Err(Failure::Failed(INERT.into()))
     }
 }
 
@@ -237,6 +431,8 @@ pub struct Inspector {
     stops: HashMap<u64, u32>,
     job: u64,
     pub spectra: Arc<dyn Spectra>,
+    /// Lineage, owner, the memory trend and the live readings.
+    pub host: Arc<dyn Host>,
     pub exec: Exec,
     tx: Sender<Landed>,
     rx: Receiver<Landed>,
@@ -262,6 +458,7 @@ impl Inspector {
             stops: HashMap::new(),
             job: 0,
             spectra: Arc::new(System),
+            host: Arc::new(Direct(direct::host())),
             exec: Exec::Thread,
             tx,
             rx,
@@ -346,11 +543,14 @@ fn perform(
     tool: Tool,
     pid: u32,
     paths: &Paths,
-    spectra: &dyn Spectra,
+    (spectra, host): (&dyn Spectra, &dyn Host),
     flag: &AtomicBool,
 ) -> Result<Report, Failure> {
-    let steps = tool.steps(pid, paths);
     let deadline = tool.deadline();
+    if tool.in_process() {
+        return in_process(tool, pid, host, flag);
+    }
+    let steps = tool.steps(pid, paths);
     let never = AtomicBool::new(false);
     let why = |f: Failure| match f {
         Failure::Cancelled => "Stopped.".to_owned(),
@@ -402,6 +602,23 @@ fn perform(
             }
             tool.parse(&out).map_err(Failure::Failed)
         }
+    }
+}
+
+/// Asks the command layer for `tool`'s report on `pid`, in-process.
+fn in_process(tool: Tool, pid: u32, host: &dyn Host, flag: &AtomicBool) -> Result<Report, Failure> {
+    let deadline = tool.deadline();
+    match tool {
+        Tool::Lineage => host
+            .lineage(crate::tools::lineage_options(pid), deadline, flag)
+            .map(|r| Report::Lineage(Box::new(r))),
+        Tool::Owner => host
+            .owner(crate::tools::owner_options(pid), deadline, flag)
+            .map(|r| Report::Owner(Box::new(r))),
+        Tool::Memtrace => host
+            .memtrace(crate::tools::memtrace_options(pid), deadline, flag)
+            .map(|r| Report::Memtrace(Box::new(r))),
+        t => Err(Failure::Failed(format!("{} runs Spectra", t.id()))),
     }
 }
 
@@ -683,6 +900,7 @@ impl App {
         }
         let (job, cancel) = self.inspect.next_job();
         let spectra = Arc::clone(&self.inspect.spectra);
+        let host = Arc::clone(&self.inspect.host);
         let flag = Arc::clone(&cancel);
         self.inspect.runs.insert(
             tool,
@@ -703,7 +921,7 @@ impl App {
         self.submit_inspect(
             Box::new(move || {
                 let _pending = pending;
-                let result = perform(tool, pid, &paths, &*spectra, &flag);
+                let result = perform(tool, pid, &paths, (&*spectra, &*host), &flag);
                 Landed::Tool {
                     job,
                     tool,
@@ -810,7 +1028,7 @@ impl App {
         };
         let (want_net, want_energy) = (i.net.off.is_none(), i.energy.off.is_none());
         let (job, cancel) = self.inspect.next_job();
-        let spectra = Arc::clone(&self.inspect.spectra);
+        let host = Arc::clone(&self.inspect.host);
         let flag = Arc::clone(&cancel);
         self.inspect.live = Some(Flight { job, cancel });
         self.submit_inspect(
@@ -820,16 +1038,14 @@ impl App {
                     Failure::Failed(why) => why,
                 };
                 let net = want_net.then(|| {
-                    spectra
-                        .run(&live::net_args(net_pid), live::NET_DEADLINE, &flag)
+                    host.network_top(live::net_options(net_pid), live::NET_DEADLINE, &flag)
                         .map_err(failed)
-                        .and_then(|o| live::parse_net(&o))
+                        .and_then(|r| live::net_point(&r))
                 });
                 let energy = (want_energy && !flag.load(Ordering::Relaxed)).then(|| {
-                    spectra
-                        .run(&live::impact_args(), live::IMPACT_DEADLINE, &flag)
+                    host.impact(live::impact_options(), live::IMPACT_DEADLINE, &flag)
                         .map_err(failed)
-                        .and_then(|o| live::parse_impact(&o, &pids))
+                        .map(|all| live::energy(&all, &pids))
                 });
                 Landed::Live {
                     job,
@@ -1000,59 +1216,156 @@ pub(crate) mod tests {
     use crate::jvm_tools::tests as jx;
     use crate::tools::tests as fx;
 
-    /// A Spectra that answers from fixtures by subcommand and records what it was asked.
-    #[derive(Default)]
+    /// What the fake command layer was asked, as the options of each call.
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum Asked {
+        Lineage(spectra_cli::lineage::Options),
+        Owner(spectra_cli::owner::Options),
+        Memtrace(spectra_cli::memtrace::Options),
+        NetworkTop(spectra_cli::network::top::Options),
+        Impact(spectra_cli::impact::Options),
+    }
+
+    /// A Spectra that answers from fixtures by subcommand, and a command layer that answers
+    /// typed reports, each recording what it was asked.
     pub struct Fake {
         pub replies: HashMap<&'static str, Result<String, String>>,
         pub calls: Mutex<Vec<Vec<String>>>,
+        pub lineage: Result<LineageReport, String>,
+        pub owner: Result<OwnerReport, String>,
+        pub memtrace: Result<MemtraceReport, String>,
+        pub net: Result<nettop::Report, String>,
+        pub impact: Result<Vec<ScoredImpact>, String>,
+        pub asked: Mutex<Vec<Asked>>,
+    }
+
+    /// `json` as the typed report the command layer answers with.
+    pub fn typed<T: serde::de::DeserializeOwned>(json: &str) -> T {
+        serde_json::from_str(json).expect("the fixture reads as the command layer's report")
     }
 
     impl Fake {
+        /// Answers `replies` from Spectra; the command layer has nothing to say.
         pub fn with(replies: &[(&'static str, Result<&str, &str>)]) -> Fake {
+            fn none<T>() -> Result<T, String> {
+                Err("no fake for it".to_owned())
+            }
             Fake {
                 replies: replies
                     .iter()
                     .map(|(k, v)| (*k, v.map(str::to_owned).map_err(str::to_owned)))
                     .collect(),
                 calls: Mutex::new(Vec::new()),
+                lineage: none(),
+                owner: none(),
+                memtrace: none(),
+                net: none(),
+                impact: none(),
+                asked: Mutex::new(Vec::new()),
             }
         }
 
         /// Every tool's fixture, and live readings.
         pub fn all() -> Fake {
-            Fake::with(&[
-                ("sample", Ok(fx::SAMPLE)),
-                ("hang", Ok(fx::HANG)),
-                ("vmmap", Ok(fx::VMMAP)),
-                ("vmregions", Ok(fx::VMREGIONS)),
-                ("memtrace", Ok(fx::MEMTRACE)),
-                ("lineage", Ok(fx::LINEAGE)),
-                ("owner", Ok(fx::OWNER)),
-                ("runtime", Ok(fx::RUNTIME)),
-                ("network", Ok(crate::live::tests::NET)),
-                ("impact", Ok(crate::live::tests::IMPACT)),
-                ("--json", Ok(crate::bundle::tests::CHAT)),
-                ("jvm thread-dump", Ok(jx::THREADS)),
-                ("jvm heap-histogram", Ok(jx::HISTOGRAM)),
-                ("jvm gc-stats", Ok(jx::GC)),
-                ("jvm nmt", Ok(jx::NMT)),
-                ("jvm vm-memory", Ok(jx::VM_MEMORY)),
-                ("jvm explain", Ok(jx::EXPLAIN)),
-                ("jvm heap-dump", Ok(jx::HEAP_DUMP_OUT)),
-                ("jvm heap-hprof", Ok(jx::HPROF)),
-                ("jvm dominators", Ok(jx::DOMINATORS)),
-                ("jvm jfr start", Ok(jx::JFR_STARTED)),
-                ("jvm jfr dump", Ok("/Users/user/Downloads/x.jfr\n")),
-                (
-                    "jvm jfr stop",
-                    Ok("JFR recording \"spectra-desktop\" stopped on PID 7\n"),
-                ),
-                ("jvm jfr summary", Ok(jx::JFR)),
-            ])
+            Fake {
+                lineage: Ok(typed(fx::LINEAGE)),
+                owner: Ok(typed(fx::OWNER)),
+                memtrace: Ok(typed(fx::MEMTRACE)),
+                net: Ok(crate::live::tests::net()),
+                impact: Ok(crate::live::tests::impact()),
+                ..Fake::with(&[
+                    ("sample", Ok(fx::SAMPLE)),
+                    ("hang", Ok(fx::HANG)),
+                    ("vmmap", Ok(fx::VMMAP)),
+                    ("vmregions", Ok(fx::VMREGIONS)),
+                    ("runtime", Ok(fx::RUNTIME)),
+                    ("--json", Ok(crate::bundle::tests::CHAT)),
+                    ("jvm thread-dump", Ok(jx::THREADS)),
+                    ("jvm heap-histogram", Ok(jx::HISTOGRAM)),
+                    ("jvm gc-stats", Ok(jx::GC)),
+                    ("jvm nmt", Ok(jx::NMT)),
+                    ("jvm vm-memory", Ok(jx::VM_MEMORY)),
+                    ("jvm explain", Ok(jx::EXPLAIN)),
+                    ("jvm heap-dump", Ok(jx::HEAP_DUMP_OUT)),
+                    ("jvm heap-hprof", Ok(jx::HPROF)),
+                    ("jvm dominators", Ok(jx::DOMINATORS)),
+                    ("jvm jfr start", Ok(jx::JFR_STARTED)),
+                    ("jvm jfr dump", Ok("/Users/user/Downloads/x.jfr\n")),
+                    (
+                        "jvm jfr stop",
+                        Ok("JFR recording \"spectra-desktop\" stopped on PID 7\n"),
+                    ),
+                    ("jvm jfr summary", Ok(jx::JFR)),
+                ])
+            }
         }
 
         pub fn calls(&self) -> Vec<Vec<String>> {
             self.calls.lock().unwrap().clone()
+        }
+
+        pub fn asked(&self) -> Vec<Asked> {
+            self.asked.lock().unwrap().clone()
+        }
+
+        fn answer<T: Clone>(
+            &self,
+            asked: Asked,
+            cancel: &AtomicBool,
+            reply: &Result<T, String>,
+        ) -> Result<T, Failure> {
+            self.asked.lock().unwrap().push(asked);
+            if cancel.load(Ordering::Relaxed) {
+                return Err(Failure::Cancelled);
+            }
+            reply.clone().map_err(Failure::Failed)
+        }
+    }
+
+    impl Host for Fake {
+        fn lineage(
+            &self,
+            opts: spectra_cli::lineage::Options,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<LineageReport, Failure> {
+            self.answer(Asked::Lineage(opts), cancel, &self.lineage)
+        }
+
+        fn owner(
+            &self,
+            opts: spectra_cli::owner::Options,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<OwnerReport, Failure> {
+            self.answer(Asked::Owner(opts), cancel, &self.owner)
+        }
+
+        fn memtrace(
+            &self,
+            opts: spectra_cli::memtrace::Options,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<MemtraceReport, Failure> {
+            self.answer(Asked::Memtrace(opts), cancel, &self.memtrace)
+        }
+
+        fn network_top(
+            &self,
+            opts: spectra_cli::network::top::Options,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<nettop::Report, Failure> {
+            self.answer(Asked::NetworkTop(opts), cancel, &self.net)
+        }
+
+        fn impact(
+            &self,
+            opts: spectra_cli::impact::Options,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<Vec<ScoredImpact>, Failure> {
+            self.answer(Asked::Impact(opts), cancel, &self.impact)
         }
     }
 
@@ -1093,6 +1406,7 @@ pub(crate) mod tests {
         let mut s = init();
         let fake = Arc::new(fake);
         s.inspect.spectra = fake.clone();
+        s.inspect.host = fake.clone();
         s.inspect.exec = Exec::Held(Arc::new(Mutex::new(Vec::new())));
         let mine = |p: Process| Process { uid: 501, ..p };
         let mut other = proc(8, "WindowServer", 1.0, 1200.0);
@@ -1157,7 +1471,14 @@ pub(crate) mod tests {
         s.run_held_inspect();
         s.run_tool(Tool::Lineage);
         s.run_held_inspect();
-        assert_eq!(fake.calls().len(), 2);
+        assert_eq!(
+            fake.asked(),
+            [
+                Asked::Memtrace(crate::tools::memtrace_options(7)),
+                Asked::Lineage(spectra_cli::lineage::Options { pid: 7 })
+            ]
+        );
+        assert!(fake.calls().is_empty(), "no Spectra run");
         assert!(matches!(
             s.inspect.state(Tool::Lineage),
             Some(RunState::Done(_))
@@ -1188,10 +1509,10 @@ pub(crate) mod tests {
 
     #[test]
     fn a_failed_tool_says_why() {
-        let (mut s, _) = faked(Fake::with(&[
-            ("vmmap", Err("vmmap: cannot examine process 7")),
-            ("lineage", Ok("not json")),
-        ]));
+        let (mut s, _) = faked(Fake {
+            lineage: Err("lineage: pid 7: no such process".into()),
+            ..Fake::with(&[("vmmap", Err("vmmap: cannot examine process 7"))])
+        });
         s.open(7);
         s.run_tool(Tool::Vmmap);
         s.run_held_inspect();
@@ -1201,8 +1522,9 @@ pub(crate) mod tests {
         );
         s.run_tool(Tool::Lineage);
         s.run_held_inspect();
-        assert!(
-            matches!(s.inspect.state(Tool::Lineage), Some(RunState::Failed(why)) if why.starts_with("Couldn't read"))
+        assert_eq!(
+            s.inspect.state(Tool::Lineage),
+            Some(&RunState::Failed("lineage: pid 7: no such process".into()))
         );
     }
 
@@ -1228,6 +1550,7 @@ pub(crate) mod tests {
         s.run_tool(Tool::Lsmp);
         s.run_held_inspect();
         assert!(fake.calls().is_empty(), "nothing ran");
+        assert!(fake.asked().is_empty());
     }
 
     #[test]
@@ -1311,12 +1634,14 @@ pub(crate) mod tests {
         s.now += live::REST;
         s.tick_inspector();
         assert_eq!(held(&s), 1);
-        let calls = fake.calls();
         assert_eq!(
-            calls[0],
-            ["network", "top", "--pid", "7", "--json", "--duration", "2s"]
+            fake.asked(),
+            [
+                Asked::NetworkTop(live::net_options(7)),
+                Asked::Impact(live::impact_options())
+            ]
         );
-        assert_eq!(calls[1][0], "impact");
+        assert!(fake.calls().is_empty(), "no Spectra run");
         s.show(crate::groups::Nav::All);
         s.run_held_inspect();
         assert!(
@@ -1330,12 +1655,18 @@ pub(crate) mod tests {
 
     #[test]
     fn a_failed_live_series_is_retried_with_backoff_before_it_stops() {
-        let (mut s, fake) = faked(Fake::with(&[
-            ("network", Ok(crate::live::tests::NET)),
-            ("impact", Err("impact: not supported on linux")),
-        ]));
+        let (mut s, fake) = faked(Fake {
+            net: Ok(crate::live::tests::net()),
+            impact: Err("impact: not supported on linux".into()),
+            ..Fake::with(&[])
+        });
         s.open(900);
-        let impacts = |f: &Fake| f.calls().iter().filter(|c| c[0] == "impact").count();
+        let impacts = |f: &Fake| {
+            f.asked()
+                .iter()
+                .filter(|c| matches!(c, Asked::Impact(_)))
+                .count()
+        };
         let mut waits = Vec::new();
         for _ in 0..=live::RETRIES {
             s.tick_inspector();
@@ -1434,8 +1765,8 @@ pub(crate) mod tests {
             "both of its processes' impact"
         );
         assert_eq!(
-            fake.calls()[1][3],
-            "900",
+            fake.asked()[0],
+            Asked::NetworkTop(live::net_options(900)),
             "its network is its main process's, helpers included"
         );
     }
@@ -1901,6 +2232,117 @@ pub(crate) mod tests {
         assert!(s.inspect.jvm.recording.is_none());
     }
 
+    /// Each sleep moves `clock` on by as long, so a watch runs its whole window at once.
+    struct Ticking(Arc<spectra_base::clock::FakeClock>);
+
+    impl spectra_base::clock::Sleeper for Ticking {
+        fn sleep(&self, d: Duration) {
+            self.0.advance(d);
+        }
+    }
+
+    /// A Mac whose process table is launchd, a reparented zsh (10) and the make it runs (20).
+    fn three_processes() -> Ctx {
+        use spectra_base::proc::{FakeRunner, match_exact};
+        use spectra_host::process::{FixedProcesses, PS_COLUMNS};
+        let runner = FakeRunner::new();
+        runner.on_stdout(
+            match_exact("ps", &["-axwwo", PS_COLUMNS]),
+            "1 0 0.0 0 100 0 root Sat May 2 22:37:01 2026 launchd\n10 1 0.0 100 100 501 me Sat May 2 22:37:01 2026 zsh\n20 10 5.0 2048 100 501 me Sat May 2 22:37:01 2026 make\n",
+        );
+        runner.on_stdout(match_exact("ps", &["-axwwo", "pid=,comm="]), "");
+        let clock = Arc::new(spectra_base::clock::FakeClock::new(
+            "2026-05-03T03:40:00Z".parse().unwrap(),
+        ));
+        Ctx {
+            os: spectra_base::hostos::Kind::Darwin,
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            runner: Arc::new(runner),
+            processes: Arc::new(FixedProcesses::default()),
+            clock: clock.clone(),
+            sleeper: Arc::new(Ticking(clock)),
+            ..Ctx::system("test")
+        }
+    }
+
+    #[test]
+    fn lineage_owner_and_the_memory_trend_are_read_in_process_through_the_command_layer() {
+        use crate::tools::{LineageFigures, MemtraceFigures};
+        let host = Direct(Arc::new(three_processes()));
+        let never = AtomicBool::new(false);
+        let ten = Duration::from_secs(10);
+        let l = host
+            .lineage(crate::tools::lineage_options(20), ten, &never)
+            .unwrap();
+        assert_eq!(
+            l.ancestors.iter().map(|a| a.pid).collect::<Vec<_>>(),
+            [20, 10, 1]
+        );
+        assert_eq!(l.descendants().len(), 1, "make started nothing");
+        assert_eq!(
+            host.lineage(crate::tools::lineage_options(999), ten, &never),
+            Err(Failure::Failed("lineage: pid 999: no such process".into())),
+            "as `spectra lineage` says it"
+        );
+        let o = host
+            .owner(crate::tools::owner_options(20), ten, &never)
+            .unwrap();
+        assert_eq!(o.holders[0].pid, 20);
+        assert_eq!(o.holders[0].chain[0].command, "zsh");
+        // Twenty seconds of readings, every two, on the fixed clock: the whole window at once.
+        let m = host
+            .memtrace(
+                crate::tools::memtrace_options(20),
+                Duration::from_secs(40),
+                &never,
+            )
+            .unwrap();
+        assert_eq!(m.samples.len(), 11, "{m:?}");
+        assert_eq!(m.headline(), "Steady: not growing");
+        let gone = host.memtrace(crate::tools::memtrace_options(999), ten, &never);
+        assert_eq!(
+            gone,
+            Err(Failure::Failed(
+                "memtrace: pid 999 not found in the process table".into()
+            ))
+        );
+    }
+
+    #[test]
+    fn a_memory_trend_stops_when_cancelled_and_at_its_deadline() {
+        let ctx = Ctx {
+            sleeper: Arc::new(spectra_base::clock::SystemSleeper),
+            clock: Arc::new(spectra_base::clock::SystemClock),
+            ..three_processes()
+        };
+        let host = Direct(Arc::new(ctx));
+        let cancel = AtomicBool::new(false);
+        let start = std::time::Instant::now();
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                std::thread::sleep(Duration::from_millis(150));
+                cancel.store(true, Ordering::SeqCst);
+            });
+            let out = host.memtrace(
+                crate::tools::memtrace_options(20),
+                Duration::from_secs(60),
+                &cancel,
+            );
+            assert_eq!(out, Err(Failure::Cancelled));
+        });
+        assert!(start.elapsed() < Duration::from_secs(5), "the watch ended");
+        let never = AtomicBool::new(false);
+        let out = host.memtrace(
+            crate::tools::memtrace_options(20),
+            Duration::from_millis(200),
+            &never,
+        );
+        assert!(
+            matches!(&out, Err(Failure::Failed(w)) if w.contains("was stopped")),
+            "{out:?}"
+        );
+    }
+
     /// Needs Spectra and runs it on a `sleep` this test starts: `cargo test -- --ignored`.
     #[test]
     #[ignore]
@@ -1919,14 +2361,19 @@ pub(crate) mod tests {
                 .and_then(|o| bundle::parse(&o))
                 .map(|b| b.built_with())
         );
+        let host = Direct(direct::host());
         for tool in Tool::ALL
             .into_iter()
             .filter(|t| t.needs_root().is_none() && t.kind() != Kind::Jvm)
         {
-            let out = System.run(&tool.args(pid), tool.deadline(), &never);
-            let parsed = out
-                .map_err(|e| format!("{e:?}"))
-                .and_then(|o| tool.parse(&o));
+            let parsed = if tool.in_process() {
+                perform(tool, pid, &Paths::default(), (&System, &host), &never)
+                    .map_err(|e| format!("{e:?}"))
+            } else {
+                let out = System.run(&tool.args(pid), tool.deadline(), &never);
+                out.map_err(|e| format!("{e:?}"))
+                    .and_then(|o| tool.parse(&o))
+            };
             println!(
                 "{:<10} {}",
                 tool.id(),
@@ -1938,14 +2385,10 @@ pub(crate) mod tests {
             );
             assert!(parsed.is_ok(), "{tool:?}");
         }
-        let net = System
-            .run(&live::net_args(pid), live::NET_DEADLINE, &never)
-            .unwrap();
-        println!("network {:?}", live::parse_net(&net));
-        let imp = System
-            .run(&live::impact_args(), live::IMPACT_DEADLINE, &never)
-            .unwrap();
-        println!("impact {:?}", live::parse_impact(&imp, &[pid]));
+        let net = host.network_top(live::net_options(pid), live::NET_DEADLINE, &never);
+        println!("network {:?}", net.map(|r| live::net_point(&r)));
+        let imp = host.impact(live::impact_options(), live::IMPACT_DEADLINE, &never);
+        println!("impact {:?}", imp.map(|all| live::energy(&all, &[pid])));
         // Only the sleep this test started.
         let _ = child.kill();
         let _ = child.wait();

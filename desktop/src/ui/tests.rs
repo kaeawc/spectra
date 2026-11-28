@@ -1465,6 +1465,7 @@ fn inspecting(fake: Fake) -> (Runtime<App>, std::sync::Arc<Fake>) {
     s.expanded = None;
     let fake = std::sync::Arc::new(fake);
     s.inspect.spectra = fake.clone();
+    s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     s.inspect.auto = true;
     s.show(Nav::All);
@@ -1535,7 +1536,7 @@ fn cancel_stops_a_tool_and_nothing_else_runs_meanwhile() {
     );
     run_held(&mut rt);
     assert!(rt.find("tool-memtrace-cancelled").is_some());
-    assert_eq!(fake.calls().len(), 1, "only memtrace was asked");
+    assert_eq!(fake.asked().len(), 1, "only memtrace was asked");
     press(&mut rt, "tool-lineage-run");
     run_held(&mut rt);
     assert!(rt.find("lineage-tree").is_some());
@@ -1563,7 +1564,7 @@ fn root_tools_are_off_with_the_reason_and_pressing_runs_nothing() {
     press(&mut rt, "tool-spindump-run");
     press(&mut rt, "tool-lsmp-run");
     run_held(&mut rt);
-    assert!(fake.calls().is_empty());
+    assert!(fake.calls().is_empty() && fake.asked().is_empty());
     // A root process: the tools that read its threads or memory are off too.
     rt.update(|s, _| s.open(301));
     settle(&mut rt);
@@ -1573,10 +1574,11 @@ fn root_tools_are_off_with_the_reason_and_pressing_runs_nothing() {
 
 #[test]
 fn live_readings_feed_the_charts_while_the_page_is_open() {
-    let (mut rt, _) = inspecting(Fake::with(&[
-        ("network", Ok(crate::live::tests::NET)),
-        ("impact", Err("impact: not available here")),
-    ]));
+    let (mut rt, _) = inspecting(Fake {
+        net: Ok(crate::live::tests::net()),
+        impact: Err("impact: not available here".into()),
+        ..Fake::with(&[])
+    });
     // Past the rest and the backoff each time; the energy reading fails four times and stops.
     for i in 0..4 {
         rt.update(move |s, _| {

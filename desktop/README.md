@@ -117,22 +117,22 @@ What it shows:
   "Short-lived only" keeps processes that lived under 2 s. Above it, the last minute: starts,
   exits, and the five parents that started the most ("bash · 1110 started 214 processes"), each
   opening that process's page, with "Show only these" to filter the table to its children.
-  - Recording: `spectra spawns --json --interval 250ms --duration 10s` in rounds on a thread of
-    its own, each with a 30 s deadline, with a 1 s rest between rounds, **only while the page is
+  - Recording: the command layer's `spawns` (what `spectra spawns --interval 250ms --duration
+    10s` reports), called in-process in rounds on a thread of its own, each with a 30 s deadline, with a 1 s rest between rounds, **only while the page is
     open** (a process page opened over it counts as leaving). "Keep recording" (off at start)
-    keeps it going on every other page, checking once a second (`--interval 1s`) because looking
+    keeps it going on every other page, checking once a second because looking
     every 250 ms costs close to half a core; it uses some CPU. Leaving the page or quitting stops
     the round in flight. A process that starts and ends between two checks (250 ms on the page,
     1 s in the background) can be missed, as can one in the rest between rounds; the page says
     so under its header. Lifetimes are approximate because start times have 1 s resolution. The
     latest 5000 events are kept.
   - Spectra Desktop's own readings (what it starts to look at the machine) are hidden from the
-    table, the last-minute summary and the storm finding; "Show Spectra Desktop's own readings"
+    table (what it starts directly, its own polls among them, the trace leaves out altogether), the last-minute summary and the storm finding; "Show Spectra Desktop's own readings"
     (off) brings them back. "Short-lived only" matches a start to its exit by pid and start
     time, so a reused pid doesn't borrow another process's lifetime. A pid links to its process
     page only when the process list has that pid under the same name.
-  - A failed round says why and the next starts 10 s later. An older Spectra without
-    `spectra spawns` gets a plain notice and is asked again a minute later.
+  - A failed round says why and the next starts 10 s later. A system that can't trace processes
+    gets a plain notice and is asked again a minute later.
   - A finding on the Overview when one parent starts more than 100 processes in a minute (a
     spawn storm), opening Activity filtered to that parent. The finding appears only while
     recording is on (the page open, or Keep recording): with both off nothing is watching, so
@@ -204,12 +204,13 @@ What it shows:
   flagged, since other devices on your network may reach them. A process opens its page only
   when the process list has that pid under the same name (allowing for the names Spectra cuts
   short), so a reused pid opens nothing.
-  - Measuring: `spectra network top --json --duration 5s --interval 1s --top 15` on a thread of
-    its own with a 25 s deadline and a 4 MB output cap, then a 5 s rest (a window keeps about one
+  - Measuring: the command layer's `network top` (what `spectra network top --duration 5s
+    --interval 1s --top 15` reports), called in-process on a thread of its own with a 25 s
+    deadline, then a 5 s rest (a window keeps about one
     core busy), **only while the page is open**; leaving it (or opening a process page over it)
     or quitting stops the window in flight. A failed window keeps the last ranking, says why and
-    tries again 15 s later; an older Spectra without `network top` gets a plain notice and the
-    listening ports still show.
+    tries again 15 s later; a system that can't measure traffic per process gets a plain notice
+    and the listening ports still show.
   - The state line and the listening ports come from the Machine page's own `spectra network
     --json` reading every 30 s, so the page runs nothing extra for them.
 - **Startup**, under Machine: everything that launches at login or boot, and the background
@@ -243,8 +244,9 @@ What it shows:
   - Free space on each disk you keep files on, from the Machine page's own disk reading (never
     read twice), with a bar and a warning when a disk is low: under 20 GB free, or as full as the
     Machine page's full-disk finding. The Machine page has the full used/free figures.
-  - The biggest folders in ~/Library, only on a press of Measure ~/Library:
-    `spectra du --json --depth 1 --top 15 -- <path>`. Sizing walks every file and took over five
+  - The biggest folders in ~/Library, only on a press of Measure ~/Library: the command layer's
+    `du` one level deep, top 15 (what `spectra du --depth 1 --top 15 -- <path>` reports), called
+    in-process. Sizing walks every file and took over five
     minutes for a full ~/Library on a busy Mac, so it never runs on its own; the page says how
     long it has been going and Stop ends it. Each folder has Look inside, which sizes that folder
     the same way and lists its folders (each with Look inside again) and its biggest files; Back
@@ -256,8 +258,8 @@ What it shows:
     when each was taken and its disk, and a backup being written now. Spectra doesn't report a
     snapshot's size, and the page says so.
   - Leaving the page or quitting stops a measurement or read on its way.
-- **Toolchains**, after Compare: the developer tooling installed on this Mac, from
-  `spectra toolchain --json`. Java installs come first, then Node, Python, Go, Ruby, Rust and
+- **Toolchains**, after Compare: the developer tooling installed on this Mac, from the command
+  layer's `toolchain` (what `spectra toolchain` reports), called in-process. Java installs come first, then Node, Python, Go, Ruby, Rust and
   build tools, then Homebrew formulae, casks and taps (closed to start with, since they are
   long). Each group is collapsible with its count in the header, and the search narrows rows by
   name, version or source. The page flags things worth a look: several JDKs of one major
@@ -375,10 +377,10 @@ What it shows:
   return to the page before, so following a parent link and going back lands on the child. A
   page closes if its pid comes back as another process.
 - **Live charts** on a process or app page: CPU, memory and threads from the regular readings,
-  and, only while the page is open, network in and out from `spectra network top --pid <pid>
-  --json --duration 2s` (an app's main process with what it started) and energy impact from
-  `spectra impact --json` (an app's processes summed). One round at a time, off the UI thread,
-  each command with a deadline (15 s and 10 s), then a 2 s rest. A series that fails says why and
+  and, only while the page is open, network in and out from the command layer's `network top`
+  for the pid over 2 s (an app's main process with what it started) and energy impact from its
+  `impact` (an app's processes summed), both called in-process. One round at a time, off the UI
+  thread, each call with a deadline (15 s and 10 s), then a 2 s rest. A series that fails says why and
   isn't asked for again until the page is opened again; leaving the page stops its round.
 - **Tools** on a process page, run only when you press Run, one at a time, each with a deadline,
   Cancel (Spectra is stopped; the row says "Cancelled" once it has), and a result or the reason it
@@ -394,11 +396,11 @@ What it shows:
     Hang check (`spectra hang --json <pid>`): idle, busy, or blocked on a lock or I/O, and where.
   - Memory: Memory map (`spectra vmmap --json`): footprint, peak, dirty and swapped, and region
     types by dirty size. Dirty regions (`spectra vmregions --json`): anonymous and file-backed
-    dirty memory and the single regions holding most. Memory trend (`spectra memtrace <pid>
-    --duration 20s --json`): growing, steady, shrinking or sawtooth, with its readings charted.
-  - Relations: Lineage (`spectra lineage --json`): what started it from launchd down, and its
-    tree of descendants; each listed process opens its page. Owner (`spectra owner --json`): its
-    user, executable, start and parent chain.
+    dirty memory and the single regions holding most. Memory trend (the command layer's `memtrace`
+    over 20 s, in-process): growing, steady, shrinking or sawtooth, with its readings charted.
+  - Relations: Lineage (the command layer's `lineage`, in-process): what started it from launchd
+    down, and its tree of descendants; each listed process opens its page. Owner (its `owner`,
+    in-process): its user, executable, start and parent chain.
   - Runtime (`spectra runtime --json`): what it runs on, why, and Spectra's next steps.
   - Spindump and Mach ports (`lsmp`) need root and are shown off with the reason; Spectra Desktop
     never runs sudo. Tools that read another user's threads or memory (sample, hang, vmmap,
@@ -514,9 +516,10 @@ SPECTRA_REMOTE_TARGET=work-mac:7878 cargo test -- --ignored remote_live --nocapt
   `/bin/kill`, behind a `Signals` trait that tests replace with a recorder. Sample scenes use
   one that sends nothing, since their pids are made up.
 - `src/inspect.rs`: what an open page runs (tools, live rounds, the bundle read): one job per
-  thread, numbered so an answer lands only on the page it was for, behind a `Spectra` trait that
-  tests replace with a fake. `src/tools.rs`, `src/live.rs` and `src/bundle.rs`: those commands
-  and their JSON; `src/jvm_tools.rs`: a JVM's tools' JSON and the sums made from it (histogram
+  thread, numbered so an answer lands only on the page it was for, behind a `Spectra` trait (the
+  runs) and a `Host` trait (lineage, owner, the memory trend and the live readings, in-process)
+  that tests replace with a fake. `src/tools.rs`, `src/live.rs` and `src/bundle.rs`: those
+  commands and their reports; `src/jvm_tools.rs`: a JVM's tools' JSON and the sums made from it (histogram
   growth, thread groups), with fixtures captured from a real JVM in `tests/fixtures/jvm`.
 - `src/logs.rs`: a page's Logs: the `spectra logs` arguments, its JSON (a fixture captured
   from Finder in `tests/fixtures/logs`), the level and name filters, and Follow;
@@ -528,20 +531,21 @@ SPECTRA_REMOTE_TARGET=work-mac:7878 cargo test -- --ignored remote_live --nocapt
   behind a `Runner` trait that tests replace with a fake that records what it was asked;
   `src/sample_startup.rs`: its sample data, from fixtures captured on a Mac in
   `tests/fixtures/startup`.
-- `src/storage.rs`: the Storage page's `spectra du` and `spectra timemachine` runs, their JSON,
-  the low-space rule and the measurement cache, behind a `Runner` trait that tests replace with
-  a fake; `src/sample_storage.rs`: its sample data, from `tests/fixtures/storage`.
+- `src/storage.rs`: the Storage page's in-process `du` (behind a `Sizer` trait) and its
+  `spectra timemachine` run and JSON (behind a `Runner` trait), the low-space rule and the
+  measurement cache; tests replace both with a fake; `src/sample_storage.rs`: its sample data,
+  typed walks and fixtures from `tests/fixtures/storage`.
 - `src/compare.rs`: the Compare page's snapshot list, diff and snapshot runs, their JSON, and the
   diff put into grouped plain words, behind the same `Runner` trait; `src/sample_compare.rs`: its
   sample data, from `tests/fixtures/compare`.
-- `src/toolchains.rs`: the Toolchains page's read, tolerant JSON parsing, sections, search and
-  flags, behind the same `Runner` trait; `src/sample_toolchains.rs`: its sample data, from
-  `tests/fixtures/toolchains`.
+- `src/toolchains.rs`: the Toolchains page's in-process read (behind a `Source` trait), its
+  sections, search and flags; `src/sample_toolchains.rs`: its typed sample data.
 - `src/growth.rs`: the Memory and alerts page's reads and its one write (acknowledge), their
   JSON, the rows and the 30 s schedule, behind the `Spectra` trait that tests replace with a
   fake; `src/sample_growth.rs`: its sample data (invented), with the shapes in
   `tests/fixtures/growth`.
-- `src/spawns.rs`: the Activity page's recording rounds, their JSON, the event buffer, the
+- `src/spawns.rs`: the Activity page's in-process recording rounds (behind a `Trace` trait), the
+  event buffer, the
   last-minute summary and the spawn-storm rule; `src/sample_activity.rs`: its sample data.
 - `src/timeline.rs`: the Timeline page's `spectra timeline` and `spectra updates --history`
   runs, their JSON, bursts, the merge and the load-climb marker; `src/sample_timeline.rs`: its

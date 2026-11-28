@@ -32,6 +32,7 @@ fn sample_now() -> i64 {
 fn inert(s: &mut App) {
     s.inspect.auto = false;
     s.inspect.spectra = std::sync::Arc::new(inspect::Inert);
+    s.inspect.host = std::sync::Arc::new(inspect::Inert);
 }
 
 fn sample_jvms(s: &mut App) {

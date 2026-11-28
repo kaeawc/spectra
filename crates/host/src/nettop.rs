@@ -13,7 +13,7 @@ mod source;
 use std::collections::BTreeMap;
 use std::fmt;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::{Clock, Sleeper};
 use spectra_base::gojson;
 
@@ -563,7 +563,8 @@ impl Trace {
 }
 
 /// The included processes over the window.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Totals {
     pub bytes_in: i64,
     pub bytes_out: i64,
@@ -581,7 +582,8 @@ pub struct Totals {
 }
 
 /// One process's traffic over the window.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Process {
     pub pid: i64,
     pub command: String,
@@ -599,7 +601,7 @@ pub struct Process {
     pub peak_in_rate: f64,
     #[serde(rename = "peak_out_bytes_per_sec")]
     pub peak_out_rate: f64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub remotes: Vec<String>,
     /// The first interval that moved bytes came after the first measured interval.
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -610,14 +612,16 @@ pub struct Process {
 }
 
 /// A process that started or stopped using the network during the window.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Ref {
     pub pid: i64,
     pub command: String,
 }
 
 /// The summary of a [`Trace`].
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     pub duration_ms: i64,
     pub interval_ms: i64,
@@ -630,9 +634,13 @@ pub struct Report {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub pid: i64,
     pub totals: Totals,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub processes: Vec<Process>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub started: Vec<Ref>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub stopped: Vec<Ref>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub limitations: Vec<String>,
 }
 

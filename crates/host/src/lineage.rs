@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 
 use crate::process::{CollectOptions, Collector, Info};
@@ -26,7 +26,8 @@ impl fmt::Display for NotFound {
 impl std::error::Error for NotFound {}
 
 /// One link of the chain, nearest first from the target (Go's `Ancestor`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Ancestor {
     pub pid: i64,
     pub ppid: i64,
@@ -37,7 +38,8 @@ pub struct Ancestor {
 }
 
 /// A process in the descendant tree with subtree totals (Go's `Node`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Node {
     pub pid: i64,
     pub ppid: i64,
@@ -47,21 +49,23 @@ pub struct Node {
     pub command: String,
     pub rss_kib: i64,
     pub cpu_pct: f64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub flags: Vec<String>,
     pub count: i64,
     pub subtree_rss_kib: i64,
     pub subtree_cpu_pct: f64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub children: Vec<Node>,
 }
 
 /// The lineage of one process (Go's `Result`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Lineage {
     pub pid: i64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub flags: Vec<String>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub ancestors: Vec<Ancestor>,
     pub tree: Node,
 }

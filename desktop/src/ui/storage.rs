@@ -10,7 +10,7 @@ use super::home::callout;
 use crate::app::{App, fmt_ago};
 use crate::groups::Nav;
 use crate::procs::fmt_count;
-use crate::storage::{Entry, LOW_FREE, Storage, low_free};
+use crate::storage::{DuFigures, Entry, LOW_FREE, Storage, low_free};
 use crate::system::{VolumeFigures, fmt_size};
 
 pub fn page(s: &App, k: &Kit) -> El {
@@ -186,8 +186,8 @@ fn library(s: &App, k: &Kit) -> El {
     let status = match measured {
         Some(m) => format!(
             "{} in {} files · measured {} ago",
-            fmt_size(m.du.total),
-            fmt_count(m.du.files),
+            fmt_size(m.du.total()),
+            fmt_count(m.du.files()),
             fmt_ago(s.now - m.at)
         ),
         None => "Not measured yet.".to_owned(),
@@ -256,8 +256,8 @@ fn inside(s: &App, path: &str, k: &Kit) -> El {
         |m| {
             format!(
                 "{} in {} files · measured {} ago",
-                fmt_size(m.du.total),
-                fmt_count(m.du.files),
+                fmt_size(m.du.total()),
+                fmt_count(m.du.files()),
                 fmt_ago(s.now - m.at)
             )
         },
@@ -281,19 +281,19 @@ fn inside(s: &App, path: &str, k: &Kit) -> El {
     let body = col().key("st-inside").w_full().gap(10.0).child(head);
     let mut body = folder(s, st, path, "st-in", true, body, k);
     if let Some(m) = st.results.get(path)
-        && !m.du.files_top.is_empty()
+        && !m.du.files.is_empty()
     {
         let mut files = panel("st-in-files", k).child(
             text("Biggest files")
                 .font(k.ty.small_medium)
                 .color(k.c.text_muted),
         );
-        for (i, e) in m.du.files_top.iter().enumerate() {
+        for (i, e) in m.du.files_top().iter().enumerate() {
             files = files.child(entry(
                 st,
                 e,
                 path,
-                m.du.total,
+                m.du.total(),
                 &format!("st-in-file-{i}"),
                 None,
                 k,
@@ -362,16 +362,17 @@ fn folder(s: &App, st: &Storage, path: &str, key: &str, deeper: bool, mut body: 
         return body;
     };
     let du = &m.du;
-    if du.dirs_top.is_empty() {
+    let dirs = du.dirs_top();
+    if dirs.is_empty() {
         return body.child(small("No folders in it take any space.", k).key(format!("{key}-none")));
     }
     let mut list = panel(&format!("{key}-dirs"), k);
-    for (i, e) in du.dirs_top.iter().enumerate() {
+    for (i, e) in dirs.iter().enumerate() {
         list = list.child(entry(
             st,
             e,
             path,
-            du.total,
+            du.total(),
             &format!("{key}-dir-{i}"),
             Some(deeper),
             k,
@@ -382,20 +383,21 @@ fn folder(s: &App, st: &Storage, path: &str, key: &str, deeper: bool, mut body: 
     if du.partial {
         notes.push("Spectra stopped before the end: the sizes are at least this much.".to_owned());
     }
-    if du.unreadable > 0 {
+    let (unreadable, skipped) = (du.unreadable.len(), du.skipped.len());
+    if unreadable > 0 {
         notes.push(format!(
             "{} folder{} couldn't be opened (macOS privacy protection), so the total leaves {} out.",
-            fmt_count(du.unreadable as u64),
-            if du.unreadable == 1 { "" } else { "s" },
-            if du.unreadable == 1 { "it" } else { "them" }
+            fmt_count(unreadable as u64),
+            if unreadable == 1 { "" } else { "s" },
+            if unreadable == 1 { "it" } else { "them" }
         ));
     }
-    if du.skipped > 0 {
+    if skipped > 0 {
         notes.push(format!(
             "{} other disk{} mounted inside {} not counted.",
-            fmt_count(du.skipped as u64),
-            if du.skipped == 1 { "" } else { "s" },
-            if du.skipped == 1 { "is" } else { "are" }
+            fmt_count(skipped as u64),
+            if skipped == 1 { "" } else { "s" },
+            if skipped == 1 { "is" } else { "are" }
         ));
     }
     for (i, n) in notes.into_iter().enumerate() {
@@ -408,7 +410,7 @@ fn folder(s: &App, st: &Storage, path: &str, key: &str, deeper: bool, mut body: 
 /// inside for a folder (`deeper` says whether it goes one deeper or starts over).
 fn entry(
     st: &Storage,
-    e: &Entry,
+    e: &Entry<'_>,
     root: &str,
     total: f64,
     key: &str,
@@ -421,7 +423,7 @@ fn entry(
         .strip_prefix(root)
         .and_then(|r| r.strip_prefix('/'))
         .filter(|r| !r.is_empty())
-        .map_or_else(|| st.short(&e.path), str::to_owned);
+        .map_or_else(|| st.short(e.path), str::to_owned);
     let mut top = row()
         .w_full()
         .gap(12.0)
@@ -434,7 +436,7 @@ fn entry(
                 .truncate()
                 .shrink()
                 .min_w(0.0)
-                .help_when_truncated(e.path.clone()),
+                .help_when_truncated(e.path.to_owned()),
         )
         .child(el().grow(1.0))
         .child(
@@ -444,7 +446,7 @@ fn entry(
                 .color(c.text_muted),
         );
     if let Some(deeper) = deeper {
-        let p = e.path.clone();
+        let p = e.path.to_owned();
         top = top.child(
             Button::new("Look inside")
                 .variant(ButtonVariant::Ghost)

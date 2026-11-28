@@ -9,7 +9,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, channel};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use spectra_base::clock::Sleeper;
@@ -137,6 +137,21 @@ pub fn with_home(ctx: &Ctx, home: &str) -> Ctx {
             set: set.to_vec(),
         }),
         ..ctx.clone()
+    }
+}
+
+/// The command layer's seams for this machine, made once and shared by every page that calls it
+/// in-process.
+pub fn host() -> Arc<Ctx> {
+    static HOST: OnceLock<Arc<Ctx>> = OnceLock::new();
+    Arc::clone(HOST.get_or_init(|| Arc::new(Ctx::system(env!("CARGO_PKG_VERSION")))))
+}
+
+/// What a call that ended early says, naming Spectra as a stopped run of it did.
+pub fn ended(e: Ended) -> String {
+    match e {
+        Ended::Cancelled => "spectra was stopped".into(),
+        Ended::Failed(e) => crate::procs::run_failure("spectra", e),
     }
 }
 

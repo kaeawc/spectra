@@ -1,6 +1,6 @@
-//! Which processes are moving bytes right now: `spectra network top` measures a short window
-//! (5 s, one reading a second) off the UI thread, only while the Network page is open, and rests
-//! between windows. What is listening, and the interface, VPN, proxy and DNS, come from the
+//! Which processes are moving bytes right now: the command layer's `network top`, in-process,
+//! measures a short window (5 s, one reading a second) off the UI thread, only while the Network
+//! page is open, and rests between windows. What is listening, and the interface, VPN, proxy and DNS, come from the
 //! Machine page's own `spectra network` reading, so the page runs nothing more for them.
 
 use std::sync::Arc;
@@ -8,17 +8,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
-use serde_json::Value;
+use spectra_base::gojson::GoDuration;
+use spectra_cli::{Ctx, api};
+use spectra_host::nettop;
 
 use crate::app::App;
+use crate::direct;
 use crate::groups::Nav;
-use crate::inspect::{Failure, Spectra};
+use crate::inspect::{Failure, called};
 use crate::system::Port;
 
 /// How long one window measures, in seconds.
 pub const WINDOW_SECS: u64 = 5;
-/// How often Spectra reads the counters during a window.
-pub const INTERVAL: &str = "1s";
+/// How often the counters are read during a window, in seconds.
+pub const INTERVAL_SECS: i64 = 1;
 /// Processes one window ranks.
 pub const TOP: usize = 15;
 /// Remote endpoints a row names before "+N more".
@@ -27,11 +30,9 @@ pub const REMOTES: usize = 3;
 pub const REST: f64 = 5.0;
 /// How long one window may take before it's stopped: the window and a margin.
 const DEADLINE: Duration = Duration::from_secs(WINDOW_SECS + 20);
-/// The most a window may print.
-const MAX_OUTPUT: usize = 4 << 20;
 /// How long to wait, in seconds, after a failed window before the next.
 pub const RETRY_FAILED_SECS: f64 = 15.0;
-/// How long to wait, in seconds, before asking a Spectra without `network top` again.
+/// How long to wait, in seconds, before trying again on a system that can't measure per process.
 const RETRY_UNSUPPORTED: f64 = 60.0;
 
 /// One process that moved bytes in the window.
@@ -72,51 +73,32 @@ pub struct Top {
     pub users: Vec<User>,
 }
 
-fn num(v: &Value, key: &str) -> Option<f64> {
-    let v = v.get(key)?;
-    v.as_f64()
-        .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
-        .filter(|n| n.is_finite())
+fn bytes(n: i64) -> u64 {
+    u64::try_from(n).unwrap_or(0)
 }
 
-fn bytes(v: &Value, key: &str) -> u64 {
-    num(v, key).unwrap_or(0.0).max(0.0) as u64
+fn rate(r: f64) -> f64 {
+    if r.is_finite() { r.max(0.0) } else { 0.0 }
 }
 
-fn rate(v: &Value, key: &str) -> f64 {
-    num(v, key).unwrap_or(0.0).max(0.0)
-}
-
-fn st(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
-}
-
-fn user(v: &Value) -> Option<User> {
-    let pid = num(v, "pid").filter(|n| *n > 0.0 && *n <= f64::from(u32::MAX))? as u32;
-    let remotes = v
-        .get("remotes")
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::trim)
-                .filter(|r| !r.is_empty())
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
+/// A process the window saw, or `None` for one without a pid.
+fn user(p: &nettop::Process) -> Option<User> {
+    let pid = u32::try_from(p.pid).ok().filter(|p| *p > 0)?;
     Some(User {
         pid,
-        command: st(v, "command"),
-        bytes_in: bytes(v, "bytes_in"),
-        bytes_out: bytes(v, "bytes_out"),
-        in_rate: rate(v, "avg_in_bytes_per_sec"),
-        out_rate: rate(v, "avg_out_bytes_per_sec"),
-        remotes,
-        started: v.get("started").and_then(Value::as_bool).unwrap_or(false),
+        command: p.command.clone(),
+        bytes_in: bytes(p.bytes_in),
+        bytes_out: bytes(p.bytes_out),
+        in_rate: rate(p.avg_in_rate),
+        out_rate: rate(p.avg_out_rate),
+        remotes: p
+            .remotes
+            .iter()
+            .map(|r| r.trim())
+            .filter(|r| !r.is_empty())
+            .map(str::to_owned)
+            .collect(),
+        started: p.started,
     })
 }
 
@@ -127,47 +109,18 @@ pub fn rank(mut users: Vec<User>) -> Vec<User> {
     users
 }
 
-/// What `spectra network top --json` printed. Missing or null fields read as nothing; a
-/// process without a pid is skipped. Anything but a JSON object fails.
-pub fn parse_top(json: &str) -> Result<Top, String> {
-    let v: Value = serde_json::from_str(json.trim())
-        .map_err(|e| format!("Spectra's network top output wasn't JSON: {e}"))?;
-    if !v.is_object() {
-        return Err("Spectra's network top output wasn't a JSON object".into());
+/// The window the command layer's `network top` measured, ranked.
+pub fn top(r: &nettop::Report) -> Top {
+    let t = &r.totals;
+    Top {
+        duration_ms: bytes(r.duration_ms),
+        bytes_in: bytes(t.bytes_in),
+        bytes_out: bytes(t.bytes_out),
+        in_rate: rate(t.avg_in_rate),
+        out_rate: rate(t.avg_out_rate),
+        active: bytes(t.active_processes),
+        users: rank(r.processes.iter().filter_map(user).collect()),
     }
-    let users: Vec<User> = v
-        .get("processes")
-        .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(user).collect())
-        .unwrap_or_default();
-    let totals = v.get("totals").filter(|t| t.is_object());
-    let users = rank(users);
-    let sum = |f: fn(&User) -> u64| users.iter().map(f).sum::<u64>();
-    let (bytes_in, bytes_out, in_rate, out_rate, active) = match totals {
-        Some(t) => (
-            bytes(t, "bytes_in"),
-            bytes(t, "bytes_out"),
-            rate(t, "avg_in_bytes_per_sec"),
-            rate(t, "avg_out_bytes_per_sec"),
-            bytes(t, "active_processes"),
-        ),
-        None => (
-            sum(|u| u.bytes_in),
-            sum(|u| u.bytes_out),
-            users.iter().map(|u| u.in_rate).sum(),
-            users.iter().map(|u| u.out_rate).sum(),
-            users.len() as u64,
-        ),
-    };
-    Ok(Top {
-        duration_ms: bytes(&v, "duration_ms"),
-        bytes_in,
-        bytes_out,
-        in_rate,
-        out_rate,
-        active,
-        users,
-    })
 }
 
 /// Bytes as `512 B`, `48 KB` or `1.2 GB`.
@@ -179,19 +132,14 @@ pub fn fmt_amount(b: u64) -> String {
     }
 }
 
-/// `spectra network top` for one window of `secs` seconds.
-pub fn args(secs: u64) -> Vec<String> {
-    vec![
-        "network".to_owned(),
-        "top".into(),
-        "--json".into(),
-        "--duration".into(),
-        format!("{secs}s"),
-        "--interval".into(),
-        INTERVAL.into(),
-        "--top".into(),
-        TOP.to_string(),
-    ]
+/// One window of `secs` seconds, the top [`TOP`] processes.
+pub fn options(secs: u64) -> spectra_cli::network::top::Options {
+    spectra_cli::network::top::Options {
+        duration: GoDuration(i64::try_from(secs).unwrap_or(0) * 1_000_000_000),
+        interval: GoDuration(INTERVAL_SECS * 1_000_000_000),
+        top: TOP as i64,
+        pid: 0,
+    }
 }
 
 /// A name with `\xHH` escapes (how the socket listing writes a space) turned back into text.
@@ -260,38 +208,47 @@ pub fn listening(ports: &[Port]) -> Vec<&Port> {
 /// Why a window has no ranking.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Fail {
-    /// An older Spectra without `network top`.
+    /// This system can't measure traffic per process.
     Unsupported(String),
     Failed(String),
     /// Cancelled: the page was left, or the app quit.
     Stopped,
 }
 
-/// What a finished run's output means. An older Spectra without `network top` reads `top` as a
-/// stray argument, stops parsing flags there (so `--json` is never seen), prints its human
-/// network summary and exits 0: output that isn't a JSON object is that, not a failure.
-pub fn read_top(out: &str) -> Result<Top, Fail> {
-    if !out.trim_start().starts_with('{') {
-        return Err(Fail::Unsupported(NO_TOP.into()));
-    }
-    parse_top(out).map_err(Fail::Failed)
-}
-
-const NO_TOP: &str = "This Spectra has no `spectra network top`. Update Spectra to see which processes use the network.";
-
-/// What a failed run means.
+/// What a failed window means.
 pub fn classify(why: &str) -> Fail {
     let lower = why.to_ascii_lowercase();
-    let old = lower.contains("unknown command")
-        || lower.contains("unknown subcommand")
-        || lower.contains("flag provided but not defined")
-        || (lower.contains("stat ") && lower.contains("no such file"));
-    if old {
-        Fail::Unsupported(NO_TOP.into())
-    } else if lower.contains("not supported") || lower.contains("unsupported") {
+    if lower.contains("not supported") || lower.contains("unsupported") {
         Fail::Unsupported("Spectra can't measure traffic per process on this system.".into())
     } else {
         Fail::Failed(why.trim().to_owned())
+    }
+}
+
+/// Measures a window. Tests swap in a fake.
+pub trait Measure: Send + Sync {
+    /// The window `opts` asks for, stopping at `deadline` or once `cancel` is set.
+    fn top(
+        &self,
+        opts: spectra_cli::network::top::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<nettop::Report, Failure>;
+}
+
+/// The command layer's `network top`, in-process.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Measure for Direct {
+    fn top(
+        &self,
+        opts: spectra_cli::network::top::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<nettop::Report, Failure> {
+        called(&self.0, "network top", deadline, cancel, |ctx| {
+            api::network_top(ctx, opts)
+        })
     }
 }
 
@@ -318,7 +275,7 @@ pub struct NetworkPage {
     pub next: f64,
     /// False in sample scenes: their pids are made up, so nothing measures on its own.
     pub auto: bool,
-    pub spectra: Arc<dyn Spectra>,
+    pub measure: Arc<dyn Measure>,
     flight: Option<Flight>,
     job: u64,
     tx: Sender<Round>,
@@ -331,36 +288,6 @@ impl Default for NetworkPage {
     }
 }
 
-/// The real Spectra, its output capped at `MAX_OUTPUT`.
-struct Capped;
-
-impl Spectra for Capped {
-    fn run(
-        &self,
-        args: &[String],
-        deadline: Duration,
-        cancel: &AtomicBool,
-    ) -> Result<String, Failure> {
-        let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
-        let mut cmd = std::process::Command::new(&bin);
-        cmd.args(args);
-        let out =
-            crate::run::run_until(cmd, deadline, MAX_OUTPUT, cancel).map_err(|e| match e {
-                crate::run::Ended::Cancelled => Failure::Cancelled,
-                crate::run::Ended::Failed(e) => Failure::Failed(crate::procs::run_failure(&bin, e)),
-            })?;
-        if !out.status.success() {
-            return Err(Failure::Failed(crate::inspect::failure_line(
-                &bin,
-                args,
-                &out.stderr,
-                out.status.code(),
-            )));
-        }
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-    }
-}
-
 impl NetworkPage {
     pub fn new() -> NetworkPage {
         let (tx, rx) = channel();
@@ -370,7 +297,7 @@ impl NetworkPage {
             updated: None,
             next: 0.0,
             auto: true,
-            spectra: Arc::new(Capped),
+            measure: Arc::new(Direct(direct::host())),
             flight: None,
             job: 0,
             tx,
@@ -436,15 +363,15 @@ impl App {
             job,
             cancel: Arc::clone(&cancel),
         });
-        let (spectra, tx, wake) = (Arc::clone(&n.spectra), n.tx.clone(), self.wake.clone());
-        // Quit waits for this window from now until it's done, even before Spectra starts.
+        let (measure, tx, wake) = (Arc::clone(&n.measure), n.tx.clone(), self.wake.clone());
+        // Quit waits for this window from now until it's done, even before it starts.
         let hold = crate::run::pending();
         let thread_tx = tx.clone();
         let started = std::thread::Builder::new()
             .name("spectra-network-top".into())
             .spawn(move || {
-                let result = match spectra.run(&args(WINDOW_SECS), DEADLINE, &cancel) {
-                    Ok(out) => read_top(&out),
+                let result = match measure.top(options(WINDOW_SECS), DEADLINE, &cancel) {
+                    Ok(r) => Ok(top(&r)),
                     Err(Failure::Cancelled) => Err(Fail::Stopped),
                     Err(Failure::Failed(why)) => Err(classify(&why)),
                 };
@@ -508,12 +435,16 @@ pub(crate) mod tests {
     use std::time::Instant;
 
     pub const TOP_JSON: &str = include_str!("../tests/fixtures/network/top.json");
-    pub const SPARSE: &str = include_str!("../tests/fixtures/network/top-sparse.json");
     pub const NETWORK: &str = include_str!("../tests/fixtures/network/network.json");
 
+    /// `TOP_JSON` as the command layer answers it.
+    pub fn report() -> nettop::Report {
+        serde_json::from_str(TOP_JSON).expect("the network top fixture reads")
+    }
+
     #[test]
-    fn the_fixture_parses_and_ranks_by_bytes_moved() {
-        let top = parse_top(TOP_JSON).unwrap();
+    fn the_fixture_ranks_by_bytes_moved() {
+        let top = top(&report());
         let order: Vec<(u32, &str)> = top
             .users
             .iter()
@@ -547,25 +478,48 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn missing_and_null_fields_read_as_nothing() {
-        let top = parse_top(SPARSE).unwrap();
+    fn a_process_without_a_pid_or_traffic_is_left_out() {
+        let p = |pid, command: &str, bytes_in, bytes_out| nettop::Process {
+            pid,
+            command: command.into(),
+            bytes_in,
+            bytes_out,
+            ..nettop::Process::default()
+        };
+        let r = nettop::Report {
+            processes: vec![
+                nettop::Process {
+                    remotes: vec!["10.0.0.2:443".into(), " ".into()],
+                    ..p(77, "syncd", 0, 2048)
+                },
+                p(78, "", 512, 0),
+                p(0, "no pid", 99_999, 0),
+                p(79, "idle", 0, 0),
+                nettop::Process {
+                    avg_in_rate: 819.2,
+                    ..p(80, "Slack\\x20", 4096, 0)
+                },
+                p(-3, "below zero", 1, 0),
+            ],
+            ..nettop::Report::default()
+        };
+        let top = top(&r);
         let order: Vec<(u32, u64, u64)> = top
             .users
             .iter()
             .map(|u| (u.pid, u.bytes_in, u.bytes_out))
             .collect();
-        // No pid: skipped. Moved nothing: dropped. A number as a string still counts.
         assert_eq!(order, [(80, 4096, 0), (77, 0, 2048), (78, 512, 0)]);
-        assert_eq!(top.users[1].remotes, ["10.0.0.2:443"]);
+        assert_eq!(
+            top.users[1].remotes,
+            ["10.0.0.2:443"],
+            "a blank remote is none"
+        );
         assert_eq!(top.users[2].command, "");
         assert_eq!(unescape(&top.users[0].command), "Slack ");
         assert!((top.users[0].in_rate - 819.2).abs() < 1e-9);
-        // No totals: summed from the rows.
-        assert_eq!((top.bytes_in, top.bytes_out, top.active), (4608, 2048, 3));
-        let empty = parse_top("{}").unwrap();
+        let empty = super::top(&nettop::Report::default());
         assert!(empty.users.is_empty() && empty.bytes_in == 0);
-        assert!(parse_top("[]").is_err());
-        assert!(parse_top("nettop: oops").is_err());
     }
 
     #[test]
@@ -657,46 +611,37 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn an_older_spectra_is_told_apart_from_a_failure() {
+    fn a_system_that_cant_measure_is_told_apart_from_a_failure() {
         assert!(matches!(
-            classify("flag provided but not defined: -top"),
+            classify("network top: not supported on windows"),
             Fail::Unsupported(_)
         ));
-        assert!(matches!(
-            classify("spectra: unknown subcommand \"top\""),
-            Fail::Unsupported(_)
-        ));
-        // Before `network top`, Spectra printed its human summary for `network top --json`
-        // and exited 0.
-        assert!(matches!(
-            read_top("Network\n  Default route: en0 via 192.168.1.1\n"),
-            Err(Fail::Unsupported(_))
-        ));
-        assert!(matches!(read_top("{ not json"), Err(Fail::Failed(_))));
         assert_eq!(
-            classify("nettop: permission denied\n"),
-            Fail::Failed("nettop: permission denied".into())
+            classify("network top: nettop: permission denied\n"),
+            Fail::Failed("network top: nettop: permission denied".into())
         );
+        let o = options(5);
         assert_eq!(
-            args(5).join(" "),
-            "network top --json --duration 5s --interval 1s --top 15"
+            (o.duration, o.interval, o.top, o.pid),
+            (GoDuration(5_000_000_000), GoDuration(1_000_000_000), 15, 0)
         );
     }
 
+    /// Answers `out`, or (with none) waits until cancelled, recording what it was asked.
     struct Fake {
-        calls: Mutex<Vec<Vec<String>>>,
+        calls: Mutex<Vec<spectra_cli::network::top::Options>>,
         cancelled: AtomicBool,
-        out: Option<Result<String, String>>,
+        out: Option<Result<nettop::Report, String>>,
     }
 
-    impl Spectra for Fake {
-        fn run(
+    impl Measure for Fake {
+        fn top(
             &self,
-            args: &[String],
+            opts: spectra_cli::network::top::Options,
             _: Duration,
             cancel: &AtomicBool,
-        ) -> Result<String, Failure> {
-            self.calls.lock().unwrap().push(args.to_vec());
+        ) -> Result<nettop::Report, Failure> {
+            self.calls.lock().unwrap().push(opts);
             if let Some(out) = &self.out {
                 return out.clone().map_err(Failure::Failed);
             }
@@ -710,14 +655,14 @@ pub(crate) mod tests {
         }
     }
 
-    fn faked(out: Option<Result<String, String>>) -> (App, Arc<Fake>) {
+    fn faked(out: Option<Result<nettop::Report, String>>) -> (App, Arc<Fake>) {
         let fake = Arc::new(Fake {
             calls: Mutex::new(Vec::new()),
             cancelled: AtomicBool::new(false),
             out,
         });
         let mut s = crate::app::init();
-        s.network.spectra = fake.clone();
+        s.network.measure = fake.clone();
         (s, fake)
     }
 
@@ -753,7 +698,7 @@ pub(crate) mod tests {
         s.tick_network();
         assert!(s.network.measuring());
         wait_for("the window started", || calls(&fake) == 1);
-        assert_eq!(fake.calls.lock().unwrap()[0], args(WINDOW_SECS));
+        assert_eq!(fake.calls.lock().unwrap()[0], options(WINDOW_SECS));
         s.tick_network();
         assert_eq!(calls(&fake), 1, "one window at a time");
         s.show(Nav::Activity);
@@ -806,7 +751,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_good_window_lands_then_rests() {
-        let (mut s, fake) = faked(Some(Ok(TOP_JSON.to_owned())));
+        let (mut s, fake) = faked(Some(Ok(report())));
         s.show(Nav::Network);
         s.now = 100.0;
         s.tick_network();
@@ -828,7 +773,7 @@ pub(crate) mod tests {
     #[test]
     fn a_failed_window_keeps_the_last_ranking_and_waits_longer() {
         let (mut s, _fake) = faked(Some(Err("nettop: permission denied".into())));
-        s.network.top = Some(parse_top(TOP_JSON).unwrap());
+        s.network.top = Some(top(&report()));
         s.show(Nav::Network);
         s.now = 10.0;
         s.tick_network();
@@ -850,14 +795,95 @@ pub(crate) mod tests {
         assert!(!s.network.measuring());
     }
 
-    /// The real `spectra network top`, for one short window: `SPECTRA_BIN=... cargo test --
+    /// A Linux machine where git (pid 200) has one TCP socket whose counters grow by 400 bytes
+    /// out and 4000 in at each `ss` sample, each sample taking 40 ms on `clock`.
+    struct Linux {
+        clock: Arc<spectra_base::clock::FakeClock>,
+        samples: std::sync::atomic::AtomicI64,
+    }
+
+    impl spectra_base::proc::Runner for Linux {
+        fn run(
+            &self,
+            cmd: &spectra_base::proc::Cmd,
+        ) -> Result<spectra_base::proc::Output, spectra_base::proc::RunError> {
+            let out = |s: String| {
+                Ok(spectra_base::proc::Output {
+                    stdout: s.into_bytes(),
+                    ..Default::default()
+                })
+            };
+            match cmd.name.as_str() {
+                "ss" => {
+                    let n = self.samples.fetch_add(1, Ordering::SeqCst);
+                    self.clock.advance(Duration::from_millis(40));
+                    out(format!(
+                        "ESTAB 0 0 10.0.0.5:51000 140.82.112.3:443 users:((\"git\",pid=200,fd=5))\n\t cubic bytes_acked:{} bytes_received:{}\n",
+                        100 + 400 * n,
+                        1000 + 4000 * n
+                    ))
+                }
+                _ => Err(spectra_base::proc::RunError::Unmatched { cmd: cmd.display() }),
+            }
+        }
+    }
+
+    /// Each sleep moves `clock` on by as long.
+    struct Ticking(Arc<spectra_base::clock::FakeClock>);
+
+    impl spectra_base::clock::Sleeper for Ticking {
+        fn sleep(&self, d: Duration) {
+            self.0.advance(d);
+        }
+    }
+
+    #[test]
+    fn a_window_is_measured_in_process_through_the_command_layer() {
+        let clock = Arc::new(spectra_base::clock::FakeClock::new(
+            "2023-11-14T22:13:20Z".parse().unwrap(),
+        ));
+        let ctx = Ctx {
+            os: spectra_base::hostos::Kind::Linux,
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            clock: clock.clone(),
+            sleeper: Arc::new(Ticking(clock.clone())),
+            runner: Arc::new(Linux {
+                clock,
+                samples: std::sync::atomic::AtomicI64::new(0),
+            }),
+            fs: Arc::new(spectra_base::fs::RootedFs::new(
+                "/nonexistent-spectra-fixture",
+            )),
+            ..Ctx::system("test")
+        };
+        let never = AtomicBool::new(false);
+        let r = Direct(Arc::new(ctx))
+            .top(options(2), DEADLINE, &never)
+            .unwrap();
+        let t = top(&r);
+        assert_eq!(r.basis, "ss-tcp");
+        assert_eq!(
+            t.users
+                .iter()
+                .map(|u| (u.pid, u.bytes_in, u.bytes_out))
+                .collect::<Vec<_>>(),
+            [(200, 8000, 800)],
+            "two intervals of 4000 in and 400 out"
+        );
+        assert_eq!(t.users[0].remotes, ["140.82.112.3:443"]);
+        let stopped = Direct(direct::host()).top(options(2), DEADLINE, &AtomicBool::new(true));
+        assert_eq!(stopped, Err(Failure::Cancelled));
+    }
+
+    /// The command layer's `network top` on this machine, for one short window: `cargo test --
     /// --ignored network_top_live`.
     #[test]
     #[ignore]
     fn network_top_live() {
-        std::env::var("SPECTRA_BIN").expect("SPECTRA_BIN");
         let cancel = AtomicBool::new(false);
-        let out = Capped.run(&args(2), DEADLINE, &cancel).unwrap();
-        parse_top(&out).unwrap();
+        let r = Direct(direct::host())
+            .top(options(2), DEADLINE, &cancel)
+            .unwrap();
+        println!("{:?}", top(&r));
     }
 }

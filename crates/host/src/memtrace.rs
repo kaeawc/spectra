@@ -8,7 +8,7 @@ mod verdict;
 use std::collections::HashMap;
 use std::fmt;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::Clock;
 use spectra_base::gojson::{self, GoDuration};
 
@@ -35,7 +35,8 @@ pub const MIN_SAMPLES: i64 = 5;
 pub const MAX_GROWERS: usize = 5;
 
 /// One poll of the target.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Sample {
     pub elapsed_ms: i64,
     pub rss_kib: i64,
@@ -46,7 +47,8 @@ pub struct Sample {
 }
 
 /// The trend over every sample.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Summary {
     pub samples: i64,
     pub min_kib: i64,
@@ -75,7 +77,8 @@ pub struct Summary {
 }
 
 /// A descendant whose RSS grew over the trace.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Grower {
     pub pid: i64,
     pub command: String,
@@ -86,19 +89,22 @@ pub struct Grower {
 }
 
 /// What [`run`] returns.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TraceResult {
     pub pid: i64,
     pub command: String,
     pub tree: bool,
     pub duration_ms: i64,
     pub interval_ms: i64,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub samples: Vec<Sample>,
     /// Collections that returned no process table.
     pub polls_failed: i64,
     /// Deadlines missed because a collection overran them.
     pub polls_skipped: i64,
     pub summary: Summary,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub growers: Vec<Grower>,
 }
 

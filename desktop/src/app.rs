@@ -479,7 +479,7 @@ pub fn init() -> App {
         crashes: crate::crashes::CrashesPage::new(),
         codeview: crate::codeview::CodeView::new(),
         hosts: crate::remote::Hosts::new(),
-        ctx: std::sync::Arc::new(spectra_cli::Ctx::system(env!("CARGO_PKG_VERSION"))),
+        ctx: crate::direct::host(),
     }
 }
 

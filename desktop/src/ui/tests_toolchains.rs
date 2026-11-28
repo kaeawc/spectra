@@ -10,15 +10,15 @@ use crate::app::{App, init};
 use crate::groups::Nav;
 use crate::sample::sample_scene;
 use crate::sample_toolchains::{
-    FULL, toolchains_empty_scene, toolchains_failed_scene, toolchains_filtered_scene,
+    full, toolchains_empty_scene, toolchains_failed_scene, toolchains_filtered_scene,
     toolchains_reading_scene, toolchains_scene,
 };
-use crate::toolchains::tests::{Fake, failed, ok};
+use crate::toolchains::tests::Fake;
 
 fn scene_with(f: fn(&mut App), fake: Fake) -> (Runtime<App>, Arc<Fake>) {
     let fake = Arc::new(fake);
     let mut s = init();
-    s.toolchains.runner = fake.clone();
+    s.toolchains.source = fake.clone();
     s.toolchains.threaded = false;
     s.toolchains.exists = |_| true;
     f(&mut s);
@@ -33,7 +33,7 @@ fn scene_with(f: fn(&mut App), fake: Fake) -> (Runtime<App>, Arc<Fake>) {
 }
 
 fn scene(f: fn(&mut App)) -> (Runtime<App>, Arc<Fake>) {
-    scene_with(f, Fake::new(ok(FULL)))
+    scene_with(f, Fake::new(Ok(full())))
 }
 
 fn settle(rt: &mut Runtime<App>) {
@@ -214,7 +214,7 @@ fn nothing_found_says_so() {
 fn a_failed_read_says_why_and_refresh_tries_again() {
     let (mut rt, fake) = scene_with(
         toolchains_failed_scene,
-        Fake::new(failed(1, "brew: command not found")),
+        Fake::new(Err("spectra was stopped".into())),
     );
     assert!(has(&mut rt, "tc-error"));
     let title = text_of(&mut rt, "tc-error-title").unwrap();

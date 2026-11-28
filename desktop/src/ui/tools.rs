@@ -11,10 +11,10 @@ use super::detail::section;
 use crate::app::App;
 use crate::findings::Severity;
 use crate::inspect::RunState;
-use crate::procs::{fmt_cpu, fmt_mem};
+use crate::procs::{fmt_cpu, fmt_mem, fmt_time, pid32};
 use crate::tools::{
-    HangReport, Kind, LineageReport, MainThread, MemtraceReport, OwnerReport, RegionsReport,
-    Report, RuntimeReport, SampleReport, Tool, VmmapReport, fmt_bytes,
+    HangReport, Kind, LineageFigures, LineageReport, MainThread, MemtraceFigures, MemtraceReport,
+    OwnerReport, RegionsReport, Report, RuntimeReport, SampleReport, Tool, VmmapReport, fmt_bytes,
 };
 
 #[path = "flame.rs"]
@@ -627,9 +627,9 @@ fn memtrace(r: &MemtraceReport, k: &Kit) -> El {
         .child(line(
             format!(
                 "{} over {secs:.0} s ({} to {}) · {} readings, every {:.0} s",
-                super::card::delta(s.last_kib, s.first_kib, fmt_mem),
-                fmt_mem(s.first_kib),
-                fmt_mem(s.last_kib),
+                super::card::delta(s.last_kib as f64, s.first_kib as f64, fmt_mem),
+                fmt_mem(s.first_kib as f64),
+                fmt_mem(s.last_kib as f64),
                 r.samples.len(),
                 r.interval_ms as f64 / 1000.0
             ),
@@ -644,7 +644,7 @@ fn memtrace(r: &MemtraceReport, k: &Kit) -> El {
     let lane = [Lane {
         key: "memtrace-lane",
         label: "Resident memory",
-        values: r.samples.iter().map(|x| x.rss_kib).collect(),
+        values: r.samples.iter().map(|x| x.rss_kib as f64).collect(),
         unit: fmt_mem,
         mark: Mark::Line,
     }];
@@ -749,11 +749,11 @@ fn lineage(s: &App, r: &LineageReport, k: &Kit) -> El {
             let kin = Kin {
                 key: format!("lineage-up-{}", a.pid),
                 depth: i,
-                pid: a.pid,
+                pid: pid32(a.pid),
                 command: &a.command,
                 extra: a.user.clone(),
             };
-            l.child(lineage_row(s, kin, r.pid, k))
+            l.child(lineage_row(s, kin, pid32(r.pid), k))
         });
     body = body
         .child(line("Started by, from launchd down:", k))
@@ -764,18 +764,18 @@ fn lineage(s: &App, r: &LineageReport, k: &Kit) -> El {
             .iter()
             .take(60)
             .fold(col().key("lineage-tree").w_full(), |l, (d, n)| {
-                let extra = format!("{} · {}", fmt_cpu(n.cpu_pct), fmt_mem(n.rss_kib));
+                let extra = format!("{} · {}", fmt_cpu(n.cpu_pct), fmt_mem(n.rss_kib as f64));
                 let kin = Kin {
                     key: format!("lineage-down-{}", n.pid),
                     depth: *d,
-                    pid: n.pid,
+                    pid: pid32(n.pid),
                     command: &n.command,
                     extra,
                 };
-                l.child(lineage_row(s, kin, r.pid, k))
+                l.child(lineage_row(s, kin, pid32(r.pid), k))
             });
-        let total = r.tree.as_ref().map_or(0, |t| t.count);
-        let all = r.tree.as_ref().map_or(0.0, |t| t.subtree_rss_kib);
+        let total = r.tree.count;
+        let all = r.tree.subtree_rss_kib as f64;
         body = body
             .child(line(
                 format!(
@@ -842,7 +842,7 @@ fn owner(r: &OwnerReport, k: &Kit) -> El {
                 .child(fact("Process", format!("{} · {}", h.command, h.pid)))
                 .child(fact("User", h.user.clone()))
                 .child(fact("Executable", h.executable.clone()))
-                .child(fact("Started", crate::procs::fmt_start(&h.started)))
+                .child(fact("Started", fmt_time(&h.started)))
                 .child(fact("Held as", held))
                 .child(fact("Parents", chain)),
         );

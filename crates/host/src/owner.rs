@@ -14,7 +14,7 @@ use std::fmt;
 use std::path::Path;
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::Clock;
 use spectra_base::fs::Fs;
 use spectra_base::gojson::{self, GoTime};
@@ -44,14 +44,16 @@ const ROOT_HINT: &str = "not running as root: only this user's processes are vis
 const AMBIGUOUS_HINT: &str = "relative-bound sockets matched by working directory; more than one candidate, so the listed holders may include a process that bound elsewhere";
 
 /// One ancestor in a parent chain.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Link {
     pub pid: i64,
     pub command: String,
 }
 
 /// One process holding the target (Go's `Holder`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Holder {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -70,12 +72,12 @@ pub struct Holder {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub cwd: String,
     /// Nearest parent first, up to pid 1.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub chain: Vec<Link>,
 }
 
 /// The class of thing a [`Target`] names.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TargetKind {
     #[default]
@@ -85,7 +87,8 @@ pub enum TargetKind {
 }
 
 /// A parsed owner query (Go's `Target`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Target {
     pub kind: TargetKind,
     pub raw: String,
@@ -101,9 +104,11 @@ pub struct Target {
 }
 
 /// The answer to one owner query.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     pub target: Target,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub holders: Vec<Holder>,
     /// Set when only part of the system was visible because Spectra is not running as root.
     #[serde(skip_serializing_if = "gojson::is_empty")]

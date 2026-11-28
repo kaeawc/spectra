@@ -58,6 +58,7 @@ fn page(pid: u32, fake: Fake) -> (Runtime<App>, std::sync::Arc<Fake>) {
     s.expanded = None;
     let fake = std::sync::Arc::new(fake);
     s.inspect.spectra = fake.clone();
+    s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     s.show(Nav::All);
     s.open(pid);

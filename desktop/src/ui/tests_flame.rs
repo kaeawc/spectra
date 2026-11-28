@@ -86,6 +86,7 @@ fn a_sample_run_through_spectra_lands_with_its_flame_chart() {
     s.expanded = None;
     let fake = std::sync::Arc::new(Fake::with(&[("sample", Ok(UNNAMED))]));
     s.inspect.spectra = fake.clone();
+    s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     s.show(Nav::All);
     s.open(1300);

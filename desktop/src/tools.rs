@@ -1,9 +1,11 @@
-//! The tools a process page runs on demand: which Spectra command each one is, how long it may
+//! The tools a process page runs on demand: which Spectra command each one is (or, for lineage,
+//! owner and the memory trend, which command-layer call it is, made in-process), how long it may
 //! take, and its JSON, parsed into what the page shows.
 
 use std::time::Duration;
 
 use serde::Deserialize;
+use spectra_base::gojson::GoDuration;
 
 use crate::jvm_tools::{
     self, DominatorReport, ExplainReport, GcReport, HeapDumpReport, HistogramReport, JfrReport,
@@ -83,6 +85,30 @@ impl Kind {
 
 /// How long memtrace watches, in seconds.
 pub const MEMTRACE_SECS: u64 = 20;
+
+/// The memory trend on `pid`: [`MEMTRACE_SECS`] of readings, every two seconds.
+pub fn memtrace_options(pid: u32) -> spectra_cli::memtrace::Options {
+    spectra_cli::memtrace::Options {
+        pid: i64::from(pid),
+        tree: false,
+        interval: GoDuration(2_000_000_000),
+        duration: GoDuration(i64::try_from(MEMTRACE_SECS).unwrap_or(0) * 1_000_000_000),
+    }
+}
+
+pub fn lineage_options(pid: u32) -> spectra_cli::lineage::Options {
+    spectra_cli::lineage::Options {
+        pid: i64::from(pid),
+    }
+}
+
+/// Who holds `pid`: its user, executable, start and parent chain.
+pub fn owner_options(pid: u32) -> spectra_cli::owner::Options {
+    spectra_cli::owner::Options {
+        args: vec![pid.to_string()],
+        ..spectra_cli::owner::Options::default()
+    }
+}
 
 impl Tool {
     pub const ALL: [Tool; 20] = [
@@ -249,8 +275,14 @@ impl Tool {
         }
     }
 
+    /// Whether the command layer answers it in-process ([`crate::inspect::Host`]) rather than a
+    /// `spectra` run.
+    pub fn in_process(self) -> bool {
+        matches!(self, Tool::Memtrace | Tool::Lineage | Tool::Owner)
+    }
+
     /// The Spectra arguments that run it on `pid`. Flags go before the pid, which Go's flag
-    /// package needs; memtrace takes its pid first.
+    /// package needs. A tool answered [`Tool::in_process`] has none.
     pub fn args(self, pid: u32) -> Vec<String> {
         self.steps(pid, &Paths::default()).swap_remove(0)
     }
@@ -283,17 +315,8 @@ impl Tool {
             Tool::Hang => vec!["hang", "--json", pid],
             Tool::Vmmap => vec!["vmmap", "--json", pid],
             Tool::Vmregions => vec!["vmregions", "--json", pid],
-            Tool::Memtrace => {
-                return vec![
-                    "memtrace".into(),
-                    pid.into(),
-                    "--duration".into(),
-                    format!("{MEMTRACE_SECS}s"),
-                    "--json".into(),
-                ];
-            }
-            Tool::Lineage => vec!["lineage", "--json", pid],
-            Tool::Owner => vec!["owner", "--json", pid],
+            // In-process: `memtrace_options`, `lineage_options`, `owner_options`.
+            Tool::Memtrace | Tool::Lineage | Tool::Owner => return Vec::new(),
             Tool::Runtime => vec!["runtime", "--json", pid],
             Tool::Spindump => vec!["spindump", "--json", pid],
             Tool::Lsmp => vec!["lsmp", "--json", pid],
@@ -358,9 +381,10 @@ impl Tool {
             Tool::Hang => Report::Hang(read(json)?),
             Tool::Vmmap => Report::Vmmap(read(json)?),
             Tool::Vmregions => Report::Regions(read(json)?),
-            Tool::Memtrace => Report::Memtrace(read(json)?),
-            Tool::Lineage => Report::Lineage(read(json)?),
-            Tool::Owner => Report::Owner(read(json)?),
+            // The command layer's typed reports read the JSON the CLI prints for them.
+            Tool::Memtrace => Report::Memtrace(Box::new(read(json)?)),
+            Tool::Lineage => Report::Lineage(Box::new(read(json)?)),
+            Tool::Owner => Report::Owner(Box::new(read(json)?)),
             Tool::Runtime => Report::Runtime(read(json)?),
             Tool::Threads => Report::Threads(read(json)?),
             Tool::Histogram => Report::Histogram(read(json)?),
@@ -397,9 +421,9 @@ pub enum Report {
     Hang(HangReport),
     Vmmap(VmmapReport),
     Regions(RegionsReport),
-    Memtrace(MemtraceReport),
-    Lineage(LineageReport),
-    Owner(OwnerReport),
+    Memtrace(Box<MemtraceReport>),
+    Lineage(Box<LineageReport>),
+    Owner(Box<OwnerReport>),
     Runtime(RuntimeReport),
     Threads(ThreadDumpReport),
     Histogram(HistogramReport),
@@ -547,42 +571,23 @@ pub struct RegionsReport {
     pub top_dirty: Vec<Region>,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct MemSample {
-    pub elapsed_ms: u64,
-    pub rss_kib: f64,
+/// The memory trend over the trace.
+pub type MemtraceReport = spectra_host::memtrace::TraceResult;
+/// Who started a process and what it started.
+pub type LineageReport = spectra_host::lineage::Lineage;
+/// A lineage's process tree.
+pub type Node = spectra_host::lineage::Node;
+/// Who holds a process.
+pub type OwnerReport = spectra_host::owner::Report;
+
+/// What the page says of a memory trend.
+pub trait MemtraceFigures {
+    fn headline(&self) -> String;
+    fn growing(&self) -> bool;
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct MemSummary {
-    pub samples: u64,
-    pub min_kib: f64,
-    pub max_kib: f64,
-    pub first_kib: f64,
-    pub last_kib: f64,
-    pub net_change_kib: f64,
-    pub growth_kib_per_min: f64,
-    /// `steady`, `growing`, `shrinking`, `sawtooth`, `insufficient` or `unreadable`.
-    pub verdict: String,
-    pub pattern: String,
-    pub exited: bool,
-    pub exit_reason: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct MemtraceReport {
-    pub duration_ms: u64,
-    pub interval_ms: u64,
-    pub samples: Vec<MemSample>,
-    pub polls_failed: u64,
-    pub summary: MemSummary,
-}
-
-impl MemtraceReport {
-    pub fn headline(&self) -> String {
+impl MemtraceFigures for MemtraceReport {
+    fn headline(&self) -> String {
         let s = &self.summary;
         let rate = crate::procs::fmt_mem(s.growth_kib_per_min.abs());
         let under = if s.pattern == "sawtooth" {
@@ -610,49 +615,19 @@ impl MemtraceReport {
         }
     }
 
-    pub fn growing(&self) -> bool {
+    fn growing(&self) -> bool {
         self.summary.verdict == "growing"
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Ancestor {
-    pub pid: u32,
-    pub ppid: u32,
-    pub user: String,
-    pub start_time: String,
-    pub command: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Node {
-    pub pid: u32,
-    pub user: String,
-    pub command: String,
-    pub rss_kib: f64,
-    pub cpu_pct: f64,
-    pub flags: Vec<String>,
-    /// It and everything under it.
-    pub count: u64,
-    pub subtree_rss_kib: f64,
-    pub children: Vec<Node>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct LineageReport {
-    pub pid: u32,
-    pub flags: Vec<String>,
-    /// It first, then its parent, up to launchd.
-    pub ancestors: Vec<Ancestor>,
-    pub tree: Option<Node>,
-}
-
-impl LineageReport {
+/// A lineage's tree as rows.
+pub trait LineageFigures {
     /// The tree under it, a row per process, depth first: (depth, node).
-    pub fn descendants(&self) -> Vec<(usize, &Node)> {
+    fn descendants(&self) -> Vec<(usize, &Node)>;
+}
+
+impl LineageFigures for LineageReport {
+    fn descendants(&self) -> Vec<(usize, &Node)> {
         fn walk<'a>(n: &'a Node, depth: usize, out: &mut Vec<(usize, &'a Node)>) {
             out.push((depth, n));
             for c in &n.children {
@@ -660,42 +635,12 @@ impl LineageReport {
             }
         }
         let mut out = Vec::new();
-        if let Some(t) = &self.tree {
-            walk(t, 0, &mut out);
+        // A tree with no pid is none: the lineage had nothing under it.
+        if self.tree.pid > 0 {
+            walk(&self.tree, 0, &mut out);
         }
         out
     }
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Link {
-    pub pid: u32,
-    pub command: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Holder {
-    pub pid: u32,
-    pub user: String,
-    pub command: String,
-    pub executable: String,
-    pub started: String,
-    pub hold: String,
-    pub mode: String,
-    pub detail: String,
-    /// Its parent first, up to launchd.
-    pub chain: Vec<Link>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct OwnerReport {
-    pub holders: Vec<Holder>,
-    /// Without root only one's own processes are visible; Spectra says so here.
-    pub incomplete: bool,
-    pub hint: String,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
@@ -775,11 +720,23 @@ pub(crate) mod tests {
         assert_eq!(Tool::Sample.args(7), ["sample", "-json", "7"]);
         assert_eq!(Tool::Hang.args(7), ["hang", "--json", "7"]);
         assert_eq!(Tool::Vmregions.args(7), ["vmregions", "--json", "7"]);
+        // Lineage, owner and the memory trend are command-layer calls, not runs.
+        for t in [Tool::Memtrace, Tool::Lineage, Tool::Owner] {
+            assert!(t.in_process() && t.args(7).is_empty(), "{t:?}");
+        }
+        let m = memtrace_options(7);
         assert_eq!(
-            Tool::Memtrace.args(7),
-            ["memtrace", "7", "--duration", "20s", "--json"]
+            (m.pid, m.tree, m.duration, m.interval),
+            (
+                7,
+                false,
+                GoDuration(20_000_000_000),
+                GoDuration(2_000_000_000)
+            )
         );
-        assert_eq!(Tool::Lineage.args(7), ["lineage", "--json", "7"]);
+        assert_eq!(lineage_options(7).pid, 7);
+        let o = owner_options(7);
+        assert_eq!((o.args.as_slice(), o.under), (&["7".to_owned()][..], false));
         assert!(
             Tool::Memtrace.deadline() > Duration::from_secs(MEMTRACE_SECS),
             "longer than it watches"
@@ -947,7 +904,7 @@ pub(crate) mod tests {
             r.ancestors.iter().map(|a| a.pid).collect::<Vec<_>>(),
             [4300, 4299, 1]
         );
-        let rows: Vec<(usize, u32)> = r.descendants().iter().map(|(d, n)| (*d, n.pid)).collect();
+        let rows: Vec<(usize, i64)> = r.descendants().iter().map(|(d, n)| (*d, n.pid)).collect();
         assert_eq!(rows, [(0, 4300), (1, 4302), (2, 4303)]);
     }
 

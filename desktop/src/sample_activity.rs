@@ -1,15 +1,18 @@
 //! Sample process starts and exits for the Activity page's headless scenes and tests: a few
 //! minutes of an ordinary afternoon, a deploy script that starts hundreds of processes a
-//! minute, and an older Spectra without `spectra spawns`.
+//! minute, and a system that can't trace processes.
+
+use spectra_base::gojson::GoTime;
+use spectra_host::spawntrace::{self, KIND_EXIT, KIND_START};
 
 use crate::app::App;
 use crate::findings::Link;
 use crate::groups::Nav;
 use crate::sample::{SAMPLE_NOW, sample_scene};
-use crate::spawns::{Fail, parse};
+use crate::spawns::{Fail, event};
 
-/// One event line as `spectra spawns --json` prints it, `ago` seconds before the sample's
-/// noon, with Spectra's own 250 ms polling steps.
+/// One event as the command layer's trace answers it, `ago` seconds before the sample's noon,
+/// with Spectra's own 250 ms polling steps.
 fn line(
     kind: &str,
     ago: f64,
@@ -18,29 +21,31 @@ fn line(
     name: &str,
     chain: &[&str],
     lived_ms: Option<i64>,
-) -> String {
+) -> spawntrace::Event {
     let ms = ((12.0 * 3600.0 - ago) * 1000.0).round() as i64;
     let ms = ms - ms % 250;
     let (h, m, s, frac) = (ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000);
-    let chain = chain
-        .iter()
-        .map(|c| format!("\"{c}\""))
-        .collect::<Vec<_>>()
-        .join(",");
-    let lived = lived_ms.map_or_else(String::new, |l| {
-        format!(
-            ",\"lifetime_ms\":{l},\"lifetime_max_error_ms\":{}",
-            l.min(1000)
-        )
-    });
-    format!(
-        "{{\"event\":\"{kind}\",\"time\":\"2026-11-20T{h:02}:{m:02}:{s:02}.{frac:03}Z\",\"pid\":{pid},\"ppid\":{ppid},\"command\":\"{name}\",\"parent_chain\":[{chain}]{lived}}}"
-    )
+    let time = GoTime::parse_rfc3339(&format!("2026-11-20T{h:02}:{m:02}:{s:02}.{frac:03}Z"))
+        .expect("a sample time");
+    spawntrace::Event {
+        kind: if kind == "start" {
+            KIND_START
+        } else {
+            KIND_EXIT
+        },
+        time,
+        pid: i64::from(pid),
+        ppid: i64::from(ppid),
+        command: name.into(),
+        chain: chain.iter().map(|c| (*c).to_owned()).collect(),
+        lifetime: lived_ms.unwrap_or(0) * 1_000_000,
+        lifetime_err: lived_ms.map_or(0, |l| l.min(1000)) * 1_000_000,
+    }
 }
 
 /// A process that started `ago` seconds ago and exited after `lived` seconds, if it has.
 fn both(
-    out: &mut Vec<(f64, String)>,
+    out: &mut Vec<(f64, spawntrace::Event)>,
     ago: f64,
     lived: Option<f64>,
     pid: u32,
@@ -72,7 +77,7 @@ const LAUNCHD: &[&str] = &["launchd"];
 
 /// Three minutes of an ordinary afternoon: a shell prompt running git, a build running rustc,
 /// Spotlight workers, and a few long-lived starts the process feed lists.
-fn ordinary() -> Vec<(f64, String)> {
+fn ordinary() -> Vec<(f64, spawntrace::Event)> {
     let mut out = Vec::new();
     for i in 0..22u32 {
         let ago = 178.0 - f64::from(i) * 8.1;
@@ -138,7 +143,7 @@ fn ordinary() -> Vec<(f64, String)> {
 
 /// A deploy script's loop: `bash` (pid 1110) starts `sleep` and `curl` about four times a
 /// second for the last minute and a half.
-fn storm() -> Vec<(f64, String)> {
+fn storm() -> Vec<(f64, spawntrace::Event)> {
     let mut out = Vec::new();
     for i in 0..360u32 {
         let ago = 90.0 - f64::from(i) * 0.25;
@@ -157,14 +162,9 @@ fn storm() -> Vec<(f64, String)> {
 }
 
 /// Lands `lines` as rounds already recorded, oldest first.
-fn land(s: &mut App, mut lines: Vec<(f64, String)>) {
+fn land(s: &mut App, mut lines: Vec<(f64, spawntrace::Event)>) {
     lines.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let text = lines
-        .into_iter()
-        .map(|(_, l)| l)
-        .collect::<Vec<_>>()
-        .join("\n");
-    let events = parse(&text).expect("sample events parse");
+    let events: Vec<_> = lines.iter().filter_map(|(_, e)| event(e)).collect();
     debug_assert!(events.iter().all(|e| e.at <= SAMPLE_NOW as f64));
     s.activity.push(events);
     s.activity.rounds = 18;
@@ -203,12 +203,11 @@ pub fn activity_storm_scene(s: &mut App) {
     s.activity.sample_flight();
 }
 
-/// An older Spectra without `spectra spawns`.
+/// A system that can't trace processes.
 pub fn activity_unsupported_scene(s: &mut App) {
     base(s);
     s.show(Nav::Activity);
     s.activity.error = Some(Fail::Unsupported(
-        "This Spectra has no `spectra spawns`. Update Spectra to see processes start and exit."
-            .into(),
+        "Spectra can't trace processes on this system.".into(),
     ));
 }
