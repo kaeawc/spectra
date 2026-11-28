@@ -77,8 +77,10 @@ func runLogsWithIO(args []string, stdout, stderr io.Writer, base logquery.Query)
 }
 
 func runLogStream(q logquery.Query, grep string, asJSON bool, stdout, stderr io.Writer) int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	ctx, cancel := context.WithCancel(sigCtx)
+	defer cancel()
 	entries, errs, err := logquery.Stream(ctx, q)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -89,6 +91,13 @@ func runLogStream(q logquery.Query, grep string, asJSON bool, stdout, stderr io.
 		compiled, err := regexp.Compile(grep)
 		if err != nil {
 			fmt.Fprintln(stderr, err)
+			// The stream has started: stop `log stream` and let the reader finish before
+			// returning, so neither outlives the command.
+			cancel()
+			for range entries { //nolint:revive // drained only to join the reader
+			}
+			for range errs { //nolint:revive // drained only to join the reader
+			}
 			return 2
 		}
 		re = compiled
