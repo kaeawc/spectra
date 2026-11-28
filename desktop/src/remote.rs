@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 use crate::app::App;
 use crate::data::Jvm;
 use crate::groups::Nav;
-use crate::procs::Process;
+use crate::procs::Info;
 use crate::run::{Ended, RunError, run_until};
 
 /// The port `spectra-remote-agent serve-tsnet` listens on unless told otherwise.
@@ -394,7 +394,7 @@ fn listed<'a>(result: &'a Value, schema: &str, field: &str) -> Result<&'a Value,
 }
 
 /// `process.list`'s rows, read by the same parser as this Mac's own list.
-pub fn parse_procs(result: &Value) -> Result<Vec<Process>, String> {
+pub fn parse_procs(result: &Value) -> Result<Vec<Info>, String> {
     let list = listed(result, SCHEMA_PROCESSES, "processes")?;
     crate::procs::parse(&list.to_string()).map_err(|e| match e {
         crate::procs::ProcError::TooOld(why) | crate::procs::ProcError::Failed(why) => why,
@@ -453,7 +453,7 @@ pub struct HostState {
     pub id: u64,
     pub host: Host,
     pub health: Reading<Health>,
-    pub procs: Reading<Vec<Process>>,
+    pub procs: Reading<Vec<Info>>,
     pub jvms: Reading<Vec<Jvm>>,
     /// When each kind is next due, on the window clock; 0 reads at once.
     next: [f64; 3],

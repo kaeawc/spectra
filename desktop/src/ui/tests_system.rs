@@ -6,6 +6,7 @@ use rune::{Env, Runtime};
 use crate::app::{App, init};
 use crate::findings::Link;
 use crate::groups::Nav;
+use crate::procs::ProcRow;
 use crate::sample::sample_scene;
 use crate::sample_system::{
     system_failed_scene, system_linux_scene, system_pressure_scene, system_scene,
@@ -142,7 +143,7 @@ fn a_top_consumer_opens_its_process() {
         .iter()
         .max_by(|a, b| a.cpu_pct.total_cmp(&b.cpu_pct))
         .unwrap()
-        .pid;
+        .pid32();
     press(&mut rt, &format!("sys-top-cpu-{busiest}"));
     assert_eq!(rt.state.selected, Some(busiest));
     press(&mut rt, "back");
@@ -150,9 +151,9 @@ fn a_top_consumer_opens_its_process() {
         .state
         .procs
         .iter()
-        .max_by(|a, b| a.rss_kib.total_cmp(&b.rss_kib))
+        .max_by(|a, b| a.rss().total_cmp(&b.rss()))
         .unwrap()
-        .pid;
+        .pid32();
     press(&mut rt, &format!("sys-top-mem-{largest}"));
     assert_eq!(rt.state.selected, Some(largest));
 }

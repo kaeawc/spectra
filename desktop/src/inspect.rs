@@ -22,7 +22,7 @@ use crate::direct;
 use crate::jvm_tools::{self, HistogramReport, Recording, ThreadState};
 use crate::live::{self, NetPoint, Round, Series};
 use crate::logs::{LogsPage, LogsReport};
-use crate::procs::{self, ProcSample, Process, Role};
+use crate::procs::{self, Info, ProcRow, ProcSample, Role};
 use crate::run::{self, Ended};
 use crate::tools::{Kind, LineageReport, MemtraceReport, OwnerReport, Paths, Report, Tool};
 
@@ -322,7 +322,10 @@ impl Host for Inert {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Subject {
     /// A process, by pid and start, so a reused pid is someone else.
-    Process { pid: u32, started: String },
+    Process {
+        pid: u32,
+        started: spectra_base::gojson::GoTime,
+    },
     /// An app, by its bundle's path.
     App(String),
 }
@@ -650,7 +653,7 @@ impl App {
         if let Some(pid) = self.selected {
             return Some(Subject::Process {
                 pid,
-                started: self.selected_started.clone(),
+                started: self.selected_started,
             });
         }
         self.app_page.clone().map(Subject::App)
@@ -673,8 +676,8 @@ impl App {
     }
 
     /// An app page's processes, busiest first.
-    pub fn app_procs(&self, path: &str) -> Vec<&Process> {
-        let mut v: Vec<&Process> = self
+    pub fn app_procs(&self, path: &str) -> Vec<&Info> {
+        let mut v: Vec<&Info> = self
             .procs
             .iter()
             .filter(|p| p.bundle_path() == Some(path))
@@ -688,10 +691,10 @@ impl App {
         let procs = self.app_procs(path);
         procs
             .iter()
-            .filter(|p| p.role == Role::App)
-            .map(|p| p.pid)
+            .filter(|p| p.role() == Role::App)
+            .map(|p| p.pid32())
             .min()
-            .or_else(|| procs.iter().map(|p| p.pid).min())
+            .or_else(|| procs.iter().map(|p| p.pid32()).min())
     }
 
     /// What an app is called: its processes' app name, else its bundle's file name.
@@ -720,7 +723,7 @@ impl App {
         let tracks: Vec<&[ProcSample]> = self
             .app_procs(path)
             .iter()
-            .map(|p| self.proc_history(p.pid))
+            .map(|p| self.proc_history(p.pid32()))
             .collect();
         summed(&tracks)
     }
@@ -986,8 +989,8 @@ impl App {
         while i < all.len() {
             let parent = all[i];
             for c in self.children(parent) {
-                if !all.contains(&c.pid) {
-                    all.push(c.pid);
+                if !all.contains(&c.pid32()) {
+                    all.push(c.pid32());
                 }
             }
             i += 1;
@@ -1004,7 +1007,7 @@ impl App {
                 (listed || self.jvm(*pid).is_some()).then(|| (self.with_descendants(&[*pid]), *pid))
             }
             Subject::App(path) => {
-                let own: Vec<u32> = self.app_procs(path).iter().map(|p| p.pid).collect();
+                let own: Vec<u32> = self.app_procs(path).iter().map(|p| p.pid32()).collect();
                 let lead = self.app_lead(path)?;
                 Some((self.with_descendants(&own), lead))
             }
@@ -1408,7 +1411,7 @@ pub(crate) mod tests {
         s.inspect.spectra = fake.clone();
         s.inspect.host = fake.clone();
         s.inspect.exec = Exec::Held(Arc::new(Mutex::new(Vec::new())));
-        let mine = |p: Process| Process { uid: 501, ..p };
+        let mine = |p: Info| Info { uid: 501, ..p };
         let mut other = proc(8, "WindowServer", 1.0, 1200.0);
         other.uid = 88;
         other.user = "_windowserver".into();
@@ -1689,9 +1692,9 @@ pub(crate) mod tests {
     #[test]
     fn energy_sums_the_process_and_its_descendants() {
         let (mut s, _) = faked(Fake::all());
-        let mine = |p: Process| Process { uid: 501, ..p };
+        let mine = |p: Info| Info { uid: 501, ..p };
         let child = |pid, ppid| {
-            mine(Process {
+            mine(Info {
                 ppid,
                 ..proc(pid, "x", 0.0, 1.0)
             })

@@ -132,7 +132,8 @@ go_string_enum!(
 );
 
 /// The outermost `.app` that owns a process (Go's `App`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct App {
     pub name: String,
     pub bundle_path: String,

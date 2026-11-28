@@ -498,6 +498,13 @@ impl Serialize for GoDuration {
     }
 }
 
+impl<'de> Deserialize<'de> for GoDuration {
+    /// Integer nanoseconds, as Go's `json.Unmarshal` reads a `time.Duration`.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        i64::deserialize(deserializer).map(GoDuration)
+    }
+}
+
 impl GoEmpty for GoDuration {
     fn go_empty(&self) -> bool {
         self.0 == 0

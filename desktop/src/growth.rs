@@ -24,7 +24,7 @@ use crate::bundle::nullable;
 use crate::findings::Severity;
 use crate::groups::Nav;
 use crate::inspect::{self, Failure, Spectra};
-use crate::procs::parse_rfc3339;
+use crate::procs::{ProcRow, parse_rfc3339};
 
 /// How long one call may take.
 pub const DEADLINE: Duration = Duration::from_secs(20);
@@ -642,7 +642,7 @@ pub(crate) mod tests {
     use crate::app::init;
     use crate::groups::tests::proc;
     use crate::inspect::tests::Fake;
-    use crate::procs::Process;
+    use crate::procs::Info;
 
     pub const ANOMALIES: &str = include_str!("../tests/fixtures/growth/anomalies.json");
     pub const ALERTS: &str = include_str!("../tests/fixtures/growth/alerts.json");
@@ -716,7 +716,7 @@ pub(crate) mod tests {
         assert_eq!(how_far(1400.0), "far above its usual");
     }
 
-    fn app(procs: Vec<Process>) -> App {
+    fn app(procs: Vec<Info>) -> App {
         let mut s = init();
         s.land_procs(Ok(procs));
         s

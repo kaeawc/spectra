@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::groups::{Row, RowRef, Sort, SortKey};
-use crate::procs::Process;
+use crate::procs::{Info, ProcRow};
 
 /// How the process list is laid out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,11 +55,11 @@ impl Tree {
     /// `sort`: CPU and Memory on each process's own figure, BranchCpu and BranchMemory on its
     /// branch's totals (so a quiet shell running a busy build sits with the busy rows); by
     /// name, names decide. A parent loop is cut at its lowest pid, which becomes a root.
-    pub fn build(procs: &[&Process], sort: Sort) -> Tree {
+    pub fn build(procs: &[&Info], sort: Sort) -> Tree {
         let mut index = HashMap::with_capacity(procs.len());
-        let mut kept: Vec<&Process> = Vec::with_capacity(procs.len());
+        let mut kept: Vec<&Info> = Vec::with_capacity(procs.len());
         for p in procs {
-            if let std::collections::hash_map::Entry::Vacant(e) = index.entry(p.pid) {
+            if let std::collections::hash_map::Entry::Vacant(e) = index.entry(p.pid32()) {
                 e.insert(kept.len());
                 kept.push(p);
             }
@@ -67,10 +67,10 @@ impl Tree {
         let mut parent: Vec<Option<usize>> = kept
             .iter()
             .map(|p| {
-                if starts_branch(p.pid, p.ppid) {
+                if starts_branch(p.pid32(), p.ppid32()) {
                     None
                 } else {
-                    index.get(&p.ppid).copied()
+                    index.get(&p.ppid32()).copied()
                 }
             })
             .collect();
@@ -90,13 +90,13 @@ impl Tree {
             .zip(parent)
             .zip(children)
             .map(|((p, parent), children)| Node {
-                pid: p.pid,
+                pid: p.pid32(),
                 parent,
                 children,
                 cpu: p.cpu_pct,
-                rss_kib: p.rss_kib,
+                rss_kib: p.rss(),
                 sub_cpu: p.cpu_pct,
-                sub_rss_kib: p.rss_kib,
+                sub_rss_kib: p.rss(),
                 count: 1,
             })
             .collect();
@@ -245,7 +245,7 @@ impl Tree {
 }
 
 /// Cuts every loop in `parent` (a process its own ancestor), each at its lowest pid.
-fn break_loops(parent: &mut [Option<usize>], procs: &[&Process]) {
+fn break_loops(parent: &mut [Option<usize>], procs: &[&Info]) {
     // 0: not seen, 1: on the walk now, 2: known to reach a root.
     let mut state = vec![0u8; parent.len()];
     let mut path = Vec::new();
@@ -280,14 +280,14 @@ mod tests {
     use super::*;
     use crate::groups::tests::proc;
 
-    fn child(pid: u32, ppid: u32, name: &str, cpu: f64, mb: f64) -> Process {
+    fn child(pid: u32, ppid: u32, name: &str, cpu: f64, mb: f64) -> Info {
         let mut p = proc(pid, name, cpu, mb * 1024.0);
-        p.ppid = ppid;
+        p.ppid = i64::from(ppid);
         p
     }
 
     /// launchd, a terminal with two shells (one running a build), and a daemon.
-    fn sample() -> Vec<Process> {
+    fn sample() -> Vec<Info> {
         vec![
             child(1, 0, "launchd", 0.1, 20.0),
             child(100, 1, "Terminal", 1.0, 100.0),
@@ -299,7 +299,7 @@ mod tests {
         ]
     }
 
-    fn refs(v: &[Process]) -> Vec<&Process> {
+    fn refs(v: &[Info]) -> Vec<&Info> {
         v.iter().collect()
     }
 
@@ -456,7 +456,7 @@ mod tests {
     }
 
     /// A quiet parent (small own figures) over a busy child, beside a lone busier-than-it root.
-    fn parent_over_busy_child() -> Vec<Process> {
+    fn parent_over_busy_child() -> Vec<Info> {
         vec![
             child(10, 1, "shell", 1.0, 10.0),
             child(11, 10, "build", 50.0, 500.0),
@@ -464,7 +464,7 @@ mod tests {
         ]
     }
 
-    fn root_pids(v: &[Process], key: SortKey) -> Vec<u32> {
+    fn root_pids(v: &[Info], key: SortKey) -> Vec<u32> {
         let t = Tree::build(
             &refs(v),
             Sort {
@@ -537,7 +537,7 @@ mod tests {
                 pid += 1;
             }
         }
-        let open: HashSet<u32> = v.iter().map(|p| p.pid).collect();
+        let open: HashSet<u32> = v.iter().map(|p| p.pid32()).collect();
         let start = std::time::Instant::now();
         let t = Tree::build(&refs(&v), Sort::default());
         let rows = t.flatten(&open, None, &HashSet::new());

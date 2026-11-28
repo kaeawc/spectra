@@ -180,6 +180,18 @@ pub fn call<T>(
     cancel: &AtomicBool,
     f: impl FnOnce(&Ctx) -> T,
 ) -> Result<T, Ended> {
+    call_with_token(ctx, deadline, cancel, |ctx, _| f(ctx))
+}
+
+/// [`call`], also handing `f` the call's token, for work the call's commands don't carry: work
+/// on seams of its own that stops once the token is cancelled (a kept classifier's `codesign`
+/// runs, say).
+pub fn call_with_token<T>(
+    ctx: &Ctx,
+    deadline: Duration,
+    cancel: &AtomicBool,
+    f: impl FnOnce(&Ctx, &CancelToken) -> T,
+) -> Result<T, Ended> {
     if cancel.load(Ordering::Relaxed) {
         return Err(Ended::Cancelled);
     }
@@ -213,7 +225,7 @@ pub fn call<T>(
             .name("spectra-direct-watch".into())
             .spawn_scoped(s, watch)
             .ok();
-        let out = f(&ctx);
+        let out = f(&ctx, &tokens.call);
         drop(done);
         match watcher.and_then(|w| w.join().unwrap_or(None)) {
             Some(why) => Err(why),
@@ -317,6 +329,26 @@ mod tests {
             assert_eq!(out.map(|_| ()), Err(Ended::Cancelled));
         });
         assert!(own.is_cancelled());
+    }
+
+    #[test]
+    fn the_token_handed_over_is_cancelled_with_the_call() {
+        let cancel = AtomicBool::new(false);
+        let mut kept = None;
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                std::thread::sleep(Duration::from_millis(100));
+                cancel.store(true, Ordering::SeqCst);
+            });
+            let out = call_with_token(&ctx(), Duration::from_secs(20), &cancel, |_, t| {
+                while !t.is_cancelled() {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                kept = Some(t.clone());
+            });
+            assert_eq!(out, Err(Ended::Cancelled));
+        });
+        assert!(kept.is_some_and(|t| t.is_cancelled()));
     }
 
     #[test]

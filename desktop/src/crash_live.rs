@@ -6,7 +6,7 @@
 use crate::app::App;
 use crate::crashes::Section;
 use crate::groups::Nav;
-use crate::procs::{Process, fmt_cpu, fmt_mem, parse_rfc3339};
+use crate::procs::{Info, ProcRow, fmt_cpu, fmt_mem};
 use crate::timeline::{SLOW_AFTER, Window};
 use crate::tools::Tool;
 
@@ -23,24 +23,25 @@ pub struct Live {
 }
 
 /// When `p` started: its start time, else how long it had been running at `wall`.
-pub fn started(p: &Process, wall: i64) -> Option<i64> {
-    parse_rfc3339(&p.started_at).or_else(|| p.elapsed.map(|ns| wall - ns / 1_000_000_000))
+pub fn started(p: &Info, wall: i64) -> Option<i64> {
+    p.start_secs()
+        .or_else(|| (p.elapsed.0 > 0).then(|| wall - p.elapsed.0 / 1_000_000_000))
 }
 
 /// The newest of `procs` named `name` (the one most likely started after the crash), and how
 /// many others share the name.
-pub fn running(procs: &[Process], name: &str, wall: i64) -> Option<Live> {
+pub fn running(procs: &[Info], name: &str, wall: i64) -> Option<Live> {
     let name = name.trim();
     if name.is_empty() {
         return None;
     }
-    let named: Vec<&Process> = procs.iter().filter(|p| p.name() == name).collect();
+    let named: Vec<&Info> = procs.iter().filter(|p| p.name() == name).collect();
     let lead = named.iter().max_by_key(|p| (started(p, wall), p.pid))?;
     Some(Live {
-        pid: lead.pid,
+        pid: lead.pid32(),
         started: started(lead, wall),
         cpu: lead.cpu_pct,
-        rss_kib: lead.rss_kib,
+        rss_kib: lead.rss(),
         others: named.len() - 1,
     })
 }
@@ -121,7 +122,7 @@ impl App {
     ) -> bool {
         let same = self.process(pid).is_some_and(|p| {
             p.name() == name
-                && match (started, parse_rfc3339(&p.started_at)) {
+                && match (started, p.start_secs()) {
                     (Some(was), Some(now)) => was == now,
                     _ => true,
                 }
@@ -169,8 +170,8 @@ mod tests {
 
     const WALL: i64 = 1_795_176_000; // 2026-11-20T12:00:00Z
 
-    fn at(mut p: Process, started: &str) -> Process {
-        p.started_at = started.into();
+    fn at(mut p: Info, started: &str) -> Info {
+        p.started_at = crate::procs::start_time(started);
         p
     }
 
@@ -185,7 +186,10 @@ mod tests {
         ];
         let l = running(&procs, "syncbridged", WALL).unwrap();
         assert_eq!((l.pid, l.others), (10, 0));
-        assert_eq!(l.started, parse_rfc3339("2026-11-20T11:50:00Z"));
+        assert_eq!(
+            l.started,
+            crate::procs::parse_rfc3339("2026-11-20T11:50:00Z")
+        );
         assert_eq!(running(&procs, "Syncbridged", WALL), None);
         assert_eq!(running(&procs, "thumbnailagent", WALL), None);
         assert_eq!(running(&procs, "", WALL), None);
@@ -195,7 +199,7 @@ mod tests {
     #[test]
     fn with_several_running_the_newest_leads_and_the_rest_are_counted() {
         let mut no_start = proc(30, "WidgetHostService", 0.0, 1.0);
-        no_start.elapsed = Some(3_600 * 1_000_000_000);
+        no_start.elapsed = spectra_base::gojson::GoDuration(3_600 * 1_000_000_000);
         let procs = vec![
             at(
                 proc(20, "WidgetHostService", 1.0, 1.0),

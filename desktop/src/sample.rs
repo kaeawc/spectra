@@ -8,7 +8,7 @@ use crate::findings::Finding;
 use crate::groups::{Category, Nav};
 use crate::inspect::{self, BundleState, RunState};
 use crate::live::NetPoint;
-use crate::procs::{AppInfo, ProcError, Process, Role, Runtime, SignStatus, Signing};
+use crate::procs::{self, Info, ProcError, Role, Runtime, SignStatus, Signing, start_time};
 use crate::signal::{self, Me, Signal, Target};
 use crate::tools::Tool;
 
@@ -473,7 +473,7 @@ fn signing_evidence(status: SignStatus, team: &str) -> String {
     }
 }
 
-fn process(x: &P, reading: usize) -> Process {
+fn process(x: &P, reading: usize) -> Info {
     let step = reading as f64;
     // A small, fixed wobble so lines aren't flat; the two the findings are about move on purpose.
     let wobble = [
@@ -493,38 +493,41 @@ fn process(x: &P, reading: usize) -> Process {
         (path, "") => path.to_owned(),
         (path, args) => format!("{path} {args}"),
     };
-    let mut p = Process {
-        pid: x.pid,
-        ppid: x.ppid,
+    Info {
+        pid: x.pid.into(),
+        ppid: x.ppid.into(),
         uid: if x.user == "root" { 0 } else { 501 },
         user: x.user.into(),
         command: x.name.into(),
         executable_path: x.path.into(),
         full_command_line: cmdline,
-        rss_kib: mb * 1024.0,
-        vsize_kib: mb * 1024.0 * 40.0,
-        thread_count: x.threads,
+        rss_kib: (mb * 1024.0) as i64,
+        vsize_kib: (mb * 1024.0 * 40.0) as i64,
+        thread_count: x.threads as i64,
         cpu_pct: (cpu * 10.0).round() / 10.0,
         mem_percent: mb / 32_768.0 * 100.0,
-        started_at: format!("2026-11-19T{:02}:{:02}:04-05:00", 8 + x.pid % 9, x.pid % 60),
-        role: x.role,
-        runtime: x.runtime,
-        app: x.app.map(|(name, path, id)| AppInfo {
+        started_at: start_time(&format!(
+            "2026-11-19T{:02}:{:02}:04-05:00",
+            8 + x.pid % 9,
+            x.pid % 60
+        )),
+        role: x.role.into(),
+        runtime: x.runtime.into(),
+        app: x.app.map(|(name, path, id)| procs::App {
             name: name.into(),
             bundle_path: path.into(),
             bundle_id: id.into(),
         }),
         signing: x.signing.map(|(status, team)| Signing {
-            status,
+            status: status.into(),
             team_id: team.into(),
             hardened_runtime: status == DeveloperId,
-            validated: None,
+            // Only Apple's are checked, as the evidence says.
+            validated: status == SignStatus::Apple,
         }),
         evidence: evidence(x),
-        elapsed: None,
-    };
-    p.settle();
-    p
+        ..Info::default()
+    }
 }
 
 /// Lands `PROC_READINGS` readings of the sample processes.
@@ -663,7 +666,7 @@ pub fn quit_ended_scene(s: &mut App) {
         signal: Signal::Term,
         status: Status::Asked { at: s.now },
     });
-    let procs: Vec<Process> = s.procs.iter().filter(|p| p.pid != 900).cloned().collect();
+    let procs: Vec<Info> = s.procs.iter().filter(|p| p.pid != 900).cloned().collect();
     s.land_procs(Ok(procs));
 }
 
@@ -906,7 +909,7 @@ pub fn tool_failed_scene(s: &mut App) {
 mod tests {
     use super::*;
     use crate::app::init;
-    use crate::procs::Runtime as Rt;
+    use crate::procs::{ProcRow, Runtime as Rt};
 
     #[test]
     fn the_sample_covers_every_role_and_signing_status_and_most_runtimes() {
@@ -915,7 +918,7 @@ mod tests {
         for role in [
             AppRole, AppHelper, AiAgent, Terminal, ShellRole, Cli, System,
         ] {
-            assert!(s.procs.iter().any(|p| p.role == role), "{role:?}");
+            assert!(s.procs.iter().any(|p| p.role() == role), "{role:?}");
         }
         for st in [
             SignStatus::Apple,
@@ -929,7 +932,7 @@ mod tests {
         }
         let runtimes = Rt::ALL
             .iter()
-            .filter(|r| s.procs.iter().any(|p| p.runtime == **r))
+            .filter(|r| s.procs.iter().any(|p| p.runtime() == **r))
             .count();
         assert_eq!(runtimes, Rt::ALL.len(), "every runtime");
         let rules: Vec<&str> = s.findings.iter().map(|f| f.rule).collect();
@@ -962,7 +965,7 @@ mod tests {
         );
         let ollama = s.process(1370).unwrap();
         assert_eq!(
-            (ollama.role, ollama.bundle_path()),
+            (ollama.role(), ollama.bundle_path()),
             (AiAgent, Some("/Applications/Ollama.app"))
         );
     }

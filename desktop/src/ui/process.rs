@@ -10,7 +10,7 @@ use super::detail::{jvm_part, section};
 use super::list::sign_badge;
 use crate::app::App;
 use crate::findings::{Finding, Severity};
-use crate::procs::{Process, fmt_count, fmt_cpu, fmt_mem};
+use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
 
 const LABEL_W: f32 = 120.0;
 /// Command-line lines shown before "Show all".
@@ -18,15 +18,15 @@ const CMD_LINES: usize = 12;
 /// Children listed before "and N more".
 const CHILDREN: usize = 40;
 
-pub fn page(s: &App, p: &Process, k: &Kit) -> El {
-    let findings = s.findings_for(p.pid);
+pub fn page(s: &App, p: &Info, k: &Kit) -> El {
+    let findings = s.findings_for(p.pid32());
     let mut page = col()
         .key("pd-page")
         .w_full()
         .padding(24.0)
         .gap(24.0)
         .child(header(s, p, findings.first().copied(), k));
-    if let Some(o) = super::quit::outcome(s, Some(p.pid), k) {
+    if let Some(o) = super::quit::outcome(s, Some(p.pid32()), k) {
         page = page.child(o);
     }
     if !findings.is_empty() {
@@ -47,13 +47,13 @@ pub fn page(s: &App, p: &Process, k: &Kit) -> El {
                 super::app_page::live(s, "pd", k),
                 k,
             ))
-            .child(super::tools::panel(s, p.pid, k))
+            .child(super::tools::panel(s, p.pid32(), k))
             .child(super::logs::panel(s, k));
     }
-    if let Some(j) = s.jvm(p.pid) {
+    if let Some(j) = s.jvm(p.pid32()) {
         page = page.child(jvm_part(s, j, k));
     }
-    let kids = s.children(p.pid);
+    let kids = s.children(p.pid32());
     if !kids.is_empty() {
         page = page.child(section(
             &format!("Started by it ({})", fmt_count(kids.len() as u64)),
@@ -65,12 +65,12 @@ pub fn page(s: &App, p: &Process, k: &Kit) -> El {
         .child(section("How Spectra recognised it", evidence(p, k), k))
 }
 
-fn header(s: &App, p: &Process, worst: Option<&Finding>, k: &Kit) -> El {
+fn header(s: &App, p: &Info, worst: Option<&Finding>, k: &Kit) -> El {
     let c = &k.c;
     let severity = worst.map_or(Severity::Healthy, |f| f.severity);
     let verdict = worst.map_or_else(|| "Nothing unusual".to_owned(), |f| f.title.clone());
     // A JVM is better known by what it runs than by `java`.
-    let (name, runs) = match s.jvm(p.pid) {
+    let (name, runs) = match s.jvm(p.pid32()) {
         Some(j) => (j.name(), format!("{} · ", p.name())),
         None => (p.name().into_owned(), String::new()),
     };
@@ -78,8 +78,8 @@ fn header(s: &App, p: &Process, worst: Option<&Finding>, k: &Kit) -> El {
         "{runs}pid {} · {} CPU · {} · {} threads",
         p.pid,
         fmt_cpu(p.cpu_pct),
-        fmt_mem(p.rss_kib),
-        fmt_count(p.thread_count)
+        fmt_mem(p.rss()),
+        fmt_count(p.threads())
     );
     let about = col()
         .grow(1.0)
@@ -143,10 +143,10 @@ pub(super) fn value(v: impl Into<String>, k: &Kit) -> El {
         .wrap_anywhere()
 }
 
-fn facts(s: &App, p: &Process, k: &Kit) -> El {
+fn facts(s: &App, p: &Info, k: &Kit) -> El {
     let c = &k.c;
-    let ppid = p.ppid;
-    let parent = match s.process(ppid).filter(|_| ppid != p.pid) {
+    let ppid = p.ppid32();
+    let parent = match s.process(ppid).filter(|_| ppid != p.pid32()) {
         Some(parent) => text(format!("{} · {ppid}", parent.name()))
             .key("pd-parent")
             .role("link")
@@ -193,8 +193,8 @@ fn facts(s: &App, p: &Process, k: &Kit) -> El {
             value(or_unknown(&p.executable_path), k),
             k,
         ))
-        .child(fact("role", "Role", value(p.role.label(), k), k))
-        .child(fact("runtime", "Runtime", value(p.runtime.label(), k), k));
+        .child(fact("role", "Role", value(p.role().label(), k), k))
+        .child(fact("runtime", "Runtime", value(p.runtime().label(), k), k));
     if let Some(app) = &p.app {
         let name = if app.name.is_empty() {
             app.bundle_path.clone()
@@ -221,7 +221,7 @@ fn facts(s: &App, p: &Process, k: &Kit) -> El {
 
 /// The signature's claim, its team and hardened runtime, and Spectra's own words on how it
 /// knows. Unless Spectra checked it, the team is only what `codesign` displayed.
-fn signing(p: &Process, k: &Kit) -> El {
+fn signing(p: &Info, k: &Kit) -> El {
     let c = &k.c;
     let Some(sg) = &p.signing else {
         return value("Not read", k);
@@ -265,8 +265,8 @@ fn signing(p: &Process, k: &Kit) -> El {
     body
 }
 
-fn activity(s: &App, p: &Process, k: &Kit) -> El {
-    let h = s.proc_history(p.pid);
+fn activity(s: &App, p: &Info, k: &Kit) -> El {
+    let h = s.proc_history(p.pid32());
     let all = [
         Lane {
             key: "pd-lane-cpu",
@@ -294,9 +294,9 @@ fn activity(s: &App, p: &Process, k: &Kit) -> El {
 }
 
 /// Processes a row each, busiest first; each opens its page. `prefix` keys them.
-pub(super) fn children(prefix: &str, kids: &[&Process], k: &Kit) -> El {
+pub(super) fn children(prefix: &str, kids: &[&Info], k: &Kit) -> El {
     let c = &k.c;
-    let mut kids: Vec<&&Process> = kids.iter().collect();
+    let mut kids: Vec<&&Info> = kids.iter().collect();
     kids.sort_by(|a, b| crate::groups::Sort::default().processes(a, b));
     let figures = k.ty.small.features("'tnum' 1");
     let mut list = col()
@@ -307,7 +307,7 @@ pub(super) fn children(prefix: &str, kids: &[&Process], k: &Kit) -> El {
         .border(1.0, c.border_weak)
         .py(4.0);
     for p in kids.iter().take(CHILDREN) {
-        let pid = p.pid;
+        let pid = p.pid32();
         let r = row()
             .key(format!("{prefix}-child-{pid}"))
             .role("link")
@@ -328,7 +328,7 @@ pub(super) fn children(prefix: &str, kids: &[&Process], k: &Kit) -> El {
                     .min_w(0.0),
             )
             .child(
-                text(p.runtime.label())
+                text(p.runtime().label())
                     .font(k.ty.text_xsmall)
                     .color(c.text_faint),
             )
@@ -341,7 +341,7 @@ pub(super) fn children(prefix: &str, kids: &[&Process], k: &Kit) -> El {
                     .color(c.text_base),
             )
             .child(
-                text(fmt_mem(p.rss_kib))
+                text(fmt_mem(p.rss()))
                     .w(72.0)
                     .align(rune::Align::End)
                     .font(figures)
@@ -385,7 +385,7 @@ pub fn command_lines(cmd: &str) -> Vec<String> {
     lines
 }
 
-fn command_line(s: &App, p: &Process, k: &Kit) -> El {
+fn command_line(s: &App, p: &Info, k: &Kit) -> El {
     let c = &k.c;
     let all = command_lines(&p.full_command_line);
     if all.is_empty() {
@@ -444,7 +444,7 @@ fn command_line(s: &App, p: &Process, k: &Kit) -> El {
     body
 }
 
-fn evidence(p: &Process, k: &Kit) -> El {
+fn evidence(p: &Info, k: &Kit) -> El {
     if p.evidence.is_empty() {
         return text("Spectra gave no reasons.")
             .font(k.ty.small)

@@ -15,7 +15,7 @@ use serde::Deserialize;
 use crate::app::App;
 use crate::groups::Nav;
 use crate::inspect::{Failure, Spectra};
-use crate::procs::parse_rfc3339;
+use crate::procs::{ProcRow, parse_rfc3339};
 
 /// How long `spectra timeline` may take: a week of the system log can be slow to read.
 pub const DEADLINE: Duration = Duration::from_secs(90);
@@ -961,7 +961,7 @@ impl App {
                 let mut named = self.procs.iter().filter(|p| p.name() == r.process.as_str());
                 let first = named.next()?;
                 if named.next().is_none() {
-                    return Some(Go::Process(first.pid));
+                    return Some(Go::Process(first.pid32()));
                 }
                 first.bundle_path().map(|path| Go::App(path.to_owned()))
             }

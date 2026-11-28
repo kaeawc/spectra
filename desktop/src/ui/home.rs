@@ -9,7 +9,7 @@ use super::card::{card, dot, notice};
 use crate::app::App;
 use crate::findings::Finding;
 use crate::groups::{Category, Nav};
-use crate::procs::{ProcError, fmt_count, fmt_mem};
+use crate::procs::{ProcError, ProcRow, fmt_count, fmt_mem};
 use crate::whatswrong::{Action, Item};
 
 /// A boxed message that sits above other content.

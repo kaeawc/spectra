@@ -10,7 +10,7 @@ use rune_kit::{Cell, Kit, SegmentedControl, Table, TableColumn, TextInput};
 use super::card::notice;
 use crate::app::App;
 use crate::groups::{GroupKind, Nav, RowRef};
-use crate::procs::{Trust, fmt_count, fmt_cpu, fmt_mem};
+use crate::procs::{ProcRow, Trust, fmt_count, fmt_cpu, fmt_mem};
 use crate::tree::View;
 
 #[cfg(test)]
@@ -185,7 +185,7 @@ fn tree_cell(s: &App, i: usize, column: &str, k: &Kit) -> Cell {
             let twisty = s
                 .tree_has_children(node.pid)
                 .then(|| (Twisty::Branch(node.pid), s.tree_is_open(node.pid)));
-            let kind = format!("{} · {}", p.runtime.label(), p.role.label());
+            let kind = format!("{} · {}", p.runtime().label(), p.role().label());
             name_cell(
                 Name {
                     name: p.name().into_owned(),
@@ -199,11 +199,11 @@ fn tree_cell(s: &App, i: usize, column: &str, k: &Kit) -> Cell {
         }
         "sign" => Cell::el(sign_badge(p.trust(), k)),
         "cpu" => number(fmt_cpu(p.cpu_pct), k),
-        "mem" => number(fmt_mem(p.rss_kib), k),
+        "mem" => number(fmt_mem(p.rss()), k),
         "sub_cpu" | "sub_mem" if node.children.is_empty() => Cell::text("—").muted(),
         "sub_cpu" => number(fmt_cpu(node.sub_cpu), k),
         "sub_mem" => number(fmt_mem(node.sub_rss_kib), k),
-        "threads" => number(fmt_count(p.thread_count), k),
+        "threads" => number(fmt_count(p.threads()), k),
         "pid" => Cell::text(node.pid.to_string()).muted(),
         _ => Cell::text(""),
     }
@@ -253,9 +253,9 @@ fn cell(s: &App, i: usize, column: &str, k: &Kit) -> Cell {
                 "name" => {
                     // Under its group the runtime is the group's; the role tells helpers apart.
                     let kind = if r.depth > 0 {
-                        p.role.label().to_owned()
+                        p.role().label().to_owned()
                     } else {
-                        format!("{} · {}", p.runtime.label(), p.role.label())
+                        format!("{} · {}", p.runtime().label(), p.role().label())
                     };
                     // A process on its own row speaks for its group, hint and all.
                     let hint = if r.depth == 0 {
@@ -276,8 +276,8 @@ fn cell(s: &App, i: usize, column: &str, k: &Kit) -> Cell {
                 }
                 "sign" => Cell::el(sign_badge(p.trust(), k)),
                 "cpu" => number(fmt_cpu(p.cpu_pct), k),
-                "mem" => number(fmt_mem(p.rss_kib), k),
-                "threads" => number(fmt_count(p.thread_count), k),
+                "mem" => number(fmt_mem(p.rss()), k),
+                "threads" => number(fmt_count(p.threads()), k),
                 "pid" => Cell::text(pid.to_string()).muted(),
                 _ => Cell::text(""),
             }

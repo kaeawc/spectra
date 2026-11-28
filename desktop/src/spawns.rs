@@ -21,6 +21,7 @@ use crate::direct;
 use crate::findings::{Chart, Finding, Link, Severity};
 use crate::groups::Nav;
 use crate::inspect::{Failure, stopped};
+use crate::procs::ProcRow;
 
 /// Events kept: the oldest go first once there are more.
 pub const MAX_EVENTS: usize = 5000;
@@ -503,8 +504,8 @@ fn descends_from(s: &App, pid: u32, ancestor: u32) -> bool {
     let mut at = pid;
     for _ in 0..64 {
         match s.process(at) {
-            Some(p) if p.ppid == ancestor => return true,
-            Some(p) if p.ppid > 1 => at = p.ppid,
+            Some(p) if p.ppid32() == ancestor => return true,
+            Some(p) if p.ppid32() > 1 => at = p.ppid32(),
             _ => return false,
         }
     }
@@ -1271,9 +1272,25 @@ pub mod tests {
             interval: INTERVAL,
             cancel: Arc::new(AtomicBool::new(false)),
         });
-        let mut e = ev(Kind::Start, 1.0, p.pid, p.ppid, &p.name(), "zsh", None);
+        let mut e = ev(
+            Kind::Start,
+            1.0,
+            p.pid32(),
+            p.ppid32(),
+            &p.name(),
+            "zsh",
+            None,
+        );
         e.chain.clear();
-        let other = ev(Kind::Start, 1.0, p.pid + 99_000, 1, "ghost", "zsh", None);
+        let other = ev(
+            Kind::Start,
+            1.0,
+            p.pid32() + 99_000,
+            1,
+            "ghost",
+            "zsh",
+            None,
+        );
         assert!(s.land_round(Round {
             job: 1,
             result: Ok(vec![e, other])

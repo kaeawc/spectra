@@ -13,7 +13,7 @@ use crate::live::fmt_rate;
 use crate::network::{
     Fail, REMOTES, RETRY_FAILED_SECS, User, WINDOW_SECS, exposed, fmt_amount, listening,
 };
-use crate::procs::fmt_count;
+use crate::procs::{ProcRow, fmt_count};
 use crate::system::{NetworkFigures, Port};
 
 /// Listening ports listed before "and N more".

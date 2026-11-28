@@ -862,7 +862,7 @@ fn runtime(r: &RuntimeReport, k: &Kit) -> El {
     let c = &k.c;
     let kind = match r.runtime.as_str() {
         "" => "Unknown".to_owned(),
-        rt => crate::procs::Runtime::from(rt.to_owned())
+        rt => crate::procs::Runtime::from(spectra_host::classify::Runtime::from_name(rt))
             .label()
             .to_owned(),
     };

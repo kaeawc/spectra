@@ -340,7 +340,7 @@ fn a_pid_that_has_exited_since_is_not_opened_or_sampled() {
     let (sec, file) = rt.state.crashes.picked.clone().unwrap();
     let mut reused = rt.state.procs.clone();
     for p in reused.iter_mut().filter(|p| p.pid == 6120) {
-        p.started_at = "2026-11-20T07:30:00-05:00".into();
+        p.started_at = crate::procs::start_time("2026-11-20T07:30:00-05:00");
     }
     rt.update(move |s, _| s.land_procs(Ok(reused)));
     let f = file.clone();

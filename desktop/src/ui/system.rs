@@ -13,7 +13,7 @@ use super::detail::section;
 use super::home::{callout, tile};
 use crate::app::App;
 use crate::findings::Severity;
-use crate::procs::{Process, fmt_count, fmt_cpu, fmt_mem};
+use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
 use crate::system::{
     Fail, MemoryFigures, NetworkFigures, PowerFigures, Pressure, Section, ThermalFigures,
     ThermalState, VolumeFigures, counter_deltas, fmt_size,
@@ -574,10 +574,10 @@ fn network(s: &App, k: &Kit) -> El {
 
 /// The busiest processes by CPU and the largest by memory, each opening its page.
 fn top(s: &App, k: &Kit) -> El {
-    let mut by_cpu: Vec<&Process> = s.procs.iter().collect();
+    let mut by_cpu: Vec<&Info> = s.procs.iter().collect();
     by_cpu.sort_by(|a, b| b.cpu_pct.total_cmp(&a.cpu_pct).then(a.pid.cmp(&b.pid)));
-    let mut by_mem: Vec<&Process> = s.procs.iter().collect();
-    by_mem.sort_by(|a, b| b.rss_kib.total_cmp(&a.rss_kib).then(a.pid.cmp(&b.pid)));
+    let mut by_mem: Vec<&Info> = s.procs.iter().collect();
+    by_mem.sort_by(|a, b| b.rss().total_cmp(&a.rss()).then(a.pid.cmp(&b.pid)));
     row()
         .key("sys-top")
         .w_full()
@@ -595,18 +595,12 @@ fn top(s: &App, k: &Kit) -> El {
             "mem",
             "By memory",
             &by_mem[..by_mem.len().min(TOP)],
-            |p| fmt_mem(p.rss_kib),
+            |p| fmt_mem(p.rss()),
             k,
         ))
 }
 
-fn top_list(
-    id: &str,
-    title: &str,
-    procs: &[&Process],
-    figure: fn(&Process) -> String,
-    k: &Kit,
-) -> El {
+fn top_list(id: &str, title: &str, procs: &[&Info], figure: fn(&Info) -> String, k: &Kit) -> El {
     let c = &k.c;
     let figures = k.ty.small.features("'tnum' 1");
     let mut list = col()
@@ -625,7 +619,7 @@ fn top_list(
                 .color(c.text_faint),
         );
     for p in procs {
-        let pid = p.pid;
+        let pid = p.pid32();
         let r = row()
             .key(format!("sys-top-{id}-{pid}"))
             .role("link")

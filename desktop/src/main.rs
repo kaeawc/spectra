@@ -134,6 +134,7 @@ fn on_quit(s: &mut App, _: &mut Tx) {
     s.stop_recording_now();
     s.inspect.cancel_all();
     system::CANCEL.store(true, std::sync::atomic::Ordering::SeqCst);
+    procs::CANCEL.store(true, std::sync::atomic::Ordering::SeqCst);
     s.activity.cancel();
     s.network.cancel();
     startup::CANCEL.store(true, std::sync::atomic::Ordering::SeqCst);

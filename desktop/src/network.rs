@@ -16,6 +16,7 @@ use crate::app::App;
 use crate::direct;
 use crate::groups::Nav;
 use crate::inspect::{Failure, called};
+use crate::procs::ProcRow;
 use crate::system::Port;
 
 /// How long one window measures, in seconds.

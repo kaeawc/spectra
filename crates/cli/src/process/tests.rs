@@ -163,3 +163,81 @@ fn text_helpers_match_go() {
     assert_eq!(format_members(&[m.clone(), m]), "clang (pid 7, 98%), clang (pid 7, 98%)");
     assert_eq!(Error::Sort("size".into()).to_string(), r#"invalid --sort "size""#);
 }
+
+// The rows read back from the JSON they print: what a daemon's or a remote host's list holds.
+#[test]
+fn json_rows_read_back() {
+    let mut rows = pinned();
+    rows[0].role = Role::AppHelper;
+    rows[0].signing = Some(Signing { status: SigningStatus::DeveloperId, team_id: "T".into(), hardened_runtime: true, validated: true });
+    rows[0].evidence = vec!["role: x".into()];
+    let data = spectra_base::gojson::to_vec(&rows).expect("json");
+    let back: Vec<Info> = serde_json::from_slice(&data).expect("reads back");
+    assert_eq!(back, rows);
+    let sparse: Info = serde_json::from_str(r#"{"pid":7,"evidence":null,"argv":null}"#).expect("sparse");
+    assert_eq!(sparse, Info { pid: 7, ..Info::default() });
+}
+
+/// A darwin context listing one process whose executable is this crate's manifest (a regular
+/// file the classifier can read), with `codesign` answering on the same fake runner.
+fn one_signed_process() -> (Ctx, Arc<spectra_base::proc::FakeRunner>) {
+    use spectra_base::proc::{FakeRunner, match_exact, match_prefix};
+    use spectra_host::process::{Details, FixedProcesses, PS_COLUMNS};
+    let exe = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+    let runner = Arc::new(FakeRunner::new());
+    runner.on_stdout(match_exact("ps", &["-axwwo", PS_COLUMNS]), format!("40 1 0.0 100 100 501 me Sat May 2 22:37:01 2026 {exe}\n"));
+    runner.on(
+        match_prefix("codesign", &["-dv"]),
+        spectra_base::proc::Output { stderr: b"Signature=adhoc\nTeamIdentifier=not set\n".to_vec(), ..Default::default() },
+    );
+    let details = Details { thread_count: 1, bsd_name: "Cargo.toml".into(), executable_path: exe.into() };
+    let ctx = Ctx {
+        os: Kind::Darwin,
+        env: Arc::new(spectra_base::env::MapEnv::default()),
+        runner: runner.clone(),
+        processes: Arc::new(FixedProcesses { details: [(40, details)].into(), ..FixedProcesses::default() }),
+        ..Ctx::system("test")
+    };
+    (ctx, runner)
+}
+
+fn codesign_calls(runner: &spectra_base::proc::FakeRunner) -> usize {
+    runner.calls().iter().filter(|c| c.name == "codesign").count()
+}
+
+fn classified() -> Options {
+    Options { classify: true, ..Options::default() }
+}
+
+#[test]
+fn a_kept_classifier_is_warm_for_the_next_reading() {
+    let (ctx, runner) = one_signed_process();
+    let c = crate::api::process_classifier(&ctx);
+    let read = || crate::api::process_with(&ctx, classified(), &c, &CancelToken::new()).expect("report");
+    let first = read();
+    let cold = codesign_calls(&runner);
+    assert!(cold > 0, "the first reading signs the executable");
+    let View::Rows(rows) = &first.view else { panic!("{:?}", first.view) };
+    assert_eq!(rows[0].signing.as_ref().map(|s| s.status), Some(SigningStatus::Adhoc));
+    assert_eq!(read(), first, "the same report");
+    assert_eq!(codesign_calls(&runner), cold, "no second codesign for an unchanged executable");
+    // `api::process` makes its own each time, so it is cold every time.
+    crate::api::process(&ctx, classified()).expect("report");
+    assert_eq!(codesign_calls(&runner), 2 * cold);
+}
+
+#[test]
+fn a_cancelled_classification_leaves_the_rest_unknown() {
+    let (ctx, runner) = one_signed_process();
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let r = crate::api::process_with(&ctx, classified(), &crate::api::process_classifier(&ctx), &cancel).expect("report");
+    assert_eq!(r.classify_error.as_deref(), Some("context canceled"));
+    assert_eq!(codesign_calls(&runner), 0);
+}
+
+#[test]
+fn a_classifier_can_be_shared_between_threads() {
+    fn shared<T: Send + Sync>() {}
+    shared::<Classifier>();
+}

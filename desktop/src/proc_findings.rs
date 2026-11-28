@@ -2,7 +2,7 @@
 //! sustained CPU, memory that keeps climbing, broken signatures, and how much runs unsigned.
 
 use crate::findings::{Chart, Finding, Link, Severity};
-use crate::procs::{ProcSample, Process, SignStatus, fmt_count, fmt_cpu, fmt_mem};
+use crate::procs::{Info, ProcRow, ProcSample, SignStatus, fmt_count, fmt_cpu, fmt_mem};
 
 /// Readings a process must stay busy for: 30 rests of at least 2 s between them, so over a
 /// minute. A compiler pegging a core for a few seconds is doing its job.
@@ -56,12 +56,12 @@ pub fn memory_growth(history: &[ProcSample]) -> Option<(f64, f64)> {
 
 /// Whether `p` has run long enough at `now` (Unix seconds) for a trend to mean something. One
 /// whose age Spectra didn't say counts as settled; the reading windows still apply.
-pub fn settled(p: &Process, now: i64) -> bool {
+pub fn settled(p: &Info, now: i64) -> bool {
     p.age_secs(now).is_none_or(|age| age >= SETTLED_SECS)
 }
 
 fn finding(
-    p: &Process,
+    p: &Info,
     rule: &'static str,
     severity: Severity,
     title: String,
@@ -71,27 +71,31 @@ fn finding(
 ) -> Finding {
     Finding {
         rule,
-        pid: p.pid,
+        pid: p.pid32(),
         subject: p.name().into_owned(),
         severity,
         title,
         detail,
         fix: fix.into(),
         chart,
-        link: Link::Process(p.pid),
+        link: Link::Process(p.pid32()),
     }
 }
 
 /// Every process finding, in feed order; `history` gives a pid's readings, oldest first, and
 /// `now` is the time in Unix seconds, to tell a process that just started.
 pub fn diagnose<'a>(
-    procs: &[Process],
+    procs: &[Info],
     history: &dyn Fn(u32) -> &'a [ProcSample],
     now: i64,
 ) -> Vec<Finding> {
     let mut out = Vec::new();
     for p in procs {
-        let h = if settled(p, now) { history(p.pid) } else { &[] };
+        let h = if settled(p, now) {
+            history(p.pid32())
+        } else {
+            &[]
+        };
         if let Some(avg) = sustained_cpu(h) {
             out.push(finding(
                 p,
@@ -108,7 +112,7 @@ pub fn diagnose<'a>(
                 p,
                 "proc-memory-growth",
                 Severity::Warning,
-                format!("Memory grew {pct:.0}% to {}", fmt_mem(p.rss_kib)),
+                format!("Memory grew {pct:.0}% to {}", fmt_mem(p.rss())),
                 format!(
                     "Up {} across the last {} readings, and it never fell more than {:.0}% from one reading to the next.",
                     fmt_mem(kib),
@@ -143,8 +147,8 @@ pub fn diagnose<'a>(
 }
 
 /// One finding for every unsigned or ad hoc signed process, naming a few.
-pub fn unidentified(procs: &[Process]) -> Option<Finding> {
-    let found: Vec<&Process> = procs
+pub fn unidentified(procs: &[Info]) -> Option<Finding> {
+    let found: Vec<&Info> = procs
         .iter()
         .filter(|p| p.sign_status().is_unidentified())
         .collect();
@@ -290,11 +294,11 @@ mod tests {
                 ..Signing::default()
             })
         };
-        v[0].signing = sign(SignStatus::Apple);
-        v[1].signing = sign(SignStatus::Invalid);
-        v[2].signing = sign(SignStatus::Adhoc);
-        v[3].signing = sign(SignStatus::Adhoc);
-        v[4].signing = sign(SignStatus::Unsigned);
+        v[0].signing = sign(SignStatus::Apple.into());
+        v[1].signing = sign(SignStatus::Invalid.into());
+        v[2].signing = sign(SignStatus::Adhoc.into());
+        v[3].signing = sign(SignStatus::Adhoc.into());
+        v[4].signing = sign(SignStatus::Unsigned.into());
         let empty: &[ProcSample] = &[];
         let f = diagnose(&v, &|_| empty, 0);
         let rules: Vec<(&str, u32, Severity)> =
@@ -323,17 +327,17 @@ mod tests {
     /// 2026-11-20T12:00:00Z.
     const NOON: i64 = 1_795_176_000;
 
-    fn started(mut p: Process, secs_ago: i64) -> Process {
+    fn started(mut p: Info, secs_ago: i64) -> Info {
         let t = NOON - secs_ago;
         // As UTC; `parse_rfc3339` is checked against real offsets in `procs`.
         let (d, s) = (t.div_euclid(86_400), t.rem_euclid(86_400));
         assert_eq!(d, NOON / 86_400, "same day");
-        p.started_at = format!(
+        p.started_at = crate::procs::start_time(&format!(
             "2026-11-20T{:02}:{:02}:{:02}Z",
             s / 3600,
             s / 60 % 60,
             s % 60
-        );
+        ));
         p
     }
 

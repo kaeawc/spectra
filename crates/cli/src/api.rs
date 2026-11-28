@@ -625,3 +625,25 @@ pub fn uninstall_apply(
 pub fn schedule_plist(ctx: &Ctx, interval: spectra_base::gojson::GoDuration) -> Result<String, String> {
     crate::schedule::plist(ctx, interval)
 }
+
+/// [`process`] classifying with the caller's `classifier` instead of a fresh one, so a caller
+/// that reads the table again and again (the desktop's process feed) pays the per-executable
+/// work, `codesign` above all, once per executable rather than every reading. Classification
+/// stops early once `cancel` is cancelled; the processes it didn't reach are left unknown and
+/// the report's `classify_error` says so. `classifier` is one [`process_classifier`] made for
+/// this `ctx`. Without `opts.classify` it is [`process`].
+pub fn process_with(
+    ctx: &Ctx,
+    opts: crate::process::Options,
+    classifier: &spectra_host::classify::Classifier,
+    cancel: &spectra_base::proc::CancelToken,
+) -> Result<crate::process::Report, crate::process::Error> {
+    crate::process::collect_with(ctx, &opts, Some((classifier, cancel)))
+}
+
+/// The classifier [`process`] makes for each reading, made once to keep: its in-memory cache
+/// (by executable identity) is what makes a later [`process_with`] reading warm. It is `Send`
+/// and `Sync`, so reading threads can share it.
+pub fn process_classifier(ctx: &Ctx) -> spectra_host::classify::Classifier {
+    crate::process::classifier(ctx, ctx.os.resolve())
+}

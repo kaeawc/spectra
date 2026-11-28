@@ -5,7 +5,7 @@ use rune::{Chord, El, col, icon, row, text};
 use rune_kit::{Button, ButtonVariant, Dialog, IconButton, IconButtonVariant, Kit};
 
 use crate::app::{App, Status};
-use crate::procs::Process;
+use crate::procs::{Info, ProcRow};
 use crate::signal::{self, Signal, Target};
 
 /// ⌥⌘Q: opens the Quit confirmation, never sends on its own.
@@ -14,9 +14,9 @@ pub fn shortcut() -> Chord {
 }
 
 /// The two buttons for `p`, or the reason they're off. `key` prefixes their keys.
-pub fn actions(s: &App, p: &Process, key: &str, k: &Kit) -> El {
+pub fn actions(s: &App, p: &Info, key: &str, k: &Kit) -> El {
     let c = &k.c;
-    let pid = p.pid;
+    let pid = p.pid32();
     let refusal = s.refusal(pid);
     let checking = s.checking();
     let off = refusal.is_some() || checking;

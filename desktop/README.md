@@ -26,9 +26,13 @@ creates the tag and the release.
 It reads two feeds from the [Spectra](https://github.com/kaeawc/spectra) CLI, each on its own
 thread, so nothing needs setting up:
 
-- `spectra process -json --classify` about every 2 s: every process with its role (app, helper,
-  AI agent, terminal, shell, developer tool, system), its runtime (Electron, JVM, Node, Bun, Go,
-  Rust, Python, native and more), the app it belongs to and its code signature.
+- The process list about every 2 s (what `spectra process -json --classify` prints): every
+  process with its role (app, helper, AI agent, terminal, shell, developer tool, system), its
+  runtime (Electron, JVM, Node, Bun, Go, Rust, Python, native and more), the app it belongs to
+  and its code signature. Without the daemon it is read in-process through the command layer
+  (`spectra_cli::api::process_with`), with one classifier kept for the app's lifetime: only the
+  first reading classifies every executable cold (`codesign` on each), later ones only the new
+  ones.
 - `spectra jvm -json` for JVMs in depth: heap, GC, classes and threads. It is slow (about 17 s a
   reading, and about as many CPU-seconds with a dozen JVMs), so it rests 30 s between readings,
   2 s while a JVM's page is open, and doesn't run at all while the process list shows no JVM.
@@ -60,7 +64,8 @@ saying so; the JVM views keep working.
 A process reading that fails, or lists nothing, keeps the last good list on screen, and a plain
 line says so: "Updated 12 s ago · last reading failed: …". The same line appears, without the
 failure, once the numbers are more than three refreshes old. A reading still running after 30 s
-(a cold classification takes about 20 s) is stopped and counts as failed; a JVM reading gets 90 s.
+(the first, cold classification takes about 20 s) is stopped, its `codesign` runs with it, and
+counts as failed; a JVM reading gets 90 s.
 
 What it shows:
 
@@ -507,8 +512,9 @@ SPECTRA_REMOTE_TARGET=work-mac:7878 cargo test -- --ignored remote_live --nocapt
                             # asks a real agent for its health, processes and JVMs
 ```
 
-- `src/procs.rs`: the process feed and its parsing; `src/run.rs`: running Spectra with a
-  deadline and an output cap.
+- `src/procs.rs`: the process feed (daemon first, else in-process with the kept classifier), the
+  `ProcRow` figures the UI reads off the command layer's typed rows, and parsing a daemon's or
+  remote host's rows; `src/run.rs`: running Spectra with a deadline and an output cap.
 - `src/groups.rs`: filtering, grouping and sorting the process list.
 - `src/proc_findings.rs`: the rules that turn a process's readings into findings.
 - `src/data.rs` and `src/findings.rs`: the JVM feed and its rules.

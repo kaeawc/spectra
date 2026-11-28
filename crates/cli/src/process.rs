@@ -114,6 +114,12 @@ struct Filters {
 /// The table, filtered, then grouped, or sorted, cut to `top` and classified, as Go's
 /// `runProcess` does it.
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
+    collect_with(ctx, opts, None)
+}
+
+/// [`collect`], classifying with `warm` (and stopping classification once `cancel` is) when it
+/// is given, instead of a fresh classifier that runs to the end.
+pub fn collect_with(ctx: &Ctx, opts: &Options, warm: Option<(&Classifier, &CancelToken)>) -> Result<Report, Error> {
     if !opts.group_by.is_empty() && opts.group_by != "family" {
         return Err(Error::GroupBy(opts.group_by.clone()));
     }
@@ -151,17 +157,21 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
         procs.truncate(opts.top as usize);
     }
     if opts.classify {
-        report.classify_error = classify_processes(ctx, os, &mut procs);
+        report.classify_error = match warm {
+            Some((c, cancel)) => classify_processes(ctx, os, &mut procs, c, cancel),
+            // Go cancels on SIGINT; the Rust build installs no signal handler, so it runs to the end.
+            None => classify_processes(ctx, os, &mut procs, &classifier(ctx, os), &CancelToken::new()),
+        };
     }
     report.view = if opts.tree { View::Tree(process::build_tree(&procs)) } else { View::Rows(procs) };
     Ok(report)
 }
 
-/// Go's `processClassify`: a fresh classifier over the context's runner and filesystem. Rust
-/// has no port of Go's on-disk `internal/cache` yet, so it runs without a store (the output is
-/// the same; a second invocation is not warmer).
-fn classify_processes(ctx: &Ctx, os: Kind, procs: &mut [Info]) -> Option<String> {
-    let c = Classifier::new(classify::Options {
+/// The classifier Go's `processClassify` makes: over the context's runner and filesystem, for
+/// `os`. Rust has no port of Go's on-disk `internal/cache` yet, so it runs without a store: a
+/// fresh one is cold, and only a classifier kept across readings is warm for the second.
+pub fn classifier(ctx: &Ctx, os: Kind) -> Classifier {
+    Classifier::new(classify::Options {
         os,
         runner: Arc::clone(&ctx.runner),
         fs: Arc::clone(&ctx.fs),
@@ -170,11 +180,13 @@ fn classify_processes(ctx: &Ctx, os: Kind, procs: &mut [Info]) -> Option<String>
         max_scan_bytes: 0,
         proc_fs: String::new(),
         arch: ctx.arch.clone(),
-    });
+    })
+}
+
+fn classify_processes(ctx: &Ctx, os: Kind, procs: &mut [Info], c: &Classifier, cancel: &CancelToken) -> Option<String> {
     let seams = ctx.process_seams(os);
     let argv = |pid: i64, full: &str| process::host_argv_for(&seams, pid, full);
-    // Go cancels on SIGINT; the Rust build installs no signal handler, so it runs to the end.
-    process::classify(procs, &c, &argv, &CancelToken::new()).map(|e| e.to_string())
+    process::classify(procs, c, &argv, cancel).map(|e| e.to_string())
 }
 
 fn matches(p: &Info, f: &Filters) -> bool {

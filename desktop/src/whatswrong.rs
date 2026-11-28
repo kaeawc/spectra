@@ -19,7 +19,7 @@ use crate::bundle::nullable;
 use crate::findings::{Finding, Severity};
 use crate::groups::Nav;
 use crate::inspect::{self, Failure, Spectra};
-use crate::procs::{Process, fmt_mem};
+use crate::procs::{Info, ProcRow, fmt_mem};
 
 /// How long one look may take. It usually takes a few seconds; Spectra gives its own daemon one.
 pub const DEADLINE: Duration = Duration::from_secs(20);
@@ -168,7 +168,7 @@ fn family_evidence(f: &Family) -> String {
 
 /// Whether `p` is still the process Spectra named `command`: the same file name, allowing for
 /// the 15 or 16 characters the kernel keeps of a long one. An empty name says nothing either way.
-fn same_name(p: &Process, command: &str) -> bool {
+fn same_name(p: &Info, command: &str) -> bool {
     let base = |s: &str| {
         s.rsplit('/')
             .find(|n| !n.is_empty())
@@ -183,10 +183,10 @@ fn same_name(p: &Process, command: &str) -> bool {
 }
 
 /// The listed process `pid` when it still has the name Spectra gave it.
-fn listed<'a>(procs: &'a [Process], pid: u32, command: &str) -> Option<&'a Process> {
+fn listed<'a>(procs: &'a [Info], pid: u32, command: &str) -> Option<&'a Info> {
     procs
         .iter()
-        .find(|p| p.pid == pid)
+        .find(|p| p.pid32() == pid)
         .filter(|p| same_name(p, command))
 }
 
@@ -194,8 +194,8 @@ fn listed<'a>(procs: &'a [Process], pid: u32, command: &str) -> Option<&'a Proce
 /// busiest first: an app family opens the app of its busiest member that belongs to one; any
 /// other family opens its busiest member, on its app's page when it belongs to one. Else the
 /// Machine page.
-fn family_action(f: &Family, procs: &[Process]) -> Action {
-    let mut members: Vec<(&Member, &Process)> = f
+fn family_action(f: &Family, procs: &[Info]) -> Action {
+    let mut members: Vec<(&Member, &Info)> = f
         .heaviest
         .iter()
         .filter_map(|m| listed(procs, m.pid, &m.command).map(|p| (m, p)))
@@ -213,7 +213,7 @@ fn family_action(f: &Family, procs: &[Process]) -> Action {
     match members.first() {
         Some((_, p)) => match p.bundle_path() {
             Some(path) => Action::App(path.to_owned()),
-            None => Action::Process(p.pid),
+            None => Action::Process(p.pid32()),
         },
         None => Action::Machine,
     }
@@ -446,7 +446,7 @@ fn machine_rules(title: &str) -> &'static [&'static str] {
 /// that shows more, and the ids of the `findings` it repeats. A process cause about the busiest
 /// member of a family already shown is the same news and is left out. `wall` is Unix seconds now,
 /// for saying how long ago the times in a detail were.
-pub fn items(r: &Report, findings: &[Finding], procs: &[Process], wall: i64) -> Vec<Item> {
+pub fn items(r: &Report, findings: &[Finding], procs: &[Info], wall: i64) -> Vec<Item> {
     let ids: HashSet<String> = findings.iter().map(Finding::id).collect();
     let mut shown_pids: HashSet<u32> = HashSet::new();
     let mut out: Vec<Item> = Vec::new();
@@ -470,7 +470,9 @@ pub fn items(r: &Report, findings: &[Finding], procs: &[Process], wall: i64) -> 
             let name = name_in(&c.detail);
             // A pid the list now gives a different name is another process: no link, and not
             // the same news as that process's findings.
-            let reused = procs.iter().any(|p| p.pid == pid && !same_name(p, name));
+            let reused = procs
+                .iter()
+                .any(|p| p.pid32() == pid && !same_name(p, name));
             let action = match listed(procs, pid, name) {
                 Some(_) => Action::Process(pid),
                 None => Action::Machine,

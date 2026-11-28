@@ -13,7 +13,7 @@ use crate::app::App;
 use crate::bundle::{Bundle, permission_label};
 use crate::inspect::BundleState;
 use crate::live::{fmt_rate, fmt_score};
-use crate::procs::{fmt_count, fmt_cpu, fmt_mem};
+use crate::procs::{ProcRow, fmt_count, fmt_cpu, fmt_mem};
 use crate::tools::fmt_bytes;
 
 pub fn page(s: &App, path: &str, k: &Kit) -> El {
@@ -97,7 +97,7 @@ fn header(s: &App, path: &str, k: &Kit) -> El {
     let c = &k.c;
     let procs = s.app_procs(path);
     let (cpu, mem, threads) = procs.iter().fold((0.0, 0.0, 0), |(c, m, t), p| {
-        (c + p.cpu_pct, m + p.rss_kib, t + p.thread_count)
+        (c + p.cpu_pct, m + p.rss(), t + p.threads())
     });
     let meta = match procs.len() {
         0 => "not running".to_owned(),

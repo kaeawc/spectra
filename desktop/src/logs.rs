@@ -15,7 +15,7 @@ use serde::Deserialize;
 
 use crate::app::App;
 use crate::inspect::{Failure, Landed, RunState, Subject};
-use crate::procs::Process;
+use crate::procs::{Info, ProcRow};
 use crate::tools::Report;
 
 /// The most entries a page keeps.
@@ -317,7 +317,7 @@ pub fn args(name: &str, last: &str, level: Level) -> Vec<String> {
 }
 
 /// The name the unified log knows a process by: its executable's file name.
-pub fn process_name(p: &Process) -> String {
+pub fn process_name(p: &Info) -> String {
     match p.executable_path.rsplit('/').find(|n| !n.is_empty()) {
         Some(n) => n.to_owned(),
         None => p.name().into_owned(),
@@ -413,7 +413,7 @@ impl App {
         let namesakes = self
             .procs
             .iter()
-            .filter(|o| o.pid != pid && process_name(o) == name)
+            .filter(|o| o.pid32() != pid && process_name(o) == name)
             .count();
         Ok(Target {
             name,

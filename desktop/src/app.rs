@@ -9,13 +9,14 @@ use std::time::Duration;
 use rune::TextEdit;
 use rune_kit::shell::PaneState;
 use rune_kit::{SortDir, TableState};
+use spectra_base::gojson::GoTime;
 
 use crate::data::{Jvm, Sample};
 use crate::findings::{Finding, Link, Severity, diagnose};
 use crate::groups::{self, Category, Group, Nav, Row, Sort, SortKey};
 use crate::inspect::Inspector;
 use crate::proc_findings;
-use crate::procs::{ProcError, ProcFeed, ProcSample, Process, Role, Runtime};
+use crate::procs::{Info, ProcError, ProcFeed, ProcRow, ProcSample, Role, Runtime};
 use crate::signal::{self, Attempt, Identity, Me, Signal, Signals, Target};
 use crate::tree::{Tree, View};
 
@@ -64,7 +65,7 @@ pub struct Baseline {
 /// One process's recent readings, oldest first. `started` tells a reused pid from the old one.
 #[derive(Clone, Debug, Default)]
 pub struct Track {
-    pub started: String,
+    pub started: GoTime,
     pub samples: Vec<ProcSample>,
 }
 
@@ -73,7 +74,8 @@ pub struct Track {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PageRef {
     pub pid: u32,
-    pub started: String,
+    /// Zero for a JVM the process feed doesn't list.
+    pub started: GoTime,
     pub app: Option<String>,
 }
 
@@ -81,7 +83,7 @@ impl PageRef {
     fn app(path: String) -> PageRef {
         PageRef {
             pid: 0,
-            started: String::new(),
+            started: GoTime::zero(),
             app: Some(path),
         }
     }
@@ -232,21 +234,21 @@ pub struct Stats {
 }
 
 impl Stats {
-    pub fn of(procs: &[Process]) -> Stats {
+    pub fn of(procs: &[Info]) -> Stats {
         let mut s = Stats::default();
         let mut memory = [0.0; Category::ALL.len()];
         for p in procs {
             for (i, c) in Category::ALL.iter().enumerate() {
-                if c.holds(p.role) {
+                if c.holds(p.role()) {
                     s.kinds[i] += 1;
-                    memory[i] += p.rss_kib;
+                    memory[i] += p.rss();
                 }
             }
-            if let Some(i) = Runtime::ALL.iter().position(|r| *r == p.runtime) {
+            if let Some(i) = Runtime::ALL.iter().position(|r| *r == p.runtime()) {
                 s.runtimes[i] += 1;
             }
             s.cpu += p.cpu_pct;
-            s.apps += usize::from(p.role == Role::App);
+            s.apps += usize::from(p.role() == Role::App);
             s.signed |= p.signing.is_some();
         }
         s.memory = Category::ALL
@@ -277,8 +279,8 @@ pub struct App {
     pub baseline: HashMap<u32, Baseline>,
     /// The process (or JVM) whose page is open, over whatever `nav` shows.
     pub selected: Option<u32>,
-    /// When the open page's process started, empty for a JVM the process feed doesn't list.
-    pub selected_started: String,
+    /// When the open page's process started, zero for a JVM the process feed doesn't list.
+    pub selected_started: GoTime,
     /// The app (by bundle path) whose page is open, when no process page is.
     pub app_page: Option<String>,
     /// The pages "back" returns to, most recent last.
@@ -300,7 +302,7 @@ pub struct App {
     /// Whether the window is on screen; the feeds rest while it isn't.
     pub visible: bool,
 
-    pub procs: Vec<Process>,
+    pub procs: Vec<Info>,
     proc_index: HashMap<u32, usize>,
     pub tracks: HashMap<u32, Track>,
     pub proc_findings: Vec<Finding>,
@@ -409,7 +411,7 @@ pub fn init() -> App {
         readings: HashMap::new(),
         baseline: HashMap::new(),
         selected: None,
-        selected_started: String::new(),
+        selected_started: GoTime::zero(),
         app_page: None,
         back_stack: Vec::new(),
         inspect: Inspector::new(),
@@ -550,29 +552,36 @@ impl App {
         self.proc_error = None;
         self.proc_updated = Some(self.now);
         if self.me.uid.is_none() {
-            self.me.uid = procs.iter().find(|p| p.pid == self.me.pid).map(|p| p.uid);
+            self.me.uid = procs
+                .iter()
+                .find(|p| p.pid32() == self.me.pid)
+                .map(|p| p.uid);
         }
         let mut tracks = HashMap::with_capacity(procs.len());
         let mut reused = Vec::new();
         for p in &procs {
-            let old = self.tracks.remove(&p.pid);
+            let old = self.tracks.remove(&p.pid32());
             if old.as_ref().is_some_and(|t| t.started != p.started_at) {
-                reused.push(p.pid);
+                reused.push(p.pid32());
             }
             let mut t = old
                 .filter(|t| t.started == p.started_at)
                 .unwrap_or_else(|| Track {
-                    started: p.started_at.clone(),
+                    started: p.started_at,
                     samples: Vec::new(),
                 });
             t.samples.push(p.sample());
             if t.samples.len() > PROC_HISTORY {
                 t.samples.remove(0);
             }
-            tracks.insert(p.pid, t);
+            tracks.insert(p.pid32(), t);
         }
         self.tracks = tracks;
-        self.proc_index = procs.iter().enumerate().map(|(i, p)| (p.pid, i)).collect();
+        self.proc_index = procs
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.pid32(), i))
+            .collect();
         self.procs = procs;
         self.forget_reused(&reused);
         self.track_outcome();
@@ -621,7 +630,7 @@ impl App {
         if self.open_groups.is_empty() {
             return;
         }
-        let all: Vec<&Process> = self.procs.iter().collect();
+        let all: Vec<&Info> = self.procs.iter().collect();
         let ids: HashSet<String> = groups::group(&all, self.sort)
             .into_iter()
             .map(|g| g.id)
@@ -649,7 +658,7 @@ impl App {
             return true;
         }
         match self.process(page.pid) {
-            Some(p) => page.started.is_empty() || p.started_at == page.started,
+            Some(p) => page.started.is_zero() || p.started_at == page.started,
             None => self.jvm(page.pid).is_some(),
         }
     }
@@ -660,13 +669,13 @@ impl App {
         if let Some(pid) = self.selected
             && !self.is_live(&PageRef {
                 pid,
-                started: self.selected_started.clone(),
+                started: self.selected_started,
                 app: None,
             })
             && self.ended_page().is_none()
         {
             self.selected = None;
-            self.selected_started.clear();
+            self.selected_started = GoTime::zero();
             self.back_stack.clear();
         }
         let stack = std::mem::take(&mut self.back_stack);
@@ -698,14 +707,14 @@ impl App {
         }
     }
 
-    pub fn process(&self, pid: u32) -> Option<&Process> {
+    pub fn process(&self, pid: u32) -> Option<&Info> {
         self.proc_index.get(&pid).and_then(|&i| self.procs.get(i))
     }
 
-    pub fn children(&self, pid: u32) -> Vec<&Process> {
+    pub fn children(&self, pid: u32) -> Vec<&Info> {
         self.procs
             .iter()
-            .filter(|p| p.ppid == pid && p.pid != pid)
+            .filter(|p| p.ppid32() == pid && p.pid32() != pid)
             .collect()
     }
 
@@ -734,7 +743,7 @@ impl App {
             self.rebuild_tree(nav, q);
             return;
         }
-        let kept: Vec<&Process> = self
+        let kept: Vec<&Info> = self
             .procs
             .iter()
             .filter(|p| nav.holds(p) && groups::matches_query(p, &q))
@@ -746,7 +755,7 @@ impl App {
     /// The tree over `nav`'s processes; a search keeps its matches and the processes above them.
     fn rebuild_tree(&mut self, nav: Nav, q: String) {
         self.groups.clear();
-        let kept: Vec<&Process> = self.procs.iter().filter(|p| nav.holds(p)).collect();
+        let kept: Vec<&Info> = self.procs.iter().filter(|p| nav.holds(p)).collect();
         self.tree = Tree::build(&kept, self.sort);
         if q != self.tree_query {
             self.tree_closed.clear();
@@ -1060,7 +1069,7 @@ impl App {
             pid,
             started: self
                 .process(pid)
-                .map_or_else(String::new, |p| p.started_at.clone()),
+                .map_or_else(GoTime::zero, |p| p.started_at),
             app: None,
         }
     }
@@ -1077,7 +1086,7 @@ impl App {
         }
         self.app_page = None;
         self.selected = pid;
-        self.selected_started = pid.map_or_else(String::new, |pid| self.page_ref(pid).started);
+        self.selected_started = pid.map_or_else(GoTime::zero, |pid| self.page_ref(pid).started);
         self.sync_inspector();
     }
 
@@ -1086,7 +1095,7 @@ impl App {
         if let Some(cur) = self.selected {
             self.back_stack.push(PageRef {
                 pid: cur,
-                started: self.selected_started.clone(),
+                started: self.selected_started,
                 app: None,
             });
         } else if let Some(path) = self.app_page.take() {
@@ -1165,7 +1174,7 @@ impl App {
         g.pids
             .iter()
             .copied()
-            .filter(|pid| self.process(*pid).is_some_and(|p| p.role == Role::App))
+            .filter(|pid| self.process(*pid).is_some_and(|p| p.role() == Role::App))
             .min()
     }
 
@@ -1177,7 +1186,7 @@ impl App {
     /// What ⌥⌘Q acts on: the open page's process, else the list cursor's.
     pub fn shortcut_target(&self) -> Option<u32> {
         match self.selected {
-            Some(pid) if self.ended_page().is_none() => self.process(pid).map(|p| p.pid),
+            Some(pid) if self.ended_page().is_none() => self.process(pid).map(|p| p.pid32()),
             Some(_) => None,
             // An app page hides the list and its cursor.
             None if self.app_page.is_some() => None,
@@ -1215,7 +1224,7 @@ impl App {
                 "It has exited and is waiting for {parent} to collect it."
             ));
         }
-        signal::refusal(p, self.me, &|pid| self.process(pid).map(|p| p.ppid))
+        signal::refusal(p, self.me, &|pid| self.process(pid).map(|p| p.ppid32()))
     }
 
     /// Whether a Quit for `pid` was sent (or may have been) and hasn't settled yet, so asking
@@ -1397,7 +1406,7 @@ impl App {
                 let ppid = self
                     .process(o.target.pid)
                     .filter(|p| o.target.is(p))
-                    .map_or(o.target.process.ppid, |p| p.ppid);
+                    .map_or(o.target.process.ppid32(), |p| p.ppid32());
                 let parent = match self.process(ppid) {
                     Some(p) => format!("{} (pid {ppid})", signal::display_name(p)),
                     None => format!("its parent (pid {ppid})"),
@@ -1573,8 +1582,9 @@ mod tests {
     use crate::data;
     use crate::groups::tests::proc;
 
-    fn started(mut p: Process, at: &str) -> Process {
-        p.started_at = at.into();
+    /// `p` started at `at` (`09:00`) on a fixed day.
+    fn started(mut p: Info, at: &str) -> Info {
+        p.started_at = crate::procs::start_time(&format!("2026-11-20T{at}:00Z"));
         p
     }
 
@@ -1605,9 +1615,9 @@ mod tests {
         assert_eq!(fresh(&s), vec![true]);
     }
 
-    fn jvm_proc(pid: u32) -> Process {
-        Process {
-            runtime: Runtime::Jvm,
+    fn jvm_proc(pid: u32) -> Info {
+        Info {
+            runtime: Runtime::Jvm.into(),
             ..proc(pid, "java", 1.0, 1.0)
         }
     }
@@ -1871,8 +1881,8 @@ mod tests {
     fn counts_are_worked_out_once_per_reading() {
         let mut s = init();
         let mut a = proc(1, "Slack", 3.0, 100.0);
-        a.role = Role::App;
-        a.runtime = Runtime::Electron;
+        a.role = Role::App.into();
+        a.runtime = Runtime::Electron.into();
         s.land_procs(Ok(vec![a, proc(2, "gh", 1.0, 50.0)]));
         assert_eq!(s.stats.kinds, [1, 0, 0, 1, 0]);
         assert_eq!(s.stats.runtimes[0], 1, "Electron");

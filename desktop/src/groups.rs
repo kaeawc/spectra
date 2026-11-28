@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-use crate::procs::{Process, Role, Runtime, Trust};
+use crate::procs::{Info, ProcRow, Role, Runtime, Trust};
 
 /// The sidebar's categories, by what a process is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -118,7 +118,7 @@ impl Nav {
     }
 
     /// Whether `p` belongs in this list. The overview and the System page list nothing.
-    pub fn holds(self, p: &Process) -> bool {
+    pub fn holds(self, p: &Info) -> bool {
         match self {
             Nav::Overview | Nav::System => false,
             Nav::Activity => false,
@@ -133,15 +133,15 @@ impl Nav {
             // Another Mac's processes are its own list, not this Mac's.
             Nav::Hosts | Nav::Host(_) => false,
             Nav::All => true,
-            Nav::Category(c) => c.holds(p.role),
-            Nav::Runtime(r) => p.runtime == r,
+            Nav::Category(c) => c.holds(p.role()),
+            Nav::Runtime(r) => p.runtime() == r,
             Nav::Unidentified => p.sign_status().is_unidentified(),
         }
     }
 }
 
 /// Whether `p` matches a search, lowercased and trimmed: by name, pid, app, bundle id or path.
-pub fn matches_query(p: &Process, q: &str) -> bool {
+pub fn matches_query(p: &Info, q: &str) -> bool {
     if q.is_empty() {
         return true;
     }
@@ -198,14 +198,11 @@ impl Sort {
         by_key.then_with(by_name).then_with(|| a.3.cmp(b.3))
     }
 
-    pub fn processes(self, a: &Process, b: &Process) -> Ordering {
+    pub fn processes(self, a: &Info, b: &Info) -> Ordering {
         // `name` borrows unless a process has neither command nor path.
         let (na, nb) = (a.name(), b.name());
-        self.order(
-            (a.cpu_pct, a.rss_kib, &na, ""),
-            (b.cpu_pct, b.rss_kib, &nb, ""),
-        )
-        .then(a.pid.cmp(&b.pid))
+        self.order((a.cpu_pct, a.rss(), &na, ""), (b.cpu_pct, b.rss(), &nb, ""))
+            .then(a.pid.cmp(&b.pid))
     }
 
     pub fn groups(self, a: &Group, b: &Group) -> Ordering {
@@ -270,7 +267,7 @@ fn key_safe(s: &str) -> String {
 
 /// A non-app process's executable and name: two `java` from different JDKs are different
 /// programs, and so are `bash` and the `deploy.sh` it runs.
-fn exe_key(p: &Process) -> (&str, Cow<'_, str>) {
+fn exe_key(p: &Info) -> (&str, Cow<'_, str>) {
     (p.executable_path.as_str(), p.name())
 }
 
@@ -322,13 +319,13 @@ fn add_hints(groups: &mut [Group]) {
 }
 
 /// Gathers `procs` into groups, sorted by `sort`, members too.
-pub fn group(procs: &[&Process], sort: Sort) -> Vec<Group> {
+pub fn group(procs: &[&Info], sort: Sort) -> Vec<Group> {
     let mut by_exe: HashMap<(&str, Cow<'_, str>), usize> = HashMap::new();
     for p in procs.iter().filter(|p| p.bundle_path().is_none()) {
         *by_exe.entry(exe_key(p)).or_default() += 1;
     }
     let mut order: Vec<String> = Vec::new();
-    let mut members: HashMap<String, (GroupKind, String, Vec<&Process>)> = HashMap::new();
+    let mut members: HashMap<String, (GroupKind, String, Vec<&Info>)> = HashMap::new();
     for p in procs {
         let (id, kind, name) = match (&p.app, p.bundle_path()) {
             (Some(app), Some(path)) => {
@@ -371,7 +368,7 @@ pub fn group(procs: &[&Process], sort: Sort) -> Vec<Group> {
             ps.sort_by(|a, b| sort.processes(a, b));
             let lead = ps
                 .iter()
-                .filter(|p| p.role != Role::AppHelper)
+                .filter(|p| p.role() != Role::AppHelper)
                 .min_by_key(|p| p.pid)
                 .or_else(|| ps.iter().min_by_key(|p| p.pid))
                 .copied();
@@ -379,13 +376,13 @@ pub fn group(procs: &[&Process], sort: Sort) -> Vec<Group> {
                 id,
                 name,
                 kind,
-                pids: ps.iter().map(|p| p.pid).collect(),
-                lead: lead.map_or(0, |p| p.pid),
+                pids: ps.iter().map(|p| p.pid32()).collect(),
+                lead: lead.map_or(0, |p| p.pid32()),
                 cpu: ps.iter().map(|p| p.cpu_pct).sum(),
-                rss_kib: ps.iter().map(|p| p.rss_kib).sum(),
-                threads: ps.iter().map(|p| p.thread_count).sum(),
-                role: lead.map_or_else(Role::default, |p| p.role),
-                runtime: lead.map_or_else(Runtime::default, |p| p.runtime),
+                rss_kib: ps.iter().map(|p| p.rss()).sum(),
+                threads: ps.iter().map(|p| p.threads()).sum(),
+                role: lead.map_or_else(Role::default, |p| p.role()),
+                runtime: lead.map_or_else(Runtime::default, |p| p.runtime()),
                 signing: ps.iter().map(|p| p.trust()).min().unwrap_or_default(),
                 hint: None,
                 path: lead.map_or_else(String::new, |p| p.executable_path.clone()),
@@ -450,32 +447,32 @@ pub fn flatten(groups: &[Group], open: &HashSet<String>) -> Vec<Row> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::procs::{AppInfo, SignStatus, Signing};
+    use crate::procs::{App, SignStatus, Signing};
 
-    pub fn proc(pid: u32, name: &str, cpu: f64, rss_kib: f64) -> Process {
-        Process {
-            pid,
+    pub fn proc(pid: u32, name: &str, cpu: f64, rss_kib: f64) -> Info {
+        Info {
+            pid: pid.into(),
             ppid: 1,
             command: name.into(),
             cpu_pct: cpu,
-            rss_kib,
+            rss_kib: rss_kib as i64,
             thread_count: 2,
-            role: Role::Cli,
-            ..Process::default()
+            role: Role::Cli.into(),
+            ..Info::default()
         }
     }
 
-    pub fn app(mut p: Process, name: &str, path: &str, role: Role) -> Process {
-        p.app = Some(AppInfo {
+    pub fn app(mut p: Info, name: &str, path: &str, role: Role) -> Info {
+        p.app = Some(App {
             name: name.into(),
             bundle_path: path.into(),
             bundle_id: format!("com.example.{name}"),
         });
-        p.role = role;
+        p.role = role.into();
         p
     }
 
-    fn sample() -> Vec<Process> {
+    fn sample() -> Vec<Info> {
         let mut v = vec![
             app(
                 proc(10, "Slack", 2.0, 200_000.0),
@@ -501,17 +498,17 @@ pub(crate) mod tests {
             proc(30, "gh", 0.0, 40_000.0),
         ];
         v[1].signing = Some(Signing {
-            status: SignStatus::Adhoc,
+            status: SignStatus::Adhoc.into(),
             ..Signing::default()
         });
         v[0].signing = Some(Signing {
-            status: SignStatus::DeveloperId,
+            status: SignStatus::DeveloperId.into(),
             ..Signing::default()
         });
         v
     }
 
-    fn refs(v: &[Process]) -> Vec<&Process> {
+    fn refs(v: &[Info]) -> Vec<&Info> {
         v.iter().collect()
     }
 
@@ -533,23 +530,23 @@ pub(crate) mod tests {
     fn an_unverified_member_makes_the_group_unverified() {
         let mut v = sample();
         v[1].signing = Some(Signing {
-            status: SignStatus::Apple,
-            validated: Some(true),
+            status: SignStatus::Apple.into(),
+            validated: true,
             ..Signing::default()
         });
         v[2].signing = Some(Signing {
-            status: SignStatus::Apple,
-            validated: Some(true),
+            status: SignStatus::Apple.into(),
+            validated: true,
             ..Signing::default()
         });
         let g = group(&refs(&v), Sort::default());
         assert_eq!(g[0].signing, Trust::Unverified(SignStatus::DeveloperId));
-        v[0].signing.as_mut().unwrap().validated = Some(true);
+        v[0].signing.as_mut().unwrap().validated = true;
         let g = group(&refs(&v), Sort::default());
         assert_eq!(g[0].signing, Trust::Verified(SignStatus::DeveloperId));
     }
 
-    fn at(mut p: Process, path: &str) -> Process {
+    fn at(mut p: Info, path: &str) -> Info {
         p.executable_path = path.into();
         p
     }
@@ -674,7 +671,7 @@ pub(crate) mod tests {
     #[test]
     fn ties_keep_their_order_from_reading_to_reading() {
         // Five idle processes with equal CPU, landing in a different order each time.
-        let mut v: Vec<Process> = (0..5)
+        let mut v: Vec<Info> = (0..5)
             .map(|i| proc(100 + i, &format!("idle{i}"), 0.0, 1_000.0))
             .collect();
         let first: Vec<String> = group(&refs(&v), Sort::default())
@@ -715,8 +712,8 @@ pub(crate) mod tests {
     #[test]
     fn filters_by_category_runtime_and_search() {
         let mut v = sample();
-        v[3].role = Role::Shell;
-        v[6].runtime = Runtime::Go;
+        v[3].role = Role::Shell.into();
+        v[6].runtime = Runtime::Go.into();
         assert!(Nav::Category(Category::Apps).holds(&v[1]));
         assert!(!Nav::Category(Category::Apps).holds(&v[3]));
         assert!(Nav::Category(Category::Terminals).holds(&v[3]));

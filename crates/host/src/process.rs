@@ -43,8 +43,10 @@ pub use sample::{
 };
 
 /// One running process at snapshot time (Go's `Info`); field order and `omitempty` match its
-/// JSON.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+/// JSON. It reads back from that JSON (a daemon's or a remote host's rows): missing fields take
+/// their zero value, and a list Go wrote as `null` reads empty.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Info {
     pub pid: i64,
     pub ppid: i64,
@@ -64,7 +66,7 @@ pub struct Info {
     pub full_command_line: String,
     /// The argument vector with its boundaries intact; read only during classification and only
     /// for interpreters.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub argv: Vec<String>,
     pub rss_kib: i64,
     pub vsize_kib: i64,
@@ -84,11 +86,11 @@ pub struct Info {
     pub open_fds: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fd_breakdown: Option<FdBreakdown>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub listening_ports: Vec<i64>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub outbound_connections: Vec<String>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub log_files: Vec<String>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub cwd: String,
@@ -105,12 +107,13 @@ pub struct Info {
     pub app: Option<App>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub signing: Option<Signing>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub evidence: Vec<String>,
 }
 
 /// Open descriptors grouped by `lsof` TYPE and path (Go's `FDBreakdown`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct FdBreakdown {
     pub total: i64,
     pub pty: i64,

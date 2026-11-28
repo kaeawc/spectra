@@ -5,7 +5,7 @@ use rune::{Env, Key, KeyEvent, Runtime, TextEdit};
 use crate::app::{App, init};
 use crate::data::{Gc, Jvm};
 use crate::groups::{Category, Nav};
-use crate::procs::{ProcError, Role};
+use crate::procs::{ProcError, ProcRow, Role, start_time};
 use crate::sample::{all_scene, detail_scene, old_scene, sample_scene, signed_scene, stale_scene};
 
 const SLACK: &str = "g:app::Applications:Slack.app";
@@ -120,7 +120,7 @@ fn a_sidebar_category_filters_the_list() {
     assert!(!pids.is_empty());
     assert!(
         pids.iter()
-            .all(|pid| matches!(s.process(*pid).unwrap().role, Role::App | Role::AppHelper))
+            .all(|pid| matches!(s.process(*pid).unwrap().role(), Role::App | Role::AppHelper))
     );
 
     press(&mut rt, "rt-jvm");
@@ -438,7 +438,7 @@ fn a_reused_pid_closes_its_page() {
     rt.update(|s, _| {
         let mut procs = s.procs.clone();
         let p = procs.iter_mut().find(|p| p.pid == 1200).unwrap();
-        p.started_at = "2026-11-20T11:59:00-05:00".into();
+        p.started_at = start_time("2026-11-20T11:59:00-05:00");
         p.command = "node".into();
         s.land_procs(Ok(procs));
     });
@@ -631,7 +631,7 @@ fn recorded(f: fn(&mut App)) -> (Runtime<App>, Recorder) {
     f(&mut s);
     let r = Recorder::default();
     for p in &s.procs {
-        r.alive(p.pid, &p.started_at, &p.executable_path);
+        r.alive(p.pid32(), &p.started_at.to_string(), &p.executable_path);
     }
     s.signals = std::sync::Arc::new(r.clone());
     s.runner = Runner::Held(Default::default());
@@ -815,11 +815,11 @@ fn the_kernel_launchd_the_app_itself_and_what_its_readings_started_are_refused()
     rt.update(|s, _| {
         let mut procs = s.procs.clone();
         let mut me = procs.iter().find(|p| p.pid == 930).unwrap().clone();
-        me.pid = s.me.pid;
+        me.pid = i64::from(s.me.pid);
         me.command = "spectra-desktop".into();
         let mut reading = me.clone();
         reading.pid = 5001;
-        reading.ppid = s.me.pid;
+        reading.ppid = i64::from(s.me.pid);
         reading.command = "spectra".into();
         // What the reading started, and what that started.
         let mut ps = reading.clone();
@@ -1196,7 +1196,7 @@ fn the_same_pid_with_a_new_start_has_ended() {
     rt.update(|s, _| {
         let mut procs = s.procs.clone();
         let p = procs.iter_mut().find(|p| p.pid == 900).unwrap();
-        p.started_at = "2026-11-20T11:59:00-05:00".into();
+        p.started_at = start_time("2026-11-20T11:59:00-05:00");
         s.land_procs(Ok(procs));
     });
     settle(&mut rt);
@@ -1221,7 +1221,7 @@ fn the_banners_force_quit_opens_nothing_once_the_pid_changed_hands() {
     rt.state.land_procs(Ok({
         let mut procs = rt.state.procs.clone();
         let p = procs.iter_mut().find(|p| p.pid == 900).unwrap();
-        p.started_at = "2026-11-20T11:59:00-05:00".into();
+        p.started_at = start_time("2026-11-20T11:59:00-05:00");
         p.command = "node".into();
         p.app = None;
         procs
@@ -1300,8 +1300,8 @@ fn a_kill_that_times_out_and_leaves_it_running_says_so_later() {
 fn a_zombie_waits_for_its_parent_and_gets_no_force_quit() {
     let (mut rt, r) = recorded(quit_scene);
     quit_slack(&mut rt);
-    let started = rt.state.process(900).unwrap().started_at.clone();
-    let ppid = rt.state.process(900).unwrap().ppid;
+    let started = rt.state.process(900).unwrap().started_at.to_string();
+    let ppid = rt.state.process(900).unwrap().ppid32();
     r.zombie(900, &started);
     reading(&mut rt, 6.0, true);
     release(&mut rt);
@@ -1338,7 +1338,7 @@ fn a_zombie_waits_for_its_parent_and_gets_no_force_quit() {
 #[test]
 fn a_zombie_found_at_confirmation_gets_nothing() {
     let (mut rt, r) = recorded(quit_scene);
-    let started = rt.state.process(900).unwrap().started_at.clone();
+    let started = rt.state.process(900).unwrap().started_at.to_string();
     r.zombie(900, &started);
     press(&mut rt, "pd-force");
     send(&mut rt);
@@ -1354,7 +1354,7 @@ fn a_zombie_found_at_confirmation_gets_nothing() {
 fn an_answer_for_a_dismissed_outcome_is_dropped() {
     let (mut rt, r) = recorded(quit_scene);
     still_running(&mut rt);
-    let started = rt.state.process(900).unwrap().started_at.clone();
+    let started = rt.state.process(900).unwrap().started_at.to_string();
     r.zombie(900, &started);
     // Another reading queues another look at pid 900 (now a zombie). The outcome is then dismissed
     // and a newer one for the same process is StillRunning, so only the job number tells the
