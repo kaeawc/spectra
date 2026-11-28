@@ -6,7 +6,7 @@ members = ["crates/*"]
 exclude = ["desktop"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -20,12 +20,12 @@ publish = false
 # which `-p` subset you build. Crates refer to each other by their `spectra-*` alias; the package
 # names carry the crates.io prefix, so renaming it touches only this table and the package names.
 [workspace.dependencies]
-spectra-base = { package = "kae-spectra-base", path = "crates/base", version = "0.2.0" }
+spectra-base = { package = "kae-spectra-base", path = "crates/base", version = "0.3.0" }
 spectra-protocol = { package = "kae-spectra-protocol", path = "crates/protocol", version = "0.3.0" }
 spectra-contract = { path = "crates/contract" }
-spectra-sys = { package = "kae-spectra-sys", path = "crates/sys", version = "0.2.0" }
-spectra-cli = { package = "kae-spectra", path = "crates/cli", version = "0.2.0" }
-spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "0.2.0" }
+spectra-sys = { package = "kae-spectra-sys", path = "crates/sys", version = "0.3.0" }
+spectra-cli = { package = "kae-spectra", path = "crates/cli", version = "0.3.0" }
+spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }

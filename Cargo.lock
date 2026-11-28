@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "kae-spectra"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "jiff",
  "kae-spectra-base",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "kae-spectra-base"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "jiff",
  "plist",
@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "kae-spectra-host"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "jiff",
  "kae-spectra-base",
@@ -123,7 +123,7 @@ dependencies = [
 
 [[package]]
 name = "kae-spectra-sys"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "libc",
 ]
@@ -269,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "spectra-contract"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64",
  "jiff",
