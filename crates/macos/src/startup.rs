@@ -19,7 +19,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use spectra_base::clock::Clock;
 use spectra_base::env::Env as EnvVars;
 use spectra_base::fs::{FileType, Fs};
@@ -75,6 +75,14 @@ impl Serialize for Scope {
     }
 }
 
+/// Only `user` reads as [`Scope::User`]: anything else needs root to change.
+impl<'de> Deserialize<'de> for Scope {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let s = std::borrow::Cow::<str>::deserialize(d)?;
+        Ok(if s == "user" { Scope::User } else { Scope::System })
+    }
+}
+
 /// Trigger values: when launchd starts a job.
 pub const TRIGGER_LOGIN: &str = "login";
 pub const TRIGGER_BOOT: &str = "boot";
@@ -105,7 +113,8 @@ pub const STATUS_NEEDS_ROOT: &str = "needs_root";
 pub const STATUS_ERROR: &str = "error";
 
 /// One thing that launches at login or boot (Go's `startup.Item`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Item {
     pub label: String,
     /// The display name BTM shows in System Settings, when known.
@@ -148,6 +157,7 @@ pub struct Item {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub btm: Option<Btm>,
     /// Which inputs contributed to this row.
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub sources: Vec<String>,
     /// The other plists defining the same label in the same domain.
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -161,7 +171,8 @@ pub struct Item {
 }
 
 /// The app an item belongs to (Go's `startup.Owner`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Owner {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub app: String,
@@ -179,7 +190,8 @@ pub struct Owner {
 }
 
 /// What Background Task Management records for an item (Go's `startup.BTM`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Btm {
     pub identifier: String,
     #[serde(rename = "type")]
@@ -205,7 +217,8 @@ pub struct Btm {
 }
 
 /// Whether one input could be read (Go's `startup.SourceStatus`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SourceStatus {
     pub name: String,
     /// ok, skipped, needs_root, or error.
@@ -215,7 +228,8 @@ pub struct SourceStatus {
 }
 
 /// A plist that could not be read or parsed: reported, not fatal (Go's `startup.PlistError`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PlistError {
     pub path: String,
     pub error: String,
@@ -231,10 +245,13 @@ pub struct PlistError {
 }
 
 /// The result of [`list`] (Go's `startup.Report`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     pub uid: i64,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub items: Vec<Item>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub sources: Vec<SourceStatus>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub errors: Vec<PlistError>,

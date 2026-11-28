@@ -9,7 +9,7 @@ use super::tools::failed;
 use crate::app::App;
 use crate::inspect::RunState;
 use crate::logs::{
-    Entry, FOLLOW_REST, Kind, Level, LogsReport, MAX_ROWS, QUERY_TOP, Target, Window,
+    Entry, FOLLOW_REST, Kind, Level, LogsReport, MAX_ROWS, QUERY_TOP, Shown, Target, Window,
 };
 use crate::procs::fmt_count;
 use crate::tools::Tool;
@@ -262,16 +262,17 @@ fn entries(s: &App, r: &LogsReport, t: &Target, k: &Kit) -> El {
 
 fn entry_row(i: usize, e: &Entry, k: &Kit) -> El {
     let c = &k.c;
-    let ink = match e.kind {
+    let kind = e.kind();
+    let ink = match kind {
         Kind::Fault => c.danger.fg,
         Kind::Error => c.warning.fg,
         _ => c.text_muted,
     };
     let mut level = row().w(76.0).gap(4.0).center_y();
-    if e.kind.loud() {
+    if kind.loud() {
         level = level.child(
             icon(
-                if e.kind == Kind::Fault {
+                if kind == Kind::Fault {
                     k.glyph.circle_x
                 } else {
                     k.glyph.dash
@@ -282,8 +283,8 @@ fn entry_row(i: usize, e: &Entry, k: &Kit) -> El {
         );
     }
     level = level.child(
-        text(e.kind.label())
-            .font(if e.kind.loud() {
+        text(kind.label())
+            .font(if kind.loud() {
                 k.ty.small_medium
             } else {
                 k.ty.small
@@ -299,7 +300,7 @@ fn entry_row(i: usize, e: &Entry, k: &Kit) -> El {
         .px(12.0)
         .py(4.0)
         .child(
-            text(e.clock().to_owned())
+            text(e.clock())
                 .w(92.0)
                 .font(k.ty.small.features("'tnum' 1"))
                 .color(c.text_muted),
@@ -315,16 +316,16 @@ fn entry_row(i: usize, e: &Entry, k: &Kit) -> El {
                 .help_when_truncated(source),
         )
         .child(
-            text(e.message.clone())
+            text(e.event_message.clone())
                 .font(k.ty.mono)
-                .color(if e.kind.loud() { ink } else { c.text_base })
+                .color(if kind.loud() { ink } else { c.text_base })
                 .selectable(true)
                 .selection_color(k.selection())
                 .wrap_anywhere()
                 .grow(1.0)
                 .min_w(0.0),
         );
-    if e.kind.loud() {
+    if kind.loud() {
         r = r.fill(c.layer_01);
     }
     col()

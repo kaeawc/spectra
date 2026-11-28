@@ -3330,6 +3330,7 @@ dependencies = [
  "kae-spectra",
  "kae-spectra-base",
  "kae-spectra-host",
+ "kae-spectra-macos",
  "rune",
  "rune-kit",
  "serde",

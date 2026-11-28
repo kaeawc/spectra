@@ -149,6 +149,9 @@ fn on_quit(s: &mut App, _: &mut Tx) {
     s.crashes.cancel();
     s.codeview.close();
     s.hosts.cancel();
+    // A startup change isn't stopped at quit: cut off between its launchctl steps, an agent could
+    // be left disabled but still loaded, so quitting waits for it.
+    startup::wait_for_change(startup::QUIT_WAIT);
     run::wait_idle(Duration::from_secs(2));
 }
 

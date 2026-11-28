@@ -728,19 +728,72 @@ pub(crate) fn sample_live(s: &mut App) {
     }
 }
 
-/// `spectra --json /Applications/Slack.app`, as the sample has it.
-const SLACK_BUNDLE: &str = r#"[{"Path":"/Applications/Slack.app","UI":"Electron","Runtime":"Node+Chromium","Language":"TypeScript/JS",
-    "Confidence":"high","Signals":["Electron Framework.framework present"],"BundleID":"com.tinyspeck.slackmacgap",
-    "AppVersion":"4.47.72","BuildNumber":"447000072","FrameworkVersions":{"Electron":"39.2.7"},"Architectures":["arm64"],
-    "BundleSizeBytes":247373824,"TeamID":"BQR82RBBHL","MASReceipt":true,"HardenedRuntime":true,"Sandboxed":true,
-    "Entitlements":["app-sandbox","network.client","device.camera","device.microphone","files.downloads.read-write","print"],
-    "Storage":{"ApplicationSupport":0,"Caches":52428800,"Containers":1448222720,"GroupContainers":0,"HTTPStorages":0,"WebKit":0,"Logs":0,
-               "Preferences":0,"Total":1500651520,"Paths":["~/Library/Containers/com.tinyspeck.slackmacgap"]},
-    "Helpers":{"HelperApps":["Slack Helper","Slack Helper (GPU)","Slack Helper (Plugin)","Slack Helper (Renderer)"],"XPCServices":null,"Plugins":null},
-    "LoginItems":[{"Path":"/Library/LaunchAgents/com.tinyspeck.slackmacgap.updater.plist","Label":"com.tinyspeck.slackmacgap.updater",
-                   "Scope":"system","Daemon":false,"RunAtLoad":true,"KeepAlive":false}],
-    "GrantedPermissions":["Camera","Microphone","ScreenCapture","SystemPolicyDownloadsFolder"],
-    "GatekeeperStatus":"accepted","GatekeeperSource":"Mac App Store"}]"#;
+/// Slack's bundle, as the command layer reads `/Applications/Slack.app` in the sample.
+fn slack_bundle() -> crate::bundle::Bundle {
+    use crate::bundle::{Bundle, Helpers, Storage};
+    let strings = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    Bundle {
+        path: "/Applications/Slack.app".into(),
+        ui: "Electron".into(),
+        runtime: "Node+Chromium".into(),
+        language: "TypeScript/JS".into(),
+        confidence: "high".into(),
+        signals: strings(&["Electron Framework.framework present"]),
+        bundle_id: "com.tinyspeck.slackmacgap".into(),
+        app_version: "4.47.72".into(),
+        build_number: "447000072".into(),
+        framework_versions: std::collections::BTreeMap::from([(
+            "Electron".to_owned(),
+            "39.2.7".to_owned(),
+        )]),
+        architectures: strings(&["arm64"]),
+        bundle_size_bytes: 247_373_824,
+        team_id: "BQR82RBBHL".into(),
+        mas_receipt: true,
+        hardened_runtime: true,
+        sandboxed: true,
+        entitlements: strings(&[
+            "app-sandbox",
+            "network.client",
+            "device.camera",
+            "device.microphone",
+            "files.downloads.read-write",
+            "print",
+        ]),
+        storage: Some(Storage {
+            caches: 52_428_800,
+            containers: 1_448_222_720,
+            total: 1_500_651_520,
+            paths: strings(&["~/Library/Containers/com.tinyspeck.slackmacgap"]),
+            ..Storage::default()
+        }),
+        helpers: Some(Helpers {
+            helper_apps: strings(&[
+                "Slack Helper",
+                "Slack Helper (GPU)",
+                "Slack Helper (Plugin)",
+                "Slack Helper (Renderer)",
+            ]),
+            ..Helpers::default()
+        }),
+        login_items: vec![spectra_macos::detect::LoginItem {
+            path: "/Library/LaunchAgents/com.tinyspeck.slackmacgap.updater.plist".into(),
+            label: "com.tinyspeck.slackmacgap.updater".into(),
+            scope: "system".into(),
+            run_at_load: true,
+            ..Default::default()
+        }],
+        granted_permissions: strings(&[
+            "Camera",
+            "Microphone",
+            "ScreenCapture",
+            "SystemPolicyDownloadsFolder",
+        ]),
+        gatekeeper_status: "accepted".into(),
+        gatekeeper_source: "Mac App Store".into(),
+        ..Bundle::default()
+    }
+}
 
 /// Slack's page: its processes together, live charts and its bundle.
 pub fn app_scene(s: &mut App) {
@@ -749,8 +802,7 @@ pub fn app_scene(s: &mut App) {
     s.show(Nav::Category(Category::Apps));
     s.open_app("/Applications/Slack.app");
     sample_live(s);
-    let b = crate::bundle::parse(SLACK_BUNDLE).expect("the sample bundle");
-    s.inspect.bundle = Some(BundleState::Loaded(Box::new(b)));
+    s.inspect.bundle = Some(BundleState::Loaded(Box::new(slack_bundle())));
 }
 
 /// Slack's page just opened: the bundle being read, live readings not in yet.

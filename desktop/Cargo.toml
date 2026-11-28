@@ -17,6 +17,9 @@ rune-kit = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5
 # workspace, which excludes desktop/.
 kae-spectra = { path = "../crates/cli" }
 kae-spectra-host = { path = "../crates/host" }
+# The macOS inspection types (bundles, startup items, launchd jobs, the unified log, Time
+# Machine) the command layer answers in.
+kae-spectra-macos = { path = "../crates/macos" }
 # The seams a command-layer call runs on (its subprocess runner, sleeper and environment), which
 # the desktop wraps so a reading stops at its deadline or when the app quits.
 kae-spectra-base = { path = "../crates/base" }

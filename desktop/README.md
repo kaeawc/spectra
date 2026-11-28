@@ -227,9 +227,11 @@ What it shows:
   has it), Disabled, and the program's path. Search by name, label, app, path or pid; "Running
   now" keeps what runs; "Not from Apple" (on at first) hides Apple's items, and turning it off
   reads them too. Over 200 rows, the rest are counted and the search narrows them.
-  - Read when the page opens and on Refresh: `spectra startup list --json --scope all` (with
-    `--include-apple` once Apple's items are shown) and `spectra services --json --domain all`,
-    off the UI thread with a 60 s deadline. A failed read says why with Try again, and a failed
+  - Read when the page opens and on Refresh: the command layer's `startup` for every scope
+    (with Apple's items once they're shown) and `services` for every domain (what `spectra
+    startup list --json --scope all` and `spectra services --json --domain all` report), called
+    in-process; the services come from the daemon's `services.list` when it answers it. Off the
+    UI thread with a 60 s deadline. A failed read says why with Try again, and a failed
     refresh keeps the list from before. Sources Spectra couldn't read and unreadable plists are
     named; a failed services read leaves the startup items and says so.
   - Disable and Enable, for your own launch agents only (`~/Library/LaunchAgents`, not Apple's,
@@ -237,10 +239,11 @@ What it shows:
     and its label and says what changes. Disabling stops it starting at login or on its own until
     you enable it, and Spectra also unloads it, so if it's loaded it's unloaded and if it's
     running it stops. Enabling says it will start at your next login, and that it starts now only
-    when it isn't loaded. Cancel has focus, Esc cancels, and one press sends one
-    `spectra startup disable|enable --json --scope user -- <label>`. Buttons stay off until the
-    re-read shows the result, and quitting waits a moment for a change, then leaves it to finish
-    rather than stopping it half done.
+    when it isn't loaded. Cancel has focus, Esc cancels, and one press sends one user-scope
+    change through the command layer's `startup_change` (what `spectra startup disable|enable
+    --scope user -- <label>` does), in-process. Buttons stay off until the re-read shows the
+    result. Quitting never stops a change: it waits up to 30 s for one on its way, so it isn't
+    cut off half done. A system-scope change needs the privileged helper and is never offered.
     The outcome is Spectra's own: done, refused (and why), or didn't take, and the list is read
     again. System items say "Needs an administrator; Spectra Desktop doesn't run sudo"; login
     items say to use System Settings › General › Login Items.
@@ -259,7 +262,8 @@ What it shows:
     a 15 min deadline; a timeout suggests a smaller folder. Each result is kept, with how long
     ago it was measured, until Measure again; a failed re-measure keeps the sizes from before.
     Folders macOS wouldn't let Spectra open are counted and said.
-  - Time Machine's local snapshots (`spectra timemachine --json`, read each time the page opens):
+  - Time Machine's local snapshots (the command layer's `timemachine`, in-process, read each
+    time the page opens):
     when each was taken and its disk, and a backup being written now. Spectra doesn't report a
     snapshot's size, and the page says so.
   - Leaving the page or quitting stops a measurement or read on its way.
@@ -365,7 +369,8 @@ What it shows:
   click opens the process's page. Only the rows on screen are built, as in the grouped list.
 - **An app's page**: all its processes together (CPU, memory and threads over the last few
   minutes, summed), its network and energy while the page is open, its processes (each opens its
-  page), and its bundle from `spectra --json <App.app>`, read once each time the page opens: what
+  page), and its bundle from the command layer's `inspect` (what `spectra --json <App.app>`
+  reports), in-process, read once each time the page opens: what
   it's built with, version, frameworks, architectures, size, signature (team, hardened runtime,
   sandbox, App Store receipt), Gatekeeper, permissions granted, entitlements, helpers, login items
   and the data it keeps. A failed read says why and offers Try again.
@@ -438,8 +443,10 @@ What it shows:
       when the dump fails. Leaving the page, or quitting the app, stops the recording and keeps
       nothing.
 - **Logs** on a process page and an app page (its main process): recent entries it wrote to the
-  unified log, from `spectra logs --json --process <name> --last <window> [--level <min>] --top
-  2000`, only when you press Show logs. Pick how far back (5 min, 15 min, 1 h) and the lowest
+  unified log, from the command layer's `logs` for the process's name over the window at the
+  level and up, at most 2000 entries (what `spectra logs --json --process <name> --last <window>
+  [--level <min>] --top 2000` reports): the daemon's `logs.query` when it answers it, else
+  in-process, only when you press Show logs. Pick how far back (5 min, 15 min, 1 h) and the lowest
   level (All, Error, Fault); picking again reads again. Rows show the time, the level, the
   subsystem and category (else the library that logged it) and the message, newest first;
   errors (amber) and faults (red, marked with a cross) stand out. A filter narrows them by
@@ -523,26 +530,27 @@ SPECTRA_REMOTE_TARGET=work-mac:7878 cargo test -- --ignored remote_live --nocapt
   one that sends nothing, since their pids are made up.
 - `src/inspect.rs`: what an open page runs (tools, live rounds, the bundle read): one job per
   thread, numbered so an answer lands only on the page it was for, behind a `Spectra` trait (the
-  runs) and a `Host` trait (lineage, owner, the memory trend and the live readings, in-process)
-  that tests replace with a fake. `src/tools.rs`, `src/live.rs` and `src/bundle.rs`: those
+  runs) and a `Host` trait (lineage, owner, the memory trend, the live readings, the bundle and
+  the Logs query, in-process) that tests replace with a fake. `src/tools.rs`, `src/live.rs` and `src/bundle.rs`: those
   commands and their reports; `src/jvm_tools.rs`: a JVM's tools' JSON and the sums made from it (histogram
   growth, thread groups), with fixtures captured from a real JVM in `tests/fixtures/jvm`.
-- `src/logs.rs`: a page's Logs: the `spectra logs` arguments, its JSON (a fixture captured
-  from Finder in `tests/fixtures/logs`), the level and name filters, and Follow;
+- `src/logs.rs`: a page's Logs: the query it asks the command layer (or the daemon) for, the
+  typed entries (a fixture captured from Finder in `tests/fixtures/logs`), the level and name
+  filters, and Follow;
   `src/sample_logs.rs`: its sample data.
 - `src/system.rs`: the machine-wide readings, their threads, parsing and history;
   `src/system_findings.rs`: the rules that turn them into findings; `src/sample_system.rs`:
   their sample data.
-- `src/startup.rs`: the Startup page's reads and changes, their JSON, grouping and filters,
-  behind a `Runner` trait that tests replace with a fake that records what it was asked;
-  `src/sample_startup.rs`: its sample data, from fixtures captured on a Mac in
-  `tests/fixtures/startup`.
-- `src/storage.rs`: the Storage page's in-process `du` (behind a `Sizer` trait) and its
-  `spectra timemachine` run and JSON (behind a `Runner` trait), the low-space rule and the
-  measurement cache; tests replace both with a fake; `src/sample_storage.rs`: its sample data,
-  typed walks and fixtures from `tests/fixtures/storage`.
+- `src/startup.rs`: the Startup page's reads and its one change, in-process, grouping and
+  filters, behind a `Source` trait that tests replace with a fake that records what it was asked
+  and changes nothing; `src/sample_startup.rs`: its sample data, typed reports read from
+  fixtures captured on a Mac in `tests/fixtures/startup`.
+- `src/storage.rs`: the Storage page's in-process `du` (behind a `Sizer` trait) and Time
+  Machine read (behind a `TimeMachineSource` trait), the low-space rule and the measurement
+  cache; tests replace both with a fake; `src/sample_storage.rs`: its sample data, typed walks
+  and Time Machine readings, and the disks from `tests/fixtures/storage`.
 - `src/compare.rs`: the Compare page's snapshot list, diff and snapshot runs, their JSON, and the
-  diff put into grouped plain words, behind the same `Runner` trait; `src/sample_compare.rs`: its
+  diff put into grouped plain words, behind `src/storage.rs`'s `Runner` trait; `src/sample_compare.rs`: its
   sample data, from `tests/fixtures/compare`.
 - `src/toolchains.rs`: the Toolchains page's in-process read (behind a `Source` trait), its
   sections, search and flags; `src/sample_toolchains.rs`: its typed sample data.

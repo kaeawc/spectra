@@ -1,8 +1,9 @@
 //! What an open page runs: its tools, on demand and one at a time; its live network and energy
 //! readings, one round at a time while it's open; and an app page's bundle, read once per
 //! opening. Everything runs off the UI thread with a deadline, and lands only on the page it was
-//! for: lineage, owner, the memory trend and the live readings through the command layer
-//! in-process ([`Host`]), the rest by running Spectra ([`Spectra`]).
+//! for: lineage, owner, the memory trend, the live readings, the bundle and the Logs query
+//! through the command layer in-process ([`Host`]), the rest (the JVM tools and the tools the
+//! command layer doesn't have yet) by running Spectra ([`Spectra`]).
 
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
@@ -21,10 +22,11 @@ use crate::bundle::{self, Bundle};
 use crate::direct;
 use crate::jvm_tools::{self, HistogramReport, Recording, ThreadState};
 use crate::live::{self, NetPoint, Round, Series};
-use crate::logs::{LogsPage, LogsReport};
+use crate::logs::{self, LogsPage, LogsReport};
 use crate::procs::{self, Info, ProcRow, ProcSample, Role};
 use crate::run::{self, Ended};
 use crate::tools::{Kind, LineageReport, MemtraceReport, OwnerReport, Paths, Report, Tool};
+use spectra_macos::logquery::LogResult;
 
 /// How long stopping a flight recording may take.
 const STOP_DEADLINE: Duration = Duration::from_secs(15);
@@ -158,6 +160,23 @@ pub trait Host: Send + Sync {
         deadline: Duration,
         cancel: &AtomicBool,
     ) -> Result<Vec<ScoredImpact>, Failure>;
+
+    /// An app page's bundle, by its path.
+    fn bundle(
+        &self,
+        path: &str,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Bundle, Failure>;
+
+    /// A page's unified-log query: from the daemon when it answers `logs.query`, else
+    /// in-process.
+    fn logs(
+        &self,
+        opts: spectra_cli::logs::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<LogResult, Failure>;
 }
 
 /// What a call that didn't answer means, as a failed run of Spectra said it.
@@ -258,6 +277,27 @@ impl Host for Direct {
     ) -> Result<Vec<ScoredImpact>, Failure> {
         called(&self.0, "", deadline, cancel, |ctx| api::impact(ctx, opts))
     }
+
+    fn bundle(
+        &self,
+        path: &str,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Bundle, Failure> {
+        let report = called(&self.0, "spectra inspect", deadline, cancel, |ctx| {
+            api::inspect(ctx, bundle::options(path))
+        })?;
+        bundle::found(report).map_err(Failure::Failed)
+    }
+
+    fn logs(
+        &self,
+        opts: spectra_cli::logs::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<LogResult, Failure> {
+        logs::query(&self.0, opts, deadline, cancel)
+    }
 }
 
 /// Stands in for Spectra where the pids are made up (the sample scenes): runs nothing.
@@ -314,6 +354,19 @@ impl Host for Inert {
         _: Duration,
         _: &AtomicBool,
     ) -> Result<Vec<ScoredImpact>, Failure> {
+        Err(Failure::Failed(INERT.into()))
+    }
+
+    fn bundle(&self, _: &str, _: Duration, _: &AtomicBool) -> Result<Bundle, Failure> {
+        Err(Failure::Failed(INERT.into()))
+    }
+
+    fn logs(
+        &self,
+        _: spectra_cli::logs::Options,
+        _: Duration,
+        _: &AtomicBool,
+    ) -> Result<LogResult, Failure> {
         Err(Failure::Failed(INERT.into()))
     }
 }
@@ -962,14 +1015,14 @@ impl App {
             return;
         }
         let (job, cancel) = self.inspect.next_job();
-        let spectra = Arc::clone(&self.inspect.spectra);
+        let host = Arc::clone(&self.inspect.host);
         let flag = Arc::clone(&cancel);
         self.inspect.bundle = Some(BundleState::Loading);
         self.inspect.bundle_job = Some(Flight { job, cancel });
         self.submit_inspect(
             Box::new(move || {
-                let result = match spectra.run(&bundle::args(&path), bundle::DEADLINE, &flag) {
-                    Ok(out) => bundle::parse(&out).map(Box::new),
+                let result = match host.bundle(&path, bundle::DEADLINE, &flag) {
+                    Ok(b) => Ok(Box::new(b)),
                     Err(Failure::Cancelled) => Err("Stopped.".into()),
                     Err(Failure::Failed(why)) => Err(why),
                 };
@@ -1227,6 +1280,8 @@ pub(crate) mod tests {
         Memtrace(spectra_cli::memtrace::Options),
         NetworkTop(spectra_cli::network::top::Options),
         Impact(spectra_cli::impact::Options),
+        Bundle(String),
+        Logs(spectra_cli::logs::Options),
     }
 
     /// A Spectra that answers from fixtures by subcommand, and a command layer that answers
@@ -1239,6 +1294,8 @@ pub(crate) mod tests {
         pub memtrace: Result<MemtraceReport, String>,
         pub net: Result<nettop::Report, String>,
         pub impact: Result<Vec<ScoredImpact>, String>,
+        pub bundle: Result<Bundle, String>,
+        pub logs: Result<LogResult, String>,
         pub asked: Mutex<Vec<Asked>>,
     }
 
@@ -1264,8 +1321,30 @@ pub(crate) mod tests {
                 memtrace: none(),
                 net: none(),
                 impact: none(),
+                bundle: none(),
+                logs: none(),
                 asked: Mutex::new(Vec::new()),
             }
+        }
+
+        /// The command layer answers a page's Logs with `json`'s result; Spectra has nothing
+        /// to say.
+        pub fn logs(reply: Result<&str, &str>) -> Fake {
+            Fake {
+                logs: reply.map(typed).map_err(str::to_owned),
+                ..Fake::with(&[])
+            }
+        }
+
+        /// The queries a page's Logs asked for.
+        pub fn queries(&self) -> Vec<spectra_cli::logs::Options> {
+            self.asked()
+                .into_iter()
+                .filter_map(|a| match a {
+                    Asked::Logs(o) => Some(o),
+                    _ => None,
+                })
+                .collect()
         }
 
         /// Every tool's fixture, and live readings.
@@ -1276,13 +1355,14 @@ pub(crate) mod tests {
                 memtrace: Ok(typed(fx::MEMTRACE)),
                 net: Ok(crate::live::tests::net()),
                 impact: Ok(crate::live::tests::impact()),
+                bundle: Ok(crate::bundle::tests::chat()),
+                logs: Ok(typed(crate::logs::tests::FINDER)),
                 ..Fake::with(&[
                     ("sample", Ok(fx::SAMPLE)),
                     ("hang", Ok(fx::HANG)),
                     ("vmmap", Ok(fx::VMMAP)),
                     ("vmregions", Ok(fx::VMREGIONS)),
                     ("runtime", Ok(fx::RUNTIME)),
-                    ("--json", Ok(crate::bundle::tests::CHAT)),
                     ("jvm thread-dump", Ok(jx::THREADS)),
                     ("jvm heap-histogram", Ok(jx::HISTOGRAM)),
                     ("jvm gc-stats", Ok(jx::GC)),
@@ -1369,6 +1449,19 @@ pub(crate) mod tests {
             cancel: &AtomicBool,
         ) -> Result<Vec<ScoredImpact>, Failure> {
             self.answer(Asked::Impact(opts), cancel, &self.impact)
+        }
+
+        fn bundle(&self, path: &str, _: Duration, cancel: &AtomicBool) -> Result<Bundle, Failure> {
+            self.answer(Asked::Bundle(path.to_owned()), cancel, &self.bundle)
+        }
+
+        fn logs(
+            &self,
+            opts: spectra_cli::logs::Options,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<LogResult, Failure> {
+            self.answer(Asked::Logs(opts), cancel, &self.logs)
         }
     }
 
@@ -1748,10 +1841,11 @@ pub(crate) mod tests {
             matches!(&s.inspect.bundle, Some(BundleState::Loaded(b)) if b.bundle_id == "com.example.chat")
         );
         assert_eq!(
-            fake.calls(),
-            [vec!["--json", "/Applications/Chat.app"]],
+            fake.asked(),
+            [Asked::Bundle("/Applications/Chat.app".into())],
             "read once"
         );
+        assert!(fake.calls().is_empty(), "no Spectra run");
         assert_eq!(s.app_lead("/Applications/Chat.app"), Some(900));
         assert_eq!(s.app_name("/Applications/Chat.app"), "Chat");
         let h = s.app_history("/Applications/Chat.app");
@@ -1768,7 +1862,7 @@ pub(crate) mod tests {
             "both of its processes' impact"
         );
         assert_eq!(
-            fake.asked()[0],
+            fake.asked()[1],
             Asked::NetworkTop(live::net_options(900)),
             "its network is its main process's, helpers included"
         );
@@ -2353,18 +2447,16 @@ pub(crate) mod tests {
         let mut child = Command::new("sleep").arg("120").spawn().unwrap();
         let pid = child.id();
         let never = AtomicBool::new(false);
-        let calc = System.run(
-            &bundle::args("/System/Applications/Calculator.app"),
+        let host = Direct(direct::host());
+        let calc = host.bundle(
+            "/System/Applications/Calculator.app",
             bundle::DEADLINE,
             &never,
         );
         println!(
             "bundle     {:?}",
-            calc.map_err(|e| format!("{e:?}"))
-                .and_then(|o| bundle::parse(&o))
-                .map(|b| b.built_with())
+            calc.map(|b| crate::bundle::BundleFigures::built_with(&b))
         );
-        let host = Direct(direct::host());
         for tool in Tool::ALL
             .into_iter()
             .filter(|t| t.needs_root().is_none() && t.kind() != Kind::Jvm)

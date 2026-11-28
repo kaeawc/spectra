@@ -1,8 +1,8 @@
 //! Where disk space went: how much room each disk has left (from the Machine page's own reading,
 //! never read twice), the biggest folders in ~/Library and inside any folder the person picks
 //! (the command layer's `du`, in-process and only on a press: it walks every file and can take
-//! minutes), and the Time Machine snapshots kept on this Mac (`spectra timemachine`, read when the
-//! page opens).
+//! minutes), and the Time Machine snapshots kept on this Mac (the command layer's `timemachine`,
+//! in-process, read when the page opens).
 //!
 //! Read-only: nothing here deletes, moves or writes anything.
 
@@ -13,21 +13,20 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde_json::Value;
-
 use spectra_cli::{Ctx, api};
 
 use crate::app::App;
 use crate::direct;
 use crate::run::{Ended, run_until};
 use crate::system::{VOLUME_WARN, Volume, VolumeFigures};
+use spectra_base::gojson::GoTime;
 
 /// How long sizing one folder may take. A full ~/Library took over five minutes on a busy Mac;
 /// past this the walk is stopped and the page suggests a smaller folder.
 pub const DU_DEADLINE: Duration = Duration::from_secs(15 * 60);
 /// How long the Time Machine read may take: it answers in well under a second.
 pub const TM_DEADLINE: Duration = Duration::from_secs(30);
-/// The most a command may print. Both print a few KB.
+/// The most a command may print: a snapshot list or diff is a few KB.
 const MAX_OUTPUT: usize = 4 << 20;
 /// Folders and files listed per measurement.
 pub const TOP: usize = 15;
@@ -42,15 +41,9 @@ pub struct Ran {
     pub stderr: String,
 }
 
-impl Ran {
-    /// Spectra's first line on stderr, if it said anything.
-    fn said(&self) -> Option<&str> {
-        self.stderr.lines().map(str::trim).find(|l| !l.is_empty())
-    }
-}
-
-/// Runs `spectra <args>` until it ends, the deadline passes or `cancel` is set. Tests swap in a
-/// fake that records the args and runs nothing.
+/// Runs `spectra <args>` until it ends, the deadline passes or `cancel` is set: the Compare
+/// page's snapshot list and diff (`spectra snapshot`, not ported to the command layer yet). Tests
+/// swap in a fake that records the args and runs nothing.
 pub trait Runner: Send + Sync {
     fn run(&self, args: &[String], deadline: Duration, cancel: &AtomicBool) -> Result<Ran, String>;
 }
@@ -85,10 +78,6 @@ pub fn du_options(path: &str) -> spectra_cli::du::Options {
         min_size: 0,
         cross_mounts: false,
     }
-}
-
-pub fn tm_args() -> Vec<String> {
-    ["timemachine", "--json"].map(String::from).to_vec()
 }
 
 /// A folder or file and the space it takes on disk.
@@ -151,116 +140,72 @@ impl DuFigures for Du {
     }
 }
 
-fn st(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
-}
-
-fn list<'a>(v: &'a Value, key: &str) -> &'a [Value] {
-    v.get(key)
-        .and_then(Value::as_array)
-        .map_or(&[], Vec::as_slice)
-}
-
-fn object(json: &str, what: &str) -> Result<Value, String> {
-    let v: Value = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's {what} output didn't read as JSON: {e}"))?;
-    if v.is_object() {
-        Ok(v)
-    } else {
-        Err(format!("Spectra's {what} output wasn't a JSON object"))
-    }
-}
+/// What the command layer's `timemachine` reads.
+pub type TimeMachine = spectra_macos::timemachine::TimeMachineState;
 
 /// A local Time Machine snapshot: a copy of the disk as it was, kept on the disk itself.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Snapshot {
-    pub name: String,
-    /// `2026-11-21 09:30 UTC`, or empty when Spectra gave no date.
-    pub when: String,
-    pub volume: String,
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Snapshot<'a> {
+    pub name: &'a str,
+    pub date: &'a GoTime,
+    pub volume: &'a str,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct TimeMachine {
-    pub snapshots: Vec<Snapshot>,
-    /// A backup is being written now, and how far along it is (0 to 100) when Spectra says.
-    pub running: bool,
-    pub percent: Option<f64>,
-    pub auto_backup: bool,
-    pub destinations: usize,
-}
-
-/// `2026-11-21T09:30:12Z` as `2026-11-21 09:30 UTC`; anything else as it came.
-fn when(date: &str) -> String {
-    let d = date.trim();
-    if d.is_empty() || d.starts_with("0001-") {
-        return String::new();
-    }
-    match (d.get(..10), d.get(11..16)) {
-        (Some(day), Some(time)) if d.as_bytes().get(10) == Some(&b'T') => {
-            let utc = if d.ends_with('Z') { " UTC" } else { "" };
-            format!("{day} {time}{utc}")
+impl Snapshot<'_> {
+    /// When it was taken, `2026-11-21 09:30 UTC`; empty when Time Machine gave no date.
+    pub fn when(&self) -> String {
+        if self.date.is_zero() {
+            return String::new();
         }
-        _ => d.to_owned(),
+        let d = self.date.to_string();
+        match (d.get(..10), d.get(11..16)) {
+            (Some(day), Some(time)) => {
+                let utc = if d.ends_with('Z') { " UTC" } else { "" };
+                format!("{day} {time}{utc}")
+            }
+            _ => d,
+        }
     }
 }
 
-/// Reads `spectra timemachine --json`. Missing or null fields read as nothing.
-pub fn parse_timemachine(json: &str) -> Result<TimeMachine, String> {
-    let v = object(json, "timemachine")?;
-    let status = v.get("status").cloned().unwrap_or(Value::Null);
-    let running = status
-        .get("running")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    // Spectra gives a fraction (0.42) while a backup runs and -1 when it doesn't know.
-    let percent = status
-        .get("percent")
-        .and_then(Value::as_f64)
-        .filter(|p| (0.0..=1.0).contains(p))
-        .map(|p| p * 100.0);
-    let snapshots = list(&v, "local_snapshots")
-        .iter()
-        .map(|s| Snapshot {
-            name: st(s, "name"),
-            when: when(&st(s, "date")),
-            volume: st(s, "volume"),
-        })
-        .filter(|s| !s.name.is_empty())
-        .collect();
-    Ok(TimeMachine {
-        snapshots,
-        running,
-        percent: percent.filter(|_| running),
-        auto_backup: v
-            .get("auto_backup_enabled")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        destinations: list(&v, "destinations").len(),
-    })
+/// The figures the page shows from a [`TimeMachine`] reading.
+pub trait TimeMachineFigures {
+    /// The local snapshots that have a name.
+    fn snapshots(&self) -> Vec<Snapshot<'_>>;
+    /// A backup is being written now.
+    fn running(&self) -> bool;
+    /// How far along the backup being written is, 0 to 100, when Time Machine says.
+    fn percent(&self) -> Option<f64>;
+}
+
+impl TimeMachineFigures for TimeMachine {
+    fn snapshots(&self) -> Vec<Snapshot<'_>> {
+        self.local_snapshots
+            .iter()
+            .filter(|s| !s.name.is_empty())
+            .map(|s| Snapshot {
+                name: &s.name,
+                date: &s.date,
+                volume: &s.volume,
+            })
+            .collect()
+    }
+
+    fn running(&self) -> bool {
+        self.status.running
+    }
+
+    // Time Machine gives a fraction (0.42) while a backup runs and -1 when it doesn't know.
+    fn percent(&self) -> Option<f64> {
+        let p = self.status.percent;
+        (self.status.running && (0.0..=1.0).contains(&p)).then_some(p * 100.0)
+    }
 }
 
 /// Whether a disk is low on room: under [`LOW_FREE`] free, or as full as the Machine page's
 /// full-disk warning.
 pub fn low_free(v: &Volume) -> bool {
     v.avail() < LOW_FREE || v.used_pct() >= VOLUME_WARN
-}
-
-/// Why a command printed nothing to read.
-fn failure(what: &str, ran: &Ran) -> String {
-    let said = ran.said().unwrap_or("");
-    let lower = said.to_ascii_lowercase();
-    if lower.contains("unknown command") {
-        return format!("This Spectra has no `spectra {what}`. Update Spectra to use it.");
-    }
-    match (said.is_empty(), ran.code) {
-        (false, _) => said.to_owned(),
-        (true, Some(c)) => format!("spectra {what} stopped with exit status {c}"),
-        (true, None) => format!("spectra {what} was stopped"),
-    }
 }
 
 /// Sizes folders. Tests swap in a fake that records the path and walks nothing.
@@ -287,12 +232,27 @@ fn measure(sizer: &dyn Sizer, path: &str, cancel: &AtomicBool) -> Result<Du, Str
     sizer.du(path, DU_DEADLINE, cancel)
 }
 
-fn read_tm(runner: &dyn Runner, cancel: &AtomicBool) -> Result<TimeMachine, String> {
-    let ran = runner.run(&tm_args(), TM_DEADLINE, cancel)?;
-    if ran.code != Some(0) || ran.stdout.trim().is_empty() {
-        return Err(failure("timemachine", &ran));
+/// Reads Time Machine. Tests swap in a fake that reads nothing.
+pub trait TimeMachineSource: Send + Sync {
+    /// Reads it, stopping at `deadline` or once `cancel` is set.
+    fn timemachine(&self, deadline: Duration, cancel: &AtomicBool) -> Result<TimeMachine, String>;
+}
+
+impl TimeMachineSource for Direct {
+    fn timemachine(&self, deadline: Duration, cancel: &AtomicBool) -> Result<TimeMachine, String> {
+        use spectra_macos::timemachine::{Error, FULL_DISK_ACCESS_REMEDIATION};
+        direct::call(&self.0, deadline, cancel, api::timemachine)
+            .map_err(direct::ended)?
+            // What `spectra timemachine` printed on failure.
+            .map_err(|e| match e {
+                Error::NeedsFullDiskAccess => FULL_DISK_ACCESS_REMEDIATION.to_owned(),
+                Error::Other(e) => e,
+            })
     }
-    parse_timemachine(&ran.stdout)
+}
+
+fn read_tm(source: &dyn TimeMachineSource, cancel: &AtomicBool) -> Result<TimeMachine, String> {
+    source.timemachine(TM_DEADLINE, cancel)
 }
 
 pub enum Landed {
@@ -337,7 +297,7 @@ impl Measuring {
 /// The Storage page's state.
 pub struct Storage {
     /// Reads Time Machine.
-    pub runner: Arc<dyn Runner>,
+    pub time_machine: Arc<dyn TimeMachineSource>,
     /// Sizes folders.
     pub sizer: Arc<dyn Sizer>,
     /// Off in tests: work runs on the calling thread and lands on the next `land_storage`.
@@ -369,7 +329,7 @@ impl Storage {
     pub fn new() -> Storage {
         let (tx, rx) = channel();
         Storage {
-            runner: Arc::new(SpectraBin),
+            time_machine: Arc::new(Direct(direct::host())),
             sizer: Arc::new(Direct(direct::host())),
             threaded: true,
             home: std::env::var("HOME").unwrap_or_default(),
@@ -487,7 +447,7 @@ impl App {
         let job = st.tm_job;
         st.tm_cancel = Arc::new(AtomicBool::new(false));
         let cancel = Arc::clone(&st.tm_cancel);
-        let runner = Arc::clone(&st.runner);
+        let source = Arc::clone(&st.time_machine);
         let failed = Landed::TimeMachine {
             job,
             result: Err(
@@ -499,7 +459,7 @@ impl App {
             self.wake.clone(),
             move || Landed::TimeMachine {
                 job,
-                result: read_tm(runner.as_ref(), &cancel),
+                result: read_tm(source.as_ref(), &cancel),
             },
             failed,
         );
@@ -662,39 +622,33 @@ impl App {
 pub(crate) mod tests {
     use super::*;
 
-    use crate::sample_storage::{STORAGE, TM, TM_SNAPSHOTS, du_library, du_logs};
+    use std::sync::atomic::AtomicUsize;
+
+    use crate::sample_storage::{STORAGE, du_library, du_logs, tm_idle, tm_snapshots};
 
     /// Answers from a script and records what it was asked: each folder sized (as the options
-    /// the command layer is called with) answered with `du`, and each Time Machine run's args
+    /// the command layer is called with) answered with `du`, and each Time Machine read
     /// answered with `tm`.
     pub struct Fake {
-        pub calls: Mutex<Vec<Vec<String>>>,
+        pub reads: AtomicUsize,
         pub sized: Mutex<Vec<spectra_cli::du::Options>>,
         pub du: Result<Du, String>,
-        pub tm: Result<Ran, String>,
-    }
-
-    pub fn ok(stdout: &str) -> Result<Ran, String> {
-        Ok(Ran {
-            code: Some(0),
-            stdout: stdout.into(),
-            stderr: String::new(),
-        })
+        pub tm: Result<TimeMachine, String>,
     }
 
     impl Fake {
         pub fn new() -> Fake {
             Fake {
-                calls: Mutex::new(Vec::new()),
+                reads: AtomicUsize::new(0),
                 sized: Mutex::new(Vec::new()),
                 du: Ok(du_library()),
-                tm: ok(TM_SNAPSHOTS),
+                tm: Ok(tm_snapshots()),
             }
         }
 
-        /// The Time Machine runs.
-        pub fn calls(&self) -> Vec<Vec<String>> {
-            self.calls.lock().unwrap().clone()
+        /// How many times Time Machine was read.
+        pub fn tm_reads(&self) -> usize {
+            self.reads.load(Ordering::SeqCst)
         }
 
         /// What each measurement asked the command layer for.
@@ -703,9 +657,12 @@ pub(crate) mod tests {
         }
     }
 
-    impl Runner for Fake {
-        fn run(&self, args: &[String], _: Duration, _: &AtomicBool) -> Result<Ran, String> {
-            self.calls.lock().unwrap().push(args.to_vec());
+    impl TimeMachineSource for Fake {
+        fn timemachine(&self, _: Duration, cancel: &AtomicBool) -> Result<TimeMachine, String> {
+            self.reads.fetch_add(1, Ordering::SeqCst);
+            if cancel.load(Ordering::Relaxed) {
+                return Err("spectra was stopped".into());
+            }
             self.tm.clone()
         }
     }
@@ -771,26 +728,35 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn time_machine_missing_and_null_fields_never_fail_a_read() {
-        let tm = parse_timemachine(TM_SNAPSHOTS).unwrap();
-        assert_eq!(tm.snapshots.len(), 3);
-        assert_eq!(tm.snapshots[0].when, "2026-11-21 09:30 UTC");
-        assert_eq!(tm.snapshots[0].volume, "/");
-        assert_eq!(tm.snapshots[1].when, "", "no date");
-        assert_eq!(tm.snapshots[2].volume, "", "a null volume");
-        assert!(tm.running);
-        assert_eq!(tm.percent, Some(42.0));
-        assert!(tm.auto_backup);
-        assert_eq!(tm.destinations, 1);
+    fn time_machine_shows_its_snapshots_and_a_backup_running() {
+        let tm = tm_snapshots();
+        let snaps = tm.snapshots();
+        assert_eq!(snaps.len(), 3);
+        assert_eq!(snaps[0].when(), "2026-11-21 09:30 UTC");
+        assert_eq!(snaps[0].volume, "/");
+        assert_eq!(snaps[1].when(), "", "no date");
+        assert_eq!(snaps[2].volume, "", "no volume");
+        assert!(tm.running());
+        assert_eq!(tm.percent(), Some(42.0));
 
-        let idle = parse_timemachine(TM).unwrap();
-        assert!(idle.snapshots.is_empty());
-        assert!(!idle.running);
-        assert_eq!(idle.percent, None, "-1 is not a percentage");
-        assert_eq!(parse_timemachine("{}").unwrap(), TimeMachine::default());
+        let idle = tm_idle();
+        assert!(idle.snapshots().is_empty());
+        assert!(!idle.running());
+        assert_eq!(idle.percent(), None, "-1 is not a percentage");
+        let mut odd = tm_snapshots();
+        odd.status.running = false;
+        assert_eq!(odd.percent(), None, "no backup running, no percentage");
+        odd.local_snapshots[0].name.clear();
         assert_eq!(
-            parse_timemachine(r#"{"status": null, "local_snapshots": null}"#).unwrap(),
-            TimeMachine::default()
+            odd.snapshots().len(),
+            2,
+            "a snapshot without a name isn't one"
+        );
+        odd.local_snapshots[1].date = GoTime::parse_rfc3339("2026-11-21T10:35:40-05:00").unwrap();
+        assert_eq!(
+            odd.snapshots()[0].when(),
+            "2026-11-21 10:35",
+            "a time not in UTC doesn't say UTC"
         );
     }
 
@@ -819,23 +785,54 @@ pub(crate) mod tests {
             (o.path.as_str(), o.top, o.depth, o.min_size, o.cross_mounts),
             ("--help", 15, 1, 0, false)
         );
-        assert_eq!(tm_args(), ["timemachine", "--json"]);
     }
 
+    /// The page's real reader, in-process on fixed sources: scripted `tmutil` and `launchctl`,
+    /// and no Time Machine preferences. Nothing on this Mac is read or run.
     #[test]
-    fn a_failed_read_says_why() {
-        let silent = Fake {
-            tm: Ok(Ran {
-                code: None,
-                ..Ran::default()
-            }),
-            ..Fake::new()
-        };
-        let never = AtomicBool::new(false);
-        assert_eq!(
-            read_tm(&silent, &never).unwrap_err(),
-            "spectra timemachine was stopped"
+    fn time_machine_is_read_in_process() {
+        use crate::direct::fixed;
+        use spectra_base::proc::{Output, match_exact};
+
+        let root = fixed::root("timemachine");
+        let runner = fixed::runner();
+        runner.on_stdout(
+            match_exact("/usr/bin/tmutil", &["destinationinfo", "-X"]),
+            "<plist version=\"1.0\"><dict><key>Destinations</key><array/></dict></plist>",
         );
+        runner.on_stdout(
+            match_exact("/usr/bin/tmutil", &["status", "-X"]),
+            "<plist version=\"1.0\"><dict><key>Running</key><false/><key>Percent</key><integer>-1</integer></dict></plist>",
+        );
+        runner.on_stdout(
+            match_exact("/usr/bin/tmutil", &["listlocalsnapshots", "/", "-X"]),
+            "<plist version=\"1.0\"><dict><key>Snapshots</key><array><string>com.apple.TimeMachine.2026-11-21-093012.local</string></array></dict></plist>",
+        );
+        runner.on(
+            match_exact(
+                "/bin/launchctl",
+                &["print", "system/com.apple.backupd-auto"],
+            ),
+            Output {
+                exit_code: 113,
+                ..Output::default()
+            },
+        );
+        let source = Direct(fixed::ctx(&root, runner.clone()));
+        let never = AtomicBool::new(false);
+        let tm = source
+            .timemachine(TM_DEADLINE, &never)
+            .unwrap_or_else(|e| panic!("{e}: {:?}", runner.calls()));
+        let snaps = tm.snapshots();
+        assert_eq!(
+            snaps.iter().map(|s| s.name).collect::<Vec<_>>(),
+            ["com.apple.TimeMachine.2026-11-21-093012.local"]
+        );
+        assert!(!tm.running() && tm.percent().is_none());
+        // A read stopped before it starts never starts.
+        let stopped = source.timemachine(TM_DEADLINE, &AtomicBool::new(true));
+        assert_eq!(stopped.unwrap_err(), "spectra was stopped");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// A folder of `tree` (name, bytes) under a fresh temporary folder.
@@ -884,7 +881,7 @@ pub(crate) mod tests {
 
     fn app(fake: Arc<Fake>) -> App {
         let mut s = crate::app::init();
-        s.storage.runner = fake.clone();
+        s.storage.time_machine = fake.clone();
         s.storage.sizer = fake;
         s.storage.threaded = false;
         s.storage.home = "/Users/me".into();
@@ -996,19 +993,15 @@ pub(crate) mod tests {
             s.now = f64::from(t);
             assert!(!s.tick_storage(), "the age isn't redrawn while hidden");
         }
-        assert_eq!(
-            fake.calls().len(),
-            0,
-            "Time Machine isn't read while hidden"
-        );
+        assert_eq!(fake.tm_reads(), 0, "Time Machine isn't read while hidden");
         // Shown again, Time Machine is read and the age is drawn.
         s.visible = true;
         assert!(s.tick_storage());
-        assert_eq!(fake.calls().len(), 1);
+        assert_eq!(fake.tm_reads(), 1);
         s.land_storage();
         assert!(s.storage.tm.is_some());
         s.tick_storage();
-        assert_eq!(fake.calls().len(), 1, "read once");
+        assert_eq!(fake.tm_reads(), 1, "read once");
     }
 
     #[test]

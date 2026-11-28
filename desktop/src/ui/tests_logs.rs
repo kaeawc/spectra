@@ -1,4 +1,4 @@
-//! Headless runs of a page's Logs: pressed as a person would, with a fake Spectra.
+//! Headless runs of a page's Logs: pressed as a person would, with a fake command layer.
 
 use rune::{Env, Runtime, TextEdit};
 
@@ -6,7 +6,7 @@ use crate::app::{App, init};
 use crate::groups::Nav;
 use crate::inspect::tests::Fake;
 use crate::inspect::{Exec, RunState};
-use crate::logs::{FOLLOW_REST, Level};
+use crate::logs::{FOLLOW_LAST, FOLLOW_REST, Level, Window, options};
 use crate::sample::sample_scene;
 use crate::sample_logs::ANALYZER_LOGS;
 
@@ -55,14 +55,14 @@ fn faked(reply: Result<&'static str, &'static str>) -> (App, std::sync::Arc<Fake
     let mut s = init();
     sample_scene(&mut s);
     s.expanded = None;
-    let fake = std::sync::Arc::new(Fake::with(&[("logs", reply)]));
+    let fake = std::sync::Arc::new(Fake::logs(reply));
     s.inspect.spectra = fake.clone();
     s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     (s, fake)
 }
 
-/// The page of `pid` in the sample, with Spectra's logs answering `reply`.
+/// The page of `pid` in the sample, with the command layer's logs answering `reply`.
 fn page(
     pid: u32,
     reply: Result<&'static str, &'static str>,
@@ -73,31 +73,24 @@ fn page(
     (runtime(s), fake)
 }
 
-fn args(fake: &Fake) -> Vec<String> {
-    fake.calls().last().cloned().unwrap_or_default()
+/// The last query asked for.
+fn asked(fake: &Fake) -> spectra_cli::logs::Options {
+    fake.queries().last().cloned().unwrap_or_default()
 }
 
 #[test]
 fn show_logs_reads_the_process_by_name_and_lists_the_newest_first() {
     let (mut rt, fake) = page(1300, Ok(ANALYZER_LOGS));
     assert!(rt.find("logs-rows").is_none(), "nothing runs on its own");
-    assert!(fake.calls().is_empty());
+    assert!(fake.queries().is_empty());
     press(&mut rt, "logs-run");
     assert!(rt.find("logs-running").is_some());
     run_held(&mut rt);
     assert_eq!(
-        args(&fake),
-        [
-            "logs",
-            "--json",
-            "--process",
-            "rust-analyzer",
-            "--last",
-            "5m",
-            "--top",
-            "2000"
-        ]
+        asked(&fake),
+        options("rust-analyzer", Window::Min5.last(), Level::All)
     );
+    assert!(fake.calls().is_empty(), "no Spectra run");
     assert_eq!(
         text_of(&rt, "logs-count").as_deref(),
         Some("6 of 6 entries · newest first")
@@ -128,20 +121,21 @@ fn picking_a_level_or_window_reads_again_with_it() {
     let (mut rt, fake) = page(1300, Ok(ANALYZER_LOGS));
     rt.update(|s, _| s.set_logs_level(Level::Error));
     assert!(
-        fake.calls().is_empty(),
+        fake.queries().is_empty(),
         "before the first read, picking only picks"
     );
     press(&mut rt, "logs-run");
     run_held(&mut rt);
-    assert_eq!(args(&fake)[6..], ["--level", "Error", "--top", "2000"]);
+    let q = asked(&fake).query;
+    assert_eq!((q.min_level.as_str(), q.max_rows), ("Error", 2000));
     assert_eq!(
         text_of(&rt, "logs-count").as_deref(),
         Some("2 of 2 entries · newest first"),
         "only the error and the fault"
     );
-    rt.update(|s, _| s.set_logs_window(crate::logs::Window::Hour));
+    rt.update(|s, _| s.set_logs_window(Window::Hour));
     run_held(&mut rt);
-    assert_eq!(args(&fake)[4..6], ["--last", "1h"]);
+    assert_eq!(asked(&fake).query.last, Window::Hour.last());
 }
 
 #[test]
@@ -189,15 +183,15 @@ fn follow_reads_a_short_window_while_the_page_is_open_and_stops_when_it_closes()
     rt.update(|s, _| s.inspect.auto = true);
     press(&mut rt, "logs-follow");
     run_held(&mut rt);
-    assert_eq!(fake.calls().len(), 1, "Follow reads the window first");
+    assert_eq!(fake.queries().len(), 1, "Follow reads the window first");
     rt.update(|s, _| s.tick_logs());
-    assert_eq!(fake.calls().len(), 1, "it rests between rounds");
+    assert_eq!(fake.queries().len(), 1, "it rests between rounds");
     rt.update(|s, _| {
         s.now += FOLLOW_REST + 1.0;
         s.tick_logs();
     });
     run_held(&mut rt);
-    assert_eq!(args(&fake)[4..6], ["--last", "1m"]);
+    assert_eq!(asked(&fake).query.last, FOLLOW_LAST);
     assert_eq!(
         text_of(&rt, "logs-count").as_deref(),
         Some("6 of 6 entries · newest first · following"),
@@ -210,7 +204,7 @@ fn follow_reads_a_short_window_while_the_page_is_open_and_stops_when_it_closes()
         s.tick_logs();
     });
     run_held(&mut rt);
-    assert_eq!(fake.calls().len(), 2, "no round after the page closed");
+    assert_eq!(fake.queries().len(), 2, "no round after the page closed");
     assert!(!rt.state.inspect.logs.follow);
 }
 
@@ -220,7 +214,7 @@ fn follow_reads_nothing_while_the_window_is_hidden_and_goes_on_once_shown() {
     rt.update(|s, _| s.inspect.auto = true);
     press(&mut rt, "logs-follow");
     run_held(&mut rt);
-    let logs = |f: &Fake| f.calls().iter().filter(|c| c[0] == "logs").count();
+    let logs = |f: &Fake| f.queries().len();
     assert_eq!(logs(&fake), 1);
     rt.update(|s, _| s.visible = false);
     for _ in 0..5 {
@@ -268,5 +262,5 @@ fn an_app_page_reads_its_main_process() {
     let name = crate::logs::process_name(rt.state.process(lead).unwrap());
     press(&mut rt, "logs-run");
     run_held(&mut rt);
-    assert_eq!(args(&fake)[3], name);
+    assert_eq!(asked(&fake).query.process, name);
 }

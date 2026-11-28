@@ -10,7 +10,7 @@ use super::detail::section;
 use super::process::{children, fact, value};
 use super::tools::failed;
 use crate::app::App;
-use crate::bundle::{Bundle, permission_label};
+use crate::bundle::{Bundle, BundleFigures, HelperFigures, StorageFigures, permission_label};
 use crate::inspect::BundleState;
 use crate::live::{fmt_rate, fmt_score};
 use crate::procs::{ProcRow, fmt_count, fmt_cpu, fmt_mem};
@@ -367,7 +367,7 @@ fn about(page: El, b: &Bundle, k: &Kit) -> El {
         .child(fact(
             "size",
             "Size on disk",
-            value(fmt_bytes(b.bundle_size_bytes), k),
+            value(fmt_bytes(b.size_bytes()), k),
             k,
         ))
         .child(fact(
@@ -392,14 +392,15 @@ fn about(page: El, b: &Bundle, k: &Kit) -> El {
     } else {
         pills("ap-entitlements", &b.entitlements, k)
     };
-    let helpers = if b.helpers.is_empty() {
+    let sub = b.sub_bundles();
+    let helpers = if sub.is_empty() {
         none("ap-helpers-none", "None.", k)
     } else {
         let mut l = facts("ap-helpers", k);
         for (key, label, items) in [
-            ("helper-apps", "Helper apps", &b.helpers.helper_apps),
-            ("xpc", "XPC services", &b.helpers.xpc_services),
-            ("plugins", "Plug-ins", &b.helpers.plugins),
+            ("helper-apps", "Helper apps", &sub.helper_apps),
+            ("xpc", "XPC services", &sub.xpc_services),
+            ("plugins", "Plug-ins", &sub.plugins),
         ] {
             if !items.is_empty() {
                 l = l.child(fact(key, label, value(items.join(", "), k), k));
@@ -443,16 +444,17 @@ fn about(page: El, b: &Bundle, k: &Kit) -> El {
                 )
             })
     };
-    let storage = if b.storage.total == 0 {
+    let kept = b.footprint();
+    let storage = if kept.total_bytes() == 0 {
         none("ap-storage-none", "Nothing found in its usual places.", k)
     } else {
         let mut l = facts("ap-storage", k).child(fact(
             "storage-total",
             "In all",
-            value(fmt_bytes(b.storage.total), k),
+            value(fmt_bytes(kept.total_bytes()), k),
             k,
         ));
-        for (i, (label, bytes)) in b.storage.parts().into_iter().enumerate() {
+        for (i, (label, bytes)) in kept.parts().into_iter().enumerate() {
             l = l.child(fact(
                 &format!("storage-{i}"),
                 label,
@@ -460,11 +462,11 @@ fn about(page: El, b: &Bundle, k: &Kit) -> El {
                 k,
             ));
         }
-        if !b.storage.paths.is_empty() {
+        if !kept.paths.is_empty() {
             l = l.child(fact(
                 "storage-paths",
                 "Where",
-                value(b.storage.paths.join("\n"), k),
+                value(kept.paths.join("\n"), k),
                 k,
             ));
         }

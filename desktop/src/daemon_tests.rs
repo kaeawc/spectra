@@ -991,3 +991,63 @@ fn a_busy_daemon_timing_out_its_own_collection_starts_no_process() {
         "still asked next time"
     );
 }
+
+#[test]
+fn a_pages_logs_and_the_services_list_route_to_the_daemon_only_while_it_lists_them() {
+    let logs = crate::logs::args(&crate::logs::options(
+        "Finder",
+        crate::logs::Window::Min5.last(),
+        crate::logs::Level::Error,
+    ));
+    let logs: Vec<&str> = logs.iter().map(String::as_str).collect();
+    let all = ["logs.query", "services.list"];
+    assert_eq!(routed(&logs, &all), "logs.query");
+    assert_eq!(routed(&logs, &[]), "cli");
+    let services = ["services", "--json", "--domain", "all"];
+    assert_eq!(routed(&services, &all), "services.list");
+    assert_eq!(routed(&services, &["logs.query"]), "cli");
+    // A stream isn't a query the daemon answers.
+    assert_eq!(routed(&["logs", "--stream"], &all), "cli");
+}
+
+#[test]
+fn a_pages_logs_come_from_the_daemon_asked_with_its_flags() {
+    let f = reading_daemon(
+        "logs.query",
+        json!({"entries": [{"timestamp": "2026-11-21T10:00:00-05:00", "pid": 685, "message_type": "Error", "event_message": "hi"}], "clock": {}, "query_duration": 1}),
+    );
+    let args = crate::logs::args(&crate::logs::options(
+        "Chat Helper (GPU)",
+        crate::logs::Window::Min15.last(),
+        crate::logs::Level::Error,
+    ));
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let out = f.daemon().answer(&args, SEC, &never()).unwrap().unwrap();
+    let r = crate::logs::parse(&out).unwrap();
+    assert_eq!(r.entries[0].event_message, "hi");
+    assert_eq!(
+        f.calls("logs.query"),
+        vec![
+            json!({"process": "Chat Helper (GPU)", "level": "Error", "last_ms": 900_000, "top": 2000})
+        ]
+    );
+}
+
+#[test]
+fn the_services_list_comes_from_the_daemon_for_the_domain_asked() {
+    let f = reading_daemon(
+        "services.list",
+        json!({"jobs": [{"label": "com.example.agent", "domain": "user", "pid": 42}], "collected_at": "2026-11-21T10:00:00Z"}),
+    );
+    let out = f
+        .daemon()
+        .answer(&["services", "--json", "--domain", "all"], SEC, &never())
+        .unwrap()
+        .unwrap();
+    let inv: spectra_macos::services::LaunchInventory = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        (inv.jobs[0].label.as_str(), inv.jobs[0].pid),
+        ("com.example.agent", 42)
+    );
+    assert_eq!(f.calls("services.list"), vec![json!({"domain": "all"})]);
+}

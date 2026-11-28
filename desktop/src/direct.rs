@@ -234,6 +234,57 @@ pub fn call_with_token<T>(
     })
 }
 
+/// Fixed sources for in-process tests: a macOS command layer that reads files from a folder of
+/// the test's own and answers commands from a script, so nothing on this machine is read or run.
+#[cfg(test)]
+pub(crate) mod fixed {
+    use std::path::{Path, PathBuf};
+    use std::sync::Arc;
+
+    use spectra_base::env::MapEnv;
+    use spectra_base::fs::RootedFs;
+    use spectra_base::hostos::Kind;
+    use spectra_base::proc::{FakeRunner, Runner};
+    use spectra_cli::Ctx;
+
+    /// The home folder the fixed sources say the person has.
+    pub const HOME: &str = "/Users/me";
+
+    /// A fresh, empty folder for one test's files, named by `tag`.
+    pub fn root(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "spectra-desktop-fixed-{tag}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("the fixture folder is made");
+        dir
+    }
+
+    /// Writes `body` at the absolute path `at` under `root`.
+    pub fn file(root: &Path, at: &str, body: &[u8]) {
+        let p = root.join(at.trim_start_matches('/'));
+        std::fs::create_dir_all(p.parent().expect("a file has a folder")).expect("mkdir");
+        std::fs::write(p, body).expect("the fixture file is written");
+    }
+
+    /// macOS, its files under `root`, its commands answered by `runner`, HOME at [`HOME`].
+    pub fn ctx(root: &Path, runner: Arc<dyn Runner>) -> Arc<Ctx> {
+        Arc::new(Ctx {
+            os: Kind::Darwin,
+            env: Arc::new(MapEnv::new([("HOME", HOME), ("USER", "me")])),
+            fs: Arc::new(RootedFs::new(root)),
+            runner,
+            ..Ctx::system("test")
+        })
+    }
+
+    /// A script that answers nothing: every command it's asked fails to start.
+    pub fn runner() -> Arc<FakeRunner> {
+        Arc::new(FakeRunner::new())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

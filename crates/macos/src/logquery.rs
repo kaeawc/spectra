@@ -3,7 +3,7 @@
 //! from the filters and each NDJSON line decoded as Go's `encoding/json` decodes it. macOS only.
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use spectra_base::clock::Clock;
 use spectra_base::gojson::{self, GoDuration, GoTime};
@@ -46,7 +46,8 @@ pub struct Query {
 }
 
 /// One unified-log entry (Go's `logquery.LogEntry`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LogEntry {
     pub timestamp: GoTime,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -82,14 +83,16 @@ pub struct LogEntry {
 }
 
 /// What the log said about its clock.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ClockState {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub wall_clock_adjusted: bool,
 }
 
 /// A query's result (Go's `logquery.Result`); `None` entries is Go's nil slice, `null`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LogResult {
     pub entries: Option<Vec<LogEntry>>,
     #[serde(skip_serializing_if = "gojson::is_empty")]

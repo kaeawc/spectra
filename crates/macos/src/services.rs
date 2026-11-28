@@ -7,7 +7,7 @@ use std::path::Path;
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::plist::Value;
@@ -24,7 +24,8 @@ pub const OFF_DARWIN_HINT: &str = "on Linux, use systemctl list-units";
 const LAUNCHCTL: &str = "/bin/launchctl";
 
 /// One launchd job (Go's `services.LaunchJob`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LaunchJob {
     pub label: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -61,8 +62,10 @@ pub struct LaunchJob {
 }
 
 /// The jobs and when they were read (Go's `services.LaunchInventory`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LaunchInventory {
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub jobs: Vec<LaunchJob>,
     pub collected_at: GoTime,
 }

@@ -3,8 +3,9 @@
 //!
 //! Every Spectra call still goes through [`crate::run::run_until`]; it asks [`answer`] first,
 //! and [`route`] decides, in one table, whether the daemon answers that call or the CLI runs.
-//! The Machine page's readings ask through [`crate::run::ask_daemon`] instead: when the daemon
-//! doesn't answer one, the command layer reads it in-process rather than the CLI.
+//! The Machine page's readings, a page's Logs and the Startup page's services ask through
+//! [`crate::run::ask_daemon`] instead: when the daemon doesn't answer one, the command layer
+//! reads it in-process rather than the CLI.
 //! Each entry applies only while `daemon.status` lists its method, so a newer daemon's methods
 //! switch on by themselves.
 //!
@@ -53,6 +54,10 @@ const ALERTS_LIST: &str = "alerts.list";
 /// Acknowledges one alert, `{id}`, and answers it. A write: it only ever runs for an explicit
 /// press, and an answer to it that isn't a plain success is never retried through the CLI.
 const ALERTS_ACK: &str = "alerts.ack";
+/// `spectra logs --json`'s bounded query, asked with `{process, level, last_ms, top}`.
+const LOGS: &str = "logs.query";
+/// `spectra services --json`'s launchd jobs, asked with `{domain}`.
+const SERVICES: &str = "services.list";
 /// JSON-RPC's "method not found" and "invalid params": the daemon can't take the call at all,
 /// so its route is dropped until the next connection. Any other error is this call's alone.
 const NOT_FOUND: i64 = -32601;
@@ -374,6 +379,18 @@ pub static TABLE: &[Entry] = &[
         cli: &["alerts", "ack"],
         method: ALERTS_ACK,
         answer: alert_ack,
+    },
+    // A page's Logs and the Startup page's background services, each the JSON the CLI prints.
+    // One the daemon doesn't answer is read in-process, never by the CLI.
+    Entry {
+        cli: &["logs", "--json"],
+        method: LOGS,
+        answer: logs,
+    },
+    Entry {
+        cli: &["services", "--json"],
+        method: SERVICES,
+        answer: services,
     },
 ];
 
@@ -814,6 +831,47 @@ fn alert_ack(
     match d.call(ALERTS_ACK, json!({"id": id}), deadline, cancel)? {
         v @ Value::Object(_) => Ok(v.to_string()),
         _ => Err(Error::Shape("alerts.ack had no alert".into())),
+    }
+}
+
+/// `spectra logs --json --process P --last D [--level L] --top N`: the query's result.
+fn logs(
+    d: &Daemon,
+    args: &[&str],
+    deadline: Duration,
+    cancel: &AtomicBool,
+) -> Result<String, Error> {
+    let mut params = serde_json::Map::new();
+    for (flag, key) in [("--process", "process"), ("--level", "level")] {
+        if let Some(v) = flag_value(args, flag) {
+            params.insert(key.into(), json!(v));
+        }
+    }
+    if let Some(last) = flag_value(args, "--last") {
+        let d = spectra_cli::flags::goconv::parse_duration(last)
+            .map_err(|e| Error::Shape(format!("logs --last: {e}")))?;
+        params.insert("last_ms".into(), json!(d.0 / 1_000_000));
+    }
+    if let Some(n) = flag_value(args, "--top").and_then(|n| n.parse::<u32>().ok()) {
+        params.insert("top".into(), json!(n));
+    }
+    match d.call(LOGS, Value::Object(params), deadline, cancel)? {
+        v @ Value::Object(_) => Ok(v.to_string()),
+        _ => Err(Error::Shape("logs.query had no result".into())),
+    }
+}
+
+/// `spectra services --json [--domain D]`: the launchd jobs.
+fn services(
+    d: &Daemon,
+    args: &[&str],
+    deadline: Duration,
+    cancel: &AtomicBool,
+) -> Result<String, Error> {
+    let domain = flag_value(args, "--domain").unwrap_or("system");
+    match d.call(SERVICES, json!({"domain": domain}), deadline, cancel)? {
+        v @ Value::Object(_) => Ok(v.to_string()),
+        _ => Err(Error::Shape("services.list had no jobs".into())),
     }
 }
 

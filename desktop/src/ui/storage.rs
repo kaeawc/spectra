@@ -10,7 +10,7 @@ use super::home::callout;
 use crate::app::{App, fmt_ago};
 use crate::groups::Nav;
 use crate::procs::fmt_count;
-use crate::storage::{DuFigures, Entry, LOW_FREE, Storage, low_free};
+use crate::storage::{DuFigures, Entry, LOW_FREE, Storage, TimeMachineFigures, low_free};
 use crate::system::{VolumeFigures, fmt_size};
 
 pub fn page(s: &App, k: &Kit) -> El {
@@ -488,23 +488,25 @@ fn time_machine(s: &App, k: &Kit) -> El {
             k,
         ));
     }
-    if tm.running {
-        let how_far = tm.percent.map_or(String::new(), |p| format!(" ({p:.0}%)"));
+    if tm.running() {
+        let how_far = tm
+            .percent()
+            .map_or(String::new(), |p| format!(" ({p:.0}%)"));
         body = body.child(
             small(format!("A backup is being written now{how_far}."), k).key("st-tm-running"),
         );
     }
-    if tm.snapshots.is_empty() {
+    let snapshots = tm.snapshots();
+    if snapshots.is_empty() {
         return body.child(small("No local snapshots on this Mac.", k).key("st-tm-empty"));
     }
     let mut list = panel("st-tm-list", k);
-    for (i, snap) in tm.snapshots.iter().enumerate() {
-        let when = if snap.when.is_empty() {
-            snap.name.clone()
-        } else {
-            snap.when.clone()
+    for (i, snap) in snapshots.iter().enumerate() {
+        let when = match snap.when() {
+            w if w.is_empty() => snap.name.to_owned(),
+            w => w,
         };
-        let volume = match snap.volume.as_str() {
+        let volume = match snap.volume {
             "" => String::new(),
             "/" | "/System/Volumes/Data" => "Startup disk".to_owned(),
             v => v.to_owned(),
@@ -523,13 +525,13 @@ fn time_machine(s: &App, k: &Kit) -> El {
                         .truncate()
                         .shrink()
                         .min_w(0.0)
-                        .help_when_truncated(snap.name.clone()),
+                        .help_when_truncated(snap.name.to_owned()),
                 )
                 .child(el().grow(1.0))
                 .child(text(volume).font(k.ty.small).color(k.c.text_muted)),
         );
     }
-    let n = tm.snapshots.len();
+    let n = snapshots.len();
     body.child(list).child(
         small(
             format!(

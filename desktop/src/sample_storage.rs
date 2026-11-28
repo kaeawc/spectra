@@ -7,12 +7,70 @@ use crate::groups::Nav;
 use crate::sample::sample_scene;
 use spectra_host::diskusage::{DirEntry, FileEntry, Unreadable};
 
-use crate::storage::{Du, Measured, Measuring, parse_timemachine};
+use crate::storage::{Du, Measured, Measuring, TimeMachine};
 use crate::system::parse_storage;
+use spectra_base::gojson::GoTime;
+use spectra_macos::timemachine::{TmDestination, TmLocalSnapshot, TmStatus};
 
 pub const STORAGE: &str = include_str!("../tests/fixtures/storage/storage.json");
-pub const TM: &str = include_str!("../tests/fixtures/storage/timemachine.json");
-pub const TM_SNAPSHOTS: &str = include_str!("../tests/fixtures/storage/timemachine-snapshots.json");
+
+/// Time Machine with nothing to say: no backup running, no disk, no snapshots.
+pub fn tm_idle() -> TimeMachine {
+    TimeMachine {
+        status: TmStatus {
+            percent: -1.0,
+            client_id: "com.apple.backupd".into(),
+            ..TmStatus::default()
+        },
+        ..TimeMachine::default()
+    }
+}
+
+/// Time Machine writing a backup, 42% along, with three local snapshots (one without a date).
+pub fn tm_snapshots() -> TimeMachine {
+    let snap = |name: &str, date: Option<&str>, volume: &str| TmLocalSnapshot {
+        name: name.into(),
+        date: date.map_or_else(GoTime::zero, |d| {
+            GoTime::parse_rfc3339(d).expect("the date reads")
+        }),
+        volume: volume.into(),
+    };
+    TimeMachine {
+        status: TmStatus {
+            running: true,
+            percent: 0.42,
+            client_id: "com.apple.backupd".into(),
+            backup_phase: "Copying".into(),
+            ..TmStatus::default()
+        },
+        destinations: vec![TmDestination {
+            id: "6A1B2C3D-0000-0000-0000-000000000000".into(),
+            name: "Backup".into(),
+            kind: "Local".into(),
+            mount_point: "/Volumes/Backup".into(),
+            bytes_available: 2_748_779_069_440,
+            bytes_used: 1_209_462_790_553,
+            encrypted: true,
+            ..TmDestination::default()
+        }],
+        local_snapshots: vec![
+            snap(
+                "com.apple.TimeMachine.2026-11-21-093012.local",
+                Some("2026-11-21T09:30:12Z"),
+                "/",
+            ),
+            snap(
+                "com.apple.TimeMachine.2026-11-21-103540.local",
+                None,
+                "/System/Volumes/Data",
+            ),
+            snap("com.apple.TimeMachine.2026-11-21-113702.local", None, ""),
+        ],
+        auto_backup_enabled: true,
+        scheduler_loaded: true,
+        collected_at: GoTime::parse_rfc3339("2026-11-21T12:00:00Z").expect("the time reads"),
+    }
+}
 
 pub const HOME: &str = "/Users/me";
 
@@ -126,7 +184,7 @@ fn measured(s: &mut App, path: &str, du: Du, ago: f64) {
 pub fn storage_scene(s: &mut App) {
     storage_page(s);
     measured(s, "/Users/me/Library", du_library(), 600.0);
-    s.storage.tm = Some(parse_timemachine(TM_SNAPSHOTS).expect("the timemachine fixture reads"));
+    s.storage.tm = Some(tm_snapshots());
 }
 
 /// ~/Library being measured for the first time, a minute and a quarter in; no snapshots.
@@ -134,7 +192,7 @@ pub fn storage_measuring_scene(s: &mut App) {
     storage_page(s);
     let started = s.now - 75.0;
     s.storage.measuring = Some(Measuring::shown("/Users/me/Library", started));
-    s.storage.tm = Some(parse_timemachine(TM).expect("the timemachine fixture reads"));
+    s.storage.tm = Some(tm_idle());
 }
 
 /// Looking inside ~/Library/Logs, reached from ~/Library's rows.
@@ -151,6 +209,5 @@ pub fn storage_failed_scene(s: &mut App) {
         "/Users/me/Library".into(),
         "spectra took longer than 900 s and was stopped".into(),
     );
-    s.storage.tm_error =
-        Some("This Spectra has no `spectra timemachine`. Update Spectra to use it.".into());
+    s.storage.tm_error = Some(spectra_macos::timemachine::FULL_DISK_ACCESS_REMEDIATION.into());
 }
