@@ -162,6 +162,10 @@ func contractSpawnsRecord(t *testing.T, c contracttest.Case, env *contractProcEn
 
 func TestContractSpawnsCases(t *testing.T) {
 	t.Setenv("SPECTRA_DEBUG", "")
+	// Render times in the recorded zone, not the host's: CI runs in UTC.
+	origLocal := time.Local
+	time.Local = time.FixedZone("TEST", contractProcTZ)
+	t.Cleanup(func() { time.Local = origLocal })
 	row := func(pid, ppid int, ago time.Duration, cmd string) contractProcRow {
 		return contractProcRow{pid, ppid, 0.1, 1000, 400000000, 501, "user", ago, cmd, ""}
 	}
