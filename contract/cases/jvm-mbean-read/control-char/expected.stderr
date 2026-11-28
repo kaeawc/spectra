@@ -1,0 +1,1 @@
+mbean-read failed for PID 4012: parse "http://127.0.0.1:41234/mbean-attribute?name=java.lang%3Atype%3DMemory&attribute=Bad\nName": net/url: invalid control character in URL

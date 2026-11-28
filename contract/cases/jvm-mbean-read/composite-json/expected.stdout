@@ -1,0 +1,12 @@
+{
+  "mbean": "java.lang:type=Memory",
+  "attribute": "HeapMemoryUsage",
+  "type": "javax.management.openmbean.CompositeDataSupport",
+  "value": {
+    "committed": 268435456,
+    "init": 268435456,
+    "max": 2147483648,
+    "note": "a\u0026b \u003cc\u003e",
+    "used": 31277056
+  }
+}

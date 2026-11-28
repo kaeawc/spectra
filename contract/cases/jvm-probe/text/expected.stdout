@@ -1,0 +1,10 @@
+Runtime processors  10
+Heap free/total/max  201326592 / 268435456 / 2147483648 bytes
+Live threads         25
+Counter heap           map[max:2.147483648e+09 used:6.7108864e+07]
+Counter threads        25
+Counter a-very-long-counter-name error: javax.management.InstanceNotFoundException: x:type=Y
+Workflow memory
+  heap             0.25
+  old              error: not found
+Workflow empty

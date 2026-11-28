@@ -1,0 +1,27 @@
+{
+  "path": "rec.jfr",
+  "view": "gc-pauses",
+  "tables": [
+    {
+      "title": "Longest GC Pauses",
+      "columns": [
+        "Start Time",
+        "Duration",
+        "GC Cause"
+      ],
+      "rows": [
+        {
+          "Duration": "45.1 ms",
+          "GC Cause": "G1 Evacuation Pause",
+          "Start Time": "10:00:01"
+        },
+        {
+          "Duration": "12.3 ms",
+          "GC Cause": "Metadata GC Threshold",
+          "Start Time": "10:00:15"
+        }
+      ]
+    }
+  ],
+  "raw": "\n                                 Longest GC Pauses\n\nStart Time   Duration  GC Cause\n------------ --------- ------------------------\n10:00:01     45.1 ms   G1 Evacuation Pause\n10:00:15     12.3 ms   Metadata GC Threshold\n\n"
+}

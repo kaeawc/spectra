@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_dump",
+      "/home/user/.spectra/4012-20261123T100000Z.hprof"
+    ],
+    "stdout": "4012:\nHeap dump file created [1 bytes in 0.001 secs]\n",
+    "exit_code": 0
+  }
+]

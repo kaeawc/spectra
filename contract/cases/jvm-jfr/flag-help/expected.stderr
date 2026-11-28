@@ -1,0 +1,5 @@
+Usage of spectra jvm jfr stop:
+  -name string
+    	Recording name (default "spectra")
+  -out string
+    	Output .jfr path (for dump/stop)

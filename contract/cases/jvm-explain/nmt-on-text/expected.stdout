@@ -1,0 +1,28 @@
+JVM explanation for PID 4012
+Main class    -
+JDK           Eclipse Adoptium 21.0.6
+Java home     /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
+
+Observations:
+- [warning] old-gen-occupancy: Old generation is 94% used.
+  Evidence: 200000 KiB used / 212992 KiB capacity
+  Next: Capture a heap histogram/JFR allocation profile and compare old-gen after full GC; a single high sample is pressure, not proof of a leak.
+- [warning] full-gc-count: Full GC has run 6 times.
+  Evidence: 1.500s full-GC time, 1.542s total GC time
+- [info] xmx: Maximum heap is 0 MiB.
+  Evidence: -Xmx
+- [warning] metaspace-usage: Metaspace is 99% used within committed capacity.
+  Evidence: 54.22 MiB used, 54.94 MiB committed, 812 classloaders, 9876 classes
+  Next: A metaspace leak requires growth over time, especially increasing classloader count after workload quiescence.
+- [info] classloader-footprint: 812 classloaders account for 9876 loaded classes.
+  Evidence: 56.00 MiB metaspace chunks, 55.00 MiB blocks
+- [info] code-cache-use: Code cache is 5% used.
+  Evidence: 12000 KiB used / 245760 KiB reserved; nmethods=800, adapters=100, full_count=0
+  Next: High nmethod use means JIT-compiled Java methods dominate code cache; adapters/non-nmethods are JVM glue. Investigate only if free space is low or full_count increases.
+- [info] native-memory-available: Native memory committed 168MiB across 6 categories.
+  Evidence: Top by committed size: GC 58MiB, Java Heap 40MiB, Code 12MiB, Class 10MiB, Thread 1MiB
+  Next: Compare category growth across two summaries to localize a native leak: Thread = stacks, Class = metaspace/classloaders, Code = JIT, Internal/Other = direct buffers & JNI.
+- [unknown] soft-refs-unknown: Soft reference use could not be checked.
+  Evidence: exit status 1
+- [info] trend-not-collected: Resource trends were not collected in this run.
+  Next: Run `spectra jvm explain --samples 6 --interval 10s <pid>` or use the daemon metrics history to distinguish a leak from a high steady-state footprint.

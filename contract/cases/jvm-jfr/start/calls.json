@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.start",
+      "name=spectra"
+    ],
+    "stdout": "4012:\nStarted recording 1. No limit specified, using maxsize=250MB as default.\n",
+    "exit_code": 0
+  }
+]

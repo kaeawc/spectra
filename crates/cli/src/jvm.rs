@@ -1,14 +1,17 @@
 //! `spectra jvm` (`cmd/spectra/jvm.go`): the running JVMs, one JVM in detail, and its thread
 //! dump, read through `jps`, `jcmd` and `jstat` ([`spectra_jvm::jvm`]).
 //!
-//! Ported: `spectra jvm [--json] [<pid>]` and `spectra jvm thread-dump`; w6.2's `heap-histogram`,
-//! `heap-hprof`, `dominators` ([`heap`]), `gc-log` ([`gclog`]) and `nmt` ([`nmt`]). The other
-//! subcommands (heap-dump, JFR, JMX, the agent's attach and MBean calls, flamegraph, gc-stats,
-//! vm-memory, probe and explain) take the not-yet-ported path. The Go build
-//! also files each thread dump in the on-disk blob cache and the sensitive-artifact manifest;
-//! both land with the store (wave 7), so this build prints the dump without filing it.
+//! Every subcommand is ported: `spectra jvm [--json] [<pid>]` and `thread-dump`; w6.2's
+//! `heap-histogram`, `heap-hprof`, `dominators` ([`heap`]), `gc-log` ([`gclog`]) and `nmt`
+//! ([`nmt`]); w6.1b's `gc-stats`, `vm-memory`, `jmx`, `explain` ([`diag`]), `jfr` ([`jfr`]),
+//! `heap-dump`, `flamegraph` ([`artifacts`]) and the agent's `attach`, `mbeans`, `mbean-read`,
+//! `mbean-invoke` and `probe` ([`agent`]). The Go build also files each thread dump (and copies
+//! each JFR dump) in the on-disk blob cache, which lands with the store (wave 7), and files each
+//! thread dump in the sensitive-artifact manifest; this build prints the dump without filing it.
 
+use std::cell::RefCell;
 use std::io::{self, Write};
+use std::rc::Rc;
 
 use serde::Serialize;
 use spectra_base::gojson::{Encoder, GoTime};
@@ -22,30 +25,7 @@ use spectra_jvm::jvm::{self, CollectOptions, Info, Seams};
 use spectra_jvm::threadinspect::{DeadlockCycle, Summary};
 
 use crate::api::{Cli, Ctx, host_arch};
-use crate::dispatch::not_yet_ported;
-use crate::flags::{FlagSet, goconv};
-
-/// Go's `resolveJVMSubcommand` table, in its order: the ported ones and the rest.
-const SUBCOMMANDS: &[&str] = &[
-    "thread-dump",
-    "heap-histogram",
-    "heap-hprof",
-    "dominators",
-    "heap-dump",
-    "gc-log",
-    "jfr",
-    "gc-stats",
-    "vm-memory",
-    "nmt",
-    "jmx",
-    "attach",
-    "mbeans",
-    "mbean-read",
-    "mbean-invoke",
-    "probe",
-    "flamegraph",
-    "explain",
-];
+use crate::flags::{FlagSet, Value, goconv};
 
 /// What [`crate::api::jvm`] reads: every JVM, or one pid.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -158,7 +138,18 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             "dominators" => return heap::run_dominators(cli, rest),
             "gc-log" => return gclog::run(cli, rest),
             "nmt" => return nmt::run(cli, rest),
-            s if SUBCOMMANDS.contains(&s) => return not_yet_ported(cli, &format!("jvm {sub}")),
+            "heap-dump" => return artifacts::run_heap_dump(cli, rest),
+            "jfr" => return jfr::run(cli, rest),
+            "gc-stats" => return diag::run_gc_stats(cli, rest),
+            "vm-memory" => return diag::run_vm_memory(cli, rest),
+            "jmx" => return diag::run_jmx(cli, rest),
+            "attach" => return agent::run_attach(cli, rest),
+            "mbeans" => return agent::run_mbeans(cli, rest),
+            "mbean-read" => return agent::run_mbean_read(cli, rest),
+            "mbean-invoke" => return agent::run_mbean_invoke(cli, rest),
+            "probe" => return agent::run_probe(cli, rest),
+            "flamegraph" => return artifacts::run_flamegraph(cli, rest),
+            "explain" => return diag::run_explain(cli, rest),
             _ => {}
         }
     }
@@ -361,6 +352,44 @@ fn parse_pid(cli: &mut Cli<'_>, raw: &str) -> Option<i64> {
 pub mod gclog;
 pub mod heap;
 pub mod nmt;
+
+/// Go's `%.<prec>f`, with its `+Inf`, `-Inf` and `NaN`.
+fn go_fixed(x: f64, prec: usize) -> String {
+    if x.is_nan() {
+        return "NaN".into();
+    }
+    if x.is_infinite() {
+        return if x > 0.0 { "+Inf".into() } else { "-Inf".into() };
+    }
+    format!("{x:.prec$}")
+}
+
+/// Go's `stringListFlag`: a repeatable string flag, its values joined by `,`.
+#[derive(Clone, Default)]
+struct StringList(Rc<RefCell<Vec<String>>>);
+
+impl StringList {
+    fn get(&self) -> Vec<String> {
+        self.0.borrow().clone()
+    }
+}
+
+impl Value for StringList {
+    fn set(&mut self, s: &str) -> Result<(), String> {
+        self.0.borrow_mut().push(s.to_string());
+        Ok(())
+    }
+
+    fn string(&self) -> String {
+        self.0.borrow().join(",")
+    }
+}
+
+// w6.1b: JFR, JMX, VM memory, explain, heap dumps and flamegraphs, and the agent.
+pub mod agent;
+pub mod artifacts;
+pub mod diag;
+pub mod jfr;
 
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,1 @@
+attach failed for PID 4013: attach agent: proc.Fake: no rule matched java --add-modules jdk.attach -cp agent/spectra-agent.jar com.spectra.agent.AttachMain 4013 agent/spectra-agent.jar transport=http

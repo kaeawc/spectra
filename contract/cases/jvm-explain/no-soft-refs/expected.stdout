@@ -1,0 +1,34 @@
+JVM explanation for PID 4012
+Main class    -
+JDK           Eclipse Adoptium 21.0.6
+Java home     /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
+
+Observations:
+- [warning] old-gen-occupancy: Old generation is 94% used.
+  Evidence: 200000 KiB used / 212992 KiB capacity
+  Next: Capture a heap histogram/JFR allocation profile and compare old-gen after full GC; a single high sample is pressure, not proof of a leak.
+- [warning] full-gc-count: Full GC has run 6 times.
+  Evidence: 1.500s full-GC time, 1.542s total GC time
+- [info] serial-gc: The JVM is using SerialGC.
+  Evidence: -XX:+UseSerialGC
+  Next: This can be intentional for small desktop helper processes; for server or IDE-scale workloads, compare with G1/ZGC under realistic load.
+- [info] nmt-disabled-by-args: Native memory tracking was not enabled at startup.
+  Next: Start with `-XX:NativeMemoryTracking=summary` or `detail` when investigating native memory growth or fragmentation.
+- [good] oom-heap-dump-enabled: Heap dump on OOM is enabled.
+- [info] xmx: Maximum heap is 2048 MiB.
+  Evidence: -Xmx
+- [info] soft-ref-policy: Soft reference LRU policy is explicitly set to 250 ms/MB.
+  Evidence: -XX:SoftRefLRUPolicyMSPerMB
+- [warning] metaspace-usage: Metaspace is 99% used within committed capacity.
+  Evidence: 54.22 MiB used, 54.94 MiB committed, 812 classloaders, 9876 classes
+  Next: A metaspace leak requires growth over time, especially increasing classloader count after workload quiescence.
+- [info] classloader-footprint: 812 classloaders account for 9876 loaded classes.
+  Evidence: 56.00 MiB metaspace chunks, 55.00 MiB blocks
+- [info] code-cache-use: Code cache is 5% used.
+  Evidence: 12000 KiB used / 245760 KiB reserved; nmethods=800, adapters=100, full_count=0
+  Next: High nmethod use means JIT-compiled Java methods dominate code cache; adapters/non-nmethods are JVM glue. Investigate only if free space is low or full_count increases.
+- [unknown] native-memory-unknown: Native memory fragmentation cannot be evaluated because NMT is disabled.
+  Evidence: VM.native_memory summary reported that native memory tracking is not enabled.
+  Next: Reproduce with `-XX:NativeMemoryTracking=summary` for category growth, or `detail` when fragmentation/location matters.
+- [info] trend-not-collected: Resource trends were not collected in this run.
+  Next: Run `spectra jvm explain --samples 6 --interval 10s <pid>` or use the daemon metrics history to distinguish a leak from a high steady-state footprint.

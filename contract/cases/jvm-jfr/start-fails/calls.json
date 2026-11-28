@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.start",
+      "name=incident"
+    ],
+    "stdout": "4012:\nCould not start recording, not able to write to file /nonexistent/u.jfr. \n",
+    "exit_code": 0
+  }
+]

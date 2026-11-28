@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "POST",
+    "url": "http://127.0.0.1:41234/mbean-operation",
+    "token": "t0ken-fixture",
+    "content_type": "application/json",
+    "body": "{\"name\":\"com.example:type=Cache\",\"operation\":\"find\"}",
+    "status": 200,
+    "response": "{\"mbean\":\"com.example:type=Cache\",\"operation\":\"find\",\"error\":\"operation requires parameters\"}",
+    "error": ""
+  }
+]

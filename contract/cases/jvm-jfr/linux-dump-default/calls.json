@@ -1,0 +1,13 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.dump",
+      "name=spectra",
+      "filename=/home/user/.spectra/4012-20261123T100000Z.jfr"
+    ],
+    "stdout": "4012:\nDumped recording \"spectra\", 1 kB written to:\n",
+    "exit_code": 0
+  }
+]

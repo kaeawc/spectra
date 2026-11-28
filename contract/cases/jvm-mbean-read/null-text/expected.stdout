@@ -1,0 +1,4 @@
+MBean      java.lang:type=Memory
+Attribute  Verbose
+Type       -
+Value      <nil>

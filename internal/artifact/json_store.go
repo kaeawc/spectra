@@ -16,12 +16,38 @@ import (
 // JSONStore persists the manifest as a single atomically-rewritten JSON file.
 type JSONStore struct {
 	path string
+	fs   ManifestFS
 	mu   sync.Mutex
+}
+
+// ManifestFS is where a JSONStore reads and writes its file.
+type ManifestFS interface {
+	ReadFile(name string) ([]byte, error)
+	MkdirAll(path string, perm os.FileMode) error
+	WriteFileAtomic(path string, data []byte, perm os.FileMode) error
+}
+
+type osManifestFS struct{}
+
+func (osManifestFS) ReadFile(name string) ([]byte, error) { return os.ReadFile(name) } // #nosec G304 -- the manifest path
+
+func (osManifestFS) MkdirAll(path string, perm os.FileMode) error { return os.MkdirAll(path, perm) }
+
+func (osManifestFS) WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
+	return fsutil.WriteFileAtomic(path, data, perm)
 }
 
 // NewJSONStore returns a JSON-backed Store at path.
 func NewJSONStore(path string) *JSONStore {
-	return &JSONStore{path: path}
+	return NewJSONStoreFS(path, nil)
+}
+
+// NewJSONStoreFS is NewJSONStore over fs; nil means the real filesystem.
+func NewJSONStoreFS(path string, fs ManifestFS) *JSONStore {
+	if fs == nil {
+		fs = osManifestFS{}
+	}
+	return &JSONStore{path: path, fs: fs}
 }
 
 // Append adds rec to the manifest.
@@ -51,7 +77,7 @@ func (s *JSONStore) List(ctx context.Context) ([]Record, error) {
 }
 
 func (s *JSONStore) readLocked() ([]Record, error) {
-	data, err := os.ReadFile(s.path)
+	data, err := s.fs.ReadFile(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -69,7 +95,7 @@ func (s *JSONStore) readLocked() ([]Record, error) {
 }
 
 func (s *JSONStore) writeLocked(records []Record) error {
-	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
+	if err := s.fs.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
 		return fmt.Errorf("artifact manifest mkdir: %w", err)
 	}
 	data, err := json.MarshalIndent(records, "", "  ")
@@ -77,7 +103,7 @@ func (s *JSONStore) writeLocked(records []Record) error {
 		return fmt.Errorf("artifact manifest encode: %w", err)
 	}
 	data = append(data, '\n')
-	if err := fsutil.WriteFileAtomic(s.path, data, 0o600); err != nil {
+	if err := s.fs.WriteFileAtomic(s.path, data, 0o600); err != nil {
 		return fmt.Errorf("artifact manifest write: %w", err)
 	}
 	return nil

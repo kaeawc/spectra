@@ -1,0 +1,16 @@
+{
+  "args": [
+    "jvm",
+    "mbean-invoke",
+    "4012",
+    "com.example:type=\u003cCache\u003e\u0026x",
+    "find"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

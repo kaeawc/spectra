@@ -1,0 +1,20 @@
+[
+  {
+    "name": "jfr",
+    "args": [
+      "summary",
+      "ok.jfr"
+    ],
+    "stdout": "Version: 2.1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jfr",
+    "args": [
+      "view",
+      "gc-pauses",
+      "ok.jfr"
+    ],
+    "exit_code": 1
+  }
+]

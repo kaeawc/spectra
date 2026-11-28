@@ -323,6 +323,47 @@ jobs:
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash readiness --json
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash readiness --json /System/Applications/Calculator.app
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- symbolicate --json -o target/ci/spectra -l 0x100000000 0x100001000 0x100002000
+      # The rest of `spectra jvm` (#866) on a JVM of the job's own with a test MBean: GC, VM
+      # memory, JMX and explain reads by shape; a JFR recording's summary and views byte for byte;
+      # the agent attached from agent/, its MBean reads and probes, and the test MBean's operation.
+      # Artifacts and the manifest go to a temporary HOME.
+      - run: |
+          if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jcmd" ]; then
+            echo "no JDK with jcmd on this runner; skipping the JVM agent shape diff"
+            exit 0
+          fi
+          export PATH="$JAVA_HOME/bin:$PATH"
+          w="$PWD/jvm-agent-live"
+          mkdir -p "$w/home"
+          export HOME="$w/home"
+          printf '%s\n' 'import java.lang.management.ManagementFactory; import javax.management.ObjectName; public class Agent { public interface ProbeMBean { int getCount(); long size(); } public static class Probe implements ProbeMBean { public int getCount() { return 3; } public long size() { return 1234567L; } } public static void main(String[] a) throws Exception { ManagementFactory.getPlatformMBeanServer().registerMBean(new Probe(), new ObjectName("dev.spectra.test:type=Probe")); Thread.sleep(300000); } }' > "$w/Agent.java"
+          javac -d "$w" "$w/Agent.java"
+          java -XX:NativeMemoryTracking=summary -XX:+EnableDynamicAgentLoading -cp "$w" Agent &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          for _ in $(seq 50); do jcmd "$pid" VM.version > /dev/null 2>&1 && break; sleep 0.2; done
+          d() { target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- "$@"; }
+          same() { cmp <(./spectra-go "$@" 2>&1; echo "exit $?") <(target/ci/spectra "$@" 2>&1; echo "exit $?"); }
+          d jvm gc-stats --json "$pid"
+          d jvm vm-memory --json "$pid"
+          d jvm jmx status --json "$pid"
+          d jvm explain --json "$pid"
+          d jvm explain --json --samples 2 --interval 100ms "$pid"
+          jcmd "$pid" JFR.start name=ci > /dev/null
+          sleep 2
+          jcmd "$pid" JFR.dump name=ci "filename=$w/live.jfr" > /dev/null
+          for args in "summary" "summary --json" "view gc-pauses" "view --json hot-methods" "analyze --view gc-pauses" "analyze --json --view hot-methods"; do
+            # shellcheck disable=SC2086
+            same jvm jfr $args "$w/live.jfr"
+          done
+          same jvm mbeans "$pid"
+          target/ci/spectra jvm attach --agent agent/spectra-agent.jar "$pid"
+          d jvm mbeans --json "$pid"
+          d jvm probe --json "$pid"
+          d jvm mbean-read --json "$pid" java.lang:type=Memory HeapMemoryUsage
+          same jvm mbeans "$pid"
+          same jvm mbean-read "$pid" dev.spectra.test:type=Probe Count
+          same jvm mbean-invoke --json "$pid" dev.spectra.test:type=Probe size
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

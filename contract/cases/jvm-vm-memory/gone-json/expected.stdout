@@ -1,0 +1,52 @@
+{
+  "pid": 4012,
+  "heap_info": {
+    "command": [
+      "jcmd",
+      "4012",
+      "GC.heap_info"
+    ],
+    "error": "exit status 1"
+  },
+  "metaspace": {
+    "command": [
+      "jcmd",
+      "4012",
+      "VM.metaspace"
+    ],
+    "error": "exit status 1"
+  },
+  "native_memory": {
+    "command": [
+      "jcmd",
+      "4012",
+      "VM.native_memory",
+      "summary"
+    ],
+    "error": "exit status 1"
+  },
+  "classloader_stats": {
+    "command": [
+      "jcmd",
+      "4012",
+      "VM.classloader_stats"
+    ],
+    "error": "exit status 1"
+  },
+  "code_cache": {
+    "command": [
+      "jcmd",
+      "4012",
+      "Compiler.codecache"
+    ],
+    "error": "exit status 1"
+  },
+  "code_heap": {
+    "command": [
+      "jcmd",
+      "4012",
+      "Compiler.CodeHeap_Analytics"
+    ],
+    "error": "exit status 1"
+  }
+}

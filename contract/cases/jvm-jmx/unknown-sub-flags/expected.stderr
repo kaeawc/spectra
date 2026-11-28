@@ -1,0 +1,1 @@
+usage: spectra jvm jmx stop [--json] <pid>

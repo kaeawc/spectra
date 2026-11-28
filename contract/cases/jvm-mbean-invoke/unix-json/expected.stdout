@@ -1,0 +1,6 @@
+{
+  "mbean": "com.example:type=Cache",
+  "operation": "size",
+  "type": "java.lang.Long",
+  "value": 1234567
+}

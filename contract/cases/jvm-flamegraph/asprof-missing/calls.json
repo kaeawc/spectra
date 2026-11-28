@@ -1,0 +1,16 @@
+[
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "cpu",
+      "-f",
+      "x.html",
+      "4014"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"asprof\": executable file not found in $PATH"
+  }
+]

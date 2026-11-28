@@ -311,9 +311,9 @@ mod tests {
         let (code, out, err) = run_on(Kind::Linux, &["storage", "db-check", "/x.db"]);
         assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
         assert_eq!(err, "spectra storage db-check: not yet ported to the Rust build; use the Go build of spectra for this command\n");
-        let (code, _, err) = run_on(Kind::Linux, &["jvm", "jfr", "1"]);
+        let (code, _, err) = run_on(Kind::Linux, &["network", "capture", "start"]);
         assert_eq!(code, EXIT_NOT_PORTED);
-        assert!(err.starts_with("spectra jvm jfr: not yet ported"), "{err}");
+        assert!(err.starts_with("spectra network capture start: not yet ported"), "{err}");
         // On macOS the gate lets macOS-only commands through, to the same path; list runs as
         // inspect, as in Go.
         assert_eq!(run_on(Kind::Darwin, &["vmmap", "1"]).0, EXIT_NOT_PORTED);

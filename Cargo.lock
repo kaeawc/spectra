@@ -163,6 +163,7 @@ dependencies = [
  "jiff",
  "kae-spectra-base",
  "kae-spectra-host",
+ "kae-spectra-macos",
  "regex",
  "serde",
  "serde_json",

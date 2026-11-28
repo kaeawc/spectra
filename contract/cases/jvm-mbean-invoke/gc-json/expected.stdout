@@ -1,0 +1,5 @@
+{
+  "mbean": "java.lang:type=Memory",
+  "operation": "gc",
+  "type": "void"
+}

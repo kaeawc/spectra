@@ -1,0 +1,67 @@
+{
+  "pid": 4012,
+  "jdk_vendor": "Eclipse Adoptium",
+  "jdk_version": "21.0.6",
+  "java_home": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
+  "vm_args": "-XX:NativeMemoryTracking=summary -Xmx512k",
+  "observations": [
+    {
+      "id": "old-gen-occupancy",
+      "severity": "warning",
+      "summary": "Old generation is 94% used.",
+      "evidence": "200000 KiB used / 212992 KiB capacity",
+      "recommendation": "Capture a heap histogram/JFR allocation profile and compare old-gen after full GC; a single high sample is pressure, not proof of a leak."
+    },
+    {
+      "id": "full-gc-count",
+      "severity": "warning",
+      "summary": "Full GC has run 6 times.",
+      "evidence": "1.500s full-GC time, 1.542s total GC time"
+    },
+    {
+      "id": "xmx",
+      "severity": "info",
+      "summary": "Maximum heap is 0 MiB.",
+      "evidence": "-Xmx"
+    },
+    {
+      "id": "metaspace-usage",
+      "severity": "warning",
+      "summary": "Metaspace is 99% used within committed capacity.",
+      "evidence": "54.22 MiB used, 54.94 MiB committed, 812 classloaders, 9876 classes",
+      "recommendation": "A metaspace leak requires growth over time, especially increasing classloader count after workload quiescence."
+    },
+    {
+      "id": "classloader-footprint",
+      "severity": "info",
+      "summary": "812 classloaders account for 9876 loaded classes.",
+      "evidence": "56.00 MiB metaspace chunks, 55.00 MiB blocks"
+    },
+    {
+      "id": "code-cache-use",
+      "severity": "info",
+      "summary": "Code cache is 5% used.",
+      "evidence": "12000 KiB used / 245760 KiB reserved; nmethods=800, adapters=100, full_count=0",
+      "recommendation": "High nmethod use means JIT-compiled Java methods dominate code cache; adapters/non-nmethods are JVM glue. Investigate only if free space is low or full_count increases."
+    },
+    {
+      "id": "native-memory-available",
+      "severity": "info",
+      "summary": "Native memory committed 168MiB across 6 categories.",
+      "evidence": "Top by committed size: GC 58MiB, Java Heap 40MiB, Code 12MiB, Class 10MiB, Thread 1MiB",
+      "recommendation": "Compare category growth across two summaries to localize a native leak: Thread = stacks, Class = metaspace/classloaders, Code = JIT, Internal/Other = direct buffers \u0026 JNI."
+    },
+    {
+      "id": "soft-refs-unknown",
+      "severity": "unknown",
+      "summary": "Soft reference use could not be checked.",
+      "evidence": "exit status 1"
+    },
+    {
+      "id": "trend-not-collected",
+      "severity": "info",
+      "summary": "Resource trends were not collected in this run.",
+      "recommendation": "Run `spectra jvm explain --samples 6 --interval 10s \u003cpid\u003e` or use the daemon metrics history to distinguish a leak from a high steady-state footprint."
+    }
+  ]
+}

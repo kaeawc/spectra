@@ -1,0 +1,4 @@
+flag needs an argument: -out
+Usage of spectra jvm heap-dump:
+  -out string
+    	Output .hprof path (default: ~/.spectra/<pid>-<ts>.hprof)

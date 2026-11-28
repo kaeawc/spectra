@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "stdout": "S0C S1C S0U S1U EC EU OC OU MC MU CCSC CCSU YGC YGCT FGC FGCT GCT\n0.0 0.0 0.0 0.0 49152.5 12288.5 212992.4 30544.5 56256.0 55523.7 7104.0 6748.9 1234 12.3456 7 1.0005 13.3461\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "mbean": "com.example:type=Cache,name=\"a b\"",
+  "attribute": "Missing Attr?#\u0026+%",
+  "error": "javax.management.AttributeNotFoundException: No such attribute: Missing Attr?#\u0026+%"
+}

@@ -1,0 +1,11 @@
+{
+  "runtime": {
+    "available_processors": 1,
+    "free_memory": 0,
+    "total_memory": 0,
+    "max_memory": 0
+  },
+  "threads": {
+    "live": 0
+  }
+}

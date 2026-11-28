@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jstat\": executable file not found in $PATH"
+  }
+]

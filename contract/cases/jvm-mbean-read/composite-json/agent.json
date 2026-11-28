@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbean-attribute?name=java.lang%3Atype%3DMemory\u0026attribute=HeapMemoryUsage",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbean\":\"java.lang:type=Memory\",\"attribute\":\"HeapMemoryUsage\",\"type\":\"javax.management.openmbean.CompositeDataSupport\",\"value\":{\"used\":31277056,\"max\":2147483648,\"committed\":268435456,\"init\":268435456,\"note\":\"a\u0026b \u003cc\u003e\"}}",
+    "error": ""
+  }
+]

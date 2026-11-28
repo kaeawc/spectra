@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jfr",
+    "args": [
+      "view",
+      "file-io",
+      "rec.jfr"
+    ],
+    "exit_code": 0
+  }
+]

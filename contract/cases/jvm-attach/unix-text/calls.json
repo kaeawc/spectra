@@ -1,0 +1,25 @@
+[
+  {
+    "name": "java",
+    "args": [
+      "--add-modules",
+      "jdk.attach",
+      "-cp",
+      "agent/spectra-agent.jar",
+      "com.spectra.agent.AttachMain",
+      "4012",
+      "agent/spectra-agent.jar",
+      "transport=unix;socket=/tmp/s.sock;counters=heap=java.lang:type=Memory:HeapMemoryUsage|threads=java.lang:type=Threading:ThreadCount;workflows=memory=heap=java.lang:type=Memory:HeapMemoryUsage"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.system_properties"
+    ],
+    "stdout": "4012:\nspectra.agent.socket=/var/folders/xx/T/spectra-agent-4012.sock\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  }
+]

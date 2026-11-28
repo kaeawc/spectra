@@ -1,0 +1,89 @@
+{
+  "artifact": {
+    "path": "rec.jfr",
+    "kind": "jfr",
+    "runtime": "jvm",
+    "architecture": "java"
+  },
+  "summary": {
+    "path": "rec.jfr",
+    "version": "2.1",
+    "chunks": 1204,
+    "start": "2026-11-26 10:00:00 (UTC)",
+    "duration": "60 s",
+    "metadata": {
+      "Size": "1,048,576 bytes"
+    },
+    "events": [
+      {
+        "type": "jdk.GarbageCollection",
+        "count": 12,
+        "size_bytes": 768
+      },
+      {
+        "type": "jdk.GCPhasePause",
+        "count": 12,
+        "size_bytes": 600
+      },
+      {
+        "type": "jdk.ObjectAllocationInNewTLAB",
+        "count": 1234,
+        "size_bytes": 98765
+      },
+      {
+        "type": "jdk.SomeRemarkablyLongEventTypeNameThatGoesPastTheColumn",
+        "count": 3,
+        "size_bytes": 96
+      }
+    ]
+  },
+  "views": [
+    {
+      "path": "rec.jfr",
+      "view": "gc-pauses",
+      "tables": [
+        {
+          "title": "Longest GC Pauses",
+          "columns": [
+            "Start Time",
+            "Duration",
+            "GC Cause"
+          ],
+          "rows": [
+            {
+              "Duration": "45.1 ms",
+              "GC Cause": "G1 Evacuation Pause",
+              "Start Time": "10:00:01"
+            },
+            {
+              "Duration": "12.3 ms",
+              "GC Cause": "Metadata GC Threshold",
+              "Start Time": "10:00:15"
+            }
+          ]
+        }
+      ],
+      "raw": "\n                                 Longest GC Pauses\n\nStart Time   Duration  GC Cause\n------------ --------- ------------------------\n10:00:01     45.1 ms   G1 Evacuation Pause\n10:00:15     12.3 ms   Metadata GC Threshold\n\n"
+    }
+  ],
+  "narrative": [
+    {
+      "area": "gc",
+      "severity": "info",
+      "summary": "GC pause events are present in the recording.",
+      "detail": "GarbageCollection=12 GCPhasePause=12"
+    },
+    {
+      "area": "allocation",
+      "severity": "info",
+      "summary": "Allocation events are present and can be correlated with pause windows.",
+      "detail": "ObjectAllocationInNewTLAB=1234 ObjectAllocationOutsideTLAB=0"
+    },
+    {
+      "area": "gc",
+      "severity": "info",
+      "summary": "Top GC pause view has entries.",
+      "detail": "Duration=45.1 ms GC Cause=G1 Evacuation Pause Start Time=10:00:01"
+    }
+  ]
+}

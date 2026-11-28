@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbeans",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbeans\":[\n{\"name\":\"java.lang:type=Memory\",\"class\":\"sun.management.MemoryImpl\",\"attributes\":[{\"name\":\"Verbose\",\"type\":\"boolean\",\"readable\":true,\"writable\":true},{\"name\":\"HeapMemoryUsage\",\"type\":\"javax.management.openmbean.CompositeData\",\"readable\":true,\"writable\":false}],\"operations\":[{\"name\":\"gc\",\"return_type\":\"void\",\"impact\":1}]},\n{\"name\":\"com.example:type=Cache,name=sessions\",\"class\":\"com.example.CacheMBean\",\"attributes\":[{\"name\":\"Size\",\"type\":\"int\",\"readable\":true,\"writable\":false}],\"operations\":[{\"name\":\"clear\",\"return_type\":\"void\",\"impact\":1},{\"name\":\"find\",\"return_type\":\"java.lang.String\",\"impact\":0,\"parameters\":[{\"name\":\"key\",\"type\":\"java.lang.String\"}]}]},\n{\"name\":\"java.lang:type=Threading\",\"class\":\"sun.management.ThreadImpl\",\"attributes\":[{\"name\":\"ThreadCount\",\"type\":\"int\",\"readable\":true,\"writable\":false}]},\n{\"name\":\"JMImplementation:type=MBeanServerDelegate\"}\n]}",
+    "error": ""
+  }
+]

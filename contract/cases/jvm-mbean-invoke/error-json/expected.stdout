@@ -1,0 +1,5 @@
+{
+  "mbean": "com.example:type=Cache",
+  "operation": "find",
+  "error": "operation requires parameters"
+}

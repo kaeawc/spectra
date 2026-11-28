@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_dump",
+      "dumps/app.hprof"
+    ],
+    "stdout": "4012:\nDumping heap to dumps/app.hprof ...\nHeap dump file created [5242880 bytes in 0.031 secs]\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.system_properties"
+    ],
+    "stdout": "4012:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\nspectra.agent.port=41234\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  }
+]

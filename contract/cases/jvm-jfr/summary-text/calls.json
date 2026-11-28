@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jfr",
+    "args": [
+      "summary",
+      "rec.jfr"
+    ],
+    "stdout": "\n Version: 2.1\n Chunks: 1,204\n Size: 1,048,576 bytes\n Start: 2026-11-26 10:00:00 (UTC)\n Duration: 60 s\n\n Event Type                                   Count  Size (bytes)\n==================================================================\n jdk.GarbageCollection                           12          768\n jdk.GCPhasePause                                12          600\n jdk.ObjectAllocationInNewTLAB                1,234       98,765\n jdk.SomeRemarkablyLongEventTypeNameThatGoesPastTheColumn  3   96\n jdk.Bad                                          x            1\n",
+    "exit_code": 0
+  }
+]

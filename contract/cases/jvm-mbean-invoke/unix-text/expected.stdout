@@ -1,0 +1,4 @@
+MBean      com.example:type=Cache
+Operation  size
+Type       java.lang.Long
+Value      1.234567e+06

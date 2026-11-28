@@ -1,0 +1,16 @@
+[
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "cpu",
+      "-f",
+      "/Users/user/.spectra/4012-20261123T100000Z-cpu.html",
+      "4012"
+    ],
+    "stdout": "Profiling for 30 seconds\nDone\n",
+    "exit_code": 0
+  }
+]

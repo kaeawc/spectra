@@ -1,0 +1,7 @@
+GC stats for PID 4012
+  Young GC:  11 events, 0.042s total
+  Full GC:   0 events, 0.000s total
+  Total GC:  0.045s
+  Eden:      12288 KiB used / 49152 KiB capacity
+  Old:       30544 KiB used / 212992 KiB capacity
+  Metaspace: 55524 KiB used / 56256 KiB capacity

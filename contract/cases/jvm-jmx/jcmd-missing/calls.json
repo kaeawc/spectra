@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "ManagementAgent.start_local"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  }
+]

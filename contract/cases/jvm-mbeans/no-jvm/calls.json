@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4014",
+      "VM.system_properties"
+    ],
+    "stdout": "4014:\nNo such process\n",
+    "exit_code": 1
+  }
+]

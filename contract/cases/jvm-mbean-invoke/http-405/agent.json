@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "POST",
+    "url": "http://127.0.0.1:41234/mbean-operation",
+    "token": "t0ken-fixture",
+    "content_type": "application/json",
+    "body": "{\"name\":\"java.lang:type=Memory\",\"operation\":\"gc\"}",
+    "status": 405,
+    "response": " {\"error\":\"method not allowed\"} \n",
+    "error": ""
+  }
+]

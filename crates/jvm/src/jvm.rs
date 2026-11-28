@@ -20,6 +20,14 @@ pub mod reads;
 pub mod static_cache;
 pub mod threads;
 mod zip;
+// w6.1b: VM-internal memory and JMX, JFR recordings, the flamegraph capture, explain, the agent's
+// MBean catalog.
+pub mod explain;
+pub mod jfr;
+pub mod mbean_catalog;
+pub mod profiler;
+pub mod telemetry;
+pub mod vm_memory;
 
 use std::collections::BTreeMap;
 use std::io;

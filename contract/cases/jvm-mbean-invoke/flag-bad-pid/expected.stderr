@@ -1,0 +1,4 @@
+flag provided but not defined: -1x
+Usage of spectra jvm mbean-invoke:
+  -json
+    	Emit JSON

@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "unix:/var/folders/xx/T/spectra-agent-4016.sock",
+    "method": "GET",
+    "url": "http://spectra-agent/probes",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"runtime\":{\"available_processors\":1},\"threads\":{}}",
+    "error": ""
+  }
+]

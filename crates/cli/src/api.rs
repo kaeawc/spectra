@@ -185,6 +185,14 @@ pub struct Ctx {
     /// This process's `RLIMIT_CORE`, for `spectra crash readiness`; recorded cases replay a
     /// [`spectra_macos::crashready::FixedCoreLimit`].
     pub core_limit: Arc<dyn spectra_macos::crashready::CoreLimit>,
+    /// Where the sensitive-artifact manifest (`~/.spectra/artifacts.json`) and a default artifact
+    /// path's directory are written (`spectra jvm heap-dump`, `jfr dump|stop`, `flamegraph`);
+    /// recorded cases log the writes in a [`spectra_host::artifact::MemWriter`].
+    pub artifacts: Arc<dyn spectra_host::artifact::ManifestWriter>,
+    /// This binary's path (for `spectra-agent.jar` beside it) and the wire to an attached JVM
+    /// agent (`spectra jvm mbeans`, `mbean-read`, `mbean-invoke`, `probe`); recorded cases replay
+    /// a [`spectra_jvm::jvm::agent::FixedAgent`].
+    pub jvm_agent: Arc<dyn spectra_jvm::jvm::agent::AgentSource>,
 }
 
 impl Ctx {
@@ -222,6 +230,8 @@ impl Ctx {
             uninstall: Arc::new(spectra_macos::uninstall::HostUninstall),
             schedule: Arc::new(spectra_macos::schedule::HostSchedule),
             core_limit: Arc::new(spectra_macos::crashready::HostCoreLimit),
+            artifacts: Arc::new(spectra_host::artifact::OsWriter),
+            jvm_agent: Arc::new(spectra_jvm::jvm::agent::HostAgent),
         }
     }
 
@@ -798,4 +808,114 @@ pub fn core_inspect(ctx: &Ctx, opts: crate::core::Options) -> Result<spectra_mac
 /// (Go's `symbolicate.Symbolicate`). `Err` is the text Go prints.
 pub fn symbolicate(ctx: &Ctx, req: spectra_macos::symbolicate::Request) -> Result<spectra_macos::symbolicate::Result, String> {
     crate::symbolicate::collect(ctx, &req)
+}
+
+// ---- w6.1b: the rest of `spectra jvm` ------------------------------------------------------------
+
+/// What `spectra jvm gc-stats` reports: one `jstat -gc` sample of `pid` (Go's `jvm.ReadGCStats`).
+/// `Err` is the text Go prints.
+pub fn jvm_gc_stats(ctx: &Ctx, pid: i64) -> Result<spectra_jvm::jvm::GcStats, String> {
+    crate::jvm::diag::gc_stats(ctx, pid)
+}
+
+/// What `spectra jvm vm-memory` reports: the heap, metaspace, NMT, class-loader and code-cache
+/// diagnostic commands of `pid`, each section with its output or error (Go's
+/// `jvm.CollectVMMemoryDiagnostics`).
+pub fn jvm_vm_memory(ctx: &Ctx, pid: i64) -> spectra_jvm::jvm::vm_memory::VmMemoryDiagnostics {
+    crate::jvm::diag::vm_memory(ctx, pid)
+}
+
+/// What `spectra jvm jmx status|start-local` reports: `jcmd ManagementAgent.status` (or
+/// `start_local`, which starts the local agent) of `opts.pid`. `Err` is the text Go prints.
+pub fn jvm_jmx(ctx: &Ctx, opts: crate::jvm::diag::JmxOptions) -> Result<Vec<u8>, String> {
+    crate::jvm::diag::jmx(ctx, &opts)
+}
+
+/// What `spectra jvm explain` reports: `opts.pid`'s GC counters, VM arguments, memory sections,
+/// soft references and (over `opts.samples`, slept on `ctx.sleeper`) its trend, interpreted (Go's
+/// `jvm.ReadExplanation`). `Err` is the text Go prints.
+pub fn jvm_explain(ctx: &Ctx, opts: crate::jvm::diag::ExplainOptions) -> Result<spectra_jvm::jvm::explain::Explanation, String> {
+    crate::jvm::diag::explain(ctx, &opts)
+}
+
+/// What `spectra jvm jfr summary` reports: `jfr summary` of a recording, parsed (Go's
+/// `jvm.SummarizeJFR`). `Err` is the text Go prints.
+pub fn jvm_jfr_summary(ctx: &Ctx, path: &str) -> Result<spectra_jvm::jvm::jfr::Summary, String> {
+    crate::jvm::jfr::summary(ctx, path)
+}
+
+/// What `spectra jvm jfr view` reports: one `jfr view <view>` of a recording, its tables parsed.
+pub fn jvm_jfr_view(ctx: &Ctx, path: &str, view: &str) -> Result<spectra_jvm::recording::View, String> {
+    crate::jvm::jfr::view(ctx, path, view)
+}
+
+/// What `spectra jvm jfr analyze` reports: a recording's summary, event views (`views`, or the
+/// incident set) and the findings drawn from them (Go's `jvm.AnalyzeJFR`).
+pub fn jvm_jfr_analyze(ctx: &Ctx, path: &str, views: &[String]) -> Result<spectra_jvm::jvm::jfr::JfrAnalysis, String> {
+    crate::jvm::jfr::analyze(ctx, path, views)
+}
+
+/// `spectra jvm jfr start|dump|stop`: a JFR recording started, dumped or stopped in `opts.pid`
+/// (it changes the JVM's state); a dump or a stop with a destination is filed in the artifact
+/// manifest through `ctx.artifacts`. Returns the destination written, if any.
+pub fn jvm_jfr_control(ctx: &Ctx, opts: crate::jvm::jfr::ControlOptions) -> Result<crate::jvm::jfr::Control, String> {
+    crate::jvm::jfr::control(ctx, &opts)
+}
+
+/// `spectra jvm heap-dump`: `jcmd GC.heap_dump` of `opts.pid` to `opts.out` (default
+/// `~/.spectra/<pid>-<ts>.hprof`), filed in the artifact manifest through `ctx.artifacts`. Returns
+/// the destination.
+pub fn jvm_heap_dump(ctx: &Ctx, opts: crate::jvm::artifacts::HeapDumpOptions) -> Result<crate::jvm::artifacts::Written, String> {
+    crate::jvm::artifacts::heap_dump(ctx, &opts)
+}
+
+/// `spectra jvm flamegraph`: an async-profiler capture of `opts.pid` (it loads a native agent into
+/// the JVM) to `opts.out` (default `~/.spectra/<pid>-<ts>-<event>.html`), filed in the artifact
+/// manifest. Returns the destination.
+pub fn jvm_flamegraph(ctx: &Ctx, opts: crate::jvm::artifacts::FlamegraphOptions) -> Result<crate::jvm::artifacts::Written, String> {
+    crate::jvm::artifacts::flamegraph(ctx, &opts)
+}
+
+/// `spectra jvm attach`: `spectra-agent.jar` loaded into `opts.pid` (`opts.jar`, or found as Go's
+/// `FindAgentJar` does) and the status it published (Go's `jvm.AttachAgentWithOptions`).
+pub fn jvm_attach(
+    ctx: &Ctx,
+    opts: spectra_jvm::jvm::agent::AttachOptions,
+    pid: i64,
+) -> Result<spectra_jvm::jvm::agent::AgentStatus, String> {
+    crate::jvm::agent::attach(ctx, &opts, pid)
+}
+
+/// What `spectra jvm mbeans` reports: the attached agent's MBeans, over `ctx.jvm_agent`.
+pub fn jvm_mbeans(ctx: &Ctx, pid: i64) -> Result<spectra_jvm::jvm::agent::client::MBeansResult, String> {
+    crate::jvm::agent::client(ctx).mbeans(pid).map_err(|e| format!("mbeans failed for PID {pid}: {e}"))
+}
+
+/// What `spectra jvm mbean-read` reports: one MBean attribute read by the attached agent.
+pub fn jvm_mbean_read(
+    ctx: &Ctx,
+    pid: i64,
+    mbean: &str,
+    attribute: &str,
+) -> Result<spectra_jvm::jvm::agent::client::MBeanAttributeValue, String> {
+    crate::jvm::agent::client(ctx).read_mbean_attribute(pid, mbean, attribute).map_err(|e| format!("mbean-read failed for PID {pid}: {e}"))
+}
+
+/// `spectra jvm mbean-invoke`: one zero-argument MBean operation invoked by the attached agent (it
+/// can change the JVM's state).
+pub fn jvm_mbean_invoke(
+    ctx: &Ctx,
+    pid: i64,
+    mbean: &str,
+    operation: &str,
+) -> Result<spectra_jvm::jvm::agent::client::MBeanInvocation, String> {
+    crate::jvm::agent::client(ctx)
+        .invoke_mbean_operation(pid, mbean, operation)
+        .map_err(|e| format!("mbean-invoke failed for PID {pid}: {e}"))
+}
+
+/// What `spectra jvm probe` reports: the attached agent's runtime, thread, counter and workflow
+/// probes.
+pub fn jvm_probe(ctx: &Ctx, pid: i64) -> Result<spectra_jvm::jvm::agent::client::AgentProbes, String> {
+    crate::jvm::agent::client(ctx).probes(pid).map_err(|e| format!("probe failed for PID {pid}: {e}"))
 }

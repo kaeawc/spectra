@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "GC.heap_dump",
+      "x.hprof"
+    ],
+    "stdout": "4013:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  }
+]

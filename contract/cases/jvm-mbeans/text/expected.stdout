@@ -1,0 +1,23 @@
+MBeans: 4
+
+JMImplementation
+  JMImplementation:type=MBeanServerDelegate
+    kind        mbean
+    attributes  0
+    operations  0
+
+com.example
+  com.example:type=Cache,name=sessions
+    kind        mbean
+    attributes  1
+    operations  2
+
+java.lang
+  java.lang:type=Memory
+    kind        mbean
+    attributes  2
+    operations  1
+  java.lang:type=Threading
+    kind        mbean
+    attributes  1
+    operations  0

@@ -1,0 +1,6 @@
+{
+  "pid": 4012,
+  "attached": true,
+  "transport": "unix",
+  "socket": "/var/folders/xx/T/spectra-agent-4012.sock"
+}

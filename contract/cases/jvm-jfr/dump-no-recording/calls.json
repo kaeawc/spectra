@@ -1,0 +1,13 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.dump",
+      "name=nope",
+      "filename=x.jfr"
+    ],
+    "stdout": "4012:\nNo recordings to dump from. Use JFR.start to start a recording.\n",
+    "exit_code": 0
+  }
+]

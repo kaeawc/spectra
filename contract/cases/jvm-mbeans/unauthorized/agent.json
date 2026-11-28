@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbeans",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 401,
+    "response": "{\"error\":\"unauthorized\"}\n",
+    "error": ""
+  }
+]

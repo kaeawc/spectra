@@ -28,3 +28,7 @@ pub mod goio;
 pub mod heap;
 pub mod heapdump;
 pub mod oom;
+// w6.1b: the runtime-neutral telemetry model the JVM fills in; a scripted runner for the tests.
+pub mod telemetry;
+#[cfg(test)]
+mod testrun;

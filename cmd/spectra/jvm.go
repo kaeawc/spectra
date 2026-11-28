@@ -144,6 +144,14 @@ var defaultJVMReadEnv = func() jvmReadEnv {
 
 var jvmCodeSourceFinder = jvm.DefaultCodeSourceFinder
 
+// jvmAgentClient and jvmArtifactMkdirAll are variables so contract tests can
+// replay the agent's HTTP answers and record the directory a default
+// artifact path creates.
+var (
+	jvmAgentClient      = jvm.NewAgentClient
+	jvmArtifactMkdirAll = os.MkdirAll
+)
+
 func runJVMThreadDump(args []string) int {
 	return runJVMThreadDumpWith(args, defaultJVMReadEnv())
 }
@@ -543,6 +551,7 @@ func printGrowthSuspects(w io.Writer, suspects []heap.Suspect) {
 }
 
 func runJVMHeapDump(args []string) int {
+	env := defaultJVMReadEnv()
 	fs := flag.NewFlagSet("spectra jvm heap-dump", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	out := fs.String("out", "", "Output .hprof path (default: ~/.spectra/<pid>-<ts>.hprof)")
@@ -566,16 +575,16 @@ func runJVMHeapDump(args []string) int {
 			fmt.Fprintln(os.Stderr, herr)
 			return 1
 		}
-		ts := time.Now().UTC().Format("20060102T150405Z")
+		ts := env.now().UTC().Format("20060102T150405Z")
 		destPath = filepath.Join(home, ".spectra", fmt.Sprintf("%d-%s.hprof", pid, ts))
-		if mkErr := os.MkdirAll(filepath.Dir(destPath), 0o700); mkErr != nil {
+		if mkErr := jvmArtifactMkdirAll(filepath.Dir(destPath), 0o700); mkErr != nil {
 			fmt.Fprintln(os.Stderr, mkErr)
 			return 1
 		}
 	}
 
 	fmt.Fprintf(os.Stderr, "writing heap dump to %s ...\n", destPath)
-	if err := jvm.HeapDump(pid, destPath, nil); err != nil {
+	if err := jvm.HeapDump(pid, destPath, env.run); err != nil {
 		fmt.Fprintf(os.Stderr, "heap-dump failed for PID %d: %v\n", pid, err)
 		return 1
 	}
@@ -705,9 +714,9 @@ func runJVMJMX(args []string) int {
 	var out []byte
 	switch sub {
 	case "status":
-		out, err = jvm.JMXStatus(pid, nil)
+		out, err = jvm.JMXStatus(pid, defaultJVMReadEnv().run)
 	case "start-local":
-		out, err = jvm.JMXStartLocal(pid, nil)
+		out, err = jvm.JMXStartLocal(pid, defaultJVMReadEnv().run)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown jmx subcommand %q; use status or start-local\n", sub)
 		return 2
@@ -759,7 +768,7 @@ func runJVMAttach(args []string) int {
 		Socket:    *socket,
 		Counters:  counters,
 		Workflows: workflows,
-	}, nil)
+	}, defaultJVMReadEnv().run)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "attach failed for PID %d: %v\n", pid, err)
 		return 1
@@ -794,7 +803,7 @@ func runJVMMBeans(args []string) int {
 		fmt.Fprintf(os.Stderr, "invalid PID %q\n", fs.Arg(0))
 		return 2
 	}
-	result, err := jvm.FetchMBeans(pid, nil)
+	result, err := jvmAgentClient(defaultJVMReadEnv().run).MBeans(pid)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mbeans failed for PID %d: %v\n", pid, err)
 		return 1
@@ -825,7 +834,7 @@ func runJVMMBeanRead(args []string) int {
 		fmt.Fprintf(os.Stderr, "invalid PID %q\n", fs.Arg(0))
 		return 2
 	}
-	result, err := jvm.ReadMBeanAttribute(pid, fs.Arg(1), fs.Arg(2), nil)
+	result, err := jvmAgentClient(defaultJVMReadEnv().run).ReadMBeanAttribute(pid, fs.Arg(1), fs.Arg(2))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mbean-read failed for PID %d: %v\n", pid, err)
 		return 1
@@ -856,7 +865,7 @@ func runJVMMBeanInvoke(args []string) int {
 		fmt.Fprintf(os.Stderr, "invalid PID %q\n", fs.Arg(0))
 		return 2
 	}
-	result, err := jvm.InvokeMBeanOperation(pid, fs.Arg(1), fs.Arg(2), nil)
+	result, err := jvmAgentClient(defaultJVMReadEnv().run).InvokeMBeanOperation(pid, fs.Arg(1), fs.Arg(2))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mbean-invoke failed for PID %d: %v\n", pid, err)
 		return 1
@@ -887,7 +896,7 @@ func runJVMProbe(args []string) int {
 		fmt.Fprintf(os.Stderr, "invalid PID %q\n", fs.Arg(0))
 		return 2
 	}
-	probes, err := jvm.FetchAgentProbes(pid, nil)
+	probes, err := jvmAgentClient(defaultJVMReadEnv().run).Probes(pid)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "probe failed for PID %d: %v\n", pid, err)
 		return 1
@@ -947,7 +956,7 @@ func runJVMFlamegraph(args []string) int {
 	dest := *out
 	if dest == "" {
 		var err error
-		dest, err = defaultFlamegraphPath(pid, *event)
+		dest, err = defaultFlamegraphPath(pid, *event, defaultJVMReadEnv().now)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
@@ -958,6 +967,7 @@ func runJVMFlamegraph(args []string) int {
 		Event:           *event,
 		DurationSeconds: *duration,
 		OutputPath:      dest,
+		CmdRunner:       defaultJVMReadEnv().run,
 	}); err != nil {
 		fmt.Fprintf(os.Stderr, "flamegraph failed for PID %d: %v\n", pid, err)
 		return 1
@@ -1054,7 +1064,7 @@ func runJFRAnalyze(args []string) int {
 		fmt.Fprintln(os.Stderr, "usage: spectra jvm jfr analyze [--json] [--view <name>]... <recording.jfr>")
 		return 2
 	}
-	analysis, err := jvm.AnalyzeJFR(fs.Arg(0), jvm.JFRAnalysisOptions{Views: views}, nil)
+	analysis, err := jvm.AnalyzeJFR(fs.Arg(0), jvm.JFRAnalysisOptions{Views: views}, defaultJVMReadEnv().run)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "jfr analyze failed for %s: %v\n", fs.Arg(0), err)
 		return 1
@@ -1081,7 +1091,7 @@ func runJFRView(args []string) int {
 		fmt.Fprintln(os.Stderr, "usage: spectra jvm jfr view [--json] <view> <recording.jfr>")
 		return 2
 	}
-	result, err := jvm.ViewJFR(fs.Arg(1), fs.Arg(0), nil)
+	result, err := jvm.ViewJFR(fs.Arg(1), fs.Arg(0), defaultJVMReadEnv().run)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "jfr view %s failed for %s: %v\n", fs.Arg(0), fs.Arg(1), err)
 		return 1
@@ -1153,7 +1163,7 @@ func runJFRSummary(args []string) int {
 		return 2
 	}
 
-	summary, err := jvm.SummarizeJFR(fs.Arg(0), nil)
+	summary, err := jvm.SummarizeJFR(fs.Arg(0), defaultJVMReadEnv().run)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "jfr summary failed for %s: %v\n", fs.Arg(0), err)
 		return 1
@@ -1210,7 +1220,7 @@ func executeJFR(sub string, pid int, name, outPath string) int {
 }
 
 func runJFRStart(pid int, name string) int {
-	if err := jvm.JFRStart(pid, name, nil); err != nil {
+	if err := jvm.JFRStart(pid, name, defaultJVMReadEnv().run); err != nil {
 		fmt.Fprintf(os.Stderr, "JFR.start failed for PID %d: %v\n", pid, err)
 		return 1
 	}
@@ -1221,13 +1231,13 @@ func runJFRStart(pid int, name string) int {
 func runJFRDump(pid int, name, dest string) int {
 	if dest == "" {
 		var err error
-		dest, err = defaultJFRPath(pid)
+		dest, err = defaultJFRPath(pid, defaultJVMReadEnv().now)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
 	}
-	if err := jvm.JFRDump(pid, name, dest, nil); err != nil {
+	if err := jvm.JFRDump(pid, name, dest, defaultJVMReadEnv().run); err != nil {
 		fmt.Fprintf(os.Stderr, "JFR.dump failed for PID %d: %v\n", pid, err)
 		return 1
 	}
@@ -1248,27 +1258,27 @@ func runJFRDump(pid int, name, dest string) int {
 	return 0
 }
 
-func defaultFlamegraphPath(pid int, event string) (string, error) {
+func defaultFlamegraphPath(pid int, event string, now func() time.Time) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	ts := time.Now().UTC().Format("20060102T150405Z")
+	ts := now().UTC().Format("20060102T150405Z")
 	dest := filepath.Join(home, ".spectra", fmt.Sprintf("%d-%s-%s.html", pid, ts, event))
-	if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
+	if err := jvmArtifactMkdirAll(filepath.Dir(dest), 0o700); err != nil {
 		return "", err
 	}
 	return dest, nil
 }
 
-func defaultJFRPath(pid int) (string, error) {
+func defaultJFRPath(pid int, now func() time.Time) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	ts := time.Now().UTC().Format("20060102T150405Z")
+	ts := now().UTC().Format("20060102T150405Z")
 	dest := filepath.Join(home, ".spectra", fmt.Sprintf("%d-%s.jfr", pid, ts))
-	if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
+	if err := jvmArtifactMkdirAll(filepath.Dir(dest), 0o700); err != nil {
 		return "", err
 	}
 	return dest, nil
@@ -1287,7 +1297,7 @@ func cacheJFRDump(pid int, dest string) {
 }
 
 func runJFRStop(pid int, name, dest string) int {
-	if err := jvm.JFRStop(pid, name, dest, nil); err != nil {
+	if err := jvm.JFRStop(pid, name, dest, defaultJVMReadEnv().run); err != nil {
 		fmt.Fprintf(os.Stderr, "JFR.stop failed for PID %d: %v\n", pid, err)
 		return 1
 	}

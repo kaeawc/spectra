@@ -1,0 +1,13 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.dump",
+      "name=spectra",
+      "filename=out/app.jfr"
+    ],
+    "stdout": "4012:\nDumped recording \"spectra\", 404.9 kB written to:\n\nout/app.jfr\n",
+    "exit_code": 0
+  }
+]

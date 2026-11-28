@@ -1,0 +1,14 @@
+{
+  "args": [
+    "jvm",
+    "attach",
+    "4012"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "SPECTRA_AGENT_JAR": "/opt/spectra/missing.jar"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbean-attribute?name=java.lang%3Atype%3DThreading\u0026attribute=ThreadCount",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbean\":\"java.lang:type=Threading\",\"attribute\":\"ThreadCount\",\"type\":\"java.lang.Integer\",\"value\":25}",
+    "error": ""
+  }
+]

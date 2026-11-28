@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jfr",
+    "args": [
+      "summary",
+      "rec.jfr"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jfr\": executable file not found in $PATH"
+  }
+]

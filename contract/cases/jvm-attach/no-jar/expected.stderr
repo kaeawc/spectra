@@ -1,0 +1,1 @@
+attach failed for PID 4012: spectra-agent.jar not found; run `make agent` or set SPECTRA_AGENT_JAR

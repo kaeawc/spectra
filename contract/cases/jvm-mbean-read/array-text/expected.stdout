@@ -1,0 +1,4 @@
+MBean      java.lang:type=Runtime
+Attribute  InputArguments
+Type       [Ljava.lang.String;
+Value      [-Xmx2g <nil> true 1.5e-07]

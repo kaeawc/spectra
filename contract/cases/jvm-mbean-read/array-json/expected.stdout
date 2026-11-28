@@ -1,0 +1,11 @@
+{
+  "mbean": "java.lang:type=Runtime",
+  "attribute": "InputArguments",
+  "type": "[Ljava.lang.String;",
+  "value": [
+    "-Xmx2g",
+    null,
+    true,
+    1.5e-7
+  ]
+}

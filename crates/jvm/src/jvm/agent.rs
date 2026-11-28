@@ -1,6 +1,10 @@
-//! The in-process `spectra-agent.jar` (Go's `agent.go`): the embedded jar, the attach arguments,
-//! and the agent status a JVM publishes through its system properties. The agent's HTTP and
-//! Unix-socket transports (`mbeans`, `probe`, `mbean-read`, `mbean-invoke`) are not ported yet.
+//! The in-process `spectra-agent.jar` (Go's `agent.go`): the embedded jar, attaching it, the
+//! agent status a JVM publishes through its system properties, and its HTTP API ([`client`])
+//! over loopback TCP or a Unix socket ([`http`]), behind the [`AgentSource`] seam.
+
+pub mod client;
+mod decode;
+pub mod http;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -13,7 +17,7 @@ use spectra_base::proc::Runner;
 use spectra_host::pressure::gopath;
 
 /// `agent/spectra-agent.jar`, built from `agent/src` (Java). Go finds the jar on disk
-/// ([`find_agent_jar`]); the bytes travel with the Rust build for the attach port to write out.
+/// ([`find_agent_jar`]) and so does [`attach_agent`]; the bytes travel with the Rust build.
 /// The crate carries its own copy (`crates/jvm/agent/`) so `cargo package` includes it; CI checks
 /// it is byte-identical to the repository's `agent/spectra-agent.jar`.
 pub const AGENT_JAR: &[u8] = include_bytes!("../../agent/spectra-agent.jar");
@@ -135,6 +139,76 @@ pub fn find_agent_jar(env: &dyn Env, fs: &dyn Fs, exe: Option<&str>) -> Result<S
     Err("spectra-agent.jar not found; run `make agent` or set SPECTRA_AGENT_JAR".into())
 }
 
+/// The host side of the agent: this binary's path (Go's `os.Executable`, for a jar beside it) and
+/// the wire to an attached agent.
+pub trait AgentSource: Send + Sync {
+    fn executable(&self) -> Option<String>;
+    fn transport(&self) -> &dyn client::Transport;
+}
+
+/// This host: the running binary and [`http::HostTransport`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HostAgent;
+
+impl AgentSource for HostAgent {
+    fn executable(&self) -> Option<String> {
+        std::env::current_exe().ok().map(|p| p.to_string_lossy().into_owned())
+    }
+
+    fn transport(&self) -> &dyn client::Transport {
+        &http::HostTransport
+    }
+}
+
+/// A recorded host: a fixed binary path and replayed exchanges.
+#[derive(Debug, Default)]
+pub struct FixedAgent {
+    pub executable: Option<String>,
+    pub transport: client::FixedTransport,
+}
+
+impl AgentSource for FixedAgent {
+    fn executable(&self) -> Option<String> {
+        self.executable.clone()
+    }
+
+    fn transport(&self) -> &dyn client::Transport {
+        &self.transport
+    }
+}
+
+/// What [`attach_agent`] reads the host through.
+pub struct AttachSeams<'a> {
+    pub runner: &'a dyn Runner,
+    pub env: &'a dyn Env,
+    /// Stats the jar (relative paths against the working directory).
+    pub fs: &'a dyn Fs,
+    /// This binary's path, for a jar beside it.
+    pub executable: Option<&'a str>,
+}
+
+/// Go's `AttachAgentWithOptions`: the jar (`opts.jar_path`, or [`find_agent_jar`]) loaded into
+/// `pid` by `java ... com.spectra.agent.AttachMain`, then the status the agent published. `Err` is
+/// Go's text.
+pub fn attach_agent(pid: i64, opts: &AttachOptions, s: &AttachSeams<'_>) -> Result<AgentStatus, String> {
+    let jar = if opts.jar_path.is_empty() { find_agent_jar(s.env, s.fs, s.executable)? } else { opts.jar_path.clone() };
+    if let Err(e) = s.fs.metadata(Path::new(&jar)) {
+        return Err(format!("agent jar {jar}: {}", spectra_host::goerr::path_error("stat", &jar, &e)));
+    }
+    let pid_s = pid.to_string();
+    let agent_args = attach_agent_args(opts);
+    let mut args = vec!["--add-modules", "jdk.attach", "-cp", jar.as_str(), "com.spectra.agent.AttachMain", pid_s.as_str(), jar.as_str()];
+    if !agent_args.is_empty() {
+        args.push(&agent_args);
+    }
+    super::output(s.runner, "java", &args).map_err(|e| format!("attach agent: {e}"))?;
+    let status = agent_status_for_pid(pid, s.runner);
+    if !status.attached {
+        return Err(format!("agent loaded but did not publish {PORT_PROPERTY}/{TOKEN_PROPERTY}"));
+    }
+    Ok(status)
+}
+
 /// Go's `urlQueryEscape`: the agent's query escaping.
 pub fn url_query_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -232,6 +306,44 @@ mod tests {
         assert!(find_agent_jar(&env, &fs, None).is_err());
         let env = MapEnv([("SPECTRA_AGENT_JAR".to_string(), "/x.jar".to_string())].into_iter().collect());
         assert_eq!(find_agent_jar(&env, &fs, None).as_deref(), Ok("/x.jar"));
+    }
+
+    #[test]
+    fn attach_runs_attach_main_and_reads_the_status() {
+        use crate::testrun::{FnRunner, exit, ok};
+        let fs = MapFs::new([("/opt/agent.jar", &b"jar"[..])]);
+        let env = MapEnv::default();
+        let run = FnRunner::new(|name: &str, args: &[String]| match (name, args.get(5).map(String::as_str)) {
+            ("java", Some("42")) => ok(""),
+            ("java", _) => exit(1, ""),
+            (_, _) if args[0] == "42" => ok("42:\nspectra.agent.port=49152\nspectra.agent.token=secret\n"),
+            _ => ok("43:\n"),
+        });
+        let s = AttachSeams { runner: &run, env: &env, fs: &fs, executable: None };
+        let opts = AttachOptions { jar_path: "/opt/agent.jar".into(), transport: "http".into(), ..AttachOptions::default() };
+        let got = attach_agent(42, &opts, &s).expect("attach");
+        assert_eq!((got.attached, got.port), (true, 49152));
+        assert_eq!(
+            run.calls()[0],
+            [
+                "java",
+                "--add-modules",
+                "jdk.attach",
+                "-cp",
+                "/opt/agent.jar",
+                "com.spectra.agent.AttachMain",
+                "42",
+                "/opt/agent.jar",
+                "transport=http"
+            ]
+        );
+        assert_eq!(attach_agent(43, &opts, &s), Err("attach agent: exit status 1".into()));
+        let missing = AttachOptions { jar_path: "/nope.jar".into(), ..AttachOptions::default() };
+        assert_eq!(attach_agent(42, &missing, &s), Err("agent jar /nope.jar: stat /nope.jar: no such file or directory".into()));
+        assert_eq!(
+            attach_agent(42, &AttachOptions::default(), &s),
+            Err("spectra-agent.jar not found; run `make agent` or set SPECTRA_AGENT_JAR".into())
+        );
     }
 
     #[test]

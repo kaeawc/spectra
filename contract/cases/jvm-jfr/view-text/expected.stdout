@@ -1,0 +1,5 @@
+JFR view "gc-pauses" (rec.jfr)
+  Longest GC Pauses
+    Start Time | Duration | GC Cause
+    10:00:01 | 45.1 ms | G1 Evacuation Pause
+    10:00:15 | 12.3 ms | Metadata GC Threshold

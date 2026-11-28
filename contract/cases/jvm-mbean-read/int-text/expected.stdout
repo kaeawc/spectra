@@ -1,0 +1,4 @@
+MBean      java.lang:type=Threading
+Attribute  ThreadCount
+Type       java.lang.Integer
+Value      25

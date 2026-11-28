@@ -23,6 +23,10 @@ spectra-host = { workspace = true }
 regex = { workspace = true }
 # A jar's META-INF/MANIFEST.MF, usually deflated, for the -jar manifest Class-Path.
 flate2 = { workspace = true }
+# The agent's answers: Go's json.Unmarshal (gojsondecode) into `any` values, and the MBean catalog
+# (appinspect); Go-exact case folding (gostrings).
+serde_json = { workspace = true }
+spectra-macos = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
