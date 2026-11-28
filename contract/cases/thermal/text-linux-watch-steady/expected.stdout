@@ -1,0 +1,3 @@
+thermal: nominal — no deciding thermal-throttling signal found (no thermal zone near a trip point, no throttle counter)
+  worst of 4 samples
+  note: cpu0/thermal_throttle/package_throttle_count is 3 (cumulative since boot; use --watch to see whether it is rising)

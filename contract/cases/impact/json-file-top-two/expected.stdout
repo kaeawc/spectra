@@ -1,0 +1,33 @@
+[
+  {
+    "input": {
+      "pid": 100,
+      "command": "yes",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 3
+    },
+    "breakdown": {
+      "total": 300,
+      "from_energy": 300,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 599,
+      "command": "tie-a",
+      "billed_energy_j": 1
+    },
+    "breakdown": {
+      "total": 100,
+      "from_energy": 100,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  }
+]

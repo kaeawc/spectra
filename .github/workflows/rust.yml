@@ -169,6 +169,16 @@ jobs:
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- process --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- system limits --json
       - run: target/ci/spectra-shape-diff --ignore-path .cause ./spectra-go target/ci/spectra -- load --json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- thermal --json
+      # Power assertions (omitempty) come and go between two live runs seconds apart.
+      - run: target/ci/spectra-shape-diff --ignore-path .assertions ./spectra-go target/ci/spectra -- power --json
+      # pmset is macOS-only, so `power log` has no JSON to compare on Linux.
+      - if: runner.os == 'macOS'
+        run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- power log --json
+      # Live `impact` samples rusage, which only macOS has; score a record instead.
+      - run: |
+          printf '[{"pid":1,"command":"a","interval_ns":1000000000,"billed_energy_j":0.5,"interrupt_wakeups":10}]' > impact-input.json
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- impact --from-json impact-input.json --json
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

@@ -1,6 +1,8 @@
 //! macOS calls that the Go build made through cgo (`internal/memstate`, `internal/sysinfo`,
 //! `internal/process`).
 
+pub mod ioreport;
+
 use std::ffi::{CStr, CString, c_int, c_void};
 use std::io;
 use std::mem::{MaybeUninit, size_of};

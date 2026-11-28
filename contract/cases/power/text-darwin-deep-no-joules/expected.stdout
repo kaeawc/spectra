@@ -1,0 +1,26 @@
+=== Power state ===
+source:    AC power
+battery:   100% (charging)
+thermal:   nominal
+cpu limit: 100%
+
+assertions (3):
+  pid 400      PreventUserIdleSleep           "audio playback"
+  pid 88       PreventUserIdleSystemSleep     "Powerd - Prevent sleep while display is on"
+  pid 710      NoDisplaySleepAssertion       
+
+energy top users:
+  PID      IMPACT    COMMAND
+  ----------------------------------------
+  88       12.5      WindowServer
+  400      12.5      Google Chrome
+  412      4.2       kernel_task
+  710      0.8       java
+
+=== Deep (powermetrics --samplers tasks) ===
+  PID      IMPACT    GPU(ms)     COMMAND
+  --------------------------------------------------------
+  88       12.5      2.00        WindowServer
+  400      12.5      41.25       Google Chrome
+  412      4.2       0.00        kernel_task
+  710      0.8       0.00        java

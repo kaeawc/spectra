@@ -1,0 +1,31 @@
+{
+  "os": "darwin",
+  "verdict": "throttled",
+  "evidence": "CPU_Speed_Limit 62",
+  "findings": [
+    {
+      "verdict": "throttled",
+      "evidence": "CPU_Speed_Limit 62"
+    },
+    {
+      "verdict": "throttled",
+      "evidence": "CPU_Scheduler_Limit 70"
+    },
+    {
+      "verdict": "throttled",
+      "evidence": "performance warning level 1"
+    },
+    {
+      "verdict": "warm",
+      "evidence": "thermal warning level 2"
+    }
+  ],
+  "limits": {
+    "cpu_scheduler_limit": 70,
+    "cpu_available_cpus": 8,
+    "cpu_speed_limit": 62,
+    "thermal_warning_level": 2,
+    "performance_warning_level": 1
+  },
+  "samples": 1
+}

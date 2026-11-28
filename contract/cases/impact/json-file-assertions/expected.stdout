@@ -1,0 +1,113 @@
+[
+  {
+    "input": {
+      "pid": 100,
+      "command": "yes",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 3
+    },
+    "breakdown": {
+      "total": 310,
+      "from_energy": 300,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 10,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 599,
+      "command": "tie-a",
+      "billed_energy_j": 1
+    },
+    "breakdown": {
+      "total": 100,
+      "from_energy": 100,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 600,
+      "command": "tie-b",
+      "billed_energy_j": 1
+    },
+    "breakdown": {
+      "total": 100,
+      "from_energy": 100,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 407,
+      "command": "WindowServer",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.18,
+      "interrupt_wakeups": 900,
+      "gpu_time_ns": 148000000,
+      "disk_bytes": 8192
+    },
+    "breakdown": {
+      "total": 38.700008192,
+      "from_energy": 18,
+      "from_wakeups": 0.9,
+      "from_gpu": 14.799999999999999,
+      "from_assertions": 5,
+      "from_io": 0.000008192
+    }
+  },
+  {
+    "input": {
+      "pid": 91829,
+      "command": "Claude Helper (GPU)",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.28,
+      "gpu_time_ns": 41000000
+    },
+    "breakdown": {
+      "total": 32.1,
+      "from_energy": 28.000000000000004,
+      "from_wakeups": 0,
+      "from_gpu": 4.1,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 500,
+      "command": "a very long command name that is cut at forty-five characters",
+      "interval_ns": 2000000000,
+      "interrupt_wakeups": 300
+    },
+    "breakdown": {
+      "total": 0.15,
+      "from_energy": 0,
+      "from_wakeups": 0.15,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 0
+    },
+    "breakdown": {
+      "total": 0,
+      "from_energy": 0,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  }
+]

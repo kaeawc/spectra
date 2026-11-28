@@ -1,0 +1,1 @@
+decode impact inputs: json: cannot unmarshal string into Go value of type []sysinfo.ImpactInput

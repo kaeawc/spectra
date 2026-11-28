@@ -8,13 +8,16 @@ pub mod capabilities;
 pub mod dispatch;
 pub mod flags;
 pub mod help;
+pub mod impact;
 pub mod lineage;
 pub mod load;
 pub mod memory;
+pub mod power;
 pub mod pressure;
 pub mod procdiag;
 pub mod process;
 pub mod system;
+pub mod thermal;
 pub mod unsupported;
 
 use std::io::Write;

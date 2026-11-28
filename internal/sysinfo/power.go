@@ -106,6 +106,10 @@ func CollectPower(run CmdRunner) PowerState {
 	return PowerCollector{Source: CommandPowerSource{Run: run}}.Collect()
 }
 
+// CollectPowerLinux gathers PowerState from the power_supply tree at root
+// (normally /sys/class/power_supply), whatever the host OS.
+func CollectPowerLinux(root string) PowerState { return collectPowerLinux(root) }
+
 // Collect gathers PowerState. Probes run concurrently; any source failure is
 // silently absorbed and partial results are still valid. Wall-clock is bounded
 // by the slowest single probe — typically ~1s for `top -l 2`.

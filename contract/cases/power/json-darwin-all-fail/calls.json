@@ -1,0 +1,42 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "batt"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "therm"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "assertions"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "top",
+    "args": [
+      "-l",
+      "2",
+      "-s",
+      "1",
+      "-n",
+      "10",
+      "-o",
+      "power",
+      "-stats",
+      "pid,power,command"
+    ],
+    "exit_code": 1
+  }
+]

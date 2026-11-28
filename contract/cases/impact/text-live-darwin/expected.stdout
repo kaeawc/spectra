@@ -1,0 +1,6 @@
+PID      SCORE   ENERGY  WAKE    GPU     ASRT   IO      COMMAND
+400      96.2    95.0    1.2     0.0     0.0    0.0     Google Chrome
+401      41.3    41.0    0.3     0.0     0.0    0.0     Google Chrome Helper (Renderer)
+710      41.3    41.0    0.3     0.0     0.0    0.0     java
+88       12.0    7.0     5.0     0.0     0.0    0.0     WindowServer
+1        0.0     0.0     0.0     0.0     0.0    0.0     launchd

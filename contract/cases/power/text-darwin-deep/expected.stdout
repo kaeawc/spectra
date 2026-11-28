@@ -1,0 +1,34 @@
+=== Power state ===
+source:    battery (63%)
+thermal:   serious
+cpu limit: 100%
+throttled: yes (lowest 70%, average 85%, 50% of samples)
+
+assertions (3):
+  pid 400      PreventUserIdleSleep           "audio playback"
+  pid 88       PreventUserIdleSystemSleep     "Powerd - Prevent sleep while display is on"
+  pid 710      NoDisplaySleepAssertion       
+
+energy top users:
+  PID      IMPACT    COMMAND
+  ----------------------------------------
+  88       12.5      WindowServer
+  400      12.5      Google Chrome
+  412      4.2       kernel_task
+  710      0.8       java
+
+=== SoC power (IOReport) ===
+Package:   38.21 J over 1.00441s  (38.04 W)
+  CPU P:   33.92 J
+  CPU E:   0.00 J
+  GPU:     0.06 J
+  ANE:     0.00 J
+  DRAM:    4.23 J
+
+=== Deep (powermetrics --samplers tasks) ===
+  PID      IMPACT    GPU(ms)     COMMAND
+  --------------------------------------------------------
+  88       12.5      2.00        WindowServer
+  400      12.5      41.25       Google Chrome
+  412      4.2       0.00        kernel_task
+  710      0.8       0.00        java

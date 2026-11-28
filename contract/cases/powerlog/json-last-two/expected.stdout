@@ -1,0 +1,55 @@
+{
+  "events": [
+    {
+      "time": "2026-11-22T20:42:04-06:00",
+      "raw_time": "2026-11-22 20:42:04 -0600",
+      "type": "Wake",
+      "detail": "DarkWake to FullWake from Deep Idle [CDNVAP] : due to Notification Using AC (Charge:72%) 4 secs"
+    },
+    {
+      "time": "2026-11-22T20:42:08-06:00",
+      "raw_time": "2026-11-22 20:42:08 -0600",
+      "type": "Sleep",
+      "detail": "Entering DarkWake state due to 'Notification Wake Back to Sleep':TCPKeepAlive=active Using AC (Charge:72%)"
+    },
+    {
+      "time": "2026-11-22T20:55:59-06:00",
+      "raw_time": "2026-11-22 20:55:59 -0600",
+      "type": "DarkWake",
+      "detail": "DarkWake to FullWake from Deep Idle [CDNVA] : due to UserActivity Assertion"
+    },
+    {
+      "time": "2026-11-23T02:00:00+05:30",
+      "raw_time": "2026-11-23 02:00:00 +0530",
+      "type": "Wake"
+    },
+    {
+      "time": "0001-01-01T00:00:00Z",
+      "raw_time": "2026-13-23 03:00:00 -0600",
+      "type": "Sleep",
+      "detail": "Entering Sleep state: bad month"
+    },
+    {
+      "time": "2026-11-23T04:00:00Z",
+      "raw_time": "2026-11-23 04:00:00 +0000",
+      "type": "Sleep",
+      "detail": "Entering Sleep state"
+    }
+  ],
+  "sleep_blockers": [
+    {
+      "pid": 21574,
+      "process": "caffeinate",
+      "type": "PreventUserIdleSystemSleep",
+      "held": "161:27:38",
+      "reason": "caffeinate command-line tool"
+    },
+    {
+      "pid": 21574,
+      "process": "caffeinate",
+      "type": "PreventSystemSleep",
+      "held": "161:27:38",
+      "reason": "caffeinate \\"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+=== SoC power (IOReport) ===
+Package:   38.21 J over 1.00441s  (38.04 W)
+  CPU P:   33.92 J
+  CPU E:   0.00 J
+  GPU:     0.06 J
+  ANE:     0.00 J
+  DRAM:    4.23 J

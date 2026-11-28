@@ -1,0 +1,2 @@
+thermal: warm — zone x86_pkg_temp 91°C within 5°C of passive trip 95°C
+  note: cooling device cooling_device0 (Fan) cur_state 1/10 (active, not a throttling signal)

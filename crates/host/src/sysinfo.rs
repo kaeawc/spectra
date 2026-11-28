@@ -9,8 +9,7 @@
 //! - [`rusage`]: per-pid energy accounting from two `proc_pid_rusage` snapshots.
 //! - [`energy_impact`]: the documented per-pid impact score.
 //! - [`tasks`]: `powermetrics --samplers tasks` plist rows.
-//! - [`ioreport`]: the SoC power sample type. The Apple Silicon IOReport sampler itself is not
-//!   ported yet.
+//! - [`ioreport`]: the SoC power sample and its source (the Apple Silicon IOReport sampler).
 
 pub mod energy_impact;
 pub mod fdlimit;

@@ -1,0 +1,7 @@
+=== Energy top users (Δ over 1s) ===
+skipped: 10 pid(s) (EPERM or vanished)
+PID      BILLED(nJ)     WAKEUPS    CPU(ms)   COMMAND
+----------------------------------------------------------------
+400      950000000      1200       0         Google Chrome
+401      410000000      300        0         Google Chrome Helper (Renderer)
+710      410000000      300        0         java

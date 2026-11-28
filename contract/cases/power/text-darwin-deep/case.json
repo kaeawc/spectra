@@ -1,0 +1,22 @@
+{
+  "args": [
+    "--deep"
+  ],
+  "helper": {
+    "plist": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n\t\u003ckey\u003eelapsed_ns\u003c/key\u003e\n\t\u003cinteger\u003e500000000\u003c/integer\u003e\n\t\u003ckey\u003etasks\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003epid\u003c/key\u003e\n\t\t\t\u003cinteger\u003e88\u003c/integer\u003e\n\t\t\t\u003ckey\u003ename\u003c/key\u003e\n\t\t\t\u003cstring\u003eWindowServer\u003c/string\u003e\n\t\t\t\u003ckey\u003eenergy_impact\u003c/key\u003e\n\t\t\t\u003creal\u003e12.5\u003c/real\u003e\n\t\t\t\u003ckey\u003ecputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e50000000\u003c/integer\u003e\n\t\t\t\u003ckey\u003egputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e2000000\u003c/integer\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003epid\u003c/key\u003e\n\t\t\t\u003cinteger\u003e412\u003c/integer\u003e\n\t\t\t\u003ckey\u003ename\u003c/key\u003e\n\t\t\t\u003cstring\u003ekernel_task\u003c/string\u003e\n\t\t\t\u003ckey\u003eenergy_impact\u003c/key\u003e\n\t\t\t\u003creal\u003e4.2\u003c/real\u003e\n\t\t\t\u003ckey\u003ecputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e50000000\u003c/integer\u003e\n\t\t\t\u003ckey\u003egputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e0\u003c/integer\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003epid\u003c/key\u003e\n\t\t\t\u003cinteger\u003e400\u003c/integer\u003e\n\t\t\t\u003ckey\u003ename\u003c/key\u003e\n\t\t\t\u003cstring\u003eGoogle Chrome\u003c/string\u003e\n\t\t\t\u003ckey\u003eenergy_impact\u003c/key\u003e\n\t\t\t\u003creal\u003e12.5\u003c/real\u003e\n\t\t\t\u003ckey\u003ecputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e50000000\u003c/integer\u003e\n\t\t\t\u003ckey\u003egputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e41250000\u003c/integer\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003epid\u003c/key\u003e\n\t\t\t\u003cinteger\u003e710\u003c/integer\u003e\n\t\t\t\u003ckey\u003ename\u003c/key\u003e\n\t\t\t\u003cstring\u003ejava\u003c/string\u003e\n\t\t\t\u003ckey\u003eenergy_impact\u003c/key\u003e\n\t\t\t\u003creal\u003e0.8\u003c/real\u003e\n\t\t\t\u003ckey\u003ecputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e50000000\u003c/integer\u003e\n\t\t\t\u003ckey\u003egputime_ns\u003c/key\u003e\n\t\t\t\u003cinteger\u003e0\u003c/integer\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "soc": {
+    "power": {
+      "interval_ns": 1004410000,
+      "cpu_p_joules": 32.6843,
+      "cpu_e_joules": 1.2349,
+      "gpu_joules": 0.0612,
+      "ane_joules": 0,
+      "dram_joules": 4.2287,
+      "package_joules": 38.2091
+    }
+  },
+  "tz_offset": -21600
+}

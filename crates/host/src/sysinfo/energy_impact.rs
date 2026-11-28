@@ -81,6 +81,96 @@ fn duration_seconds(d: GoDuration) -> f64 {
     (d.0 / 1_000_000_000) as f64 + (d.0 % 1_000_000_000) as f64 / 1e9
 }
 
+/// Go's `json.NewDecoder(r).Decode(&inputs)` for `[]ImpactInput`: the first JSON value of the
+/// stream (anything after it is not read), which must be an array of records or `null`. The
+/// error is Go's text for an empty stream, truncated input, a first value that is not an array,
+/// and the common syntax errors; a record that does not decode keeps this decoder's own text.
+pub fn decode_inputs(r: &mut dyn std::io::Read) -> Result<Vec<ImpactInput>, String> {
+    let mut seen = Vec::new();
+    let value = {
+        let mut de = serde_json::Deserializer::from_reader(Tee { inner: r, seen: &mut seen });
+        <Box<serde_json::value::RawValue> as Deserialize>::deserialize(&mut de)
+    };
+    let value = value.map_err(|e| go_syntax_error(&e, &seen))?;
+    let text = value.get();
+    match text.as_bytes()[0] {
+        b'n' => Ok(Vec::new()),
+        b'[' => {
+            let items: Vec<Box<serde_json::value::RawValue>> = serde_json::from_str(text).map_err(|e| e.to_string())?;
+            items
+                .iter()
+                .map(|i| match i.get() {
+                    // Go calls UnmarshalJSON for a null element too, which leaves a zero record.
+                    "null" => Ok(ImpactInput::default()),
+                    item => ImpactInput::from_json(item.as_bytes()).map_err(|e| e.to_string()),
+                })
+                .collect()
+        }
+        first => {
+            let kind = match first {
+                b'{' => "object",
+                b'"' => "string",
+                b't' | b'f' => "bool",
+                _ => "number",
+            };
+            Err(format!("json: cannot unmarshal {kind} into Go value of type []sysinfo.ImpactInput"))
+        }
+    }
+}
+
+/// Reads through `inner`, keeping every byte so a syntax error can name the character.
+struct Tee<'a> {
+    inner: &'a mut dyn std::io::Read,
+    seen: &'a mut Vec<u8>,
+}
+
+impl std::io::Read for Tee<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.seen.extend_from_slice(&buf[..n]);
+        Ok(n)
+    }
+}
+
+/// Go's wording of a JSON syntax error, from the one serde_json reports and the bytes read.
+fn go_syntax_error(e: &serde_json::Error, seen: &[u8]) -> String {
+    use serde_json::error::Category;
+    if e.classify() == Category::Eof {
+        return if seen.iter().all(u8::is_ascii_whitespace) { "EOF".to_string() } else { "unexpected EOF".to_string() };
+    }
+    // serde_json counts lines and bytes of the line from 1.
+    let line_start: usize = seen.split_inclusive(|&b| b == b'\n').take(e.line().saturating_sub(1)).map(<[u8]>::len).sum();
+    let Some(&bad) = seen.get(line_start + e.column().saturating_sub(1)) else { return e.to_string() };
+    let msg = e.to_string();
+    let context = if msg.starts_with("expected value") {
+        "looking for beginning of value"
+    } else if msg.starts_with("expected `,` or `]`") {
+        "after array element"
+    } else if msg.starts_with("expected `:`") {
+        "after object key"
+    } else if msg.starts_with("expected `,` or `}`") {
+        "after object key:value pair"
+    } else if msg.starts_with("key must be a string") {
+        "looking for beginning of object key string"
+    } else {
+        return msg;
+    };
+    format!("invalid character {} {context}", go_quote_char(bad))
+}
+
+/// `%q` of the byte as Go's scanner quotes it (`'x'`, with `'` and `\` escaped).
+fn go_quote_char(b: u8) -> String {
+    match b {
+        b'\'' => "'\\''".to_string(),
+        b'\\' => "'\\\\'".to_string(),
+        b'\n' => "'\\n'".to_string(),
+        b'\t' => "'\\t'".to_string(),
+        b'\r' => "'\\r'".to_string(),
+        0x20..=0x7e => format!("'{}'", char::from(b)),
+        _ => format!("'\\x{b:02x}'"),
+    }
+}
+
 /// Go's `FromRusage`: a rusage delta (nanojoules, separate read and write bytes) as the
 /// unit-normalised input.
 pub fn from_rusage(d: &EnergyDelta) -> ImpactInput {

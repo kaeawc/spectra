@@ -1,0 +1,28 @@
+Usage: spectra impact [--json] [--interval d] [--top n] [--from-json file|-] [--formula]
+
+  -formula
+    	Print the impact formula and active weights, then exit
+  -from-json string
+    	Score a JSON array of ImpactInput records (or '-' for stdin) instead of sampling live
+  -interval duration
+    	Live sampling window (ignored with --from-json) (default 1s)
+  -json
+    	Emit JSON instead of a human table
+  -top int
+    	Show the N highest-impact pids (default 10 live, all rows with --from-json)
+
+Energy impact formula (per pid, per sample):
+  score = energy + wakeups + gpu + assertions + io
+
+Components:
+  energy     = billed_energy_J            × 100  (per joule)
+  wakeups    = interrupt_wakeups/interval × 0.001  (per wakeup/s)
+  gpu        = gpu_time_ns                × 1e-07
+  assertions = idle_blocking_count        × 5  (additive)
+  io         = disk_bytes                 × 1e-09
+
+Input record keys (--from-json):
+  pid, command, interval_ns, billed_energy_j, interrupt_wakeups, gpu_time_ns, disk_bytes
+
+Override weights without recompiling via env, e.g.
+  SPECTRA_IMPACT_WEIGHTS=energy=120,wake=0.002,gpu=2e-7,assert=10,io=1e-9

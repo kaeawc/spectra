@@ -3,8 +3,9 @@
 //! come from here, so tests (and the desktop, which calls the command layer directly) supply
 //! their own.
 
-use std::io::Write;
+use std::io::{self, Read, Write};
 use std::sync::Arc;
+use std::time::Duration;
 
 use jiff::tz::TimeZone;
 use spectra_base::clock::{Clock, Sleeper, SystemClock, SystemSleeper};
@@ -13,13 +14,105 @@ use spectra_base::fs::{Fs, OsFs};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_base::logger::{self, Format, Level, Logger};
 use spectra_base::proc::{OsRunner, Runner};
+use spectra_host::helperclient::{HelperSource, HostHelper};
 use spectra_host::hostload::{HostLoad, LoadSource};
 use spectra_host::memstate::{self, HostMemory, MemorySource};
 use spectra_host::process::{self, HostProcesses, ProcessSource};
+use spectra_host::sysinfo::ioreport::{HostSoc, SocSource};
+use spectra_host::sysinfo::rusage::{HostRusage, RusageSource};
 use spectra_host::syslimits::{HostSystem, SystemSource};
 
 /// The version a source build reports (Go's `buildversion.Dev`).
 pub const DEV_VERSION: &str = "dev";
+
+/// What a command reads from standard input (`spectra impact --from-json -`).
+pub trait Stdin: Send + Sync {
+    /// A fresh reader over the input; a decoder reading one JSON value stops at its end instead
+    /// of waiting for the stream to close, as Go's `json.Decoder` does.
+    fn reader(&self) -> Box<dyn Read + Send>;
+}
+
+/// The process's standard input.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HostStdin;
+
+impl Stdin for HostStdin {
+    fn reader(&self) -> Box<dyn Read + Send> {
+        Box::new(io::stdin())
+    }
+}
+
+/// A fixed input, replayed from the start on every [`Stdin::reader`].
+#[derive(Clone, Debug, Default)]
+pub struct FixedStdin(pub Vec<u8>);
+
+impl Stdin for FixedStdin {
+    fn reader(&self) -> Box<dyn Read + Send> {
+        Box::new(io::Cursor::new(self.0.clone()))
+    }
+}
+
+/// Ctrl-C, for the commands that run until interrupted (Go's `signal.Notify(ch, os.Interrupt)`).
+pub trait Interrupt: Send + Sync {
+    /// Starts catching Ctrl-C instead of letting it end the process. Idempotent.
+    fn catch(&self);
+    /// Whether Ctrl-C arrived since [`Interrupt::catch`].
+    fn raised(&self) -> bool;
+}
+
+/// The real SIGINT.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HostInterrupt;
+
+impl Interrupt for HostInterrupt {
+    #[cfg(unix)]
+    fn catch(&self) {
+        spectra_host::catch_sigint();
+    }
+
+    #[cfg(not(unix))]
+    fn catch(&self) {}
+
+    #[cfg(unix)]
+    fn raised(&self) -> bool {
+        spectra_host::catch_sigint().load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    #[cfg(not(unix))]
+    fn raised(&self) -> bool {
+        false
+    }
+}
+
+/// An interrupt that never comes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoInterrupt;
+
+impl Interrupt for NoInterrupt {
+    fn catch(&self) {}
+
+    fn raised(&self) -> bool {
+        false
+    }
+}
+
+/// Sleeps in short slices so Ctrl-C ends a wait promptly, as Go's `select` on the signal does.
+struct InterruptibleSleeper {
+    inner: Arc<dyn Sleeper>,
+    interrupt: Arc<dyn Interrupt>,
+}
+
+impl Sleeper for InterruptibleSleeper {
+    fn sleep(&self, d: Duration) {
+        const SLICE: Duration = Duration::from_millis(20);
+        let mut left = d;
+        while !left.is_zero() && !self.interrupt.raised() {
+            let step = left.min(SLICE);
+            self.inner.sleep(step);
+            left -= step;
+        }
+    }
+}
 
 /// The seams a command runs against.
 #[derive(Clone)]
@@ -45,6 +138,19 @@ pub struct Ctx {
     /// The CPU count, working directory and root sizes `spectra load` reads; recorded cases
     /// replay a [`spectra_host::hostload::FixedLoad`].
     pub load: Arc<dyn LoadSource>,
+    /// Per-pid energy counters (`proc_pid_rusage`) for `spectra power --top` and `spectra impact`;
+    /// recorded cases replay a [`spectra_host::sysinfo::rusage::FixedRusage`].
+    pub rusage: Arc<dyn RusageSource>,
+    /// The Apple Silicon SoC energy sampler (IOReport) for `spectra power --joules`; recorded
+    /// cases replay a [`spectra_host::sysinfo::ioreport::FixedSoc`].
+    pub soc: Arc<dyn SocSource>,
+    /// The privileged helper, for `spectra power --deep`; recorded cases replay a
+    /// [`spectra_host::helperclient::FixedHelper`].
+    pub helper: Arc<dyn HelperSource>,
+    /// Standard input.
+    pub stdin: Arc<dyn Stdin>,
+    /// Ctrl-C, for the watch modes.
+    pub interrupt: Arc<dyn Interrupt>,
     /// The zone process start times are shown in (Go's `time.Local`).
     pub tz: TimeZone,
     /// What `spectra version` prints (Go's ldflags-stamped `main.version`).
@@ -59,6 +165,7 @@ impl Ctx {
     /// local time zone, and debug records as text on stderr (Go's `enableVerbose`).
     pub fn system(version: impl Into<String>) -> Ctx {
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let interrupt: Arc<dyn Interrupt> = Arc::new(HostInterrupt);
         let debug_logger =
             logger::new(logger::Config { writer: None, format: Format::Text, level: Some(Level::Debug), clock: Some(Arc::clone(&clock)) });
         Ctx {
@@ -66,13 +173,18 @@ impl Ctx {
             arch: String::new(),
             env: Arc::new(SystemEnv),
             clock,
-            sleeper: Arc::new(SystemSleeper),
+            sleeper: Arc::new(InterruptibleSleeper { inner: Arc::new(SystemSleeper), interrupt: Arc::clone(&interrupt) }),
             runner: Arc::new(OsRunner),
             fs: Arc::new(OsFs),
             memory: Arc::new(HostMemory),
             processes: Arc::new(HostProcesses),
             system: Arc::new(HostSystem),
             load: Arc::new(HostLoad),
+            rusage: Arc::new(HostRusage),
+            soc: Arc::new(HostSoc),
+            helper: Arc::new(HostHelper::default()),
+            stdin: Arc::new(HostStdin),
+            interrupt,
             tz: spectra_host::localtz::local(&SystemEnv, &OsFs),
             version: version.into(),
             debug_logger,
@@ -190,4 +302,29 @@ pub fn system(ctx: &Ctx, opts: crate::system::Options) -> crate::system::Report 
 /// and booted devices (Go's `hostload.BuildReport`).
 pub fn load(ctx: &Ctx, opts: crate::load::Options) -> Result<crate::load::Report, crate::load::Error> {
     crate::load::collect(ctx, &opts)
+}
+
+/// What `spectra thermal` reports: one reading, or with `opts.watch` the worst of the samples
+/// taken over that long (Go's `thermal.Collector`). `Err` is what Go prints after
+/// `spectra thermal: `.
+pub fn thermal(ctx: &Ctx, opts: crate::thermal::Options) -> Result<crate::thermal::Report, spectra_host::thermal::Error> {
+    crate::thermal::collect(ctx, &opts)
+}
+
+/// What `spectra power` reports: battery, thermal and sleep assertions with the processes behind
+/// them, from the backend `opts.mode` picks (Go's `collectPower`).
+pub fn power(ctx: &Ctx, opts: crate::power::Options) -> Result<crate::power::Report, crate::power::Error> {
+    crate::power::collect(ctx, &opts).map(|c| c.report)
+}
+
+/// What `spectra power log` reports: recent sleep and wake events and what is keeping the Mac
+/// awake (Go's `powerlog.Collect`). `Err` is the text Go prints.
+pub fn power_log(ctx: &Ctx) -> Result<crate::power::LogReport, String> {
+    crate::power::collect_log(ctx)
+}
+
+/// What `spectra impact` reports: the per-pid energy impact scores, highest first, from
+/// `--from-json` records or a live rusage sample (Go's `sysinfo.ScoreImpacts`).
+pub fn impact(ctx: &Ctx, opts: crate::impact::Options) -> Result<Vec<crate::impact::ScoredImpact>, crate::impact::Error> {
+    crate::impact::collect(ctx, &opts)
 }

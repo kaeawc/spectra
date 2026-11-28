@@ -17,6 +17,31 @@ pub fn page_size() -> u64 {
     u64::try_from(n).unwrap_or(4096)
 }
 
+static SIGINT_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(unix)]
+extern "C" fn on_sigint(_: libc::c_int) {
+    SIGINT_SEEN.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Starts catching SIGINT (Go's `signal.Notify(ch, os.Interrupt)`): from here on Ctrl-C sets the
+/// returned flag instead of ending the process. The handler is installed on the first call.
+#[cfg(unix)]
+pub fn catch_sigint() -> &'static std::sync::atomic::AtomicBool {
+    static INSTALL: std::sync::Once = std::sync::Once::new();
+    INSTALL.call_once(|| {
+        // SAFETY: an all-zero sigaction is valid; the handler only stores to an atomic, which is
+        // async-signal-safe; the pointers are valid for the calls.
+        unsafe {
+            let mut act: libc::sigaction = std::mem::zeroed();
+            act.sa_sigaction = on_sigint as extern "C" fn(libc::c_int) as libc::sighandler_t;
+            libc::sigemptyset(&mut act.sa_mask);
+            libc::sigaction(libc::SIGINT, &act, std::ptr::null_mut());
+        }
+    });
+    &SIGINT_SEEN
+}
+
 /// The real user id of this process (Go's `os.Getuid`).
 #[cfg(unix)]
 pub fn uid() -> i64 {

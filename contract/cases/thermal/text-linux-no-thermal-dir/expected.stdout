@@ -1,0 +1,2 @@
+thermal: nominal — no deciding thermal-throttling signal found (no thermal zone near a trip point, no throttle counter)
+  note: /sys/class/thermal is not present (container or VM); no thermal zones to read

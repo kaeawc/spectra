@@ -1,0 +1,10 @@
+{
+  "os": "linux",
+  "verdict": "nominal",
+  "evidence": "no deciding thermal-throttling signal found (no thermal zone near a trip point, no throttle counter)",
+  "findings": [],
+  "notes": [
+    "/sys/class/thermal is not present (container or VM); no thermal zones to read"
+  ],
+  "samples": 1
+}

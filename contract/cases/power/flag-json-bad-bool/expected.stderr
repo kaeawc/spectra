@@ -1,0 +1,20 @@
+invalid boolean value "maybe" for -json: parse error
+Usage: spectra power [flags]
+
+Backends are layered. Bare `spectra power` is the pmset + top -o power baseline.
+Each flag below opts into a richer source; --deep implies --joules.
+
+Flags:
+  --top N           Top N pids by rusage energy delta              (no privilege)
+  --joules          Per-package joules via IOReport (Apple Silicon) (no privilege)
+  --deep            Powermetrics ground truth                       (requires helper)
+  --deep-duration   Sample window in ms for --deep (default 500, max 10000)
+  --watch           Re-run every --interval; emits NDJSON with --json (inherits)
+  --json            Structured output (stable schema across modes)   (inherits)
+  --interval D      Sample window or watch tick (default 1s)        (inherits)
+
+Examples:
+  spectra power
+  spectra power --top 10 --json
+  spectra power --joules --watch --interval 2s
+  spectra power --deep --json | jq .package.joules

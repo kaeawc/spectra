@@ -1,0 +1,15 @@
+Energy impact formula (per pid, per sample):
+  score = energy + wakeups + gpu + assertions + io
+
+Components:
+  energy     = billed_energy_J            × 200  (per joule)
+  wakeups    = interrupt_wakeups/interval × 0.01  (per wakeup/s)
+  gpu        = gpu_time_ns                × 1e-06
+  assertions = idle_blocking_count        × 2.5  (additive)
+  io         = disk_bytes                 × 1e-08
+
+Input record keys (--from-json):
+  pid, command, interval_ns, billed_energy_j, interrupt_wakeups, gpu_time_ns, disk_bytes
+
+Override weights without recompiling via env, e.g.
+  SPECTRA_IMPACT_WEIGHTS=energy=120,wake=0.002,gpu=2e-7,assert=10,io=1e-9

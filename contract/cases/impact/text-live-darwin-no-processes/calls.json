@@ -1,0 +1,11 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "  999 short row\n",
+    "exit_code": 0
+  }
+]

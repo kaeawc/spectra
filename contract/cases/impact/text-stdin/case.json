@@ -1,0 +1,10 @@
+{
+  "args": [
+    "--from-json",
+    "-"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "stdin": "[\n  {\"pid\": 407, \"command\": \"WindowServer\", \"interval_ns\": 1000000000, \"billed_energy_j\": 0.18, \"interrupt_wakeups\": 900, \"gpu_time_ns\": 148000000, \"disk_bytes\": 8192},\n  {\"pid\": 91829, \"command\": \"Claude Helper (GPU)\", \"interval_ns\": 1000000000, \"billed_energy_j\": 0.28, \"gpu_time_ns\": 41000000},\n  {\"pid\": 100, \"command\": \"yes\", \"interval_ns\": 1000000000, \"billed_energy_j\": 3.0},\n  {\"pid\": 500, \"command\": \"a very long command name that is cut at forty-five characters\", \"interval_ns\": 2000000000, \"interrupt_wakeups_per_sec\": 150},\n  {\"pid\": 600, \"command\": \"tie-b\", \"billed_energy_j\": 1.0},\n  {\"pid\": 599, \"command\": \"tie-a\", \"billed_energy_j\": 1.0},\n  null\n]\ntrailing garbage is never read",
+  "tz_offset": -21600
+}

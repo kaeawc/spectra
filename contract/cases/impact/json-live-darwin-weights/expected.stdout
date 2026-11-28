@@ -1,0 +1,54 @@
+[
+  {
+    "input": {
+      "pid": 400,
+      "command": "Google Chrome",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.95,
+      "interrupt_wakeups": 1200,
+      "disk_bytes": 1262144
+    },
+    "breakdown": {
+      "total": 202.01262144,
+      "from_energy": 190,
+      "from_wakeups": 12,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0.012621440000000001
+    }
+  },
+  {
+    "input": {
+      "pid": 401,
+      "command": "Google Chrome Helper (Renderer)",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.41,
+      "interrupt_wakeups": 300
+    },
+    "breakdown": {
+      "total": 85,
+      "from_energy": 82,
+      "from_wakeups": 3,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 710,
+      "command": "java",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.41,
+      "interrupt_wakeups": 300
+    },
+    "breakdown": {
+      "total": 85,
+      "from_energy": 82,
+      "from_wakeups": 3,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  }
+]

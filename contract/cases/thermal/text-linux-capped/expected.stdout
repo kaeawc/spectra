@@ -1,0 +1,6 @@
+thermal: nominal — no deciding thermal-throttling signal found (no thermal zone near a trip point, no throttle counter)
+  note: cooling device cooling_device0 (Fan) cur_state 1/10 (active, not a throttling signal)
+  note: cooling device cooling_device3 (TCC Offset) cur_state 63/63 (active, not a throttling signal)
+  note: cpu1/thermal_throttle/core_throttle_count is 12 (cumulative since boot; use --watch to see whether it is rising)
+  note: cpu1/thermal_throttle/package_throttle_count is 40 (cumulative since boot; use --watch to see whether it is rising)
+  note: frequency capped at 33% (cpu0 scaling_max_freq 1200000 kHz of 3600000 kHz) — may be a power profile; intel_pstate no_turbo is 1

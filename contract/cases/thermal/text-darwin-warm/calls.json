@@ -1,0 +1,11 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "therm"
+    ],
+    "stdout": "Thermal warning level: 1\nNote: No performance warning level has been recorded\n",
+    "exit_code": 0
+  }
+]

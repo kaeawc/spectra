@@ -1,0 +1,12 @@
+{
+  "args": [
+    "--json",
+    "--watch",
+    "5s",
+    "-interval",
+    "2s"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "window": true
+}

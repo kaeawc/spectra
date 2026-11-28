@@ -1,6 +1,9 @@
-//! A sample of system-wide energy per SoC subsystem (Go's `power_ioreport.go`). Only the type
-//! is ported: the Apple Silicon IOReport sampler (`power_ioreport_darwin_arm64.go`, which needs
-//! CoreFoundation FFI) is a follow-up, so nothing here produces one yet.
+//! A sample of system-wide energy per SoC subsystem (Go's `power_ioreport.go`) and where it comes
+//! from: a [`SocSource`], which is the Apple Silicon IOReport sampler
+//! (`spectra_sys::darwin::ioreport`) on a live Mac and a recorded answer under test.
+
+use std::fmt;
+use std::time::Duration;
 
 use serde::Serialize;
 use spectra_base::gojson::GoDuration;
@@ -33,6 +36,86 @@ impl SocPower {
     }
 }
 
+/// Why no sample was taken.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SocError {
+    /// Go's `ErrUnsupportedHardware`: not Apple Silicon, or IOReport is missing.
+    UnsupportedHardware,
+    /// Any other failure, with Go's text.
+    Other(String),
+}
+
+impl fmt::Display for SocError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SocError::UnsupportedHardware => f.write_str("SoC power sampling not supported on this hardware"),
+            SocError::Other(m) => f.write_str(m),
+        }
+    }
+}
+
+impl std::error::Error for SocError {}
+
+/// Where SoC energy samples come from (Go's `sample` dependency of `spectra power`).
+pub trait SocSource: Send + Sync {
+    /// Two IOReport "Energy Model" samples `interval` apart, as joules per subsystem.
+    fn sample(&self, interval: Duration) -> Result<SocPower, SocError>;
+}
+
+/// The live host: IOReport on Apple Silicon, [`SocError::UnsupportedHardware`] elsewhere (Go's
+/// `SampleSoCPower`).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HostSoc;
+
+impl SocSource for HostSoc {
+    #[cfg(target_os = "macos")]
+    fn sample(&self, interval: Duration) -> Result<SocPower, SocError> {
+        use spectra_sys::darwin::ioreport::{self, Error};
+        if interval.is_zero() {
+            return Err(SocError::Other("interval must be positive, got 0s".to_string()));
+        }
+        match ioreport::sample(interval) {
+            Ok(s) => Ok(from_nanojoules(&s)),
+            Err(Error::Unsupported) => Err(SocError::UnsupportedHardware),
+            Err(e) => Err(SocError::Other(e.to_string())),
+        }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn sample(&self, interval: Duration) -> Result<SocPower, SocError> {
+        if interval.is_zero() {
+            return Err(SocError::Other("interval must be positive, got 0s".to_string()));
+        }
+        Err(SocError::UnsupportedHardware)
+    }
+}
+
+/// A recorded answer, replayed whatever interval is asked for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FixedSoc(pub Result<SocPower, SocError>);
+
+impl SocSource for FixedSoc {
+    fn sample(&self, _interval: Duration) -> Result<SocPower, SocError> {
+        self.0.clone()
+    }
+}
+
+/// Go's conversion of the C sample: nanojoules to joules, and the measured interval in
+/// microseconds to a duration.
+#[cfg(target_os = "macos")]
+fn from_nanojoules(s: &spectra_sys::darwin::ioreport::Sample) -> SocPower {
+    let joules = |nj: i64| nj as f64 / 1e9;
+    SocPower {
+        interval: GoDuration(s.actual_interval_us.wrapping_mul(1000)),
+        cpu_p_joules: joules(s.cpu_p_nj),
+        cpu_e_joules: joules(s.cpu_e_nj),
+        gpu_joules: joules(s.gpu_nj),
+        ane_joules: joules(s.ane_nj),
+        dram_joules: joules(s.dram_nj),
+        package_joules: joules(s.package_nj),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -45,5 +128,31 @@ mod tests {
         assert_eq!(p(4.0, 500_000_000).watts(), 8.0);
         assert_eq!(p(1.0, 0).watts(), 0.0);
         assert_eq!(p(1.0, -5).watts(), 0.0);
+    }
+
+    // Go: TestSampleSoCPowerNegativeInterval.
+    #[test]
+    fn a_zero_interval_is_refused() {
+        assert!(HostSoc.sample(Duration::ZERO).is_err());
+    }
+
+    #[test]
+    fn fixed_replays_its_answer() {
+        let p = SocPower { package_joules: 2.0, ..SocPower::default() };
+        assert_eq!(FixedSoc(Ok(p)).sample(Duration::from_secs(3)), Ok(p));
+        assert_eq!(FixedSoc(Err(SocError::UnsupportedHardware)).sample(Duration::from_secs(1)), Err(SocError::UnsupportedHardware));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn nanojoules_become_joules_and_microseconds_a_duration() {
+        use spectra_sys::darwin::ioreport::Sample;
+        let p = from_nanojoules(&Sample {
+            cpu_p_nj: 1_500_000_000,
+            package_nj: 2_000_000_000,
+            actual_interval_us: 1_000_250,
+            ..Sample::default()
+        });
+        assert_eq!((p.cpu_p_joules, p.package_joules, p.interval), (1.5, 2.0, GoDuration(1_000_250_000)));
     }
 }

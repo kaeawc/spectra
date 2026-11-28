@@ -16,6 +16,8 @@ type impactDeps struct {
 	getenv     func(string) string
 	assertions func() []sysinfo.PowerAssertion
 	power      powerDeps
+	// open replaces os.Open for --from-json; nil opens the real file.
+	open func(string) (io.ReadCloser, error)
 }
 
 // defaultImpactTop bounds the live table; a host has hundreds of pids.
@@ -93,7 +95,7 @@ func collectImpactInputs(stdin io.Reader, stderr io.Writer, deps impactDeps, fro
 		return nil, 0, 2
 	}
 	if fromJSON != "" {
-		inputs, code := fileImpactInputs(stderr, fromJSON, stdin)
+		inputs, code := fileImpactInputs(stderr, fromJSON, stdin, deps.open)
 		return inputs, top, code
 	}
 	if top == 0 {
@@ -117,8 +119,8 @@ func liveImpactInputs(stderr io.Writer, deps powerDeps, interval time.Duration) 
 	return inputs, 0
 }
 
-func fileImpactInputs(stderr io.Writer, path string, stdin io.Reader) ([]sysinfo.ImpactInput, int) {
-	inputs, err := readImpactInputs(path, stdin)
+func fileImpactInputs(stderr io.Writer, path string, stdin io.Reader, open func(string) (io.ReadCloser, error)) ([]sysinfo.ImpactInput, int) {
+	inputs, err := readImpactInputs(path, stdin, open)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return nil, 1
@@ -126,12 +128,15 @@ func fileImpactInputs(stderr io.Writer, path string, stdin io.Reader) ([]sysinfo
 	return inputs, 0
 }
 
-func readImpactInputs(path string, stdin io.Reader) ([]sysinfo.ImpactInput, error) {
+func readImpactInputs(path string, stdin io.Reader, open func(string) (io.ReadCloser, error)) ([]sysinfo.ImpactInput, error) {
 	var src io.Reader
 	if path == "-" {
 		src = stdin
 	} else {
-		f, err := os.Open(path)
+		if open == nil {
+			open = func(p string) (io.ReadCloser, error) { return os.Open(p) } // #nosec G304 -- the user names the file
+		}
+		f, err := open(path)
 		if err != nil {
 			return nil, fmt.Errorf("open %s: %w", path, err)
 		}

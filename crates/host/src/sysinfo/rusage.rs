@@ -32,7 +32,7 @@ pub struct ProcRusage {
 }
 
 /// Why a rusage read failed.
-#[derive(Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RusageError {
     /// Go's `ErrRusageUnsupported`: not macOS (or no cgo in Go). Build-wide, so every pid would
     /// fail.
@@ -94,6 +94,36 @@ impl RusageSource for HostRusage {
     #[cfg(not(target_os = "macos"))]
     fn read(&self, _pid: i64) -> Result<ProcRusage, RusageError> {
         Err(RusageError::Unsupported)
+    }
+}
+
+/// Recorded snapshots, replayed in order for each pid; the last one repeats once they run out.
+/// A pid with none is [`RusageError::Permission`], as one that is not the caller's or has exited
+/// is, and `unsupported` fails every read with [`RusageError::Unsupported`] (not macOS).
+#[derive(Debug, Default)]
+pub struct FixedRusage {
+    pub snapshots: BTreeMap<i64, Vec<ProcRusage>>,
+    pub unsupported: bool,
+    reads: std::sync::Mutex<BTreeMap<i64, usize>>,
+}
+
+impl FixedRusage {
+    pub fn new(snapshots: BTreeMap<i64, Vec<ProcRusage>>, unsupported: bool) -> FixedRusage {
+        FixedRusage { snapshots, unsupported, reads: std::sync::Mutex::default() }
+    }
+}
+
+impl RusageSource for FixedRusage {
+    fn read(&self, pid: i64) -> Result<ProcRusage, RusageError> {
+        if self.unsupported {
+            return Err(RusageError::Unsupported);
+        }
+        let seq = self.snapshots.get(&pid).filter(|s| !s.is_empty()).ok_or(RusageError::Permission { pid })?;
+        let mut reads = self.reads.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let n = reads.entry(pid).or_insert(0);
+        let snap = seq[(*n).min(seq.len() - 1)];
+        *n += 1;
+        Ok(ProcRusage { pid, ..snap })
     }
 }
 

@@ -1,0 +1,19 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "log"
+    ],
+    "stdout": "2026-11-22 20:42:04 -0600 Wake                \tDarkWake to FullWake from Deep Idle [CDNVAP] : due to Notification Using AC (Charge:72%) 4 secs\n2026-11-22 20:42:08 -0600 Sleep               \tEntering DarkWake state due to 'Notification Wake Back to Sleep':TCPKeepAlive=active Using AC (Charge:72%)\n2026-11-22 20:55:59 -0600 DarkWake            \tDarkWake to FullWake from Deep Idle [CDNVA] : due to UserActivity Assertion\n2026-11-22 21:00:00 -0600 Wake Requests       \t[*process=dasd request=SleepService]\n2026-11-22 21:30:03 -0600 Assertions          \tPID 335(powerd) Summary PreventUserIdleSystemSleep \"x\" 04:46:14 id:0x1\n2026-11-23 02:00:00 +0530 Wake                \t\n2026-13-23 03:00:00 -0600 Sleep               \tEntering Sleep state: bad month\n2026-11-23 04:00:00 +0000 Sleep               \tEntering Sleep state\nsome junk line that should be skipped\nTotal Sleep/Wakes since boot at 2026-11-17 04:04:49 -0600 :172\n",
+    "exit_code": 0
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "assertions"
+    ],
+    "exit_code": 1
+  }
+]

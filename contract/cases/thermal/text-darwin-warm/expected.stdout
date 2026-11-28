@@ -1,0 +1,2 @@
+thermal: warm — thermal warning level 1
+  note: pmset printed no CPU limit fields (common on Apple silicon); only warning levels were available

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "therm"
+    ],
+    "stdout": "CPU Power notify\n  CPU_Scheduler_Limit\t= 100\n  CPU_Available_CPUs\t= 8\n  CPU_Speed_Limit \t= 100\nThermal warning level: 0\n",
+    "exit_code": 0
+  }
+]

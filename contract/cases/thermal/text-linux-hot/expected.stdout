@@ -1,0 +1,5 @@
+thermal: throttled — zone x86_pkg_temp 96°C ≥ passive trip 95°C
+  also [throttled] cooling device cooling_device1 (Processor) cur_state 2/10
+  also [warm] cooling device cooling_device2 (Fan) cur_state 10/10 (fan at maximum)
+  also [throttled] cpu0 scaling_max_freq 1200000 kHz < 90% of cpuinfo_max_freq 3600000 kHz while a thermal zone is hot
+  note: cooling device cooling_device0 (Fan) cur_state 1/10 (active, not a throttling signal)

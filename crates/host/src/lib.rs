@@ -23,16 +23,27 @@ pub mod classify;
 pub(crate) mod cmdrun;
 pub mod goerr;
 pub mod gosort;
+pub mod helperclient;
 pub mod hostload;
 pub mod lineage;
 pub mod localtz;
 pub mod memstate;
+pub mod powerlog;
+pub mod powerreport;
 pub mod pressure;
 pub mod procdiag;
 pub mod process;
 pub mod sysinfo;
 pub mod syslimits;
 pub mod sysload;
+pub mod thermal;
+
+/// Starts catching SIGINT (Go's `signal.Notify(ch, os.Interrupt)`): from here on Ctrl-C sets the
+/// returned flag instead of ending the process. For the commands that run until interrupted.
+#[cfg(unix)]
+pub fn catch_sigint() -> &'static std::sync::atomic::AtomicBool {
+    spectra_sys::catch_sigint()
+}
 
 #[cfg(test)]
 mod testfs;

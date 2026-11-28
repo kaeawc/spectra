@@ -1,0 +1,2 @@
+spectra power: --deep failed: helper error -32001: rate limited
+Falling back to L1+L2 (no-privilege) energy estimate.
