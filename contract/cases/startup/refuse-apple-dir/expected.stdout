@@ -1,0 +1,1 @@
+Not changed: refusing to disable com.example.sshagent: a macOS job with this label is defined in /System/Library/LaunchAgents/com.example.sshagent.plist (plists: /System/Library/LaunchAgents/com.example.sshagent.plist)

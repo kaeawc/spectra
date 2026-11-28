@@ -1,0 +1,18 @@
+{
+  "action": "disable",
+  "label": "com.example.missing",
+  "refused": true,
+  "reason": "unknown_label",
+  "message": "no startup item labelled \"com.example.missing\"; run `spectra startup list` to see labels",
+  "commands": [],
+  "unreadable_plists": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ]
+}

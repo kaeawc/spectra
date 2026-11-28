@@ -1,0 +1,18 @@
+{
+  "args": [
+    "logs",
+    "--json",
+    "--process",
+    "back\"up\\d",
+    "--subsystem",
+    "com.apple.TimeMachine",
+    "--level",
+    "Error"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

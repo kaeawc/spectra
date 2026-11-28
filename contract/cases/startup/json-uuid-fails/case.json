@@ -1,0 +1,27 @@
+{
+  "accounts": {
+    "euid": 501,
+    "file_uid": 0,
+    "homes": {
+      "0": "/var/root",
+      "501": "/Users/user"
+    },
+    "users": {
+      "0": "root",
+      "501": "user"
+    },
+    "uuid_error": "no GeneratedUID in dscl output",
+    "uuids": {}
+  },
+  "args": [
+    "startup",
+    "--json"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "SUDO_UID": ""
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -12,8 +12,12 @@ import (
 	"github.com/kaeawc/spectra/internal/services"
 )
 
+// servicesOptions supplies the runner, filesystem and clock a dispatched
+// `spectra services` uses; tests replace it.
+var servicesOptions = func() services.Options { return services.Options{} }
+
 func runServices(args []string) int {
-	return runServicesWithIO(args, os.Stdout, os.Stderr, services.Options{})
+	return runServicesWithIO(args, os.Stdout, os.Stderr, servicesOptions())
 }
 
 // runServicesWithIO lists jobs on top of base, which supplies the runner and

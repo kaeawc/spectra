@@ -1,0 +1,89 @@
+{
+  "jobs": [
+    {
+      "label": "com.apple.Finder",
+      "domain": "loaded",
+      "on_demand": true,
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    },
+    {
+      "label": "com.apple.backupd-auto",
+      "domain": "system",
+      "program": "/System/Library/CoreServices/backupd.bundle/Contents/Resources/backupd-helper",
+      "plist_path": "/System/Library/LaunchDaemons/com.apple.backupd-auto.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_interval": 3600
+    },
+    {
+      "label": "com.apple.metadata.mds",
+      "domain": "system",
+      "pid": 412,
+      "keep_alive": true,
+      "program_arguments": [
+        "/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mds"
+      ],
+      "plist_path": "/System/Library/LaunchDaemons/com.apple.metadata.mds.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "com.example.agent",
+      "domain": "loaded",
+      "pid": 733,
+      "on_demand": true,
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    },
+    {
+      "label": "com.example.calendar",
+      "domain": "system",
+      "last_exit_status": 78,
+      "disabled": true,
+      "program": "/usr/local/bin/nightly \u0026 more",
+      "plist_path": "/Library/LaunchDaemons/com.example.calendar.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_calendar": "[{\"Hour\":3,\"Minute\":15},{\"Note\":\"\\u003csun\\u003e\",\"Weekday\":0,\"Weight\":1.5}]"
+    },
+    {
+      "label": "com.example.dup",
+      "domain": "system",
+      "program": "/usr/local/bin/dup-system",
+      "plist_path": "/Library/LaunchDaemons/com.example.dup.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_interval": 600
+    },
+    {
+      "label": "com.example.helper",
+      "domain": "system",
+      "last_exit_status": -9,
+      "keep_alive": true,
+      "run_at_load": true,
+      "program_arguments": [
+        "/Applications/Example.app/Contents/Library/LaunchServices/helper",
+        "--daemon"
+      ],
+      "plist_path": "/Library/LaunchDaemons/com.example.helper.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "watch_paths": [
+        "/etc/example.conf"
+      ],
+      "associated_bundle_identifiers": [
+        "com.example.app"
+      ]
+    },
+    {
+      "label": "com.example.nested",
+      "domain": "system",
+      "program": "/opt/vendor/nested",
+      "plist_path": "/Library/LaunchDaemons/vendor/com.example.nested.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_calendar": "{\"Minute\":30}"
+    },
+    {
+      "label": "com.example.orphan",
+      "domain": "loaded",
+      "pid": 88,
+      "on_demand": true,
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
+}

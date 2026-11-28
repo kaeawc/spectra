@@ -1,0 +1,34 @@
+{
+  "jobs": [
+    {
+      "label": "com.apple.Finder",
+      "domain": "loaded",
+      "on_demand": true,
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    },
+    {
+      "label": "com.example.dup",
+      "domain": "user",
+      "on_demand": true,
+      "program": "/usr/local/bin/dup-user",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.dup.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "com.example.ondemand",
+      "domain": "user",
+      "on_demand": true,
+      "program": "/opt/ondemand",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.ondemand.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "com.example.orphan",
+      "domain": "loaded",
+      "pid": 88,
+      "on_demand": true,
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
+}

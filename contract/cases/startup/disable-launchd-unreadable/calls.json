@@ -1,0 +1,57 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "gui/501"
+    ],
+    "stdout": "gui/501 = {\n\ttype = login\n\tservices = {\n\t\t      55      - \tcom.example.agent\n\t\t      77      - \tcom.example.args\n\t\t       0      1 \tcom.example.keep\n\t\t      31      - \tcom.example.notes.launcher\n\t\t       0      0 \tcom.example.toolbox\n\t}\n\n\tdisabled services = {\n\t}\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system"
+    ],
+    "stdout": "system = {\n\ttype = login\n\tservices = {\n\t\t       9      - \tcom.example.daemon\n\t\t     120      - \tcom.example.vpnd\n\t}\n\n\tdisabled services = {\n\t}\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print-disabled",
+      "gui/501"
+    ],
+    "stderr": "Input/output error",
+    "exit_code": 5
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print-disabled",
+      "system"
+    ],
+    "stderr": "Input/output error",
+    "exit_code": 5
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Widget.app/Contents/MacOS/Widget"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=2",
+      "/Applications/Widget.app/Contents/MacOS/Widget"
+    ],
+    "stderr": "Executable=/Applications/Widget.app/Contents/MacOS/Widget\nIdentifier=com.example\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20500 size=100 flags=0x10000(runtime) hashes=1+0 location=embedded\nAuthority=Developer ID Application: Example (TEAM123456)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=TEAM123456\n",
+    "exit_code": 0
+  }
+]

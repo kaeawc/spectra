@@ -234,6 +234,15 @@ jobs:
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web symbolicate --json "$w/json-symbolicate/root/Users/user/maps/app.js.map" 1:0 3:6 5:2 9:9
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web leveldb-health --json "$w/json-leveldb/root/Users/user/Library/Application Support/Chatter"
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web asar-diff --json "$w/json-asar-diff/root/Applications/OldChat.app" "$w/json-asar-diff/root/Applications/NewChat.app"
+      # launchd jobs, startup items, installs, Time Machine and the unified log (macOS-only; on
+      # Linux both builds print the same unsupported report). The log entries are whatever each
+      # run caught, so their omitempty fields come and go; the rest of the report is compared.
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- services --json --domain all
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- startup --json --include-apple
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- updates --json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- updates --history --json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- timemachine --json
+      - run: target/ci/spectra-shape-diff --ignore-path .entries ./spectra-go target/ci/spectra -- logs --json --last 1m --top 200
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

@@ -18,7 +18,16 @@ pub mod detect;
 pub mod asar;
 pub mod electronfuse;
 pub mod gojsondecode;
+pub mod goregexp;
 pub mod leveldbcheck;
+pub mod logquery;
+pub mod plistany;
+pub mod services;
 pub mod sourcemap;
+pub mod startup;
+#[cfg(test)]
+mod testfs;
+pub mod timemachine;
+pub mod updates;
 pub mod xattrinspect;
 pub mod xpcattr;

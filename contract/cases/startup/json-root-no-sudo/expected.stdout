@@ -1,0 +1,29 @@
+{
+  "uid": 0,
+  "items": [],
+  "sources": [
+    {
+      "name": "launchd_plist",
+      "status": "ok",
+      "detail": "5 plists read, 0 unreadable"
+    },
+    {
+      "name": "launchctl_print_disabled",
+      "status": "ok"
+    },
+    {
+      "name": "launchctl_print",
+      "status": "ok"
+    },
+    {
+      "name": "btm",
+      "status": "ok",
+      "detail": "19 items"
+    },
+    {
+      "name": "owner",
+      "status": "ok"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
+}

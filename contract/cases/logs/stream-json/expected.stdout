@@ -1,0 +1,6 @@
+{"timestamp":"2026-11-23T09:27:26.997252-06:00","process":"backupd","pid":123,"sender":"libSystem.B.dylib","sender_image_path":"/usr/lib/libSystem.B.dylib","subsystem":"com.apple.TimeMachine","category":"snapshots","event_type":"logEvent","log_type":"Info","message_type":"Info","thread_id":7,"event_message":"fs_snapshot_list failed \u003cdisk3\u003e \u0026 more","format_string":"%{public}s","activity_id":9,"parent_activity_id":8,"trace_id":6}
+{"timestamp":"2026-11-23T09:27:27-06:00","process":"longprocessname","pid":77,"sender":".","event_type":"logEvent","log_type":"Error","message_type":"Error","event_message":"Snapshot deletion not completed"}
+{"timestamp":"2026-11-23T15:27:28.5Z","process":"kernel_task_helper","sender":".","log_type":"Fault","message_type":"Fault","format_string":"fault %d"}
+{"timestamp":"0001-01-01T00:00:00Z","process":"sh","pid":4,"sender":".","log_type":"Default","message_type":"Default","event_message":"bad timestamp, zero time"}
+{"timestamp":"2026-11-23T09:27:29.123456789-06:00","process":".","sender":".","event_message":"ünïcödé ✓ line"}
+{"timestamp":"0001-01-01T00:00:00Z","process":".","sender":"."}

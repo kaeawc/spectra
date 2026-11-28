@@ -1,0 +1,33 @@
+{
+  "jobs": [
+    {
+      "label": "com.example.agent",
+      "domain": "user",
+      "pid": 733,
+      "run_at_load": true,
+      "program_arguments": [
+        "/Users/user/Applications/Agent.app/Contents/MacOS/agent"
+      ],
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.agent.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_interval": 300
+    },
+    {
+      "label": "com.example.dup",
+      "domain": "user",
+      "on_demand": true,
+      "program": "/usr/local/bin/dup-user",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.dup.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "com.example.ondemand",
+      "domain": "user",
+      "on_demand": true,
+      "program": "/opt/ondemand",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.ondemand.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
+}

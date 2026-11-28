@@ -172,6 +172,9 @@ pub struct Ctx {
     /// Receives debug records when `--verbose`, `--debug` or `SPECTRA_DEBUG` is given; without
     /// them commands log to a discarding logger.
     pub debug_logger: Arc<dyn Logger>,
+    /// Who runs the command and who owns its files (euid, home and login names, file owners),
+    /// for `spectra startup`; recorded cases replay a [`spectra_macos::startup::FixedAccounts`].
+    pub accounts: Arc<dyn spectra_macos::startup::Accounts>,
 }
 
 impl Ctx {
@@ -205,6 +208,7 @@ impl Ctx {
             tz: spectra_host::localtz::local(&SystemEnv, &OsFs),
             version: version.into(),
             debug_logger,
+            accounts: Arc::new(spectra_macos::startup::HostAccounts),
         }
     }
 
@@ -525,4 +529,66 @@ pub fn web_symbolicate(
 /// each path (Go's `leveldbcheck.Discover` and `Check`).
 pub fn web_leveldb_health(ctx: &Ctx, paths: &[String]) -> spectra_macos::leveldbcheck::Report {
     crate::web::collect_leveldb_health(ctx, paths)
+}
+
+/// What `spectra services` reports: the launchd jobs of `opts.domain` from the job plists (read
+/// through `ctx.fs`) merged with `launchctl list` (through `ctx.runner`), filtered (Go's
+/// `services.Report`). macOS only; the CLI's gate answers elsewhere.
+pub fn services(ctx: &Ctx, opts: crate::services::Options) -> spectra_macos::services::LaunchInventory {
+    crate::services::collect(ctx, &opts)
+}
+
+/// What `spectra startup` reports: what launches at login or boot, from launchd plists,
+/// launchctl's overrides and loaded state, Background Task Management and owner attribution (Go's
+/// `startup.List`). macOS only; elsewhere the unsupported error.
+pub fn startup(ctx: &Ctx, opts: crate::startup::Options) -> Result<spectra_macos::startup::Report, Unsupported> {
+    crate::startup::collect(ctx, &opts)
+}
+
+/// What `spectra startup disable|enable` reports for a user-scope launchd item: the launchctl
+/// commands it ran and the state re-read afterwards, or why it refused (Go's `startup.Disable`
+/// and `startup.Enable`). The error beside the result is the text Go prints after
+/// `startup <verb>: `.
+pub fn startup_change(ctx: &Ctx, enable: bool, label: &str, scope: &str) -> (spectra_macos::startup::ChangeResult, Option<String>) {
+    crate::startup::change(ctx, enable, label, scope)
+}
+
+/// What `spectra updates` reports: install-log entries since `opts.since` (30 days by default)
+/// from `/var/log/install.log` and its rotated copies, read through `ctx.fs` (Go's
+/// `updates.QueryInstallLog`). macOS only.
+pub fn updates(ctx: &Ctx, opts: crate::updates::Options) -> Result<spectra_macos::updates::LogResult, spectra_macos::updates::LogError> {
+    crate::updates::collect(ctx, &opts)
+}
+
+/// What `spectra updates --history` reports: `system_profiler`'s install history through
+/// `ctx.runner`, filtered by `opts` (Go's `updates.Collect` and `FilterHistory`).
+pub fn updates_history(
+    ctx: &Ctx,
+    opts: crate::updates::HistoryOptions,
+) -> Result<spectra_macos::updates::InstallHistory, crate::updates::HistoryError> {
+    crate::updates::collect_history(ctx, &opts)
+}
+
+/// What `spectra timemachine` reports: status, destinations and local snapshots from `tmutil`,
+/// whether the backup scheduler is loaded, and the AutoBackup preference (Go's
+/// `timemachine.Collect`). macOS only.
+pub fn timemachine(ctx: &Ctx) -> Result<spectra_macos::timemachine::TimeMachineState, spectra_macos::timemachine::Error> {
+    crate::timemachine::collect(ctx)
+}
+
+/// What `spectra logs` reports: a bounded `log show` query through `ctx.runner`, its entries
+/// filtered by `opts.grep` (Go's `logquery.Report`). `--stream` is [`logs_stream`]. macOS only.
+pub fn logs(ctx: &Ctx, opts: crate::logs::Options) -> Result<spectra_macos::logquery::LogResult, crate::logs::LogsError> {
+    crate::logs::collect(ctx, &opts)
+}
+
+/// What `spectra logs --stream` prints: live `log stream` entries matching `opts`, handed to
+/// `on_entry` as they arrive until the stream ends or Ctrl-C (Go's `runLogStream`). The caller
+/// starts catching Ctrl-C ([`Interrupt::catch`]) when it wants it to end the stream.
+pub fn logs_stream(
+    ctx: &Ctx,
+    opts: crate::logs::Options,
+    on_entry: &mut dyn FnMut(spectra_macos::logquery::LogEntry),
+) -> Result<(), crate::logs::LogsError> {
+    crate::logs::stream(ctx, &opts, on_entry)
 }

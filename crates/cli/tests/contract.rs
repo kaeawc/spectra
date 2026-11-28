@@ -32,6 +32,10 @@
 //! - `inspect/` and `list/`: `spectra inspect` and `spectra list` over synthetic `.app` bundles
 //!   (`tree.json` over `root/`) with recorded `plutil`, `otool`, `file`, `codesign`, `spctl`, `ps`
 //!   and `sqlite3` answers: one bundle per framework layer, JSON and text, and their errors.
+//! - `services/`, `startup/`, `updates/`, `timemachine/` and `logs/`: the macOS service commands
+//!   over launchd plists, apps, a BTM store, install logs and preference plists (`tree.json`
+//!   over `root/`) with recorded `launchctl`, `sfltool`, `codesign`, `system_profiler`, `tmutil`
+//!   and `log` answers (launchctl replayed in order, so a change's re-read sees its effect).
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -1946,4 +1950,81 @@ fn web_matches_go_through_dispatch() {
 #[test]
 fn web_processes_matches_go_through_dispatch() {
     replay_cases("web-processes", 18, &process_input_ctx);
+}
+
+// ---- services, startup, updates, timemachine and logs (w5.3) ----------------------------------
+
+/// `spectra services`, JSON and text, over launchd plists in every domain (`tree.json` over
+/// `root/`) and a recorded `launchctl list`: domains, filters, a failing launchctl, no home,
+/// flag errors and the Linux refusal. The cases carry `inspect`'s inputs.
+#[test]
+fn services_matches_go_through_dispatch() {
+    replay_cases("services", 18, &inspect_ctx);
+}
+
+/// The identity a `startup` case was recorded with (`cmd/spectra/contract_macos_startup_test.go`).
+#[derive(Deserialize)]
+struct StartupInput {
+    accounts: AccountsInput,
+}
+
+#[derive(Deserialize)]
+struct AccountsInput {
+    euid: i64,
+    homes: std::collections::BTreeMap<i64, String>,
+    users: std::collections::BTreeMap<i64, String>,
+    file_uid: Option<u32>,
+    uuids: std::collections::BTreeMap<i64, String>,
+    uuid_error: String,
+}
+
+/// `inspect`'s inputs plus the recorded identity; launchctl answers replay in order, so a
+/// change's re-read sees the state its commands left.
+fn startup_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let (base, args) = inspect_ctx(case);
+    let a: StartupInput = case.input();
+    let a = a.accounts;
+    let accounts = spectra_macos::startup::FixedAccounts {
+        euid: a.euid,
+        homes: a.homes,
+        users: a.users,
+        file_uid: a.file_uid,
+        uuids: a.uuids,
+        uuid_error: a.uuid_error,
+    };
+    let ctx = Ctx { runner: Arc::new(case.sequenced_runner()), accounts: Arc::new(accounts), ..base };
+    (ctx, args)
+}
+
+/// `spectra startup` list, disable and enable over launchd plists, apps and a BTM store
+/// (`tree.json` over `root/`) with launchctl, sfltool and codesign answers recorded from a
+/// stateful launchd model: every source and its failures, owners, scopes, every refusal, the
+/// launchctl outcomes of a change, usage errors and the Linux refusal.
+#[test]
+fn startup_matches_go_through_dispatch() {
+    replay_cases("startup", 56, &startup_ctx);
+}
+
+/// `spectra updates`, JSON and text, over install logs (`tree.json` over `root/`: plain, rotated
+/// `.gz`, corrupt and denied) and a recorded `system_profiler` for `--history`: the window,
+/// filters, truncation, Go's tie order, failures, flag errors and the Linux refusal.
+#[test]
+fn updates_matches_go_through_dispatch() {
+    replay_cases("updates", 29, &inspect_ctx);
+}
+
+/// `spectra timemachine`, JSON and text, over recorded `tmutil` and `launchctl` answers and the
+/// preferences plist: destinations of every shape, idle and running status, local snapshots,
+/// every failure and Full Disk Access denial, flag errors and the Linux refusal.
+#[test]
+fn timemachine_matches_go_through_dispatch() {
+    replay_cases("timemachine", 24, &inspect_ctx);
+}
+
+/// `spectra logs`, JSON and text, over recorded `log show` and `log stream` NDJSON: every filter
+/// and the predicate it builds, windows and their limits, truncation, the wall-clock warning,
+/// failures, the stream mode, flag errors and the Linux refusal.
+#[test]
+fn logs_matches_go_through_dispatch() {
+    replay_cases("logs", 34, &inspect_ctx);
 }

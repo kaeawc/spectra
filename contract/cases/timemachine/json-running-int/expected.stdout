@@ -1,0 +1,60 @@
+{
+  "status": {
+    "running": true,
+    "percent": 7,
+    "backup_phase": "3",
+    "first_backup": true
+  },
+  "destinations": [
+    {
+      "id": "LOCAL-UUID",
+      "name": "Backup SSD",
+      "kind": "Local",
+      "mount_point": "/Volumes/Backup",
+      "bytes_available": 1000,
+      "bytes_used": 2000,
+      "last_backup": "2026-11-22T13:38:24Z",
+      "next_backup": "2026-11-23T14:38:24Z",
+      "quota_gb": 500,
+      "encrypted": true
+    },
+    {
+      "id": "NET-UUID",
+      "kind": "Network",
+      "url": "smb://nas/TimeMachine?a=1\u0026b=2",
+      "bytes_available": 0,
+      "bytes_used": 0,
+      "last_backup": "2026-11-22T09:00:00-06:00",
+      "next_backup": "2026-11-24T09:00:00+02:00",
+      "quota_gb": 0,
+      "encrypted": false
+    },
+    {
+      "id": "ID-ONLY",
+      "bytes_available": 0,
+      "bytes_used": 0,
+      "last_backup": "2026-11-21T08:00:00Z",
+      "next_backup": "0001-01-01T00:00:00Z",
+      "quota_gb": 0,
+      "encrypted": true
+    },
+    {
+      "name": "42",
+      "bytes_available": 0,
+      "bytes_used": 0,
+      "last_backup": "0001-01-01T00:00:00Z",
+      "next_backup": "0001-01-01T00:00:00Z",
+      "quota_gb": 7,
+      "encrypted": false
+    }
+  ],
+  "local_snapshots": [
+    {
+      "name": "com.apple.TimeMachine.2026-11-19-000000.local",
+      "date": "2026-11-19T00:00:00-06:00"
+    }
+  ],
+  "auto_backup_enabled": false,
+  "scheduler_loaded": true,
+  "collected_at": "2026-11-23T10:00:00Z"
+}

@@ -1,0 +1,5 @@
+ran: /bin/launchctl disable gui/501/com.example.agent (exit 0)
+ran: /bin/launchctl bootout gui/501/com.example.agent (exit 3)
+     Boot-out failed: 3: No such process
+note: the job was no longer loaded when bootout ran; plists not parsed and not counted as a second com.example.agent (empty, no Label, another label, or not in a LaunchAgents directory): /Users/user/Library/LaunchAgents/empty.plist, /Users/user/Library/LaunchAgents/nolabel.plist
+com.example.agent is now disabled

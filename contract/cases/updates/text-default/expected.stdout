@@ -1,0 +1,39 @@
+entries: 38
+2026-11-10T00:00:00-06:00  installer           second rotation
+2026-11-15T01:02:03-06:00  installer           from the first rotation
+2026-11-19T07:07:07-06:00  softwareupdated     tie 13
+2026-11-19T07:07:07-06:00  softwareupdated     tie 10
+2026-11-19T07:07:07-06:00  softwareupdated     tie 28
+2026-11-19T07:07:07-06:00  softwareupdated     tie 01
+2026-11-19T07:07:07-06:00  softwareupdated     tie 22
+2026-11-19T07:07:07-06:00  softwareupdated     tie 19
+2026-11-19T07:07:07-06:00  softwareupdated     tie 04
+2026-11-19T07:07:07-06:00  softwareupdated     tie 16
+2026-11-19T07:07:07-06:00  softwareupdated     tie 07
+2026-11-19T07:07:07-06:00  softwareupdated     tie 25
+2026-11-20T09:15:02-06:00  softwareupdated     Starting scan
+2026-11-21T08:00:00-06:00  Software Update Notification Manager  a process name with spaces
+2026-11-21T12:00:00-06:00  softwareupdated     tie 06
+2026-11-21T12:00:00-06:00  softwareupdated     tie 20
+2026-11-21T12:00:00-06:00  softwareupdated     tie 11
+2026-11-21T12:00:00-06:00  softwareupdated     tie 12
+2026-11-21T12:00:00-06:00  softwareupdated     tie 14
+2026-11-21T12:00:00-06:00  installer           tie from gz
+2026-11-21T12:00:00-06:00  softwareupdated     tie 08
+2026-11-21T12:00:00-06:00  softwareupdated     tie 05
+2026-11-21T12:00:00-06:00  softwareupdated     tie 17
+2026-11-21T12:00:00-06:00  softwareupdated     tie 18
+2026-11-21T12:00:00-06:00  softwareupdated     tie 03
+2026-11-21T12:00:00-06:00  softwareupdated     tie 09
+2026-11-21T12:00:00-06:00  softwareupdated     tie 21
+2026-11-21T12:00:00-06:00  softwareupdated     tie 02
+2026-11-21T12:00:00-06:00  softwareupdated     tie 23
+2026-11-21T12:00:00-06:00  softwareupdated     tie 24
+2026-11-21T12:00:00-06:00  softwareupdated     tie 15
+2026-11-21T12:00:00-06:00  softwareupdated     tie 26
+2026-11-21T12:00:00-06:00  softwareupdated     tie 27
+2026-11-21T12:00:00-06:00  softwareupdated     tie 00
+2026-11-21T12:00:00-06:00  softwareupdated     tie 29
+2026-11-22T10:00:00-06:00  softwareupdated     pid overflow wraps
+2026-11-22T23:59:59Z  system_installd     Install complete
+2026-11-23T09:30:00+01:00  installd            PackageKit: Installing "Example <Tool> & more"

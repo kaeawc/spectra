@@ -1,0 +1,1 @@
+decode install history plist: plist: type mismatch: tried to decode plist type `dictionary' into value of type `[]map[string]interface {}'

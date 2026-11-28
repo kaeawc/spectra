@@ -1,0 +1,1 @@
+startup disable: disable com.example.agent: can't read launchd state (launchctl_print_disabled: error gui/501: /bin/launchctl print-disabled gui/501 exited 5: Input/output error; system: /bin/launchctl print-disabled system exited 5: Input/output error)

@@ -1,0 +1,52 @@
+{
+  "status": {
+    "running": true,
+    "percent": 42.5,
+    "client_id": "com.apple.backupd",
+    "backup_phase": "Copying",
+    "destination_id": "LOCAL-UUID",
+    "destination_mount_point": "/Volumes/Backup",
+    "first_backup": false
+  },
+  "destinations": [
+    {
+      "id": "NET-UUID",
+      "name": "NAS",
+      "kind": "Network",
+      "url": "smb://nas/TimeMachine",
+      "bytes_available": 0,
+      "bytes_used": 0,
+      "last_backup": "0001-01-01T00:00:00Z",
+      "next_backup": "0001-01-01T00:00:00Z",
+      "quota_gb": 0,
+      "encrypted": false
+    }
+  ],
+  "local_snapshots": [
+    {
+      "name": "com.apple.TimeMachine.2026-11-22-133824.local",
+      "date": "2026-11-22T13:38:24-06:00"
+    },
+    {
+      "name": "/Volumes/Data/com.apple.TimeMachine.2026-11-21-010203.local",
+      "date": "2026-11-21T01:02:03-06:00",
+      "volume": "/Volumes/Data"
+    },
+    {
+      "name": "no-date-here",
+      "date": "0001-01-01T00:00:00Z"
+    },
+    {
+      "name": "com.apple.TimeMachine.2026-11-22-143824.local",
+      "date": "2026-11-22T14:38:24-06:00",
+      "volume": "/"
+    },
+    {
+      "name": "snap-two",
+      "date": "2026-11-20T00:00:00Z"
+    }
+  ],
+  "auto_backup_enabled": false,
+  "scheduler_loaded": true,
+  "collected_at": "2026-11-23T10:00:00Z"
+}

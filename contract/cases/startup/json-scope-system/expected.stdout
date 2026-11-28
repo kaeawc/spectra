@@ -1,0 +1,199 @@
+{
+  "uid": 501,
+  "items": [
+    {
+      "label": "com.example.daemon",
+      "kind": "launch_daemon",
+      "scope": "system",
+      "domain": "system",
+      "plist_path": "/Library/LaunchDaemons/com.example.daemon.plist",
+      "plist_owner": "root",
+      "program": "/opt/bin/daemon",
+      "trigger": "boot",
+      "triggers": [
+        "boot"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 9,
+      "sources": [
+        "launchd_plist",
+        "launchctl_print"
+      ]
+    },
+    {
+      "label": "com.example.dup",
+      "kind": "launch_agent",
+      "scope": "system",
+      "domain": "gui/501",
+      "plist_path": "/Library/LaunchAgents/com.example.dup.plist",
+      "plist_owner": "root",
+      "program": "/opt/global",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ],
+      "duplicate_of": [
+        "/Users/user/Library/LaunchAgents/com.example.dup.plist"
+      ]
+    },
+    {
+      "label": "com.example.global",
+      "kind": "launch_agent",
+      "scope": "system",
+      "domain": "gui/501",
+      "plist_path": "/Library/LaunchAgents/com.example.global.plist",
+      "plist_owner": "root",
+      "program": "/opt/g",
+      "trigger": "login",
+      "triggers": [
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.meet.updater",
+      "name": "Example Meet Updater",
+      "kind": "launch_agent",
+      "scope": "system",
+      "domain": "gui/501",
+      "plist_path": "/Library/LaunchAgents/com.example.meet.updater.plist",
+      "plist_owner": "root",
+      "program": "/opt/meet",
+      "trigger": "interval",
+      "triggers": [
+        "interval"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "owner": {
+        "app": "Example Meet",
+        "bundle_path": "/Applications/Example Meet.app",
+        "bundle_id": "com.example.meet",
+        "team_id": "CDEFG34567",
+        "developer": "Example Meet Inc.",
+        "via": "btm"
+      },
+      "btm": {
+        "identifier": "8.com.example.meet.updater",
+        "type": "legacy agent",
+        "disposition": [
+          "enabled",
+          "allowed",
+          "notified"
+        ],
+        "url": "file:///Library/LaunchAgents/com.example.meet.updater.plist",
+        "executable_path": "/opt/meet",
+        "team_id": "CDEFG34567",
+        "developer_name": "Example Meet Inc.",
+        "parent_identifier": "2.com.example.meet",
+        "assoc_bundle_ids": [
+          "com.example.meet"
+        ],
+        "uid": 501
+      },
+      "sources": [
+        "launchd_plist",
+        "btm_store",
+        "owner"
+      ]
+    },
+    {
+      "label": "com.example.vpnd",
+      "name": "com.example.vpnd",
+      "kind": "launch_daemon",
+      "scope": "system",
+      "domain": "system",
+      "plist_path": "/Library/LaunchDaemons/com.example.vpnd.plist",
+      "plist_owner": "root",
+      "program": "/Library/PrivilegedHelperTools/com.example.vpnd",
+      "trigger": "keep_alive",
+      "triggers": [
+        "keep_alive"
+      ],
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 120,
+      "owner": {
+        "team_id": "BCDEF23456",
+        "developer": "Example Network Ltd",
+        "via": "btm"
+      },
+      "btm": {
+        "identifier": "16.com.example.vpnd",
+        "type": "legacy daemon",
+        "disposition": [
+          "enabled",
+          "allowed",
+          "notified"
+        ],
+        "url": "file:///Library/LaunchDaemons/com.example.vpnd.plist",
+        "executable_path": "/Library/PrivilegedHelperTools/com.example.vpnd",
+        "team_id": "BCDEF23456",
+        "developer_name": "Example Network Ltd",
+        "parent_identifier": "Example Network Ltd",
+        "assoc_bundle_ids": [
+          "com.example.vpn"
+        ],
+        "uid": -2
+      },
+      "sources": [
+        "launchd_plist",
+        "btm_store",
+        "launchctl_print",
+        "owner"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "launchd_plist",
+      "status": "ok",
+      "detail": "17 plists read, 2 unreadable"
+    },
+    {
+      "name": "launchctl_print_disabled",
+      "status": "ok"
+    },
+    {
+      "name": "launchctl_print",
+      "status": "ok"
+    },
+    {
+      "name": "btm_store",
+      "status": "ok",
+      "detail": "11 items from BackgroundItems-v16.btm"
+    },
+    {
+      "name": "owner",
+      "status": "ok"
+    }
+  ],
+  "errors": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
+}

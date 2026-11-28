@@ -1,0 +1,31 @@
+{
+  "accounts": {
+    "euid": 0,
+    "file_uid": 0,
+    "homes": {
+      "0": "/var/root",
+      "501": "/Users/user"
+    },
+    "users": {
+      "0": "root",
+      "501": "user"
+    },
+    "uuid_error": "",
+    "uuids": {
+      "501": "11111111-2222-3333-4444-555555555501"
+    }
+  },
+  "args": [
+    "startup",
+    "disable",
+    "com.example.agent",
+    "--json"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "SUDO_UID": "501"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

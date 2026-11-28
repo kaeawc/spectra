@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>Label</key><string>com.example.calendar</string>
+<key>Program</key><string>/usr/local/bin/nightly &amp; more</string>
+<key>StartCalendarInterval</key><array><dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>15</integer></dict><dict><key>Weekday</key><integer>0</integer><key>Note</key><string>&lt;sun&gt;</string><key>Weight</key><real>1.5</real></dict></array>
+<key>KeepAlive</key><dict/>
+<key>Disabled</key><true/>
+</dict>
+</plist>

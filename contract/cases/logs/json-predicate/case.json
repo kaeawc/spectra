@@ -1,0 +1,17 @@
+{
+  "args": [
+    "logs",
+    "--json",
+    "--predicate",
+    "eventMessage CONTAINS \"x\"",
+    "--unsafe-predicate",
+    "--process",
+    "kernel"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -1,0 +1,7 @@
+=== Services ===
+jobs: 3
+  LABEL                                             DOMAIN        PID  PLIST
+  ----------------------------------------------------------------------------------------
+  com.apple.metadata.mds                            system        412  /System/Library/LaunchDaemons/com.apple.metadata.mds.plist
+  com.example.agent                                 user          733  /Users/user/Library/LaunchAgents/com.example.agent.plist
+  com.example.orphan                                loaded         88  

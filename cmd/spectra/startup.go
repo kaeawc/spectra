@@ -49,8 +49,12 @@ Exit codes: 0 ok, 1 error (or the re-read state does not match the change),
 2 usage, 3 refused.
 `
 
+// startupOptions supplies the runner, filesystem, identity and clock a
+// dispatched `spectra startup` uses; tests replace it.
+var startupOptions = func() startup.Options { return startup.Options{} }
+
 func runStartup(args []string) int {
-	return runStartupWith(args, os.Stdout, os.Stderr, startup.Options{}, defaultStartupSystem())
+	return runStartupWith(args, os.Stdout, os.Stderr, startupOptions(), defaultStartupSystem())
 }
 
 func runStartupWithIO(args []string, stdout, stderr io.Writer, opts startup.Options) int {

@@ -1,0 +1,77 @@
+{
+  "jobs": [
+    {
+      "label": "com.example.agent",
+      "domain": "user",
+      "pid": 733,
+      "run_at_load": true,
+      "program_arguments": [
+        "/Users/user/Applications/Agent.app/Contents/MacOS/agent"
+      ],
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.agent.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_interval": 300
+    },
+    {
+      "label": "com.example.calendar",
+      "domain": "system",
+      "last_exit_status": 78,
+      "disabled": true,
+      "program": "/usr/local/bin/nightly \u0026 more",
+      "plist_path": "/Library/LaunchDaemons/com.example.calendar.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_calendar": "[{\"Hour\":3,\"Minute\":15},{\"Note\":\"\\u003csun\\u003e\",\"Weekday\":0,\"Weight\":1.5}]"
+    },
+    {
+      "label": "com.example.dup",
+      "domain": "user",
+      "on_demand": true,
+      "program": "/usr/local/bin/dup-user",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.dup.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "com.example.helper",
+      "domain": "system",
+      "last_exit_status": -9,
+      "keep_alive": true,
+      "run_at_load": true,
+      "program_arguments": [
+        "/Applications/Example.app/Contents/Library/LaunchServices/helper",
+        "--daemon"
+      ],
+      "plist_path": "/Library/LaunchDaemons/com.example.helper.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "watch_paths": [
+        "/etc/example.conf"
+      ],
+      "associated_bundle_identifiers": [
+        "com.example.app"
+      ]
+    },
+    {
+      "label": "com.example.nested",
+      "domain": "system",
+      "program": "/opt/vendor/nested",
+      "plist_path": "/Library/LaunchDaemons/vendor/com.example.nested.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00",
+      "start_calendar": "{\"Minute\":30}"
+    },
+    {
+      "label": "com.example.ondemand",
+      "domain": "user",
+      "on_demand": true,
+      "program": "/opt/ondemand",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.ondemand.plist",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "com.example.orphan",
+      "domain": "loaded",
+      "pid": 88,
+      "on_demand": true,
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
+}

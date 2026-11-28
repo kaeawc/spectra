@@ -30,7 +30,7 @@ pub struct Node {
     pub mtime_nsec: u32,
     /// A symlink's target.
     pub target: String,
-    /// A directory that cannot be opened (`EACCES`).
+    /// A directory that cannot be opened, or a file that cannot be read (`EACCES`).
     pub denied: bool,
 }
 
@@ -127,6 +127,9 @@ impl TreeFs {
 
 impl Fs for TreeFs {
     fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        if self.nodes.get(&self.key(path)).is_some_and(|n| n.denied && n.kind == "file") {
+            return Err(errno(EACCES));
+        }
         self.root.read(path)
     }
 

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system/com.apple.backupd-auto"
+    ],
+    "stdout": "system/com.apple.backupd-auto = {\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "destinationinfo",
+      "-X"
+    ],
+    "stdout": "No destinations configured.\n",
+    "exit_code": 1
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "listlocalsnapshots",
+      "/",
+      "-X"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "status",
+      "-X"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\u003ckey\u003eRunning\u003c/key\u003e\u003cfalse/\u003e\u003ckey\u003ePercent\u003c/key\u003e\u003creal\u003e0\u003c/real\u003e\u003c/dict\u003e\n\u003c/plist\u003e\n",
+    "exit_code": 0
+  }
+]

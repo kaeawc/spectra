@@ -1,0 +1,49 @@
+{
+  "action": "disable",
+  "label": "com.example.agent",
+  "domain": "gui/501",
+  "refused": true,
+  "reason": "unsupported_scope",
+  "message": "only --scope user can be changed by spectra; all-scope items need root",
+  "commands": [],
+  "before": {
+    "label": "com.example.agent",
+    "kind": "launch_agent",
+    "scope": "user",
+    "domain": "gui/501",
+    "plist_path": "/Users/user/Library/LaunchAgents/com.example.agent.plist",
+    "plist_owner": "root",
+    "program": "/Applications/Widget.app/Contents/MacOS/Widget",
+    "trigger": "login",
+    "triggers": [
+      "login"
+    ],
+    "run_at_load": true,
+    "disabled": false,
+    "loaded": true,
+    "running": true,
+    "pid": 55,
+    "owner": {
+      "app": "Widget",
+      "bundle_path": "/Applications/Widget.app",
+      "bundle_id": "com.example.widget",
+      "team_id": "TEAM123456",
+      "via": "program_in_bundle"
+    },
+    "sources": [
+      "launchd_plist",
+      "launchctl_print",
+      "owner"
+    ]
+  },
+  "unreadable_plists": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ]
+}

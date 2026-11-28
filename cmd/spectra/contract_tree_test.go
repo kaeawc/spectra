@@ -35,7 +35,8 @@ type ctNode struct {
 	MTime     int64  `json:"mtime,omitempty"`
 	MTimeNsec int64  `json:"mtime_nsec,omitempty"`
 	Target    string `json:"target,omitempty"`
-	Denied    bool   `json:"denied,omitempty"`
+	// Denied is a directory that cannot be listed or a file that cannot be read.
+	Denied bool `json:"denied,omitempty"`
 }
 
 const ctMTime = 1_780_000_000
@@ -215,6 +216,9 @@ func (f ctFS) Stat(p string) (os.FileInfo, error) {
 }
 
 func (f ctFS) ReadFile(p string) ([]byte, error) {
+	if n, ok := f.t.nodes[path.Clean(p)]; ok && n.Denied && n.Type == "file" {
+		return nil, pathErr("open", p, syscall.EACCES)
+	}
 	s, ok := f.t.content[path.Clean(p)]
 	if !ok {
 		return nil, pathErr("open", p, syscall.ENOENT)

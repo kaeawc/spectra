@@ -130,6 +130,18 @@ impl std::error::Error for RunError {
 /// Runs commands.
 pub trait Runner: Send + Sync {
     fn run(&self, cmd: &Cmd) -> Result<Output, RunError>;
+
+    /// Runs `cmd`, handing its stdout to `on_stdout` as it arrives, for a command that runs until
+    /// cancelled (`log stream`). The returned [`Output`] carries stderr and the exit code; its
+    /// stdout went to `on_stdout`. A cancelled run still delivered what the child printed first.
+    /// The default runs the command to completion and hands over its whole stdout at once, which
+    /// is how fakes and recorded replays answer.
+    fn run_streaming(&self, cmd: &Cmd, on_stdout: &mut dyn FnMut(&[u8])) -> Result<Output, RunError> {
+        let mut out = self.run(cmd)?;
+        on_stdout(&out.stdout);
+        out.stdout.clear();
+        Ok(out)
+    }
 }
 
 /// Runs `cmd` and returns its stdout, failing on a non-zero exit (Go's `proc.Output`).
@@ -207,6 +219,71 @@ impl Runner for OsRunner {
         let stderr = join(stderr);
         let status = status?;
         Ok(Output { stdout, stderr, exit_code: status.code().unwrap_or(-1) })
+    }
+
+    fn run_streaming(&self, cmd: &Cmd, on_stdout: &mut dyn FnMut(&[u8])) -> Result<Output, RunError> {
+        self.stream(cmd, on_stdout)
+    }
+}
+
+impl OsRunner {
+    #[allow(clippy::disallowed_methods)] // the one place real processes are started and timed
+    fn stream(&self, cmd: &Cmd, on_stdout: &mut dyn FnMut(&[u8])) -> Result<Output, RunError> {
+        let mut c = std::process::Command::new(&cmd.name);
+        c.args(&cmd.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        if let Some(dir) = &cmd.dir {
+            c.current_dir(dir);
+        }
+        if let Some(env) = &cmd.env {
+            c.env_clear().envs(env.iter().map(|(k, v)| (k, v)));
+        }
+        let mut child = c.spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?;
+        let stdin = feed_stdin(&mut child, cmd.stdin.clone());
+        let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        let reader = child.stdout.take().map(|mut pipe| {
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 16 * 1024];
+                while let Ok(n) = pipe.read(&mut buf) {
+                    if n == 0 || tx.send(buf[..n].to_vec()).is_err() {
+                        break;
+                    }
+                }
+            })
+        });
+        let stderr = drain(child.stderr.take());
+        let started = std::time::Instant::now();
+        let status = loop {
+            while let Ok(chunk) = rx.try_recv() {
+                on_stdout(&chunk);
+            }
+            match child.try_wait() {
+                Ok(Some(status)) => break Ok(status),
+                Ok(None) => {}
+                Err(source) => break Err(RunError::Io { cmd: cmd.display(), source }),
+            }
+            if cmd.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
+                break Err(RunError::Cancelled { cmd: cmd.display() });
+            }
+            if let Some(after) = cmd.timeout.filter(|t| started.elapsed() >= *t) {
+                break Err(RunError::TimedOut { cmd: cmd.display(), after });
+            }
+            if let Ok(chunk) = rx.recv_timeout(POLL) {
+                on_stdout(&chunk);
+            }
+        };
+        if status.is_err() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        let _ = reader.map(JoinHandle::join);
+        // What the child printed before it exited (or was killed) is still delivered.
+        while let Ok(chunk) = rx.try_recv() {
+            on_stdout(&chunk);
+        }
+        let _ = stdin.map(JoinHandle::join);
+        let stderr = join(stderr);
+        let status = status?;
+        Ok(Output { stdout: Vec::new(), stderr, exit_code: status.code().unwrap_or(-1) })
     }
 }
 
@@ -334,6 +411,39 @@ mod tests {
         token.cancel();
         let err = OsRunner.run(&Cmd::new("/bin/sleep", ["5"]).cancel(token)).expect_err("cancel");
         assert!(matches!(err, RunError::Cancelled { .. }), "{err}");
+    }
+
+    #[test]
+    fn os_runner_streams_stdout_before_exit() {
+        let mut got = Vec::new();
+        let out = OsRunner
+            .run_streaming(&Cmd::new("/bin/sh", ["-c", "printf a; printf b >&2; printf c; exit 2"]), &mut |b| got.extend_from_slice(b))
+            .expect("run");
+        assert_eq!((got.as_slice(), out.stderr.as_slice(), out.exit_code), (&b"ac"[..], &b"b"[..], 2));
+    }
+
+    #[test]
+    fn os_runner_stream_delivers_output_before_cancel() {
+        let token = CancelToken::new();
+        let mut got = Vec::new();
+        let t = token.clone();
+        let err = OsRunner
+            .run_streaming(&Cmd::new("/bin/sh", ["-c", "echo first; exec sleep 5"]).cancel(token), &mut |b| {
+                got.extend_from_slice(b);
+                t.cancel();
+            })
+            .expect_err("cancelled");
+        assert!(matches!(err, RunError::Cancelled { .. }), "{err}");
+        assert_eq!(got, b"first\n");
+    }
+
+    #[test]
+    fn fake_runner_streams_its_whole_answer() {
+        let fake = FakeRunner::new();
+        fake.on_stdout(match_exact("log", &["stream"]), "x\ny\n");
+        let mut got = Vec::new();
+        let out = fake.run_streaming(&Cmd::new("log", ["stream"]), &mut |b| got.extend_from_slice(b)).expect("run");
+        assert_eq!((got.as_slice(), out.stdout.len()), (&b"x\ny\n"[..], 0));
     }
 
     #[test]
