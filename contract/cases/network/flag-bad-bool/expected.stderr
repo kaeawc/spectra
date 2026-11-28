@@ -1,0 +1,8 @@
+invalid boolean value "maybe" for -json: parse error
+usage: spectra network [--json]
+       spectra network connections|firewall|capture|diagnose|captive|top ...
+
+  top    rank processes by bytes moved over a window (who is using the network now)
+
+  -json
+    	Emit JSON instead of a human summary

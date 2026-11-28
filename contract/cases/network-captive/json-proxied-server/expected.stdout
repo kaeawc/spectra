@@ -1,0 +1,9 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "status_code": 200,
+  "portal": false,
+  "proxied": true,
+  "reason": "clear, but the response passed through a proxy (Server: Zscaler/6.2)",
+  "server": "Zscaler/6.2",
+  "elapsed_ms": 120
+}

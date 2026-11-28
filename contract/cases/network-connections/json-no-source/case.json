@@ -1,0 +1,8 @@
+{
+  "args": [
+    "network",
+    "connections",
+    "--json"
+  ],
+  "os": "linux"
+}

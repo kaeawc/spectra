@@ -1,0 +1,10 @@
+{
+  "args": [
+    "network",
+    "connections",
+    "--state",
+    "ESTABLISHED",
+    "--json"
+  ],
+  "os": "darwin"
+}

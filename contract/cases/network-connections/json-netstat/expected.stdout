@@ -1,0 +1,29 @@
+[
+  {
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:50000",
+    "remote_addr": "142.250.80.46:443",
+    "state": "established"
+  },
+  {
+    "proto": "tcp",
+    "local_addr": "2001:db8::42:51000",
+    "remote_addr": "2606:4700::1111:443",
+    "state": "established"
+  },
+  {
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:51001",
+    "remote_addr": "104.16.0.1:443",
+    "state": "close_wait"
+  },
+  {
+    "proto": "udp",
+    "local_addr": "*:5353"
+  },
+  {
+    "proto": "udp",
+    "local_addr": "192.168.1.42:53001",
+    "remote_addr": "192.168.1.1:53"
+  }
+]

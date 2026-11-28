@@ -1,0 +1,71 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nGoogle      400   user   13u  IPv4 0x1234567890abcdf0      0t0  TCP 192.168.1.42:50000-\u003e142.250.80.46:443 (ESTABLISHED)\nGoogle      400   user   14u  IPv4 0x1234567890abcdf1      0t0  TCP 192.168.1.42:50001-\u003e142.250.80.47:443 (ESTABLISHED)\nGoogle      400   user   23u  IPv4 0x1234567890abcdf2      0t0  UDP *:5353\nControlCe   512   user    9u  IPv4 0x2222222222222221      0t0  TCP *:7000 (LISTEN)\nnode        730   user   30u  IPv6 0x3333333333333333      0t0  TCP [2001:db8:1234:5678::42]:51000-\u003e[2606:4700:4700::1111]:443 (ESTABLISHED)\nnode        730   user   31u  IPv4 0x3333333333333334      0t0  TCP 192.168.1.42:51001-\u003e104.16.0.1:443 (CLOSE_WAIT)\nssh         820   user    3u  IPv4 0x7777777777777771      0t0  TCP 192.168.1.42:51022-\u003e203.0.113.9:22 (ESTABLISHED)\nmDNSRespon  300   _mdns   8u  IPv4 0x8888888888888881      0t0  UDP 192.168.1.42:53001-\u003e192.168.1.1:53\ncom.apple.WebKit.Networking 610 user 20u IPv4 0x9999999999999991 0t0 TCP 192.168.1.42:51100-\u003e17.253.144.10:443 (SYN_SENT)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "stdout": "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n  interface: en0\n      flags: \u003cUP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "stdout": "DNS configuration\n\nresolver #1\n  search domain[0] : corp.example\n  nameserver[0] : 192.168.1.1\n  nameserver[1] : 1.1.1.1\n  flags    : Request A records\n\nresolver #2\n  domain   : local\n  nameserver[0] : 1.1.1.1\n  nameserver[1] : 2606:4700:4700::1111\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "stdout": "\u003cdictionary\u003e {\n  ExceptionsList : \u003carray\u003e {\n    0 : *.local\n  }\n  HTTPEnable : 1\n  HTTPPort : 8080\n  HTTPProxy : proxy.corp.example\n  HTTPSEnable : 1\n  HTTPSPort : 0\n  HTTPSProxy : secure.corp.example\n  SOCKSEnable : 0\n  SOCKSProxy : socks.corp.example\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nlaunchd       1   root   11u  IPv6 0x1111111111111111      0t0  TCP *:22 (LISTEN)\nlaunchd       1   root   12u  IPv4 0x1111111111111112      0t0  TCP *:22 (LISTEN)\nControlCe   512   user    9u  IPv4 0x2222222222222221      0t0  TCP *:7000 (LISTEN)\nControlCe   512   user   10u  IPv6 0x2222222222222222      0t0  TCP *:7000 (LISTEN)\nnode        730   user   21u  IPv4 0x3333333333333331      0t0  TCP 127.0.0.1:3000 (LISTEN)\nnode        730   user   22u  IPv6 0x3333333333333332      0t0  TCP [::1]:3000 (LISTEN)\npostgres    810   user    7u  IPv4 0x4444444444444441      0t0  TCP 127.0.0.1:5432 (LISTEN)\npostgres    810   user    8u  IPv4 0x4444444444444441      0t0  TCP 127.0.0.1:5432 (LISTEN)\ncom.docke   900   user   40u  IPv6 0x5555555555555551      0t0  TCP *:8080 (LISTEN)\nrapportd    412   user    4u  IPv4 0x6666666666666661      0t0  TCP [::1]:9229(LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "stdout": "lo0: flags=8049\u003cUP,LOOPBACK,RUNNING,MULTICAST\u003e mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\nen0: flags=8863\u003cUP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST\u003e mtu 1500\n\tinet 192.168.1.42 netmask 0xffffff00 broadcast 192.168.1.255\nutun0: flags=8051\u003cUP,POINTOPOINT,RUNNING,MULTICAST\u003e mtu 1380\n\tinet6 fe80::1%utun0 prefixlen 64 scopeid 0xa\nutun3: flags=8051\u003cUP,POINTOPOINT,RUNNING,MULTICAST\u003e mtu 1280\n\tinet 100.64.0.1 --\u003e 100.64.0.1 netmask 0xffffffff\nutun4: flags=8051\u003cUP,POINTOPOINT,RUNNING,MULTICAST\u003e mtu 1400\n\tinet 10.8.0.2 --\u003e 10.8.0.1 netmask 0xffffff00\n",
+    "exit_code": 0
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "stdout": ",bytes_in,bytes_out,\nGoogle Chrome H.400,999999,999999,\n,bytes_in,bytes_out,\nGoogle Chrome H.400,52000,4100,\nnode.730,700,300,\nssh.820,1000,0,\nmDNSResponder.300,0,1000,\napsd.376,0,0,\nSlack Helper.901,2048,100,\nzoom.us.902,80000,90000,\nDropbox.903,10,10,\nOneDrive.904,20,0,\ncurl.905,300000,500,\nSpotify Helper.906,4000,4000,\nMail.907,1,1,\nbad-row,1,2,\n",
+    "exit_code": 0
+  }
+]

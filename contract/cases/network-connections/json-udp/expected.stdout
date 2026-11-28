@@ -1,0 +1,15 @@
+[
+  {
+    "pid": 400,
+    "command": "Google",
+    "proto": "udp",
+    "local_addr": "*:5353"
+  },
+  {
+    "pid": 300,
+    "command": "mDNSRespon",
+    "proto": "udp",
+    "local_addr": "192.168.1.42:53001",
+    "remote_addr": "192.168.1.1:53"
+  }
+]

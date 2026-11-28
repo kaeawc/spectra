@@ -1,0 +1,14 @@
+{
+  "args": [
+    "--json"
+  ],
+  "os": "darwin",
+  "response": {
+    "body": "",
+    "elapsed_ms": 3,
+    "location": "",
+    "server": "nginx",
+    "status_code": 511,
+    "via": ""
+  }
+}

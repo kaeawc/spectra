@@ -1,0 +1,6 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "portal": false,
+  "reason": "probe request failed — the link may be down or fully blocked",
+  "error": "Get \"http://captive.apple.com/hotspot-detect.html\": dial tcp: lookup captive.apple.com: no such host"
+}

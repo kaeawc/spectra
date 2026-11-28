@@ -14,6 +14,7 @@ use spectra_base::fs::{Fs, OsFs};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_base::logger::{self, Format, Level, Logger};
 use spectra_base::proc::{OsRunner, Runner};
+use spectra_host::captiveportal::{Fetcher, HttpFetcher};
 use spectra_host::helperclient::{HelperSource, HostHelper};
 use spectra_host::hostload::{HostLoad, LoadSource};
 use spectra_host::memstate::{self, HostMemory, MemorySource};
@@ -151,6 +152,9 @@ pub struct Ctx {
     pub stdin: Arc<dyn Stdin>,
     /// Ctrl-C, for the watch modes.
     pub interrupt: Arc<dyn Interrupt>,
+    /// The captive-portal probe's HTTP GET, for `spectra network captive`; recorded cases replay
+    /// a [`spectra_host::captiveportal::FixedFetcher`].
+    pub captive: Arc<dyn Fetcher>,
     /// The zone process start times are shown in (Go's `time.Local`).
     pub tz: TimeZone,
     /// What `spectra version` prints (Go's ldflags-stamped `main.version`).
@@ -185,6 +189,7 @@ impl Ctx {
             helper: Arc::new(HostHelper::default()),
             stdin: Arc::new(HostStdin),
             interrupt,
+            captive: Arc::new(HttpFetcher { env: Arc::new(SystemEnv) }),
             tz: spectra_host::localtz::local(&SystemEnv, &OsFs),
             version: version.into(),
             debug_logger,
@@ -327,4 +332,37 @@ pub fn power_log(ctx: &Ctx) -> Result<crate::power::LogReport, String> {
 /// `--from-json` records or a live rusage sample (Go's `sysinfo.ScoreImpacts`).
 pub fn impact(ctx: &Ctx, opts: crate::impact::Options) -> Result<Vec<crate::impact::ScoredImpact>, crate::impact::Error> {
     crate::impact::collect(ctx, &opts)
+}
+
+/// What `spectra network` reports: routes, DNS, VPN, proxies, `/etc/hosts` overrides, listening
+/// ports and per-process throughput for `ctx.os` (Go's `netstate.Collect`).
+pub fn network(ctx: &Ctx) -> spectra_host::netstate::State {
+    crate::network::collect(ctx)
+}
+
+/// What `spectra network connections` reports: the active sockets matching `opts` (Go's
+/// `netstate.CollectConnections`, filtered).
+pub fn network_connections(ctx: &Ctx, opts: crate::network::ConnectionsOptions) -> Vec<spectra_host::netstate::Connection> {
+    crate::network::collect_connections(ctx, &opts)
+}
+
+/// What `spectra network captive` reports: the captive-portal probe's verdict, fetched through
+/// `ctx.captive` (Go's `captiveportal.Probe`).
+pub fn network_captive(ctx: &Ctx) -> spectra_host::captiveportal::ProbeResult {
+    crate::network::captive::collect(ctx)
+}
+
+/// What `spectra network top` reports: processes ranked by the bytes they moved over the window,
+/// sampled on `ctx.clock` until it ends or Ctrl-C (Go's `nettop.Run` and `Summarize`, enriched).
+pub fn network_top(ctx: &Ctx, opts: crate::network::top::Options) -> Result<spectra_host::nettop::Report, crate::network::top::Error> {
+    crate::network::top::collect(ctx, &opts, crate::network::top::Progress::default())
+}
+
+/// What `spectra network capture summarize` reports: the DNS, TLS ClientHello and HTTP/1.x
+/// metadata of a pcap file read through `ctx.fs` (Go's `netcap.SummarizePCAP`).
+pub fn network_capture_summary(
+    ctx: &Ctx,
+    opts: &crate::network::capture::SummaryOptions,
+) -> Result<spectra_host::netcap::PcapSummary, String> {
+    crate::network::capture::summarize(ctx, opts)
 }

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "ss",
+    "args": [
+      "-tlnp"
+    ],
+    "stdout": "State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process\nLISTEN 0      128          0.0.0.0:22         0.0.0.0:*     users:((\"sshd\",pid=789,fd=3))\nLISTEN 0      4096       127.0.0.53%lo:53     0.0.0.0:*     users:((\"systemd-resolve\",pid=600,fd=14))\nLISTEN 0      511             [::]:443           [::]:*     users:((\"nginx\",pid=1011,fd=6),(\"nginx\",pid=1012,fd=6))\nLISTEN 0      128                *:9100             *:*\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-ulnp"
+    ],
+    "stdout": "State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process\nUNCONN 0      0      127.0.0.53%lo:53      0.0.0.0:*    users:((\"systemd-resolve\",pid=600,fd=13))\nUNCONN 0      0            0.0.0.0:5353    0.0.0.0:*\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tan"
+    ],
+    "stdout": "State  Recv-Q Send-Q Local Address:Port Peer Address:Port\nLISTEN 0 128 0.0.0.0:22 0.0.0.0:*\nESTAB 0 0 10.0.0.5:22 10.0.0.9:51000\nESTAB 0 0 10.0.0.5:51002 140.82.112.3:443\nTIME-WAIT 0 0 10.0.0.5:80 10.0.0.3:40000\n",
+    "exit_code": 0
+  }
+]

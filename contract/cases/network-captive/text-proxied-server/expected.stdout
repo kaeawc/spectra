@@ -1,0 +1,5 @@
+captive-portal probe: PROXIED
+  url:     http://captive.apple.com/hotspot-detect.html
+  status:  200 (120ms)
+  server:  Zscaler/6.2
+  clear, but the response passed through a proxy (Server: Zscaler/6.2)

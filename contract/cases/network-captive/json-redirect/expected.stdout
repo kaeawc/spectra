@@ -1,0 +1,8 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "status_code": 302,
+  "portal": true,
+  "reason": "redirected to a portal login page: https://portal.hotel.example/login?r=\u003cx\u003e\u0026y=1",
+  "location": "https://portal.hotel.example/login?r=\u003cx\u003e\u0026y=1",
+  "elapsed_ms": 7
+}

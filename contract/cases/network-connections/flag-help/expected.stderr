@@ -1,0 +1,7 @@
+Usage of spectra network connections:
+  -json
+    	Emit JSON instead of a human summary
+  -proto string
+    	Filter by protocol: tcp or udp
+  -state string
+    	Filter by connection state (e.g. established)

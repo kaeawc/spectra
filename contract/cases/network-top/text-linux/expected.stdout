@@ -1,0 +1,20 @@
+Sampling ss every 1s for 2s (Ctrl-C to stop early)
+    1.0s  in   492.3 KB/s  out     1.0 KB/s  2 active
+    2.0s  in   692.5 KB/s  out     1015 B/s  2 active
+
+Network top over 2.0s (3 samples, basis ss-tcp)
+  total: in 1 MB (avg 592.4 KB/s)  out 2 KB (avg 1.0 KB/s)  peak 693.5 KB/s  2 active process(es)
+
+      PID  COMMAND               USER               IN        OUT       AVG IN      AVG OUT      PEAK IN     PEAK OUT  REMOTES
+      101  python3               user             1 MB       2 KB   590.3 KB/s     1002 B/s   692.4 KB/s     1005 B/s  140.82.112.3:443 151.101.1.69:443
+           cwd /home/user/app
+      102  node                  user             4 KB       60 B     2.0 KB/s       30 B/s     4.0 KB/s       50 B/s  [2606:4700::1]:443
+           cwd /home/user/my tools
+
+Limitations:
+  - TCP only: UDP and QUIC traffic are not counted
+  - sockets of other users are invisible without root
+  - loopback sockets are not counted
+  - a socket first seen after the baseline sample counts its whole counter (ss counters start at 0 when the socket opens); a socket that opens and closes between samples is missed
+  - sockets are told apart by ss's sk: cookie, or by local and remote address when ss prints none (then a new connection reusing a closed one's addresses is diffed against it unless its counters fell)
+  - bytes out is bytes_acked, so unacknowledged in-flight data is not counted; a socket shared by several processes is attributed to the lowest pid

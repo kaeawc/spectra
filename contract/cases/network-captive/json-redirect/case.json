@@ -1,0 +1,14 @@
+{
+  "args": [
+    "--json"
+  ],
+  "os": "darwin",
+  "response": {
+    "body": "",
+    "elapsed_ms": 7,
+    "location": "https://portal.hotel.example/login?r=\u003cx\u003e\u0026y=1",
+    "server": "",
+    "status_code": 302,
+    "via": ""
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "link_type": 1,
+  "packets": 13,
+  "decoded_flows": 11,
+  "decode_errors": 2,
+  "dns": [
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "udp",
+        "src_addr": "192.168.1.42",
+        "src_port": 53001,
+        "dst_addr": "192.168.1.1",
+        "dst_port": 53
+      },
+      "message": {
+        "id": 4660,
+        "response": false,
+        "questions": [
+          {
+            "name": "api.example.com",
+            "type": "A",
+            "class": "IN"
+          },
+          {
+            "name": "api.example.com",
+            "type": "AAAA",
+            "class": "IN"
+          },
+          {
+            "name": "www.example.com",
+            "type": "HTTPS",
+            "class": "IN"
+          }
+        ]
+      }
+    },
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "udp",
+        "src_addr": "192.168.1.1",
+        "src_port": 53,
+        "dst_addr": "192.168.1.42",
+        "dst_port": 53001
+      },
+      "message": {
+        "id": 4660,
+        "response": true,
+        "rcode": 3,
+        "questions": [
+          {
+            "name": "nx.example.com",
+            "type": "A",
+            "class": "IN"
+          }
+        ],
+        "answers": 2
+      }
+    }
+  ],
+  "events_dropped": 7
+}

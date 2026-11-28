@@ -1,0 +1,6 @@
+flag provided but not defined: -nope
+Usage of spectra network capture summarize:
+  -json
+    	Emit JSON instead of a human summary
+  -limit int
+    	Maximum protocol events to include (default 100)

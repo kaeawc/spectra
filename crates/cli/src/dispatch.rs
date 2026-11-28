@@ -50,7 +50,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     pending("jvm", "List or inspect running JVM processes"),
     pending("db", "Discover and inspect databases apps connect to (read-only; postgres, mysql, sqlite, mongodb, redis)"),
     pending("toolchain", "Show installed language runtimes and package managers"),
-    pending("network", "Show current network state (routes, DNS, VPN, proxy, listening ports)"),
+    ported("network", "Show current network state (routes, DNS, VPN, proxy, listening ports)", crate::network::run),
     ported("power", "Show current battery and thermal state", crate::power::run),
     ported("thermal", "Detect thermal throttling and CPU speed limits (exit 0 nominal, 3 warm, 4 throttled)", crate::thermal::run),
     ported("impact", "Compute the documented per-pid energy impact score from delta records", crate::impact::run),

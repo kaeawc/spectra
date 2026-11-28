@@ -1,0 +1,5 @@
+{
+  "args": null,
+  "error": "Get \"http://captive.apple.com/hotspot-detect.html\": dial tcp: lookup captive.apple.com: no such host",
+  "os": "darwin"
+}

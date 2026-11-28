@@ -1,0 +1,79 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stderr": "boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stderr": "boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "stderr": "boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "stderr": "boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "stderr": "boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "stderr": "boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "stderr": "boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "stderr": "boom\n",
+    "exit_code": 1
+  }
+]

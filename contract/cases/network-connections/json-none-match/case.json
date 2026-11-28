@@ -1,0 +1,10 @@
+{
+  "args": [
+    "network",
+    "connections",
+    "--state",
+    "fin_wait_2",
+    "--json"
+  ],
+  "os": "darwin"
+}

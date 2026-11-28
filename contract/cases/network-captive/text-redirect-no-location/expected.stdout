@@ -1,0 +1,4 @@
+captive-portal probe: CAPTIVE PORTAL
+  url:     http://captive.apple.com/hotspot-detect.html
+  status:  307 (0ms)
+  redirected to a portal login page: (no Location header)

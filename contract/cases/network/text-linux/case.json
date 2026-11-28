@@ -1,0 +1,12 @@
+{
+  "args": [
+    "network"
+  ],
+  "env": {
+    "ALL_PROXY": "socks5://socks.corp:1080",
+    "HTTPS_PROXY": "http://secure.corp:3129",
+    "HTTP_PROXY": "http://upper:3128",
+    "http_proxy": "http://proxy.corp:3128"
+  },
+  "os": "linux"
+}

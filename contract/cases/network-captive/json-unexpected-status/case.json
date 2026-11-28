@@ -1,0 +1,14 @@
+{
+  "args": [
+    "--json"
+  ],
+  "os": "darwin",
+  "response": {
+    "body": "",
+    "elapsed_ms": 11,
+    "location": "",
+    "server": "",
+    "status_code": 403,
+    "via": ""
+  }
+}

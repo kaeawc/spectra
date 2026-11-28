@@ -1,0 +1,20 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stderr": "lsof: boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  192.168.1.42.50000     142.250.80.46.443      ESTABLISHED\ntcp6       0      0  2001:db8::42.51000     2606:4700::1111.443    ESTABLISHED\ntcp4       0      0  *.7000                 *.*                    LISTEN\ntcp4       0      0  192.168.1.42.51001     104.16.0.1.443         CLOSE_WAIT\nudp4       0      0  *.5353                 *.*\nudp4       0      0  192.168.1.42.53001     192.168.1.1.53\n",
+    "exit_code": 0
+  }
+]

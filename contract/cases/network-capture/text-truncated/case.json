@@ -1,0 +1,9 @@
+{
+  "args": [
+    "network",
+    "capture",
+    "summarize",
+    "/data/trunc.pcap"
+  ],
+  "os": "darwin"
+}

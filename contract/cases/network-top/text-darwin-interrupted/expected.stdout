@@ -1,0 +1,8 @@
+Sampling nettop every 1s for 3s (Ctrl-C to stop early)
+  --pid: per-interval lines count the target and the descendants alive at the start; the summary also counts descendants alive at the end, so a child that started and exited inside the window is not included
+
+Network top over 0.0s (0 samples, basis nettop), pid 700 and descendants
+  total: in 0 B (avg 0 B/s)  out 0 B (avg 0 B/s)  peak 0 B/s  0 active process(es)
+  interrupted before the first interval completed; no samples were taken
+Limitations:
+  - interrupted before the first interval completed; no samples were taken

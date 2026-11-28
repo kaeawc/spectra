@@ -1,0 +1,2 @@
+network top: --interval must be at least 100ms with ss
+usage: spectra network top [--duration 10s] [--interval 1s] [--top 10] [--pid N] [--json]

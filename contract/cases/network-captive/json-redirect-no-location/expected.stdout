@@ -1,0 +1,6 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "status_code": 307,
+  "portal": true,
+  "reason": "redirected to a portal login page: (no Location header)"
+}

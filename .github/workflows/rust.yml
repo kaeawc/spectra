@@ -179,6 +179,13 @@ jobs:
       - run: |
           printf '[{"pid":1,"command":"a","interval_ns":1000000000,"billed_energy_j":0.5,"interrupt_wakeups":10}]' > impact-input.json
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- impact --from-json impact-input.json --json
+      # nettop's per-process rows (macOS) come and go between two live runs.
+      - run: target/ci/spectra-shape-diff --ignore-path .process_throughput ./spectra-go target/ci/spectra -- network --json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- network connections --json
+      # Which processes move bytes, and their optional fields, differ between two live windows.
+      - run: target/ci/spectra-shape-diff --ignore-path .processes ./spectra-go target/ci/spectra -- network top --duration 2s --json
+      # A checked-in capture; `network captive` is left out because it probes an outside host.
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- network capture summarize --json contract/cases/network-capture/json-mixed/root/data/mixed.pcap
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

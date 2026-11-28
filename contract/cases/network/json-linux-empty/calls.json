@@ -1,0 +1,26 @@
+[
+  {
+    "name": "ss",
+    "args": [
+      "-tlnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tlnp"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-ulnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -ulnp"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tan"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tan"
+  }
+]

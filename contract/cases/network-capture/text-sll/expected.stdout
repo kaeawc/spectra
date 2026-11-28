@@ -1,0 +1,9 @@
+capture summary
+  packets: 3
+  decoded_flows: 2
+  decode_errors: 1
+  dns: 1
+  tls_client_hello: 1
+  http: 0
+  dns_query: registry.internal A 192.168.1.42:40000 -> 192.168.1.1:53
+  tls_client_hello: registry.internal 192.168.1.42:40001 -> 93.184.216.34:443

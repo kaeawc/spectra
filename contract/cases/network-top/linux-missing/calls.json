@@ -1,0 +1,10 @@
+[
+  {
+    "name": "ss",
+    "args": [
+      "-tinpeH"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"ss\": executable file not found in $PATH"
+  }
+]

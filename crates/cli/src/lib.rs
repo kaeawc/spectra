@@ -12,6 +12,7 @@ pub mod impact;
 pub mod lineage;
 pub mod load;
 pub mod memory;
+pub mod network;
 pub mod power;
 pub mod pressure;
 pub mod procdiag;

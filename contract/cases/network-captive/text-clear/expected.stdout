@@ -1,0 +1,4 @@
+captive-portal probe: CLEAR
+  url:     http://captive.apple.com/hotspot-detect.html
+  status:  200 (42ms)
+  clear — Apple success page returned, no captive portal

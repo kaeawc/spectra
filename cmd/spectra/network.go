@@ -37,6 +37,10 @@ var (
 	networkDiagnose = func(ctx context.Context, opts netdiag.Options) (netdiag.Report, error) {
 		return netdiag.Diagnose(ctx, opts)
 	}
+	// networkHost and networkRunner are what `network` and `network
+	// connections` read; contract tests point them at a fixture.
+	networkHost   netstate.Host
+	networkRunner netstate.CmdRunner = netstate.DefaultRunner
 )
 
 func runNetwork(args []string) int {
@@ -72,7 +76,7 @@ func runNetwork(args []string) int {
 		return 2
 	}
 
-	state := netstate.Collect(netstate.DefaultRunner)
+	state := netstate.CollectOn(networkHost, networkRunner)
 
 	if *asJSON {
 		enc := json.NewEncoder(os.Stdout)
@@ -569,7 +573,7 @@ func runNetworkConnections(args []string) int {
 		return 2
 	}
 
-	conns := netstate.CollectConnections(netstate.DefaultRunner)
+	conns := netstate.CollectConnections(networkRunner)
 
 	var filtered []netstate.Connection
 	for _, c := range conns {

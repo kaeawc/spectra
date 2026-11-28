@@ -1,0 +1,50 @@
+[
+  {
+    "pid": 400,
+    "command": "Google",
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:50000",
+    "remote_addr": "142.250.80.46:443",
+    "state": "established"
+  },
+  {
+    "pid": 400,
+    "command": "Google",
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:50001",
+    "remote_addr": "142.250.80.47:443",
+    "state": "established"
+  },
+  {
+    "pid": 730,
+    "command": "node",
+    "proto": "tcp",
+    "local_addr": "[2001:db8:1234:5678::42]:51000",
+    "remote_addr": "[2606:4700:4700::1111]:443",
+    "state": "established"
+  },
+  {
+    "pid": 730,
+    "command": "node",
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:51001",
+    "remote_addr": "104.16.0.1:443",
+    "state": "close_wait"
+  },
+  {
+    "pid": 820,
+    "command": "ssh",
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:51022",
+    "remote_addr": "203.0.113.9:22",
+    "state": "established"
+  },
+  {
+    "pid": 610,
+    "command": "com.apple.WebKit.Networking",
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:51100",
+    "remote_addr": "17.253.144.10:443",
+    "state": "syn_sent"
+  }
+]

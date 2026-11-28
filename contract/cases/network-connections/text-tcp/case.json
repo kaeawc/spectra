@@ -1,0 +1,9 @@
+{
+  "args": [
+    "network",
+    "connections",
+    "--proto",
+    "TCP"
+  ],
+  "os": "darwin"
+}

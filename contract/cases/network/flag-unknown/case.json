@@ -1,0 +1,7 @@
+{
+  "args": [
+    "network",
+    "--nope"
+  ],
+  "os": "darwin"
+}

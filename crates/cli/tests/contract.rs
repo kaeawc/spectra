@@ -21,6 +21,10 @@
 //! - `power/`, `powerlog/` and `impact/`: `spectra power`, `spectra power log` and
 //!   `spectra impact` on recorded `pmset`, `top` and `ps` answers, Linux `/sys` trees, rusage
 //!   snapshots, an IOReport sample and a helper plist: every mode, fallback and flag error.
+//! - `network/`, `network-connections/`, `network-captive/`, `network-top/` and
+//!   `network-capture/`: `spectra network` and its subcommands on recorded macOS tools, Linux
+//!   `/proc`, `/sys` and `/etc` trees, probe responses, scripted `nettop`/`ss` runs (replayed in
+//!   order, advancing the clock) and pcap files.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -982,4 +986,229 @@ fn power_log_matches_go_through_dispatch() {
 #[test]
 fn impact_matches_go_through_dispatch() {
     replay_power_kind("impact", &["impact"], 43);
+}
+
+/// What a `network`, `network-connections` or `network-capture` case injected
+/// (`cmd/spectra/contract_network_test.go`); `args` start with `network`.
+#[derive(Deserialize)]
+struct NetworkInput {
+    args: Vec<String>,
+    os: String,
+    #[serde(default)]
+    env: std::collections::BTreeMap<String, String>,
+}
+
+/// Replays every case of `kind` through dispatch with its `calls.json`, `root/` and environment.
+fn replay_network_kind(kind: &str, count: usize) {
+    let cases = spectra_contract::cases(kind);
+    assert_eq!(cases.len(), count, "{kind}: cases recorded");
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: NetworkInput = case.input();
+            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            let env = spectra_base::env::MapEnv::new(input.env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+            let ctx = Ctx { env: Arc::new(env), ..ctx(case, kind_of(&input.os), "test") };
+            let (code, out, err) = run(&ctx, &input.args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} {kind} cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// `spectra network`: routes, DNS, proxies, hosts overrides, listening ports, VPN tunnels and
+/// throughput on macOS, the netstat fallback and failing tools, the Linux backend, flag errors.
+#[test]
+fn network_matches_go_through_dispatch() {
+    replay_network_kind("network", 13);
+}
+
+/// `spectra network connections`: every socket, protocol and state filters, no match, the netstat
+/// fallback, no source, flag errors.
+#[test]
+fn network_connections_match_go_through_dispatch() {
+    replay_network_kind("network-connections", 18);
+}
+
+/// `spectra network capture`: pcap summaries (DNS, TLS, HTTP, WebSocket, decode errors, the event
+/// limit, Linux cooked captures), unreadable files and usage errors.
+#[test]
+fn network_capture_matches_go_through_dispatch() {
+    replay_network_kind("network-capture", 22);
+}
+
+#[derive(Deserialize)]
+struct CaptiveResponse {
+    status_code: i64,
+    location: String,
+    via: String,
+    server: String,
+    body: String,
+    elapsed_ms: i64,
+}
+
+#[derive(Deserialize)]
+struct CaptiveInput {
+    /// Go's nil slice is `null`.
+    args: Option<Vec<String>>,
+    #[serde(default)]
+    response: Option<CaptiveResponse>,
+    #[serde(default)]
+    error: Option<String>,
+}
+
+/// `spectra network captive`: every verdict on recorded probe responses, a failed fetch, and the
+/// usage errors, through `Ctx.captive`.
+#[test]
+fn network_captive_matches_go_through_dispatch() {
+    use spectra_host::captiveportal::{FixedFetcher, Response};
+    let cases = spectra_contract::cases("network-captive");
+    assert_eq!(cases.len(), 23);
+    for case in &cases {
+        let input: CaptiveInput = case.input();
+        let answer = match (&input.response, &input.error) {
+            (Some(r), _) => Ok(Response {
+                status_code: r.status_code,
+                location: r.location.clone(),
+                via: r.via.clone(),
+                server: r.server.clone(),
+                body: r.body.clone(),
+                elapsed_ms: r.elapsed_ms,
+            }),
+            (None, Some(e)) => Err(e.clone()),
+            (None, None) => Err("a usage error must not probe".to_string()),
+        };
+        let ctx = Ctx { captive: Arc::new(FixedFetcher(answer)), ..ctx(case, Kind::Darwin, "test") };
+        let args: Vec<String> = ["network", "captive"].iter().map(|s| (*s).to_string()).chain(input.args.into_iter().flatten()).collect();
+        let (code, out, err) = run(&ctx, &args);
+        assert_case(case, code, &out, &err);
+    }
+}
+
+/// One recorded call: name, arguments, the output (`None` when it failed to start) and the error.
+type SeqCall = (String, Vec<String>, Option<spectra_base::proc::Output>, String);
+
+/// Replays `calls.json` in order: each call takes the next recorded call with its name and
+/// arguments (so repeated `nettop` runs answer in turn), and advances the clock by what the run
+/// cost in the recording: a `nettop` run its `-s` delay, an `ss -tinpeH` poll 40ms.
+struct SeqRunner {
+    calls: std::sync::Mutex<Vec<SeqCall>>,
+    clock: Arc<FakeClock>,
+}
+
+impl SeqRunner {
+    fn new(case: &Case, clock: Arc<FakeClock>) -> SeqRunner {
+        let raw = OsFs.read(&case.dir.join("calls.json")).unwrap_or_else(|_| b"null".to_vec());
+        let calls: Option<Vec<serde_json::Value>> = serde_json::from_slice(&raw).expect("calls.json");
+        let text = |v: &serde_json::Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
+        let calls = calls
+            .into_iter()
+            .flatten()
+            .map(|c| {
+                let args = c["args"]
+                    .as_array()
+                    .map(|a| a.iter().map(|x| x.as_str().unwrap_or_default().to_string()).collect())
+                    .unwrap_or_default();
+                let error = text(&c, "error");
+                let out = spectra_base::proc::Output {
+                    stdout: text(&c, "stdout").into_bytes(),
+                    stderr: text(&c, "stderr").into_bytes(),
+                    exit_code: i32::try_from(c["exit_code"].as_i64().unwrap_or(0)).expect("exit"),
+                };
+                (text(&c, "name"), args, error.is_empty().then_some(out), error)
+            })
+            .collect();
+        SeqRunner { calls: std::sync::Mutex::new(calls), clock }
+    }
+}
+
+impl spectra_base::proc::Runner for SeqRunner {
+    fn run(&self, cmd: &spectra_base::proc::Cmd) -> Result<spectra_base::proc::Output, spectra_base::proc::RunError> {
+        use spectra_base::proc::RunError;
+        let mut calls = self.calls.lock().expect("calls");
+        let Some(i) = calls.iter().position(|(n, a, _, _)| *n == cmd.name && *a == cmd.args) else {
+            return Err(RunError::Unmatched { cmd: cmd.display() });
+        };
+        let (name, args, out, error) = calls.remove(i);
+        let tool_run = name == "nettop" || (name == "ss" && args == ["-tinpeH"]);
+        if tool_run && error.is_empty() {
+            let cost = if name == "ss" {
+                std::time::Duration::from_millis(40)
+            } else {
+                let secs = args.iter().position(|a| a == "-s").and_then(|i| args.get(i + 1)).and_then(|s| s.parse().ok()).unwrap_or(1);
+                std::time::Duration::from_secs(secs)
+            };
+            self.clock.advance(cost);
+        }
+        out.ok_or_else(|| RunError::Spawn { cmd: cmd.display(), source: std::io::Error::other(error) })
+    }
+}
+
+/// A sleep that moves the fake clock.
+struct AdvanceSleeper(Arc<FakeClock>);
+
+impl spectra_base::clock::Sleeper for AdvanceSleeper {
+    fn sleep(&self, d: std::time::Duration) {
+        self.0.advance(d);
+    }
+}
+
+/// Ctrl-C already pressed.
+struct Interrupted;
+
+impl spectra_cli::api::Interrupt for Interrupted {
+    fn catch(&self) {}
+
+    fn raised(&self) -> bool {
+        true
+    }
+}
+
+#[derive(Deserialize)]
+struct TopInput {
+    /// Go's nil slice is `null`.
+    args: Option<Vec<String>>,
+    os: String,
+    now: String,
+    tz_offset: i32,
+    #[serde(default)]
+    page_size: u64,
+    #[serde(default)]
+    interrupted: bool,
+}
+
+/// `spectra network top`: ranking, `--top`, `--pid` subtrees, rounding, idle and flaky windows,
+/// Ctrl-C before the first interval, the Linux socket diff, failing and missing tools, usage
+/// errors: stdout, stderr and exit code, byte for byte.
+#[test]
+fn network_top_matches_go_through_dispatch() {
+    let cases = spectra_contract::cases("network-top");
+    assert_eq!(cases.len(), 31);
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: TopInput = case.input();
+            let clock = Arc::new(FakeClock::new(input.now.parse().expect("now")));
+            let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+            let interrupt: Arc<dyn spectra_cli::api::Interrupt> =
+                if input.interrupted { Arc::new(Interrupted) } else { Arc::new(spectra_cli::api::NoInterrupt) };
+            let ctx = Ctx {
+                clock: Arc::clone(&clock) as Arc<dyn spectra_base::clock::Clock>,
+                sleeper: Arc::new(AdvanceSleeper(Arc::clone(&clock))),
+                runner: Arc::new(SeqRunner::new(case, Arc::clone(&clock))),
+                tz: jiff::tz::TimeZone::fixed(offset),
+                processes: Arc::new(spectra_host::process::FixedProcesses { page_size: input.page_size, ..Default::default() }),
+                interrupt,
+                ..ctx(case, kind_of(&input.os), "test")
+            };
+            let args: Vec<String> = ["network", "top"].iter().map(|s| (*s).to_string()).chain(input.args.into_iter().flatten()).collect();
+            let (code, out, err) = run(&ctx, &args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} network-top cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
 }

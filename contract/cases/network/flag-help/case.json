@@ -1,0 +1,7 @@
+{
+  "args": [
+    "network",
+    "-h"
+  ],
+  "os": "darwin"
+}

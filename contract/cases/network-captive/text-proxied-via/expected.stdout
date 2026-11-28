@@ -1,0 +1,6 @@
+captive-portal probe: PROXIED
+  url:     http://captive.apple.com/hotspot-detect.html
+  status:  200 (88ms)
+  via:     1.1 squid.corp (squid/5.7)
+  server:  AkamaiGHost
+  clear, but the response passed through a proxy (Via: 1.1 squid.corp (squid/5.7))
