@@ -1,0 +1,17 @@
+[
+  {
+    "op": "mkdir",
+    "path": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000",
+    "mode": "0700"
+  },
+  {
+    "op": "rename",
+    "path": "/Applications/Foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Application Support/Foo",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo"
+  }
+]

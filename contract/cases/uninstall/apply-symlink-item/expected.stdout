@@ -1,0 +1,23 @@
+{
+  "dry_run": false,
+  "app": "/Applications/Foo.app",
+  "bundle_id": "com.foo.app",
+  "trash_dir": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000",
+  "moved": [
+    {
+      "path": "/Applications/Foo.app",
+      "kind": "bundle",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app"
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.foo.app",
+      "kind": "cache",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app"
+    }
+  ],
+  "skipped": [],
+  "needs_root": [],
+  "running": [],
+  "terminated": [],
+  "bootouts": []
+}

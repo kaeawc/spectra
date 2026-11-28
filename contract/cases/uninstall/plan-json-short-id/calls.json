@@ -1,0 +1,37 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Short.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Short.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "pkgutil",
+    "args": [
+      "--file-info",
+      "/Applications/Short.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "kMDItemCFBundleIdentifier == 'com.apple.finder'cd || kMDItemCFBundleIdentifier == 'com.short'cd || kMDItemCFBundleIdentifier == 'com.short.*'cd"
+    ],
+    "stdout": "/System/Library/CoreServices/Finder.app\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,291 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 2,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Short.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 131,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Short.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 130,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Short.app/Contents/Info.plist",
+      "type": "file",
+      "size": 237,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 129,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Short.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 133,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Short.app/Contents/MacOS/Short",
+      "type": "file",
+      "size": 3,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 132,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Utilities",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Application Support",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Applications/Calculator.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Applications/Calculator.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Applications/Calculator.app/Contents/Info.plist",
+      "type": "file",
+      "size": 253,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Applications/Calculator.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 128,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Applications/Calculator.app/Contents/MacOS/Calculator",
+      "type": "file",
+      "size": 3,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/CoreServices",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/CoreServices/Finder.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/CoreServices/Finder.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/CoreServices/Finder.app/Contents/Info.plist",
+      "type": "file",
+      "size": 245,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/CoreServices/Finder.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder",
+      "type": "file",
+      "size": 3,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/.Trash",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.short",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 134,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Preferences",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/tmp",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/db",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/db/receipts",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    }
+  ]
+}

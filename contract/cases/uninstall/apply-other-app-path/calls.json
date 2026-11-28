@@ -1,0 +1,21 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Bar.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Bar.app"
+    ],
+    "exit_code": 1
+  }
+]

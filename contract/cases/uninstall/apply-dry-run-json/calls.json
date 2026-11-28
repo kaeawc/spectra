@@ -1,0 +1,106 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Foo.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "/Applications/Foo.app"
+    ],
+    "stderr": "Identifier=x\nTeamIdentifier=ABCDE12345\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Foo.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.application-groups\u003c/key\u003e\u003carray\u003e\u003cstring\u003eABCDE12345.com.foo.app\u003c/string\u003e\u003cstring\u003eABCDE12345.suite\u003c/string\u003e\u003cstring\u003egroup.com.foo.app\u003c/string\u003e\u003cstring\u003egroup.com.foo\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Bar.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.application-groups\u003c/key\u003e\u003carray\u003e\u003cstring\u003eABCDE12345.suite\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/System/Applications/Calculator.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/System/Library/CoreServices/Finder.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "pkgutil",
+    "args": [
+      "--pkg-info",
+      "com.foo.pkg"
+    ],
+    "stdout": "package-id: com.foo.pkg\nvolume: /\nlocation: \n",
+    "exit_code": 0
+  },
+  {
+    "name": "pkgutil",
+    "args": [
+      "--files",
+      "com.foo.pkg"
+    ],
+    "stdout": "Applications\nApplications/Foo.app\nApplications/Foo.app/Contents\nLibrary\nLibrary/Foo\nLibrary/Foo/tool\nLibrary/Shared/lib.dylib\n../etc/passwd\n",
+    "exit_code": 0
+  },
+  {
+    "name": "pkgutil",
+    "args": [
+      "--file-info",
+      "/Library/Foo/tool"
+    ],
+    "stdout": "pkgid: com.foo.pkg\n",
+    "exit_code": 0
+  },
+  {
+    "name": "pkgutil",
+    "args": [
+      "--file-info",
+      "/Library/Shared/lib.dylib"
+    ],
+    "stdout": "pkgid: com.foo.pkg\npkgid: com.other.pkg\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "kMDItemCFBundleIdentifier == 'com.apple.finder'cd || kMDItemCFBundleIdentifier == 'com.foo.app'cd || kMDItemCFBundleIdentifier == 'com.foo.app.*'cd"
+    ],
+    "stdout": "/System/Library/CoreServices/Finder.app\n",
+    "exit_code": 0
+  }
+]

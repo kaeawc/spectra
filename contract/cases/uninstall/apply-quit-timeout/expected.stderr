@@ -1,0 +1,1 @@
+spectra uninstall apply: processes still running after SIGTERM: 1 left after 10s; no launch agent was booted out and nothing was moved

@@ -1,0 +1,1 @@
+spectra uninstall apply: plan rejected: plan helper id "com.bar.app" does not extend com.foo.app

@@ -39,6 +39,9 @@ pub mod updates;
 pub mod web;
 pub mod whois;
 pub mod xattr;
+// w5.4: uninstall planning and apply, and launchd snapshot scheduling.
+pub mod schedule;
+pub mod uninstall;
 
 use std::io::Write;
 

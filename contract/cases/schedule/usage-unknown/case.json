@@ -1,0 +1,17 @@
+{
+  "args": [
+    "schedule",
+    "bogus"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "mkdir_errors": null,
+  "os": "darwin",
+  "remove_error": "",
+  "remove_missing": false,
+  "uid": 501,
+  "write_error": ""
+}

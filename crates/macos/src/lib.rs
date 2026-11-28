@@ -31,3 +31,8 @@ pub mod timemachine;
 pub mod updates;
 pub mod xattrinspect;
 pub mod xpcattr;
+// Uninstall planning and apply, and launchd snapshot scheduling (w5.4): Go's internal/uninstall
+// and cmd/spectra's schedule.
+pub mod mutlog;
+pub mod schedule;
+pub mod uninstall;

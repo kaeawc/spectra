@@ -1,0 +1,1 @@
+spectra uninstall apply: the plan's app bundle is gone or is no longer that app; pass --leftovers to move only its exact bundle-id folders: /Applications/Foo.app does not exist

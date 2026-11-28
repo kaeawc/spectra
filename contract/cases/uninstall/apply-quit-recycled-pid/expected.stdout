@@ -1,0 +1,70 @@
+{
+  "dry_run": false,
+  "app": "/Applications/Foo.app",
+  "bundle_id": "com.foo.app",
+  "trash_dir": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000",
+  "moved": [
+    {
+      "path": "/Applications/Foo.app",
+      "kind": "bundle",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app"
+    },
+    {
+      "path": "/Users/user/Library/Application Support/com.foo.app",
+      "kind": "support",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app"
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.foo.app",
+      "kind": "cache",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 2.app"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.foo.app.agent.plist",
+      "kind": "launch_agent",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.agent.plist"
+    },
+    {
+      "path": "/Users/user/Library/Preferences/com.foo.app.plist",
+      "kind": "preferences",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.plist"
+    }
+  ],
+  "skipped": [],
+  "needs_root": [
+    {
+      "path": "/Library/Application Support/com.foo.app",
+      "kind": "support",
+      "command": "sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'"
+    }
+  ],
+  "running": [
+    {
+      "pid": 100,
+      "name": "Foo",
+      "start_time": "2026-11-20T11:00:00Z"
+    },
+    {
+      "pid": 101,
+      "name": "Foo Helper",
+      "start_time": "2026-11-20T05:00:00-06:00"
+    }
+  ],
+  "terminated": [
+    {
+      "pid": 100,
+      "name": "Foo",
+      "start_time": "2026-11-20T11:00:00Z"
+    },
+    {
+      "pid": 101,
+      "name": "Foo Helper",
+      "start_time": "2026-11-20T05:00:00-06:00"
+    }
+  ],
+  "bootouts": [
+    {
+      "target": "gui/501/com.foo.app.agent"
+    }
+  ]
+}

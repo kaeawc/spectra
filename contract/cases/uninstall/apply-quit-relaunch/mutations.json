@@ -1,0 +1,28 @@
+[
+  {
+    "op": "run",
+    "name": "kill",
+    "args": [
+      "-TERM",
+      "100"
+    ]
+  },
+  {
+    "op": "mkdir",
+    "path": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000",
+    "mode": "0700"
+  },
+  {
+    "op": "rename",
+    "path": "/Applications/Foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app"
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501/com.foo.app.agent"
+    ]
+  }
+]

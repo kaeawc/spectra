@@ -1,0 +1,12 @@
+Evil (com.google) 1.0
+/Users/user/Downloads/Evil.app
+
+Moved to the Trash by apply: 1 items, 36 KB
+  bundle                36 KB  /Users/user/Downloads/Evil.app  [bundle_id]
+
+Reported only (shared, receipt-installed or low confidence): 1 items, 4 KB
+  cache                  4 KB  /Users/user/Library/Caches/com.google.Chrome  [helper_of_bundle]
+      another installed app's bundle id com.google.chrome is under this app's id: /Applications/Browser.app
+
+Save with: spectra uninstall plan -json '/Users/user/Downloads/Evil.app' > plan.json
+Then:      spectra uninstall apply --plan plan.json --dry-run

@@ -1,0 +1,10 @@
+[
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "print",
+      "gui/501/dev.spectra.snapshot"
+    ]
+  }
+]

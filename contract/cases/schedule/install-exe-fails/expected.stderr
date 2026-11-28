@@ -1,0 +1,1 @@
+resolve executable: readlink /proc/self/exe: no such file or directory

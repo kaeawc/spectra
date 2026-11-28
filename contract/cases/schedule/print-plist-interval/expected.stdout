@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+        <string>dev.spectra.snapshot</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/spectra</string>
+        <string>snapshot</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>900</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+        <string>/Users/user/Library/Logs/Spectra/snapshot.launchd.out.log</string>
+    <key>StandardErrorPath</key>
+        <string>/Users/user/Library/Logs/Spectra/snapshot.launchd.err.log</string>
+</dict>
+</plist>

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist"
+    ],
+    "stderr": "Boot-out failed: 5: Input/output error\n",
+    "exit_code": 5
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "bootstrap",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist"
+    ],
+    "stdout": "bootstrapped\n",
+    "exit_code": 0
+  }
+]

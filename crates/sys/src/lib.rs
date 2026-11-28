@@ -66,6 +66,27 @@ pub fn euid() -> i64 {
     i64::from(unsafe { libc::geteuid() })
 }
 
+/// The real group id of this process (Go's `os.Getgid`).
+#[cfg(unix)]
+pub fn gid() -> i64 {
+    // SAFETY: getgid has no preconditions and cannot fail.
+    i64::from(unsafe { libc::getgid() })
+}
+
+/// The supplementary group ids of this process (Go's `os.Getgroups`), empty when the call fails.
+#[cfg(unix)]
+pub fn groups() -> Vec<i64> {
+    // SAFETY: a zero size with a null pointer only asks for the count.
+    let n = unsafe { libc::getgroups(0, std::ptr::null_mut()) };
+    let Ok(len) = usize::try_from(n) else { return Vec::new() };
+    let mut buf: Vec<libc::gid_t> = vec![0; len];
+    // SAFETY: `buf` holds `n` writable gid_t values, as the size passed says.
+    let got = unsafe { libc::getgroups(n, buf.as_mut_ptr()) };
+    let Ok(got) = usize::try_from(got) else { return Vec::new() };
+    buf.truncate(got);
+    buf.into_iter().map(i64::from).collect()
+}
+
 /// The logical CPUs this process may run on (Go's `runtime.NumCPU`): `hw.ncpu` on macOS, the
 /// scheduler affinity mask on Linux (not the cgroup quota), at least 1.
 #[cfg(target_os = "macos")]
@@ -105,6 +126,12 @@ mod tests {
     fn uid_matches_the_environment_of_this_process() {
         // Not asserting a value: tests run as any user. It must at least be stable.
         assert_eq!(super::uid(), super::uid());
+    }
+
+    #[test]
+    fn groups_are_stable() {
+        assert_eq!(super::gid(), super::gid());
+        assert_eq!(super::groups(), super::groups());
     }
 
     #[test]

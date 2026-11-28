@@ -1,0 +1,4 @@
+needs root /Applications/Foo.app
+    sudo mv -n -- '/Applications/Foo.app' '/Users/user/.Trash/'
+needs root /Library/Application Support/com.foo.app
+    sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'

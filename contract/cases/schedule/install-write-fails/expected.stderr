@@ -1,0 +1,1 @@
+write LaunchAgent plist: write tempfile: write /Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist: no space left on device

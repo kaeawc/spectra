@@ -1,0 +1,4 @@
+running   pid 100  Foo
+running   pid 101  Foo Helper
+needs root /Library/Application Support/com.foo.app
+    sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'

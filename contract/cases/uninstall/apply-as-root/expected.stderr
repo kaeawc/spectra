@@ -1,0 +1,1 @@
+spectra uninstall apply: run apply as the user who owns the files, not root

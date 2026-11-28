@@ -1,0 +1,11 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "print",
+      "gui/501/dev.spectra.snapshot"
+    ],
+    "stdout": "Operation not permitted\n",
+    "exit_code": 5
+  }
+]

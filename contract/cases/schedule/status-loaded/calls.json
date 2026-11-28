@@ -1,0 +1,11 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "print",
+      "gui/501/dev.spectra.snapshot"
+    ],
+    "stdout": "gui/501/dev.spectra.snapshot = {\n\tstate = waiting\n}\n",
+    "exit_code": 0
+  }
+]

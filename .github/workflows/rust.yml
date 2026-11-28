@@ -243,6 +243,14 @@ jobs:
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- updates --history --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- timemachine --json
       - run: target/ci/spectra-shape-diff --ignore-path .entries ./spectra-go target/ci/spectra -- logs --json --last 1m --top 200
+      # uninstall plan is read-only; a synthetic bundle in the checkout has nothing tied to it on
+      # the runner but itself, so only Spotlight's answer (a warning) can differ between runs.
+      - if: runner.os == 'macOS'
+        run: |
+          mkdir -p shape-apps/Shape.app/Contents/MacOS
+          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>dev.spectra.shapediff.app</string><key>CFBundleName</key><string>Shape</string></dict></plist>' > shape-apps/Shape.app/Contents/Info.plist
+          echo bin > shape-apps/Shape.app/Contents/MacOS/Shape
+          target/ci/spectra-shape-diff --ignore-path .warnings ./spectra-go target/ci/spectra -- uninstall plan --json "$PWD/shape-apps/Shape.app"
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

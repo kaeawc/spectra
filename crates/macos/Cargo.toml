@@ -24,7 +24,8 @@ spectra-base = { workspace = true }
 spectra-host = { workspace = true }
 # The BTM store's NSKeyedArchiver archive (UID references), read without root.
 plist = { workspace = true }
-# The user database (getpwuid_r) for startup's home and owner lookups.
+# The user database (getpwuid_r) for startup's home and owner lookups; the user's groups for
+# uninstall's write-permission checks (Go's os.Getgid and os.Getgroups).
 spectra-sys = { workspace = true }
 # Rotated install logs and Go regexp filters (updates, logquery).
 flate2 = { workspace = true }

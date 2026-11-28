@@ -1,0 +1,1 @@
+spectra uninstall apply: the app bundle will not be moved, so its data is left alone; pass --data-only to move the data anyway (you cannot move /Applications/Foo.app: sudo mv -n -- '/Applications/Foo.app' '/Users/user/.Trash/')

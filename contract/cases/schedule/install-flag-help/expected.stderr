@@ -1,0 +1,5 @@
+Usage of schedule install:
+  -interval duration
+    	how often to capture a snapshot (default 1h0m0s)
+  -no-load
+    	write the plist but do not bootstrap with launchd

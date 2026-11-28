@@ -175,6 +175,13 @@ pub struct Ctx {
     /// Who runs the command and who owns its files (euid, home and login names, file owners),
     /// for `spectra startup`; recorded cases replay a [`spectra_macos::startup::FixedAccounts`].
     pub accounts: Arc<dyn spectra_macos::startup::Accounts>,
+    /// `spectra uninstall`'s filesystem (lstat with owners, and the renames and the one `mkdir`
+    /// apply makes), the user's groups and the process table; recorded cases replay a
+    /// [`spectra_macos::uninstall::FixedUninstall`] over a fixture tree.
+    pub uninstall: Arc<dyn spectra_macos::uninstall::Source>,
+    /// Where `spectra schedule` writes the launch agent's plist and folders, and this binary's
+    /// path; recorded cases replay a [`spectra_macos::schedule::FixedSchedule`].
+    pub schedule: Arc<dyn spectra_macos::schedule::Source>,
 }
 
 impl Ctx {
@@ -209,6 +216,8 @@ impl Ctx {
             version: version.into(),
             debug_logger,
             accounts: Arc::new(spectra_macos::startup::HostAccounts),
+            uninstall: Arc::new(spectra_macos::uninstall::HostUninstall),
+            schedule: Arc::new(spectra_macos::schedule::HostSchedule),
         }
     }
 
@@ -591,4 +600,28 @@ pub fn logs_stream(
     on_entry: &mut dyn FnMut(spectra_macos::logquery::LogEntry),
 ) -> Result<(), crate::logs::LogsError> {
     crate::logs::stream(ctx, &opts, on_entry)
+}
+
+/// What `spectra uninstall plan` reports: the bundle `target` names (a `.app` path or a bundle
+/// id) and every file tied to it, read-only (Go's `uninstall.BuildPlan`). macOS only.
+pub fn uninstall_plan(ctx: &Ctx, target: &str) -> Result<spectra_macos::uninstall::Plan, spectra_macos::uninstall::Error> {
+    crate::uninstall::plan(ctx, target)
+}
+
+/// What `spectra uninstall apply` reports: what was moved to the Trash (or, with
+/// `opts.dry_run`, would be), skipped, left for root, signalled and booted out, acting only on
+/// `plan`'s items (Go's `uninstall.Apply`). The result comes back with the error too, as Go's
+/// does. macOS only.
+pub fn uninstall_apply(
+    ctx: &Ctx,
+    plan: &spectra_macos::uninstall::Plan,
+    opts: spectra_macos::uninstall::ApplyOptions,
+) -> (spectra_macos::uninstall::ApplyResult, Option<spectra_macos::uninstall::Error>) {
+    crate::uninstall::apply(ctx, plan, opts)
+}
+
+/// What `spectra schedule print-plist` prints: the snapshot launch agent's plist for this binary
+/// and `interval` (Go's `snapshotLaunchAgentPlist`). `Err` is the line Go prints.
+pub fn schedule_plist(ctx: &Ctx, interval: spectra_base::gojson::GoDuration) -> Result<String, String> {
+    crate::schedule::plist(ctx, interval)
 }

@@ -1,0 +1,13 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/Library/LaunchAgents",
+    "mode": "0700"
+  },
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/Library/Logs/Spectra",
+    "mode": "0700",
+    "error": "mkdir /Users/user/Library/Logs/Spectra: not a directory"
+  }
+]

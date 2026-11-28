@@ -29,8 +29,11 @@ func validateScheduleInterval(interval time.Duration) error {
 	return nil
 }
 
+// scheduleDeps is the seam the contract tests replace with recorded fakes.
+var scheduleDeps = defaultScheduleAgentDeps
+
 func runSchedule(args []string) int {
-	return runScheduleWithIO(args, os.Stdout, os.Stderr, defaultScheduleAgentDeps())
+	return runScheduleWithIO(args, os.Stdout, os.Stderr, scheduleDeps())
 }
 
 func runScheduleWithIO(args []string, stdout, stderr io.Writer, deps scheduleAgentDeps) int {

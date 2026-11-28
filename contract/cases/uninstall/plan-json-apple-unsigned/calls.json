@@ -1,0 +1,68 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Evil.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Evil.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.application-groups\u003c/key\u003e\u003carray\u003e\u003cstring\u003egroup.com.apple.Safari\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple",
+      "/Applications/Evil.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "pkgutil",
+    "args": [
+      "--file-info",
+      "/Applications/Evil.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/System/Applications/Calculator.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/System/Library/CoreServices/Finder.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "kMDItemCFBundleIdentifier == 'com.apple.Safari'cd || kMDItemCFBundleIdentifier == 'com.apple.Safari.*'cd || kMDItemCFBundleIdentifier == 'com.apple.finder'cd"
+    ],
+    "stdout": "/System/Library/CoreServices/Finder.app\n",
+    "exit_code": 0
+  }
+]

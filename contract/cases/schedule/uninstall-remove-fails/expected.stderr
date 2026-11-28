@@ -1,0 +1,1 @@
+remove LaunchAgent plist: remove /Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist: operation not permitted

@@ -1,0 +1,187 @@
+{
+  "/": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/Applications": {
+    "uid": 0,
+    "gid": 80,
+    "perm": 509
+  },
+  "/Applications/Evil.app": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Applications/Evil.app/Contents": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Applications/Evil.app/Contents/Info.plist": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 420
+  },
+  "/Applications/Evil.app/Contents/MacOS": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Applications/Evil.app/Contents/MacOS/Evil": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 420
+  },
+  "/Applications/Utilities": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Library": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/Library/Application Support": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Applications": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Applications/Calculator.app": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Applications/Calculator.app/Contents": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Applications/Calculator.app/Contents/Info.plist": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 420
+  },
+  "/System/Applications/Calculator.app/Contents/MacOS": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Applications/Calculator.app/Contents/MacOS/Calculator": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 420
+  },
+  "/System/Library": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Library/CoreServices": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Library/CoreServices/Finder.app": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Library/CoreServices/Finder.app/Contents": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Library/CoreServices/Finder.app/Contents/Info.plist": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 420
+  },
+  "/System/Library/CoreServices/Finder.app/Contents/MacOS": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 420
+  },
+  "/Users": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/Users/user": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Users/user/.Trash": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Users/user/Library": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Users/user/Library/Caches": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Users/user/Library/Caches/com.apple.Safari": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Users/user/Library/Group Containers": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Users/user/Library/Group Containers/group.com.apple.Safari": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/Users/user/Library/Preferences": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/tmp": {
+    "uid": 501,
+    "gid": 20,
+    "perm": 493
+  },
+  "/var": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/var/db": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  },
+  "/var/db/receipts": {
+    "uid": 0,
+    "gid": 0,
+    "perm": 493
+  }
+}
