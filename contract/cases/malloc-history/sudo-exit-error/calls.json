@@ -1,0 +1,12 @@
+[
+  {
+    "name": "/usr/bin/sudo",
+    "args": [
+      "/usr/bin/malloc_history",
+      "4012",
+      "-allBySize"
+    ],
+    "stderr": "sudo: a password is required\n",
+    "exit_code": 1
+  }
+]

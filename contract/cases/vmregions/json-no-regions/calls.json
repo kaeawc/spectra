@@ -1,0 +1,9 @@
+[
+  {
+    "name": "/usr/bin/vmmap",
+    "args": [
+      "4012"
+    ],
+    "exit_code": 0
+  }
+]

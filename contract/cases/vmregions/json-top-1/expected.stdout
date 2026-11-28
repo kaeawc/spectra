@@ -1,0 +1,45 @@
+{
+  "total_resident_bytes": 8657305,
+  "total_dirty_bytes": 5169152,
+  "shared_resident_bytes": 2234777,
+  "file_backed_dirty_bytes": 98304,
+  "anonymous_dirty_bytes": 5070848,
+  "writable_resident_bytes": 5750784,
+  "executable_resident_bytes": 1589248,
+  "rwx_regions": [
+    {
+      "type": "JS JIT generated code",
+      "addr_start": "400000000",
+      "addr_end": "400100000",
+      "prot": "rwx",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "resident_bytes": 524288,
+      "dirty_bytes": 524288
+    },
+    {
+      "type": "JIT region",
+      "addr_start": "500000000",
+      "addr_end": "500100000",
+      "prot": "rwx",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "detail": "jit pool[31m \u003cb\u003e\u0026amp;\u003c/b\u003e",
+      "resident_bytes": 524288,
+      "dirty_bytes": 524288
+    }
+  ],
+  "top_dirty": [
+    {
+      "type": "MALLOC_SMALL",
+      "addr_start": "308000000",
+      "addr_end": "308800000",
+      "prot": "rw-",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "detail": "DefaultMallocZone_0x100000000",
+      "resident_bytes": 4194304,
+      "dirty_bytes": 3670016
+    }
+  ]
+}

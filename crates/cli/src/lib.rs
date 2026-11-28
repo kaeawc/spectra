@@ -49,6 +49,11 @@ pub mod runtime;
 pub mod core;
 pub mod crash;
 pub mod symbolicate;
+// w6.5: vmmap, vmregions, Mach ports and malloc history.
+pub mod lsmp;
+pub mod malloc_history;
+pub mod vmmap;
+pub mod vmregions;
 
 use std::io::Write;
 

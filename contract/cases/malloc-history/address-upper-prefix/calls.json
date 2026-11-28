@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "0XABC"
+    ],
+    "stdout": "Process:         Sketcher [4012]\n\nALLOC 0x600000abcdef-0x600000abce00 [size=17]: thread_1 | start | main | leak | malloc\nFREE  0x600000abcdef: thread_1 | start | teardown | free\nALLOC 0x600000abcdef-0x600000abce20 [size=32]: thread_2 | start | worker\u0007 | realloc\nALLOCATED nothing here: a | b\nFREE 0x600000abcdef:   \n",
+    "exit_code": 0
+  }
+]

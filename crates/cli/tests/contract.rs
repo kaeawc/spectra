@@ -2599,3 +2599,36 @@ fn jvm_mbean_invoke_matches_go_through_dispatch() {
 fn jvm_probe_matches_go_through_dispatch() {
     replay_jvm_rest("jvm-probe", 14);
 }
+
+// ---- vmmap, vmregions, lsmp and malloc-history (w6.5) ------------------------------------------
+
+/// `spectra vmmap`, JSON and text, over recorded `vmmap --summary` answers (combined stdout and
+/// stderr, as Go's `CombinedOutput`): ranking and `--top`, numeric and annotated type names, an
+/// empty table, odd size tokens, permission and tool failures, usage and flag errors, Linux.
+#[test]
+fn vmmap_matches_go_through_dispatch() {
+    replay_cases("vmmap", 31, &inspect_ctx);
+}
+
+/// `spectra vmregions` over recorded full `vmmap` answers: sharing, backing and protection
+/// totals, RWX regions, ranking ties, `--top`, sanitized and non-UTF-8 details, no regions,
+/// permission and tool failures, usage and flag errors, Linux.
+#[test]
+fn vmregions_matches_go_through_dispatch() {
+    replay_cases("vmregions", 25, &inspect_ctx);
+}
+
+/// `spectra lsmp` over recorded `lsmp -p` answers: rights counts, `--sudo`, the leak note, an
+/// empty table, permission and tool failures, usage and flag errors, Linux.
+#[test]
+fn lsmp_matches_go_through_dispatch() {
+    replay_cases("lsmp", 25, &inspect_ctx);
+}
+
+/// `spectra malloc-history` over recorded `malloc_history` answers: the heaviest sites, one
+/// address's backtraces, `--sudo`, the MallocStackLogging precondition, tool failures, address,
+/// usage and flag errors, Linux.
+#[test]
+fn malloc_history_matches_go_through_dispatch() {
+    replay_cases("malloc-history", 36, &inspect_ctx);
+}

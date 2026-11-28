@@ -1,0 +1,9 @@
+=== malloc-history pid 4012 — top allocation sites ===
+  8589934592.0 GB in 5 calls  huge
+  256 KB in 16 calls  malloc
+  128 KB in 8 calls  malloc
+  128 KB in 1 calls  strdup
+  4 KB in 2 calls  calloc
+  2 KB in 4 calls  bad-�-frame
+  512 B in 3 calls  décodeur_d'images_très_long_avec_un_nom_qui_dépasse_soixante_qu…
+  64 B in 1 calls  

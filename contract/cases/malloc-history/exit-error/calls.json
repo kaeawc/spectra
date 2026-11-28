@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "-allBySize"
+    ],
+    "stderr": "malloc_history: no process with pid 4012\n",
+    "exit_code": 1
+  }
+]

@@ -1,0 +1,1 @@
+usage: spectra vmregions [--top <n>] [--json] <pid>

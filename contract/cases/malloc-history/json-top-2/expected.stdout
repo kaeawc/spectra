@@ -1,0 +1,25 @@
+{
+  "pid": 4012,
+  "sites": [
+    {
+      "bytes": 9223372036854775807,
+      "calls": 5,
+      "stack": [
+        "thread_7fffc",
+        "huge"
+      ]
+    },
+    {
+      "bytes": 262144,
+      "calls": 16,
+      "stack": [
+        "thread_7fff8",
+        "start",
+        "main",
+        "-[Canvas render]",
+        "operator new(unsigned long)",
+        "malloc"
+      ]
+    }
+  ]
+}

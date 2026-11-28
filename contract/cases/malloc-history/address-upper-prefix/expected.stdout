@@ -1,0 +1,4 @@
+=== malloc-history pid 4012 @ 0XABC ===
+  ALLOC: thread_1 ← start ← main ← leak ← malloc
+  FREE: thread_1 ← start ← teardown ← free
+  ALLOC: thread_2 ← start ← worker ← realloc

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/vmmap",
+    "args": [
+      "--summary",
+      "4012"
+    ],
+    "stdout": "Process:         Sketcher [4012]\nPhysical footprint:         1665K\n\nREGION TYPE    SIZE\n===========    ====\n",
+    "exit_code": 0
+  }
+]

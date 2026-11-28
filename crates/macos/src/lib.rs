@@ -45,3 +45,9 @@ pub mod crashquery;
 pub mod crashready;
 pub mod crashreport;
 pub mod symbolicate;
+// Memory composition, region aggregation, Mach ports and malloc history (w6.5): Go's
+// internal/vmmap, vmregions, lsmp and mallochistory.
+pub mod lsmp;
+pub mod mallochistory;
+pub mod vmmap;
+pub mod vmregions;

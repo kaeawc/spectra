@@ -1,0 +1,9 @@
+{
+  "total_resident_bytes": 0,
+  "total_dirty_bytes": 0,
+  "shared_resident_bytes": 0,
+  "file_backed_dirty_bytes": 0,
+  "anonymous_dirty_bytes": 0,
+  "writable_resident_bytes": 0,
+  "executable_resident_bytes": 0
+}

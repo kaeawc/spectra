@@ -1,0 +1,7 @@
+{
+  "total_ports": 8,
+  "recv_rights": 2,
+  "send_rights": 3,
+  "send_once_rights": 1,
+  "port_sets": 1
+}

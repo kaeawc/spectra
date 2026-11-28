@@ -1,0 +1,6 @@
+=== lsmp Mach ports (pid 4012) ===
+  total ports: 8
+  recv:      2
+  send:      3
+  send-once: 1
+  port-sets: 1

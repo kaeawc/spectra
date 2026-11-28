@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/vmmap",
+    "args": [
+      "--summary",
+      "4012"
+    ],
+    "stderr": "vmmap[9001]: [fatal] unable to access process 4012: Not permitted (os/kern) failure (5)\n",
+    "exit_code": 1
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/lsmp",
+    "args": [
+      "-p",
+      "4012"
+    ],
+    "stderr": "warning: should run as root for best output.\ntask_for_pid() failed: (os/kern) failure\n",
+    "exit_code": 0
+  }
+]

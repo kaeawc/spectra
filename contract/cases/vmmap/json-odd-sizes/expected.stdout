@@ -1,0 +1,17 @@
+{
+  "footprint_bytes": 15360,
+  "footprint_peak_bytes": -2048,
+  "regions": [
+    {
+      "type": "Odd",
+      "virtual_bytes": 7,
+      "resident_bytes": 12,
+      "dirty_bytes": 3,
+      "swapped_bytes": 0
+    }
+  ],
+  "total_virtual_bytes": 1024,
+  "total_resident_bytes": 1024,
+  "total_dirty_bytes": 1024,
+  "total_swapped_bytes": 1024
+}

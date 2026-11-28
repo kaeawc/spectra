@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "0x600000abcdef"
+    ],
+    "stdout": "STACK LOGGING is NOT RECORDING for this process\n",
+    "exit_code": 0
+  }
+]

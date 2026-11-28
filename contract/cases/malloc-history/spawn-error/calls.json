@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "-allBySize"
+    ],
+    "exit_code": -1,
+    "error": "fork/exec /usr/bin/malloc_history: no such file or directory"
+  }
+]

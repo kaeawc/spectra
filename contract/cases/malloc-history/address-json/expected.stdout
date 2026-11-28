@@ -1,0 +1,34 @@
+{
+  "pid": 4012,
+  "address": "0x600000abcdef",
+  "traces": [
+    {
+      "kind": "ALLOC",
+      "frames": [
+        "thread_1",
+        "start",
+        "main",
+        "leak",
+        "malloc"
+      ]
+    },
+    {
+      "kind": "FREE",
+      "frames": [
+        "thread_1",
+        "start",
+        "teardown",
+        "free"
+      ]
+    },
+    {
+      "kind": "ALLOC",
+      "frames": [
+        "thread_2",
+        "start",
+        "worker",
+        "realloc"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "total_ports": 10001,
+  "recv_rights": 0,
+  "send_rights": 10001,
+  "send_once_rights": 0,
+  "port_sets": 0,
+  "notes": [
+    "high Mach port count (10001) — investigate for a port-right leak"
+  ]
+}

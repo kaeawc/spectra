@@ -1,0 +1,115 @@
+{
+  "footprint_bytes": 50541363,
+  "footprint_peak_bytes": 63963136,
+  "regions": [
+    {
+      "type": "MALLOC_SMALL",
+      "virtual_bytes": 77909196,
+      "resident_bytes": 30094131,
+      "dirty_bytes": 28835840,
+      "swapped_bytes": 1258291
+    },
+    {
+      "type": "MALLOC_TINY",
+      "virtual_bytes": 4194304,
+      "resident_bytes": 1572864,
+      "dirty_bytes": 1572864,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "CoreAnimation",
+      "virtual_bytes": 4194304,
+      "resident_bytes": 1048576,
+      "dirty_bytes": 1048576,
+      "swapped_bytes": 524288
+    },
+    {
+      "type": "Région graphique très très longue au-delà",
+      "virtual_bytes": 2097152,
+      "resident_bytes": 1048576,
+      "dirty_bytes": 1048576,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "__DATA",
+      "virtual_bytes": 1556480,
+      "resident_bytes": 925696,
+      "dirty_bytes": 421888,
+      "swapped_bytes": 49152
+    },
+    {
+      "type": "Stack",
+      "virtual_bytes": 8372224,
+      "resident_bytes": 114688,
+      "dirty_bytes": 114688,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "unused but dirty shlib __DATA",
+      "virtual_bytes": 114688,
+      "resident_bytes": 114688,
+      "dirty_bytes": 114688,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "Activity Tracing",
+      "virtual_bytes": 262144,
+      "resident_bytes": 32768,
+      "dirty_bytes": 32768,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "Memory Tag 22",
+      "virtual_bytes": 67108864,
+      "resident_bytes": 16384,
+      "dirty_bytes": 16384,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "dyld private memory",
+      "virtual_bytes": 163840,
+      "resident_bytes": 56,
+      "dirty_bytes": 56,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "IOSurface",
+      "virtual_bytes": 16777216,
+      "resident_bytes": 8388608,
+      "dirty_bytes": 0,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "MALLOC guard page",
+      "virtual_bytes": 98304,
+      "resident_bytes": 0,
+      "dirty_bytes": 0,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "Memory Tag 255 (reserved)",
+      "virtual_bytes": 327680,
+      "resident_bytes": 0,
+      "dirty_bytes": 0,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "__CTF",
+      "virtual_bytes": 824,
+      "resident_bytes": 824,
+      "dirty_bytes": 0,
+      "swapped_bytes": 0
+    },
+    {
+      "type": "__TEXT",
+      "virtual_bytes": 536870912,
+      "resident_bytes": 199648870,
+      "dirty_bytes": 0,
+      "swapped_bytes": 0
+    }
+  ],
+  "total_virtual_bytes": 1181116006,
+  "total_resident_bytes": 242116198,
+  "total_dirty_bytes": 33344716,
+  "total_swapped_bytes": 1782579
+}

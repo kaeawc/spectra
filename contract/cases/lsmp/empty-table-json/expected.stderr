@@ -1,0 +1,1 @@
+lsmp: no ports parsed for PID 4012 — if the report was empty, lsmp likely needs root (--sudo)

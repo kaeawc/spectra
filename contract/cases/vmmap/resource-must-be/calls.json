@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/vmmap",
+    "args": [
+      "--summary",
+      "4012"
+    ],
+    "stdout": "The target resource must be signed with get-task-allow\n",
+    "exit_code": 1
+  }
+]

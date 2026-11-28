@@ -1,0 +1,21 @@
+=== vmregions composition (pid 4012) ===
+  resident: 8 MB   dirty: 5 MB
+  shared-resident: 2 MB
+  dirty: file-backed 96 KB | anonymous 5 MB
+  resident: writable 5 MB | executable 2 MB
+  ! 2 RWX region(s) (writable + executable — W^X violation):
+      JS JIT generated code 400000000-400100000 rwx 
+      JIT region 500000000-500100000 rwx jit pool[31m <b>&amp;</b>
+  top regions by dirty:
+          4 MB  MALLOC_SMALL           rw- DefaultMallocZone_0x1000000…
+        512 KB  JS JIT generated code  rwx 
+        512 KB  JIT region             rwx jit pool[31m <b>&amp;</b>
+        200 KB  MALLOC_TINY            rw- DefaultMallocZone_0x1000000…
+        112 KB  Stack                  rw- thread 0
+         40 KB  __DATA_CONST           rw- /usr/lib/libexample.dylib
+         40 KB  __DATA                 rw- /usr/lib/libexample.dylib
+         32 KB  shared memory          r-- 
+         16 KB  mapped file            r-- /Users/user/Library/Caches/…
+           0 B  __TEXT                 r-x /Applications/Sketcher.app/…
+           0 B  __LINKEDIT             r-- /Applications/Sketcher.app/…
+           0 B  mapped file            r-- /Users/user/Library/Caches/…

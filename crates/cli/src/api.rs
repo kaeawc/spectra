@@ -919,3 +919,31 @@ pub fn jvm_mbean_invoke(
 pub fn jvm_probe(ctx: &Ctx, pid: i64) -> Result<spectra_jvm::jvm::agent::client::AgentProbes, String> {
     crate::jvm::agent::client(ctx).probes(pid).map_err(|e| format!("probe failed for PID {pid}: {e}"))
 }
+
+// ---- w6.5: vmmap, vmregions, Mach ports and malloc history ------------------------------------
+
+/// What `spectra vmmap` reports: `opts.pid`'s memory composition by region type from
+/// `vmmap --summary` (Go's `vmmap.Parse`). macOS only; `Err` is the line Go prints.
+pub fn vmmap(ctx: &Ctx, opts: crate::vmmap::Options) -> Result<spectra_macos::vmmap::Summary, String> {
+    crate::vmmap::collect(ctx, &opts)
+}
+
+/// What `spectra vmregions` reports: `opts.pid`'s full vmmap region list aggregated by sharing,
+/// protection and backing, with RWX regions (Go's `vmregions.Parse`). macOS only; `Err` is the
+/// line Go prints.
+pub fn vmregions(ctx: &Ctx, opts: crate::vmregions::Options) -> Result<spectra_macos::vmregions::Composition, String> {
+    crate::vmregions::collect(ctx, &opts)
+}
+
+/// What `spectra lsmp` reports: `opts.pid`'s Mach port rights by type from `lsmp -p` (Go's
+/// `lsmp.Parse`). macOS only; `Err` is the line Go prints.
+pub fn lsmp(ctx: &Ctx, opts: crate::lsmp::Options) -> Result<spectra_macos::lsmp::Summary, String> {
+    crate::lsmp::collect(ctx, &opts)
+}
+
+/// What `spectra malloc-history` reports: `opts.pid`'s heaviest allocation sites, or the
+/// ALLOC/FREE backtraces of `opts.address` (Go's `mallochistory`). The target must run with
+/// MallocStackLogging. macOS only; `Err` is the line Go prints.
+pub fn malloc_history(ctx: &Ctx, opts: crate::malloc_history::Options) -> Result<crate::malloc_history::Report, String> {
+    crate::malloc_history::collect(ctx, &opts)
+}

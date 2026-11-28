@@ -1,0 +1,120 @@
+{
+  "total_resident_bytes": 8657305,
+  "total_dirty_bytes": 5169152,
+  "shared_resident_bytes": 2234777,
+  "file_backed_dirty_bytes": 98304,
+  "anonymous_dirty_bytes": 5070848,
+  "writable_resident_bytes": 5750784,
+  "executable_resident_bytes": 1589248,
+  "rwx_regions": [
+    {
+      "type": "JS JIT generated code",
+      "addr_start": "400000000",
+      "addr_end": "400100000",
+      "prot": "rwx",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "resident_bytes": 524288,
+      "dirty_bytes": 524288
+    },
+    {
+      "type": "JIT region",
+      "addr_start": "500000000",
+      "addr_end": "500100000",
+      "prot": "rwx",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "detail": "jit pool[31m \u003cb\u003e\u0026amp;\u003c/b\u003e",
+      "resident_bytes": 524288,
+      "dirty_bytes": 524288
+    }
+  ],
+  "top_dirty": [
+    {
+      "type": "MALLOC_SMALL",
+      "addr_start": "308000000",
+      "addr_end": "308800000",
+      "prot": "rw-",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "detail": "DefaultMallocZone_0x100000000",
+      "resident_bytes": 4194304,
+      "dirty_bytes": 3670016
+    },
+    {
+      "type": "JS JIT generated code",
+      "addr_start": "400000000",
+      "addr_end": "400100000",
+      "prot": "rwx",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "resident_bytes": 524288,
+      "dirty_bytes": 524288
+    },
+    {
+      "type": "JIT region",
+      "addr_start": "500000000",
+      "addr_end": "500100000",
+      "prot": "rwx",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "detail": "jit pool[31m \u003cb\u003e\u0026amp;\u003c/b\u003e",
+      "resident_bytes": 524288,
+      "dirty_bytes": 524288
+    },
+    {
+      "type": "MALLOC_TINY",
+      "addr_start": "300000000",
+      "addr_end": "300100000",
+      "prot": "rw-",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "detail": "DefaultMallocZone_0x100000000",
+      "resident_bytes": 262144,
+      "dirty_bytes": 204800
+    },
+    {
+      "type": "Stack",
+      "addr_start": "16b000000",
+      "addr_end": "16b800000",
+      "prot": "rw-",
+      "max_prot": "rwx",
+      "share": "PRV",
+      "detail": "thread 0",
+      "resident_bytes": 114688,
+      "dirty_bytes": 114688
+    },
+    {
+      "type": "__DATA_CONST",
+      "addr_start": "1023a0000",
+      "addr_end": "1023b0000",
+      "prot": "rw-",
+      "max_prot": "rw-",
+      "share": "COW",
+      "detail": "/usr/lib/libexample.dylib",
+      "resident_bytes": 65536,
+      "dirty_bytes": 40960
+    },
+    {
+      "type": "__DATA",
+      "addr_start": "600000000",
+      "addr_end": "600010000",
+      "prot": "rw-",
+      "max_prot": "rw-",
+      "share": "COW",
+      "detail": "/usr/lib/libexample.dylib",
+      "resident_bytes": 65536,
+      "dirty_bytes": 40960
+    },
+    {
+      "type": "shared memory",
+      "addr_start": "1023b8000",
+      "addr_end": "1023c0000",
+      "prot": "r--",
+      "max_prot": "r--",
+      "share": "SHM",
+      "resident_bytes": 32768,
+      "dirty_bytes": 32768
+    }
+  ]
+}

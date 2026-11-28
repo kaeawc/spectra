@@ -93,9 +93,9 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     pending("sample", "Collect a user-space CPU sample of a running process"),
     ported("symbolicate", "Resolve raw stack addresses to symbol + file:line via atos", crate::symbolicate::run),
     pending("spindump", "Capture and summarize a per-thread stack report (heaviest stacks)"),
-    pending("vmmap", "Summarize a process's memory composition by region (dirty/resident/swapped)"),
-    pending("vmregions", "Composition by sharing/protection/backing, with RWX (W^X) flagging"),
-    pending("lsmp", "Summarize a process's Mach port table (right counts, leak detection)"),
+    ported("vmmap", "Summarize a process's memory composition by region (dirty/resident/swapped)", crate::vmmap::run),
+    ported("vmregions", "Composition by sharing/protection/backing, with RWX (W^X) flagging", crate::vmregions::run),
+    ported("lsmp", "Summarize a process's Mach port table (right counts, leak detection)", crate::lsmp::run),
     ported("whois", "Attribute a busy XPC/Mach service to the client processes driving it", crate::whois::run),
     ported(
         "owner",
@@ -104,7 +104,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ),
     ported("idle", "Find long-idle holders under a root: alive, near 0% CPU, no busy descendants (exit 3 when found)", crate::idle::run),
     ported("lineage", "Show a process's ancestor chain and descendant subtree with RSS/CPU totals", crate::lineage::run),
-    pending("malloc-history", "Attribute allocations to call stacks (requires MallocStackLogging)"),
+    ported("malloc-history", "Attribute allocations to call stacks (requires MallocStackLogging)", crate::malloc_history::run),
     pending("flamegraph", "Render a native CPU flamegraph (SVG) from a process sample"),
     pending("hang", "Classify why a process's main thread is hung (lock/I-O/spin/idle)"),
     ported(
@@ -314,9 +314,8 @@ mod tests {
         let (code, _, err) = run_on(Kind::Linux, &["network", "capture", "start"]);
         assert_eq!(code, EXIT_NOT_PORTED);
         assert!(err.starts_with("spectra network capture start: not yet ported"), "{err}");
-        // On macOS the gate lets macOS-only commands through, to the same path; list runs as
-        // inspect, as in Go.
-        assert_eq!(run_on(Kind::Darwin, &["vmmap", "1"]).0, EXIT_NOT_PORTED);
+        // On macOS a pending command takes the same path; list runs as inspect, as in Go.
+        assert_eq!(run_on(Kind::Darwin, &["db", "--json"]).0, EXIT_NOT_PORTED);
         assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));
         // inspect -h passes the gate off macOS (Go prints inspect's help there).
         let (code, out, err) = run_on(Kind::Linux, &["inspect", "-h"]);

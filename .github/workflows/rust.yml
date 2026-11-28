@@ -364,6 +364,39 @@ jobs:
           same jvm mbeans "$pid"
           same jvm mbean-read "$pid" dev.spectra.test:type=Probe Count
           same jvm mbean-invoke --json "$pid" dev.spectra.test:type=Probe size
+      # vmmap, vmregions, lsmp and malloc-history (#801) on two sleeps of the job's own, one under
+      # MallocStackLogging: the live reads by shape, and byte for byte (with stderr and the exit
+      # code) where the answer cannot drift between the runs: lsmp's root refusal and the
+      # allocation sites. Off macOS both builds give the unsupported report.
+      - run: |
+          same() { cmp <(./spectra-go "$@" 2>&1; echo "exit $?") <(target/ci/spectra "$@" 2>&1; echo "exit $?"); }
+          if [ "$RUNNER_OS" != macOS ]; then
+            for cmd in vmmap vmregions lsmp malloc-history; do
+              same "$cmd" --json 4012
+              same "$cmd" 4012
+            done
+            exit 0
+          fi
+          sleep 300 &
+          plain=$!
+          MallocStackLogging=1 sleep 300 &
+          msl=$!
+          trap 'kill "$plain" "$msl"' EXIT
+          sleep 1
+          d() { target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- "$@"; }
+          for pid in "$plain" "$msl"; do
+            d vmmap --json "$pid"
+            d vmmap --json --top 0 "$pid"
+            d vmregions --json "$pid"
+            d vmregions --json --top 0 "$pid"
+            same lsmp "$pid"
+            same lsmp --json "$pid"
+          done
+          d malloc-history --json "$msl"
+          same malloc-history "$msl"
+          same malloc-history --top 0 "$msl"
+          same malloc-history "$plain"
+          same vmmap --top -1 "$plain"
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "-allBySize"
+    ],
+    "stdout": "Process:         Sketcher [4012]\n",
+    "exit_code": 0
+  }
+]

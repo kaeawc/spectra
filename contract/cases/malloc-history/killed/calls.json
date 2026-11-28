@@ -1,0 +1,10 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "-allBySize"
+    ],
+    "exit_code": -1
+  }
+]
