@@ -361,6 +361,10 @@ jobs:
       # version, and cargo won't resolve one unpublishable workspace crate from another. So this
       # job lifts that guard in its own throwaway checkout only; spectra-contract (test-only,
       # never published) stays out.
+      # kae-spectra-jvm embeds the agent jar from inside its own directory so it packages; the
+      # copy must stay identical to the one agent/ builds.
+      - name: The jvm crate's agent jar matches agent/
+        run: cmp agent/spectra-agent.jar crates/jvm/agent/spectra-agent.jar
       - name: Allow packaging in this checkout only
         run: sed -i 's/^publish = false$/publish = ["crates-io"]/' Cargo.toml
       - run: cargo package --workspace --locked --allow-dirty --exclude spectra-contract

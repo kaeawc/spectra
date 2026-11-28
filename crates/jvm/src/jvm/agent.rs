@@ -14,7 +14,9 @@ use spectra_host::pressure::gopath;
 
 /// `agent/spectra-agent.jar`, built from `agent/src` (Java). Go finds the jar on disk
 /// ([`find_agent_jar`]); the bytes travel with the Rust build for the attach port to write out.
-pub const AGENT_JAR: &[u8] = include_bytes!("../../../../agent/spectra-agent.jar");
+/// The crate carries its own copy (`crates/jvm/agent/`) so `cargo package` includes it; CI checks
+/// it is byte-identical to the repository's `agent/spectra-agent.jar`.
+pub const AGENT_JAR: &[u8] = include_bytes!("../../agent/spectra-agent.jar");
 
 const PORT_PROPERTY: &str = "spectra.agent.port";
 const TOKEN_PROPERTY: &str = "spectra.agent.token";
