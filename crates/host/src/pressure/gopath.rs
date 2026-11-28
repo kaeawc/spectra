@@ -35,6 +35,19 @@ pub fn dir(p: &str) -> String {
     clean(&p[..cut])
 }
 
+/// `path.Base`: the last element, after trailing slashes are dropped; `.` for an empty path and
+/// `/` for one that is all slashes.
+pub fn base(p: &str) -> String {
+    if p.is_empty() {
+        return ".".to_string();
+    }
+    let p = p.trim_end_matches('/');
+    if p.is_empty() {
+        return "/".to_string();
+    }
+    p.rsplit('/').next().unwrap_or(p).to_string()
+}
+
 /// `filepath.Join` on Unix: the non-empty elements joined with `/`, then cleaned. An empty
 /// result stays empty.
 pub fn join(elems: &[&str]) -> String {

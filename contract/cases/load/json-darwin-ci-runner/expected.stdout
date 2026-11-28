@@ -1,0 +1,163 @@
+{
+  "verdict": "admit",
+  "reason": "1-minute load 3.25 is below the limit 12.00 and available memory 24.0 GiB is at least 8.0 GiB",
+  "exit_code": 0,
+  "load1": 3.25,
+  "load_limit": 12,
+  "cpus": 8,
+  "available_gb": 24,
+  "min_free_gb": 8,
+  "backoff_free_gb": 4,
+  "cause": {
+    "kind": "ci-runner",
+    "detail": "CI runner (GitHub Actions) work in /Users/user/actions-runner/_work/app/app leads the CPU table; top process swift-frontend (pid 103)",
+    "cpu_pct": 302,
+    "runner": "GitHub Actions",
+    "repo": "/Users/user/actions-runner/_work/app/app"
+  },
+  "top_cpu": [
+    {
+      "pid": 103,
+      "command": "swift-frontend",
+      "cpu_pct": 180,
+      "rss_kib": 800000,
+      "cwd": "/Users/user/actions-runner/_work/app/app/Sources",
+      "dir": "/Users/user/actions-runner/_work/app/app"
+    },
+    {
+      "pid": 104,
+      "command": "swift-frontend",
+      "cpu_pct": 120.5,
+      "rss_kib": 700000,
+      "cwd": "/Users/user/actions-runner/_work/app/app",
+      "dir": "/Users/user/actions-runner/_work/app/app"
+    },
+    {
+      "pid": 710,
+      "command": "go",
+      "cpu_pct": 20,
+      "rss_kib": 1800000,
+      "cwd": "/Users/user/wts/lane1",
+      "dir": "/Users/user/wts/lane1"
+    },
+    {
+      "pid": 101,
+      "command": "Runner.Worker",
+      "cpu_pct": 1,
+      "rss_kib": 90000,
+      "cwd": "/Users/user/actions-runner",
+      "dir": "/Users/user/actions-runner"
+    },
+    {
+      "pid": 1,
+      "command": "launchd",
+      "cpu_pct": 0.6,
+      "rss_kib": 20480,
+      "dir": "unknown"
+    }
+  ],
+  "top_rss": [
+    {
+      "pid": 710,
+      "command": "go",
+      "cpu_pct": 20,
+      "rss_kib": 1800000,
+      "cwd": "/Users/user/wts/lane1",
+      "dir": "/Users/user/wts/lane1"
+    },
+    {
+      "pid": 103,
+      "command": "swift-frontend",
+      "cpu_pct": 180,
+      "rss_kib": 800000,
+      "cwd": "/Users/user/actions-runner/_work/app/app/Sources",
+      "dir": "/Users/user/actions-runner/_work/app/app"
+    },
+    {
+      "pid": 104,
+      "command": "swift-frontend",
+      "cpu_pct": 120.5,
+      "rss_kib": 700000,
+      "cwd": "/Users/user/actions-runner/_work/app/app",
+      "dir": "/Users/user/actions-runner/_work/app/app"
+    },
+    {
+      "pid": 101,
+      "command": "Runner.Worker",
+      "cpu_pct": 1,
+      "rss_kib": 90000,
+      "cwd": "/Users/user/actions-runner",
+      "dir": "/Users/user/actions-runner"
+    },
+    {
+      "pid": 100,
+      "command": "Runner.Listener",
+      "cpu_pct": 0.5,
+      "rss_kib": 40000,
+      "cwd": "/Users/user/actions-runner",
+      "dir": "/Users/user/actions-runner"
+    }
+  ],
+  "families": [
+    {
+      "name": "GitHub Actions runner",
+      "kind": "ci-runner",
+      "members": 5,
+      "cpu_pct": 302,
+      "rss_kib": 1636000
+    },
+    {
+      "name": "go",
+      "kind": "other",
+      "members": 1,
+      "cpu_pct": 20,
+      "rss_kib": 1800000
+    },
+    {
+      "name": "launchd",
+      "kind": "other",
+      "members": 1,
+      "cpu_pct": 0.6,
+      "rss_kib": 20480
+    }
+  ],
+  "dirs": [
+    {
+      "dir": "/Users/user/actions-runner/_work/app/app",
+      "procs": 3,
+      "cpu_pct": 300.5,
+      "rss_kib": 1506000
+    },
+    {
+      "dir": "/Users/user/wts/lane1",
+      "procs": 1,
+      "cpu_pct": 20,
+      "rss_kib": 1800000
+    },
+    {
+      "dir": "/Users/user/actions-runner",
+      "procs": 2,
+      "cpu_pct": 1.5,
+      "rss_kib": 130000
+    }
+  ],
+  "unknown": {
+    "dir": "unknown",
+    "procs": 1,
+    "cpu_pct": 0.6,
+    "rss_kib": 20480
+  },
+  "devices": {
+    "simulators": 0,
+    "emulators": 0,
+    "booted": 0,
+    "booted_recently": 0,
+    "boot_window_seconds": 300,
+    "by_root": [],
+    "list": []
+  },
+  "cpu_window_ms": 0,
+  "cpu_basis": "recent",
+  "elapsed_ms": 0,
+  "process_count": 7
+}

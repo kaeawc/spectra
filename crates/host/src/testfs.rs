@@ -7,11 +7,18 @@ use std::path::{Path, PathBuf};
 use spectra_base::fs::{DirEntry, FileInfo, FileType, Fs};
 
 #[derive(Default)]
-pub struct MapFs(BTreeMap<PathBuf, Vec<u8>>);
+pub struct MapFs(BTreeMap<PathBuf, Vec<u8>>, BTreeMap<PathBuf, PathBuf>);
 
 impl MapFs {
     pub fn new<'a>(files: impl IntoIterator<Item = (&'a str, &'a str)>) -> MapFs {
-        MapFs(files.into_iter().map(|(p, c)| (PathBuf::from(p), c.as_bytes().to_vec())).collect())
+        MapFs(files.into_iter().map(|(p, c)| (PathBuf::from(p), c.as_bytes().to_vec())).collect(), BTreeMap::new())
+    }
+
+    /// Adds symlinks (`link`, `target`): they read back through `read_link` and are found by
+    /// `symlink_metadata` as symlinks.
+    pub fn with_links<'a>(mut self, links: impl IntoIterator<Item = (&'a str, &'a str)>) -> MapFs {
+        self.1.extend(links.into_iter().map(|(l, t)| (PathBuf::from(l), PathBuf::from(t))));
+        self
     }
 
     fn info(file_type: FileType, len: u64) -> FileInfo {
@@ -47,17 +54,20 @@ impl Fs for MapFs {
         if let Some(c) = self.0.get(path) {
             return Ok(MapFs::info(FileType::File, c.len() as u64));
         }
-        if self.0.keys().any(|k| k.starts_with(path)) {
+        if self.0.keys().chain(self.1.keys()).any(|k| k.starts_with(path)) {
             return Ok(MapFs::info(FileType::Dir, 0));
         }
         Err(not_found())
     }
 
     fn symlink_metadata(&self, path: &Path) -> io::Result<FileInfo> {
+        if self.1.contains_key(path) {
+            return Ok(MapFs::info(FileType::Symlink, 0));
+        }
         self.metadata(path)
     }
 
-    fn read_link(&self, _path: &Path) -> io::Result<PathBuf> {
-        Err(io::Error::other("MapFs: no symlinks"))
+    fn read_link(&self, path: &Path) -> io::Result<PathBuf> {
+        self.1.get(path).cloned().ok_or_else(|| io::Error::other("MapFs: not a symlink"))
     }
 }

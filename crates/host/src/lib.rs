@@ -14,6 +14,8 @@
 //! - [`sysinfo`]: kernel tunables, battery and thermal state, per-process energy (Go's
 //!   `internal/sysinfo`).
 //! - [`syslimits`]: kernel resource limits against current usage (Go's `internal/syslimits`).
+//! - [`hostload`]: the admit/hold/backoff verdict and per-worktree load attribution (Go's
+//!   `internal/hostload`).
 //! - [`localtz`]: the local time zone, chosen as Go chooses `time.Local`.
 //! - [`gosort`]: Go's unstable `sort.Slice`, for ties that must land where Go puts them.
 
@@ -21,6 +23,7 @@ pub mod classify;
 pub(crate) mod cmdrun;
 pub mod goerr;
 pub mod gosort;
+pub mod hostload;
 pub mod lineage;
 pub mod localtz;
 pub mod memstate;

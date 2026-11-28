@@ -1,0 +1,46 @@
+[
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "vm.loadavg"
+    ],
+    "stdout": "{ 3.25 2.80 2.10 }\n",
+    "exit_code": 0
+  },
+  {
+    "name": "vm_stat",
+    "args": [],
+    "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               786432.\nPages active:                             500000.\nPages inactive:                           393216.\nPages speculative:                        393216.\nPages wired down:                         300000.\nPages stored in compressor:               100000.\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  100     1   0.5    40000  400000000   501 user           Mon Nov 23 05:00:00 2026 /Users/user/actions-runner/bin/Runner.Listener run\n  101   100   1.0    90000  401000000   501 user           Mon Nov 23 06:00:00 2026 /Users/user/actions-runner/bin/Runner.Worker spawnclient 1 2\n  102   101   0.0     6000  402000000   501 user           Mon Nov 23 07:00:00 2026 /bin/bash -e /Users/user/actions-runner/_work/_temp/step.sh\n  103   102 180.0   800000  403000000   501 user           Mon Nov 23 08:00:00 2026 /usr/bin/swift-frontend -c Sources/main.swift\n  104   102 120.5   700000  404000000   501 user           Mon Nov 23 09:00:00 2026 /usr/bin/swift-frontend -c Sources/util.swift\n  710     1  20.0  1800000  440000000   501 user           Mon Nov 23 08:30:00 2026 /usr/local/go/bin/go test ./...\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-a",
+      "-d",
+      "cwd",
+      "-Fpn"
+    ],
+    "stdout": "p100\nn/Users/user/actions-runner\np101\nn/Users/user/actions-runner\np102\nn/Users/user/actions-runner/_work/app/app\np103\nn/Users/user/actions-runner/_work/app/app/Sources\np104\nn/Users/user/actions-runner/_work/app/app\np710\nn/Users/user/wts/lane1\n",
+    "exit_code": 1
+  }
+]

@@ -1,0 +1,3 @@
+12:memory:/ci/job
+4:cpu,cpuacct:/ci/job
+1:name=systemd:/ci/job

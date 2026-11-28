@@ -13,6 +13,7 @@ use spectra_base::fs::{Fs, OsFs};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_base::logger::{self, Format, Level, Logger};
 use spectra_base::proc::{OsRunner, Runner};
+use spectra_host::hostload::{HostLoad, LoadSource};
 use spectra_host::memstate::{self, HostMemory, MemorySource};
 use spectra_host::process::{self, HostProcesses, ProcessSource};
 use spectra_host::syslimits::{HostSystem, SystemSource};
@@ -41,6 +42,9 @@ pub struct Ctx {
     /// Who is running (Go's `os.Getuid`); recorded cases replay a
     /// [`spectra_host::syslimits::FixedSystem`].
     pub system: Arc<dyn SystemSource>,
+    /// The CPU count, working directory and root sizes `spectra load` reads; recorded cases
+    /// replay a [`spectra_host::hostload::FixedLoad`].
+    pub load: Arc<dyn LoadSource>,
     /// The zone process start times are shown in (Go's `time.Local`).
     pub tz: TimeZone,
     /// What `spectra version` prints (Go's ldflags-stamped `main.version`).
@@ -68,6 +72,7 @@ impl Ctx {
             memory: Arc::new(HostMemory),
             processes: Arc::new(HostProcesses),
             system: Arc::new(HostSystem),
+            load: Arc::new(HostLoad),
             tz: spectra_host::localtz::local(&SystemEnv, &OsFs),
             version: version.into(),
             debug_logger,
@@ -178,4 +183,11 @@ pub fn lineage(ctx: &Ctx, opts: crate::lineage::Options) -> Result<crate::lineag
 /// usage, and with `opts.top` the processes holding the saturated ones (Go's `runSystemLimits`).
 pub fn system(ctx: &Ctx, opts: crate::system::Options) -> crate::system::Report {
     crate::system::collect(ctx, &opts)
+}
+
+/// What `spectra load` reports: the admit/hold/backoff verdict from load and available memory,
+/// with CPU and RSS attributed to processes, families, worktrees under `opts.roots`, CI runners
+/// and booted devices (Go's `hostload.BuildReport`).
+pub fn load(ctx: &Ctx, opts: crate::load::Options) -> Result<crate::load::Report, crate::load::Error> {
+    crate::load::collect(ctx, &opts)
 }

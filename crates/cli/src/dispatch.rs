@@ -65,7 +65,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     pending("logs", "Run bounded unified log queries"),
     pending("updates", "Show macOS install/update log entries"),
     ported("system", "Show system resource limits and saturation", crate::system::run),
-    pending("load", "Admit, hold or back off a new job from load and memory, with per-worktree attribution"),
+    ported("load", "Admit, hold or back off a new job from load and memory, with per-worktree attribution", crate::load::run),
     pending("uninstall", "Plan (read-only) and apply a conservative app uninstall that moves only your own files to the Trash"),
     pending("orphans", "Find leftover processes (parent pid 1) whose working directory is under a worktree root"),
     ported("process", "List running processes sorted by memory (RSS)", crate::process::run),

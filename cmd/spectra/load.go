@@ -23,8 +23,15 @@ type stringList []string
 func (s *stringList) String() string     { return strings.Join(*s, ",") }
 func (s *stringList) Set(v string) error { *s = append(*s, v); return nil }
 
+// newLoadDeps and loadDaemon are what runLoad measures with and asks first; the
+// contract tests replace them to inject the host and to skip the daemon.
+var (
+	newLoadDeps              = defaultLoadDeps
+	loadDaemon  reportCaller = callDaemonReport
+)
+
 func runLoad(args []string) int {
-	return runLoadVia(args, os.Stdout, os.Stderr, defaultLoadDeps(), callDaemonReport)
+	return runLoadVia(args, os.Stdout, os.Stderr, newLoadDeps(), loadDaemon)
 }
 
 func defaultLoadDeps() loadDeps { return hostload.DefaultReportDeps() }

@@ -10,6 +10,10 @@
 //!   refusal on macOS.
 //! - `system/`: `spectra system limits` on recorded `sysctl`, `lsof` and `ps` answers (with a
 //!   process table for `--top`), its usage and flag errors, and the same commands on a Linux host.
+//! - `load/`: `spectra load` on recorded macOS `ps`, `sysctl`, `vm_stat`, `lsof`, `df` and `mdutil`
+//!   answers and Linux `/proc` trees (sampled twice for the CPU window): verdicts, worktree
+//!   attribution under `--root`, devices, CI runners, Spotlight state, cgroup limits, and its
+//!   flag errors.
 //! - `procdiag/`: `spectra procdiag` on Linux `/proc` trees sampled twice (`before/`, then
 //!   `root/`), its errors, and the refusal on macOS.
 //!
@@ -584,4 +588,173 @@ fn system_matches_go_through_dispatch() {
             "usage-unknown",
         ],
     );
+}
+
+/// A `load` case: what Go injected (`cmd/spectra/contract_load_test.go`).
+#[derive(Deserialize)]
+struct LoadInput {
+    args: Vec<String>,
+    os: String,
+    now: String,
+    tz_offset: i32,
+    #[serde(default)]
+    cpus: usize,
+    #[serde(default)]
+    cwd: String,
+    /// Paths Lstat finds that the case tree cannot hold (`.git` entries, Spotlight markers).
+    #[serde(default)]
+    exists: Vec<String>,
+    #[serde(default)]
+    sizes: std::collections::BTreeMap<String, spectra_host::hostload::SizeAnswer>,
+    #[serde(default)]
+    page_size: u64,
+    #[serde(default)]
+    memory_bytes: u64,
+    /// Linux: the CPU window is measured between `before/` and `root/`.
+    #[serde(default)]
+    window: bool,
+}
+
+/// An [`Fs`] that also finds `extra` paths, as directories, wherever they are asked for.
+struct OverlayFs {
+    inner: Box<dyn Fs>,
+    extra: std::collections::HashSet<std::path::PathBuf>,
+}
+
+impl OverlayFs {
+    fn found(&self, path: &std::path::Path) -> Option<spectra_base::fs::FileInfo> {
+        self.extra.contains(path).then_some(spectra_base::fs::FileInfo {
+            file_type: spectra_base::fs::FileType::Dir,
+            len: 0,
+            mode: 0o755,
+            modified: None,
+            dev: 0,
+            ino: 0,
+            ctime: None,
+        })
+    }
+}
+
+impl Fs for OverlayFs {
+    fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        self.inner.read(path)
+    }
+    fn read_dir(&self, path: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        self.inner.read_dir(path)
+    }
+    fn metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.found(path).map_or_else(|| self.inner.metadata(path), Ok)
+    }
+    fn symlink_metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.found(path).map_or_else(|| self.inner.symlink_metadata(path), Ok)
+    }
+    fn read_link(&self, path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        self.inner.read_link(path)
+    }
+}
+
+/// The case's OS, clock, local zone, host facts, and its `calls.json`, `root/` (and `before/`)
+/// trees.
+fn load_ctx(case: &Case, input: &LoadInput) -> Ctx {
+    let now: jiff::Timestamp = input.now.parse().expect("now");
+    let clock = Arc::new(FakeClock::new(now));
+    let (sleeper, inner): (Arc<dyn spectra_base::clock::Sleeper>, Box<dyn Fs>) = if input.window {
+        let slept = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let fs = ProcdiagFs {
+            before: spectra_base::fs::RootedFs::new(case.dir.join("before")),
+            after: spectra_base::fs::RootedFs::new(case.dir.join("root")),
+            slept: Arc::clone(&slept),
+        };
+        (Arc::new(ProcdiagSleeper { slept, clock: Arc::clone(&clock) }), Box::new(fs))
+    } else {
+        (Arc::new(spectra_base::clock::FakeSleeper::new()), Box::new(case.fs()))
+    };
+    let fs = OverlayFs { inner, extra: input.exists.iter().map(std::path::PathBuf::from).collect() };
+    let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+    Ctx {
+        clock: Arc::clone(&clock) as Arc<dyn spectra_base::clock::Clock>,
+        sleeper,
+        fs: Arc::new(fs),
+        tz: jiff::tz::TimeZone::fixed(offset),
+        processes: Arc::new(spectra_host::process::FixedProcesses {
+            memory_bytes: input.memory_bytes,
+            page_size: input.page_size,
+            ..Default::default()
+        }),
+        load: Arc::new(spectra_host::hostload::FixedLoad { cpus: input.cpus, cwd: input.cwd.clone(), sizes: input.sizes.clone() }),
+        ..ctx(case, kind_of(&input.os), "test")
+    }
+}
+
+/// `spectra load`, JSON and text: verdicts and exit codes, worktree attribution under `--root`
+/// (typed, relative, symlinked), simulators and emulators, CI runners, Spotlight state, cgroup v1
+/// and v2 limits, the Linux CPU window, memory that cannot be read, and every flag error:
+/// stdout, stderr and exit code, byte for byte.
+#[test]
+fn load_matches_go_through_dispatch() {
+    let cases = spectra_contract::cases("load");
+    let mut want: Vec<String> = [
+        "flag-backoff-negative",
+        "flag-boot-window-zero",
+        "flag-help",
+        "flag-json-bad-bool",
+        "flag-max-load-zero",
+        "flag-min-free-negative",
+        "flag-positional",
+        "flag-root-missing-arg",
+        "flag-sample-bad",
+        "flag-sample-negative",
+        "flag-top-bad",
+        "flag-top-zero",
+        "flag-unknown",
+    ]
+    .map(String::from)
+    .to_vec();
+    let scenarios = [
+        "darwin-admit",
+        "darwin-backoff",
+        "darwin-ci-runner",
+        "darwin-flags",
+        "darwin-hold-load",
+        "darwin-hold-memory",
+        "darwin-idle",
+        "darwin-indexing",
+        "darwin-indexing-disabled",
+        "darwin-indexing-noindex-dir",
+        "darwin-indexing-volume-error",
+        "darwin-loadavg-error",
+        "darwin-memory-unreadable",
+        "darwin-relative-root",
+        "darwin-roots",
+        "darwin-roots-two",
+        "linux-admit",
+        "linux-backoff",
+        "linux-cgroup-v1",
+        "linux-cgroup-v2",
+        "linux-hold-load",
+        "linux-hold-memory",
+        "linux-lifetime",
+        "linux-memory-unreadable",
+        "linux-spotlight-unsupported",
+        "linux-window",
+        "linux-window-long",
+    ];
+    for mode in ["json", "text"] {
+        want.extend(scenarios.iter().map(|s| format!("{mode}-{s}")));
+    }
+    want.sort();
+    let names: Vec<String> = cases.iter().map(|c| c.name.clone()).collect();
+    assert_eq!(names, want);
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: LoadInput = case.input();
+            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            let (code, out, err) = run(&load_ctx(case, &input), &input.args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} load cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
 }

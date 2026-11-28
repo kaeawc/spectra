@@ -9,6 +9,7 @@ pub mod dispatch;
 pub mod flags;
 pub mod help;
 pub mod lineage;
+pub mod load;
 pub mod memory;
 pub mod pressure;
 pub mod procdiag;

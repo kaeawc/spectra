@@ -1,0 +1,32 @@
+invalid value "soon" for flag -sample: parse error
+Usage: spectra load [flags]
+
+Can this machine take another job, and if not, who is using it?
+
+Flags:
+  -backoff-free-gb float
+    	Back off when available memory is below this many GiB (default 4)
+  -boot-window duration
+    	Count a simulator or emulator as booted recently when it started within this window (default 5m0s)
+  -json
+    	Emit JSON instead of text
+  -max-load-per-cpu float
+    	Hold when 1-minute load is at or above this times the CPU count (default 1.5)
+  -min-free-gb float
+    	Hold when available memory is below this many GiB (also held when memory cannot be read) (default 8)
+  -no-daemon
+    	Measure in this process instead of asking the running daemon (also SPECTRA_NO_DAEMON=1)
+  -root value
+    	Directory holding worktrees; cause is "roots" when load leads there (repeatable)
+  -sample duration
+    	Linux: measure CPU over this window between two /proc readings; 0 uses lifetime averages (default 500ms)
+  -top int
+    	Rows per top table (default 5)
+
+Exit codes:
+  0  admit    load and memory are within limits
+  3  hold     1-minute load is at or above its limit, available memory is below
+             --min-free-gb, or available memory could not be read
+  4  backoff  available memory is below --backoff-free-gb
+  1  error
+  2  usage

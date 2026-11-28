@@ -140,6 +140,22 @@ func SleepContext(ctx context.Context, d time.Duration) {
 const rootSizeBound = 3 * time.Second
 
 func defaultSpotlightProbe(host Host) SpotlightProbe {
+	return SpotlightProbeFor(host, lexists, os.ReadFile, diskSize)
+}
+
+func diskSize(ctx context.Context, p string) (RootSize, error) {
+	ctx, cancel := context.WithTimeout(ctx, rootSizeBound)
+	defer cancel()
+	res, err := diskusage.Walk(ctx, p, diskusage.Options{Top: 1})
+	if err != nil {
+		return RootSize{}, fmt.Errorf("size %s: %w", p, err)
+	}
+	return RootSize{Files: res.FileCount, Bytes: res.TotalBytes, Partial: res.Partial}, nil
+}
+
+// SpotlightProbeFor reads Spotlight volumes through host's runner and the
+// rest through exists, readFile and size, so tests can stand in for the disk.
+func SpotlightProbeFor(host Host, exists func(string) bool, readFile func(string) ([]byte, error), size func(context.Context, string) (RootSize, error)) SpotlightProbe {
 	run := func(ctx context.Context) func(name string, args ...string) ([]byte, error) {
 		return func(name string, args ...string) ([]byte, error) {
 			return proc.Output(ctx, host.Runner, name, args...)
@@ -147,8 +163,8 @@ func defaultSpotlightProbe(host Host) SpotlightProbe {
 	}
 	return SpotlightProbe{
 		OS:       host.OS,
-		Exists:   lexists,
-		ReadFile: os.ReadFile,
+		Exists:   exists,
+		ReadFile: readFile,
 		Volume: func(ctx context.Context, p string) (storagestate.SpotlightVolume, error) {
 			ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			defer cancel()
@@ -159,15 +175,7 @@ func defaultSpotlightProbe(host Host) SpotlightProbe {
 			defer cancel()
 			return storagestate.MountPointForPath(run(ctx), p)
 		},
-		Size: func(ctx context.Context, p string) (RootSize, error) {
-			ctx, cancel := context.WithTimeout(ctx, rootSizeBound)
-			defer cancel()
-			res, err := diskusage.Walk(ctx, p, diskusage.Options{Top: 1})
-			if err != nil {
-				return RootSize{}, fmt.Errorf("size %s: %w", p, err)
-			}
-			return RootSize{Files: res.FileCount, Bytes: res.TotalBytes, Partial: res.Partial}, nil
-		},
+		Size: size,
 	}
 }
 

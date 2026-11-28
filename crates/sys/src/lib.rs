@@ -24,8 +24,41 @@ pub fn uid() -> i64 {
     i64::from(unsafe { libc::getuid() })
 }
 
+/// The logical CPUs this process may run on (Go's `runtime.NumCPU`): `hw.ncpu` on macOS, the
+/// scheduler affinity mask on Linux (not the cgroup quota), at least 1.
+#[cfg(target_os = "macos")]
+pub fn num_cpus() -> usize {
+    darwin::sysctl_u32("hw.ncpu").ok().and_then(|n| usize::try_from(n).ok()).filter(|&n| n > 0).unwrap_or(1)
+}
+
+/// See the macOS variant.
+#[cfg(target_os = "linux")]
+pub fn num_cpus() -> usize {
+    // SAFETY: an all-zero cpu_set_t is a valid empty set.
+    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    // SAFETY: `set` is a valid, writable cpu_set_t of the size passed; pid 0 is this thread.
+    let rc = unsafe { libc::sched_getaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mut set) };
+    if rc != 0 {
+        return 1;
+    }
+    // SAFETY: CPU_COUNT only reads the initialized set.
+    let n = unsafe { libc::CPU_COUNT(&set) };
+    usize::try_from(n).ok().filter(|&n| n > 0).unwrap_or(1)
+}
+
+/// See the macOS variant; other hosts report one CPU.
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+pub fn num_cpus() -> usize {
+    1
+}
+
 #[cfg(all(test, unix))]
 mod tests {
+    #[test]
+    fn at_least_one_cpu() {
+        assert!(super::num_cpus() >= 1);
+    }
+
     #[test]
     fn uid_matches_the_environment_of_this_process() {
         // Not asserting a value: tests run as any user. It must at least be stable.

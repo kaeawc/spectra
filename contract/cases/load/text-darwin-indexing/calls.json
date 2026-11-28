@@ -1,0 +1,100 @@
+[
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "vm.loadavg"
+    ],
+    "stdout": "{ 3.25 2.80 2.10 }\n",
+    "exit_code": 0
+  },
+  {
+    "name": "vm_stat",
+    "args": [],
+    "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               786432.\nPages active:                             500000.\nPages inactive:                           393216.\nPages speculative:                        393216.\nPages wired down:                         300000.\nPages stored in compressor:               100000.\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n   50     1  85.5   300000  410000000     0 root           Fri Nov 20 11:00:00 2026 /System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mds_stores\n   51     1  44.2   120000  410100000   501 user           Fri Nov 20 11:00:00 2026 /System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared -s mdworker\n  710     1   5.0  1800000  440000000   501 user           Mon Nov 23 08:30:00 2026 /usr/local/go/bin/go build ./...\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-a",
+      "-d",
+      "cwd",
+      "-Fpn"
+    ],
+    "stdout": "p710\nn/Users/user/wts/lane1\n",
+    "exit_code": 1
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk",
+      "/Users/user/wts"
+    ],
+    "stdout": "Filesystem   1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5   971350180 521349168 410000000    56%    /System/Volumes/Data\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk",
+      "/Users/user/wts"
+    ],
+    "stdout": "Filesystem   1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5   971350180 521349168 410000000    56%    /System/Volumes/Data\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/mdutil",
+    "args": [
+      "-s",
+      "/System/Volumes/Data"
+    ],
+    "stdout": "/System/Volumes/Data:\n\tIndexing enabled. \n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk",
+      "/Users/user/marked/sub"
+    ],
+    "stdout": "Filesystem   1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5   971350180 521349168 410000000    56%    /System/Volumes/Data\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk",
+      "/Users/user/excluded/lane"
+    ],
+    "stdout": "Filesystem   1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5   971350180 521349168 410000000    56%    /System/Volumes/Data\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk",
+      "/private/tmp/wts"
+    ],
+    "stdout": "Filesystem   1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5   971350180 521349168 410000000    56%    /System/Volumes/Data\n",
+    "exit_code": 0
+  }
+]

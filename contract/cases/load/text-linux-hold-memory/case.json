@@ -1,0 +1,21 @@
+{
+  "args": [
+    "load",
+    "--sample",
+    "0",
+    "--top",
+    "2"
+  ],
+  "cpus": 8,
+  "cwd": "/home/user",
+  "exists": [
+    "/home/user/wts/lane1/.git",
+    "/home/user/wts/lane2/.git",
+    "/home/user/actions-runner/_work/app/app/.git"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "tz_offset": -21600,
+  "window": false
+}
