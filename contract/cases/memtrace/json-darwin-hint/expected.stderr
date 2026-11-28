@@ -1,0 +1,1 @@
+memtrace: hint: --duration 3s at --interval 1s gives at most 4 samples; a verdict needs 5 (duration >= 4 intervals)

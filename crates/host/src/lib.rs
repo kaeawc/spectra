@@ -36,12 +36,22 @@
 //! - [`spawnorigin`]: the daemon's record of where processes came from (Go's
 //!   `internal/spawnorigin`).
 //! - [`spawntrace`]: live process starts and exits by polling (Go's `internal/spawntrace`).
+//! - [`devices`]: Android devices and emulators adb reaches, booted iOS simulators, and device
+//!   processes by worktree (Go's `internal/devices`).
+//! - [`fswatch`]: what keeps changing under a directory, by polling snapshots (Go's
+//!   `internal/fswatch`).
+//! - [`memtrace`]: one process's RSS over time and whether it is growing (Go's
+//!   `internal/memtrace`).
+//! - [`toolchain`]: installed language runtimes, JDKs, package managers and build tools (Go's
+//!   `internal/toolchain`).
 
 pub mod cachetriage;
 pub mod captiveportal;
 pub mod classify;
 pub(crate) mod cmdrun;
+pub mod devices;
 pub mod diskusage;
+pub mod fswatch;
 pub mod goerr;
 pub mod gosort;
 pub mod helperclient;
@@ -50,6 +60,7 @@ pub mod idle;
 pub mod lineage;
 pub mod localtz;
 pub mod memstate;
+pub mod memtrace;
 pub mod netcap;
 pub mod netproto;
 pub mod netstate;
@@ -69,6 +80,7 @@ pub mod sysinfo;
 pub mod syslimits;
 pub mod sysload;
 pub mod thermal;
+pub mod toolchain;
 
 /// Starts catching SIGINT (Go's `signal.Notify(ch, os.Interrupt)`): from here on Ctrl-C sets the
 /// returned flag instead of ending the process. For the commands that run until interrupted.

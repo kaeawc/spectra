@@ -1,0 +1,18 @@
+{
+  "args": [
+    "memtrace",
+    "400",
+    "--tree",
+    "--interval",
+    "500ms",
+    "--duration",
+    "2s"
+  ],
+  "cancel_at": 0,
+  "details": {},
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "step_ms": 0,
+  "tz_offset": -21600
+}

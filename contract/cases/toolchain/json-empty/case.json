@@ -1,0 +1,11 @@
+{
+  "arch": "arm64",
+  "args": [
+    "toolchain",
+    "--json"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "os": "darwin"
+}

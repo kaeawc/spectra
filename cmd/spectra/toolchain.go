@@ -12,6 +12,10 @@ import (
 	"github.com/kaeawc/spectra/internal/toolchain"
 )
 
+// newToolchainOptions is what the toolchain commands collect with; the
+// contract tests replace it to inject the host.
+var newToolchainOptions = func() toolchain.CollectOptions { return toolchain.CollectOptions{} }
+
 func runToolchain(args []string) int {
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		switch args[0] {
@@ -22,7 +26,7 @@ func runToolchain(args []string) int {
 		}
 	}
 
-	return runToolchainWithIO(args, os.Stdout, os.Stderr, toolchain.CollectOptions{})
+	return runToolchainWithIO(args, os.Stdout, os.Stderr, newToolchainOptions())
 }
 
 // runToolchainWithIO prints the inventory toolchain.Collect builds from
@@ -56,7 +60,7 @@ func runToolchainBrew(args []string) int {
 		return 2
 	}
 
-	tc := toolchain.Collect(context.Background(), toolchain.CollectOptions{})
+	tc := toolchain.Collect(context.Background(), newToolchainOptions())
 
 	if *asJSON {
 		enc := json.NewEncoder(os.Stdout)
@@ -104,7 +108,7 @@ func runToolchainJDKs(args []string) int {
 		return 2
 	}
 
-	tc := toolchain.Collect(context.Background(), toolchain.CollectOptions{})
+	tc := toolchain.Collect(context.Background(), newToolchainOptions())
 
 	if *asJSON {
 		enc := json.NewEncoder(os.Stdout)

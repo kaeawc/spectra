@@ -1,0 +1,21 @@
+04:00:01.000  modified file           200 B  /w/tree/a.log
+04:00:02.000  modified file           300 B  /w/tree/a.log
+04:00:02.000  modified file             5 B  /w/tree/b.txt
+04:00:02.000  removed  symlink         96 B  /w/tree/link
+04:00:02.000  created  file             7 B  /w/tree/link
+04:00:03.000  modified file           400 B  /w/tree/a.log
+04:00:03.000  created  dir             96 B  /w/tree/empty/nested
+
+Summary: 7 events (2 created, 4 modified, 1 removed) under /w/tree over 3000ms (3 polls, interval 1000ms, 4 entries tracked)
+TRUNCATED: tree exceeded --max-entries (4); 4 entries tracked; changes to entries beyond the cap are not seen
+Busiest files (top 3 of 3):
+      3  /w/tree/a.log
+      2  /w/tree/link
+      1  /w/tree/b.txt
+Busiest directories (top 2 of 2):
+      6  /w/tree
+      1  /w/tree/empty
+Limitations:
+  - polling misses files that appear and vanish between polls
+  - multiple writes within one interval count as one modification
+  - holders are the processes with the file open when the watch ended, not necessarily the writers

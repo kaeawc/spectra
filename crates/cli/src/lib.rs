@@ -5,15 +5,18 @@
 
 pub mod api;
 pub mod capabilities;
+pub mod devices;
 pub mod dispatch;
 pub mod du;
 pub mod flags;
+pub mod fswatch;
 pub mod help;
 pub mod idle;
 pub mod impact;
 pub mod lineage;
 pub mod load;
 pub mod memory;
+pub mod memtrace;
 pub mod network;
 pub mod orphans;
 pub mod owner;
@@ -25,6 +28,7 @@ pub mod spawns;
 pub mod storage;
 pub mod system;
 pub mod thermal;
+pub mod toolchain;
 pub mod unsupported;
 
 use std::io::Write;

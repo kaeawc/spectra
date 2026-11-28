@@ -1,0 +1,56 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:10 2026 /usr/bin/unrelated\n  400   100  12.5   102400  420000000   501 user           Mon Nov 23 09:00:10 2026 /usr/local/bin/app --serve\n  401   400   3.0    51200  410000000   501 user           Mon Nov 23 09:10:10 2026 /usr/local/bin/app-worker --id 1\n  402   401   1.0    10240  405000000   501 user           Mon Nov 23 09:20:10 2026 /bin/sh -c sleep 100\n  403   400   0.0        0          0   501 user           Mon Nov 23 09:30:10 2026 \u003cdefunct\u003e\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:10 2026 /usr/bin/unrelated\n  400   100  12.5   102400  420000000   501 user           Mon Nov 23 09:00:10 2026 /usr/local/bin/app --serve\n  401   400   3.0    56320  410000000   501 user           Mon Nov 23 09:10:10 2026 /usr/local/bin/app-worker --id 1\n  402   401   1.0    10240  405000000   501 user           Mon Nov 23 09:20:10 2026 /bin/sh -c sleep 100\n  403   400   0.0        0          0   501 user           Mon Nov 23 09:30:10 2026 \u003cdefunct\u003e\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:10 2026 /usr/bin/unrelated\n  400   100   1.0     2048  400000000   501 user           Mon Nov 23 09:59:10 2026 /usr/bin/other\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  }
+]

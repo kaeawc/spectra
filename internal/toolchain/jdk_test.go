@@ -28,7 +28,7 @@ func TestParseJDKHome(t *testing.T) {
 	dir := t.TempDir()
 	makeJDK(t, dir, "jdk21", "21.0.6", "21.0.6+7-LTS", "Eclipse Adoptium")
 
-	jdk, ok := parseJDKHome(filepath.Join(dir, "jdk21"), "sdkman")
+	jdk, ok := parseJDKHome(osFS{}, filepath.Join(dir, "jdk21"), "sdkman")
 	if !ok {
 		t.Fatal("parseJDKHome returned false")
 	}
@@ -57,7 +57,7 @@ func TestParseJDKHomeLegacy(t *testing.T) {
 	dir := t.TempDir()
 	makeJDK(t, dir, "jdk8", "1.8.0_392", "1.8.0_392-b08", "Azul Systems, Inc.")
 
-	jdk, ok := parseJDKHome(filepath.Join(dir, "jdk8"), "brew")
+	jdk, ok := parseJDKHome(osFS{}, filepath.Join(dir, "jdk8"), "brew")
 	if !ok {
 		t.Fatal("parseJDKHome returned false")
 	}
@@ -79,7 +79,7 @@ func TestParseJDKHomeMalformedVersion(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			makeJDK(t, dir, "jdk", tc.version, "", "")
-			jdk, ok := parseJDKHome(filepath.Join(dir, "jdk"), "manual")
+			jdk, ok := parseJDKHome(osFS{}, filepath.Join(dir, "jdk"), "manual")
 			if ok != tc.wantOK {
 				t.Fatalf("ok = %v, want %v", ok, tc.wantOK)
 			}
@@ -93,7 +93,7 @@ func TestParseJDKHomeMalformedVersion(t *testing.T) {
 func TestParseJDKHomeMissingRelease(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, "empty"), 0o755)
-	_, ok := parseJDKHome(filepath.Join(dir, "empty"), "manual")
+	_, ok := parseJDKHome(osFS{}, filepath.Join(dir, "empty"), "manual")
 	if ok {
 		t.Error("expected false for JDK home with no release file")
 	}

@@ -1,0 +1,121 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:00 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:00 2026 /usr/bin/unrelated\n  400   100   2.0    30000  410000000   501 user           Mon Nov 23 09:00:00 2026 /usr/local/bin/logger --out /w/tree/a.log\n  410   100   1.0     9000  405000000   501 user           Mon Nov 23 09:00:00 2026 /usr/bin/tail -f /w/tree/sub/d.dat\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP",
+      "-F",
+      "pcLfatn",
+      "--",
+      "/w/tree/a.log"
+    ],
+    "stdout": "p400\ncpython3\nLuser\nf4\naw\ntREG\nn/w/tree/a.log\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:00 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:00 2026 /usr/bin/unrelated\n  400   100   2.0    30000  410000000   501 user           Mon Nov 23 09:00:00 2026 /usr/local/bin/logger --out /w/tree/a.log\n  410   100   1.0     9000  405000000   501 user           Mon Nov 23 09:00:00 2026 /usr/bin/tail -f /w/tree/sub/d.dat\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP",
+      "-F",
+      "pcLfatn",
+      "--",
+      "/w/tree/link"
+    ],
+    "stderr": "lsof: WARNING: can't stat() nfs file system /w\n",
+    "exit_code": 1
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:00 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:00 2026 /usr/bin/unrelated\n  400   100   2.0    30000  410000000   501 user           Mon Nov 23 09:00:00 2026 /usr/local/bin/logger --out /w/tree/a.log\n  410   100   1.0     9000  405000000   501 user           Mon Nov 23 09:00:00 2026 /usr/bin/tail -f /w/tree/sub/d.dat\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP",
+      "-F",
+      "pcLfatn",
+      "--",
+      "/w/tree/sub/d.dat"
+    ],
+    "stdout": "p410\nctail\nLuser\nf3\nar\ntREG\nn/w/tree/sub/d.dat\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:00 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:00 2026 /usr/bin/unrelated\n  400   100   2.0    30000  410000000   501 user           Mon Nov 23 09:00:00 2026 /usr/local/bin/logger --out /w/tree/a.log\n  410   100   1.0     9000  405000000   501 user           Mon Nov 23 09:00:00 2026 /usr/bin/tail -f /w/tree/sub/d.dat\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP",
+      "-F",
+      "pcLfatn",
+      "--",
+      "/w/tree/b.txt"
+    ],
+    "exit_code": 1
+  }
+]

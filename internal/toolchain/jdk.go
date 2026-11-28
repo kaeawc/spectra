@@ -2,8 +2,8 @@ package toolchain
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -13,7 +13,11 @@ import (
 // installation location. Parses each JDK's `release` file for version +
 // vendor rather than running `java -version` (faster; works for broken JDKs).
 func discoverJDKs(opts CollectOptions) ([]JDKInstall, error) {
-	javaHome := os.Getenv("JAVA_HOME")
+	javaHome := getenv(opts.EnvLookup, "JAVA_HOME")
+	fsys := opts.FS
+	if fsys == nil {
+		fsys = osFS{}
+	}
 
 	type searchRoot struct {
 		dir    string
@@ -41,7 +45,7 @@ func discoverJDKs(opts CollectOptions) ([]JDKInstall, error) {
 	seen := map[string]bool{}
 	var out []JDKInstall
 	for _, r := range roots {
-		entries, err := readDir(r.dir)
+		entries, err := readDir(fsys, r.dir)
 		if err != nil {
 			continue
 		}
@@ -58,7 +62,7 @@ func discoverJDKs(opts CollectOptions) ([]JDKInstall, error) {
 			if seen[home] {
 				continue
 			}
-			jdk, ok := parseJDKHome(home, r.source)
+			jdk, ok := parseJDKHome(fsys, home, r.source)
 			if !ok {
 				continue
 			}
@@ -74,15 +78,14 @@ func discoverJDKs(opts CollectOptions) ([]JDKInstall, error) {
 }
 
 // parseJDKHome reads <jdkHome>/release and returns a populated JDKInstall.
-func parseJDKHome(jdkHome, source string) (JDKInstall, bool) {
-	f, err := os.Open(filepath.Join(jdkHome, "release"))
+func parseJDKHome(fsys FS, jdkHome, source string) (JDKInstall, bool) {
+	data, err := fsys.ReadFile(filepath.Join(jdkHome, "release"))
 	if err != nil {
 		return JDKInstall{}, false
 	}
-	defer f.Close()
 
 	props := map[string]string{}
-	sc := bufio.NewScanner(f)
+	sc := bufio.NewScanner(bytes.NewReader(data))
 	for sc.Scan() {
 		line := sc.Text()
 		k, v, ok := strings.Cut(line, "=")
@@ -142,8 +145,8 @@ func sanitize(s string) string {
 }
 
 // readDir lists entries in dir, returning names only. Silently ignores errors.
-func readDir(dir string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
+func readDir(fsys FS, dir string) ([]string, error) {
+	entries, err := fsys.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}

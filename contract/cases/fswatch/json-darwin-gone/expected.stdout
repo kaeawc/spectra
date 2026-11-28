@@ -1,0 +1,90 @@
+{
+  "root": "/w/tree",
+  "duration_ms": 1000,
+  "interval_ms": 500,
+  "polls": 1,
+  "polls_failed": 0,
+  "ended_reason": "watched path no longer exists: read dir /w/tree: open /w/tree: no such file or directory",
+  "events": [
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/a.log",
+      "time": "2026-11-23T04:00:00.5-06:00",
+      "size": 200
+    },
+    {
+      "event": "created",
+      "kind": "file",
+      "path": "/w/tree/new.tmp",
+      "time": "2026-11-23T04:00:00.5-06:00",
+      "size": 0
+    },
+    {
+      "event": "removed",
+      "kind": "file",
+      "path": "/w/tree/sub/c.dat",
+      "time": "2026-11-23T04:00:00.5-06:00",
+      "size": 10
+    },
+    {
+      "event": "created",
+      "kind": "file",
+      "path": "/w/tree/sub/d.dat",
+      "time": "2026-11-23T04:00:00.5-06:00",
+      "size": 1
+    }
+  ],
+  "summary": {
+    "counts": {
+      "created": 2,
+      "modified": 1,
+      "removed": 1
+    },
+    "total_events": 4,
+    "busiest_files": [
+      {
+        "path": "/w/tree/a.log",
+        "events": 1,
+        "exists": true,
+        "holder_error": "owner lookup: no such file or directory: /w/tree/a.log"
+      },
+      {
+        "path": "/w/tree/new.tmp",
+        "events": 1,
+        "exists": true,
+        "holder_error": "owner lookup: no such file or directory: /w/tree/new.tmp"
+      },
+      {
+        "path": "/w/tree/sub/c.dat",
+        "events": 1
+      },
+      {
+        "path": "/w/tree/sub/d.dat",
+        "events": 1,
+        "exists": true,
+        "holder_error": "owner lookup: no such file or directory: /w/tree/sub/d.dat"
+      }
+    ],
+    "busiest_dirs": [
+      {
+        "path": "/w/tree",
+        "events": 2
+      },
+      {
+        "path": "/w/tree/sub",
+        "events": 2
+      }
+    ],
+    "distinct_files": 4,
+    "distinct_dirs": 2,
+    "tracked_entries": 8,
+    "truncated": false,
+    "holders_incomplete": true
+  },
+  "limitations": [
+    "polling misses files that appear and vanish between polls",
+    "multiple writes within one interval count as one modification",
+    "holders are the processes with the file open when the watch ended, not necessarily the writers"
+  ]
+}

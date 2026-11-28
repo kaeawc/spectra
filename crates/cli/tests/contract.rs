@@ -1620,3 +1620,230 @@ fn storage_matches_go_through_dispatch() {
         assert_case(case, code, &out, &err);
     }
 }
+
+// ---- toolchain, devices, memtrace and fswatch (w4.9) -------------------------------------------
+
+/// A case that records its OS, `runtime.GOARCH` and environment in `case.json`.
+#[derive(Deserialize)]
+struct EnvInput {
+    args: Vec<String>,
+    os: String,
+    #[serde(default)]
+    arch: String,
+    #[serde(default)]
+    env: std::collections::BTreeMap<String, String>,
+}
+
+/// A toolchain case: its machine's environment and architecture, `root/` tree and command answers.
+fn toolchain_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: EnvInput = case.input();
+    let ctx = Ctx { arch: input.arch, env: Arc::new(spectra_base::env::MapEnv(input.env)), ..ctx(case, kind_of(&input.os), "test") };
+    (ctx, input.args)
+}
+
+/// `spectra toolchain`, `toolchain brew` and `toolchain jdks`, JSON and text, on a macOS and a
+/// Linux machine (JDK release files, version-manager trees, brew Cellars, version probes and
+/// `which` answers) and an empty one, and their flag errors.
+#[test]
+fn toolchain_matches_go_through_dispatch() {
+    replay_cases("toolchain", 29, &toolchain_ctx);
+}
+
+/// A process-table case plus the environment it recorded.
+fn devices_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: ProcessInput = case.input();
+    let env: EnvInput = case.input();
+    let base = process_ctx(case, &input);
+    (Ctx { env: Arc::new(spectra_base::env::MapEnv(env.env)), ..base }, input.args)
+}
+
+/// `spectra devices`, JSON and text, on macOS `adb`, `simctl`, `ps` and `lsof` answers and a Linux
+/// `/proc` tree: emulators named by console port or by asking the console, remote and USB
+/// devices, booted and all simulators, devices by `--root`, adb without a server, missing and
+/// failing tools, and its flag errors.
+#[test]
+fn devices_matches_go_through_dispatch() {
+    replay_cases("devices", 39, &devices_ctx);
+}
+
+/// A `memtrace` case: as a `spawns` case (each collection answers the next recorded table, moves
+/// the clock a recorded step and may be the one Ctrl-C arrives in), but waits move the clock too.
+fn memtrace_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: SpawnsInput = case.input();
+    let (base, args) = host_ctx(case);
+    let now: jiff::Timestamp = case.input::<ProcessInput>().now.expect("now").parse().expect("now");
+    let clock = Arc::new(FakeClock::new(now));
+    let poll =
+        Arc::new(Poll { count: Default::default(), clock: Arc::clone(&clock), step: std::time::Duration::from_millis(input.step_ms) });
+    let fs: Arc<dyn Fs> = if input.snapshots > 0 {
+        Arc::new(SnapshotFs {
+            dirs: (0..input.snapshots).map(|i| spectra_base::fs::RootedFs::new(case.dir.join(format!("s{i}")))).collect(),
+            next: Default::default(),
+            current: Default::default(),
+            poll: Arc::clone(&poll),
+        })
+    } else {
+        Arc::new(case.fs())
+    };
+    let ctx = Ctx {
+        clock: Arc::clone(&clock) as Arc<dyn spectra_base::clock::Clock>,
+        sleeper: Arc::new(AdvanceSleeper(Arc::clone(&clock))),
+        runner: Arc::new(PollRunner { inner: case.sequenced_runner(), poll: Arc::clone(&poll) }),
+        fs,
+        interrupt: Arc::new(ScriptedInterrupt { poll, at: input.cancel_at }),
+        ..base
+    };
+    (ctx, args)
+}
+
+/// `spectra memtrace`, JSON and text, over recorded sequences of macOS `ps` tables and Linux
+/// `/proc` trees: growing, steady, shrinking and sawtooth traces, the subtree and its growers,
+/// exits (gone, zombie, recycled pid), failed and slow polls, Ctrl-C, the too-few-samples hint,
+/// and its usage errors.
+#[test]
+fn memtrace_matches_go_through_dispatch() {
+    replay_cases("memtrace", 41, &memtrace_ctx);
+}
+
+/// One scripted directory entry of an `fswatch` case.
+#[derive(Clone, Deserialize)]
+struct WatchEntry {
+    name: String,
+    kind: String,
+    size: u64,
+    #[serde(default)]
+    mtime: String,
+}
+
+/// One directory's answer in a snapshot: its entries, or an errno.
+#[derive(Clone, Deserialize)]
+struct WatchListing {
+    #[serde(default)]
+    entries: Option<Vec<WatchEntry>>,
+    #[serde(default)]
+    errno: i32,
+}
+
+#[derive(Deserialize)]
+struct WatchTree {
+    root: String,
+    snapshots: Vec<std::collections::BTreeMap<String, WatchListing>>,
+}
+
+/// Serves an `fswatch` case's snapshots: each listing of the watched root moves to the next (the
+/// last repeats), and every other path is found in the current snapshot's listings.
+struct WatchFs {
+    tree: WatchTree,
+    reads: Arc<std::sync::atomic::AtomicUsize>,
+    /// Metadata the scripted entries are built from (`FileInfo` has fields beyond these).
+    template: spectra_base::fs::FileInfo,
+}
+
+impl WatchFs {
+    fn current(&self) -> &std::collections::BTreeMap<String, WatchListing> {
+        let reads = self.reads.load(std::sync::atomic::Ordering::SeqCst);
+        &self.tree.snapshots[reads.saturating_sub(1).min(self.tree.snapshots.len() - 1)]
+    }
+
+    fn entry(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        let not_found = || std::io::Error::from_raw_os_error(2);
+        let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else { return Err(not_found()) };
+        let listing = self.current().get(&parent.to_string_lossy().into_owned()).ok_or_else(not_found)?;
+        let e = listing.entries.iter().flatten().find(|e| std::ffi::OsStr::new(&e.name) == name).ok_or_else(not_found)?;
+        let modified = (!e.mtime.is_empty()).then(|| {
+            let t: jiff::Timestamp = e.mtime.parse().expect("mtime");
+            (t.as_second(), u32::try_from(t.subsec_nanosecond()).expect("nanos"))
+        });
+        Ok(spectra_base::fs::FileInfo { file_type: watch_kind(&e.kind), len: e.size, modified, ..self.template.clone() })
+    }
+}
+
+fn watch_kind(kind: &str) -> spectra_base::fs::FileType {
+    match kind {
+        "dir" => spectra_base::fs::FileType::Dir,
+        "symlink" => spectra_base::fs::FileType::Symlink,
+        "other" => spectra_base::fs::FileType::Other,
+        _ => spectra_base::fs::FileType::File,
+    }
+}
+
+impl Fs for WatchFs {
+    fn read(&self, _: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        Err(std::io::Error::from_raw_os_error(2))
+    }
+    fn read_dir(&self, path: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        let p = path.to_string_lossy().into_owned();
+        if p == self.tree.root {
+            self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        let listing = self.current().get(&p).ok_or_else(|| std::io::Error::from_raw_os_error(2))?;
+        if listing.errno != 0 {
+            return Err(std::io::Error::from_raw_os_error(listing.errno));
+        }
+        let mut out: Vec<spectra_base::fs::DirEntry> = listing
+            .entries
+            .iter()
+            .flatten()
+            .map(|e| spectra_base::fs::DirEntry { name: e.name.clone(), file_type: watch_kind(&e.kind) })
+            .collect();
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(out)
+    }
+    fn metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.entry(path)
+    }
+    fn symlink_metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.entry(path)
+    }
+    fn read_link(&self, _: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        Err(std::io::Error::from_raw_os_error(2))
+    }
+}
+
+/// Ctrl-C during the `at`th listing of the watched root (never when 0).
+struct WatchInterrupt {
+    reads: Arc<std::sync::atomic::AtomicUsize>,
+    at: usize,
+}
+
+impl spectra_cli::api::Interrupt for WatchInterrupt {
+    fn catch(&self) {}
+
+    fn raised(&self) -> bool {
+        self.at > 0 && self.reads.load(std::sync::atomic::Ordering::SeqCst) >= self.at
+    }
+}
+
+/// An `fswatch` case: its scripted snapshots, a clock its waits move, Ctrl-C where it was
+/// recorded, and holders from the recorded `ps` and `lsof` answers.
+fn fswatch_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    #[derive(Deserialize)]
+    struct Input {
+        tree: WatchTree,
+        #[serde(default)]
+        cancel_at: usize,
+    }
+    let input: Input = case.input();
+    let (base, args) = host_ctx(case);
+    let now: jiff::Timestamp = case.input::<ProcessInput>().now.expect("now").parse().expect("now");
+    let clock = Arc::new(FakeClock::new(now));
+    let reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let template = OsFs.symlink_metadata(&case.dir).expect("case dir metadata");
+    let ctx = Ctx {
+        clock: Arc::clone(&clock) as Arc<dyn spectra_base::clock::Clock>,
+        sleeper: Arc::new(AdvanceSleeper(clock)),
+        fs: Arc::new(WatchFs { tree: input.tree, reads: Arc::clone(&reads), template }),
+        interrupt: Arc::new(WatchInterrupt { reads, at: input.cancel_at }),
+        ..base
+    };
+    (ctx, args)
+}
+
+/// `spectra fswatch`, JSON and text, over scripted tree snapshots with holders from recorded `ps`
+/// and `lsof` answers: changes of every kind, unreadable and vanishing directories, a root that
+/// fails or disappears, truncation, `--top`, Ctrl-C, holder lookup on and off, and its usage
+/// errors.
+#[test]
+fn fswatch_matches_go_through_dispatch() {
+    replay_cases("fswatch", 34, &fswatch_ctx);
+}

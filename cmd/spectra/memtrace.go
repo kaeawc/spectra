@@ -46,10 +46,19 @@ func defaultMemtraceDeps() memtraceDeps {
 	}
 }
 
+// newMemtraceDeps and memtraceContext are what runMemtrace samples with and
+// until; the contract tests replace them to inject the host and the interrupt.
+var (
+	newMemtraceDeps = defaultMemtraceDeps
+	memtraceContext = func() (context.Context, context.CancelFunc) {
+		return signal.NotifyContext(context.Background(), os.Interrupt)
+	}
+)
+
 func runMemtrace(args []string) int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := memtraceContext()
 	defer stop()
-	return runMemtraceWithIO(ctx, args, os.Stdout, os.Stderr, defaultMemtraceDeps())
+	return runMemtraceWithIO(ctx, args, os.Stdout, os.Stderr, newMemtraceDeps())
 }
 
 func runMemtraceWithIO(ctx context.Context, args []string, stdout, stderr io.Writer, deps memtraceDeps) int {

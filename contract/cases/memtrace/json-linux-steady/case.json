@@ -1,0 +1,19 @@
+{
+  "args": [
+    "memtrace",
+    "100",
+    "--tree",
+    "--interval",
+    "1s",
+    "--duration",
+    "4s",
+    "--json"
+  ],
+  "cancel_at": 0,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "snapshots": 5,
+  "step_ms": 100,
+  "tz_offset": -21600
+}

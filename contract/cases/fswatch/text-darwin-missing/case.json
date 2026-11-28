@@ -1,0 +1,20 @@
+{
+  "args": [
+    "fswatch",
+    "/w/tree"
+  ],
+  "cancel_at": 0,
+  "details": {},
+  "euid": 501,
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "self_pid": 4242,
+  "tree": {
+    "root": "/w/tree",
+    "snapshots": [
+      {}
+    ]
+  },
+  "tz_offset": -21600
+}

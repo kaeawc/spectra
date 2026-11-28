@@ -1,0 +1,103 @@
+{
+  "brew": {},
+  "jdks": [
+    {
+      "install_id": "sdkman-Eclipse-Adoptium-21.0.6",
+      "path": "/home/user/.sdkman/candidates/java/21.0.6-tem",
+      "source": "sdkman",
+      "version_major": 21,
+      "version_minor": 0,
+      "version_patch": 6,
+      "vendor": "Eclipse Adoptium",
+      "release_string": "21.0.6+7-LTS"
+    },
+    {
+      "install_id": "sdkman-Eclipse-Adoptium-21.0.6",
+      "path": "/home/user/.sdkman/candidates/java/current",
+      "source": "sdkman",
+      "version_major": 21,
+      "version_minor": 0,
+      "version_patch": 6,
+      "vendor": "Eclipse Adoptium",
+      "release_string": "21.0.6+7-LTS",
+      "is_active_java_home": true
+    },
+    {
+      "install_id": "brew-Homebrew-23.0.1",
+      "path": "/home/linuxbrew/.linuxbrew/opt/openjdk",
+      "source": "brew",
+      "version_major": 23,
+      "version_minor": 0,
+      "version_patch": 1,
+      "vendor": "Homebrew",
+      "release_string": "23.0.1"
+    }
+  ],
+  "node": [
+    {
+      "version": "23.3.0",
+      "source": "brew",
+      "path": "/home/linuxbrew/.linuxbrew/Cellar/node/23.3.0/bin/node"
+    }
+  ],
+  "python": [
+    {
+      "version": "system",
+      "source": "system",
+      "path": "/usr/bin/python3",
+      "active": true
+    },
+    {
+      "version": "3.13.1",
+      "source": "brew",
+      "path": "/home/user/.linuxbrew/Cellar/python@3.13/3.13.1/bin/python3"
+    }
+  ],
+  "go": [
+    {
+      "version": "1.23.4",
+      "source": "asdf",
+      "path": "/home/user/.asdf/installs/golang/1.23.4/packages/pkg/tool/linux_arm64/go"
+    }
+  ],
+  "rust": [
+    {
+      "toolchain": "stable-x86_64-unknown-linux-gnu",
+      "channel": "stable",
+      "default": true
+    }
+  ],
+  "jvm_managers": [
+    "sdkman"
+  ],
+  "active_jvm_manager": "sdkman",
+  "build_tools": [
+    {
+      "name": "maven",
+      "version": "3.8.7",
+      "source": "system"
+    },
+    {
+      "name": "make",
+      "version": "4.3",
+      "source": "system"
+    },
+    {
+      "name": "cmake",
+      "version": "3.28.3",
+      "source": "system"
+    }
+  ],
+  "env": {
+    "shell": "bash",
+    "path_dirs": [
+      "/usr/local/sbin",
+      "/usr/local/bin",
+      "/usr/bin"
+    ],
+    "java_home": "/home/user/.sdkman/candidates/java/current",
+    "proxy_env_vars": {
+      "http_proxy": "http://10.0.0.1:3128"
+    }
+  }
+}

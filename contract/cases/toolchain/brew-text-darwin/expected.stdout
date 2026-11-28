@@ -1,0 +1,17 @@
+brew formulae: 5
+brew casks:    3
+brew taps:     3
+
+FORMULA                         VERSION
+--------------------------------------------------
+openjdk@21                      21.0.6
+node                            22.3.0 [pinned]
+old-formula                     1.0.0 [deprecated]
+spectra                         0.1.0
+tool                             [pinned] [deprecated]
+
+CASK                            VERSION
+--------------------------------------------------
+slack                           4.39.95
+visual-studio-code              1.89.0
+firefox                         

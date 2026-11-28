@@ -206,6 +206,15 @@ jobs:
       - run: target/ci/spectra-shape-diff --ignore-path .log_files ./spectra-go target/ci/spectra -- storage --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- storage cache-triage --json crates
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- storage growth --json contract/cases/storage-growth/json-grew/root/snap/a.json contract/cases/storage-growth/json-grew/root/snap/b.json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- toolchain --json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- toolchain brew --json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- toolchain jdks --json
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- devices --json --all-simulators
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- memtrace 1 --tree --json --duration 2s --interval 500ms
+      # A quiet tree: what changes between two live watches is not the shape.
+      - run: |
+          mkdir -p fswatch-tree/sub && echo x > fswatch-tree/a.log && echo y > fswatch-tree/sub/b.txt
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- fswatch fswatch-tree --duration 1s --interval 250ms --json
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

@@ -134,7 +134,7 @@ func TestDiscoverRustToolchains(t *testing.T) {
 	os.WriteFile(filepath.Join(home, ".rustup", "settings.toml"),
 		[]byte(`default_toolchain = "stable-aarch64-apple-darwin"`+"\n"), 0o644)
 
-	chains, err := discoverRust(home)
+	chains, err := discoverRust(osFS{}, home)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestDiscoverRubyFromRbenv(t *testing.T) {
 
 func TestDiscoverJVMManagersNone(t *testing.T) {
 	home := t.TempDir()
-	managers := discoverJVMManagers(home)
+	managers := discoverJVMManagers(osFS{}, home)
 	if len(managers) != 0 {
 		t.Errorf("expected no managers, got %v", managers)
 	}
@@ -257,7 +257,7 @@ func TestDiscoverJVMManagersSDKMan(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(sdkmanBin, "sdkman-init.sh"), []byte(""), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	managers := discoverJVMManagers(home)
+	managers := discoverJVMManagers(osFS{}, home)
 	if len(managers) != 1 || managers[0] != "sdkman" {
 		t.Errorf("expected [sdkman], got %v", managers)
 	}
@@ -269,7 +269,7 @@ func TestDiscoverJVMManagersMise(t *testing.T) {
 	if err := os.MkdirAll(misePath, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	managers := discoverJVMManagers(home)
+	managers := discoverJVMManagers(osFS{}, home)
 	if len(managers) != 1 || managers[0] != "mise" {
 		t.Errorf("expected [mise], got %v", managers)
 	}
@@ -292,7 +292,7 @@ func TestDiscoverJVMManagersMultiple(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(jenvBin, "jenv"), []byte(""), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	managers := discoverJVMManagers(home)
+	managers := discoverJVMManagers(osFS{}, home)
 	if len(managers) != 2 {
 		t.Errorf("expected 2 managers, got %v", managers)
 	}

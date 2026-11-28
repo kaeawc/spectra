@@ -1,0 +1,17 @@
+    0.0s  rss     143360 KiB  subtree     204800 KiB  3 processes
+    2.0s  rss     133120 KiB  subtree     199680 KiB  3 processes
+    4.0s  rss     122880 KiB  subtree     194560 KiB  3 processes
+    6.0s  rss     112640 KiB  subtree     189440 KiB  3 processes
+    8.0s  rss     102400 KiB  subtree     184320 KiB  3 processes
+   10.0s  rss      92160 KiB  subtree     179200 KiB  3 processes
+
+Summary for app (pid 400) over 10.0s
+  samples: 6
+  min: 92160 KiB  max: 143360 KiB
+  first: 143360 KiB  last: 92160 KiB
+  net change: -51200 KiB
+  growth rate: -307200.0 KiB/min
+  verdict: shrinking
+  subtree: 204800 KiB -> 179200 KiB (-153600.0 KiB/min, shrinking)
+Top descendants by RSS growth:
+     401  app-worker            51200 -> 76800 KiB (+25600)

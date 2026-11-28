@@ -1,0 +1,19 @@
+{
+  "args": [
+    "devices",
+    "--root",
+    "/Users/user/wts/lane1",
+    "--root=/Users/user/wts/lane2/",
+    "--root",
+    ""
+  ],
+  "details": {},
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/local/bin:/Users/user/Library/Android/sdk/platform-tools:/usr/bin"
+  },
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

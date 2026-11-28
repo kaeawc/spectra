@@ -8,7 +8,7 @@ import (
 
 func TestCollectEnvShell(t *testing.T) {
 	t.Setenv("SHELL", "/bin/zsh")
-	snap := collectEnv()
+	snap := collectEnv(nil)
 	if snap.Shell != "zsh" {
 		t.Errorf("Shell = %q, want zsh", snap.Shell)
 	}
@@ -16,7 +16,7 @@ func TestCollectEnvShell(t *testing.T) {
 
 func TestCollectEnvPath(t *testing.T) {
 	t.Setenv("PATH", "/usr/bin:/usr/local/bin:/usr/bin") // duplicate at end
-	snap := collectEnv()
+	snap := collectEnv(nil)
 	if len(snap.PathDirs) != 2 {
 		t.Errorf("PathDirs = %v, want 2 unique entries", snap.PathDirs)
 	}
@@ -27,7 +27,7 @@ func TestCollectEnvPath(t *testing.T) {
 
 func TestCollectEnvJavaHome(t *testing.T) {
 	t.Setenv("JAVA_HOME", "/usr/local/opt/openjdk@21")
-	snap := collectEnv()
+	snap := collectEnv(nil)
 	if snap.JavaHome != "/usr/local/opt/openjdk@21" {
 		t.Errorf("JavaHome = %q", snap.JavaHome)
 	}
@@ -36,7 +36,7 @@ func TestCollectEnvJavaHome(t *testing.T) {
 func TestCollectEnvProxy(t *testing.T) {
 	t.Setenv("HTTPS_PROXY", "http://proxy.example.com:8080")
 	t.Setenv("NO_PROXY", "localhost,127.0.0.1")
-	snap := collectEnv()
+	snap := collectEnv(nil)
 	if snap.ProxyEnvVars["https_proxy"] != "http://proxy.example.com:8080" {
 		t.Errorf("proxy not captured: %+v", snap.ProxyEnvVars)
 	}
@@ -51,7 +51,7 @@ func TestCollectEnvEmptyProxy(t *testing.T) {
 		"no_proxy", "NO_PROXY", "all_proxy", "ALL_PROXY"} {
 		os.Unsetenv(k)
 	}
-	snap := collectEnv()
+	snap := collectEnv(nil)
 	if len(snap.ProxyEnvVars) != 0 {
 		t.Errorf("expected empty proxy vars, got %+v", snap.ProxyEnvVars)
 	}
@@ -59,7 +59,7 @@ func TestCollectEnvEmptyProxy(t *testing.T) {
 
 func TestCollectEnvPathEmpty(t *testing.T) {
 	t.Setenv("PATH", "")
-	snap := collectEnv()
+	snap := collectEnv(nil)
 	if len(snap.PathDirs) != 0 {
 		t.Errorf("expected empty PathDirs for empty PATH, got %v", snap.PathDirs)
 	}
@@ -67,7 +67,7 @@ func TestCollectEnvPathEmpty(t *testing.T) {
 
 func TestCollectEnvShellBashPath(t *testing.T) {
 	t.Setenv("SHELL", "/bin/bash")
-	snap := collectEnv()
+	snap := collectEnv(nil)
 	if !strings.HasSuffix(snap.Shell, "bash") {
 		t.Errorf("Shell = %q, want bash suffix", snap.Shell)
 	}

@@ -1,0 +1,6 @@
+android     1 via /opt/android/platform-tools/adb
+  emulator-5554                device       emulator sdk_gphone64_x86_64  avd:Pixel_7
+simulators  unsupported: iOS simulators (xcrun simctl): unsupported on host OS (linux)
+devices  2 booted (0 simulators, 2 emulators), 0 in the last 5m0s
+device   emulator  Pixel_7  pid 111    2 procs  200.0% cpu  age 5h33m20s
+device   emulator  Pixel_7  pid 112    2 procs    0.0% cpu  age 5h33m20s

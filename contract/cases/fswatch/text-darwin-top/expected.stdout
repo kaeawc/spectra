@@ -1,0 +1,25 @@
+04:00:01.000  modified file           200 B  /w/tree/a.log
+04:00:01.000  created  file             0 B  /w/tree/new.tmp
+04:00:01.000  removed  file            10 B  /w/tree/sub/c.dat
+04:00:01.000  created  file             1 B  /w/tree/sub/d.dat
+warning: directory /w/tree/sub is unreadable; changes under it are not seen
+04:00:02.000  modified file           300 B  /w/tree/a.log
+04:00:02.000  modified file             5 B  /w/tree/b.txt
+04:00:02.000  removed  symlink         96 B  /w/tree/link
+04:00:02.000  created  file             7 B  /w/tree/link
+04:00:02.000  removed  file             0 B  /w/tree/new.tmp
+04:00:03.000  modified file           400 B  /w/tree/a.log
+04:00:03.000  created  dir             96 B  /w/tree/empty/nested
+04:00:03.000  modified file             8 B  /w/tree/link
+
+Summary: 12 events (4 created, 5 modified, 3 removed) under /w/tree over 3000ms (3 polls, interval 1000ms, 9 entries tracked)
+Busiest files (top 1 of 6):
+      3  /w/tree/a.log
+         held by pid 400 python3 (fd w)
+Holders may be incomplete (not root, lookup timed out or was skipped); an empty list does not mean nobody has the file open
+Busiest directories (top 1 of 3):
+      9  /w/tree
+Limitations:
+  - polling misses files that appear and vanish between polls
+  - multiple writes within one interval count as one modification
+  - holders are the processes with the file open when the watch ended, not necessarily the writers

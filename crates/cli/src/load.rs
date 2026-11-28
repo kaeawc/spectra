@@ -295,7 +295,7 @@ fn seconds(s: i64) -> String {
     goconv::format_duration(GoDuration(s.wrapping_mul(1_000_000_000)))
 }
 
-fn write_devices(w: &mut dyn Write, d: &hostload::Devices) {
+pub(crate) fn write_devices(w: &mut dyn Write, d: &hostload::Devices) {
     let _ = writeln!(
         w,
         "devices  {} booted ({} simulators, {} emulators), {} in the last {}",

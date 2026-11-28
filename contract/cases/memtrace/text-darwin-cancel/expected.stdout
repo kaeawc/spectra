@@ -1,0 +1,12 @@
+    0.1s  rss     102400 KiB
+    1.1s  rss     103424 KiB
+    2.1s  rss     104448 KiB
+
+Summary for app (pid 400) over 2.1s
+  samples: 3
+  min: 102400 KiB  max: 104448 KiB
+  first: 102400 KiB  last: 104448 KiB
+  net change: +2048 KiB
+  growth rate: +61440.0 KiB/min
+  verdict: insufficient
+  (need at least 5 samples for a verdict)

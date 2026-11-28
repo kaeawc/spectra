@@ -1,0 +1,34 @@
+{
+  "pid": 400,
+  "command": "app",
+  "tree": false,
+  "duration_ms": 2100,
+  "interval_ms": 1000,
+  "samples": [
+    {
+      "elapsed_ms": 100,
+      "rss_kib": 102400
+    },
+    {
+      "elapsed_ms": 1100,
+      "rss_kib": 103424
+    },
+    {
+      "elapsed_ms": 2100,
+      "rss_kib": 104448
+    }
+  ],
+  "polls_failed": 0,
+  "polls_skipped": 0,
+  "summary": {
+    "samples": 3,
+    "min_kib": 102400,
+    "max_kib": 104448,
+    "first_kib": 102400,
+    "last_kib": 104448,
+    "net_change_kib": 2048,
+    "growth_kib_per_min": 61439.999999999985,
+    "verdict": "insufficient"
+  },
+  "growers": []
+}

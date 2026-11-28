@@ -1,0 +1,14 @@
+    0.1s  rss      98304 KiB  subtree     196608 KiB  2 processes
+    1.1s  rss      98304 KiB  subtree     196608 KiB  2 processes
+    2.1s  rss      98304 KiB  subtree      98304 KiB  1 processes
+    3.1s  rss      98304 KiB  subtree      98304 KiB  1 processes
+    4.1s  rss      98304 KiB  subtree      98304 KiB  1 processes
+
+Summary for bash (pid 100) over 4.1s
+  samples: 5
+  min: 98304 KiB  max: 98304 KiB
+  first: 98304 KiB  last: 98304 KiB
+  net change: +0 KiB
+  growth rate: +0.0 KiB/min
+  verdict: steady
+  subtree: 196608 KiB -> 98304 KiB (-1720320.0 KiB/min, shrinking)

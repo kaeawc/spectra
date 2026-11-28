@@ -1,0 +1,22 @@
+{
+  "arch": "arm64",
+  "args": [
+    "toolchain",
+    "jdks"
+  ],
+  "env": {
+    "ALL_PROXY": "",
+    "GOPATH": "/Users/user/go",
+    "GOROOT": "/opt/homebrew/Cellar/go/1.23.4/libexec",
+    "GRADLE_USER_HOME": "/Users/user/.gradle-custom",
+    "HOME": "/Users/user",
+    "HTTPS_PROXY": "http://proxy.example.com:8080",
+    "JAVA_HOME": "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home",
+    "NPM_CONFIG_PREFIX": "/Users/user/.npm-global",
+    "PATH": "/Users/user/.jenv/shims:/opt/homebrew/bin:/usr/bin::/bin:/opt/homebrew/bin",
+    "PNPM_HOME": "/Users/user/Library/pnpm",
+    "SHELL": "/bin/zsh",
+    "no_proxy": "localhost,127.0.0.1"
+  },
+  "os": "darwin"
+}

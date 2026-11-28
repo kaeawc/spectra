@@ -433,3 +433,31 @@ pub fn storage_cache_triage(ctx: &Ctx, root: &str) -> Result<spectra_host::cache
 pub fn du(ctx: &Ctx, opts: &crate::du::Options) -> Result<spectra_host::diskusage::Result, String> {
     crate::du::collect(ctx, opts)
 }
+
+/// What `spectra toolchain` reports: the installed runtimes, JDKs, package managers and build
+/// tools (Go's `toolchain.Collect`); `toolchain brew` and `toolchain jdks` print parts of it.
+pub fn toolchain(ctx: &Ctx, opts: crate::toolchain::Options) -> spectra_host::toolchain::Toolchains {
+    crate::toolchain::collect(ctx, &opts)
+}
+
+/// What `spectra devices` reports: Android devices and emulators adb reaches (asked only when an
+/// adb server already runs, unless `opts.start_adb`), booted iOS simulators, and emulator and
+/// simulator processes by `opts.roots` (Go's `devices.Collect`, schema `spectra.devices`).
+pub fn devices(ctx: &Ctx, opts: crate::devices::Options) -> crate::devices::Report {
+    crate::devices::collect(ctx, &opts)
+}
+
+/// What `spectra memtrace` reports: `opts.pid`'s RSS (and with `opts.tree` its subtree's) sampled
+/// every `opts.interval` for `opts.duration` on `ctx`'s clock and sleeper, with the trend's
+/// verdict (Go's `memtrace.Run`). Ctrl-C ends the trace early with what was collected.
+pub fn memtrace(ctx: &Ctx, opts: crate::memtrace::Options) -> Result<spectra_host::memtrace::TraceResult, spectra_host::memtrace::Error> {
+    crate::memtrace::collect(ctx, &opts)
+}
+
+/// What `spectra fswatch` reports: what kept changing under `opts.root`, polled every
+/// `opts.interval` for `opts.duration` on `ctx`'s clock and sleeper, with the holders of the
+/// busiest files (Go's `fswatch.Run` and `attributeHolders`). Ctrl-C ends the watch early with
+/// what was seen; `Err` is the first snapshot's failure.
+pub fn fswatch(ctx: &Ctx, opts: crate::fswatch::Options) -> Result<spectra_host::fswatch::WatchResult, spectra_host::fswatch::TakeError> {
+    crate::fswatch::collect(ctx, &opts)
+}

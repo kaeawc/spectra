@@ -1,0 +1,2 @@
+fswatch: exactly one <path> is required; --duration, --interval, --top and --max-entries must be positive and --holders-timeout must not be negative
+usage: spectra fswatch <path> [--duration 30s] [--interval 1s] [--top 10] [--max-entries N] [--holders-timeout 10s] [--json]

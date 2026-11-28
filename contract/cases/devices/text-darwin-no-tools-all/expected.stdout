@@ -1,0 +1,7 @@
+android     not_found: adb not found on PATH or under $ANDROID_HOME/platform-tools or $ANDROID_SDK_ROOT/platform-tools
+simulators  not_found: xcrun not found; install the Xcode command line tools
+devices  4 booted (1 simulators, 3 emulators), 2 in the last 5m0s
+device   simulator 0A1B2C3D-1111-2222-3333-444455556666  pid 600    2 procs   21.4% cpu  age 3m0s  recent
+device   emulator  Pixel_7  pid 801    2 procs   64.3% cpu  age 2h0m0s
+device   emulator  Tablet  pid 821    2 procs   40.5% cpu  age 4m0s  recent
+device   emulator  Wear  pid 830    1 procs    0.0% cpu  age 3h0m0s

@@ -1,0 +1,12 @@
+    0.1s  rss     102400 KiB
+    1.1s  rss     102400 KiB
+
+Summary for app (pid 400) over 2.1s
+Process exited during the trace; showing what was collected.
+  samples: 2
+  min: 102400 KiB  max: 102400 KiB
+  first: 102400 KiB  last: 102400 KiB
+  net change: +0 KiB
+  growth rate: +0.0 KiB/min
+  verdict: insufficient
+  (need at least 5 samples for a verdict)

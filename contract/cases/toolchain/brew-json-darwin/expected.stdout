@@ -1,0 +1,57 @@
+{
+  "formulae": [
+    {
+      "name": "openjdk@21",
+      "version": "21.0.6",
+      "installed_via": "core"
+    },
+    {
+      "name": "node",
+      "version": "22.3.0",
+      "installed_via": "core",
+      "pinned": true
+    },
+    {
+      "name": "old-formula",
+      "version": "1.0.0",
+      "installed_via": "core",
+      "deprecated": true
+    },
+    {
+      "name": "spectra",
+      "version": "0.1.0",
+      "installed_via": "tap"
+    },
+    {
+      "name": "tool",
+      "version": "",
+      "installed_via": "tap",
+      "deprecated": true,
+      "pinned": true
+    }
+  ],
+  "casks": [
+    {
+      "name": "slack",
+      "version": "4.39.95"
+    },
+    {
+      "name": "visual-studio-code",
+      "version": "1.89.0"
+    },
+    {
+      "name": "firefox"
+    }
+  ],
+  "taps": [
+    {
+      "name": "homebrew/core"
+    },
+    {
+      "name": "homebrew/cask"
+    },
+    {
+      "name": "kaeawc/tap"
+    }
+  ]
+}

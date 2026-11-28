@@ -1,0 +1,33 @@
+[
+  {
+    "install_id": "sdkman-Eclipse-Adoptium-21.0.6",
+    "path": "/home/user/.sdkman/candidates/java/21.0.6-tem",
+    "source": "sdkman",
+    "version_major": 21,
+    "version_minor": 0,
+    "version_patch": 6,
+    "vendor": "Eclipse Adoptium",
+    "release_string": "21.0.6+7-LTS"
+  },
+  {
+    "install_id": "sdkman-Eclipse-Adoptium-21.0.6",
+    "path": "/home/user/.sdkman/candidates/java/current",
+    "source": "sdkman",
+    "version_major": 21,
+    "version_minor": 0,
+    "version_patch": 6,
+    "vendor": "Eclipse Adoptium",
+    "release_string": "21.0.6+7-LTS",
+    "is_active_java_home": true
+  },
+  {
+    "install_id": "brew-Homebrew-23.0.1",
+    "path": "/home/linuxbrew/.linuxbrew/opt/openjdk",
+    "source": "brew",
+    "version_major": 23,
+    "version_minor": 0,
+    "version_patch": 1,
+    "vendor": "Homebrew",
+    "release_string": "23.0.1"
+  }
+]

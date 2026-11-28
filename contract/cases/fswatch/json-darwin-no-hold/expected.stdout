@@ -1,0 +1,157 @@
+{
+  "root": "/w/tree",
+  "duration_ms": 3000,
+  "interval_ms": 1000,
+  "polls": 3,
+  "polls_failed": 0,
+  "warnings": [
+    "directory /w/tree/sub is unreadable; changes under it are not seen"
+  ],
+  "events": [
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/a.log",
+      "time": "2026-11-23T04:00:01-06:00",
+      "size": 200
+    },
+    {
+      "event": "created",
+      "kind": "file",
+      "path": "/w/tree/new.tmp",
+      "time": "2026-11-23T04:00:01-06:00",
+      "size": 0
+    },
+    {
+      "event": "removed",
+      "kind": "file",
+      "path": "/w/tree/sub/c.dat",
+      "time": "2026-11-23T04:00:01-06:00",
+      "size": 10
+    },
+    {
+      "event": "created",
+      "kind": "file",
+      "path": "/w/tree/sub/d.dat",
+      "time": "2026-11-23T04:00:01-06:00",
+      "size": 1
+    },
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/a.log",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 300
+    },
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/b.txt",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 5
+    },
+    {
+      "event": "removed",
+      "kind": "symlink",
+      "path": "/w/tree/link",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 96
+    },
+    {
+      "event": "created",
+      "kind": "file",
+      "path": "/w/tree/link",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 7
+    },
+    {
+      "event": "removed",
+      "kind": "file",
+      "path": "/w/tree/new.tmp",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 0
+    },
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/a.log",
+      "time": "2026-11-23T04:00:03-06:00",
+      "size": 400
+    },
+    {
+      "event": "created",
+      "kind": "dir",
+      "path": "/w/tree/empty/nested",
+      "time": "2026-11-23T04:00:03-06:00",
+      "size": 96
+    },
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/link",
+      "time": "2026-11-23T04:00:03-06:00",
+      "size": 8
+    }
+  ],
+  "summary": {
+    "counts": {
+      "created": 4,
+      "modified": 5,
+      "removed": 3
+    },
+    "total_events": 12,
+    "busiest_files": [
+      {
+        "path": "/w/tree/a.log",
+        "events": 3,
+        "exists": true
+      },
+      {
+        "path": "/w/tree/link",
+        "events": 3,
+        "exists": true
+      },
+      {
+        "path": "/w/tree/new.tmp",
+        "events": 2
+      },
+      {
+        "path": "/w/tree/b.txt",
+        "events": 1,
+        "exists": true
+      },
+      {
+        "path": "/w/tree/sub/c.dat",
+        "events": 1
+      },
+      {
+        "path": "/w/tree/sub/d.dat",
+        "events": 1,
+        "exists": true
+      }
+    ],
+    "busiest_dirs": [
+      {
+        "path": "/w/tree",
+        "events": 9
+      },
+      {
+        "path": "/w/tree/sub",
+        "events": 2
+      },
+      {
+        "path": "/w/tree/empty",
+        "events": 1
+      }
+    ],
+    "distinct_files": 6,
+    "distinct_dirs": 3,
+    "tracked_entries": 9,
+    "truncated": false
+  },
+  "limitations": [
+    "polling misses files that appear and vanish between polls",
+    "multiple writes within one interval count as one modification",
+    "holders are the processes with the file open when the watch ended, not necessarily the writers"
+  ]
+}
