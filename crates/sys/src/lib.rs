@@ -42,6 +42,14 @@ pub fn catch_sigint() -> &'static std::sync::atomic::AtomicBool {
     &SIGINT_SEEN
 }
 
+/// Whether Ctrl-C arrived since a command started catching it with [`catch_sigint`]. A plain read:
+/// unlike `catch_sigint` it never installs the handler, so a command that did not ask to catch
+/// SIGINT keeps the default (the process dies, as Go's does).
+#[cfg(unix)]
+pub fn sigint_seen() -> bool {
+    SIGINT_SEEN.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// The real user id of this process (Go's `os.Getuid`).
 #[cfg(unix)]
 pub fn uid() -> i64 {

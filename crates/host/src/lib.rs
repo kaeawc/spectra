@@ -89,5 +89,11 @@ pub fn catch_sigint() -> &'static std::sync::atomic::AtomicBool {
     spectra_sys::catch_sigint()
 }
 
+/// Whether Ctrl-C arrived since a command called [`catch_sigint`]; never installs the handler.
+#[cfg(unix)]
+pub fn sigint_seen() -> bool {
+    spectra_sys::sigint_seen()
+}
+
 #[cfg(test)]
 mod testfs;

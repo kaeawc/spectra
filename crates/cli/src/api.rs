@@ -78,7 +78,9 @@ impl Interrupt for HostInterrupt {
 
     #[cfg(unix)]
     fn raised(&self) -> bool {
-        spectra_host::catch_sigint().load(std::sync::atomic::Ordering::SeqCst)
+        // Only a command that called `catch` turns Ctrl-C into this flag; any other sleep must
+        // leave SIGINT's default in place, as Go does.
+        spectra_host::sigint_seen()
     }
 
     #[cfg(not(unix))]
