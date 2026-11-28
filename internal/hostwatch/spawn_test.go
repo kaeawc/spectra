@@ -133,8 +133,10 @@ type countingSpawnStore struct {
 }
 
 func (s *countingSpawnStore) SaveHostSample(ctx context.Context, at time.Time, data []byte) error {
+	// Count a write once it is committed: tests wait on the count and then read the rows back.
+	err := s.DB.SaveHostSample(ctx, at, data)
 	s.writes.Add(1)
-	return s.DB.SaveHostSample(ctx, at, data)
+	return err
 }
 func (s *countingSpawnStore) UpsertAlert(ctx context.Context, row store.AlertRow) error {
 	s.alerts.Add(1)
