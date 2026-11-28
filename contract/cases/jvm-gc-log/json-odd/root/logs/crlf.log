@@ -1,0 +1,2 @@
+[0.1s][info][gc] GC(0) Pause Young (G1 Evacuation Pause) 25M->5M(256M) 4.0ms
+[1.0s][info][gc] GC(1) Pause Full (System.gc()) 100M->40M(256M) 45.0ms

@@ -1,0 +1,6 @@
+GC log logs/crlf.log — 2 pauses, 49.0ms total, 45.0ms max, 24.50ms avg
+  Young/Mixed: 1   Full: 1   System.gc(): 1   evacuation failures: 0
+  Longest: GC(1) Pause Full (System.gc()) 45.000ms
+  Causes:
+       1  (G1 Evacuation Pause)
+       1  (System.gc())

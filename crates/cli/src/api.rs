@@ -667,3 +667,81 @@ pub fn jvm_thread_dump(ctx: &Ctx, opts: crate::jvm::ThreadDumpOptions) -> Result
 pub fn runtime(ctx: &Ctx, opts: crate::runtime::Options) -> Result<spectra_jvm::attach::Classification, crate::runtime::NoProcess> {
     crate::runtime::collect(ctx, &opts)
 }
+
+// ---- w6.2: GC logs, heap histograms, HPROF and NMT ----------------------------------------------
+
+/// What `spectra jvm gc-log` reports: a unified-logging GC log's pause summary, read through
+/// `ctx.fs` (Go's `gclog.ParseFile`). `Err` is the text Go prints.
+pub fn jvm_gc_log(ctx: &Ctx, opts: crate::jvm::gclog::Options) -> Result<spectra_jvm::gclog::Summary, String> {
+    crate::jvm::gclog::parse(ctx, &opts)
+}
+
+/// What `spectra jvm heap-histogram --json` reports: one `jcmd GC.class_histogram` of `opts.pid`,
+/// parsed, with its largest classes (Go's `jvm.ReadHeapHistogram`). `Err` is the text Go prints.
+pub fn jvm_heap_histogram(
+    ctx: &Ctx,
+    opts: crate::jvm::heap::HistogramOptions,
+) -> Result<spectra_jvm::jvm::reads::HeapHistogramReport, String> {
+    crate::jvm::heap::histogram(ctx, opts)
+}
+
+/// What `spectra jvm heap-histogram compare` reports: two saved captures (`GC.class_histogram`
+/// text or `.hprof`), diffed, with the classes that grew most.
+pub fn jvm_heap_histogram_compare(ctx: &Ctx, opts: crate::jvm::heap::CompareOptions) -> Result<crate::jvm::heap::CompareReport, String> {
+    crate::jvm::heap::histogram_compare(ctx, &opts)
+}
+
+/// What `spectra jvm heap-hprof` reports: a saved `.hprof` dump's class histogram and largest
+/// classes, streamed through `ctx.fs`.
+pub fn jvm_heap_hprof(ctx: &Ctx, opts: crate::jvm::heap::HprofOptions) -> Result<spectra_jvm::jvm::reads::HeapHistogramReport, String> {
+    crate::jvm::heap::hprof(ctx, &opts)
+}
+
+/// What `spectra jvm heap-hprof compare` reports: two `.hprof` dumps diffed.
+pub fn jvm_heap_hprof_compare(ctx: &Ctx, opts: crate::jvm::heap::CompareOptions) -> Result<crate::jvm::heap::CompareReport, String> {
+    crate::jvm::heap::hprof_compare(ctx, &opts)
+}
+
+/// What `spectra jvm dominators` (and `heap-hprof --retained`) reports: a dump's dominator tree,
+/// the objects and classes retaining the most memory (Go's `heap.RankRetained`).
+pub fn jvm_dominators(
+    ctx: &Ctx,
+    opts: crate::jvm::heap::RetainedOptions,
+) -> Result<crate::jvm::heap::GraphRead<spectra_jvm::heap::DominatorResult>, String> {
+    crate::jvm::heap::retained(ctx, &opts)
+}
+
+/// What `spectra jvm heap-hprof --leak-suspects` reports: a dump's leak suspects with their
+/// accumulation points and paths to GC roots, and the findings it would file.
+pub fn jvm_heap_leaks(
+    ctx: &Ctx,
+    opts: crate::jvm::heap::LeaksOptions,
+) -> Result<crate::jvm::heap::GraphRead<crate::jvm::heap::LeakJson>, String> {
+    crate::jvm::heap::leaks(ctx, &opts)
+}
+
+/// What `spectra jvm heap-hprof --paths` reports: the shortest paths from GC roots to an object
+/// or a class's instances.
+pub fn jvm_heap_paths(
+    ctx: &Ctx,
+    opts: crate::jvm::heap::PathsOptions,
+) -> Result<crate::jvm::heap::GraphRead<crate::jvm::heap::PathsReport>, crate::jvm::heap::PathsError> {
+    crate::jvm::heap::paths(ctx, &opts)
+}
+
+/// What `spectra jvm nmt [detail|diff]` reports: one `jcmd VM.native_memory` read of `opts.pid`
+/// (Go's `jvm.ReadNMT`). `Err` is the text Go prints.
+pub fn jvm_nmt(ctx: &Ctx, opts: crate::jvm::nmt::Options) -> Result<spectra_jvm::jvm::reads::NmtRead, String> {
+    crate::jvm::nmt::read(ctx, opts)
+}
+
+/// `spectra jvm nmt baseline`: records an NMT baseline in the JVM (it changes the JVM's state).
+pub fn jvm_nmt_baseline(ctx: &Ctx, pid: i64) -> Result<(), String> {
+    crate::jvm::nmt::baseline(ctx, pid)
+}
+
+/// What `spectra jvm nmt compare` reports: two saved NMT captures diffed, with call-site growth
+/// when both are detail captures.
+pub fn jvm_nmt_compare(ctx: &Ctx, opts: crate::jvm::nmt::CompareOptions) -> Result<crate::jvm::nmt::CompareReport, String> {
+    crate::jvm::nmt::compare(ctx, &opts)
+}

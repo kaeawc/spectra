@@ -1,0 +1,5 @@
+usage: spectra jvm nmt [--json] [--top N] <pid>
+       spectra jvm nmt detail [--json] [--top N] <pid>
+       spectra jvm nmt baseline <pid>
+       spectra jvm nmt diff [--json] [--top N] <pid>
+       spectra jvm nmt compare [--json] [--top N] <before-file> <after-file>

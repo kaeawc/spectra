@@ -1,0 +1,18 @@
+{
+  "args": [
+    "jvm",
+    "heap-hprof",
+    "--paths",
+    "com.acme.A",
+    "--max-paths",
+    "5",
+    "dumps/roots.hprof"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -1,0 +1,55 @@
+{
+  "before_reserved_kib": 5755998,
+  "after_reserved_kib": 5790814,
+  "before_committed_kib": 340142,
+  "after_committed_kib": 344242,
+  "delta_reserved_kib": 34816,
+  "delta_committed_kib": 4100,
+  "categories": [
+    {
+      "name": "Thread",
+      "before_reserved_kib": 25796,
+      "after_reserved_kib": 58612,
+      "before_committed_kib": 1104,
+      "after_committed_kib": 3204,
+      "delta_reserved_kib": 32816,
+      "delta_committed_kib": 2100
+    },
+    {
+      "name": "Other",
+      "before_reserved_kib": 24608,
+      "after_reserved_kib": 26608,
+      "before_committed_kib": 24608,
+      "after_committed_kib": 26608,
+      "delta_reserved_kib": 2000,
+      "delta_committed_kib": 2000
+    },
+    {
+      "name": "Class",
+      "before_reserved_kib": 1056908,
+      "after_reserved_kib": 1056922,
+      "before_committed_kib": 5004,
+      "after_committed_kib": 5018,
+      "delta_reserved_kib": 14,
+      "delta_committed_kib": 14
+    },
+    {
+      "name": "Java Heap",
+      "before_reserved_kib": 4194304,
+      "after_reserved_kib": 4194304,
+      "before_committed_kib": 262144,
+      "after_committed_kib": 262144,
+      "delta_reserved_kib": 0,
+      "delta_committed_kib": 0
+    },
+    {
+      "name": "Internal",
+      "before_reserved_kib": 543,
+      "after_reserved_kib": 529,
+      "before_committed_kib": 543,
+      "after_committed_kib": 529,
+      "delta_reserved_kib": -14,
+      "delta_committed_kib": -14
+    }
+  ]
+}

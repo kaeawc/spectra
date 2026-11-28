@@ -1,0 +1,7 @@
+{
+  "summary": {
+    "enabled": true,
+    "total_reserved_kib": 10,
+    "total_committed_kib": 5
+  }
+}

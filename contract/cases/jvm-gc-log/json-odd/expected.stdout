@@ -1,0 +1,25 @@
+{
+  "pauses": 3,
+  "total_pause_ms": 11,
+  "max_pause_ms": 7.5,
+  "avg_pause_ms": 3.6666666666666665,
+  "full_gc_count": 0,
+  "young_gc_count": 1,
+  "system_gc_count": 0,
+  "system_full_gc_count": 0,
+  "evacuation_failures": 1,
+  "causes": {
+    "(Evacuation Failure)": 1,
+    "1ms": 1,
+    "7.5ms": 1
+  },
+  "longest_pause": {
+    "id": 5,
+    "kind": "Other",
+    "cause": "7.5ms",
+    "pause_ms": 7.5,
+    "before_mb": 0,
+    "after_mb": 0,
+    "heap_mb": 0
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "histogram": {
+    "entries": null,
+    "total": {
+      "rank": 0,
+      "instances": 0,
+      "bytes": 0,
+      "class_name": "Total"
+    }
+  }
+}

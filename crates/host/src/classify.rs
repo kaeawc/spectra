@@ -16,7 +16,7 @@ mod macho;
 mod reader;
 mod role;
 mod runtime;
-mod sha256;
+pub(crate) mod sha256;
 mod signing;
 
 use std::fmt;

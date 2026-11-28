@@ -1,0 +1,8 @@
+Native memory change: reserved -900 KB (1900 -> 1000), committed -900 KB (1400 -> 500)
+  CATEGORY                        +COMMITTED KB     +RESERVED KB   COMMITTED KB
+  Java Heap                                  +0               +0            300
+
+Call sites by committed growth (2 changed):
+   1. malloc Other                committed -512 KB (612 -> 100)
+        Foo::alloc()+0x10
+        Bar::run()+0x20

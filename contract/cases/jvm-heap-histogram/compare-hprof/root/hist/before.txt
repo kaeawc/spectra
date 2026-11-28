@@ -1,0 +1,5 @@
+ num     #instances         #bytes  class name (module)
+-------------------------------------------------------
+   1:            10            1000  [B (java.base@21)
+   2:             5             200  java.lang.String (java.base@21)
+Total           15            1200

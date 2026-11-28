@@ -1,0 +1,17 @@
+Usage of spectra jvm heap-hprof:
+  -file-issues
+    	With --leak-suspects, file each suspect as a Spectra issue
+  -json
+    	Emit the parsed histogram and ranked suspects as JSON
+  -leak-suspects
+    	Report leak suspects: dominator subtrees by retained size, accumulation points, and paths to GC roots
+  -max-paths int
+    	Maximum paths (from distinct GC roots) for --paths (default 3)
+  -paths string
+    	Show shortest paths to GC roots for an object id (0x… or decimal) or every instance of a class name
+  -retained
+    	Rank objects and classes by retained size (builds the dominator tree)
+  -suspects int
+    	Number of largest classes (leak suspects) to rank (default 20)
+  -threshold float
+    	Leak-suspect threshold as a percentage of the reachable heap (default 10)

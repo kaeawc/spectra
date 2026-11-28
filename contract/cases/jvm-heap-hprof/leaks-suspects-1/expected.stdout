@@ -1,0 +1,9 @@
+=== leak suspects: dumps/roots.hprof ===
+reachable heap: 132 B across 15 objects (threshold 1.0%)
+
+Suspect 1: class com.acme.Holder — 48 B (36.4%)
+  class com.acme.Holder (0x9) retains 48 B (36.4% of the reachable heap). Memory accumulates in com.acme.A (0x14), which retains 48 B across 1 directly dominated objects. Shortest path from a GC root: [sticky_class] class com.acme.Holder (0x9) → com.acme.A (0x14).
+  accumulation point: com.acme.A (0x14) retains 48 B, directly dominating 1 objects
+  path from GC root [sticky_class]:
+      class com.acme.Holder (0x9)
+    → com.acme.A (0x14)

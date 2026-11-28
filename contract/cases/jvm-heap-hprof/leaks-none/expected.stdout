@@ -1,0 +1,3 @@
+=== leak suspects: dumps/cache.hprof ===
+reachable heap: 51 KB across 127 objects (threshold 100.0%)
+no leak suspects: no dominator subtree or class reaches the threshold

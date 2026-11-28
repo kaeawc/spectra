@@ -1,0 +1,9 @@
+4012:
+ num     #instances         #bytes  class name (module)
+-------------------------------------------------------
+   1:          3210        1048576  [B (java.base@21.0.6)
+   2:           120          40960  java.lang.String (java.base@21.0.6)
+   3:            70          20480  com.example.Cache$Entry
+   4:            70          20480  com.example.Session
+   5:             1             16  java.lang.Object (java.base@21.0.6)
+Total          3471        1130512

@@ -1,0 +1,6 @@
+invalid value "x" for flag -suspects: parse error
+Usage of spectra jvm heap-hprof compare:
+  -json
+    	Emit deltas and growth suspects as JSON
+  -suspects int
+    	Number of growth suspects to rank (default 20)

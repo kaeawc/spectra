@@ -1,0 +1,57 @@
+{
+  "report": {
+    "total_shallow_bytes": 1032,
+    "reachable_objects": 4,
+    "reachable_bytes": 1032,
+    "threshold_percent": 50,
+    "suspects": [
+      {
+        "kind": "object",
+        "class_name": "class com.acme.Cache",
+        "id": 1,
+        "instances": 1,
+        "retained_bytes": 1032,
+        "percent_of_heap": 100,
+        "accumulation_point": {
+          "id": 101,
+          "class_name": "[B",
+          "retained_bytes": 1016,
+          "percent_of_heap": 98.44961240310077,
+          "direct_children": 0,
+          "depth": 2
+        },
+        "path_to_root": {
+          "roots": [
+            {
+              "kind": "sticky_class"
+            }
+          ],
+          "steps": [
+            {
+              "id": 1,
+              "class_name": "class com.acme.Cache"
+            },
+            {
+              "id": 100,
+              "class_name": "com.acme.Holder"
+            },
+            {
+              "id": 101,
+              "class_name": "[B"
+            }
+          ]
+        },
+        "description": "class com.acme.Cache (0x1) retains 1.0 KiB (100.0% of the reachable heap). Memory accumulates in [B (0x65), which retains 1016 B. Shortest path from a GC root: [sticky_class] class com.acme.Cache (0x1) → com.acme.Holder (0x64) → [B (0x65)."
+      }
+    ]
+  },
+  "findings": [
+    {
+      "rule_id": "jvm-heap-leak-suspect",
+      "severity": "high",
+      "message": "class com.acme.Cache (0x1) retains 1.0 KiB (100.0% of the reachable heap). Memory accumulates in [B (0x65), which retains 1016 B. Shortest path from a GC root: [sticky_class] class com.acme.Cache (0x1) → com.acme.Holder (0x64) → [B (0x65). (heap dump dumps/leak.hprof)",
+      "fix": "Release the references that keep the subtree alive or bound the collection; trace them with `spectra jvm heap-hprof --paths 0x65 dumps/leak.hprof`.",
+      "subject": "heap leak suspect: class com.acme.Cache"
+    }
+  ]
+}

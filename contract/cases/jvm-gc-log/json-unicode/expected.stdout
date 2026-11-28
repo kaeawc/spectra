@@ -1,0 +1,23 @@
+{
+  "pauses": 1,
+  "total_pause_ms": 1.5,
+  "max_pause_ms": 1.5,
+  "avg_pause_ms": 1.5,
+  "full_gc_count": 0,
+  "young_gc_count": 1,
+  "system_gc_count": 0,
+  "system_full_gc_count": 0,
+  "evacuation_failures": 0,
+  "causes": {
+    "(G1 Évacuation \u003cPause\u003e \u0026 more)": 1
+  },
+  "longest_pause": {
+    "id": 0,
+    "kind": "Young",
+    "cause": "(G1 Évacuation \u003cPause\u003e \u0026 more)",
+    "pause_ms": 1.5,
+    "before_mb": 25,
+    "after_mb": 5,
+    "heap_mb": 256
+  }
+}

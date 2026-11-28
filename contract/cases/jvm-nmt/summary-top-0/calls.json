@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "123:\n\nNative Memory Tracking:\n\nTotal: reserved=1900KB, committed=1400KB\n\n-                 Java Heap (reserved=600KB, committed=300KB)\n-                    Thread (reserved=400KB, committed=200KB)\n-                     Other (reserved=900KB, committed=900KB)\n",
+    "exit_code": 0
+  }
+]

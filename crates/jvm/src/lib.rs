@@ -21,3 +21,10 @@ pub mod recording;
 #[cfg(test)]
 mod testfs;
 pub mod threadinspect;
+// w6.2: GC logs, heap histograms, HPROF (object graph, dominators, leak suspects, paths to GC
+// roots), OOM classification and heap-dump discovery; Go's file-reading semantics they share.
+pub mod gclog;
+pub mod goio;
+pub mod heap;
+pub mod heapdump;
+pub mod oom;

@@ -1,0 +1,23 @@
+{
+  "query": "com.acme.Holder",
+  "targets": 1,
+  "paths": [
+    {
+      "roots": [
+        {
+          "kind": "sticky_class"
+        }
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "class_name": "class com.acme.Cache"
+        },
+        {
+          "id": 100,
+          "class_name": "com.acme.Holder"
+        }
+      ]
+    }
+  ]
+}

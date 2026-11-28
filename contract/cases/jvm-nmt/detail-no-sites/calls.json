@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4016",
+      "VM.native_memory",
+      "detail"
+    ],
+    "stdout": "4016:\n\nNative Memory Tracking:\n\nTotal: reserved=10KB, committed=5KB\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,1 @@
+"nmt/diff.txt": looks like `summary.diff` output; save a plain `VM.native_memory summary` or `detail` capture instead (compare computes the diff itself)

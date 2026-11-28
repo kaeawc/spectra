@@ -1,0 +1,21 @@
+123:
+
+Native Memory Tracking:
+
+Total: reserved=1000KB, committed=500KB
+
+-                 Java Heap (reserved=600KB, committed=300KB)
+-                    Thread (reserved=300KB, committed=100KB)
+-                     Other (reserved=100KB, committed=100KB)
+
+Virtual memory map:
+
+Details:
+
+[0x00007f0000000001] Foo::alloc()+0x10
+[0x00007f0000000002] Bar::run()+0x20
+                             (malloc=100KB type=Other #3)
+
+[0x00007f0000000003]
+                             (mmap: reserved=200KB, committed=100KB Thread)
+

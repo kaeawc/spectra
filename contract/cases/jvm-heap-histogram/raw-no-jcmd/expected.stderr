@@ -1,0 +1,1 @@
+heap-histogram failed for PID 998: exec: "jcmd": executable file not found in $PATH

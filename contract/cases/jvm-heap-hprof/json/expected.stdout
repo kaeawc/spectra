@@ -1,0 +1,74 @@
+{
+  "histogram": {
+    "entries": [
+      {
+        "rank": 1,
+        "instances": 50,
+        "bytes": 50800,
+        "class_name": "[B"
+      },
+      {
+        "rank": 2,
+        "instances": 50,
+        "bytes": 800,
+        "class_name": "com.acme.Entry"
+      },
+      {
+        "rank": 3,
+        "instances": 1,
+        "bytes": 416,
+        "class_name": "[Lcom.acme.Entry;"
+      },
+      {
+        "rank": 4,
+        "instances": 20,
+        "bytes": 160,
+        "class_name": "com.acme.Noise"
+      },
+      {
+        "rank": 5,
+        "instances": 1,
+        "bytes": 24,
+        "class_name": "com.acme.Map"
+      }
+    ],
+    "total": {
+      "rank": 0,
+      "instances": 122,
+      "bytes": 52200,
+      "class_name": "Total"
+    }
+  },
+  "suspects": [
+    {
+      "class_name": "[B",
+      "reason": "largest live shallow size in class histogram",
+      "instances": 50,
+      "bytes": 50800
+    },
+    {
+      "class_name": "com.acme.Entry",
+      "reason": "largest live shallow size in class histogram",
+      "instances": 50,
+      "bytes": 800
+    },
+    {
+      "class_name": "[Lcom.acme.Entry;",
+      "reason": "largest live shallow size in class histogram",
+      "instances": 1,
+      "bytes": 416
+    },
+    {
+      "class_name": "com.acme.Noise",
+      "reason": "largest live shallow size in class histogram",
+      "instances": 20,
+      "bytes": 160
+    },
+    {
+      "class_name": "com.acme.Map",
+      "reason": "largest live shallow size in class histogram",
+      "instances": 1,
+      "bytes": 24
+    }
+  ]
+}

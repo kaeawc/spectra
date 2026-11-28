@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "999",
+      "GC.class_histogram"
+    ],
+    "stdout": "999:\nNo such process\n",
+    "exit_code": 1
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "baseline"
+    ],
+    "stdout": "4012:\nBaseline taken\n",
+    "exit_code": 0
+  }
+]

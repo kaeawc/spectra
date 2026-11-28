@@ -1,0 +1,5 @@
+=== retained-size analysis: dumps/empty.hprof ===
+total heap (shallow): 0 B | reachable: 0 B across 0 objects
+
+Top objects by retained size:
+      RETAINED    %HEAP  CLASS (object id)                       

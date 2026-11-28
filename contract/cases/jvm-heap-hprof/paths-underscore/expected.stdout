@@ -1,0 +1,10 @@
+=== paths to GC roots: 0x1_7 (1 target object(s)) ===
+path from GC root [java_frame (thread 0x32)]:
+    com.acme.E (0x1e)
+  → com.acme.D (0x17)
+path from GC root [sticky_class]:
+    class com.acme.Holder (0x9)
+  → com.acme.A (0x14)
+  → com.acme.B (0x15)
+  → com.acme.C (0x16)
+  → com.acme.D (0x17)

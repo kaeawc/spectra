@@ -1,0 +1,7 @@
+GC log logs/odd.log — 3 pauses, 11.0ms total, 7.5ms max, 3.67ms avg
+  Young/Mixed: 1   Full: 0   System.gc(): 0   evacuation failures: 1
+  Longest: GC(5) Pause Other 7.5ms 7.500ms
+  Causes:
+       1  (Evacuation Failure)
+       1  1ms
+       1  7.5ms

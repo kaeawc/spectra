@@ -1,0 +1,64 @@
+{
+  "summary": {
+    "before_reserved_kib": 1000,
+    "after_reserved_kib": 1900,
+    "before_committed_kib": 500,
+    "after_committed_kib": 1400,
+    "delta_reserved_kib": 900,
+    "delta_committed_kib": 900,
+    "categories": [
+      {
+        "name": "Other",
+        "before_reserved_kib": 100,
+        "after_reserved_kib": 900,
+        "before_committed_kib": 100,
+        "after_committed_kib": 900,
+        "delta_reserved_kib": 800,
+        "delta_committed_kib": 800
+      },
+      {
+        "name": "Thread",
+        "before_reserved_kib": 300,
+        "after_reserved_kib": 400,
+        "before_committed_kib": 100,
+        "after_committed_kib": 200,
+        "delta_reserved_kib": 100,
+        "delta_committed_kib": 100
+      },
+      {
+        "name": "Java Heap",
+        "before_reserved_kib": 600,
+        "after_reserved_kib": 600,
+        "before_committed_kib": 300,
+        "after_committed_kib": 300,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      }
+    ]
+  },
+  "sites": [
+    {
+      "kind": "mmap",
+      "category": "Thread",
+      "frames": [
+        "\u003cunknown\u003e"
+      ],
+      "before_committed_kib": 100,
+      "after_committed_kib": 612,
+      "delta_reserved_kib": 1024,
+      "delta_committed_kib": 512
+    },
+    {
+      "kind": "malloc",
+      "category": "Other",
+      "frames": [
+        "Foo::alloc()+0x10",
+        "Bar::run()+0x20"
+      ],
+      "before_committed_kib": 100,
+      "after_committed_kib": 612,
+      "delta_reserved_kib": 512,
+      "delta_committed_kib": 512
+    }
+  ]
+}

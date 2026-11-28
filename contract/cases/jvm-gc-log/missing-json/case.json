@@ -1,0 +1,15 @@
+{
+  "args": [
+    "jvm",
+    "gc-log",
+    "--json",
+    "logs/nope.log"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "tz_offset": -21600
+}

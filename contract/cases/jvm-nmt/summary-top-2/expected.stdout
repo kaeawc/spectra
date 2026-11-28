@@ -1,0 +1,4 @@
+Native memory: reserved 1900 KB, committed 1400 KB
+  CATEGORY                        RESERVED KB   COMMITTED KB
+  Other                                   900            900
+  Java Heap                               600            300

@@ -1,0 +1,4 @@
+Native memory: reserved 10 KB, committed 5 KB
+  CATEGORY                        RESERVED KB   COMMITTED KB
+
+No call sites (restart the JVM with -XX:NativeMemoryTracking=detail).

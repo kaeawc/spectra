@@ -42,9 +42,12 @@
 //!   `internal/fswatch`).
 //! - [`memtrace`]: one process's RSS over time and whether it is growing (Go's
 //!   `internal/memtrace`).
+//! - [`artifact`]: the sensitive-artifact manifest every artifact-creating command appends to
+//!   (Go's `internal/artifact`), with its writes behind a seam.
 //! - [`toolchain`]: installed language runtimes, JDKs, package managers and build tools (Go's
 //!   `internal/toolchain`).
 
+pub mod artifact;
 pub mod cachetriage;
 pub mod captiveportal;
 pub mod classify;

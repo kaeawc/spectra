@@ -1,0 +1,1 @@
+nmt detail failed for PID 998: jcmd VM.native_memory detail: exec: "jcmd": executable file not found in $PATH

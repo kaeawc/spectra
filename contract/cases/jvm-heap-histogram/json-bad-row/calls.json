@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "GC.class_histogram"
+    ],
+    "stdout": "4013:\n   1:  2  64  a.B\n   2:  x  64  a.C\n",
+    "exit_code": 0
+  }
+]

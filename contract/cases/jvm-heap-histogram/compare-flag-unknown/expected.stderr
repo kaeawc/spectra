@@ -1,0 +1,6 @@
+flag provided but not defined: -top
+Usage of spectra jvm heap-histogram compare:
+  -json
+    	Emit deltas and growth suspects as JSON
+  -suspects int
+    	Number of growth suspects to rank (default 20)

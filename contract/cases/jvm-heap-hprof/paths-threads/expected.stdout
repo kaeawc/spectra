@@ -1,0 +1,8 @@
+=== paths to GC roots: com.acme.A (3 target object(s)) ===
+path from GC root [native_stack (thread 0x32)]:
+    com.acme.A (0x3c)
+path from GC root [jni_local, monitor_used]:
+    com.acme.A (0x3d)
+path from GC root [sticky_class]:
+    class com.acme.Holder (0x9)
+  → com.acme.A (0x14)

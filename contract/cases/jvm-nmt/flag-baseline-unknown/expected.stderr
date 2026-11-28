@@ -1,0 +1,6 @@
+flag provided but not defined: -x
+Usage of spectra jvm nmt baseline:
+  -json
+    	Emit JSON
+  -top int
+    	Number of call sites / categories to print (default 20)

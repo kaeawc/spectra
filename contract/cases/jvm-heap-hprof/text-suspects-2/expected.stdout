@@ -1,0 +1,4 @@
+Heap histogram for dumps/cache.hprof — 122 instances, 52200 bytes total live
+Top 2 largest classes:
+   1. [B                                                        50800 bytes          50 instances
+   2. com.acme.Entry                                              800 bytes          50 instances

@@ -1,0 +1,9 @@
+GC log gc.log — 9 pauses, 123.8ms total, 45.7ms max, 13.75ms avg
+  Young/Mixed: 5   Full: 2   System.gc(): 2   evacuation failures: 1
+  Longest: GC(2) Pause Full (System.gc()) 45.678ms
+  Causes:
+       2  (Normal) (G1 Evacuation Pause)
+       2  (System.gc())
+       1  (Allocation Failure)
+       1  (Concurrent Start) (G1 Humongous Allocation)
+       1  (G1 Evacuation Pause)

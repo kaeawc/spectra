@@ -1,0 +1,30 @@
+=== retained-size analysis: dumps/roots.hprof ===
+total heap (shallow): 132 B | reachable: 132 B across 15 objects
+
+Top classes by retained size:
+      RETAINED    %HEAP       SHALLOW   INSTANCES  CLASS
+          80 B    60.6%          48 B           3  com.acme.A
+          48 B    36.4%          32 B           2  com.acme.B
+          48 B    36.4%           0 B           6  java.lang.Class
+          16 B    12.1%          16 B           1  com.acme.C
+          16 B    12.1%          16 B           1  com.acme.D
+          16 B    12.1%          16 B           1  com.acme.E
+           4 B     3.0%           4 B           1  unknown-0x63
+
+Top objects by retained size:
+      RETAINED    %HEAP  CLASS (object id)                       
+          48 B    36.4%  class com.acme.Holder (0x9)
+          48 B    36.4%  com.acme.A (0x14)
+          32 B    24.2%  com.acme.B (0x15)
+          16 B    12.1%  com.acme.C (0x16)
+          16 B    12.1%  com.acme.D (0x17)
+          16 B    12.1%  com.acme.E (0x1e)
+          16 B    12.1%  com.acme.B (0x32)
+          16 B    12.1%  com.acme.A (0x3c)
+          16 B    12.1%  com.acme.A (0x3d)
+           4 B     3.0%  unknown-0x63 (0x46)
+           0 B     0.0%  class com.acme.A (0x1)
+           0 B     0.0%  class com.acme.B (0x2)
+           0 B     0.0%  class com.acme.C (0x3)
+           0 B     0.0%  class com.acme.D (0x4)
+           0 B     0.0%  class com.acme.E (0x5)

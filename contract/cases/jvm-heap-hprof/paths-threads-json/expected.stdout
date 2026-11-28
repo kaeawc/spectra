@@ -1,0 +1,53 @@
+{
+  "query": "com.acme.A",
+  "targets": 3,
+  "paths": [
+    {
+      "roots": [
+        {
+          "kind": "native_stack",
+          "thread_id": 50
+        }
+      ],
+      "steps": [
+        {
+          "id": 60,
+          "class_name": "com.acme.A"
+        }
+      ]
+    },
+    {
+      "roots": [
+        {
+          "kind": "jni_local"
+        },
+        {
+          "kind": "monitor_used"
+        }
+      ],
+      "steps": [
+        {
+          "id": 61,
+          "class_name": "com.acme.A"
+        }
+      ]
+    },
+    {
+      "roots": [
+        {
+          "kind": "sticky_class"
+        }
+      ],
+      "steps": [
+        {
+          "id": 9,
+          "class_name": "class com.acme.Holder"
+        },
+        {
+          "id": 20,
+          "class_name": "com.acme.A"
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 //! `spectra jvm` (`cmd/spectra/jvm.go`): the running JVMs, one JVM in detail, and its thread
 //! dump, read through `jps`, `jcmd` and `jstat` ([`spectra_jvm::jvm`]).
 //!
-//! Ported: `spectra jvm [--json] [<pid>]` and `spectra jvm thread-dump`. The other subcommands
-//! (heap, GC log and NMT reads for w6.2; JFR, JMX, the agent's attach and MBean calls,
-//! flamegraph, gc-stats, vm-memory, probe and explain) take the not-yet-ported path. The Go build
+//! Ported: `spectra jvm [--json] [<pid>]` and `spectra jvm thread-dump`; w6.2's `heap-histogram`,
+//! `heap-hprof`, `dominators` ([`heap`]), `gc-log` ([`gclog`]) and `nmt` ([`nmt`]). The other
+//! subcommands (heap-dump, JFR, JMX, the agent's attach and MBean calls, flamegraph, gc-stats,
+//! vm-memory, probe and explain) take the not-yet-ported path. The Go build
 //! also files each thread dump in the on-disk blob cache and the sensitive-artifact manifest;
 //! both land with the store (wave 7), so this build prints the dump without filing it.
 
@@ -149,11 +150,16 @@ fn encode<T: Serialize + ?Sized>(out: &mut dyn Write, v: &T) {
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     // Subcommands dispatch before flag parsing, so `--help` on one works.
     if let Some(sub) = args.first().filter(|a| !a.starts_with('-')) {
-        if sub == "thread-dump" {
-            return run_thread_dump(cli, &args[1..]);
-        }
-        if SUBCOMMANDS.contains(&sub.as_str()) {
-            return not_yet_ported(cli, &format!("jvm {sub}"));
+        let rest = &args[1..];
+        match sub.as_str() {
+            "thread-dump" => return run_thread_dump(cli, rest),
+            "heap-histogram" => return heap::run_histogram(cli, rest),
+            "heap-hprof" => return heap::run_hprof(cli, rest),
+            "dominators" => return heap::run_dominators(cli, rest),
+            "gc-log" => return gclog::run(cli, rest),
+            "nmt" => return nmt::run(cli, rest),
+            s if SUBCOMMANDS.contains(&s) => return not_yet_ported(cli, &format!("jvm {sub}")),
+            _ => {}
         }
     }
     let mut fs = FlagSet::new("spectra jvm");
@@ -339,6 +345,22 @@ fn truncate(s: &str, n: usize) -> String {
     out.push('…');
     out
 }
+
+/// Go's `strconv.Atoi` of a pid argument, or `invalid PID "<raw>"` on stderr.
+fn parse_pid(cli: &mut Cli<'_>, raw: &str) -> Option<i64> {
+    match goconv::parse_int(raw) {
+        Ok(pid) => Some(pid),
+        Err(_) => {
+            let _ = writeln!(cli.stderr, "invalid PID {}", goconv::quote(raw));
+            None
+        }
+    }
+}
+
+// w6.2: heap histograms, HPROF dumps and dominators; GC logs; native memory tracking.
+pub mod gclog;
+pub mod heap;
+pub mod nmt;
 
 #[cfg(test)]
 mod tests;

@@ -270,6 +270,41 @@ jobs:
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm thread-dump --json "$pid"
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- runtime --json "$pid"
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm --json
+      # The JVM memory commands on a JVM of the job's own (NMT on, GC log to a file) and the heap
+      # dump it writes: live reads by shape, the saved files' reports also byte for byte.
+      - run: |
+          if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jcmd" ]; then
+            echo "no JDK with jcmd on this runner; skipping the JVM memory shape diff"
+            exit 0
+          fi
+          export PATH="$JAVA_HOME/bin:$PATH"
+          w="$PWD/jvm-heap-live"
+          mkdir -p "$w"
+          printf '%s\n' 'import java.util.*; public class Heap { static final List<byte[]> C = new ArrayList<>(); public static void main(String[] a) throws Exception { for (int i = 0; i < 200; i++) C.add(new byte[4096]); System.gc(); Thread.sleep(300000); } }' > "$w/Heap.java"
+          javac -d "$w" "$w/Heap.java"
+          java -XX:NativeMemoryTracking=detail "-Xlog:gc:file=$w/gc.log" -cp "$w" Heap &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          for _ in $(seq 50); do jcmd "$pid" VM.version > /dev/null 2>&1 && break; sleep 0.2; done
+          jcmd "$pid" GC.heap_dump "$w/live.hprof" > /dev/null
+          jcmd "$pid" VM.native_memory summary > "$w/nmt-a.txt"
+          jcmd "$pid" VM.native_memory baseline > /dev/null
+          jcmd "$pid" VM.native_memory summary > "$w/nmt-b.txt"
+          d() { target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- "$@"; }
+          d jvm heap-histogram --json --suspects 5 "$pid"
+          d jvm nmt --json "$pid"
+          d jvm nmt detail --json "$pid"
+          d jvm nmt diff --json "$pid"
+          d jvm nmt compare --json "$w/nmt-a.txt" "$w/nmt-b.txt"
+          d jvm gc-log --json "$w/gc.log"
+          d jvm heap-hprof --json "$w/live.hprof"
+          d jvm dominators --json "$w/live.hprof"
+          d jvm heap-hprof --leak-suspects --json "$w/live.hprof"
+          d jvm heap-hprof --paths java.lang.Thread --json "$w/live.hprof"
+          for args in "dominators --json --top 0" "heap-hprof --leak-suspects" "heap-hprof --paths java.lang.Thread --max-paths 5"; do
+            # shellcheck disable=SC2086
+            cmp <(./spectra-go jvm $args "$w/live.hprof" 2>&1) <(target/ci/spectra jvm $args "$w/live.hprof" 2>&1)
+          done
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

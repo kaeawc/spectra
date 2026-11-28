@@ -1,0 +1,23 @@
+{
+  "total_shallow_bytes": 1032,
+  "reachable_objects": 4,
+  "reachable_bytes": 1032,
+  "suspects": [
+    {
+      "id": 1,
+      "class_name": "class com.acme.Cache",
+      "shallow_bytes": 0,
+      "retained_bytes": 1032,
+      "percent_of_heap": 100
+    }
+  ],
+  "classes": [
+    {
+      "class_name": "com.acme.Holder",
+      "instances": 1,
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 100
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+GC log logs/empty.log — 0 pauses, 0.0ms total, 0.0ms max, 0.00ms avg
+  Young/Mixed: 0   Full: 0   System.gc(): 0   evacuation failures: 0
