@@ -44,8 +44,8 @@ const fn ported(name: &'static str, desc: &'static str, f: fn(&mut Cli<'_>, &[St
 
 /// Go's `subcommandList()`, in its order (help prints it in this order).
 pub const SUBCOMMANDS: &[Subcommand] = &[
-    pending("inspect", "Inspect .app bundles (default; runs when no subcommand given)"),
-    ported("list", "Inspect every .app under /Applications", run_list),
+    ported("inspect", "Inspect .app bundles (default; runs when no subcommand given)", crate::inspect::run),
+    ported("list", "Inspect every .app under /Applications", crate::inspect::run_list),
     pending("snapshot", "Capture a structured snapshot of host + installed apps"),
     pending("jvm", "List or inspect running JVM processes"),
     pending("db", "Discover and inspect databases apps connect to (read-only; postgres, mysql, sqlite, mongodb, redis)"),
@@ -206,16 +206,6 @@ fn run_help(cli: &mut Cli<'_>, _args: &[String]) -> i32 {
     0
 }
 
-/// Go's `runList`: `inspect --all` with the same arguments.
-fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {
-    let args = list_inspect_args(args);
-    // Go calls runInspect directly, skipping the gate; on macOS that is the same thing.
-    match find("inspect").map(|sc| sc.handler) {
-        Some(Handler::Run(f)) => f(cli, &args),
-        _ => not_yet_ported(cli, "inspect"),
-    }
-}
-
 /// Go's `listInspectArgs`.
 pub fn list_inspect_args(args: &[String]) -> Vec<String> {
     let mut next = Vec::with_capacity(args.len() + 1);
@@ -290,12 +280,10 @@ mod tests {
         let (code, out, _) = run_on(Kind::Linux, &["--json", "/Applications/Slack.app"]);
         assert_eq!(code, 1);
         assert!(out.contains("\"command\": \"inspect\""), "{out}");
-        // A flag first never names a subcommand, even when it looks like one.
+        // A flag first never names a subcommand, even when it looks like one: inspect parses it.
         let (code, _, err) = run_on(Kind::Darwin, &["-version"]);
-        assert_eq!(
-            (code, err.as_str()),
-            (EXIT_NOT_PORTED, "spectra inspect: not yet ported to the Rust build; use the Go build of spectra for this command\n")
-        );
+        assert_eq!(code, 2);
+        assert!(err.starts_with("flag provided but not defined: -version\nUsage of spectra inspect:\n"), "{err}");
     }
 
     #[test]
@@ -322,9 +310,11 @@ mod tests {
         // On macOS the gate lets macOS-only commands through, to the same path; list runs as
         // inspect, as in Go.
         assert_eq!(run_on(Kind::Darwin, &["vmmap", "1"]).0, EXIT_NOT_PORTED);
-        assert!(run_on(Kind::Darwin, &["list"]).2.starts_with("spectra inspect: not yet ported"));
+        assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));
         // inspect -h passes the gate off macOS (Go prints inspect's help there).
-        assert_eq!(run_on(Kind::Linux, &["inspect", "-h"]).0, EXIT_NOT_PORTED);
+        let (code, out, err) = run_on(Kind::Linux, &["inspect", "-h"]);
+        assert_eq!((code, out.as_str()), (2, ""));
+        assert!(err.starts_with("Usage of spectra inspect:\n"), "{err}");
     }
 
     #[test]

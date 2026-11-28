@@ -17,7 +17,7 @@ type treeBulk struct {
 }
 
 func newTreeBulk(lstatOnly bool) treeBulk {
-	if lstatOnly {
+	if lstatOnly || !realFS() {
 		return treeBulk{}
 	}
 	return treeBulk{l: &fsbulk.Lister{}}

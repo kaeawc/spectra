@@ -1,9 +1,9 @@
 package detect
 
 import (
+	"errors"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 )
@@ -27,7 +27,7 @@ func walkNonDirsWith(lstatOnly bool, root string, visit treeVisit) {
 // listing under rec's root. A nil rec records nothing.
 func walkTree(lstatOnly bool, root string, visit treeVisit, rec *treeRecord) {
 	var st statBuf
-	fi, err := os.Lstat(root)
+	fi, err := fsys.Lstat(root)
 	if err != nil {
 		return
 	}
@@ -52,7 +52,7 @@ func walkTree(lstatOnly bool, root string, visit treeVisit, rec *treeRecord) {
 }
 
 func readTreeDir(dir string, stack []string, st *statBuf, visit treeVisit, ls *treeListing) []string {
-	f, err := os.Open(dir)
+	f, err := fsys.OpenDir(dir)
 	if err != nil {
 		ls.fail()
 		return stack
@@ -80,7 +80,7 @@ func readTreeDir(dir string, stack []string, st *statBuf, visit treeVisit, ls *t
 			visit(p, e.Name(), regular, actual, apparent)
 		}
 		if err != nil {
-			if err != io.EOF {
+			if !errors.Is(err, io.EOF) {
 				ls.fail()
 			}
 			return stack

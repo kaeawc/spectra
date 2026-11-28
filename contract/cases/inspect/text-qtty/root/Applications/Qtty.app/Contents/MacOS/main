@@ -1,0 +1,3 @@
+#!/bin/sh
+export PYTHONPATH="$RES/lib"
+exec "/opt/homebrew/bin/python3.12" main.py

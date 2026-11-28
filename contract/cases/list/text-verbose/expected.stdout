@@ -1,0 +1,66 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Chatter                       Electron                  Node+Chromium   Squirrel    high
+    id: com.chatter.desktop  version: 4.41.0 (build 441000)
+    arch: arm64,x86_64  size: 60 KB
+    electron: 31.2.0
+    team: ABCDE12345
+    security: hardened-runtime
+    gatekeeper: likely accepted (Notarized Developer ID, from signature; not assessed)
+    entitlements: cs.allow-jit, cs.disable-library-validation, device.audio-input, network.client
+    privacy granted: Microphone, ScreenCapture
+    privacy declared: Camera, Microphone
+    frameworks (2): Mantle, Squirrel
+    npm pkgs (5): @scope/pkg, keytar, node-pty, plain, rustmod
+    helpers (3): Chatter Helper, Chatter Helper (GPU), Chatter Helper (Renderer)
+    login items (2): com.chatter.desktop.ShipIt (run-at-load), com.chatter.updater (system, run-at-load, keep-alive)
+    running: 3 processes, 350 MB RSS, uptime 2h30m
+    storage: 4 MB total — appsupport 884 KB, caches 3 MB, logs 40 KB, prefs 1 KB
+    · Frameworks/Electron Framework.framework
+    · Resources/app.asar
+    native modules:
+      [Swift] keytar.node (keytar@7.9.0)
+           uses macOS Keychain
+           rpath sibling: libKeytarSwift.dylib
+           links Swift runtime / Swift sidecar dylib
+           uses Combine
+           uses AppKit
+           risk: credential store access
+      [C++] pty.node (node-pty@1.0.0)
+           uses pseudoterminals
+           links libc++
+           risk: shell or terminal process control
+      [Rust] index.node (rustmod)
+           rpath sibling: librustmod_core.dylib
+           60 Rust panic-site strings
+      [C++] plain.node
+    rust: electron-native-module
+    rust modules: Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node
+    rust sidecars: Contents/Resources/app.asar.unpacked/node_modules/rustmod/librustmod_core.dylib
+    rust follow-ups: inspect native modules, inspect sidecar dylibs, inspect linked Apple frameworks
+Composer                      ComposeDesktop            JVM                         high
+    id: org.example.composer  version: 
+    arch:   size: 24 KB
+    java jars: 2
+    · bundled JVM at Contents/runtime
+    · libskiko-macos-*.dylib
+Ghost                         Unknown                   unknown                     low
+    arch:   size: 8 KB
+    · could not resolve main executable: executable /Applications/Ghost.app/Contents/MacOS/gone not found
+Ledger                        AppKit                    ObjC                        medium
+    id: com.ledger.books  version: 5.1 (build 510)
+    arch: arm64,x86_64  size: 12 KB
+    team: ABCDE12345 [Mac App Store]
+    security: sandboxed
+    gatekeeper: likely accepted (Mac App Store, from signature; not assessed)
+    entitlements: app-sandbox, automation.apple-events
+    objc: principal NSApplication, nib MainMenu
+    objc frameworks (3): AppKit, Cocoa, Foundation
+    url schemes: ledger, ledger-sync
+    document types: Ledger Book, CSV & Text
+    · links AppKit/Cocoa, no Swift dylibs
+Swifty                        AppKit+Swift              Swift                       high
+    arch:   size: 8 KB
+    swift runtime: libswiftAppKit.dylib, libswiftCore.dylib
+    apple frameworks (1): AppKit.framework
+    · links libswift*.dylib (no SwiftUI)

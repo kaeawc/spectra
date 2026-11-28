@@ -1,0 +1,63 @@
+[
+  {
+    "Path": "/Applications/Raycastish.app",
+    "UI": "Native (Rust)",
+    "Runtime": "Rust",
+    "Language": "Rust",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "150 Rust panic-site strings"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": {
+      "Kind": "native",
+      "PrimaryBinary": "Contents/MacOS/main",
+      "PanicStringHits": 150,
+      "LinkedFrameworks": null,
+      "NativeModules": null,
+      "Sidecars": null,
+      "FollowUps": [
+        "inspect code signing",
+        "inspect entitlements",
+        "inspect helpers",
+        "inspect storage",
+        "inspect network endpoints"
+      ]
+    },
+    "BundleID": "com.raycastish.app",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": {
+      "Tauri": "2.2.0"
+    },
+    "Architectures": [
+      "arm64"
+    ],
+    "BundleSizeBytes": 12288,
+    "ApparentSizeBytes": 4203,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": true,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "GatekeeperLikelyReason": "signature invalid: code has no resources but signature indicates they must be present",
+    "GatekeeperMethod": "signature",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  }
+]

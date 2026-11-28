@@ -1,0 +1,5 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Ghost                         Unknown                   unknown                     low
+    arch:   size: 8 KB
+    · could not resolve main executable: executable /Applications/Ghost.app/Contents/MacOS/gone not found

@@ -1,0 +1,7 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Wailsy                        Wails                     Go                          high
+    arch: x86_64  size: 8 KB
+    · links AppKit + WebKit (Tauri suspect)
+    · wailsapp/wails import in binary
+    · __go_buildinfo section present

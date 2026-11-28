@@ -1,0 +1,116 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/NoExec.app"
+    ],
+    "stderr": "/Applications/NoExec.app: code object is not signed at all\n",
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/NoExec.app"
+    ],
+    "stderr": "/Applications/NoExec.app: code object is not signed at all\n",
+    "exit_code": 1
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/NoExec.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/NoExec.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/NoExec.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/NoExec.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/NoExec.app/Contents/Info.plist"
+    ],
+    "stdout": "{}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  }
+]

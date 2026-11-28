@@ -1,0 +1,128 @@
+[
+  {
+    "Path": "/Applications/Notes Pro.app",
+    "UI": "SwiftUI",
+    "Runtime": "Swift",
+    "Language": "Swift",
+    "Packaging": "Sparkle",
+    "Confidence": "high",
+    "Signals": [
+      "links SwiftUI.framework"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "com.notespro.mac",
+    "AppVersion": "2.0",
+    "BuildNumber": "2.0",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": [
+      "arm64"
+    ],
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 143,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "https://notespro.example/appcast.xml?a=1\u0026b=2",
+    "MASReceipt": false,
+    "HardenedRuntime": true,
+    "Sandboxed": true,
+    "Entitlements": [
+      "app-sandbox",
+      "network.client"
+    ],
+    "Storage": {
+      "ApplicationSupport": 0,
+      "Caches": 0,
+      "Containers": 5001216,
+      "GroupContainers": 12288,
+      "HTTPStorages": 8192,
+      "WebKit": 0,
+      "Logs": 0,
+      "Preferences": 900,
+      "Total": 5022596,
+      "Paths": [
+        "/Users/user/Library/Containers/com.notespro.mac",
+        "/Users/user/Library/Group Containers/com.notespro.mac",
+        "/Users/user/Library/HTTPStorages/com.notespro.mac",
+        "/Users/user/Library/Preferences/Notes Pro.plist"
+      ]
+    },
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": {
+      "NSAppleEventsUsageDescription": "Automate Notes."
+    },
+    "Dependencies": {
+      "ThirdPartyFrameworks": [
+        "Sparkle"
+      ],
+      "NPMPackages": null,
+      "JavaJars": 0
+    },
+    "Swift": {
+      "RuntimeLibraries": [
+        "libswiftCore.dylib",
+        "libswiftFoundation.dylib"
+      ],
+      "AppleFrameworks": [
+        "AppIntents.framework",
+        "AppKit.framework",
+        "Foundation.framework",
+        "ScreenCaptureKit.framework",
+        "SkyLight.framework",
+        "SwiftUI.framework"
+      ],
+      "UsesSwiftUI": true,
+      "UsesAppIntents": true,
+      "UsesScreenCapture": true,
+      "AppGroups": [
+        "ABCDE12345.com.notespro",
+        "group.com.notespro.shared"
+      ]
+    },
+    "PythonApp": null,
+    "Helpers": {
+      "HelperApps": null,
+      "XPCServices": [
+        "Indexer",
+        "Renderer"
+      ],
+      "Plugins": [
+        "Share.appex",
+        "Widget.appex"
+      ]
+    },
+    "LoginItems": [
+      {
+        "Path": "/Library/LaunchDaemons/org.helper.notes.plist",
+        "Label": "org.helper.notes",
+        "Scope": "system",
+        "Daemon": true,
+        "RunAtLoad": false,
+        "KeepAlive": true
+      }
+    ],
+    "RunningProcesses": [
+      {
+        "PID": 600,
+        "RSSKiB": 30000,
+        "Command": "Contents/MacOS/main",
+        "StartTime": "2026-11-19T00:00:00-06:00"
+      },
+      {
+        "PID": 601,
+        "RSSKiB": 10000,
+        "Command": "Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer",
+        "StartTime": "2026-11-23T03:59:30-06:00"
+      }
+    ],
+    "AppStartedAt": "2026-11-19T00:00:00-06:00",
+    "AppUptimeSeconds": 360000,
+    "GrantedPermissions": [
+      "AppleEvents"
+    ],
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  }
+]

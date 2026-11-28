@@ -29,6 +29,9 @@
 //!   `ps`, `lsof` and `ss` answers and Linux `/proc` trees: pids, ports, paths and `--under`
 //!   (exit 4 included), leftovers by worktree with the daemon's recorded origins, long-idle
 //!   holders over a CPU window, and live traces replayed from sequences of process tables.
+//! - `inspect/` and `list/`: `spectra inspect` and `spectra list` over synthetic `.app` bundles
+//!   (`tree.json` over `root/`) with recorded `plutil`, `otool`, `file`, `codesign`, `spctl`, `ps`
+//!   and `sqlite3` answers: one bundle per framework layer, JSON and text, and their errors.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -1846,4 +1849,62 @@ fn fswatch_ctx(case: &Case) -> (Ctx, Vec<String>) {
 #[test]
 fn fswatch_matches_go_through_dispatch() {
     replay_cases("fswatch", 34, &fswatch_ctx);
+}
+
+/// An `inspect` or `list` case: what Go injected (`cmd/spectra/contract_inspect_test.go`).
+#[derive(Deserialize)]
+struct InspectInput {
+    args: Vec<String>,
+    os: String,
+    now: String,
+    tz_offset: i32,
+    env: std::collections::BTreeMap<String, String>,
+}
+
+/// Synthetic bundles under `/Applications` (`tree.json` over `root/`), with the recorded
+/// `plutil`, `otool`, `file`, `codesign`, `spctl`, `ps` and `sqlite3` answers.
+fn inspect_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: InspectInput = case.input();
+    let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+    let ctx = Ctx {
+        env: Arc::new(spectra_base::env::MapEnv(input.env)),
+        clock: Arc::new(FakeClock::new(input.now.parse().expect("now"))),
+        fs: Arc::new(case.tree_fs()),
+        tz: jiff::tz::TimeZone::fixed(offset),
+        ..ctx(case, kind_of(&input.os), "test")
+    };
+    (ctx, input.args)
+}
+
+/// `spectra inspect`, JSON and verbose text, on one synthetic bundle per framework layer the
+/// classifier tells apart (Electron, Flutter, Qt with Python, React Native, Compose, Eclipse RCP,
+/// install4j, NetBeans, Swing, SwiftUI, AppKit+Swift, Catalyst, AppKit, WKWebView wrapper,
+/// Tauri, Rust, Wails, Go+WebKit, Go, a framework shim, unknown) with their metadata, signing,
+/// Gatekeeper prediction and sub-detections; `--network`, `--assess-gatekeeper`, failures, the
+/// flag-only default dispatch, flag errors and the Linux refusal.
+#[test]
+fn inspect_matches_go_through_dispatch() {
+    replay_cases("inspect", 68, &inspect_ctx);
+}
+
+/// `spectra list` (`inspect --all` over `/Applications` and `/Applications/Utilities`), JSON and
+/// text, with an extra path, an empty `/Applications`, flag errors and the Linux refusal.
+#[test]
+fn list_matches_go_through_dispatch() {
+    replay_cases("list", 11, &inspect_ctx);
+}
+
+/// The JSON `spectra inspect` prints is the `data` of a `spectra.inspect` v1 result, as the
+/// protocol crate decodes it.
+#[test]
+fn inspect_result_validates_with_the_protocol_crate() {
+    for case in spectra_contract::cases("inspect").iter().filter(|c| c.name.starts_with("json-") && c.expected_exit() == 0) {
+        let data = String::from_utf8(case.expected_stdout()).expect("utf8");
+        let result = format!(r#"{{"schema":{{"name":"spectra.inspect","version":1}},"spectra_version":"test","data":{}}}"#, data.trim());
+        let resp = format!(r#"{{"protocol_version":"v1","request_id":"r","result":{result}}}"#);
+        let resp: spectra_protocol::Response = serde_json::from_str(&resp).unwrap_or_else(|e| panic!("{}: {e}", case.name));
+        let decoded =
+            spectra_protocol::decode_result(&resp, &spectra_protocol::Operation::INSPECT).unwrap_or_else(|e| panic!("{}: {e}", case.name));
+        assert_eq!(decoded.schema.name, spectra_protocol::SCHEMA_INSPECT);
+    }
 }

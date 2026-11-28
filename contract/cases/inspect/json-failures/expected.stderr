@@ -1,0 +1,4 @@
+/Applications/File.app: /Applications/File.app is not a .app bundle
+/Applications/Missing.app: stat /Applications/Missing.app: stat /Applications/Missing.app: no such file or directory
+/Applications/NotABundle: /Applications/NotABundle is not a .app bundle
+relative.app: stat relative.app: stat relative.app: no such file or directory

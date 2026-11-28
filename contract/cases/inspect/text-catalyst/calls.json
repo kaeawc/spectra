@@ -1,0 +1,160 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Catalyst.app"
+    ],
+    "stderr": "/Applications/Catalyst.app: code object is not signed at all\n",
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Catalyst.app"
+    ],
+    "stderr": "/Applications/Catalyst.app: code object is not signed at all\n",
+    "exit_code": 1
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Catalyst.app/Contents/MacOS/main"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched file /Applications/Catalyst.app/Contents/MacOS/main"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Catalyst.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Catalyst.app/Contents/MacOS/main:\n\t/System/iOSSupport/System/Library/Frameworks/UIKit.framework/Versions/A/UIKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftUIKit.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Catalyst.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Catalyst.app/Contents/MacOS/main:\n\t/System/iOSSupport/System/Library/Frameworks/UIKit.framework/Versions/A/UIKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftUIKit.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Catalyst.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Catalyst.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Catalyst.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Catalyst.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Catalyst.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.catalyst.ipad\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  }
+]

@@ -15,9 +15,13 @@ type swiftInspectionSource interface {
 
 type realSwiftInspectionSource struct {
 	appGroups []string
+	cmds      nodeAppCommands // nil runs the real otool
 }
 
-func (realSwiftInspectionSource) LinkedLibraries(exe string) []string {
+func (s realSwiftInspectionSource) LinkedLibraries(exe string) []string {
+	if s.cmds != nil {
+		return s.cmds.OtoolL(exe)
+	}
 	return otoolL(exe)
 }
 

@@ -3,7 +3,6 @@ package detect
 import (
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -42,19 +41,19 @@ type pythonCommandRunner interface {
 type osPythonAppFS struct{}
 
 func (osPythonAppFS) Stat(name string) (fs.FileInfo, error) {
-	return os.Stat(name)
+	return fsys.Stat(name)
 }
 
 func (osPythonAppFS) ReadFile(name string) ([]byte, error) {
-	return os.ReadFile(name)
+	return fsys.ReadFile(name)
 }
 
 func (osPythonAppFS) Open(name string) (pythonAppFile, error) {
-	return os.Open(name)
+	return fsys.Open(name)
 }
 
 func (osPythonAppFS) WalkDir(root string, fn fs.WalkDirFunc) error {
-	return filepath.WalkDir(root, fn)
+	return walkDir(root, fn)
 }
 
 type execPythonCommandRunner struct{}
@@ -75,14 +74,10 @@ type pythonAppScanner struct {
 	tree *treeRecord
 }
 
-// scanPythonApp scans the bundle; tree is the Contents listing recorded by
-// the bundle-size walk, or nil.
-func scanPythonApp(appPath string, tree *treeRecord) *PythonApp {
-	return pythonAppScanner{
-		fs:       osPythonAppFS{},
-		commands: execPythonCommandRunner{},
-		tree:     tree,
-	}.Scan(appPath)
+// scanPythonApp scans the bundle, with otool run through the detector's
+// tools; tree is the Contents listing recorded by the bundle-size walk, or nil.
+func (d detector) scanPythonApp(appPath string, tree *treeRecord) *PythonApp {
+	return pythonAppScanner{fs: osPythonAppFS{}, commands: d.commands(), tree: tree}.Scan(appPath)
 }
 
 // pythonScan is the per-Scan state. Every detection pass reads the bundle

@@ -13,6 +13,7 @@ pub mod fswatch;
 pub mod help;
 pub mod idle;
 pub mod impact;
+pub mod inspect;
 pub mod lineage;
 pub mod load;
 pub mod memory;

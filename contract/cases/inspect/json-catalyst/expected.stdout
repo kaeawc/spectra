@@ -1,0 +1,54 @@
+[
+  {
+    "Path": "/Applications/Catalyst.app",
+    "UI": "MacCatalyst+SwiftUI",
+    "Runtime": "Swift",
+    "Language": "Swift",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "links UIKit from /System/iOSSupport (Catalyst)"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "com.catalyst.ipad",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": null,
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 150,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": {
+      "RuntimeLibraries": [
+        "libswiftUIKit.dylib"
+      ],
+      "AppleFrameworks": [
+        "SwiftUI.framework",
+        "UIKit.framework"
+      ],
+      "UsesSwiftUI": true,
+      "UsesAppIntents": false,
+      "UsesScreenCapture": false,
+      "AppGroups": null
+    },
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

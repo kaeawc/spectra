@@ -1,0 +1,19 @@
+{
+  "args": [
+    "inspect",
+    "--json",
+    "--assess-gatekeeper",
+    "/Applications/Wailsy.app",
+    "/Applications/Raycastish.app",
+    "/Applications/Pixelate.app",
+    "/Applications/Notes Pro.app",
+    "/Applications/Ledger.app",
+    "/Applications/Chatter.app"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

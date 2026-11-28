@@ -1,0 +1,46 @@
+[
+  {
+    "Path": "/Applications/WebShell.app",
+    "UI": "WKWebView wrapper",
+    "Runtime": "ObjC",
+    "Language": "Obj-C/Swift",
+    "Packaging": "",
+    "Confidence": "medium",
+    "Signals": [
+      "links AppKit + WebKit (Tauri suspect)",
+      "bundled web assets (index.html) under Resources/"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": [
+      "x86_64"
+    ],
+    "BundleSizeBytes": 12288,
+    "ApparentSizeBytes": 163,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  }
+]

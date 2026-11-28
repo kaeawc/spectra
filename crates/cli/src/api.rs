@@ -430,6 +430,20 @@ pub fn storage_cache_triage(ctx: &Ctx, root: &str) -> Result<spectra_host::cache
     crate::storage::triage::collect(ctx, root)
 }
 
+/// What `spectra inspect` reports: each bundle `opts` names (and with `opts.all`, every `.app`
+/// under `/Applications` and `/Applications/Utilities`), in path order, through
+/// `spectra_macos::detect`, and the paths that failed (Go's `scanInspect`). macOS only; elsewhere
+/// the unsupported error.
+pub fn inspect(ctx: &Ctx, opts: crate::inspect::Options) -> Result<crate::inspect::Report, Unsupported> {
+    crate::inspect::collect(ctx, &opts)
+}
+
+/// What `spectra list` reports: [`inspect`] over every `.app` under `/Applications` and
+/// `/Applications/Utilities`, plus `opts.paths` (Go's `runList`, which is `inspect --all`).
+pub fn list(ctx: &Ctx, opts: crate::inspect::Options) -> Result<crate::inspect::Report, Unsupported> {
+    crate::inspect::collect(ctx, &crate::inspect::Options { all: true, ..opts })
+}
+
 /// What `spectra du` reports: the largest directories and files under a path by allocated size
 /// (Go's `diskusage.Walk`). `Err` is the text Go prints after `du: `.
 pub fn du(ctx: &Ctx, opts: &crate::du::Options) -> Result<spectra_host::diskusage::Result, String> {

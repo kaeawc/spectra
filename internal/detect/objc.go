@@ -20,10 +20,14 @@ type objcSystemSources struct {
 }
 
 func scanObjCInspection(appPath, exe string, r Result) *ObjCInspection {
+	return newDetector(Options{}).scanObjCInspection(appPath, exe, r)
+}
+
+func (d detector) scanObjCInspection(appPath, exe string, r Result) *ObjCInspection {
 	if r.UI != "AppKit" || r.Runtime != "ObjC" {
 		return nil
 	}
-	src := objcSystemSources{runner: proc.Default}
+	src := objcSystemSources{runner: d.runner()}
 	return inspectObjCApp(appPath, exe, r, src)
 }
 

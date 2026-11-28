@@ -1,0 +1,22 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Notes Pro                     SwiftUI                   Swift           Sparkle     high
+    id: com.notespro.mac  version: 2.0
+    arch: arm64  size: 8 KB
+    team: ABCDE12345
+    security: hardened-runtime, sandboxed
+    entitlements: app-sandbox, network.client
+    sparkle feed: https://notespro.example/appcast.xml?a=1&b=2
+    privacy granted: AppleEvents
+    privacy declared: AppleEvents
+    swift runtime: libswiftCore.dylib, libswiftFoundation.dylib
+    swift capabilities: SwiftUI, AppIntents, ScreenCaptureKit
+    app groups: ABCDE12345.com.notespro, group.com.notespro.shared
+    apple frameworks (6): AppIntents.framework, AppKit.framework, Foundation.framework, ScreenCaptureKit.framework, SkyLight.framework, SwiftUI.framework
+    frameworks (1): Sparkle
+    xpc services (2): Indexer, Renderer
+    plugins (2): Share.appex, Widget.appex
+    login items (1): org.helper.notes (daemon, keep-alive)
+    running: 2 processes, 39 MB RSS, uptime 4d4h
+    storage: 5 MB total — containers 5 MB, groupcontainers 12 KB, http 8 KB, prefs 900 B
+    · links SwiftUI.framework

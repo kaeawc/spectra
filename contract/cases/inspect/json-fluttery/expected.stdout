@@ -1,0 +1,50 @@
+[
+  {
+    "Path": "/Applications/Fluttery.app",
+    "UI": "Flutter",
+    "Runtime": "Dart",
+    "Language": "Dart",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "Frameworks/FlutterMacOS.framework"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "com.fluttery.app",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": {
+      "Flutter": "3.22.0"
+    },
+    "Architectures": null,
+    "BundleSizeBytes": 12288,
+    "ApparentSizeBytes": 158,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": {
+      "ThirdPartyFrameworks": [
+        "FlutterMacOS"
+      ],
+      "NPMPackages": null,
+      "JavaJars": 0
+    },
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

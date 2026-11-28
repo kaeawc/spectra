@@ -1,0 +1,13 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Chatter                       Electron                  Node+Chromium   Squirrel    high
+    native modules:
+      [Swift] keytar.node (keytar@7.9.0)
+      [C++] pty.node (node-pty@1.0.0)
+      [Rust] index.node (rustmod)
+      [C++] plain.node
+Ledger                        AppKit                    ObjC                        medium
+Notes Pro                     SwiftUI                   Swift           Sparkle     high
+Pixelate                      Tauri                     Rust                        high
+Raycastish                    Native (Rust)             Rust                        high
+Wailsy                        Wails                     Go                          high

@@ -1,0 +1,53 @@
+[
+  {
+    "Path": "/Applications/NetBeansy.app",
+    "UI": "NetBeansPlatform",
+    "Runtime": "JVM",
+    "Language": "Java",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "bundled JVM at Contents/PlugIns/jdk",
+      "org-netbeans-* jar"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": null,
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 150,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": {
+      "ThirdPartyFrameworks": null,
+      "NPMPackages": null,
+      "JavaJars": 1
+    },
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": {
+      "HelperApps": null,
+      "XPCServices": null,
+      "Plugins": [
+        "jdk"
+      ]
+    },
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

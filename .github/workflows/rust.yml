@@ -215,6 +215,15 @@ jobs:
       - run: |
           mkdir -p fswatch-tree/sub && echo x > fswatch-tree/a.log && echo y > fswatch-tree/sub/b.txt
           target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- fswatch fswatch-tree --duration 1s --interval 250ms --json
+      # App inspection is macOS-only; the CI smoke apps ship with every macOS. What the runner has
+      # open (processes, login items, TCC grants, ~/Library data) comes and goes between two runs.
+      - if: runner.os == 'macOS'
+        run: |
+          for app in /System/Applications/Calculator.app /System/Applications/TextEdit.app; do
+            target/ci/spectra-shape-diff --ignore-path '[].RunningProcesses' --ignore-path '[].AppStartedAt' \
+              --ignore-path '[].AppUptimeSeconds' --ignore-path '[].Storage' --ignore-path '[].LoginItems' \
+              --ignore-path '[].GrantedPermissions' ./spectra-go target/ci/spectra -- inspect --json "$app"
+          done
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop
