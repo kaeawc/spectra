@@ -251,6 +251,25 @@ jobs:
           printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>dev.spectra.shapediff.app</string><key>CFBundleName</key><string>Shape</string></dict></plist>' > shape-apps/Shape.app/Contents/Info.plist
           echo bin > shape-apps/Shape.app/Contents/MacOS/Shape
           target/ci/spectra-shape-diff --ignore-path .warnings ./spectra-go target/ci/spectra -- uninstall plan --json "$PWD/shape-apps/Shape.app"
+      # A JVM of the job's own, started from the runner image's JDK (the step says so and passes
+      # when the image has none): its detail, thread dump and runtime reports, and the JVM list.
+      - run: |
+          if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jcmd" ]; then
+            echo "no JDK with jcmd on this runner; skipping the JVM shape diff"
+            exit 0
+          fi
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p jvm-live
+          printf '%s\n' 'public class Live { public static void main(String[] a) throws Exception { Thread.sleep(300000); } }' > jvm-live/Live.java
+          javac -d jvm-live jvm-live/Live.java
+          java -cp jvm-live Live &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          for _ in $(seq 50); do jcmd "$pid" VM.version > /dev/null 2>&1 && break; sleep 0.2; done
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm --json "$pid"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm thread-dump --json "$pid"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- runtime --json "$pid"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm --json
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

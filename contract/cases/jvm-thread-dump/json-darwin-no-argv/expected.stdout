@@ -1,0 +1,12 @@
+{
+  "summary": {
+    "total": 0,
+    "daemon": 0,
+    "virtual": 0
+  },
+  "dump": {
+    "runtime": "jvm",
+    "captured_at": "2026-11-23T04:00:00-06:00",
+    "threads": null
+  }
+}

@@ -124,6 +124,7 @@ dependencies = [
  "jiff",
  "kae-spectra-base",
  "kae-spectra-host",
+ "kae-spectra-jvm",
  "kae-spectra-macos",
  "kae-spectra-protocol",
  "lexopt",
@@ -150,6 +151,19 @@ dependencies = [
  "jiff",
  "kae-spectra-base",
  "kae-spectra-sys",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "kae-spectra-jvm"
+version = "0.3.0"
+dependencies = [
+ "flate2",
+ "jiff",
+ "kae-spectra-base",
+ "kae-spectra-host",
+ "regex",
  "serde",
  "serde_json",
 ]

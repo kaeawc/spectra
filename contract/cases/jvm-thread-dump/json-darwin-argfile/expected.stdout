@@ -1,0 +1,35 @@
+{
+  "summary": {
+    "total": 1,
+    "daemon": 0,
+    "virtual": 0,
+    "by_state": {
+      "RUNNABLE": 1
+    },
+    "by_category": {
+      "running": 1
+    },
+    "by_top_frame": {
+      "org.gradle.internal.Worker.run(Worker.java:1)": 1
+    }
+  },
+  "dump": {
+    "runtime": "jvm",
+    "captured_at": "2026-11-23T04:00:00-06:00",
+    "threads": [
+      {
+        "name": "Daemon worker",
+        "runtime_id": "21",
+        "native_id": "0x5303",
+        "state": "RUNNABLE",
+        "category": "running",
+        "top_frame": "org.gradle.internal.Worker.run(Worker.java:1)",
+        "stack": [
+          "at org.gradle.internal.Worker.run(Worker.java:1)"
+        ],
+        "raw_header": "\"Daemon worker\" #21 prio=5 os_prio=31 tid=0x1 nid=0x5303 runnable",
+        "raw_block": "\"Daemon worker\" #21 prio=5 os_prio=31 tid=0x1 nid=0x5303 runnable\n   java.lang.Thread.State: RUNNABLE\n\tat org.gradle.internal.Worker.run(Worker.java:1)"
+      }
+    ]
+  }
+}

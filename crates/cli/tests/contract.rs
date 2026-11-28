@@ -40,6 +40,10 @@
 //!   owners (`tree.json`, `owners.json`), recorded tools and process tables, and `spectra schedule`
 //!   with recorded writes; each also checks `mutations.json`, the renames, `mkdir`s, writes and
 //!   `kill`/`launchctl` calls in Go's order.
+//! - `jvm/`, `jvm-thread-dump/` and `runtime/`: `spectra jvm` (the list and one pid),
+//!   `spectra jvm thread-dump` (raw, summary and JSON with code sources over fixture jars) and
+//!   `spectra runtime` on recorded `jps`, `jcmd`, `jstat`, `ps` and `lsof` answers, macOS argv,
+//!   Linux `/proc` trees and JDK, Go-binary and .NET-socket fixtures, and their flag errors.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -2250,4 +2254,43 @@ fn schedule_matches_go_through_dispatch() {
     assert_eq!(cases.len(), 33, "schedule: a case was added or removed");
     let failed: Vec<String> = cases.iter().filter_map(|case| run_schedule_case(case).err()).collect();
     assert!(failed.is_empty(), "{} of {} schedule cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// The environment a `jvm`, `jvm-thread-dump` or `runtime` case recorded in `case.json`.
+#[derive(Deserialize)]
+struct CaseEnvInput {
+    #[serde(default)]
+    env: std::collections::BTreeMap<String, String>,
+}
+
+/// A JVM or runtime case: the process-table seams (argv, details, clock, zone) with the case's
+/// own environment; JDK tools, `ps` and `lsof` from `calls.json`, jars, JDKs and `/proc` from
+/// `root/`.
+fn jvm_case_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: ProcessInput = case.input();
+    let env: CaseEnvInput = case.input();
+    let ctx = Ctx { arch: "arm64".into(), env: Arc::new(spectra_base::env::MapEnv(env.env)), ..process_ctx(case, &input) };
+    (ctx, input.args)
+}
+
+/// `spectra jvm`, JSON and text: the JVM list and one pid on macOS and Linux (attributed, vanished
+/// and deleted JDKs, failing jcmd and jstat, no JVMs, no jps) and its flag errors.
+#[test]
+fn jvm_matches_go_through_dispatch() {
+    replay_cases("jvm", 21, &jvm_case_ctx);
+}
+
+/// `spectra jvm thread-dump`: raw, `--summary` and `--json` with code sources from macOS argv and
+/// `lsof` and Linux `/proc`, a dump without threads, a failing jcmd, and its flag errors.
+#[test]
+fn jvm_thread_dump_matches_go_through_dispatch() {
+    replay_cases("jvm-thread-dump", 17, &jvm_case_ctx);
+}
+
+/// `spectra runtime`, JSON and text: JVM, Node, Electron, Python, .NET (executable and socket), Go
+/// (build info) and native processes on macOS and Linux tables, the attach verb, a missing pid and
+/// its flag errors.
+#[test]
+fn runtime_matches_go_through_dispatch() {
+    replay_cases("runtime", 33, &jvm_case_ctx);
 }

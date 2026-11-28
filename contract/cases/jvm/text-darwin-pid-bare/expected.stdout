@@ -1,0 +1,21 @@
+PID           4014
+Main class    -
+JDK vendor    -
+JDK version   -
+Posture       unknown
+Java home     -
+JDK install   -
+JDK source    -
+VM args       -
+VM flags      -
+Threads       -
+
+Diagnostics:
+  jvm.jcmd                     unknown     jcmd <pid> help
+  jvm.thread_dump.platform     unknown     jcmd <pid> Thread.print
+  jvm.thread_dump.virtual      unknown     jcmd <pid> Thread.dump_to_file -format=json <path>
+  jvm.jfr.virtual_threads      unknown     jcmd <pid> JFR.start settings=profile
+  jvm.jstat.gc                 unknown     jstat -gc <pid>
+  jvm.jfr.control              unknown     jcmd <pid> JFR.start
+  jvm.native_memory            unknown     jcmd <pid> VM.native_memory summary
+  jvm.jmx.local                unknown     jcmd <pid> ManagementAgent.status

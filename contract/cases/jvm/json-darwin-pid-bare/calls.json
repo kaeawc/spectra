@@ -1,0 +1,65 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4014",
+      "Thread.print"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4014",
+      "VM.command_line"
+    ],
+    "stdout": "4014:\nVM Arguments:\njava_command: \u003cunknown\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4014",
+      "VM.system_properties"
+    ],
+    "stdout": "4014:\nignored.key=1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4014",
+      "VM.version"
+    ],
+    "stdout": "4014:\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4014"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jstat\": executable file not found in $PATH"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4014"
+    ],
+    "stdout": "S0C\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "4014"
+    ],
+    "exit_code": 1
+  }
+]

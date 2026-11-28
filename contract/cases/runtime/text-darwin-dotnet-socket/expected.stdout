@@ -1,0 +1,8 @@
+pid 790: App
+  exe:      /opt/app/App
+  runtime:  dotnet (a .NET diagnostic socket exists for this pid)
+  you can ask it:
+    - traces, dumps, GC heap
+        dotnet-trace / dotnet-dump / dotnet-gcdump against pid 790 via its diagnostic socket
+    - user-space CPU sample
+        spectra sample 790

@@ -1,0 +1,17 @@
+{
+  "pid": 101,
+  "command": "python3",
+  "executable_path": "/usr/bin/python3.12",
+  "runtime": "python",
+  "evidence": "python executable",
+  "capabilities": [
+    {
+      "name": "native stack sample",
+      "how": "py-spy dump --pid 101"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 101"
+    }
+  ]
+}

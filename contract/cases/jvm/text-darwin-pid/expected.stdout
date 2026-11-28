@@ -1,0 +1,33 @@
+PID           4012
+Main class    -
+JDK vendor    Eclipse Adoptium
+JDK version   21.0.6
+Posture       virtual-thread-production-baseline
+Java home     /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
+JDK install   system-Eclipse-Adoptium-21.0.6
+JDK source    system
+VM args       -Xmx2g -XX:+UseG1GC -Dspectra.fixture=true
+VM flags      -XX:InitialHeapSize=268435456 -XX:MaxHeapSize=2147483648 -XX:+UseG1GC
+Threads       6
+
+Diagnostics:
+  jvm.jcmd                     available   jcmd <pid> help
+  jvm.thread_dump.platform     available   jcmd <pid> Thread.print
+  jvm.thread_dump.virtual      available   jcmd <pid> Thread.dump_to_file -format=json <path>
+  jvm.jfr.virtual_threads      available   jcmd <pid> JFR.start settings=profile
+  jvm.jstat.gc                 available   jstat -gc <pid>
+  jvm.jfr.control              available   jcmd <pid> JFR.start
+  jvm.native_memory            available   jcmd <pid> VM.native_memory summary
+  jvm.jmx.local                available   jcmd <pid> ManagementAgent.status
+
+System properties:
+  java.home                       /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
+  java.io.tmpdir                  /var/folders/xx/T/
+  java.runtime.version            21.0.6+7-LTS
+  java.vendor                     Eclipse Adoptium
+  java.version                    21.0.6
+  os.arch                         aarch64
+  os.name                         Mac OS X
+  os.version                      15.1
+  user.dir                        /Users/user/srv
+  user.home                       /Users/user

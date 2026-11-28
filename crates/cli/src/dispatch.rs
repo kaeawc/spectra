@@ -47,7 +47,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("inspect", "Inspect .app bundles (default; runs when no subcommand given)", crate::inspect::run),
     ported("list", "Inspect every .app under /Applications", crate::inspect::run_list),
     pending("snapshot", "Capture a structured snapshot of host + installed apps"),
-    pending("jvm", "List or inspect running JVM processes"),
+    ported("jvm", "List or inspect running JVM processes", crate::jvm::run),
     pending("db", "Discover and inspect databases apps connect to (read-only; postgres, mysql, sqlite, mongodb, redis)"),
     ported("toolchain", "Show installed language runtimes and package managers", crate::toolchain::run),
     ported("network", "Show current network state (routes, DNS, VPN, proxy, listening ports)", crate::network::run),
@@ -124,7 +124,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
         "Sample a process's RSS over time (optionally its whole subtree) and say whether it is growing",
         crate::memtrace::run,
     ),
-    pending("runtime", "Identify a live PID's language runtime and the diagnostics available for it"),
+    ported("runtime", "Identify a live PID's language runtime and the diagnostics available for it", crate::runtime::run),
     ported("xattr-inspect", "Show quarantine, provenance, where-froms, and AppleDouble state of files", crate::xattr::run),
     pending("core", "Inspect crashed-process core files and suggest offline analyzers"),
     pending("crash", "Audit post-mortem readiness (can this machine produce a debuggable crash?)"),
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn not_yet_ported_commands_say_so_and_print_nothing_on_stdout() {
-        for args in [&["snapshot", "-h"][..], &["jvm", "--json"]] {
+        for args in [&["snapshot", "-h"][..], &["db", "--json"]] {
             let (code, out, err) = run_on(Kind::Linux, args);
             assert_eq!(code, EXIT_NOT_PORTED, "{args:?}");
             assert_eq!(out, "", "{args:?}");
@@ -311,6 +311,9 @@ mod tests {
         let (code, out, err) = run_on(Kind::Linux, &["storage", "db-check", "/x.db"]);
         assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
         assert_eq!(err, "spectra storage db-check: not yet ported to the Rust build; use the Go build of spectra for this command\n");
+        let (code, _, err) = run_on(Kind::Linux, &["jvm", "heap-histogram", "1"]);
+        assert_eq!(code, EXIT_NOT_PORTED);
+        assert!(err.starts_with("spectra jvm heap-histogram: not yet ported"), "{err}");
         // On macOS the gate lets macOS-only commands through, to the same path; list runs as
         // inspect, as in Go.
         assert_eq!(run_on(Kind::Darwin, &["vmmap", "1"]).0, EXIT_NOT_PORTED);

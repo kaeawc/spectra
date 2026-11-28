@@ -27,6 +27,7 @@ spectra-sys = { package = "kae-spectra-sys", path = "crates/sys", version = "0.3
 spectra-cli = { package = "kae-spectra", path = "crates/cli", version = "0.3.0" }
 spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "0.3.0" }
 spectra-macos = { package = "kae-spectra-macos", path = "crates/macos", version = "0.3.0" }
+spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }

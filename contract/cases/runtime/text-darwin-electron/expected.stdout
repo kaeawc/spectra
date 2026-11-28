@@ -1,0 +1,9 @@
+pid 401: Google Chrome Helper (Renderer)
+  runtime:  electron (Electron/Chromium framework or child-process type flag)
+  you can ask it:
+    - renderer/GPU process topology
+        spectra web processes
+    - open the V8 inspector
+        kill -USR1 401, then connect a CDP client to 127.0.0.1:9229
+    - user-space CPU sample
+        spectra sample 401

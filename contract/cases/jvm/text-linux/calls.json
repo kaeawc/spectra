@@ -1,0 +1,111 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "777",
+      "Thread.print"
+    ],
+    "stdout": "777:\n\"main\" #1 prio=5 os_prio=0 cpu=1.00ms elapsed=9.00s tid=0x1 nid=0x309 runnable\n   java.lang.Thread.State: RUNNABLE\n\tat org.example.App.main(App.java:3)\n\tat org.dep.Lib.call(Lib.java:9)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "777",
+      "VM.command_line"
+    ],
+    "stdout": "777:\nVM Arguments:\njvm_args: -Xmx512m\njava_command: app.jar --serve\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "777",
+      "VM.system_properties"
+    ],
+    "stdout": "777:\njava.home=/usr/lib/jvm/java-21-openjdk-amd64\njava.vendor=Ubuntu\njava.version=21.0.5\nos.name=Linux\nuser.dir=/opt/app\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "778",
+      "Thread.print"
+    ],
+    "stdout": "778:\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "778",
+      "VM.command_line"
+    ],
+    "stdout": "778:\nVM Arguments:\njava_command: org.jetbrains.kotlin.daemon.KotlinCompileDaemon\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "778",
+      "VM.system_properties"
+    ],
+    "stdout": "778:\njava.home=/opt/kotlin-jdk\njava.vendor=Ubuntu\njava.version=17.0.13\nos.name=Linux\nuser.dir=/opt/app\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "stdout": "777 app.jar\n778 org.jetbrains.kotlin.daemon.KotlinCompileDaemon\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "777"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "778"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -class 778"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "777"
+    ],
+    "stdout": "    S0C         S1C         S0U         S1U          EC           EU           OC           OU          MC         MU       CCSC      CCSU     YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT\n        0.0         0.0         0.0         0.0      49152.0      12288.0     212992.0      30544.5    56256.0    55523.7    7104.0    6748.9     11     0.042     0     0.000     4     0.003     0.045\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "778"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -gc 778"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "777,778"
+    ],
+    "stdout": "  777 Thu Nov 26 09:30:00 2026\n  778 Thu Nov 26 09:31:00 2026\n",
+    "exit_code": 0
+  }
+]

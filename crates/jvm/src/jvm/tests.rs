@@ -1,0 +1,541 @@
+//! Go's `jvm_test.go`, `jstat_test.go`, `jps_status_test.go`, `capability_test.go` and
+//! `static_cache_test.go`.
+
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+use spectra_base::hostos::Kind;
+use spectra_base::proc::{Cmd, Output, RunError};
+use spectra_host::toolchain::JdkInstall;
+
+use super::static_cache::{StaticFacts, StaticKey, collect_static, process_start_times};
+use super::*;
+use crate::diag::{CAPABILITY_AVAILABLE, CAPABILITY_UNAVAILABLE, Capability};
+use crate::testfs::MapFs;
+
+/// A runner answering from a function of the command, counting every call.
+struct FnRunner<F> {
+    answer: F,
+    calls: Mutex<Vec<Vec<String>>>,
+}
+
+impl<F: Fn(&str, &[String]) -> Result<String, String> + Send + Sync> FnRunner<F> {
+    fn new(answer: F) -> Self {
+        FnRunner { answer, calls: Mutex::new(Vec::new()) }
+    }
+
+    fn count(&self, name: &str, sub: &str) -> usize {
+        self.calls.lock().expect("calls").iter().filter(|c| c[0] == name && c.get(2).is_some_and(|s| s == sub)).count()
+    }
+}
+
+impl<F: Fn(&str, &[String]) -> Result<String, String> + Send + Sync> Runner for FnRunner<F> {
+    fn run(&self, cmd: &Cmd) -> Result<Output, RunError> {
+        self.calls.lock().expect("calls").push(std::iter::once(cmd.name.clone()).chain(cmd.args.iter().cloned()).collect());
+        match (self.answer)(&cmd.name, &cmd.args) {
+            Ok(stdout) => Ok(Output { stdout: stdout.into_bytes(), ..Output::default() }),
+            Err(e) => Err(RunError::Spawn { cmd: cmd.display(), source: std::io::Error::other(e) }),
+        }
+    }
+}
+
+fn seams<'a>(runner: &'a dyn Runner, fs: &'a MapFs) -> Seams<'a> {
+    Seams { os: Kind::Darwin, runner, fs }
+}
+
+// --- jps ------------------------------------------------------------------------------------
+
+#[test]
+fn parse_jps_excludes_jps_itself() {
+    let got =
+        jps::parse_jps("12345 com.example.Main\n23456 org.gradle.launcher.daemon.bootstrap.GradleDaemon\n34567\n56789 sun.tools.jps.Jps\n");
+    assert_eq!(got.len(), 3, "{got:?}");
+    assert_eq!(got[&12345], "com.example.Main");
+    assert_eq!(got[&23456], "org.gradle.launcher.daemon.bootstrap.GradleDaemon");
+    assert_eq!(got[&34567], "");
+    assert!(!got.contains_key(&56789));
+}
+
+#[test]
+fn parse_jps_excludes_module_prefixed_jps() {
+    let got = jps::parse_jps("12345 com.example.Main\n67890 jdk.jcmd/sun.tools.jps.Jps\n45678 /opt/app/sun.tools-free/app.jar\n");
+    assert!(!got.contains_key(&67890));
+    assert_eq!(got[&12345], "com.example.Main");
+    assert_eq!(got[&45678], "/opt/app/sun.tools-free/app.jar");
+}
+
+#[test]
+fn parse_jps_empty() {
+    assert!(jps::parse_jps("").is_empty());
+}
+
+#[test]
+fn collect_all_status_reports_jps_availability() {
+    let fs = MapFs::default();
+    let missing = FnRunner::new(|_: &str, _: &[String]| Err("jps: not found".to_string()));
+    assert!(!collect_all_status(&seams(&missing, &fs), &CollectOptions::default()).1);
+    let empty = FnRunner::new(|_: &str, _: &[String]| Ok(String::new()));
+    let (infos, avail) = collect_all_status(&seams(&empty, &fs), &CollectOptions::default());
+    assert!(avail);
+    assert!(infos.is_empty());
+}
+
+// --- jcmd -----------------------------------------------------------------------------------
+
+#[test]
+fn parse_sys_props_keeps_the_allowlist() {
+    let got = jcmd::parse_sys_props(
+        "java.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n\
+         java.runtime.version=21.0.6+7-LTS\nos.arch=aarch64\nuser.home=/Users/user\njava.class.path=/some/long/path  <- not in allowlist\nignored.key=value\n",
+    )
+    .expect("props");
+    assert_eq!(got["java.home"], "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home");
+    assert_eq!(got["java.vendor"], "Eclipse Adoptium");
+    assert_eq!(got["java.version"], "21.0.6");
+    assert!(!got.contains_key("java.class.path"));
+    assert!(!got.contains_key("ignored.key"));
+}
+
+#[test]
+fn parse_sys_props_none_on_empty() {
+    assert_eq!(jcmd::parse_sys_props("no matching lines here"), None);
+}
+
+#[test]
+fn parse_command_line() {
+    let (flags, args) = jcmd::parse_command_line(
+        "VM Arguments:\njvm_args: -Xmx4g -Xms256m -XX:+UseG1GC\njava_command: com.example.Main arg1\njava_class_path (initial): /path/to/app.jar\nLauncher Type: SUN_STANDARD\n",
+    );
+    assert_eq!((flags.as_str(), args.as_str()), ("", "-Xmx4g -Xms256m -XX:+UseG1GC"));
+    let (flags, args) = jcmd::parse_command_line(
+        "VM Arguments:\njvm_args: -Xmx2g\nVM Flags: -XX:InitialHeapSize=268435456 -XX:MaxHeapSize=2147483648\njava_command: some.App\n",
+    );
+    assert_eq!(args, "-Xmx2g");
+    assert_eq!(flags, "-XX:InitialHeapSize=268435456 -XX:MaxHeapSize=2147483648");
+}
+
+#[test]
+fn count_threads() {
+    let out = "2024-05-04 00:00:00\nFull thread dump OpenJDK 64-Bit Server VM (21.0.6+7-LTS mixed mode, sharing):\n\n\
+\"main\" #1 prio=5 os_prio=31 cpu=320.93ms elapsed=3723.12s tid=0x00007f... nid=0x203 waiting on condition [0x70000...]\n   java.lang.Thread.State: TIMED_WAITING (sleeping)\n\n\
+\"Reference Handler\" #2 daemon prio=10 os_prio=31 cpu=0.09ms elapsed=3723.11s tid=0x... nid=0x... waiting on condition [0x...]\n   java.lang.Thread.State: RUNNABLE\n\n\
+\"Finalizer\" #3 daemon prio=8 os_prio=31 cpu=0.16ms elapsed=3723.11s tid=... nid=... in Object.wait() [...]\n\nJNI global refs: 42, weak refs: 1\n";
+    assert_eq!(jcmd::count_threads(out), 3);
+}
+
+fn exact(name: &'static str, args: &'static [&'static str], out: &'static str) -> impl Fn(&str, &[String]) -> Result<String, String> {
+    move |n, a| {
+        if n == name && a.iter().map(String::as_str).eq(args.iter().copied()) {
+            Ok(out.to_string())
+        } else {
+            Err(format!("unexpected: {n} {a:?}"))
+        }
+    }
+}
+
+#[test]
+fn thread_dump_and_histogram_run_jcmd() {
+    let want = "\"main\" #1 prio=5\n\"GC\" #2\n";
+    let r = FnRunner::new(exact("jcmd", &["42", "Thread.print"], "\"main\" #1 prio=5\n\"GC\" #2\n"));
+    assert_eq!(jcmd::thread_dump(42, &r).expect("dump"), want.as_bytes());
+    let h = " num     #instances         #bytes  class name\n   1:          1234       9876543  [B\n";
+    let r = FnRunner::new(exact(
+        "jcmd",
+        &["42", "GC.class_histogram"],
+        " num     #instances         #bytes  class name\n   1:          1234       9876543  [B\n",
+    ));
+    assert_eq!(jcmd::heap_histogram(42, &r).expect("histogram"), h.as_bytes());
+}
+
+#[test]
+fn heap_dump_runs_jcmd() {
+    let r = FnRunner::new(exact("jcmd", &["42", "GC.heap_dump", "/tmp/test.hprof"], "Heap dump file created"));
+    jcmd::heap_dump(42, "/tmp/test.hprof", &r).expect("heap dump");
+}
+
+#[test]
+fn jfr_commands_run_jcmd() {
+    let r = FnRunner::new(exact("jcmd", &["42", "JFR.start", "name=spectra"], "Started recording 1."));
+    jcmd::jfr_start(42, "spectra", &r).expect("start");
+    let r = FnRunner::new(exact("jcmd", &["42", "JFR.dump", "name=spectra", "filename=/tmp/x.jfr"], "Dumped recording \"spectra\""));
+    jcmd::jfr_dump(42, "spectra", "/tmp/x.jfr", &r).expect("dump");
+    let r = FnRunner::new(exact("jcmd", &["42", "JFR.stop", "name=spectra"], "Stopped recording \"spectra\"."));
+    jcmd::jfr_stop(42, "spectra", "", &r).expect("stop");
+    let r = FnRunner::new(exact(
+        "jcmd",
+        &["36387", "JFR.stop", "name=t", "filename=/tmp/t.jfr"],
+        "36387:\nStopped recording \"t\", 404.9 kB written to:\n\n/tmp/t.jfr\n",
+    ));
+    jcmd::jfr_stop(36387, "t", "/tmp/t.jfr", &r).expect("stop with dump");
+}
+
+#[test]
+fn jcmd_failures_with_zero_exit() {
+    type Call = fn(&dyn Runner) -> Result<(), String>;
+    let cases: [(&str, Call, &str); 6] = [
+        (
+            "36387:\nDumping heap to /nonexistent/dir/x.hprof ...\nUnable to create /nonexistent/dir/x.hprof: No such file or directory\n",
+            |r| jcmd::heap_dump(36387, "/nonexistent/dir/x.hprof", r),
+            "No such file or directory",
+        ),
+        (
+            "36387:\nDumping heap to /tmp/ok.hprof ...\nUnable to create /tmp/ok.hprof: File exists\n",
+            |r| jcmd::heap_dump(36387, "/tmp/ok.hprof", r),
+            "File exists",
+        ),
+        (
+            "36387:\nCould not start recording, not able to write to file /nonexistent/u.jfr. /nonexistent/u.jfr \n",
+            |r| jcmd::jfr_start(36387, "u", r),
+            "Could not start recording",
+        ),
+        (
+            "36387:\nDump failed. Could not copy recording data. /nonexistent/x.jfr\n",
+            |r| jcmd::jfr_dump(36387, "s", "/nonexistent/x.jfr", r),
+            "Dump failed",
+        ),
+        (
+            "36387:\nNo recordings to dump from. Use JFR.start to start a recording.\n",
+            |r| jcmd::jfr_dump(36387, "nope", "/tmp/n.jfr", r),
+            "No recordings",
+        ),
+        ("36387:\nCould not stop recording \"t\".\n", |r| jcmd::jfr_stop(36387, "t", "", r), "Could not stop recording"),
+    ];
+    for (out, call, want) in cases {
+        let r = FnRunner::new(move |_: &str, _: &[String]| Ok(out.to_string()));
+        let err = call(&r).expect_err(want);
+        assert!(err.contains(want), "{err}");
+        assert!(!err.contains("36387:"), "error kept the pid banner: {err}");
+    }
+    assert_eq!(jcmd::jcmd_message(b"36387:\n\n"), "no confirmation in output");
+}
+
+#[test]
+fn run_reports_go_exec_errors() {
+    let fake = spectra_base::proc::FakeRunner::new();
+    fake.on(spectra_base::proc::match_exact("jps", &["-l"]), Output { stdout: b"partial".to_vec(), exit_code: 1, ..Output::default() });
+    assert_eq!(run(&fake, "jps", &["-l"]), (b"partial".to_vec(), Some("exit status 1".to_string())));
+    struct Missing;
+    impl Runner for Missing {
+        fn run(&self, cmd: &Cmd) -> Result<Output, RunError> {
+            Err(RunError::Spawn { cmd: cmd.display(), source: std::io::Error::from(std::io::ErrorKind::NotFound) })
+        }
+    }
+    assert_eq!(output(&Missing, "jcmd", &["1", "VM.version"]), Err("exec: \"jcmd\": executable file not found in $PATH".to_string()));
+}
+
+// --- jstat ----------------------------------------------------------------------------------
+
+const G1: &str = " S0C    S1C    S0U    S1U      EC       EU        OC         OU       MC     MU    CCSC   CCSU   YGC     YGCT    FGC    FGCT     GCT\n 0.0    0.0    0.0    0.0   40960.0  20480.0  204800.0    4096.0  61440.0 59900.3 8064.0 7678.7     5    0.078   0      0.000    0.078";
+
+#[test]
+fn parse_gc_stats() {
+    let s = jstat::parse_gc_stats(G1).expect("parse");
+    assert_eq!((s.ec, s.eu, s.oc, s.ou, s.mc, s.mu), (40960.0, 20480.0, 204800.0, 4096.0, 61440.0, 59900.3));
+    assert_eq!((s.ygc, s.ygct, s.fgc, s.gct), (5, 0.078, 0, 0.078));
+}
+
+#[test]
+fn parse_class_stats() {
+    let c =
+        jstat::parse_class_stats("Loaded  Bytes  Unloaded  Bytes     Time\n  1234  2048.0        12    32.0     0.42\n").expect("parse");
+    assert_eq!((c.loaded, c.loaded_kib, c.unloaded, c.unloaded_kib, c.class_load_time), (1234, 2048.0, 12, 32.0, 0.42));
+}
+
+#[test]
+fn parse_gc_stats_survivor_spaces() {
+    let s = jstat::parse_gc_stats(" S0C    S1C    S0U    S1U      EC       EU        OC         OU       MC     MU    CCSC   CCSU   YGC     YGCT    FGC    FGCT     GCT\n512.0  512.0  256.0    0.0   4096.0   2048.0   8192.0     1024.0  32768.0 30000.0 4096.0 3800.0    12    0.150   2      0.025    0.175").expect("parse");
+    assert_eq!((s.s0c, s.s0u, s.ygc, s.fgc), (512.0, 256.0, 12, 2));
+}
+
+#[test]
+fn parse_gc_stats_too_few_lines() {
+    assert_eq!(jstat::parse_gc_stats("").expect_err("empty"), "jstat: unexpected output (got 1 lines)");
+    assert!(jstat::parse_gc_stats("S0C S1C").is_err());
+    assert_eq!(jstat::parse_gc_stats("A B\n1").expect_err("mismatch"), "jstat: header/value count mismatch (2 vs 1)");
+}
+
+#[test]
+fn collect_gc_stats_runs_jstat() {
+    let r = FnRunner::new(|n: &str, a: &[String]| {
+        assert_eq!((n, a), ("jstat", &["-gc".to_string(), "42".to_string()][..]));
+        Ok(G1.to_string())
+    });
+    assert_eq!(jstat::collect_gc_stats(42, &r).expect("stats").ygc, 5);
+}
+
+// --- capabilities ---------------------------------------------------------------------------
+
+fn capability<'a>(caps: &'a [Capability], id: &str) -> &'a Capability {
+    caps.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id} missing"))
+}
+
+#[test]
+fn diagnostics_matrix_jdk25_virtual_thread_capabilities() {
+    let m = diagnostics_matrix("25.0.2");
+    assert_eq!(m.architecture, "jvm");
+    let vt = capability(&m.capabilities, "jvm.thread_dump.virtual");
+    assert_eq!(vt.status, CAPABILITY_AVAILABLE);
+    assert_eq!(vt.command[2], "Thread.dump_to_file");
+    assert_eq!(capability(&m.capabilities, "jvm.jfr.virtual_threads").status, CAPABILITY_AVAILABLE);
+}
+
+#[test]
+fn diagnostics_provider_implements_generic_interface() {
+    use crate::diag::Provider;
+    let m = capability::DiagnosticsProvider { version: "24.0.2".into() }.diagnostics_matrix();
+    assert_eq!((m.architecture.as_str(), m.version.as_str()), ("jvm", "24.0.2"));
+}
+
+#[test]
+fn diagnostics_matrix_pre_jdk21_virtual_threads_unavailable() {
+    let m = diagnostics_matrix("17.0.10");
+    let vt = capability(&m.capabilities, "jvm.thread_dump.virtual");
+    assert_eq!(vt.status, CAPABILITY_UNAVAILABLE);
+    assert_eq!(vt.limitations, "Virtual threads are not a production feature before JDK 21.");
+}
+
+#[test]
+fn parse_java_major_versions() {
+    for (v, want) in [("1.8.0_402", 8), ("21.0.6+7-LTS", 21), ("24", 24), ("25.0.2", 25), ("bad-version", 0), ("", 0)] {
+        assert_eq!(parse_java_major(v), want, "{v}");
+    }
+    for (v, want) in [
+        ("", "unknown"),
+        ("17", "pre-virtual-thread-production"),
+        ("21.0.1", "virtual-thread-production-baseline"),
+        ("24", "jdk24-virtual-thread-pinning-improvements"),
+        ("27.0.1", "jdk27-virtual-thread-era"),
+    ] {
+        assert_eq!(virtual_thread_era(v), want, "{v}");
+    }
+}
+
+// --- collect --------------------------------------------------------------------------------
+
+fn server_runner(name: &str, args: &[String]) -> Result<String, String> {
+    let sub = args.get(1).map_or("", String::as_str);
+    match (name, sub) {
+        ("jps", _) => Ok("4012 com.example.Server\n".into()),
+        ("jcmd", "VM.system_properties") => {
+            Ok("java.home=/usr/lib/jvm/temurin-21\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n".into())
+        }
+        ("jcmd", "VM.command_line") => Ok("VM Arguments:\njvm_args: -Xmx2g\njava_command: com.example.Server\n".into()),
+        ("jcmd", "Thread.print") => Ok("\"main\" #1 prio=5\n\"GC Thread\" #2\n".into()),
+        ("jstat", _) if args[0] == "-class" => Ok("Loaded Bytes Unloaded Bytes Time\n1234 2048.0 12 32.0 0.42\n".into()),
+        ("jstat", _) => Ok(format!("{G1}\n")),
+        _ => Err(format!("unexpected: {name} {args:?}")),
+    }
+}
+
+#[test]
+fn collect_all_no_jps() {
+    let r = FnRunner::new(|n: &str, _: &[String]| Err(format!("command not found: {n}")));
+    assert!(collect_all(&seams(&r, &MapFs::default()), &CollectOptions::default()).is_empty());
+}
+
+#[test]
+fn collect_all_single_process() {
+    let r = FnRunner::new(server_runner);
+    let cache = StaticCache::new();
+    let got = collect_all(&seams(&r, &MapFs::default()), &CollectOptions { static_cache: Some(&cache), ..CollectOptions::default() });
+    assert_eq!(got.len(), 1);
+    let info = &got[0];
+    assert_eq!(
+        (info.pid, info.main_class.as_str(), info.jdk_vendor.as_str(), info.jdk_version.as_str()),
+        (4012, "com.example.Server", "Eclipse Adoptium", "21.0.6")
+    );
+    assert_eq!(info.posture, "virtual-thread-production-baseline");
+    assert!(!info.diagnostics.capabilities.is_empty());
+    assert_eq!((info.vm_args.as_str(), info.thread_count), ("-Xmx2g", 2));
+    assert_eq!(info.sys_props["java.home"], "/usr/lib/jvm/temurin-21");
+    assert_eq!(info.gc.map(|g| g.ygc), Some(5));
+    assert_eq!(info.classes.map(|c| c.loaded), Some(1234));
+    assert!(info.java_home_missing, "java.home has no bin/java in the empty fixture");
+}
+
+fn temurin() -> JdkInstall {
+    JdkInstall {
+        install_id: "system-eclipse-adoptium-21.0.6".into(),
+        path: "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home".into(),
+        source: "system".into(),
+        ..JdkInstall::default()
+    }
+}
+
+#[test]
+fn collect_all_attributes_jdk_install() {
+    let r = FnRunner::new(|n: &str, a: &[String]| {
+        match (n, a.get(1).map(String::as_str)) {
+        ("jps", _) => Ok("4012 com.example.Server\n".into()),
+        ("jcmd", Some("VM.system_properties")) => Ok("java.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n".into()),
+        ("jcmd", Some("VM.command_line")) => Ok("jvm_args: -Xmx2g\n".into()),
+        ("jcmd", Some("Thread.print")) => Ok("\"main\" #1 prio=5\n".into()),
+        _ => Err(format!("unexpected: {n} {a:?}")),
+    }
+    });
+    let fs = MapFs::new([("/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java", &b""[..])]);
+    let cache = StaticCache::new();
+    let got =
+        collect_all(&seams(&r, &fs), &CollectOptions { jdks: vec![temurin()], static_cache: Some(&cache), ..CollectOptions::default() });
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].jdk_install_id, "system-eclipse-adoptium-21.0.6");
+    assert_eq!(got[0].jdk_source, "system");
+    assert_eq!(got[0].jdk_path, "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home");
+    assert!(!got[0].java_home_missing);
+    assert_eq!((got[0].gc, got[0].classes), (None, None), "failed jstat leaves the counters out");
+}
+
+#[test]
+fn attribute_jdks_updates_existing_infos() {
+    let mut infos =
+        vec![Info { pid: 4012, java_home: "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home".into(), ..Info::default() }];
+    attribute_jdks(&mut infos, &[temurin()]);
+    assert_eq!(infos[0].jdk_install_id, "system-eclipse-adoptium-21.0.6");
+}
+
+#[test]
+fn detect_jdk_gone_reads_proc_exe_only_on_linux() {
+    let fs = MapFs::new([("/jdk/bin/java", &b""[..])]).with_links([("/proc/7/exe", "/jdk/bin/java (deleted)")]);
+    let mut info = Info { pid: 7, java_home: "/jdk".into(), ..Info::default() };
+    jdk_gone::detect_jdk_gone(&mut info, Kind::Darwin, &fs);
+    assert!(!info.java_home_missing && !info.executable_deleted);
+    jdk_gone::detect_jdk_gone(&mut info, Kind::Linux, &fs);
+    assert!(info.executable_deleted);
+    let mut gone = Info { pid: 8, java_home: "/removed".into(), ..Info::default() };
+    jdk_gone::detect_jdk_gone(&mut gone, Kind::Linux, &fs);
+    assert!(gone.java_home_missing && !gone.executable_deleted);
+    assert_eq!(jdk_gone::build_daemon_kind("org.gradle.launcher.daemon.bootstrap.GradleDaemon"), "Gradle daemon");
+    assert_eq!(jdk_gone::build_daemon_kind("org.jetbrains.kotlin.daemon.KotlinCompileDaemon"), "Kotlin daemon");
+    assert_eq!(jdk_gone::build_daemon_kind("svc.App"), "");
+}
+
+// --- static cache ---------------------------------------------------------------------------
+
+fn thread_dump_of(n: u8) -> String {
+    (0..n)
+        .map(|i| {
+            format!("\"T{}\" #1 prio=5 os_prio=0 tid=0x1 nid=0x1 runnable\n   java.lang.Thread.State: RUNNABLE\n\n", char::from(b'a' + i))
+        })
+        .collect()
+}
+
+struct StaticFake {
+    start: Mutex<String>,
+    threads: Mutex<String>,
+}
+
+impl StaticFake {
+    fn set(&self, start: Option<&str>, threads: Option<u8>) {
+        if let Some(v) = start {
+            *self.start.lock().expect("start") = v.into();
+        }
+        if let Some(n) = threads {
+            *self.threads.lock().expect("threads") = thread_dump_of(n);
+        }
+    }
+}
+
+type Answer = Result<String, String>;
+type StaticRunner = FnRunner<Box<dyn Fn(&str, &[String]) -> Answer + Send + Sync>>;
+
+fn static_fake(start: &str, threads: u8) -> (StaticRunner, std::sync::Arc<StaticFake>) {
+    let state = std::sync::Arc::new(StaticFake { start: Mutex::new(start.into()), threads: Mutex::new(thread_dump_of(threads)) });
+    let s = std::sync::Arc::clone(&state);
+    let runner: StaticRunner = FnRunner::new(Box::new(move |n: &str, a: &[String]| {
+        if n == "ps" {
+            let start = s.start.lock().expect("start").clone();
+            return if start.is_empty() { Err("ps failed".into()) } else { Ok(format!("7 {start}\n")) };
+        }
+        match (n, a.get(1).map(String::as_str)) {
+            ("jcmd", Some("VM.version")) => Ok("7:\nJDK 21\n".into()),
+            ("jcmd", Some("VM.system_properties")) => Ok("java.home=/jdk\njava.version=21\n".into()),
+            ("jcmd", Some("VM.command_line")) => Ok("VM Arguments:\njvm_args: -Xmx1g\n".into()),
+            ("jcmd", Some("Thread.print")) => Ok(s.threads.lock().expect("threads").clone()),
+            _ => Err("unsupported".into()),
+        }
+    }));
+    (runner, state)
+}
+
+#[test]
+fn static_facts_cached_by_pid_and_start() {
+    let (r, state) = static_fake("Sat Nov 21 10:00:00 2026", 2);
+    let cache = StaticCache::new();
+    let fs = MapFs::default();
+    let opts = CollectOptions { static_cache: Some(&cache), ..CollectOptions::default() };
+    let first = inspect_pid(&seams(&r, &fs), 7, &opts).expect("first");
+    state.set(None, Some(3));
+    let second = inspect_pid(&seams(&r, &fs), 7, &opts).expect("second");
+    assert_eq!((r.count("jcmd", "VM.system_properties"), r.count("jcmd", "VM.command_line")), (1, 1));
+    assert_eq!((second.java_home.as_str(), second.vm_args.as_str()), ("/jdk", "-Xmx1g"));
+    assert_eq!((first.thread_count, second.thread_count, r.count("jcmd", "Thread.print")), (2, 3, 2));
+    state.set(Some("Sat Nov 21 11:00:00 2026"), None); // pid reuse
+    inspect_pid(&seams(&r, &fs), 7, &opts);
+    assert_eq!((r.count("jcmd", "VM.system_properties"), r.count("jcmd", "VM.command_line")), (2, 2));
+}
+
+#[test]
+fn static_cache_prune_and_cap() {
+    let c = StaticCache::new();
+    c.put(StaticKey { pid: 1, start: "a".into() }, StaticFacts::default());
+    c.put(StaticKey { pid: 2, start: "b".into() }, StaticFacts::default());
+    c.prune(&BTreeMap::from([(1, "a".to_string()), (2, "other".to_string())]));
+    assert_eq!(c.len(), 1);
+    for i in 0..static_cache::MAX_STATIC_CACHE_ENTRIES as i64 + 50 {
+        c.put(StaticKey { pid: i + 10, start: "x".into() }, StaticFacts::default());
+    }
+    assert!(c.len() <= static_cache::MAX_STATIC_CACHE_ENTRIES);
+}
+
+#[test]
+fn static_no_start_time_not_cached() {
+    let (r, _state) = static_fake("", 1);
+    let cache = StaticCache::new();
+    let fs = MapFs::default();
+    let opts = CollectOptions { static_cache: Some(&cache), ..CollectOptions::default() };
+    inspect_pid(&seams(&r, &fs), 7, &opts);
+    inspect_pid(&seams(&r, &fs), 7, &opts);
+    assert_eq!(r.count("jcmd", "VM.system_properties"), 2);
+}
+
+#[test]
+fn static_facts_cached_without_jvm_args() {
+    let r = FnRunner::new(|n: &str, a: &[String]| match (n, a.get(1).map(String::as_str)) {
+        ("jcmd", Some("VM.system_properties")) => Ok("java.home=/jdk\n".into()),
+        ("jcmd", Some("VM.command_line")) => Ok("VM Arguments:\njava_command: Main\n".into()),
+        _ => Err("unsupported".into()),
+    });
+    let cache = StaticCache::new();
+    collect_static(7, "start", &r, &cache);
+    collect_static(7, "start", &r, &cache);
+    assert_eq!(r.count("jcmd", "VM.command_line"), 1);
+}
+
+#[test]
+fn process_start_times_falls_back_per_pid() {
+    let r = FnRunner::new(|_: &str, a: &[String]| match a.last().map(String::as_str) {
+        Some("7") => Ok("7 Sat Nov 21 10:00:00 2026\n".into()),
+        _ => Err("exit 1".into()),
+    });
+    let got = process_start_times(&r, &[7, 9]).expect("times");
+    assert_eq!(got, BTreeMap::from([(7, "Sat Nov 21 10:00:00 2026".to_string())]));
+    assert_eq!(process_start_times(&r, &[9]), None);
+    assert_eq!(process_start_times(&r, &[]), None);
+}
+
+#[test]
+fn prune_skipped_when_start_times_unknown() {
+    let cache = StaticCache::new();
+    let key = StaticKey { pid: 7, start: "s".into() };
+    cache.put(key.clone(), StaticFacts { have_prop: true, have_args: true, ..StaticFacts::default() });
+    let r = FnRunner::new(|n: &str, _: &[String]| if n == "jps" { Ok("7 Main\n".into()) } else { Err("fail".into()) });
+    collect_all_status(&seams(&r, &MapFs::default()), &CollectOptions { static_cache: Some(&cache), ..CollectOptions::default() });
+    assert!(cache.get(&key).is_some(), "cache wiped although start times were unknown");
+}
+
+#[test]
+fn info_json_matches_go_field_order() {
+    let info = Info { pid: 5, posture: "unknown".into(), diagnostics: diagnostics_matrix(""), ..Info::default() };
+    let got = String::from_utf8(spectra_base::gojson::to_vec(&info).expect("json")).expect("utf8");
+    assert!(got.starts_with(r#"{"pid":5,"posture":"unknown","diagnostics":{"architecture":"jvm","runtime":"HotSpot-compatible JVM","capabilities":[{"id":"jvm.jcmd","category":"tooling","status":"unknown","since":"8","command":["jcmd","\u003cpid\u003e","help"]"#), "{got}");
+}

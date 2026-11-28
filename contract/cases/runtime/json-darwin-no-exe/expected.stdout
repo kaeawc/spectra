@@ -1,0 +1,16 @@
+{
+  "pid": 500,
+  "command": "Xcode",
+  "runtime": "native",
+  "evidence": "no managed-runtime signal; treated as a native binary",
+  "capabilities": [
+    {
+      "name": "attach a native debugger",
+      "how": "lldb -p 500  (or spindump for a whole-system stack)"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 500"
+    }
+  ]
+}

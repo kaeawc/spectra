@@ -647,3 +647,23 @@ pub fn process_with(
 pub fn process_classifier(ctx: &Ctx) -> spectra_host::classify::Classifier {
     crate::process::classifier(ctx, ctx.os.resolve())
 }
+
+/// What `spectra jvm` reports: every running JVM in pid order (empty when there are none or jps
+/// is missing), or with `opts.pid` that one JVM, each read through `jps`, `jcmd` and `jstat` and
+/// attributed to an installed JDK (Go's `jvm.CollectAll` and `jvm.InspectPID`).
+pub fn jvm(ctx: &Ctx, opts: crate::jvm::Options) -> Result<Vec<spectra_jvm::jvm::Info>, crate::jvm::NotInspectable> {
+    crate::jvm::collect(ctx, &opts)
+}
+
+/// What `spectra jvm thread-dump` reports: one `jcmd Thread.print` of `opts.pid`, parsed and
+/// summarized (with the frames' code sources for JSON) unless the raw dump was asked for. `Err`
+/// is the text Go prints.
+pub fn jvm_thread_dump(ctx: &Ctx, opts: crate::jvm::ThreadDumpOptions) -> Result<crate::jvm::ThreadDump, String> {
+    crate::jvm::thread_dump(ctx, &opts)
+}
+
+/// What `spectra runtime` reports: `opts.pid`'s language runtime and the diagnostics available
+/// for it (Go's `runtimeattach.Classify`).
+pub fn runtime(ctx: &Ctx, opts: crate::runtime::Options) -> Result<spectra_jvm::attach::Classification, crate::runtime::NoProcess> {
+    crate::runtime::collect(ctx, &opts)
+}

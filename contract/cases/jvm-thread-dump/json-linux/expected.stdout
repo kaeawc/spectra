@@ -1,0 +1,46 @@
+{
+  "summary": {
+    "total": 1,
+    "daemon": 0,
+    "virtual": 0,
+    "by_state": {
+      "RUNNABLE": 1
+    },
+    "by_category": {
+      "running": 1
+    },
+    "by_top_frame": {
+      "org.example.App.main(App.java:3)": 1
+    }
+  },
+  "dump": {
+    "runtime": "jvm",
+    "captured_at": "2026-11-23T04:00:00-06:00",
+    "threads": [
+      {
+        "name": "main",
+        "runtime_id": "1",
+        "native_id": "0x309",
+        "state": "RUNNABLE",
+        "category": "running",
+        "top_frame": "org.example.App.main(App.java:3)",
+        "stack": [
+          "at org.example.App.main(App.java:3)",
+          "at org.dep.Lib.call(Lib.java:9)"
+        ],
+        "raw_header": "\"main\" #1 prio=5 os_prio=0 cpu=1.00ms elapsed=9.00s tid=0x1 nid=0x309 runnable",
+        "raw_block": "\"main\" #1 prio=5 os_prio=0 cpu=1.00ms elapsed=9.00s tid=0x1 nid=0x309 runnable\n   java.lang.Thread.State: RUNNABLE\n\tat org.example.App.main(App.java:3)\n\tat org.dep.Lib.call(Lib.java:9)"
+      }
+    ]
+  },
+  "code_sources": {
+    "org.dep.Lib": {
+      "jar": "/opt/app/lib/dep.jar",
+      "jar_entry": "org/dep/Lib.class"
+    },
+    "org.example.App": {
+      "jar": "/opt/app/app.jar",
+      "jar_entry": "BOOT-INF/classes/org/example/App.class"
+    }
+  }
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"sort"
 	"sync"
 	"time"
 
@@ -71,6 +72,7 @@ func CollectAllStatus(ctx context.Context, opts CollectOptions) (infos []Info, j
 	for pid := range pids {
 		pidList = append(pidList, pid)
 	}
+	sort.Ints(pidList) // one ps argument order, so recorded calls replay
 	if opts.StartTimes == nil {
 		opts.StartTimes = processStartTimes(run, pidList)
 		if opts.StartTimes != nil { // unknown start times must not wipe the cache
@@ -94,6 +96,8 @@ func CollectAllStatus(ctx context.Context, opts CollectOptions) (infos []Info, j
 		}()
 	}
 	wg.Wait()
+	// Goroutines finish in any order; pid order makes the result deterministic.
+	sort.Slice(results, func(i, j int) bool { return results[i].PID < results[j].PID })
 	return results, available
 }
 

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4100",
+      "Thread.print"
+    ],
+    "stdout": "4100:\nno thread entries here\n",
+    "exit_code": 0
+  }
+]

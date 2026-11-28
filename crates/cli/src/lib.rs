@@ -42,6 +42,9 @@ pub mod xattr;
 // w5.4: uninstall planning and apply, and launchd snapshot scheduling.
 pub mod schedule;
 pub mod uninstall;
+// w6.1: JVM discovery and thread dumps, and runtime identification.
+pub mod jvm;
+pub mod runtime;
 
 use std::io::Write;
 

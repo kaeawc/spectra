@@ -23,6 +23,7 @@ lexopt = { workspace = true }
 serde = { workspace = true }
 spectra-base = { workspace = true }
 spectra-host = { workspace = true }
+spectra-jvm = { workspace = true }
 spectra-macos = { workspace = true }
 spectra-protocol = { workspace = true }
 

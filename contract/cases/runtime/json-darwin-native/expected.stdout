@@ -1,0 +1,16 @@
+{
+  "pid": 700,
+  "command": "-zsh",
+  "runtime": "native",
+  "evidence": "no managed-runtime signal; treated as a native binary",
+  "capabilities": [
+    {
+      "name": "attach a native debugger",
+      "how": "lldb -p 700  (or spindump for a whole-system stack)"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 700"
+    }
+  ]
+}

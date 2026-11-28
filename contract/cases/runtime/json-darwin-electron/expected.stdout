@@ -1,0 +1,20 @@
+{
+  "pid": 401,
+  "command": "Google Chrome Helper (Renderer)",
+  "runtime": "electron",
+  "evidence": "Electron/Chromium framework or child-process type flag",
+  "capabilities": [
+    {
+      "name": "renderer/GPU process topology",
+      "how": "spectra web processes"
+    },
+    {
+      "name": "open the V8 inspector",
+      "how": "kill -USR1 401, then connect a CDP client to 127.0.0.1:9229"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 401"
+    }
+  ]
+}

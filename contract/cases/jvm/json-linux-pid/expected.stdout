@@ -1,0 +1,156 @@
+[
+  {
+    "pid": 777,
+    "java_home": "/usr/lib/jvm/java-21-openjdk-amd64",
+    "jdk_vendor": "Ubuntu",
+    "jdk_version": "21.0.5",
+    "posture": "virtual-thread-production-baseline",
+    "executable_deleted": true,
+    "vm_args": "-Xmx512m",
+    "thread_count": 1,
+    "gc": {
+      "s0c": 0,
+      "s1c": 0,
+      "s0u": 0,
+      "s1u": 0,
+      "ec": 49152,
+      "eu": 12288,
+      "oc": 212992,
+      "ou": 30544.5,
+      "mc": 56256,
+      "mu": 55523.7,
+      "ccsc": 7104,
+      "ccsu": 6748.9,
+      "ygc": 11,
+      "ygct": 0.042,
+      "fgc": 0,
+      "fgct": 0,
+      "gct": 0.045
+    },
+    "classes": {
+      "loaded": 9876,
+      "loaded_kib": 18765.4,
+      "unloaded": 12,
+      "unloaded_kib": 20.1,
+      "class_load_time": 2.31
+    },
+    "sys_props": {
+      "java.home": "/usr/lib/jvm/java-21-openjdk-amd64",
+      "java.vendor": "Ubuntu",
+      "java.version": "21.0.5",
+      "os.name": "Linux",
+      "user.dir": "/opt/app"
+    },
+    "diagnostics": {
+      "architecture": "jvm",
+      "runtime": "HotSpot-compatible JVM",
+      "version": "21.0.5",
+      "capabilities": [
+        {
+          "id": "jvm.jcmd",
+          "category": "tooling",
+          "status": "available",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "help"
+          ],
+          "description": "HotSpot diagnostic command transport used by most live JVM inspections."
+        },
+        {
+          "id": "jvm.thread_dump.platform",
+          "category": "threads",
+          "status": "available",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "Thread.print"
+          ],
+          "description": "Traditional live thread dump for platform threads, monitors, and deadlock clues.",
+          "limitations": "On virtual-thread-heavy JVMs this is not the preferred full inventory view."
+        },
+        {
+          "id": "jvm.thread_dump.virtual",
+          "category": "threads",
+          "status": "available",
+          "since": "21",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "Thread.dump_to_file",
+            "-format=json",
+            "\u003cpath\u003e"
+          ],
+          "description": "Virtual-thread-aware thread inventory suitable for Loom-era diagnostics.",
+          "limitations": "Requires JDK 21+ target support; output can be large for applications with many virtual threads."
+        },
+        {
+          "id": "jvm.jfr.virtual_threads",
+          "category": "flight_recorder",
+          "status": "available",
+          "since": "21",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "JFR.start",
+            "settings=profile"
+          ],
+          "description": "JFR virtual-thread lifecycle and pinning events for post-capture analysis."
+        },
+        {
+          "id": "jvm.jstat.gc",
+          "category": "gc",
+          "status": "available",
+          "since": "8",
+          "command": [
+            "jstat",
+            "-gc",
+            "\u003cpid\u003e"
+          ],
+          "description": "One-shot GC and memory-pool counters."
+        },
+        {
+          "id": "jvm.jfr.control",
+          "category": "flight_recorder",
+          "status": "available",
+          "since": "11",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "JFR.start"
+          ],
+          "description": "Start, stop, dump, and summarize Java Flight Recorder recordings.",
+          "limitations": "JFR exists in many JDK 8 vendor builds, but Spectra treats JDK 11+ as the portable baseline."
+        },
+        {
+          "id": "jvm.native_memory",
+          "category": "memory",
+          "status": "available",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "VM.native_memory",
+            "summary"
+          ],
+          "description": "Native memory tracking category summary.",
+          "limitations": "Requires the target JVM to have started with NativeMemoryTracking enabled."
+        },
+        {
+          "id": "jvm.jmx.local",
+          "category": "management",
+          "status": "available",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "ManagementAgent.status"
+          ],
+          "description": "Local JMX management-agent discovery and startup."
+        }
+      ]
+    }
+  }
+]

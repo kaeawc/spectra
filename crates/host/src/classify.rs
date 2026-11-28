@@ -262,6 +262,13 @@ impl Classifier {
     }
 }
 
+/// Whether the executable at `path` carries Go build info (Go's `buildinfo.ReadFile(path)`
+/// succeeding), read through `fs`. Thin Mach-O and ELF files only, as [`buildinfo`] reads them;
+/// Go also reads a universal binary's first architecture.
+pub fn has_go_build_info(fs: &dyn Fs, path: &str) -> bool {
+    !path.is_empty() && buildinfo::has_build_info(&reader::FileReader { fs, path: path.to_string() })
+}
+
 /// Interactive and login shells, matched on lowercased executable base name.
 fn shell_name(name: &str) -> bool {
     matches!(name, "sh" | "bash" | "zsh" | "fish" | "dash" | "ksh" | "mksh" | "tcsh" | "csh" | "nu" | "pwsh" | "elvish")

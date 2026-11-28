@@ -1,0 +1,7 @@
+pid 770: dotnet
+  runtime:  dotnet (executable is the .NET/Mono runtime)
+  you can ask it:
+    - traces, dumps, GC heap
+        dotnet-trace / dotnet-dump / dotnet-gcdump against pid 770 via its diagnostic socket
+    - user-space CPU sample
+        spectra sample 770

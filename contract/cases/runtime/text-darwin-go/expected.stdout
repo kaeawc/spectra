@@ -1,0 +1,10 @@
+pid 780: gosvc
+  exe:      /usr/local/bin/gosvc
+  runtime:  go (executable carries Go build info)
+  you can ask it:
+    - full goroutine dump
+        kill -QUIT 780  (if SIGQUIT is not trapped)
+    - pprof, if net/http/pprof is imported
+        curl http://127.0.0.1:<port>/debug/pprof/goroutine?debug=2
+    - user-space CPU sample
+        spectra sample 780

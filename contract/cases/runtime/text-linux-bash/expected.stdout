@@ -1,0 +1,8 @@
+pid 100: bash
+  exe:      /usr/bin/bash
+  runtime:  native (no managed-runtime signal; treated as a native binary)
+  you can ask it:
+    - attach a native debugger
+        lldb -p 100  (or spindump for a whole-system stack)
+    - user-space CPU sample
+        spectra sample 100

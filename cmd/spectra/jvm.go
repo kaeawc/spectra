@@ -121,7 +121,9 @@ func resolveJVMSubcommand(args []string) (func([]string) int, bool) {
 	return handler, ok
 }
 
-func jvmOptions(ctx context.Context) jvm.CollectOptions {
+// jvmOptions is a variable so contract tests can collect from recorded JDK
+// tools and a fixture tree.
+var jvmOptions = func(ctx context.Context) jvm.CollectOptions {
 	return jvm.CollectOptions{JDKs: toolchain.CollectJDKs(ctx, toolchain.CollectOptions{})}
 }
 
@@ -134,9 +136,13 @@ type jvmReadEnv struct {
 	now            func() time.Time
 }
 
-func defaultJVMReadEnv() jvmReadEnv {
+// defaultJVMReadEnv and jvmCodeSourceFinder are variables so contract tests
+// can replay recorded jcmd answers, argv, cwd and jars.
+var defaultJVMReadEnv = func() jvmReadEnv {
 	return jvmReadEnv{stdout: os.Stdout, stderr: os.Stderr, now: time.Now}
 }
+
+var jvmCodeSourceFinder = jvm.DefaultCodeSourceFinder
 
 func runJVMThreadDump(args []string) int {
 	return runJVMThreadDumpWith(args, defaultJVMReadEnv())
@@ -185,7 +191,7 @@ func runJVMThreadDumpWith(args []string, env jvmReadEnv) int {
 	if *asJSON || *summary {
 		report := jvm.NewThreadDumpReport(data, env.now())
 		if *asJSON {
-			report.CodeSources = jvm.DefaultCodeSourceFinder().Find(context.Background(), pid, report.Dump)
+			report.CodeSources = jvmCodeSourceFinder().Find(context.Background(), pid, report.Dump)
 			return writeIndentedJSON(env.stdout, report)
 		}
 		printThreadSummary(env.stdout, pid, report.Summary, report.Dump.Deadlocks)

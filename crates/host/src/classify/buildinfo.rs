@@ -53,6 +53,11 @@ pub fn go_module(r: &dyn ReadAt) -> String {
     if main.is_empty() { path } else { main }
 }
 
+/// Whether a version string was recorded (Go's `readRawBuildInfo` without an error).
+pub fn has_build_info(r: &dyn ReadAt) -> bool {
+    raw_mod(r).is_some()
+}
+
 fn exe(r: &dyn ReadAt) -> Option<Exe<'_>> {
     let mut ident = [0u8; 16];
     if r.read_at(0, &mut ident).ok()? < 16 {
