@@ -6,10 +6,11 @@ package leveldbcheck
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/kaeawc/spectra/internal/fsutil"
 )
 
 // compactionBacklogTables flags a store carrying an unusual number of sorted
@@ -35,10 +36,13 @@ type Deps struct {
 }
 
 // DefaultDeps reads from the real filesystem.
-func DefaultDeps() Deps {
+func DefaultDeps() Deps { return DepsFor(fsutil.OS) }
+
+// DepsFor reads from fsys.
+func DepsFor(fsys fsutil.ReadFS) Deps {
 	return Deps{
 		ReadDir: func(dir string) ([]Entry, error) {
-			des, err := os.ReadDir(dir)
+			des, err := fsys.ReadDir(dir)
 			if err != nil {
 				return nil, err
 			}
@@ -52,7 +56,7 @@ func DefaultDeps() Deps {
 			}
 			return out, nil
 		},
-		ReadFile: os.ReadFile,
+		ReadFile: fsys.ReadFile,
 	}
 }
 

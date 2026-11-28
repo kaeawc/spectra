@@ -1,0 +1,19 @@
+{
+  "args": [
+    "web",
+    "processes",
+    "--json",
+    "/Applications/Elec Chat.app/"
+  ],
+  "details": {
+    "500": {
+      "thread_count": 40,
+      "bsd_name": "Elec Chat",
+      "executable_path": "/Applications/Elec Chat.app/Contents/MacOS/Elec Chat"
+    }
+  },
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

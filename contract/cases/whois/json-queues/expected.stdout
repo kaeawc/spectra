@@ -1,0 +1,53 @@
+{
+  "pid": 300,
+  "name": "demoxpcd",
+  "source": "sample",
+  "clients": [
+    {
+      "pid": 430,
+      "name": "DemoUITests-Runner",
+      "command_line": "/Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner --placeholder",
+      "weight": 800,
+      "share": 0.6650041562759768,
+      "chain": [
+        {
+          "pid": 420,
+          "name": "xcodebuild"
+        },
+        {
+          "pid": 410,
+          "name": "zsh"
+        }
+      ],
+      "launcher": {
+        "pid": 420,
+        "name": "xcodebuild"
+      }
+    },
+    {
+      "pid": 440,
+      "name": "democli",
+      "command_line": "/usr/local/bin/democli status",
+      "weight": 250,
+      "share": 0.20781379883624274,
+      "chain": [
+        {
+          "pid": 410,
+          "name": "zsh"
+        }
+      ]
+    },
+    {
+      "pid": 999,
+      "weight": 150,
+      "share": 0.12468827930174564
+    },
+    {
+      "pid": 450,
+      "name": "selfparent",
+      "command_line": "/usr/local/bin/selfparent",
+      "weight": 3,
+      "share": 0.0024937655860349127
+    }
+  ]
+}

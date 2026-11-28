@@ -1,0 +1,15 @@
+Many — Electron fuses (schema v1)
+  RunAsNode                                enabled
+  EnableCookieEncryption                   removed
+  EnableNodeOptionsEnvironmentVariable     removed
+  EnableNodeCliInspectArguments            removed
+  EnableEmbeddedAsarIntegrityValidation    disabled
+  OnlyLoadAppFromAsar                      enabled
+  LoadBrowserProcessSpecificV8Snapshot     enabled
+  GrantFileProtocolExtraPrivileges         disabled
+  Fuse8                                    enabled
+  Fuse9                                    enabled
+  Fuse10                                   disabled
+
+  [critical] RunAsNode: RunAsNode is enabled — any local process can set ELECTRON_RUN_AS_NODE and execute arbitrary JavaScript as this signed app.
+  [warn] EnableEmbeddedAsarIntegrityValidation: Embedded asar integrity validation is off — the app.asar payload can be swapped without detection.

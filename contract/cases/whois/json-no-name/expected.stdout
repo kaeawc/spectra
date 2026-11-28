@@ -1,0 +1,27 @@
+{
+  "pid": 300,
+  "source": "sample",
+  "clients": [
+    {
+      "pid": 430,
+      "name": "DemoUITests-Runner",
+      "command_line": "/Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner --placeholder",
+      "weight": 800,
+      "share": 1,
+      "chain": [
+        {
+          "pid": 420,
+          "name": "xcodebuild"
+        },
+        {
+          "pid": 410,
+          "name": "zsh"
+        }
+      ],
+      "launcher": {
+        "pid": 420,
+        "name": "xcodebuild"
+      }
+    }
+  ]
+}

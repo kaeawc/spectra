@@ -1,0 +1,34 @@
+[
+  {
+    "input": "1:0",
+    "mapped": true,
+    "source": "a.js",
+    "line": 1,
+    "column": 1
+  },
+  {
+    "input": "1:2",
+    "mapped": true,
+    "source": "a.js",
+    "line": 1,
+    "column": 3
+  },
+  {
+    "input": "1:5",
+    "mapped": true,
+    "source": "a.js",
+    "line": 1
+  },
+  {
+    "input": "1:6",
+    "mapped": true,
+    "source": "a.js",
+    "line": 1
+  },
+  {
+    "input": "1:7",
+    "mapped": true,
+    "source": "a.js",
+    "line": 1
+  }
+]

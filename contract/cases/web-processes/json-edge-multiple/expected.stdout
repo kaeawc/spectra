@@ -1,0 +1,72 @@
+{
+  "app": "Elec Chat",
+  "processes": 9,
+  "total_rss_kib": 928148,
+  "roles": [
+    {
+      "role": "browser",
+      "count": 1,
+      "rss_kib": 307200,
+      "pids": [
+        500
+      ]
+    },
+    {
+      "role": "zygote",
+      "count": 1,
+      "rss_kib": 307200,
+      "pids": [
+        505
+      ]
+    },
+    {
+      "role": "gpu",
+      "count": 1,
+      "rss_kib": 204800,
+      "pids": [
+        501
+      ]
+    },
+    {
+      "role": "utility",
+      "count": 2,
+      "rss_kib": 102400,
+      "pids": [
+        502,
+        503
+      ],
+      "details": [
+        "pid 502 network.mojom.NetworkService",
+        "pid 503 storage.mojom.StorageService"
+      ]
+    },
+    {
+      "role": "renderer",
+      "count": 3,
+      "rss_kib": 4500,
+      "pids": [
+        600,
+        601,
+        602
+      ],
+      "details": [
+        "pid 600 client-id 4",
+        "pid 602 client-id 6"
+      ]
+    },
+    {
+      "role": "crashpad-handler",
+      "count": 1,
+      "rss_kib": 2048,
+      "pids": [
+        504
+      ]
+    }
+  ],
+  "outlier_renderer": {
+    "pid": 602,
+    "client_id": "6",
+    "rss_kib": 2500,
+    "median_multiple": 2.5
+  }
+}

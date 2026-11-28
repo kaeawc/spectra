@@ -1,0 +1,13 @@
+=== xattr-inspect (3 scanned) ===
+quarantined 2 | provenance 0 | where-froms 1 | AppleDouble 0
+  /Users/user/Downloads/sub/deep.zip
+    [quarantine] com.apple.quarantine
+    [security] com.apple.rootless
+    quarantine: agent=- time=- flags=0081
+  /Users/user/Downloads/sub/long.dmg
+    [where-froms] com.apple.metadata:kMDItemWhereFroms
+    [quarantine] com.apple.quarantine
+    quarantine: agent=Firefox Nightly time=- flags=01c1
+    from: https://downloads.example.com/releases/stable/segment/segment/segment/segment/segment/segment/s…
+    from: http://plain.example.com/a b
+    from: https://x.example/ét

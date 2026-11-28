@@ -1,0 +1,9 @@
+[
+  {
+    "input": "3:5",
+    "mapped": true,
+    "source": "only.js",
+    "line": 2,
+    "column": 8
+  }
+]

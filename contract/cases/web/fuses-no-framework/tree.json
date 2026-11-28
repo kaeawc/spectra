@@ -1,0 +1,324 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Counted.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Counted.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Counted.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Counted.app/Contents/Frameworks/Electron Framework.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Counted.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
+      "type": "file",
+      "size": 36,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Hardened.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Hardened.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Hardened.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Hardened.app/Contents/Frameworks/Electron Framework.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Hardened.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
+      "type": "file",
+      "size": 72,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Insecure.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Insecure.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Insecure.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Insecure.app/Contents/Frameworks/Electron Framework.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Insecure.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
+      "type": "file",
+      "size": 72,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Many.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Many.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Many.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Many.app/Contents/Frameworks/Electron Framework.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Many.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
+      "type": "file",
+      "size": 74,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/NoFramework.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 139,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/NoFramework.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 138,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/NoFramework.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 137,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Plain.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Plain.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Plain.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Plain.app/Contents/Frameworks/Electron Framework.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Plain.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
+      "type": "file",
+      "size": 22,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Truncated.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 131,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Truncated.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 130,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Truncated.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 129,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Truncated.app/Contents/Frameworks/Electron Framework.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 128,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Truncated.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
+      "type": "file",
+      "size": 37,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Zero.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 136,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Zero.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 135,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Zero.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 134,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Zero.app/Contents/Frameworks/Electron Framework.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 133,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Zero.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
+      "type": "file",
+      "size": 63,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 132,
+      "mtime": 1780000000
+    }
+  ]
+}

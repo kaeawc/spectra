@@ -1,0 +1,10 @@
+[
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/broken.bin"
+    ],
+    "stderr": "xattr: [Errno 1] Operation not permitted\n",
+    "exit_code": 1
+  }
+]

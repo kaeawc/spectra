@@ -1,0 +1,16 @@
+{
+  "args": [
+    "xattr-inspect",
+    "/Users/user/Downloads/notes.txt",
+    "/Users/user/Downloads/link.pkg",
+    "/Users/user/missing.dmg",
+    "/Users/user/Downloads/sublink",
+    "/Users/user/Empty"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

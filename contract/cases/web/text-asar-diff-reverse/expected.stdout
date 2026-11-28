@@ -1,0 +1,8 @@
+asar-diff NewChat -> OldChat
+files: +2 added, -3 removed, ~2 changed
+  + npm legacy
+  - npm node-pty
+  + native node_modules/old/old.node
+  - native node_modules/pty/pty.node
+  + endpoint cdn.chat-static.example
+  - endpoint telemetry.chat.example

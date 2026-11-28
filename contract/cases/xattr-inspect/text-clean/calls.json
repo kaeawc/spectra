@@ -1,0 +1,16 @@
+[
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/notes.txt"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/sub/a.txt"
+    ],
+    "exit_code": 0
+  }
+]

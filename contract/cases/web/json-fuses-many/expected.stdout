@@ -1,0 +1,75 @@
+{
+  "app": "Many",
+  "config": {
+    "version": 1,
+    "fuses": [
+      {
+        "index": 0,
+        "name": "RunAsNode",
+        "status": "enabled"
+      },
+      {
+        "index": 1,
+        "name": "EnableCookieEncryption",
+        "status": "removed"
+      },
+      {
+        "index": 2,
+        "name": "EnableNodeOptionsEnvironmentVariable",
+        "status": "removed"
+      },
+      {
+        "index": 3,
+        "name": "EnableNodeCliInspectArguments",
+        "status": "removed"
+      },
+      {
+        "index": 4,
+        "name": "EnableEmbeddedAsarIntegrityValidation",
+        "status": "disabled"
+      },
+      {
+        "index": 5,
+        "name": "OnlyLoadAppFromAsar",
+        "status": "enabled"
+      },
+      {
+        "index": 6,
+        "name": "LoadBrowserProcessSpecificV8Snapshot",
+        "status": "enabled"
+      },
+      {
+        "index": 7,
+        "name": "GrantFileProtocolExtraPrivileges",
+        "status": "disabled"
+      },
+      {
+        "index": 8,
+        "name": "Fuse8",
+        "status": "enabled"
+      },
+      {
+        "index": 9,
+        "name": "Fuse9",
+        "status": "enabled"
+      },
+      {
+        "index": 10,
+        "name": "Fuse10",
+        "status": "disabled"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "fuse": "RunAsNode",
+      "severity": "critical",
+      "message": "RunAsNode is enabled — any local process can set ELECTRON_RUN_AS_NODE and execute arbitrary JavaScript as this signed app."
+    },
+    {
+      "fuse": "EnableEmbeddedAsarIntegrityValidation",
+      "severity": "warn",
+      "message": "Embedded asar integrity validation is off — the app.asar payload can be swapped without detection."
+    }
+  ]
+}

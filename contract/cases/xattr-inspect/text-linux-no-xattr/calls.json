@@ -1,0 +1,10 @@
+[
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/tool.pkg"
+    ],
+    "exit_code": 0,
+    "error": "exec: \"xattr\": executable file not found in $PATH"
+  }
+]

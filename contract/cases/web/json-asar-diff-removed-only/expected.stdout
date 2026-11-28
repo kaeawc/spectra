@@ -1,0 +1,12 @@
+{
+  "app_a": "OldChat",
+  "app_b": "Fewer",
+  "files": {},
+  "npm_removed": [
+    "legacy"
+  ],
+  "endpoints_removed": [
+    "cdn.chat-static.example",
+    "updates.chat.example"
+  ]
+}

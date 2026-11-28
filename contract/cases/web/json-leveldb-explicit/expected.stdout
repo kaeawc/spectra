@@ -1,0 +1,50 @@
+{
+  "stores": [
+    {
+      "path": "/Users/user/store",
+      "table_files": 1,
+      "table_bytes": 10,
+      "log_files": 0,
+      "log_bytes": 0,
+      "manifest_ok": false,
+      "total_bytes": 10,
+      "problems": [
+        "no CURRENT file (not an initialized LevelDB store)"
+      ]
+    },
+    {
+      "path": "/Users/user/missing",
+      "table_files": 0,
+      "table_bytes": 0,
+      "log_files": 0,
+      "log_bytes": 0,
+      "manifest_ok": false,
+      "total_bytes": 0,
+      "error": "read /Users/user/missing: open /Users/user/missing: no such file or directory"
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Chatter/Session Storage",
+      "table_files": 0,
+      "table_bytes": 0,
+      "log_files": 2,
+      "log_bytes": 125829120,
+      "manifest_ok": false,
+      "total_bytes": 125829123,
+      "problems": [
+        "empty CURRENT file"
+      ]
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Chatter/Locked",
+      "table_files": 0,
+      "table_bytes": 0,
+      "log_files": 0,
+      "log_bytes": 0,
+      "manifest_ok": false,
+      "total_bytes": 0,
+      "error": "read /Users/user/Library/Application Support/Chatter/Locked: open /Users/user/Library/Application Support/Chatter/Locked: permission denied"
+    }
+  ],
+  "scanned": 4,
+  "problems": 4
+}

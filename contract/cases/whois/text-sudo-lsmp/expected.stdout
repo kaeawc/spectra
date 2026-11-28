@@ -1,0 +1,10 @@
+demoxpcd (300) busy, driven by DemoUITests-Runner (430), launched by xcodebuild (420)
+Clients (by ports, source: lsmp):
+   50.0%  DemoUITests-Runner (430)  2 ports
+           cmd: /Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner --placeholder
+           <- xcodebuild (420)
+           <- zsh (410)
+   25.0%  democli (440)  1 ports
+           cmd: /usr/local/bin/democli status
+           <- zsh (410)
+   25.0%  unknown (777)  1 ports

@@ -1,0 +1,1 @@
+sourcemap: json: cannot unmarshal number 3.0 into Go struct field rawMap.version of type int

@@ -19,6 +19,8 @@ serde = { workspace = true }
 # plutil's JSON conversion of Info.plist, package.json and tauri.conf.json.
 serde_json = { workspace = true }
 spectra-base = { workspace = true }
+# Go's sort.Slice order and the process table, for sourcemap and xpcattr.
+spectra-host = { workspace = true }
 
 [lints]
 workspace = true

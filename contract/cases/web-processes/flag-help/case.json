@@ -1,0 +1,8 @@
+{
+  "args": [
+    "web",
+    "processes",
+    "-h"
+  ],
+  "os": "darwin"
+}

@@ -1,0 +1,14 @@
+{
+  "args": [
+    "web",
+    "fuses",
+    "--json",
+    "/Applications/Insecure.app"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

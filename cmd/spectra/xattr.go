@@ -1,14 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 
+	"github.com/kaeawc/spectra/internal/fsutil"
+	"github.com/kaeawc/spectra/internal/proc"
 	"github.com/kaeawc/spectra/internal/xattrinspect"
 )
 
@@ -83,44 +85,74 @@ func orDashXattr(s string) string {
 	return s
 }
 
+// xattrRunner and xattrFS are what xattr-inspect runs `xattr` with and walks
+// its arguments through; contract tests replay fixtures through them.
+var (
+	xattrRunner proc.Runner   = proc.OS{}
+	xattrFS     fsutil.ReadFS = fsutil.OS
+)
+
 func defaultXattrDeps() xattrinspect.Deps {
+	return xattrDepsWith(xattrRunner, xattrFS)
+}
+
+func xattrDepsWith(r proc.Runner, fsys fsutil.ReadFS) xattrinspect.Deps {
 	return xattrinspect.Deps{
 		Run: func(args ...string) ([]byte, error) {
-			return exec.Command("xattr", args...).Output()
+			return xattrOutput(r, args)
 		},
 		Files: func(root string) ([]string, error) {
-			fi, err := os.Stat(root)
-			if err != nil {
-				return nil, err
-			}
-			if !fi.IsDir() {
-				return []string{root}, nil
-			}
-			var files []string
-			walkErr := filepath.WalkDir(root, func(path string, d os.DirEntry, entryErr error) error {
-				if entryErr != nil {
-					if path == root {
-						return entryErr // a root traversal failure is fatal for this argument
-					}
-					return nil //nolint:nilerr // tolerate descendant errors; keep scanning
-				}
-				if !d.Type().IsRegular() {
-					return nil
-				}
-				files = append(files, path)
-				if len(files) >= xattrWalkFileLimit {
-					return filepath.SkipAll
-				}
-				return nil
-			})
-			if walkErr != nil {
-				return nil, fmt.Errorf("walk %s: %w", root, walkErr)
-			}
-			return files, nil
+			return xattrFiles(fsys, root)
 		},
 		Exists: func(path string) bool {
-			_, err := os.Lstat(path)
+			_, err := fsys.Lstat(path)
 			return err == nil
 		},
 	}
+}
+
+// xattrOutput is exec.Command("xattr", args...).Output() through r: stdout,
+// and an "exit status N" error for a non-zero exit.
+func xattrOutput(r proc.Runner, args []string) ([]byte, error) {
+	res, err := r.Run(context.Background(), proc.Cmd{Name: "xattr", Args: args})
+	if err != nil {
+		return nil, err
+	}
+	if res.ExitCode != 0 {
+		return res.Stdout, fmt.Errorf("exit status %d", res.ExitCode)
+	}
+	return res.Stdout, nil
+}
+
+// xattrFiles is the root itself when it is not a directory, else its regular
+// files (bounded by xattrWalkFileLimit).
+func xattrFiles(fsys fsutil.ReadFS, root string) ([]string, error) {
+	fi, err := fsys.Stat(root)
+	if err != nil {
+		return nil, err
+	}
+	if !fi.IsDir() {
+		return []string{root}, nil
+	}
+	var files []string
+	walkErr := fsutil.WalkDir(fsys, root, func(path string, d os.DirEntry, entryErr error) error {
+		if entryErr != nil {
+			if path == root {
+				return entryErr // a root traversal failure is fatal for this argument
+			}
+			return nil //nolint:nilerr // tolerate descendant errors; keep scanning
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		files = append(files, path)
+		if len(files) >= xattrWalkFileLimit {
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	if walkErr != nil {
+		return nil, fmt.Errorf("walk %s: %w", root, walkErr)
+	}
+	return files, nil
 }

@@ -1,0 +1,1 @@
+/Applications/BadTop.app: asar: parse header json: json: cannot unmarshal array into Go value of type asar.rawHeader

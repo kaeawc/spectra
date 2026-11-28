@@ -1,0 +1,41 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.5    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  300     1  87.5    50000  410000000     0 root           Mon Nov 23 08:00:00 2026 /usr/libexec/demoxpcd\n  410     1   1.0     9000  409000000   501 user           Mon Nov 23 07:00:00 2026 /bin/zsh -l\n  420   410   5.0   300000  412000000   501 user           Mon Nov 23 09:30:00 2026 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme Demo\n  430   420   2.0   120000  411000000   501 user           Mon Nov 23 09:40:00 2026 /Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner --placeholder\n  440   410   0.5     8000  408000000   501 user           Mon Nov 23 09:50:00 2026 /usr/local/bin/democli status\n  450   450   0.1     1000  400000000   501 user           Mon Nov 23 09:51:00 2026 /usr/local/bin/selfparent\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/sample",
+    "args": [
+      "300",
+      "3",
+      "10",
+      "-file",
+      "/dev/stdout"
+    ],
+    "stdout": "Sampling process 300 for 3 seconds with 10 milliseconds of run time between samples\nSampling completed, processing symbols...\nAnalysis of sampling demoxpcd (pid 300) every 10 milliseconds\nProcess:         demoxpcd [300]\nPath:            /usr/libexec/demoxpcd\nLoad Address:    0x100000000\nIdentifier:      demoxpcd\n\nCall graph:\n    2400 Thread_100001   DispatchQueue_1: com.apple.main-thread  (serial)\n    + 2400 start  (in dyld) + 6000  [0x180000000]\n\nTotal number in stack (recursive counted multiple, when \u003e=5):\n\nSort by top of stack, same collapsed (when \u003e= 5):\n        __workq_kernreturn  (in libsystem_kernel.dylib)        1800\nBinary Images:\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/lsmp",
+    "args": [
+      "-p",
+      "300"
+    ],
+    "stderr": "lsmp: task_for_pid failed\n",
+    "exit_code": 1
+  }
+]

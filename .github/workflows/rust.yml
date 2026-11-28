@@ -224,6 +224,16 @@ jobs:
               --ignore-path '[].AppUptimeSeconds' --ignore-path '[].Storage' --ignore-path '[].LoginItems' \
               --ignore-path '[].GrantedPermissions' ./spectra-go target/ci/spectra -- inspect --json "$app"
           done
+      # xattr-inspect and web over checked-in trees: the recorded fixtures read as real files (the
+      # asar-diff bundles are inspected with the runner's own plutil, otool and codesign).
+      - if: runner.os == 'macOS'
+        run: |
+          w=contract/cases/web
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- xattr-inspect --json crates/macos/src /System/Applications/Calculator.app/Contents/Info.plist
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web fuses --json "$w/json-fuses-insecure/root/Applications/Insecure.app"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web symbolicate --json "$w/json-symbolicate/root/Users/user/maps/app.js.map" 1:0 3:6 5:2 9:9
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web leveldb-health --json "$w/json-leveldb/root/Users/user/Library/Application Support/Chatter"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web asar-diff --json "$w/json-asar-diff/root/Applications/OldChat.app" "$w/json-asar-diff/root/Applications/NewChat.app"
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

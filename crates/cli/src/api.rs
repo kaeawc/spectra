@@ -477,3 +477,52 @@ pub fn memtrace(ctx: &Ctx, opts: crate::memtrace::Options) -> Result<spectra_hos
 pub fn fswatch(ctx: &Ctx, opts: crate::fswatch::Options) -> Result<spectra_host::fswatch::WatchResult, spectra_host::fswatch::TakeError> {
     crate::fswatch::collect(ctx, &opts)
 }
+
+/// What `spectra xattr-inspect` reports: each path's files (a directory's regular files, walked
+/// through `ctx.fs`) with their quarantine, provenance, where-froms and AppleDouble state, read
+/// with `xattr` through `ctx.runner` (Go's `xattrinspect.Inspect`).
+pub fn xattr_inspect(ctx: &Ctx, opts: crate::xattr::Options) -> spectra_macos::xattrinspect::Report {
+    crate::xattr::collect(ctx, &opts)
+}
+
+/// What `spectra whois` reports: the client processes driving the XPC/Mach service `opts.pid`,
+/// from a `sample` of it (or its `lsmp` port table) and one process snapshot (Go's
+/// `xpcattr.Capture`). macOS only; `Err` is what Go prints after `whois: `.
+pub fn whois(ctx: &Ctx, opts: crate::whois::Options) -> Result<spectra_macos::xpcattr::Attribution, String> {
+    crate::whois::collect(ctx, &opts)
+}
+
+/// What `spectra web asar-diff` reports: the file, npm, native add-on and endpoint differences
+/// between two Electron apps' `app.asar` payloads, each app inspected through
+/// `spectra_macos::detect` (Go's `buildAsarPayload` and `computeWebAsarDiff`). `Err` is the line
+/// Go prints.
+pub fn web_asar_diff(ctx: &Ctx, opts: crate::web::AsarDiffOptions) -> Result<crate::web::AsarDiff, String> {
+    crate::web::collect_asar_diff(ctx, &opts)
+}
+
+/// What `spectra web fuses` reports: the Electron fuse wire of `app`'s framework binary and its
+/// security findings (Go's `electronfuse.Parse` and `Audit`). `Err` is the line Go prints.
+pub fn web_fuses(ctx: &Ctx, app: &str) -> Result<crate::web::FusesReport, String> {
+    crate::web::collect_fuses(ctx, app)
+}
+
+/// What `spectra web processes` reports: the running processes of `app` grouped by Chromium role,
+/// with the renderer outlier (Go's `buildTopology`). `Err` is the line Go prints.
+pub fn web_processes(ctx: &Ctx, app: &str) -> Result<crate::web::processes::Topology, String> {
+    crate::web::processes::collect(ctx, app)
+}
+
+/// What `spectra web symbolicate` reports: each `line:col` resolved through the source map at
+/// `opts.map` (Go's `sourcemap.Parse` and `Lookup`).
+pub fn web_symbolicate(
+    ctx: &Ctx,
+    opts: crate::web::symbolicate::Options,
+) -> Result<Vec<crate::web::symbolicate::SymResult>, crate::web::symbolicate::Error> {
+    crate::web::symbolicate::collect(ctx, &opts)
+}
+
+/// What `spectra web leveldb-health` reports: the structural health of the LevelDB stores under
+/// each path (Go's `leveldbcheck.Discover` and `Check`).
+pub fn web_leveldb_health(ctx: &Ctx, paths: &[String]) -> spectra_macos::leveldbcheck::Report {
+    crate::web::collect_leveldb_health(ctx, paths)
+}

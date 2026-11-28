@@ -1,0 +1,99 @@
+[
+  {
+    "input": "1:0",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 1,
+    "name": "boot"
+  },
+  {
+    "input": "1:3",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 1,
+    "column": 2
+  },
+  {
+    "input": "1:9",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 1,
+    "column": 7,
+    "name": "render"
+  },
+  {
+    "input": "3:0",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 2,
+    "column": 7
+  },
+  {
+    "input": "3:1",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 2,
+    "column": 8
+  },
+  {
+    "input": "3:6",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 2,
+    "column": 12,
+    "name": "x"
+  },
+  {
+    "input": "3:99",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 2,
+    "column": 13
+  },
+  {
+    "input": "4:0",
+    "mapped": false
+  },
+  {
+    "input": "4:1",
+    "mapped": false
+  },
+  {
+    "input": "5:2",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 3,
+    "column": 14
+  },
+  {
+    "input": "6:0",
+    "mapped": false
+  },
+  {
+    "input": "6:1",
+    "mapped": false
+  },
+  {
+    "input": "9:9",
+    "mapped": false
+  },
+  {
+    "input": "0:0",
+    "mapped": false
+  },
+  {
+    "input": "-1:4",
+    "mapped": false
+  },
+  {
+    "input": "1:-2",
+    "mapped": false
+  },
+  {
+    "input": "+1:0",
+    "mapped": true,
+    "source": "webpack:///src/a.ts",
+    "line": 1,
+    "name": "boot"
+  }
+]

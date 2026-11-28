@@ -1,0 +1,2 @@
+usage: spectra web asar-diff [--json] <oldApp.app> <newApp.app>
+Diff two Electron apps' app.asar payloads: changed files and new npm/native/endpoint capabilities.

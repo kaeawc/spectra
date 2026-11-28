@@ -1,0 +1,4 @@
+invalid boolean value "maybe" for -json: parse error
+Usage of spectra xattr-inspect:
+  -json
+    	Emit JSON instead of a human summary

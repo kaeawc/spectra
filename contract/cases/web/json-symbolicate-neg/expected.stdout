@@ -1,0 +1,14 @@
+[
+  {
+    "input": "1:0",
+    "mapped": true,
+    "source": "a.js",
+    "line": 1
+  },
+  {
+    "input": "1:1",
+    "mapped": true,
+    "source": "a.js",
+    "line": 1
+  }
+]

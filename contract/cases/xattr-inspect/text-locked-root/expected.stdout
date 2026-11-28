@@ -1,0 +1,9 @@
+=== xattr-inspect (2 scanned) ===
+quarantined 1 | provenance 0 | where-froms 1 | AppleDouble 0
+  /Users/user/Locked
+    error: scan /Users/user/Locked: walk /Users/user/Locked: open /Users/user/Locked: permission denied
+  /Users/user/Downloads/garbage.dmg
+    [security] com.apple.cs.CodeDirectory
+    [where-froms] com.apple.metadata:kMDItemWhereFroms
+    [quarantine] com.apple.quarantine
+    [security] com.apple.security.flags

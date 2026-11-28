@@ -13,3 +13,12 @@ pub mod buildversion;
 pub mod bundleid;
 pub mod codesignout;
 pub mod detect;
+// Electron archives and fuses, LevelDB health, extended attributes, XPC attribution and source
+// maps (w5.2): Go's asar, electronfuse, leveldbcheck, xattrinspect, xpcattr and sourcemap.
+pub mod asar;
+pub mod electronfuse;
+pub mod gojsondecode;
+pub mod leveldbcheck;
+pub mod sourcemap;
+pub mod xattrinspect;
+pub mod xpcattr;

@@ -1,0 +1,24 @@
+{
+  "app_a": "Folded",
+  "app_b": "NullHeader",
+  "files": {
+    "removed": [
+      {
+        "path": "a.node",
+        "size": 3,
+        "sha256": "f"
+      },
+      {
+        "path": "b.js",
+        "size": 5
+      },
+      {
+        "path": "c.js",
+        "size": 1
+      }
+    ]
+  },
+  "native_removed": [
+    "a.node"
+  ]
+}

@@ -14,12 +14,21 @@ import (
 	"github.com/kaeawc/spectra/internal/asar"
 	"github.com/kaeawc/spectra/internal/detect"
 	"github.com/kaeawc/spectra/internal/electronfuse"
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/leveldbcheck"
 )
 
 func runWeb(args []string) int {
-	return runWebWithIO(args, os.Stdout, os.Stderr, detect.DetectWith)
+	return runWebWithIO(args, os.Stdout, os.Stderr, inspectDetect)
 }
+
+// webFS and webParseAsar are what web reads framework binaries, source maps,
+// LevelDB stores and app.asar headers through; contract tests replay fixture
+// trees through them.
+var (
+	webFS        fsutil.ReadFS = fsutil.OS
+	webParseAsar               = asar.ParseFile
+)
 
 type detectFunc func(string, detect.Options) (detect.Result, error)
 
@@ -33,13 +42,13 @@ func runWebWithIO(args []string, stdout, stderr io.Writer, inspect detectFunc) i
 	case "asar-diff":
 		return runAsarDiff(rest, stdout, stderr, inspect)
 	case "fuses":
-		return runWebFuses(rest, stdout, stderr, os.ReadFile)
+		return runWebFuses(rest, stdout, stderr, webFS.ReadFile)
 	case "processes":
 		return runWebProcesses(rest, stdout, stderr, defaultProcessCollector)
 	case "symbolicate":
-		return runWebSymbolicate(rest, stdout, stderr, os.ReadFile)
+		return runWebSymbolicate(rest, stdout, stderr, webFS.ReadFile)
 	case "leveldb-health":
-		return runWebLevelDBHealth(rest, stdout, stderr, leveldbcheck.DefaultDeps())
+		return runWebLevelDBHealth(rest, stdout, stderr, leveldbcheck.DepsFor(webFS))
 	default:
 		fmt.Fprintf(stderr, "unknown web subcommand %q (want: asar-diff, fuses, processes, symbolicate, leveldb-health)\n", sub)
 		return 2
@@ -237,7 +246,7 @@ func runAsarDiff(args []string, stdout, stderr io.Writer, inspect detectFunc) in
 
 func buildAsarPayload(appPath string, inspect detectFunc) (asarPayload, error) {
 	asarPath := filepath.Join(appPath, "Contents", "Resources", "app.asar")
-	arch, err := asar.ParseFile(asarPath)
+	arch, err := webParseAsar(asarPath)
 	if err != nil {
 		return asarPayload{}, fmt.Errorf("%s: %w", appPath, err)
 	}

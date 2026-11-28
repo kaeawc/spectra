@@ -31,6 +31,9 @@ pub mod system;
 pub mod thermal;
 pub mod toolchain;
 pub mod unsupported;
+pub mod web;
+pub mod whois;
+pub mod xattr;
 
 use std::io::Write;
 

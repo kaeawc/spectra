@@ -1,0 +1,30 @@
+{
+  "args": [
+    "whois",
+    "--json",
+    "--sudo",
+    "--duration=400ms",
+    "300"
+  ],
+  "details": {
+    "300": {
+      "thread_count": 9,
+      "bsd_name": "demoxpcd",
+      "executable_path": "/usr/libexec/demoxpcd"
+    },
+    "420": {
+      "thread_count": 12,
+      "bsd_name": "xcodebuild",
+      "executable_path": "/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild"
+    },
+    "430": {
+      "thread_count": 7,
+      "bsd_name": "DemoUITests-Run",
+      "executable_path": "/Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner"
+    }
+  },
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

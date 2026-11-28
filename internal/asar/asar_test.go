@@ -2,6 +2,7 @@ package asar
 
 import (
 	"encoding/binary"
+	"strings"
 	"testing"
 )
 
@@ -106,5 +107,21 @@ func TestDiffIdentical(t *testing.T) {
 	b, _ := Parse(buildASAR(sampleHeader))
 	if !DiffArchives(a, b).Empty() {
 		t.Error("identical archives should diff empty")
+	}
+}
+
+func TestParseReaderShortReads(t *testing.T) {
+	for in, want := range map[string]string{
+		"":                                     "asar: read header prefix: EOF",
+		"tiny":                                 "asar: read header prefix: unexpected EOF",
+		string(buildASAR(`{"files":{}}`)[:20]): "asar: read header json: unexpected EOF",
+	} {
+		if _, err := ParseReader(strings.NewReader(in)); err == nil || err.Error() != want {
+			t.Errorf("ParseReader(%q) = %v, want %s", in, err, want)
+		}
+	}
+	a, err := ParseReader(strings.NewReader(string(buildASAR(sampleHeader)) + "payload"))
+	if err != nil || len(a.Files) != 2 {
+		t.Fatalf("ParseReader = %+v, %v", a, err)
 	}
 }

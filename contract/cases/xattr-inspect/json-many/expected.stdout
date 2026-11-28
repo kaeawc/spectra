@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "path": "/Users/user/Downloads/notes.txt"
+    },
+    {
+      "path": "/Users/user/Downloads/link.pkg",
+      "attrs": [
+        {
+          "name": "com.apple.provenance",
+          "class": "provenance"
+        }
+      ]
+    },
+    {
+      "path": "/Users/user/missing.dmg",
+      "error": "scan /Users/user/missing.dmg: stat /Users/user/missing.dmg: no such file or directory"
+    }
+  ],
+  "scanned": 3,
+  "quarantined": 0,
+  "provenanced": 1,
+  "with_where_froms": 0,
+  "with_apple_double": 0
+}

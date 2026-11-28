@@ -1,0 +1,16 @@
+Insecure — Electron fuses (schema v1)
+  RunAsNode                                enabled
+  EnableCookieEncryption                   disabled
+  EnableNodeOptionsEnvironmentVariable     enabled
+  EnableNodeCliInspectArguments            enabled
+  EnableEmbeddedAsarIntegrityValidation    disabled
+  OnlyLoadAppFromAsar                      disabled
+  LoadBrowserProcessSpecificV8Snapshot     disabled
+  GrantFileProtocolExtraPrivileges         disabled
+  Fuse8                                    disabled
+
+  [critical] RunAsNode: RunAsNode is enabled — any local process can set ELECTRON_RUN_AS_NODE and execute arbitrary JavaScript as this signed app.
+  [warn] EnableNodeCliInspectArguments: Node CLI --inspect arguments are honored — a local process can attach a debugger and run code in the app's context.
+  [warn] EnableNodeOptionsEnvironmentVariable: NODE_OPTIONS is honored — a local process can inject Node flags or preload modules into the app.
+  [warn] EnableEmbeddedAsarIntegrityValidation: Embedded asar integrity validation is off — the app.asar payload can be swapped without detection.
+  [info] OnlyLoadAppFromAsar: OnlyLoadAppFromAsar is off — the app may load code from an unpacked directory, not just the signed asar.

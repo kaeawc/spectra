@@ -1,0 +1,15 @@
+{
+  "files": [
+    {
+      "path": "/Users/user/Downloads/notes.txt"
+    },
+    {
+      "path": "/Users/user/Downloads/sub/a.txt"
+    }
+  ],
+  "scanned": 2,
+  "quarantined": 0,
+  "provenanced": 0,
+  "with_where_froms": 0,
+  "with_apple_double": 0
+}

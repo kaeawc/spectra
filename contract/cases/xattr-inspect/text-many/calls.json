@@ -1,0 +1,17 @@
+[
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/link.pkg"
+    ],
+    "stdout": "com.apple.provenance\n",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/notes.txt"
+    ],
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,3 @@
+Usage of spectra xattr-inspect:
+  -json
+    	Emit JSON instead of a human summary

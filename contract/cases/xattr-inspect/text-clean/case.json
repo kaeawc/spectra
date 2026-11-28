@@ -1,0 +1,13 @@
+{
+  "args": [
+    "xattr-inspect",
+    "/Users/user/Downloads/notes.txt",
+    "/Users/user/Downloads/sub/a.txt"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

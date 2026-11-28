@@ -1,0 +1,12 @@
+=== xattr-inspect (1 scanned) ===
+quarantined 1 | provenance 1 | where-froms 1 | AppleDouble 1
+  /Users/user/Downloads/tool.pkg
+    [other] com.apple.FinderInfo
+    [security] com.apple.macl
+    [where-froms] com.apple.metadata:kMDItemWhereFroms
+    [provenance] com.apple.provenance
+    [quarantine] com.apple.quarantine
+    quarantine: agent=Safari time=2024-08-30T10:50:40Z flags=0083
+    from: https://dl.example.com/tool.pkg_
+    from: https://example.com/
+    has an AppleDouble ._ sidecar

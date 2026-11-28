@@ -1,0 +1,6 @@
+=== xattr-inspect (3 scanned) ===
+quarantined 0 | provenance 1 | where-froms 0 | AppleDouble 0
+  /Users/user/Downloads/link.pkg
+    [provenance] com.apple.provenance
+  /Users/user/missing.dmg
+    error: scan /Users/user/missing.dmg: stat /Users/user/missing.dmg: no such file or directory

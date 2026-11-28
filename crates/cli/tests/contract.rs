@@ -1908,3 +1908,42 @@ fn inspect_result_validates_with_the_protocol_crate() {
         assert_eq!(decoded.schema.name, spectra_protocol::SCHEMA_INSPECT);
     }
 }
+
+/// A process-table case: its recorded `ps` and libproc answers (or Linux `/proc` tree) and the
+/// tools scripted beside them.
+fn process_input_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: ProcessInput = case.input();
+    (process_ctx(case, &input), input.args)
+}
+
+/// `spectra xattr-inspect`, JSON and text, over a fixture tree with recorded `xattr` answers:
+/// single files, a directory walk (symlinks skipped, an unreadable subdirectory tolerated),
+/// unparseable values, failing calls, missing and unreadable roots, usage and flag errors, and
+/// Linux without `xattr`.
+#[test]
+fn xattr_inspect_matches_go_through_dispatch() {
+    replay_cases("xattr-inspect", 22, &inspect_ctx);
+}
+
+/// `spectra whois`, JSON and text, on a synthetic macOS process table with recorded `sample`
+/// and `lsmp` answers: queue PIDs, the lsmp fallback, no clients, sudo, permission hints, tool
+/// failures, duration rounding, usage and flag errors, and the Linux refusal.
+#[test]
+fn whois_matches_go_through_dispatch() {
+    replay_cases("whois", 34, &process_input_ctx);
+}
+
+/// `spectra web asar-diff`, `fuses`, `symbolicate` and `leveldb-health`, JSON and text, over
+/// fixture trees (synthetic Electron bundles inspected with recorded tools, framework binaries,
+/// source maps, LevelDB stores), with their failures, usage and flag errors and the Linux paths.
+#[test]
+fn web_matches_go_through_dispatch() {
+    replay_cases("web", 93, &inspect_ctx);
+}
+
+/// `spectra web processes`, JSON and text, on synthetic macOS process tables (every Chromium
+/// role, renderer outliers, a tie in role memory) and a Linux `/proc` tree, and its errors.
+#[test]
+fn web_processes_matches_go_through_dispatch() {
+    replay_cases("web-processes", 18, &process_input_ctx);
+}

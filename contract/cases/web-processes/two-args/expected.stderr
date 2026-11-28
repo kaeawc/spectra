@@ -1,0 +1,2 @@
+usage: spectra web processes [--json] <app.app>
+Attribute a running Electron/Chromium app's memory to each helper role.

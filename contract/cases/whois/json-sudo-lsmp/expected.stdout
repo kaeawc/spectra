@@ -1,0 +1,46 @@
+{
+  "pid": 300,
+  "name": "demoxpcd",
+  "source": "lsmp",
+  "clients": [
+    {
+      "pid": 430,
+      "name": "DemoUITests-Runner",
+      "command_line": "/Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner --placeholder",
+      "weight": 2,
+      "share": 0.5,
+      "chain": [
+        {
+          "pid": 420,
+          "name": "xcodebuild"
+        },
+        {
+          "pid": 410,
+          "name": "zsh"
+        }
+      ],
+      "launcher": {
+        "pid": 420,
+        "name": "xcodebuild"
+      }
+    },
+    {
+      "pid": 440,
+      "name": "democli",
+      "command_line": "/usr/local/bin/democli status",
+      "weight": 1,
+      "share": 0.25,
+      "chain": [
+        {
+          "pid": 410,
+          "name": "zsh"
+        }
+      ]
+    },
+    {
+      "pid": 777,
+      "weight": 1,
+      "share": 0.25
+    }
+  ]
+}

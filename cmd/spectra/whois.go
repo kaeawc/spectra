@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/kaeawc/spectra/internal/proc"
+	"github.com/kaeawc/spectra/internal/process"
 	"github.com/kaeawc/spectra/internal/xpcattr"
 )
 
@@ -18,6 +20,14 @@ const whoisSlack = 15 * time.Second
 
 // whoisCapture captures an attribution; tests substitute it.
 type whoisCapture func(ctx context.Context, o xpcattr.Options) (xpcattr.Attribution, error)
+
+// whoisRunner runs sample and lsmp; contract tests replay recorded answers
+// through it and through collectProcesses.
+var whoisRunner proc.Runner = proc.OS{}
+
+func whoisProcs(ctx context.Context) []process.Info {
+	return collectProcesses(ctx, process.CollectOptions{})
+}
 
 func runWhois(args []string) int {
 	return runWhoisWithIO(args, os.Stdout, os.Stderr, xpcattr.Capture)
@@ -43,7 +53,7 @@ func runWhoisWithIO(args []string, stdout, stderr io.Writer, capture whoisCaptur
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), *duration+whoisSlack)
 	defer cancel()
-	a, err := capture(ctx, xpcattr.Options{PID: pid, Duration: *duration, Sudo: *sudo})
+	a, err := capture(ctx, xpcattr.Options{PID: pid, Duration: *duration, Sudo: *sudo, Runner: whoisRunner, Procs: whoisProcs})
 	if err != nil {
 		fmt.Fprintf(stderr, "whois: %v\n", err)
 		return 1

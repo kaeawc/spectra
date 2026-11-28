@@ -120,6 +120,7 @@ version = "0.3.0"
 dependencies = [
  "jiff",
  "kae-spectra-base",
+ "kae-spectra-host",
  "serde",
  "serde_json",
 ]

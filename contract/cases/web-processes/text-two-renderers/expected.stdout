@@ -1,0 +1,10 @@
+ — Chromium process topology (8 processes, 1912 MB)
+  renderer   2 proc     1010 MB
+                          pid 600 client-id 4
+  browser    1 proc      300 MB
+  zygote     1 proc      300 MB
+  gpu        1 proc      200 MB
+  utility    2 proc      100 MB
+                          pid 502 network.mojom.NetworkService
+                          pid 503 storage.mojom.StorageService
+  crashpad-handler  1 proc        2 MB

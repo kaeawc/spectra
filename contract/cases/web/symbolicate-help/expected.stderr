@@ -1,0 +1,2 @@
+usage: spectra web symbolicate [--json] <map.js.map> <line>:<col> [<line>:<col> ...]
+Resolve minified generated positions to their original source locations.

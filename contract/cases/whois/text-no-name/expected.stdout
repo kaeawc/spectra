@@ -1,0 +1,6 @@
+process (300) busy, driven by DemoUITests-Runner (430), launched by xcodebuild (420)
+Clients (by samples, source: sample):
+  100.0%  DemoUITests-Runner (430)  800 samples
+           cmd: /Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner --placeholder
+           <- xcodebuild (420)
+           <- zsh (410)

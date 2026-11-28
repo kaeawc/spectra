@@ -1,0 +1,13 @@
+{
+  "files": [
+    {
+      "path": "/Users/user/Downloads/broken.bin",
+      "error": "xattr /Users/user/Downloads/broken.bin: exit status 1"
+    }
+  ],
+  "scanned": 1,
+  "quarantined": 0,
+  "provenanced": 0,
+  "with_where_froms": 0,
+  "with_apple_double": 0
+}
