@@ -78,21 +78,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "kaeawc-spectra"
+name = "kae-spectra"
 version = "0.2.0"
 dependencies = [
  "jiff",
- "kaeawc-spectra-base",
- "kaeawc-spectra-host",
+ "kae-spectra-base",
+ "kae-spectra-host",
+ "kae-spectra-protocol",
  "lexopt",
  "serde",
  "serde_json",
  "spectra-contract",
- "spectra-protocol",
 ]
 
 [[package]]
-name = "kaeawc-spectra-base"
+name = "kae-spectra-base"
 version = "0.2.0"
 dependencies = [
  "jiff",
@@ -103,18 +103,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "kaeawc-spectra-host"
+name = "kae-spectra-host"
 version = "0.2.0"
 dependencies = [
  "jiff",
- "kaeawc-spectra-base",
- "kaeawc-spectra-sys",
+ "kae-spectra-base",
+ "kae-spectra-sys",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "kaeawc-spectra-sys"
+name = "kae-spectra-protocol"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "kae-spectra-sys"
 version = "0.2.0"
 dependencies = [
  "libc",
@@ -265,15 +273,7 @@ version = "0.2.0"
 dependencies = [
  "base64",
  "jiff",
- "kaeawc-spectra-base",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "spectra-protocol"
-version = "0.3.0"
-dependencies = [
+ "kae-spectra-base",
  "serde",
  "serde_json",
 ]

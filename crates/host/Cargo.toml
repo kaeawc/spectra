@@ -1,5 +1,5 @@
 [package]
-name = "kaeawc-spectra-host"
+name = "kae-spectra-host"
 description = "Spectra's cross-platform host collectors: memory state, memory load, and Linux pressure stall and cgroup v2 accounting."
 version.workspace = true
 edition.workspace = true

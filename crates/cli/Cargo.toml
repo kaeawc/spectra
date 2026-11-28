@@ -1,5 +1,5 @@
 [package]
-name = "kaeawc-spectra"
+name = "kae-spectra"
 description = "Spectra's command layer (library) and the `spectra` binary."
 version.workspace = true
 edition.workspace = true

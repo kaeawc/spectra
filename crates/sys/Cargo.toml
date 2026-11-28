@@ -1,5 +1,5 @@
 [package]
-name = "kaeawc-spectra-sys"
+name = "kae-spectra-sys"
 description = "Spectra's FFI: the only crate allowed unsafe code (Mach, sysctl, libproc)."
 version.workspace = true
 edition.workspace = true

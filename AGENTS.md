@@ -11,7 +11,7 @@ product framing.
   Go under `cmd/` and `internal/` stays the shipped build until the cutover
   wave; fixes land there as before. New Rust code goes in the Cargo workspace
   under `crates/` and follows the port's rules (byte-identical JSON, injected
-  seams, `unsafe` only in `kaeawc-spectra-sys`). Standard library first in
+  seams, `unsafe` only in `kae-spectra-sys`). Standard library first in
   both languages; only add dependencies for clear value.
   `github.com/kaeawc/spectra-protocol` is an intentionally minimal,
   standard-library-only dependency used for the capabilities contract.

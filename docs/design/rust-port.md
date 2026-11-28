@@ -18,7 +18,7 @@ crates.io once the owner confirms the crate names and the first version.
   `#[cfg]` where the code is pure Rust, so Linux paths stay testable on macOS.
 - **Testability.** Time, env, subprocess and filesystem go through the traits in
   `spectra-base`. `clippy.toml` denies the direct std calls everywhere else.
-- **Unsafe code** is forbidden in every crate except `kaeawc-spectra-sys`, which holds the Mach,
+- **Unsafe code** is forbidden in every crate except `kae-spectra-sys`, which holds the Mach,
   sysctl and IOReport FFI.
 - **Nothing publishes** to crates.io without the owner's explicit yes on names and version. The
   workspace is `publish = false` until then.
@@ -27,24 +27,24 @@ crates.io once the owner confirms the crate names and the first version.
 
 One repo, two Cargo workspaces. The root workspace holds the CLI, daemon, helper and MCP server
 under `crates/`; `desktop/` is its own workspace because Rune is a large git dependency with a
-GPU stack. Package names carry the `kaeawc-spectra` prefix (`spectra` is taken on crates.io);
+GPU stack. Package names carry the `kae-spectra` prefix (`spectra` is taken on crates.io);
 library names are `spectra_*`, and crates refer to each other through `spectra-*` aliases in
 `[workspace.dependencies]`, so a prefix change touches only manifests.
 
 | Package | Holds |
 | --- | --- |
-| `spectra-protocol` | Capabilities contract, error codes, framing, limits |
-| `kaeawc-spectra-sys` | All `unsafe` FFI |
-| `kaeawc-spectra-base` | Seams: `hostos`, `Runner`, `Clock`, `Env`, `Fs`, atomic writes, the Go-compatible JSON writer |
-| `kaeawc-spectra-host` | Cross-platform collectors (memory, processes, network, storage, toolchain, load...) |
-| `kaeawc-spectra-macos` | `.app` inspection, launchd, TCC and macOS tool wrappers |
-| `kaeawc-spectra-jvm` | JVM, heap, GC log, attach; embeds `agent/spectra-agent.jar` |
-| `kaeawc-spectra-store` | SQLite store (same schema), snapshots, cache, diff, metrics |
-| `kaeawc-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
-| `kaeawc-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |
-| `kaeawc-spectra-helper` | Privileged helper binary, kept small |
-| `kaeawc-spectra` | Command layer (library) and the `spectra` binary |
-| `kaeawc-spectra-mcp` | MCP server binary and its tools |
+| `kae-spectra-protocol` | Capabilities contract, error codes, framing, limits |
+| `kae-spectra-sys` | All `unsafe` FFI |
+| `kae-spectra-base` | Seams: `hostos`, `Runner`, `Clock`, `Env`, `Fs`, atomic writes, the Go-compatible JSON writer |
+| `kae-spectra-host` | Cross-platform collectors (memory, processes, network, storage, toolchain, load...) |
+| `kae-spectra-macos` | `.app` inspection, launchd, TCC and macOS tool wrappers |
+| `kae-spectra-jvm` | JVM, heap, GC log, attach; embeds `agent/spectra-agent.jar` |
+| `kae-spectra-store` | SQLite store (same schema), snapshots, cache, diff, metrics |
+| `kae-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
+| `kae-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |
+| `kae-spectra-helper` | Privileged helper binary, kept small |
+| `kae-spectra` | Command layer (library) and the `spectra` binary |
+| `kae-spectra-mcp` | MCP server binary and its tools |
 | `spectra-desktop` (`desktop/`) | Rune desktop app; never published (git dependencies) |
 
 The desktop calls the command layer directly instead of parsing `spectra --json` output, and

@@ -163,7 +163,7 @@ jobs:
           shared-key: shape-diff-${{ matrix.os }}
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo build --locked --profile ci -p kaeawc-spectra -p spectra-contract
+      - run: cargo build --locked --profile ci -p kae-spectra -p spectra-contract
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- capabilities --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- memory --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- process --json

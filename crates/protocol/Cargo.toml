@@ -1,5 +1,5 @@
 [package]
-name = "spectra-protocol"
+name = "kae-spectra-protocol"
 description = "Spectra's wire contract v1: request/response envelopes, NDJSON framing, capability manifests and the spectra.capabilities document."
 # Tracks the Go module github.com/kaeawc/spectra-protocol, whose contract version this matches.
 version = "0.3.0"
