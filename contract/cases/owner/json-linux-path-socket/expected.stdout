@@ -1,0 +1,29 @@
+{
+  "target": {
+    "kind": "path",
+    "raw": "/srv/run/app.sock",
+    "path": "/srv/run/app.sock"
+  },
+  "holders": [
+    {
+      "pid": 101,
+      "user": "user",
+      "command": "python3",
+      "executable": "/usr/bin/python3.12",
+      "started": "2026-11-22T16:53:20-06:00",
+      "hold": "fd",
+      "mode": "r",
+      "detail": "fd 4",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    }
+  ]
+}

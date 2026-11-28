@@ -1,0 +1,8 @@
+Idle holders under /Users/user/wts/lane1 (alive >= 600s, tree CPU < 1.00% over 2000ms):
+  110  user  slot  age 11h6m37s  cpu 0.00% (tree 0.00%)
+      cwd: /Users/user/wts/lane1
+      cmd: slot run
+      waiting in: futex_wait_queue
+      lock file: /Users/user/wts/lane1/.slot.lock
+      parents: bash (100) <- init (1)
+      child 111  slot  cpu 0.00%

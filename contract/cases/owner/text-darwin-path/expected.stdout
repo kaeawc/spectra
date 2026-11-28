@@ -1,0 +1,15 @@
+Owners of /Users/user/wts/lane1/pkg/out.log:
+  710  user  go  fd (rw) fd 3
+      started: 2026-11-23T02:30:00-06:00
+      parents: -zsh (700) <- Terminal (650) <- launchd (1)
+  720  user  clang  txt txt
+      started: 2026-11-23T03:58:00-06:00
+      parents: go (710) <- -zsh (700) <- Terminal (650) <- launchd (1)
+  720  user  clang  fd (w) fd 9
+      started: 2026-11-23T03:58:00-06:00
+      parents: go (710) <- -zsh (700) <- Terminal (650) <- launchd (1)
+  730  user  node  cwd
+      exe: /opt/homebrew/bin/node
+      started: 2026-11-22T02:00:00-06:00
+      parents: -zsh (700) <- Terminal (650) <- launchd (1)
+Note: result may be incomplete: not running as root: only this user's processes are visible, so other owners may exist; re-run with sudo.

@@ -25,6 +25,10 @@
 //!   `network-capture/`: `spectra network` and its subcommands on recorded macOS tools, Linux
 //!   `/proc`, `/sys` and `/etc` trees, probe responses, scripted `nettop`/`ss` runs (replayed in
 //!   order, advancing the clock) and pcap files.
+//! - `owner/`, `orphans/`, `idle/` and `spawns/`: the worktree-hygiene commands on recorded macOS
+//!   `ps`, `lsof` and `ss` answers and Linux `/proc` trees: pids, ports, paths and `--under`
+//!   (exit 4 included), leftovers by worktree with the daemon's recorded origins, long-idle
+//!   holders over a CPU window, and live traces replayed from sequences of process tables.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -1211,4 +1215,270 @@ fn network_top_matches_go_through_dispatch() {
         })
         .collect();
     assert!(failed.is_empty(), "{} of {} network-top cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+// ---- owner, idle, orphans and spawns (w4.6) ----------------------------------------------------
+
+/// Replays every case of `kind` through `make`'s context and reports every difference at once.
+fn replay_cases(kind: &str, count: usize, make: &dyn Fn(&Case) -> (Ctx, Vec<String>)) {
+    let cases = spectra_contract::cases(kind);
+    assert_eq!(cases.len(), count, "{kind}: a case was added or removed");
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            let (ctx, args) = make(case);
+            let (code, out, err) = run(&ctx, &args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} {kind} cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// Who runs the command and where, on top of a [`ProcessInput`].
+#[derive(Deserialize)]
+struct HostInput {
+    #[serde(default)]
+    euid: i64,
+    #[serde(default)]
+    self_pid: i64,
+    #[serde(default)]
+    cwd: String,
+    /// Paths the case tree cannot hold (`.git`): git never commits them.
+    #[serde(default)]
+    exists: Vec<String>,
+}
+
+/// A process-table case plus its invoking identity and working directory.
+fn host_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: ProcessInput = case.input();
+    let host: HostInput = case.input();
+    let base = process_ctx(case, &input);
+    let fs = OverlayFs { inner: Box::new(case.fs()), extra: host.exists.iter().map(std::path::PathBuf::from).collect() };
+    let ctx = Ctx {
+        fs: Arc::new(fs),
+        system: Arc::new(spectra_host::syslimits::FixedIdentity { uid: host.euid, euid: host.euid, pid: host.self_pid }),
+        load: Arc::new(spectra_host::hostload::FixedLoad { cwd: host.cwd, ..Default::default() }),
+        ..base
+    };
+    (ctx, input.args)
+}
+
+/// `spectra owner`, JSON and text, on macOS `lsof` and `ps` answers and Linux `/proc` trees: pids,
+/// ports, paths and `--under` (exit 4 included), and its usage and flag errors.
+#[test]
+fn owner_matches_go_through_dispatch() {
+    replay_cases("owner", 66, &host_ctx);
+}
+
+/// The daemon's recorded answer a case replays (Go's `orphans.OriginSource`, with the response in
+/// its wire form).
+#[derive(Deserialize)]
+struct OriginsInput {
+    response: spectra_host::spawnorigin::Response,
+    unavailable: String,
+}
+
+/// A case's recorded daemon answer, or Go's "no daemon" when it recorded none.
+fn origins_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    #[derive(Deserialize)]
+    struct Recorded {
+        #[serde(default)]
+        origins: Option<OriginsInput>,
+    }
+    let recorded: Recorded = case.input();
+    let source = match recorded.origins {
+        Some(mut o) => {
+            o.response.resolve();
+            spectra_host::orphans::OriginSource { response: o.response, unavailable: o.unavailable }
+        }
+        None => spectra_host::orphans::OriginSource {
+            unavailable: spectra_host::orphans::origin::ORIGIN_NO_DAEMON.to_string(),
+            ..Default::default()
+        },
+    };
+    let (ctx, args) = host_ctx(case);
+    (Ctx { origins: Arc::new(spectra_host::orphans::origin::FixedOrigins(source)), ..ctx }, args)
+}
+
+/// `spectra orphans`, JSON and text, on macOS `ps` and `lsof` answers and Linux `/proc` trees:
+/// worktree grouping, removed worktrees and cwds, daemonize-by-design tools, `--pids`, the
+/// daemon's recorded origins (and their absence), and its flag errors.
+#[test]
+fn orphans_matches_go_through_dispatch() {
+    replay_cases("orphans", 27, &origins_ctx);
+}
+
+/// An `idle` case: a host context whose clock starts where the Go recording's did, whose waits
+/// move that clock (and, on Linux, switch from `before/` to `root/`), and whose repeated commands
+/// answer in recorded order.
+fn idle_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    #[derive(Deserialize)]
+    struct Window {
+        #[serde(default)]
+        window: bool,
+    }
+    let w: Window = case.input();
+    let (base, args) = host_ctx(case);
+    let clock = Arc::new(FakeClock::new(case.input::<ProcessInput>().now.expect("now").parse().expect("now")));
+    let (sleeper, fs): (Arc<dyn spectra_base::clock::Sleeper>, Arc<dyn Fs>) = if w.window {
+        let slept = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let fs = ProcdiagFs {
+            before: spectra_base::fs::RootedFs::new(case.dir.join("before")),
+            after: spectra_base::fs::RootedFs::new(case.dir.join("root")),
+            slept: Arc::clone(&slept),
+        };
+        (Arc::new(ProcdiagSleeper { slept, clock: Arc::clone(&clock) }), Arc::new(fs))
+    } else {
+        (Arc::new(AdvanceSleeper(Arc::clone(&clock))), Arc::new(case.fs()))
+    };
+    let ctx = Ctx {
+        clock: Arc::clone(&clock) as Arc<dyn spectra_base::clock::Clock>,
+        sleeper,
+        fs,
+        runner: Arc::new(case.sequenced_runner()),
+        load: Arc::new(spectra_host::hostload::FixedLoad { cpus: 1, cwd: case.input::<HostInput>().cwd, ..Default::default() }),
+        ..base
+    };
+    (ctx, args)
+}
+
+/// `spectra idle`, JSON and text, on macOS `ps` CPU times sampled twice and Linux `/proc` trees
+/// sampled twice: scope by root and pid, busy and young and unmeasured processes, wait evidence,
+/// the root checks, and its flag errors.
+#[test]
+fn idle_matches_go_through_dispatch() {
+    replay_cases("idle", 27, &idle_ctx);
+}
+
+/// Runs `ps` for the process table and counts it as one poll: the clock moves by the recorded
+/// step per collection, as the Go recording's `Collect` moves its clock.
+struct PollRunner {
+    inner: spectra_contract::SequencedRunner,
+    poll: Arc<Poll>,
+}
+
+/// The poll count and the clock it moves.
+struct Poll {
+    count: std::sync::atomic::AtomicUsize,
+    clock: Arc<FakeClock>,
+    step: std::time::Duration,
+}
+
+impl Poll {
+    fn tick(&self) {
+        self.count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.clock.advance(self.step);
+    }
+}
+
+impl spectra_base::proc::Runner for PollRunner {
+    fn run(&self, cmd: &spectra_base::proc::Cmd) -> Result<spectra_base::proc::Output, spectra_base::proc::RunError> {
+        if cmd.name == "ps" && cmd.args.get(1).map(String::as_str) == Some(spectra_host::process::PS_COLUMNS) {
+            self.poll.tick();
+        }
+        self.inner.run(cmd)
+    }
+}
+
+/// Linux: serves the snapshot tree `s<n>/` the poll the trace is on reads, moving to the next on
+/// each listing of `/proc`.
+struct SnapshotFs {
+    dirs: Vec<spectra_base::fs::RootedFs>,
+    next: std::sync::atomic::AtomicUsize,
+    current: std::sync::atomic::AtomicUsize,
+    poll: Arc<Poll>,
+}
+
+impl SnapshotFs {
+    fn cur(&self) -> &spectra_base::fs::RootedFs {
+        &self.dirs[self.current.load(std::sync::atomic::Ordering::SeqCst)]
+    }
+}
+
+impl Fs for SnapshotFs {
+    fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        self.cur().read(path)
+    }
+    fn read_dir(&self, path: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        if path == std::path::Path::new("/proc") {
+            let i = self.next.fetch_add(1, std::sync::atomic::Ordering::SeqCst).min(self.dirs.len() - 1);
+            self.current.store(i, std::sync::atomic::Ordering::SeqCst);
+            self.poll.tick();
+        }
+        self.cur().read_dir(path)
+    }
+    fn metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.cur().metadata(path)
+    }
+    fn symlink_metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.cur().symlink_metadata(path)
+    }
+    fn read_link(&self, path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        self.cur().read_link(path)
+    }
+}
+
+/// Ctrl-C that arrives during the `at`th collection (never when 0).
+struct ScriptedInterrupt {
+    poll: Arc<Poll>,
+    at: usize,
+}
+
+impl spectra_cli::api::Interrupt for ScriptedInterrupt {
+    fn catch(&self) {}
+
+    fn raised(&self) -> bool {
+        self.at > 0 && self.poll.count.load(std::sync::atomic::Ordering::SeqCst) >= self.at
+    }
+}
+
+#[derive(Deserialize)]
+struct SpawnsInput {
+    #[serde(default)]
+    step_ms: u64,
+    #[serde(default)]
+    cancel_at: usize,
+    #[serde(default)]
+    snapshots: usize,
+}
+
+/// A `spawns` case: each collection answers the next recorded table, moves the clock a recorded
+/// step, and may be the one Ctrl-C arrives in.
+fn spawns_ctx(case: &Case) -> (Ctx, Vec<String>) {
+    let input: SpawnsInput = case.input();
+    let (base, args) = host_ctx(case);
+    let now: jiff::Timestamp = case.input::<ProcessInput>().now.expect("now").parse().expect("now");
+    let clock = Arc::new(FakeClock::new(now));
+    let poll =
+        Arc::new(Poll { count: Default::default(), clock: Arc::clone(&clock), step: std::time::Duration::from_millis(input.step_ms) });
+    let fs: Arc<dyn Fs> = if input.snapshots > 0 {
+        Arc::new(SnapshotFs {
+            dirs: (0..input.snapshots).map(|i| spectra_base::fs::RootedFs::new(case.dir.join(format!("s{i}")))).collect(),
+            next: Default::default(),
+            current: Default::default(),
+            poll: Arc::clone(&poll),
+        })
+    } else {
+        Arc::new(case.fs())
+    };
+    let ctx = Ctx {
+        clock: Arc::clone(&clock) as Arc<dyn spectra_base::clock::Clock>,
+        sleeper: Arc::new(spectra_base::clock::FakeSleeper::new()),
+        runner: Arc::new(PollRunner { inner: case.sequenced_runner(), poll: Arc::clone(&poll) }),
+        fs,
+        interrupt: Arc::new(ScriptedInterrupt { poll, at: input.cancel_at }),
+        ..base
+    };
+    (ctx, args)
+}
+
+/// `spectra spawns`, JSON lines and text, over recorded sequences of macOS `ps` tables and Linux
+/// `/proc` trees: starts, exits and lifetimes, respawn loops, a scoped trace whose root exits,
+/// slow collections that skip ticks, Ctrl-C, truncated tallies, and its flag errors.
+#[test]
+fn spawns_matches_go_through_dispatch() {
+    replay_cases("spawns", 24, &spawns_ctx);
 }

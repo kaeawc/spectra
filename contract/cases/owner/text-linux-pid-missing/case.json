@@ -1,0 +1,13 @@
+{
+  "args": [
+    "owner",
+    "99999"
+  ],
+  "cwd": "/srv/work",
+  "euid": 1000,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "self_pid": 4242,
+  "tz_offset": -21600
+}

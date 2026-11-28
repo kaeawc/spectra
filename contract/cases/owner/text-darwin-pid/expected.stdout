@@ -1,0 +1,4 @@
+Owners of 700:
+  700  user  -zsh  process
+      started: 2026-11-21T05:00:00-06:00
+      parents: Terminal (650) <- launchd (1)

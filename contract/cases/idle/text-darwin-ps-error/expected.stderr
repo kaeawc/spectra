@@ -1,0 +1,1 @@
+spectra idle: ps: ps -axo pid=,time= exited 1: ps: boom

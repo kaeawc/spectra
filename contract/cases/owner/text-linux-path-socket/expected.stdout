@@ -1,0 +1,5 @@
+Owners of /srv/run/app.sock:
+  101  user  python3  fd (r) fd 4
+      exe: /usr/bin/python3.12
+      started: 2026-11-22T16:53:20-06:00
+      parents: bash (100) <- init (1)

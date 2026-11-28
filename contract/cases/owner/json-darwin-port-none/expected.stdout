@@ -1,0 +1,10 @@
+{
+  "target": {
+    "kind": "port",
+    "raw": ":9999",
+    "port": 9999
+  },
+  "holders": [],
+  "incomplete": true,
+  "hint": "not running as root: only this user's processes are visible, so other owners may exist; re-run with sudo"
+}

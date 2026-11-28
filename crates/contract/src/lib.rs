@@ -22,7 +22,7 @@ use serde::Deserialize;
 use spectra_base::clock::FakeClock;
 use spectra_base::env::MapEnv;
 use spectra_base::fs::{FileType, Fs, OsFs, RootedFs};
-use spectra_base::proc::{FakeRunner, Output, match_exact};
+use spectra_base::proc::{Cmd, FakeRunner, Output, RunError, Runner, match_exact};
 
 /// `contract/cases` at the repository root.
 pub fn cases_dir() -> PathBuf {
@@ -122,6 +122,30 @@ impl Case {
         fake
     }
 
+    /// Replays `calls.json` in order: the nth call of a command (by name and arguments) gets the
+    /// nth recorded answer, and calls past the last recorded one get the last again. For the
+    /// commands a Go recording ran more than once with different answers (a process table or CPU
+    /// times sampled twice); a command recorded once answers as [`Case::runner`] does.
+    pub fn sequenced_runner(&self) -> SequencedRunner {
+        let mut runner = SequencedRunner::default();
+        let Some(raw) = self.read("calls.json") else { return runner };
+        let calls: Option<Vec<Call>> = serde_json::from_slice(&raw).unwrap_or_else(|e| panic!("{}/calls.json: {e}", self.dir.display()));
+        for call in calls.into_iter().flatten() {
+            let key = (call.name.clone(), call.args.clone().unwrap_or_default());
+            let answer = if call.error.is_empty() {
+                Ok(Output {
+                    stdout: text_or_b64(call.stdout, &call.stdout_b64),
+                    stderr: text_or_b64(call.stderr, &call.stderr_b64),
+                    exit_code: call.exit_code,
+                })
+            } else {
+                Err(call.error)
+            };
+            runner.queues.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner).entry(key).or_default().answers.push(answer);
+        }
+        runner
+    }
+
     /// `env.json`, or an empty environment.
     pub fn env(&self) -> MapEnv {
         let vars: BTreeMap<String, String> =
@@ -156,6 +180,36 @@ impl Case {
             return;
         }
         panic!("{}: stdout differs from the Go build\n{}", self.dir.display(), first_difference(&want, got));
+    }
+}
+
+type Answer = Result<Output, String>;
+
+#[derive(Default)]
+struct Queue {
+    answers: Vec<Answer>,
+    next: usize,
+}
+
+/// A [`Runner`] that answers each command's calls in recorded order (see
+/// [`Case::sequenced_runner`]).
+#[derive(Default)]
+pub struct SequencedRunner {
+    queues: std::sync::Mutex<BTreeMap<(String, Vec<String>), Queue>>,
+}
+
+impl Runner for SequencedRunner {
+    fn run(&self, cmd: &Cmd) -> Result<Output, RunError> {
+        let mut queues = self.queues.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(q) = queues.get_mut(&(cmd.name.clone(), cmd.args.clone())) else {
+            return Err(RunError::Unmatched { cmd: cmd.display() });
+        };
+        let i = q.next.min(q.answers.len() - 1);
+        q.next += 1;
+        match &q.answers[i] {
+            Ok(out) => Ok(out.clone()),
+            Err(msg) => Err(RunError::Spawn { cmd: cmd.display(), source: std::io::Error::other(msg.clone()) }),
+        }
     }
 }
 

@@ -1,0 +1,49 @@
+{
+  "target": {
+    "kind": "path",
+    "raw": "/srv/data/db.sqlite",
+    "path": "/srv/data/db.sqlite"
+  },
+  "holders": [
+    {
+      "pid": 101,
+      "user": "user",
+      "command": "python3",
+      "executable": "/usr/bin/python3.12",
+      "started": "2026-11-22T16:53:20-06:00",
+      "hold": "fd",
+      "mode": "rw",
+      "detail": "fd 3",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    },
+    {
+      "pid": 102,
+      "user": "user",
+      "command": "node",
+      "executable": "/usr/bin/node",
+      "started": "2026-11-22T19:40:00-06:00",
+      "hold": "fd",
+      "mode": "r",
+      "detail": "fd 7",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    }
+  ]
+}

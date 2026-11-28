@@ -1,0 +1,10 @@
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":201,"ppid":100,"command":"flaky","parent_chain":["-zsh","launchd"]}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":201,"ppid":100,"command":"flaky","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"start","time":"2026-11-23T04:00:03-06:00","pid":202,"ppid":100,"command":"flaky","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:03-06:00","pid":210,"ppid":100,"command":"sh","parent_chain":["-zsh","launchd"]}
+{"event":"exit","time":"2026-11-23T04:00:04-06:00","pid":202,"ppid":100,"command":"flaky","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:04-06:00","pid":210,"ppid":100,"command":"sh","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"start","time":"2026-11-23T04:00:04-06:00","pid":203,"ppid":100,"command":"flaky","parent_chain":["-zsh","launchd"]}
+{"event":"exit","time":"2026-11-23T04:00:05-06:00","pid":203,"ppid":100,"command":"flaky","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"start","time":"2026-11-23T04:00:05-06:00","pid":204,"ppid":100,"command":"flaky","parent_chain":["-zsh","launchd"]}
+{"type":"summary","starts":5,"exits":4,"polls":5,"skipped_ticks":0,"note":"polling misses processes that live for less than the interval","by_parent":[{"name":"-zsh[100]","count":5}],"by_command":[{"name":"flaky","count":4},{"name":"sh","count":1}],"by_parent_total":1,"by_command_total":2,"respawn_loops":[{"parent":"-zsh[100]","command":"flaky","count":4}],"duration_seconds":5,"interval_seconds":1,"effective_interval_seconds":1,"shortest_lived":[{"pid":201,"command":"flaky","lifetime_seconds":2},{"pid":202,"command":"flaky","lifetime_seconds":2},{"pid":210,"command":"sh","lifetime_seconds":2},{"pid":203,"command":"flaky","lifetime_seconds":2}]}

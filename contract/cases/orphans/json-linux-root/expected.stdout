@@ -1,0 +1,116 @@
+{
+  "roots": [
+    "/Users/user"
+  ],
+  "groups": [
+    {
+      "root": "/Users/user",
+      "worktree": "/Users/user/wts/lane1",
+      "worktree_removed": false,
+      "processes": [
+        {
+          "pid": 110,
+          "user": "user",
+          "age_seconds": 40000,
+          "rss_kib": 98304,
+          "cpu_pct": 0.225,
+          "cwd": "/Users/user/wts/lane1/pkg",
+          "cwd_missing": false,
+          "cwd_unreadable": false,
+          "command": "node",
+          "command_line": "node /srv/work/lane1/server.js",
+          "descendants": 1,
+          "subtree_rss_kib": 196608,
+          "daemon_by_design": false,
+          "origin": {
+            "known": false,
+            "reason": "spectra daemon is not running, so no spawn origins were recorded"
+          }
+        },
+        {
+          "pid": 120,
+          "user": "user",
+          "age_seconds": 30000,
+          "rss_kib": 98304,
+          "cpu_pct": 0.0016666666666666668,
+          "cwd": "/Users/user/wts/lane1",
+          "cwd_missing": false,
+          "cwd_unreadable": false,
+          "command": "tmux: server",
+          "command_line": "tmux new",
+          "descendants": 0,
+          "subtree_rss_kib": 98304,
+          "daemon_by_design": false,
+          "origin": {
+            "known": false,
+            "reason": "spectra daemon is not running, so no spawn origins were recorded"
+          }
+        }
+      ],
+      "rss_kib": 294912
+    },
+    {
+      "root": "/Users/user",
+      "worktree": "/Users/user/wts/gone",
+      "worktree_removed": false,
+      "processes": [
+        {
+          "pid": 140,
+          "user": "user",
+          "age_seconds": 10000,
+          "rss_kib": 98304,
+          "cpu_pct": 0.008,
+          "cwd": "/Users/user/wts/gone",
+          "cwd_missing": true,
+          "cwd_unreadable": false,
+          "command": "make",
+          "command_line": "make all",
+          "descendants": 0,
+          "subtree_rss_kib": 98304,
+          "daemon_by_design": false,
+          "origin": {
+            "known": false,
+            "reason": "spectra daemon is not running, so no spawn origins were recorded"
+          }
+        }
+      ],
+      "rss_kib": 98304
+    },
+    {
+      "root": "/Users/user",
+      "worktree": "/Users/user/wts/lane2",
+      "worktree_removed": false,
+      "processes": [
+        {
+          "pid": 130,
+          "user": "runner",
+          "age_seconds": 20000,
+          "rss_kib": 98304,
+          "cpu_pct": 0.035,
+          "cwd": "/Users/user/wts/lane2",
+          "cwd_missing": true,
+          "cwd_unreadable": false,
+          "command": "python3",
+          "command_line": "python3 job.py",
+          "descendants": 0,
+          "subtree_rss_kib": 98304,
+          "daemon_by_design": false,
+          "origin": {
+            "known": false,
+            "reason": "spectra daemon is not running, so no spawn origins were recorded"
+          }
+        }
+      ],
+      "rss_kib": 98304
+    }
+  ],
+  "total": 4,
+  "daemon_by_design_total": 0,
+  "skipped_unreadable_cwd": 0,
+  "limitations": [
+    "PPID 1 is a heuristic: per-user launchd/systemd services, tools that daemonize on purpose, and anything started with nohup/disown also have PPID 1.",
+    "This list is evidence, not a kill list: a candidate with descendants may be the parent of live work.",
+    "Processes whose working directory cannot be read (other users) are skipped and counted.",
+    "Origins come from the running daemon's spawn probe (every 5s by default, held in memory only): a process whose parent exited within one probe, or that started before the daemon, has an unknown origin."
+  ]
+}

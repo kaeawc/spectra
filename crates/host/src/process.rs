@@ -217,6 +217,50 @@ impl ProcessSource for HostProcesses {
     }
 }
 
+/// The process table without macOS libproc details, for the commands that need only what `ps`
+/// supplies (Go's `DetailCollector` returning nothing); every other fact comes from `inner`.
+pub struct NoDetails<'a>(pub &'a dyn ProcessSource);
+
+impl ProcessSource for NoDetails<'_> {
+    fn details(&self, _pids: &[i64]) -> BTreeMap<i64, Details> {
+        BTreeMap::new()
+    }
+
+    fn memory_bytes(&self) -> u64 {
+        self.0.memory_bytes()
+    }
+
+    fn page_size(&self) -> u64 {
+        self.0.page_size()
+    }
+
+    fn argv(&self, pid: i64) -> Result<Vec<String>, String> {
+        self.0.argv(pid)
+    }
+}
+
+/// Neither libproc details nor the physical-memory reading, for the commands that need only pid,
+/// ppid, command and start time (Go's `DetailCollector` and `MemoryBytes` returning nothing).
+pub struct Skeleton<'a>(pub &'a dyn ProcessSource);
+
+impl ProcessSource for Skeleton<'_> {
+    fn details(&self, _pids: &[i64]) -> BTreeMap<i64, Details> {
+        BTreeMap::new()
+    }
+
+    fn memory_bytes(&self) -> u64 {
+        0
+    }
+
+    fn page_size(&self) -> u64 {
+        self.0.page_size()
+    }
+
+    fn argv(&self, pid: i64) -> Result<Vec<String>, String> {
+        self.0.argv(pid)
+    }
+}
+
 /// A recorded set of macOS process facts (and the Linux page size).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]

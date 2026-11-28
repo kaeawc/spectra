@@ -1,0 +1,9 @@
+Owners of :8080:
+  710  user  go  listen tcp *:8080
+      started: 2026-11-23T02:30:00-06:00
+      parents: -zsh (700) <- Terminal (650) <- launchd (1)
+  730  user  node  connected tcp 127.0.0.1:8080->127.0.0.1:5556
+      exe: /opt/homebrew/bin/node
+      started: 2026-11-22T02:00:00-06:00
+      parents: -zsh (700) <- Terminal (650) <- launchd (1)
+Note: result may be incomplete: not running as root: only this user's processes are visible, so other owners may exist; re-run with sudo.

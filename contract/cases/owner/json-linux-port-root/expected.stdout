@@ -1,0 +1,67 @@
+{
+  "target": {
+    "kind": "port",
+    "raw": "tcp:8080",
+    "proto": "tcp",
+    "port": 8080
+  },
+  "holders": [
+    {
+      "pid": 101,
+      "user": "user",
+      "command": "python3",
+      "executable": "/usr/bin/python3.12",
+      "started": "2026-11-22T16:53:20-06:00",
+      "hold": "listen",
+      "detail": "tcp 0.0.0.0:8080 fd 6",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    },
+    {
+      "pid": 102,
+      "user": "user",
+      "command": "python3",
+      "executable": "/usr/bin/node",
+      "started": "2026-11-22T19:40:00-06:00",
+      "hold": "listen",
+      "detail": "tcp 0.0.0.0:8080 fd 6",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    },
+    {
+      "pid": 102,
+      "user": "user",
+      "command": "node",
+      "executable": "/usr/bin/node",
+      "started": "2026-11-22T19:40:00-06:00",
+      "hold": "connected",
+      "detail": "tcp 10.0.0.2:8080-\u003e10.0.0.9:4444 fd 9",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    }
+  ]
+}

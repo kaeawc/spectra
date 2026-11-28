@@ -1,0 +1,27 @@
+{
+  "dirs": [
+    "/Users/user/wts/lane1"
+  ],
+  "holders": [
+    {
+      "pid": 700,
+      "user": "user",
+      "command": "-zsh",
+      "started": "2026-11-21T05:00:00-06:00",
+      "hold": "cwd",
+      "cwd": "/Users/user/wts/lane1",
+      "chain": [
+        {
+          "pid": 650,
+          "command": "Terminal"
+        },
+        {
+          "pid": 1,
+          "command": "launchd"
+        }
+      ]
+    }
+  ],
+  "incomplete": true,
+  "hint": "other users' processes are not visible without root; re-run with sudo"
+}

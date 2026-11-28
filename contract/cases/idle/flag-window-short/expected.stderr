@@ -1,0 +1,1 @@
+spectra idle: invalid arguments (need --max-cpu > 0, --window >= 100ms, --timeout > --window; see --help)

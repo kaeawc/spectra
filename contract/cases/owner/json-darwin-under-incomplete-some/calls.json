@@ -1,0 +1,33 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Sat Nov 21 10:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Sat Nov 21 11:00:00 2026 -zsh\n  710   700  80.5  1800000  440000000   501 user           Mon Nov 23 08:30:00 2026 /usr/local/go/bin/go test ./...\n  720   710  31.2    52000  407000000   501 user           Mon Nov 23 09:58:00 2026 /usr/bin/clang -c src/main.c -o build/main.o\n  730   700  45.2   401000  421000000   501 user           Sun Nov 22 08:00:00 2026 /opt/homebrew/bin/node /Users/user/wts/lane2/cli.js\n  510     1  28.4   302000  412000000   501 user           Mon Nov 23 09:40:00 2026 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme App\n  600   710   3.3    41000  410000000   501 user           Mon Nov 23 09:57:00 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/sbin/launchd_sim /Library/Developer/CoreSimulator/Devices/0A1B2C3D-1111-2222-3333-444455556666/data/var/run/launchd_bootstrap.plist\n  610   600  18.1   205000  415000000   501 user           Mon Nov 23 09:57:10 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard\n  800   730   1.5     9000  405000000   501 user           Mon Nov 23 08:00:00 2026 /Users/user/Library/Android/sdk/emulator/emulator -avd Pixel_7 -no-window\n  801   800  62.8  2900000  450000000   501 user           Mon Nov 23 08:01:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_7\n  900     1   0.1     5000  404000000   501 user           Sun Nov 22 04:00:00 2026 /usr/bin/ssh-agent\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-a",
+      "-d",
+      "cwd",
+      "-FpRcn"
+    ],
+    "stdout": "p700\nfcwd\nn/Users/user/wts/lane1\n",
+    "exit_code": 0
+  }
+]

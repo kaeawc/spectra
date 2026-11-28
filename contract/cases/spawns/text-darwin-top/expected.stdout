@@ -1,0 +1,46 @@
+04:00:02.000 START pid=600 ppid=100 tool00  (parents: -zsh < launchd)
+04:00:02.000 START pid=601 ppid=100 tool01  (parents: -zsh < launchd)
+04:00:02.000 START pid=602 ppid=100 tool02  (parents: -zsh < launchd)
+04:00:02.000 START pid=603 ppid=100 tool03  (parents: -zsh < launchd)
+04:00:02.000 START pid=604 ppid=100 tool04  (parents: -zsh < launchd)
+04:00:02.000 START pid=605 ppid=100 tool05  (parents: -zsh < launchd)
+04:00:02.000 START pid=606 ppid=100 tool06  (parents: -zsh < launchd)
+04:00:02.000 START pid=607 ppid=100 tool07  (parents: -zsh < launchd)
+04:00:02.000 START pid=608 ppid=100 tool08  (parents: -zsh < launchd)
+04:00:02.000 START pid=609 ppid=100 tool09  (parents: -zsh < launchd)
+04:00:02.000 START pid=610 ppid=100 tool10  (parents: -zsh < launchd)
+04:00:02.000 START pid=611 ppid=100 tool11  (parents: -zsh < launchd)
+04:00:03.000 EXIT  pid=600 ppid=100 tool00  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=601 ppid=100 tool01  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=602 ppid=100 tool02  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=603 ppid=100 tool03  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=604 ppid=100 tool04  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=605 ppid=100 tool05  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=606 ppid=100 tool06  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=607 ppid=100 tool07  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=608 ppid=100 tool08  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=609 ppid=100 tool09  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=610 ppid=100 tool10  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 EXIT  pid=611 ppid=100 tool11  (parents: -zsh < launchd)  lived ~2.0s
+
+Summary: 12 started, 12 exited over 3s (3 polls, effective interval 1s, 0 ticks skipped)
+Note: polling misses processes that live for less than the interval.
+Spawns per parent:
+    12  -zsh[100]
+Spawns per command (top 10 of 12 distinct):
+     1  tool00
+     1  tool01
+     1  tool02
+     1  tool03
+     1  tool04
+     1  tool05
+     1  tool06
+     1  tool07
+     1  tool08
+     1  tool09
+Shortest-lived:
+          2s  tool00 (pid 600)
+          2s  tool01 (pid 601)
+          2s  tool02 (pid 602)
+          2s  tool03 (pid 603)
+          2s  tool04 (pid 604)

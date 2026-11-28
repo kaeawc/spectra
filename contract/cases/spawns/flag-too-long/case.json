@@ -1,0 +1,17 @@
+{
+  "args": [
+    "spawns",
+    "--interval",
+    "5s",
+    "--duration",
+    "1s"
+  ],
+  "cancel_at": 0,
+  "details": {},
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "self_pid": 4242,
+  "step_ms": 1000,
+  "tz_offset": -21600
+}

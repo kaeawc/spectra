@@ -19,6 +19,14 @@ use crate::process::Info;
 pub trait SystemSource: Send + Sync {
     /// The invoking user's uid (Go's `os.Getuid()`).
     fn uid(&self) -> i64;
+    /// The effective uid (Go's `os.Geteuid()`); the uid unless a source knows better.
+    fn euid(&self) -> i64 {
+        self.uid()
+    }
+    /// This process's pid (Go's `os.Getpid()`); 0 unless a source knows better.
+    fn pid(&self) -> i64 {
+        0
+    }
 }
 
 /// The live host.
@@ -35,6 +43,44 @@ impl SystemSource for HostSystem {
         {
             0
         }
+    }
+
+    fn euid(&self) -> i64 {
+        #[cfg(unix)]
+        {
+            spectra_sys::euid()
+        }
+        #[cfg(not(unix))]
+        {
+            0
+        }
+    }
+
+    fn pid(&self) -> i64 {
+        i64::from(std::process::id())
+    }
+}
+
+/// A recorded identity with an effective uid and a pid, for the commands that exclude themselves
+/// from what they report.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FixedIdentity {
+    pub uid: i64,
+    pub euid: i64,
+    pub pid: i64,
+}
+
+impl SystemSource for FixedIdentity {
+    fn uid(&self) -> i64 {
+        self.uid
+    }
+
+    fn euid(&self) -> i64 {
+        self.euid
+    }
+
+    fn pid(&self) -> i64 {
+        self.pid
     }
 }
 

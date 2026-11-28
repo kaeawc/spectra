@@ -49,6 +49,13 @@ pub fn uid() -> i64 {
     i64::from(unsafe { libc::getuid() })
 }
 
+/// The effective user id of this process (Go's `os.Geteuid`).
+#[cfg(unix)]
+pub fn euid() -> i64 {
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    i64::from(unsafe { libc::geteuid() })
+}
+
 /// The logical CPUs this process may run on (Go's `runtime.NumCPU`): `hw.ncpu` on macOS, the
 /// scheduler affinity mask on Linux (not the cgroup quota), at least 1.
 #[cfg(target_os = "macos")]

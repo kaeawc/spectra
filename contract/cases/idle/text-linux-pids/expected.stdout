@@ -1,0 +1,10 @@
+Idle holders under pids 110,141 (alive >= 0s, tree CPU < 1.00% over 2000ms):
+  110  user  slot  age 11h6m37s  cpu 0.00% (tree 0.00%)
+      cmd: slot run
+      waiting in: futex_wait_queue
+      lock file: /Users/user/wts/lane1/.slot.lock
+      parents: bash (100) <- init (1)
+      child 111  slot  cpu 0.00%
+  141  user  sh  age 1s  cpu 0.00% (tree 0.00%)
+      cmd: sh -c step
+      parents: spawner (140) <- bash (100) <- init (1)

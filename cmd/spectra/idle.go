@@ -39,8 +39,15 @@ type idleFlags struct {
 	noDaemon bool
 }
 
+// newIdleDeps and idleDaemon are what runIdle measures with and asks first;
+// the contract tests replace them to inject the host and to skip the daemon.
+var (
+	newIdleDeps              = defaultIdleDeps
+	idleDaemon  reportCaller = callDaemonReport
+)
+
 func runIdle(args []string) int {
-	return runIdleVia(args, os.Stdout, os.Stderr, defaultIdleDeps(), callDaemonReport)
+	return runIdleVia(args, os.Stdout, os.Stderr, newIdleDeps(), idleDaemon)
 }
 
 func parseIdleFlags(args []string, stderr io.Writer) (idleFlags, bool) {

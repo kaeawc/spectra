@@ -186,6 +186,20 @@ jobs:
       - run: target/ci/spectra-shape-diff --ignore-path .processes ./spectra-go target/ci/spectra -- network top --duration 2s --json
       # A checked-in capture; `network captive` is left out because it probes an outside host.
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- network capture summarize --json contract/cases/network-capture/json-mixed/root/data/mixed.pcap
+      # Live processes come and go between two runs, so the subtrees that depend on which ones were
+      # seen (a holder's executable and chain, what an idle holder waits on) are skipped.
+      - run: target/ci/spectra-shape-diff --ignore-path '.holders[].executable' --ignore-path '.holders[].chain' ./spectra-go target/ci/spectra -- owner --json 1
+      - run: target/ci/spectra-shape-diff --ignore-path '.holders[].executable' --ignore-path '.holders[].chain' ./spectra-go target/ci/spectra -- owner --under --json /
+      # The daemon records spawn origins for Go's `orphans`; this build does not read them yet.
+      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- orphans --json --no-daemon
+      - run: target/ci/spectra-shape-diff --ignore-path '.result.holders[].wait' --ignore-path '.result.holders[].descendants' ./spectra-go target/ci/spectra -- idle --json --pids 1 --window 1s --min-age 0s --max-cpu 100
+      # `spawns --json` prints a line per event, then a summary line: compare the summary, whose
+      # shortest-lived and respawn-loop lists come and go between two live runs.
+      - run: |
+          printf '#!/bin/sh\n./spectra-go "$@" | tail -n 1\n' > spawns-go.sh
+          printf '#!/bin/sh\ntarget/ci/spectra "$@" | tail -n 1\n' > spawns-rust.sh
+          chmod +x spawns-go.sh spawns-rust.sh
+          target/ci/spectra-shape-diff --ignore-path .shortest_lived --ignore-path .respawn_loops ./spawns-go.sh ./spawns-rust.sh -- spawns --json --duration 1s
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

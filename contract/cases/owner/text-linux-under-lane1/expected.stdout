@@ -1,0 +1,16 @@
+Processes working under /srv/work/lane1:
+  100  user  bash
+      cwd: /srv/work/lane1
+      exe: /usr/bin/bash
+      started: 2026-11-21T03:00:00-06:00
+      parents: init (1)
+  101  user  python3
+      cwd: /srv/work/lane1/pkg
+      exe: /usr/bin/python3.12
+      started: 2026-11-22T16:53:20-06:00
+      parents: bash (100) <- init (1)
+  105  1001  worker (x) y
+      cwd: /srv/work/lane1
+      exe: /opt/spectra-fixture-missing/worker
+      started: 2026-11-22T22:26:40-06:00
+      parents: init (1)

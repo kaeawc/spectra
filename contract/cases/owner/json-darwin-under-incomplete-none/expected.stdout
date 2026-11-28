@@ -1,0 +1,8 @@
+{
+  "dirs": [
+    "/Users/user/empty"
+  ],
+  "holders": [],
+  "incomplete": true,
+  "hint": "other users' processes are not visible without root; re-run with sudo"
+}

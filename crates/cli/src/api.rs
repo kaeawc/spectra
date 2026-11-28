@@ -18,6 +18,7 @@ use spectra_host::captiveportal::{Fetcher, HttpFetcher};
 use spectra_host::helperclient::{HelperSource, HostHelper};
 use spectra_host::hostload::{HostLoad, LoadSource};
 use spectra_host::memstate::{self, HostMemory, MemorySource};
+use spectra_host::orphans::origin::{HostOrigins, OriginsSource};
 use spectra_host::process::{self, HostProcesses, ProcessSource};
 use spectra_host::sysinfo::ioreport::{HostSoc, SocSource};
 use spectra_host::sysinfo::rusage::{HostRusage, RusageSource};
@@ -148,6 +149,9 @@ pub struct Ctx {
     /// The privileged helper, for `spectra power --deep`; recorded cases replay a
     /// [`spectra_host::helperclient::FixedHelper`].
     pub helper: Arc<dyn HelperSource>,
+    /// The daemon's recorded spawn origins for `spectra orphans`; recorded cases replay a
+    /// [`spectra_host::orphans::origin::FixedOrigins`].
+    pub origins: Arc<dyn OriginsSource>,
     /// Standard input.
     pub stdin: Arc<dyn Stdin>,
     /// Ctrl-C, for the watch modes.
@@ -187,6 +191,7 @@ impl Ctx {
             rusage: Arc::new(HostRusage),
             soc: Arc::new(HostSoc),
             helper: Arc::new(HostHelper::default()),
+            origins: Arc::new(HostOrigins),
             stdin: Arc::new(HostStdin),
             interrupt,
             captive: Arc::new(HttpFetcher { env: Arc::new(SystemEnv) }),
@@ -365,4 +370,34 @@ pub fn network_capture_summary(
     opts: &crate::network::capture::SummaryOptions,
 ) -> Result<spectra_host::netcap::PcapSummary, String> {
     crate::network::capture::summarize(ctx, opts)
+}
+
+/// What `spectra owner` reports: who holds a port, a path or a pid, or with `opts.under` who is
+/// working under the directories (Go's `owner.BuildReport` and `owner.BuildUnderReport`). `Err`
+/// is what Go prints after `owner: `.
+pub fn owner(ctx: &Ctx, opts: crate::owner::Options) -> Result<crate::owner::Answer, String> {
+    crate::owner::collect(ctx, &opts)
+}
+
+/// What `spectra orphans` reports: leftover processes (parent pid 1) whose working directory is
+/// under a root, grouped by worktree, with how each started where the daemon recorded it (Go's
+/// `orphans.BuildReport`). `Err` is what Go prints after `spectra orphans: `.
+pub fn orphans(ctx: &Ctx, opts: crate::orphans::Options) -> Result<crate::orphans::Report, String> {
+    crate::orphans::collect(ctx, &opts)
+}
+
+/// What `spectra idle` reports: processes under `opts.roots` (or named by `opts.pids`) that are
+/// alive past `opts.min_age` while they and their descendants used under `opts.max_cpu` percent of
+/// one CPU over a sample window (Go's `idle.BuildReport`). `Err` is what Go prints after
+/// `spectra idle: `.
+pub fn idle(ctx: &Ctx, opts: crate::idle::Options) -> Result<crate::idle::Report, String> {
+    crate::idle::collect(ctx, &opts)
+}
+
+/// What `spectra spawns` reports as one document: a bounded live trace of process starts and
+/// exits, polled on `opts.interval` for `opts.duration` and driven by `ctx`'s clock and sleeper
+/// (Go's `spawntrace.Trace`), keeping at most `max_events` events (0 keeps all). `opts` must
+/// already be valid ([`spectra_host::spawntrace::validate`]).
+pub fn spawns(ctx: &Ctx, opts: crate::spawns::Options, max_events: usize) -> Result<crate::spawns::TraceReport, crate::spawns::TraceError> {
+    crate::spawns::collect(ctx, &opts, max_events)
 }

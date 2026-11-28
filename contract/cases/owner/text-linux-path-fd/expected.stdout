@@ -1,0 +1,9 @@
+Owners of /srv/data/db.sqlite:
+  101  user  python3  fd (rw) fd 3
+      exe: /usr/bin/python3.12
+      started: 2026-11-22T16:53:20-06:00
+      parents: bash (100) <- init (1)
+  102  user  node  fd (r) fd 7
+      exe: /usr/bin/node
+      started: 2026-11-22T19:40:00-06:00
+      parents: bash (100) <- init (1)

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "ss",
+    "args": [
+      "-H",
+      "-lntup"
+    ],
+    "stdout": "tcp LISTEN 0 511 0.0.0.0:8080 0.0.0.0:* users:((\"python3\",pid=101,fd=6),(\"python3\",pid=102,fd=6))\ntcp LISTEN 0 511 [::]:8080 [::]:*\nudp UNCONN 0 0 *:53 *:*\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-H",
+      "-ntup"
+    ],
+    "stdout": "tcp ESTAB 0 0 10.0.0.2:8080 10.0.0.9:4444 users:((\"node\",pid=102,fd=9))\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,5 @@
+Owners of /srv/work/lane1:
+  100  user  bash  cwd
+      exe: /usr/bin/bash
+      started: 2026-11-21T03:00:00-06:00
+      parents: init (1)

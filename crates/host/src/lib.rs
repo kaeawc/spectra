@@ -26,6 +26,13 @@
 //!   `internal/captiveportal`), the fetch behind a [`captiveportal::Fetcher`].
 //! - [`localtz`]: the local time zone, chosen as Go chooses `time.Local`.
 //! - [`gosort`]: Go's unstable `sort.Slice`, for ties that must land where Go puts them.
+//! - [`owner`]: who holds a port, a path, a pid or a directory tree (Go's `internal/owner`).
+//! - [`orphans`]: leftover processes under worktree roots, with their recorded origins (Go's
+//!   `internal/orphans`).
+//! - [`idle`]: long-idle holders over a measured CPU window (Go's `internal/idle`).
+//! - [`spawnorigin`]: the daemon's record of where processes came from (Go's
+//!   `internal/spawnorigin`).
+//! - [`spawntrace`]: live process starts and exits by polling (Go's `internal/spawntrace`).
 
 pub mod captiveportal;
 pub mod classify;
@@ -34,6 +41,7 @@ pub mod goerr;
 pub mod gosort;
 pub mod helperclient;
 pub mod hostload;
+pub mod idle;
 pub mod lineage;
 pub mod localtz;
 pub mod memstate;
@@ -41,11 +49,15 @@ pub mod netcap;
 pub mod netproto;
 pub mod netstate;
 pub mod nettop;
+pub mod orphans;
+pub mod owner;
 pub mod powerlog;
 pub mod powerreport;
 pub mod pressure;
 pub mod procdiag;
 pub mod process;
+pub mod spawnorigin;
+pub mod spawntrace;
 pub mod sysinfo;
 pub mod syslimits;
 pub mod sysload;
