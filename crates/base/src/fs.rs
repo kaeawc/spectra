@@ -17,6 +17,8 @@ pub enum FileType {
 
 /// The parts of file metadata collectors use. `modified` and `ctime` are seconds and nanoseconds
 /// since the Unix epoch. `dev`, `ino` and `ctime` feed [`crate::fsutil::identity::identity`].
+/// `nlink` and `blocks` (512-byte units, Go's `Stat_t.Blocks`) size what a file really occupies:
+/// a sparse file allocates less than `len`, and an inode with several links is counted once.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileInfo {
     pub file_type: FileType,
@@ -26,6 +28,8 @@ pub struct FileInfo {
     pub dev: u64,
     pub ino: u64,
     pub ctime: Option<(i64, u32)>,
+    pub nlink: u64,
+    pub blocks: u64,
 }
 
 /// One entry of a directory listing.
@@ -154,6 +158,8 @@ fn info(m: &std::fs::Metadata) -> FileInfo {
         dev: m.dev(),
         ino: m.ino(),
         ctime: Some((m.ctime(), m.ctime_nsec() as u32)),
+        nlink: m.nlink(),
+        blocks: m.blocks(),
     }
 }
 

@@ -2,6 +2,9 @@
 //! `internal/process`).
 
 pub mod ioreport;
+pub mod mounts;
+
+pub use mounts::{MountEntry, getfsstat};
 
 use std::ffi::{CStr, CString, c_int, c_void};
 use std::io;

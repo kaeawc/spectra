@@ -1,0 +1,14 @@
+/work/proj: 4.9M allocated, 8 files, 6 directories, 1234ms
+
+Top directories (cumulative):
+      3.9M  /work/proj/assets
+
+Top files:
+      2.9M  /work/proj/assets/big.bin
+      1.0M  /work/proj/assets/sparse.img  (apparent 1.0G)
+      980K  /work/proj/build.log
+
+Unreadable (1):
+  /work/proj/locked: open /work/proj/locked: permission denied
+
+2 directories skipped (other filesystems or already visited); use --cross-mounts to descend into other filesystems

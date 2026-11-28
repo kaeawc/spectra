@@ -1,0 +1,85 @@
+{
+  "root": "/work/proj",
+  "skipped": [
+    {
+      "path": "/work/proj/mnt",
+      "reason": "different filesystem"
+    },
+    {
+      "path": "/work/proj/src-alias",
+      "reason": "already visited"
+    }
+  ],
+  "total_bytes": 5148672,
+  "file_count": 8,
+  "dir_count": 6,
+  "top_dirs": [
+    {
+      "path": "/work/proj/assets",
+      "allocated_bytes": 4059136
+    },
+    {
+      "path": "/work/proj/data",
+      "allocated_bytes": 61440
+    },
+    {
+      "path": "/work/proj/src",
+      "allocated_bytes": 16384
+    },
+    {
+      "path": "/work/proj/data/empty",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/work/proj/locked",
+      "allocated_bytes": 4096
+    }
+  ],
+  "top_files": [
+    {
+      "path": "/work/proj/assets/big.bin",
+      "allocated_bytes": 3002368
+    },
+    {
+      "path": "/work/proj/assets/sparse.img",
+      "allocated_bytes": 1048576,
+      "apparent_bytes": 1073741824
+    },
+    {
+      "path": "/work/proj/build.log",
+      "allocated_bytes": 1003520
+    },
+    {
+      "path": "/work/proj/data/link.bin",
+      "allocated_bytes": 53248
+    },
+    {
+      "path": "/work/proj/src/main.go",
+      "allocated_bytes": 8192,
+      "apparent_bytes": 5000
+    },
+    {
+      "path": "/work/proj/assets/compressed.dat",
+      "allocated_bytes": 4096,
+      "apparent_bytes": 100000
+    },
+    {
+      "path": "/work/proj/src/util.go",
+      "allocated_bytes": 4096,
+      "apparent_bytes": 1200
+    },
+    {
+      "path": "/work/proj/shortcut",
+      "allocated_bytes": 0,
+      "apparent_bytes": 14
+    }
+  ],
+  "unreadable": [
+    {
+      "path": "/work/proj/locked",
+      "error": "open /work/proj/locked: permission denied"
+    }
+  ],
+  "partial": false,
+  "elapsed_ms": 1234
+}

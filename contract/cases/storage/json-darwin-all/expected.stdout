@@ -1,0 +1,323 @@
+{
+  "volumes": [
+    {
+      "device": "/dev/disk3s1s1",
+      "mount_point": "/",
+      "fs_type": "apfs",
+      "read_only": true,
+      "total_bytes": 994662584320,
+      "used_bytes": 12288000000,
+      "avail_bytes": 419840000000,
+      "snapshots": [
+        {
+          "uuid": "00000000-0000-4000-8000-000000000001",
+          "name": "com.apple.os.update-9E3B7EFBB732B00D98BF266D7444FDC8348CC3B2CCEF551FF262CA73E4E23BAE",
+          "xid": 3068290,
+          "kind": "os_update"
+        },
+        {
+          "name": "com.apple.os.update-MSUPrepareUpdate",
+          "xid": 68099980,
+          "pins_capacity": true,
+          "kind": "msu_prepare"
+        }
+      ]
+    },
+    {
+      "device": "/dev/disk3s5",
+      "mount_point": "/System/Volumes/Data",
+      "fs_type": "apfs",
+      "total_bytes": 994662584320,
+      "used_bytes": 533861548032,
+      "avail_bytes": 419840000000,
+      "snapshots": [
+        {
+          "name": "com.apple.TimeMachine.2026-11-22-120000.local",
+          "xid": 77,
+          "purgeable": true,
+          "kind": "tm_local",
+          "created_at": "2026-11-22T12:00:00-06:00"
+        },
+        {
+          "name": "manual",
+          "kind": "unknown",
+          "created_at": "2026-11-20T08:30:00Z"
+        }
+      ]
+    },
+    {
+      "device": "/dev/disk4s1",
+      "mount_point": "/Volumes/Backup",
+      "total_bytes": 500107837440,
+      "used_bytes": 102400000000,
+      "avail_bytes": 397707837440
+    }
+  ],
+  "mounts": [
+    {
+      "device": "/dev/disk3s1s1",
+      "mount_point": "/",
+      "fs_type": "apfs",
+      "flags": [
+        "sealed",
+        "ro",
+        "journaled",
+        "local"
+      ],
+      "sealed": true,
+      "read_only": true,
+      "apfs_role": "system",
+      "block_size": 4096,
+      "capacity": {
+        "total": 994662584320,
+        "used": 12288000000,
+        "available": 419840000000,
+        "used_percent": 2.843601895734597
+      }
+    },
+    {
+      "device": "devfs",
+      "mount_point": "/dev",
+      "fs_type": "devfs",
+      "flags": [
+        "nobrowse",
+        "local"
+      ],
+      "block_size": 512,
+      "capacity": {
+        "total": 209920,
+        "used": 209920,
+        "available": 0,
+        "used_percent": 100
+      }
+    },
+    {
+      "device": "/dev/disk3s6",
+      "mount_point": "/System/Volumes/VM",
+      "fs_type": "apfs",
+      "flags": [
+        "noexec",
+        "nobrowse",
+        "journaled",
+        "local"
+      ],
+      "apfs_role": "vm",
+      "block_size": 4096,
+      "capacity": {
+        "total": 994662584320,
+        "used": 2148536320,
+        "available": 419840000000,
+        "used_percent": 0.2160065487402288
+      }
+    },
+    {
+      "device": "/dev/disk3s2",
+      "mount_point": "/System/Volumes/Preboot",
+      "fs_type": "apfs",
+      "flags": [
+        "nobrowse",
+        "journaled",
+        "local"
+      ],
+      "apfs_role": "preboot",
+      "block_size": 4096,
+      "capacity": {
+        "total": 994662584320,
+        "used": 716800000,
+        "available": 419840000000,
+        "used_percent": 0.0720646389338189
+      }
+    },
+    {
+      "device": "/dev/disk3s5",
+      "mount_point": "/System/Volumes/Data",
+      "fs_type": "apfs",
+      "flags": [
+        "nobrowse",
+        "journaled",
+        "local"
+      ],
+      "apfs_role": "data",
+      "block_size": 4096,
+      "capacity": {
+        "total": 994662584320,
+        "used": 533862584320,
+        "available": 419840000000,
+        "used_percent": 53.67273211397357,
+        "inodes": 5000000,
+        "inodes_free": 4000000
+      }
+    },
+    {
+      "device": "map auto_home",
+      "mount_point": "/System/Volumes/Data/home",
+      "fs_type": "autofs",
+      "flags": [
+        "nobrowse"
+      ],
+      "block_size": 1024,
+      "capacity": {
+        "total": 0,
+        "used": 0,
+        "available": 0,
+        "used_percent": 0
+      }
+    },
+    {
+      "device": "/dev/disk4s1",
+      "mount_point": "/Volumes/Backup Drive",
+      "fs_type": "msdos",
+      "flags": [
+        "ro",
+        "local"
+      ],
+      "read_only": true,
+      "block_size": 32768,
+      "capacity": {
+        "total": 488341504,
+        "used": 127893504,
+        "available": 360448000,
+        "used_percent": 26.189357847413277
+      }
+    },
+    {
+      "device": "/dev/disk5s1",
+      "mount_point": "/Library/Developer/CoreSimulator/Volumes/iOS_22A",
+      "fs_type": "apfs",
+      "flags": [
+        "ro",
+        "nobrowse",
+        "local"
+      ],
+      "read_only": true,
+      "apfs_role": "simulator",
+      "block_size": 4096,
+      "capacity": {
+        "total": 4096000000,
+        "used": 2457600000,
+        "available": 1638400000,
+        "used_percent": 60
+      }
+    },
+    {
+      "device": "/dev/disk3s4",
+      "mount_point": "/System/Volumes/Update",
+      "fs_type": "apfs",
+      "flags": [
+        "nobrowse",
+        "local"
+      ],
+      "apfs_role": "update",
+      "block_size": 4096,
+      "capacity": {
+        "total": 994662584320,
+        "used": 153784320,
+        "available": 419840000000,
+        "used_percent": 0.015460953535829889
+      }
+    }
+  ],
+  "spotlight": [
+    {
+      "mount_point": "/System/Volumes/VM",
+      "status": "error",
+      "detail": "Error: unknown indexing state."
+    },
+    {
+      "mount_point": "/System/Volumes/Preboot",
+      "status": "disabled",
+      "detail": "Indexing disabled."
+    },
+    {
+      "mount_point": "/System/Volumes/Data",
+      "status": "enabled",
+      "detail": "Indexing enabled."
+    },
+    {
+      "mount_point": "/System/Volumes/Update",
+      "status": "no_index",
+      "detail": "No index."
+    }
+  ],
+  "user_library_bytes": 442368,
+  "app_caches_bytes": 28672,
+  "user_footprint_as_of": "2026-11-23T10:00:00Z",
+  "user_footprint_skipped_dirs": 1,
+  "user_library_top": [
+    {
+      "name": "Developer",
+      "bytes": 327680
+    },
+    {
+      "name": "Application Support",
+      "bytes": 45056
+    },
+    {
+      "name": "Caches",
+      "bytes": 28672
+    },
+    {
+      "name": "Logs",
+      "bytes": 12288
+    },
+    {
+      "name": "Mail",
+      "bytes": 12288
+    },
+    {
+      "name": "Preferences",
+      "bytes": 12288
+    },
+    {
+      "name": "other",
+      "bytes": 4096
+    }
+  ],
+  "user_library_reclaimable": [
+    {
+      "name": "Developer/CoreSimulator",
+      "bytes": 204800
+    },
+    {
+      "name": "Developer/Xcode/DerivedData",
+      "bytes": 90112
+    },
+    {
+      "name": "Developer/Xcode/Archives",
+      "bytes": 32768
+    }
+  ],
+  "log_files": [
+    {
+      "path": "/var/log/system.log",
+      "size_bytes": 90112,
+      "mtime": "2026-05-28T14:26:45-06:00"
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Slack/Logs/main.log",
+      "owner": "Slack",
+      "size_bytes": 40960,
+      "mtime": "2026-05-28T14:28:40-06:00"
+    },
+    {
+      "path": "/Library/Logs/install.log",
+      "size_bytes": 12288,
+      "mtime": "2026-05-28T13:26:40-06:00"
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/a.ips",
+      "size_bytes": 8192,
+      "mtime": "2026-05-28T14:27:40-06:00"
+    },
+    {
+      "path": "/Users/user/Library/Logs/app.log",
+      "size_bytes": 4096,
+      "mtime": "2026-05-28T14:26:40.123456789-06:00"
+    },
+    {
+      "path": "/Users/user/Library/Logs/latest",
+      "size_bytes": 0,
+      "mtime": "2026-05-28T14:26:40-06:00"
+    }
+  ]
+}

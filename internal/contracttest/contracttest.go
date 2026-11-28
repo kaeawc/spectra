@@ -17,7 +17,9 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"unicode/utf8"
@@ -185,9 +187,29 @@ func (r *Recorder) Run(ctx context.Context, cmd proc.Cmd) (proc.Result, error) {
 // Save writes (or checks) the recorded calls as calls.json.
 func (r *Recorder) Save(t testing.TB, c Case) {
 	t.Helper()
+	r.save(t, c, false)
+}
+
+// SaveSorted is Save with the calls ordered by name and arguments, for a
+// collector that runs its commands concurrently so their arrival order varies.
+func (r *Recorder) SaveSorted(t testing.TB, c Case) {
+	t.Helper()
+	r.save(t, c, true)
+}
+
+func (r *Recorder) save(t testing.TB, c Case, sorted bool) {
+	t.Helper()
 	r.mu.Lock()
 	calls := append([]Call(nil), r.calls...)
 	r.mu.Unlock()
+	if sorted {
+		sort.SliceStable(calls, func(i, j int) bool {
+			if calls[i].Name != calls[j].Name {
+				return calls[i].Name < calls[j].Name
+			}
+			return strings.Join(calls[i].Args, "\x00") < strings.Join(calls[j].Args, "\x00")
+		})
+	}
 	b, err := json.MarshalIndent(calls, "", "  ")
 	if err != nil {
 		t.Fatal(err)

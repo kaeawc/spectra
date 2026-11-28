@@ -22,7 +22,7 @@ impl MapFs {
     }
 
     fn info(file_type: FileType, len: u64) -> FileInfo {
-        FileInfo { file_type, len, mode: 0o644, modified: None, dev: 0, ino: 0, ctime: None }
+        FileInfo { file_type, len, mode: 0o644, modified: None, dev: 0, ino: 0, ctime: None, nlink: 1, blocks: 0 }
     }
 }
 

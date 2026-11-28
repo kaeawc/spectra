@@ -1,0 +1,8 @@
+{
+  "before_at": "2026-01-01T00:00:00Z",
+  "after_at": "2026-01-01T00:00:00Z",
+  "days": 0,
+  "total_growth_bytes": 0,
+  "deltas": [],
+  "note": "non-positive interval between snapshots; rates are zero"
+}

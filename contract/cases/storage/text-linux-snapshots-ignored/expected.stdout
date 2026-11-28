@@ -1,0 +1,9 @@
+=== Storage state ===
+volumes (3):
+  MOUNT                              TOTAL        USED       AVAIL  PCT
+  --------------------------------------------------------------------
+  /                               465.8 GB    190.7 GB    250.8 GB  40%
+  /boot/efi                         511 MB       12 MB      499 MB  2%
+  /mnt/my                           977 MB      244 MB      732 MB  25%
+
+spotlight (0):

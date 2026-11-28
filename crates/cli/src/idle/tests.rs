@@ -21,7 +21,7 @@ fn ago(secs: i64) -> GoTime {
 }
 
 fn dir() -> FileInfo {
-    FileInfo { file_type: FileType::Dir, len: 0, mode: 0o755, modified: None, dev: 0, ino: 0, ctime: None }
+    FileInfo { file_type: FileType::Dir, len: 0, mode: 0o755, modified: None, dev: 0, ino: 0, ctime: None, nlink: 1, blocks: 0 }
 }
 
 /// What `fakeIdleDeps` replaces: the table, CPU and the hooks tests change.

@@ -5,11 +5,15 @@
 package cachetriage
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/kaeawc/spectra/internal/fsutil"
 )
 
 // Class is the reclamation classification of a cache subdirectory.
@@ -136,6 +140,101 @@ func DefaultDeps() Deps {
 			return res, nil
 		},
 	}
+}
+
+// DepsFor reads from fsys: the real filesystem is DefaultDeps; any other one
+// is walked with the same semantics as filepath.WalkDir (lexical order, no
+// symlink following, a second callback for a directory that cannot be read).
+func DepsFor(fsys fsutil.ReadFS) Deps {
+	if fsutil.IsOS(fsys) {
+		return DefaultDeps()
+	}
+	return Deps{
+		Subdirs: func(root string) ([]string, error) {
+			des, err := fsys.ReadDir(root)
+			if err != nil {
+				return nil, err
+			}
+			var out []string
+			for _, de := range des {
+				if de.IsDir() {
+					out = append(out, de.Name())
+				}
+			}
+			return out, nil
+		},
+		Scan: func(dir string, fn func(name string, size int64)) (ScanResult, error) {
+			var res ScanResult
+			count := 0
+			err := walkDirOn(fsys, dir, func(_ string, d os.DirEntry, walkErr error) error {
+				if walkErr != nil {
+					res.Incomplete = true
+					return nil //nolint:nilerr // incompleteness recorded in res; keep scanning
+				}
+				if d.IsDir() {
+					return nil
+				}
+				count++
+				if count > scanFileLimit {
+					res.Truncated = true
+					return fs.SkipAll
+				}
+				info, err := d.Info()
+				if err != nil {
+					res.Incomplete = true
+					return nil //nolint:nilerr // incompleteness recorded in res; keep scanning
+				}
+				fn(d.Name(), info.Size())
+				return nil
+			})
+			if err != nil {
+				return res, fmt.Errorf("scan %s: %w", dir, err)
+			}
+			return res, nil
+		},
+	}
+}
+
+// walkDirOn is filepath.WalkDir over fsys.
+func walkDirOn(fsys fsutil.ReadFS, root string, fn fs.WalkDirFunc) error {
+	info, err := fsys.Lstat(root)
+	if err != nil {
+		err = fn(root, nil, err)
+	} else {
+		err = walkEntryOn(fsys, root, fs.FileInfoToDirEntry(info), fn)
+	}
+	if errors.Is(err, fs.SkipDir) || errors.Is(err, fs.SkipAll) {
+		return nil
+	}
+	return err
+}
+
+func walkEntryOn(fsys fsutil.ReadFS, path string, d fs.DirEntry, fn fs.WalkDirFunc) error {
+	if err := fn(path, d, nil); err != nil || !d.IsDir() {
+		if errors.Is(err, fs.SkipDir) && d.IsDir() {
+			err = nil
+		}
+		return err
+	}
+	dirs, err := fsys.ReadDir(path)
+	if err != nil {
+		err = fn(path, d, err)
+		if err != nil {
+			if errors.Is(err, fs.SkipDir) && d.IsDir() {
+				err = nil
+			}
+			return err
+		}
+	}
+	for _, d1 := range dirs {
+		if err := walkEntryOn(fsys, filepath.Join(path, d1.Name()), d1, fn); err != nil {
+			if errors.Is(err, fs.SkipDir) {
+				break
+			}
+			return err
+		}
+	}
+	return nil
 }
 
 // Triage classifies every subdirectory of root and totals the reclaimable and

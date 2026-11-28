@@ -299,7 +299,17 @@ fn not_found() -> io::Error {
 fn info(file_type: FileType, f: Option<&FakeFile>) -> FileInfo {
     let (len, mtime, ino, ctime) = f.map_or((0, 0, 0, 0), |f| (f.data.len() as u64, f.mtime, f.ino, f.ctime));
     let split = |ns: i64| Some((ns.div_euclid(1_000_000_000), ns.rem_euclid(1_000_000_000) as u32));
-    FileInfo { file_type, len, mode: 0o755, modified: split(mtime), dev: 0, ino, ctime: if ctime == 0 { None } else { split(ctime) } }
+    FileInfo {
+        file_type,
+        len,
+        mode: 0o755,
+        modified: split(mtime),
+        dev: 0,
+        ino,
+        ctime: if ctime == 0 { None } else { split(ctime) },
+        nlink: 1,
+        blocks: 0,
+    }
 }
 
 impl Fs for FakeFs {

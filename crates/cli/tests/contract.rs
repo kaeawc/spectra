@@ -644,6 +644,8 @@ impl OverlayFs {
             dev: 0,
             ino: 0,
             ctime: None,
+            nlink: 1,
+            blocks: 0,
         })
     }
 }
@@ -1481,4 +1483,140 @@ fn spawns_ctx(case: &Case) -> (Ctx, Vec<String>) {
 #[test]
 fn spawns_matches_go_through_dispatch() {
     replay_cases("spawns", 24, &spawns_ctx);
+}
+
+/// A clock that advances `step` after every reading, as the Go recordings' stepping `Now` does.
+struct SteppingClock {
+    next: std::sync::Mutex<jiff::Timestamp>,
+    step: std::time::Duration,
+}
+
+impl spectra_base::clock::Clock for SteppingClock {
+    fn now(&self) -> jiff::Timestamp {
+        let mut next = self.next.lock().expect("clock");
+        let at = *next;
+        *next = at.checked_add(jiff::SignedDuration::try_from(self.step).expect("step")).expect("clock overflow");
+        at
+    }
+}
+
+/// A `du` case: what Go injected (`cmd/spectra/contract_du_test.go`).
+#[derive(Deserialize)]
+struct DuInput {
+    args: Vec<String>,
+    cwd: String,
+    now: String,
+    step_ms: u64,
+    interrupted: bool,
+}
+
+/// `spectra du`, JSON and text, on a fixture tree (`tree.json` over `root/`): allocated against
+/// apparent sizes, hard links, symlinks, unreadable and other-filesystem directories, limits,
+/// relative and symlinked roots, an interrupted walk, and every flag and usage error: stdout,
+/// stderr and exit code, byte for byte.
+#[test]
+fn du_matches_go_through_dispatch() {
+    let cases = spectra_contract::cases("du");
+    assert_eq!(cases.len(), 34, "the recorded du cases");
+    for case in &cases {
+        let input: DuInput = case.input();
+        let now: jiff::Timestamp = input.now.parse().expect("now");
+        let mut c = ctx(case, Kind::Linux, "test");
+        c.fs = Arc::new(case.tree_fs());
+        c.clock = Arc::new(SteppingClock { next: std::sync::Mutex::new(now), step: std::time::Duration::from_millis(input.step_ms) });
+        c.load = Arc::new(spectra_host::hostload::FixedLoad { cwd: input.cwd.clone(), ..Default::default() });
+        if input.interrupted {
+            c.interrupt = Arc::new(Interrupted);
+        }
+        let (code, out, err) = run(&c, &input.args);
+        assert_case(case, code, &out, &err);
+    }
+}
+
+/// A `storage` subcommand case: what Go injected (`cmd/spectra/contract_storage_sub_test.go`).
+#[derive(Deserialize)]
+struct StorageSubInput {
+    args: Vec<String>,
+    #[serde(default)]
+    env: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    tz_offset: i32,
+}
+
+fn storage_sub_ctx(case: &Case, input: &StorageSubInput, tree: bool) -> Ctx {
+    let fs: Arc<dyn Fs> = if tree { Arc::new(case.tree_fs()) } else { Arc::new(case.fs()) };
+    let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+    Ctx {
+        env: Arc::new(spectra_base::env::MapEnv(input.env.clone())),
+        fs,
+        tz: jiff::tz::TimeZone::fixed(offset),
+        ..ctx(case, Kind::Darwin, "test")
+    }
+}
+
+fn replay_storage_sub(kind: &str, tree: bool) {
+    let cases = spectra_contract::cases(kind);
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: StorageSubInput = case.input();
+            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            let (code, out, err) = run(&storage_sub_ctx(case, &input, tree), &input.args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} {kind} cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// `spectra storage cache-triage`, JSON and text, over a fixture cache root (`tree.json`): the
+/// default root under `$HOME`, an explicit or empty one, held-back and risky entries, and its
+/// errors.
+#[test]
+fn storage_cache_triage_matches_go_through_dispatch() {
+    replay_storage_sub("storage-cache-triage", true);
+}
+
+/// `spectra storage growth`, JSON and text, on snapshot files in `root/`: ranking and rates, a
+/// footprint on its own clock, shrinking and tied snapshots, `--top`, offset time stamps, and every
+/// way a file or its JSON can be wrong.
+#[test]
+fn storage_growth_matches_go_through_dispatch() {
+    replay_storage_sub("storage-growth", false);
+}
+
+/// A `storage` case: what Go injected (`cmd/spectra/contract_storage_test.go`).
+#[derive(Deserialize)]
+struct StorageInput {
+    args: Vec<String>,
+    os: String,
+    now: String,
+    tz_offset: i32,
+    #[serde(default)]
+    env: std::collections::BTreeMap<String, String>,
+    mounts: spectra_host::storagestate::FixedMounts,
+}
+
+/// `spectra storage`, JSON and text: a macOS host (getfsstat table, `df`, `mount`, `diskutil`
+/// roles and snapshots, `mdutil`, a `~/Library` and the log directories) and a Linux one (`df`,
+/// `/proc/mounts`, the XDG directories) on `tree.json` fixtures, failing tools, and flag errors.
+#[test]
+fn storage_matches_go_through_dispatch() {
+    let cases = spectra_contract::cases("storage");
+    assert_eq!(cases.len(), 23, "the recorded storage cases");
+    for case in &cases {
+        let input: StorageInput = case.input();
+        let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+        let c = Ctx {
+            env: Arc::new(spectra_base::env::MapEnv(input.env.clone())),
+            clock: Arc::new(FakeClock::new(input.now.parse().expect("now"))),
+            fs: Arc::new(case.tree_fs()),
+            tz: jiff::tz::TimeZone::fixed(offset),
+            mounts: Arc::new(input.mounts.clone()),
+            ..ctx(case, kind_of(&input.os), "test")
+        };
+        let (code, out, err) = run(&c, &input.args);
+        assert_case(case, code, &out, &err);
+    }
 }

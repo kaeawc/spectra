@@ -16,6 +16,8 @@ use spectra_base::proc::{self, Cmd, Runner};
 use super::analyze::{Root, under_root};
 use super::source::RootSize;
 use crate::pressure::gopath;
+pub use crate::storagestate::spotlight::{SpotlightStatus, SpotlightVolume, parse_mdutil_status};
+use crate::storagestate::spotlight::{mount_point_for_path, spotlight_for_path};
 
 /// The file whose presence in a directory (or an ancestor) asks Spotlight not to index it.
 pub const NEVER_INDEX_MARKER: &str = ".metadata_never_index";
@@ -33,45 +35,6 @@ pub const DEFAULT_SPOTLIGHT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// How long one `df` or `mdutil` may run.
 const VOLUME_COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
-
-/// What `mdutil -s` says about a volume (Go's `storagestate.SpotlightStatus`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SpotlightStatus {
-    #[default]
-    Unknown,
-    Enabled,
-    Disabled,
-    Error,
-    NoIndex,
-}
-
-impl SpotlightStatus {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            SpotlightStatus::Unknown => "unknown",
-            SpotlightStatus::Enabled => "enabled",
-            SpotlightStatus::Disabled => "disabled",
-            SpotlightStatus::Error => "error",
-            SpotlightStatus::NoIndex => "no_index",
-        }
-    }
-}
-
-impl Serialize for SpotlightStatus {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.as_str())
-    }
-}
-
-/// One volume's Spotlight state (Go's `storagestate.SpotlightVolume`; its never-populated
-/// `progress` is not carried).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-pub struct SpotlightVolume {
-    pub mount_point: String,
-    pub status: SpotlightStatus,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub detail: String,
-}
 
 /// The Spotlight state of one `--root`, reported when indexing leads the CPU table.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -356,80 +319,5 @@ fn spotlight_hint(rs: &RootSpotlight) -> String {
             "{r} is not excluded from Spotlight; exclude it (System Settings > Spotlight > Search Privacy, or a {marker} file in it) or shrink it{size}",
             r = rs.root
         ),
-    }
-}
-
-type RunFn<'a> = dyn Fn(&str, &[&str]) -> Result<Vec<u8>, String> + 'a;
-
-/// Go's `storagestate.SpotlightForPath`: `df` names the mount point, then `mdutil -s` reads that
-/// volume. It never runs `mdutil -p`, which flushes caches and so is not a read.
-fn spotlight_for_path(run: &RunFn<'_>, path: &str) -> Result<SpotlightVolume, String> {
-    let mount = mount_point_for_path(run, path)?;
-    let Some(mut volume) = spotlight_mount(run, &mount) else { return Err(format!("mdutil -s {mount}: no status")) };
-    volume.mount_point = mount;
-    Ok(volume)
-}
-
-fn spotlight_mount(run: &RunFn<'_>, mount: &str) -> Option<SpotlightVolume> {
-    let out = run("/usr/bin/mdutil", &["-s", mount]).ok()?;
-    parse_mdutil_status(&String::from_utf8_lossy(&out)).into_iter().next()
-}
-
-/// Go's `storagestate.MountPointForPath`: the mount point holding `path`, from `df`.
-fn mount_point_for_path(run: &RunFn<'_>, path: &str) -> Result<String, String> {
-    let out = run("df", &["-Pk", path]).map_err(|e| format!("df {path}: {e}"))?;
-    let mount = df_mount_point(&String::from_utf8_lossy(&out));
-    if mount.is_empty() {
-        return Err(format!("df {path}: no mount point in output"));
-    }
-    Ok(mount)
-}
-
-/// The mount column of the first data row of `df -P` output, joining the remaining fields so a
-/// mount point with spaces survives.
-fn df_mount_point(out: &str) -> String {
-    for line in out.split('\n') {
-        let f: Vec<&str> = line.split_whitespace().collect();
-        if f.len() < 6 || f[0] == "Filesystem" {
-            continue;
-        }
-        return f[5..].join(" ");
-    }
-    String::new()
-}
-
-/// Go's `parseMdutilStatus`: `<mount>:` lines each followed by a status line.
-pub fn parse_mdutil_status(data: &str) -> Vec<SpotlightVolume> {
-    let mut out = Vec::new();
-    let mut current = String::new();
-    for raw in data.split('\n') {
-        let line = raw.trim();
-        if line.is_empty() {
-            continue;
-        }
-        if let Some(mount) = line.strip_suffix(':') {
-            current = mount.to_string();
-            continue;
-        }
-        if current.is_empty() {
-            continue;
-        }
-        out.push(SpotlightVolume { mount_point: std::mem::take(&mut current), status: classify_status(line), detail: line.to_string() });
-    }
-    out
-}
-
-fn classify_status(detail: &str) -> SpotlightStatus {
-    let lower = detail.to_lowercase();
-    if lower.contains("error") {
-        SpotlightStatus::Error
-    } else if lower.contains("no index") || lower.contains("not indexed") {
-        SpotlightStatus::NoIndex
-    } else if lower.contains("disabled") {
-        SpotlightStatus::Disabled
-    } else if lower.contains("enabled") {
-        SpotlightStatus::Enabled
-    } else {
-        SpotlightStatus::Unknown
     }
 }

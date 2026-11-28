@@ -1,0 +1,12 @@
+invalid boolean value "maybe" for -json: parse error
+Usage of spectra du:
+  -cross-mounts
+    	Descend into other filesystems
+  -depth int
+    	Deepest directory level to report (0 = unlimited; totals always include everything)
+  -json
+    	Emit JSON instead of a human summary
+  -min-size string
+    	Omit entries smaller than this allocated size (e.g. 100M)
+  -top int
+    	Show the top N directories and files (default 15)

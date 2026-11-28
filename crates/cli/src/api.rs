@@ -20,6 +20,7 @@ use spectra_host::hostload::{HostLoad, LoadSource};
 use spectra_host::memstate::{self, HostMemory, MemorySource};
 use spectra_host::orphans::origin::{HostOrigins, OriginsSource};
 use spectra_host::process::{self, HostProcesses, ProcessSource};
+use spectra_host::storagestate::{HostMounts, MountSource};
 use spectra_host::sysinfo::ioreport::{HostSoc, SocSource};
 use spectra_host::sysinfo::rusage::{HostRusage, RusageSource};
 use spectra_host::syslimits::{HostSystem, SystemSource};
@@ -152,6 +153,9 @@ pub struct Ctx {
     /// The daemon's recorded spawn origins for `spectra orphans`; recorded cases replay a
     /// [`spectra_host::orphans::origin::FixedOrigins`].
     pub origins: Arc<dyn OriginsSource>,
+    /// The macOS mount table (`getfsstat`) for `spectra storage`; recorded cases replay a
+    /// [`spectra_host::storagestate::FixedMounts`].
+    pub mounts: Arc<dyn MountSource>,
     /// Standard input.
     pub stdin: Arc<dyn Stdin>,
     /// Ctrl-C, for the watch modes.
@@ -192,6 +196,7 @@ impl Ctx {
             soc: Arc::new(HostSoc),
             helper: Arc::new(HostHelper::default()),
             origins: Arc::new(HostOrigins),
+            mounts: Arc::new(HostMounts),
             stdin: Arc::new(HostStdin),
             interrupt,
             captive: Arc::new(HttpFetcher { env: Arc::new(SystemEnv) }),
@@ -400,4 +405,31 @@ pub fn idle(ctx: &Ctx, opts: crate::idle::Options) -> Result<crate::idle::Report
 /// already be valid ([`spectra_host::spawntrace::validate`]).
 pub fn spawns(ctx: &Ctx, opts: crate::spawns::Options, max_events: usize) -> Result<crate::spawns::TraceReport, crate::spawns::TraceError> {
     crate::spawns::collect(ctx, &opts, max_events)
+}
+
+/// What `spectra storage` reports: volumes, mounts and the `~/Library` footprint for `ctx.os`
+/// (Go's `storagestate.Collect`). The Go build can serve the footprint from its on-disk cache;
+/// this build always measures it, as `--fresh` does.
+pub fn storage(ctx: &Ctx, opts: crate::storage::Options) -> spectra_host::storagestate::State {
+    crate::storage::collect(ctx, &opts)
+}
+
+/// What `spectra storage growth` reports: what grew between two snapshot files, and how fast (Go's
+/// `storagegrowth.Compute` over the `storage` sections). `Err` is the text Go prints after
+/// `storage growth: `.
+pub fn storage_growth(ctx: &Ctx, opts: &crate::storage::growth::Options) -> Result<spectra_host::storagegrowth::Report, String> {
+    crate::storage::growth::collect(ctx, opts)
+}
+
+/// What `spectra storage cache-triage` reports: each subdirectory of the cache root classified as
+/// safe, regenerable or risky to delete (Go's `cachetriage.Triage`). `Err` is the text Go prints
+/// after `cache-triage: `.
+pub fn storage_cache_triage(ctx: &Ctx, root: &str) -> Result<spectra_host::cachetriage::Report, String> {
+    crate::storage::triage::collect(ctx, root)
+}
+
+/// What `spectra du` reports: the largest directories and files under a path by allocated size
+/// (Go's `diskusage.Walk`). `Err` is the text Go prints after `du: `.
+pub fn du(ctx: &Ctx, opts: &crate::du::Options) -> Result<spectra_host::diskusage::Result, String> {
+    crate::du::collect(ctx, opts)
 }

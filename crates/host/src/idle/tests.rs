@@ -344,7 +344,7 @@ impl Fs for IdFs {
     }
     fn metadata(&self, path: &Path) -> io::Result<FileInfo> {
         let id = self.0.get(path.to_string_lossy().as_ref()).ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
-        Ok(FileInfo { file_type: FileType::Dir, len: 0, mode: 0, modified: None, dev: 1, ino: *id, ctime: None })
+        Ok(FileInfo { file_type: FileType::Dir, len: 0, mode: 0, modified: None, dev: 1, ino: *id, ctime: None, nlink: 1, blocks: 0 })
     }
     fn symlink_metadata(&self, path: &Path) -> io::Result<FileInfo> {
         self.metadata(path)

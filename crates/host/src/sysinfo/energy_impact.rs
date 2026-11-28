@@ -133,7 +133,7 @@ impl std::io::Read for Tee<'_> {
 }
 
 /// Go's wording of a JSON syntax error, from the one serde_json reports and the bytes read.
-fn go_syntax_error(e: &serde_json::Error, seen: &[u8]) -> String {
+pub(crate) fn go_syntax_error(e: &serde_json::Error, seen: &[u8]) -> String {
     use serde_json::error::Category;
     if e.classify() == Category::Eof {
         return if seen.iter().all(u8::is_ascii_whitespace) { "EOF".to_string() } else { "unexpected EOF".to_string() };

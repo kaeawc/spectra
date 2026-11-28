@@ -24,6 +24,9 @@
 //!   `internal/nettop`).
 //! - [`captiveportal`]: Apple's captive-portal probe and its verdict (Go's
 //!   `internal/captiveportal`), the fetch behind a [`captiveportal::Fetcher`].
+//! - [`storagestate`] and [`diskusage`]: volumes, the `~/Library` footprint and log files, and the
+//!   largest directories and files under a path by allocated size (Go's `internal/storagestate`,
+//!   `internal/diskusage`).
 //! - [`localtz`]: the local time zone, chosen as Go chooses `time.Local`.
 //! - [`gosort`]: Go's unstable `sort.Slice`, for ties that must land where Go puts them.
 //! - [`owner`]: who holds a port, a path, a pid or a directory tree (Go's `internal/owner`).
@@ -34,9 +37,11 @@
 //!   `internal/spawnorigin`).
 //! - [`spawntrace`]: live process starts and exits by polling (Go's `internal/spawntrace`).
 
+pub mod cachetriage;
 pub mod captiveportal;
 pub mod classify;
 pub(crate) mod cmdrun;
+pub mod diskusage;
 pub mod goerr;
 pub mod gosort;
 pub mod helperclient;
@@ -58,6 +63,8 @@ pub mod procdiag;
 pub mod process;
 pub mod spawnorigin;
 pub mod spawntrace;
+pub mod storagegrowth;
+pub mod storagestate;
 pub mod sysinfo;
 pub mod syslimits;
 pub mod sysload;

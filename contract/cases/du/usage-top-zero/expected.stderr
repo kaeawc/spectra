@@ -1,0 +1,1 @@
+usage: spectra du [--top N] [--depth N] [--min-size SIZE] [--cross-mounts] [--json] <path>

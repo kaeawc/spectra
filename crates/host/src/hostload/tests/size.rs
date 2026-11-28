@@ -21,7 +21,11 @@ fn a_walk_counts_files_and_allocated_bytes() {
 #[test]
 fn a_missing_root_fails_with_gos_text() {
     let err = super::super::size::walk("/nonexistent-spectra-root").expect_err("an error");
-    assert_eq!(err, "size /nonexistent-spectra-root: stat /nonexistent-spectra-root: no such file or directory");
+    // hostload's "size %s: %w" over diskusage's "stat %s: %w" over the os.Stat PathError.
+    assert_eq!(
+        err,
+        "size /nonexistent-spectra-root: stat /nonexistent-spectra-root: stat /nonexistent-spectra-root: no such file or directory"
+    );
 }
 
 #[test]

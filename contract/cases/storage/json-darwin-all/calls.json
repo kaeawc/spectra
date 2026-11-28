@@ -1,0 +1,115 @@
+[
+  {
+    "name": "/usr/bin/mdutil",
+    "args": [
+      "-s",
+      "/System/Volumes/Update"
+    ],
+    "stdout": "/System/Volumes/Update:\n\tNo index.\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/mdutil",
+    "args": [
+      "-sa"
+    ],
+    "stdout": "/:\n\tIndexing enabled.\n/System/Volumes/Data:\n\tIndexing enabled.\n/System/Volumes/Preboot:\n\tIndexing disabled.\n/System/Volumes/VM:\n\tError: unknown indexing state.\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem                      1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s1s1                    971350180  12000000 410000000     3%    /\ndevfs                                   205       205         0   100%    /dev\n/dev/disk3s6                      971350180   2097152 410000000     1%    /System/Volumes/VM\n/dev/disk3s2                      971350180    700000 410000000     1%    /System/Volumes/Preboot\n/dev/disk3s5                      971350180 521349168 410000000    56%    /System/Volumes/Data\nmap auto_home                             0         0         0   100%    /System/Volumes/Data/home\n/dev/disk4s1                       488386560 100000000 388386560    21%    /Volumes/Backup Drive\n",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "apfs",
+      "listSnapshots",
+      "/",
+      "-plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eSnapshots\u003c/key\u003e\u003carray\u003e\n\u003cdict\u003e\u003ckey\u003eSnapshotName\u003c/key\u003e\u003cstring\u003ecom.apple.os.update-9E3B7EFBB732B00D98BF266D7444FDC8348CC3B2CCEF551FF262CA73E4E23BAE\u003c/string\u003e\u003ckey\u003eSnapshotUUID\u003c/key\u003e\u003cstring\u003e00000000-0000-4000-8000-000000000001\u003c/string\u003e\u003ckey\u003eSnapshotXID\u003c/key\u003e\u003cinteger\u003e3068290\u003c/integer\u003e\u003ckey\u003ePurgeable\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eSnapshotName\u003c/key\u003e\u003cstring\u003ecom.apple.os.update-MSUPrepareUpdate\u003c/string\u003e\u003ckey\u003eSnapshotXID\u003c/key\u003e\u003cinteger\u003e68099980\u003c/integer\u003e\u003ckey\u003eLimitingContainerShrink\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\n\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "apfs",
+      "listSnapshots",
+      "/System/Volumes/Data",
+      "-plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eSnapshots\u003c/key\u003e\u003carray\u003e\n\u003cdict\u003e\u003ckey\u003eSnapshotName\u003c/key\u003e\u003cstring\u003ecom.apple.TimeMachine.2026-11-22-120000.local\u003c/string\u003e\u003ckey\u003eSnapshotXID\u003c/key\u003e\u003cinteger\u003e77\u003c/integer\u003e\u003ckey\u003ePurgeable\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eSnapshotName\u003c/key\u003e\u003cstring\u003emanual\u003c/string\u003e\u003ckey\u003eSnapshotCreationDate\u003c/key\u003e\u003cdate\u003e2026-11-20T08:30:00Z\u003c/date\u003e\u003c/dict\u003e\n\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s1s1"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eVolumeRole\u003c/key\u003e\u003cstring\u003eSystem\u003c/string\u003e\u003ckey\u003eSealed\u003c/key\u003e\u003cstring\u003eYes\u003c/string\u003e\u003ckey\u003eTotalSize\u003c/key\u003e\u003cinteger\u003e994662584320\u003c/integer\u003e\u003ckey\u003eCapacityInUse\u003c/key\u003e\u003cinteger\u003e12288000000\u003c/integer\u003e\u003ckey\u003eAPFSContainerFree\u003c/key\u003e\u003cinteger\u003e419840000000\u003c/integer\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s2"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s4"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s5"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eVolumeRole\u003c/key\u003e\u003cstring\u003eData\u003c/string\u003e\u003ckey\u003eSealed\u003c/key\u003e\u003cstring\u003eNo\u003c/string\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s6"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk5s1"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eVolumeRole\u003c/key\u003e\u003cstring\u003eData\u003c/string\u003e\u003ckey\u003eSealed\u003c/key\u003e\u003cstring\u003eNo\u003c/string\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "mount",
+    "args": [],
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\ndevfs on /dev (devfs, local, nobrowse)\n/dev/disk3s6 on /System/Volumes/VM (apfs, local, noexec, journaled, noatime, nobrowse)\n/dev/disk3s2 on /System/Volumes/Preboot (apfs, local, journaled, nobrowse)\n/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect)\nmap auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)\n/dev/disk4s1 on /Volumes/Backup Drive (msdos, local, nodev, nosuid, read-only)\n",
+    "exit_code": 0
+  }
+]

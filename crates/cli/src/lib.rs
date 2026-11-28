@@ -6,6 +6,7 @@
 pub mod api;
 pub mod capabilities;
 pub mod dispatch;
+pub mod du;
 pub mod flags;
 pub mod help;
 pub mod idle;
@@ -21,6 +22,7 @@ pub mod pressure;
 pub mod procdiag;
 pub mod process;
 pub mod spawns;
+pub mod storage;
 pub mod system;
 pub mod thermal;
 pub mod unsupported;

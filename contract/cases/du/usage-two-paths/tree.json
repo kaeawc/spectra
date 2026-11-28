@@ -1,0 +1,188 @@
+{
+  "cwd": "/work",
+  "nodes": [
+    {
+      "path": "/work",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/file.bin",
+      "type": "file",
+      "size": 70000,
+      "blocks": 144,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/link",
+      "type": "symlink",
+      "size": 10,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000,
+      "target": "/work/proj"
+    },
+    {
+      "path": "/work/proj",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/assets",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/assets/big.bin",
+      "type": "file",
+      "size": 3000000,
+      "blocks": 5864,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/assets/compressed.dat",
+      "type": "file",
+      "size": 100000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/assets/sparse.img",
+      "type": "file",
+      "size": 1073741824,
+      "blocks": 2048,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/build.log",
+      "type": "file",
+      "size": 1000000,
+      "blocks": 1960,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/data",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/data/empty",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/data/link.bin",
+      "type": "file",
+      "size": 50000,
+      "blocks": 104,
+      "nlink": 2,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/data/orig.bin",
+      "type": "file",
+      "size": 50000,
+      "blocks": 104,
+      "nlink": 2,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/locked",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000,
+      "denied": true
+    },
+    {
+      "path": "/work/proj/mnt",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 2,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/mnt/inner.bin",
+      "type": "file",
+      "size": 20000,
+      "blocks": 40,
+      "dev": 2,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/shortcut",
+      "type": "symlink",
+      "size": 14,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000,
+      "target": "/work/proj/src"
+    },
+    {
+      "path": "/work/proj/src",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/src-alias",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/src/main.go",
+      "type": "file",
+      "size": 5000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/work/proj/src/util.go",
+      "type": "file",
+      "size": 1200,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    }
+  ]
+}

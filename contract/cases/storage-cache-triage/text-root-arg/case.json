@@ -1,0 +1,10 @@
+{
+  "args": [
+    "storage",
+    "cache-triage",
+    "/Users/user/Library/Caches"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  }
+}

@@ -67,7 +67,7 @@ impl FakeFs {
 
     fn info(&self, id: &str, mode: u32) -> FileInfo {
         let file_type = if self.all_dirs { FileType::Dir } else { FileType::File };
-        FileInfo { file_type, len: 0, mode, modified: None, dev: 1, ino: ino(id), ctime: None }
+        FileInfo { file_type, len: 0, mode, modified: None, dev: 1, ino: ino(id), ctime: None, nlink: 1, blocks: 0 }
     }
 }
 

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
 )
 
@@ -35,8 +36,13 @@ type LogFile struct {
 // keep cost bounded; per-app subtree scanning belongs in the demand-driven
 // inspect_app path, not the default snapshot.
 func CollectLogFiles(home string, osKind hostos.Kind) []LogFile {
+	return collectLogFiles(fsutil.OS, os.Getenv, home, osKind)
+}
+
+func collectLogFiles(fsys fsutil.ReadFS, getenv func(string) string, home string, osKind hostos.Kind) []LogFile {
 	w := newLogWalker(walkWorkers(maxLogWalkWorkers))
-	for _, root := range logRoots(hostos.Resolve(osKind), home) {
+	w.fs = fsys
+	for _, root := range logRoots(hostos.Resolve(osKind), home, getenv) {
 		w.root(root, "")
 	}
 	if hostos.Resolve(osKind) != hostos.Linux {
@@ -53,10 +59,10 @@ func CollectLogFiles(home string, osKind hostos.Kind) []LogFile {
 }
 
 // logRoots returns the log directories to scan for the given OS.
-func logRoots(osKind hostos.Kind, home string) []string {
+func logRoots(osKind hostos.Kind, home string, getenv func(string) string) []string {
 	if osKind == hostos.Linux {
 		stateDir := filepath.Join(home, ".local", "state")
-		if xdg := os.Getenv("XDG_STATE_HOME"); xdg != "" {
+		if xdg := getenv("XDG_STATE_HOME"); xdg != "" {
 			stateDir = xdg
 		}
 		return []string{"/var/log", stateDir}
@@ -81,6 +87,7 @@ const maxLogWalkWorkers = 4
 // order is unspecified (CollectLogFiles sorts). Symlinks are not followed
 // and unreadable entries are skipped silently.
 type logWalker struct {
+	fs  fsutil.ReadFS
 	sem chan struct{}
 	wg  sync.WaitGroup
 	mu  sync.Mutex
@@ -88,13 +95,13 @@ type logWalker struct {
 }
 
 func newLogWalker(workers int) *logWalker {
-	return &logWalker{sem: make(chan struct{}, max(workers, 1))}
+	return &logWalker{fs: fsutil.OS, sem: make(chan struct{}, max(workers, 1))}
 }
 
 // root scans one log root; owner, when non-empty, is attached to every
 // result (for Application Support attribution).
 func (w *logWalker) root(root, owner string) {
-	fi, err := os.Lstat(root)
+	fi, err := w.fs.Lstat(root)
 	if err != nil {
 		return
 	}
@@ -110,7 +117,7 @@ func (w *logWalker) root(root, owner string) {
 // appSupport scans ~/Library/Application Support/<app>/Logs for each
 // top-level app directory. Other subdirectories are ignored to keep cost low.
 func (w *logWalker) appSupport(appSupport string) {
-	entries, err := os.ReadDir(appSupport)
+	entries, err := w.fs.ReadDir(appSupport)
 	if err != nil {
 		return
 	}
@@ -140,9 +147,16 @@ func (w *logWalker) dir(path, owner string) {
 // subdirectories. It prefers the platform bulk reader (one system call per
 // batch of entries instead of one lstat each) and falls back to ReadDir.
 func (w *logWalker) readDir(path, owner string) {
-	dirs, found, ok := readLogDirBulk(path, owner)
+	var (
+		dirs  []string
+		found []LogFile
+		ok    bool
+	)
+	if fsutil.IsOS(w.fs) {
+		dirs, found, ok = readLogDirBulk(path, owner)
+	}
 	if !ok {
-		dirs, found = readLogDirPortable(path, owner)
+		dirs, found = readLogDirPortable(w.fs, path, owner)
 	}
 	w.add(found...)
 	for _, d := range dirs {
@@ -152,8 +166,8 @@ func (w *logWalker) readDir(path, owner string) {
 
 // readLogDirPortable is readLogDirBulk via ReadDir and one lstat per
 // log-shaped file.
-func readLogDirPortable(path, owner string) ([]string, []LogFile) {
-	entries, _ := os.ReadDir(path) // partial entries on error are still walked
+func readLogDirPortable(fsys fsutil.ReadFS, path, owner string) ([]string, []LogFile) {
+	entries, _ := fsys.ReadDir(path) // partial entries on error are still walked
 	var dirs []string
 	var found []LogFile
 	for _, e := range entries {

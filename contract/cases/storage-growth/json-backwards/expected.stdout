@@ -1,0 +1,17 @@
+{
+  "before_at": "2026-01-03T17:30:00+05:30",
+  "after_at": "2026-01-01T00:00:00Z",
+  "days": -2.5,
+  "total_growth_bytes": -5300,
+  "deltas": [
+    {
+      "category": "volume",
+      "label": "/data",
+      "before_bytes": 4000,
+      "after_bytes": 5000,
+      "growth_bytes": 1000,
+      "bytes_per_day": 0
+    }
+  ],
+  "note": "non-positive interval between snapshots; rates are zero"
+}

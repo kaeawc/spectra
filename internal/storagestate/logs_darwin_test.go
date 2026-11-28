@@ -9,6 +9,8 @@ import (
 	"slices"
 	"sort"
 	"testing"
+
+	"github.com/kaeawc/spectra/internal/fsutil"
 )
 
 func logKeysWithMTime(files []LogFile) []string {
@@ -44,7 +46,7 @@ func TestReadLogDirBulkMatchesPortable(t *testing.T) {
 			if !ok {
 				t.Fatalf("%s: bulk reader fell back on an ordinary directory", dir)
 			}
-			pDirs, pFiles := readLogDirPortable(dir, "Owner")
+			pDirs, pFiles := readLogDirPortable(fsutil.OS, dir, "Owner")
 			slices.Sort(bDirs)
 			slices.Sort(pDirs)
 			if !slices.Equal(bDirs, pDirs) {

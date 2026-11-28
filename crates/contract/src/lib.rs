@@ -8,11 +8,14 @@
 //! - `env.json` (optional): the environment, served by [`Case::env`].
 //! - `now` (optional): an RFC 3339 instant for [`Case::clock`].
 //! - `root/` (optional): a filesystem tree, served by [`Case::fs`] at absolute paths.
+//! - `tree.json` (optional): stat values `root/` cannot hold (blocks, links, times, empty and
+//!   unreadable directories), layered over `root/` by [`Case::tree_fs`].
 //! - `expected.stdout`, `expected.exit`: what the Go build printed and its exit code.
 //!
 //! A Rust test runs the port with these seams and calls [`Case::assert_stdout`].
 
 pub mod shape;
+pub mod treefs;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -170,6 +173,11 @@ impl Case {
     /// The case's `root/` served at absolute paths.
     pub fn fs(&self) -> RootedFs {
         RootedFs::new(self.dir.join("root"))
+    }
+
+    /// The case's `tree.json` over its `root/`.
+    pub fn tree_fs(&self) -> treefs::TreeFs {
+        treefs::TreeFs::new(self.read("tree.json").as_deref(), self.dir.join("root"))
     }
 
     /// Fails with the first differing line when `got` isn't byte-identical to the Go build's

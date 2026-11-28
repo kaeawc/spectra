@@ -1,0 +1,16 @@
+{
+  "before_at": "2026-01-01T00:00:00Z",
+  "after_at": "2026-01-03T17:30:00+05:30",
+  "days": 2.5,
+  "total_growth_bytes": 3005300,
+  "deltas": [
+    {
+      "category": "app",
+      "label": "/Applications/Bar.app",
+      "before_bytes": 0,
+      "after_bytes": 3000000,
+      "growth_bytes": 3000000,
+      "bytes_per_day": 1200000
+    }
+  ]
+}

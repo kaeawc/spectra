@@ -1,0 +1,78 @@
+[
+  {
+    "name": "/usr/bin/mdutil",
+    "args": [
+      "-sa"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /usr/bin/mdutil -sa"
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s1s1"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched diskutil info -plist /dev/disk3s1s1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s2"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched diskutil info -plist /dev/disk3s2"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s4"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched diskutil info -plist /dev/disk3s4"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s5"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched diskutil info -plist /dev/disk3s5"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s6"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched diskutil info -plist /dev/disk3s6"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk5s1"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched diskutil info -plist /dev/disk5s1"
+  }
+]

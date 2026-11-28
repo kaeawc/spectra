@@ -56,8 +56,8 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("impact", "Compute the documented per-pid energy impact score from delta records", crate::impact::run),
     pending("devices", "List Android devices/emulators (adb), booted iOS simulators, and emulator processes by worktree"),
     ported("memory", "Show memory pressure and swap (VM compressor on macOS; MemAvailable, PSI and zswap on Linux)", crate::memory::run),
-    pending("storage", "Show disk volumes and ~/Library footprint"),
-    pending("du", "Show the largest directories and files under a path by allocated size"),
+    ported("storage", "Show disk volumes and ~/Library footprint", crate::storage::run),
+    ported("du", "Show the largest directories and files under a path by allocated size", crate::du::run),
     pending("fswatch", "Watch a directory tree by polling and report which files and directories keep changing"),
     pending("timemachine", "Show Time Machine status, destinations, and local snapshots"),
     pending("services", "Show launchd jobs and plist schedules"),
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn not_yet_ported_commands_say_so_and_print_nothing_on_stdout() {
-        for args in [&["storage", "--json"][..], &["snapshot", "-h"]] {
+        for args in [&["snapshot", "-h"][..], &["jvm", "--json"]] {
             let (code, out, err) = run_on(Kind::Linux, args);
             assert_eq!(code, EXIT_NOT_PORTED, "{args:?}");
             assert_eq!(out, "", "{args:?}");
@@ -307,6 +307,10 @@ mod tests {
                 format!("spectra {}: not yet ported to the Rust build; use the Go build of spectra for this command\n", args[0])
             );
         }
+        // A subcommand of a ported command that is not ported takes the same path, named in full.
+        let (code, out, err) = run_on(Kind::Linux, &["storage", "db-check", "/x.db"]);
+        assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
+        assert_eq!(err, "spectra storage db-check: not yet ported to the Rust build; use the Go build of spectra for this command\n");
         // On macOS the gate lets macOS-only commands through, to the same path; list runs as
         // inspect, as in Go.
         assert_eq!(run_on(Kind::Darwin, &["vmmap", "1"]).0, EXIT_NOT_PORTED);

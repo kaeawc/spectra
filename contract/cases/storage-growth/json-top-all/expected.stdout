@@ -1,0 +1,64 @@
+{
+  "before_at": "2026-01-01T00:00:00Z",
+  "after_at": "2026-02-01T06:00:00Z",
+  "days": 31.25,
+  "total_growth_bytes": 9090911400,
+  "deltas": [
+    {
+      "category": "volume",
+      "label": "/",
+      "before_bytes": 1000,
+      "after_bytes": 9000000000,
+      "growth_bytes": 8999999000,
+      "bytes_per_day": 287999968
+    },
+    {
+      "category": "app-caches",
+      "label": "~/Library/Caches",
+      "before_bytes": 200,
+      "after_bytes": 90000000,
+      "growth_bytes": 89999800,
+      "bytes_per_day": 2879993.6
+    },
+    {
+      "category": "user-library",
+      "label": "~/Library",
+      "before_bytes": 500,
+      "after_bytes": 900000,
+      "growth_bytes": 899500,
+      "bytes_per_day": 28784
+    },
+    {
+      "category": "volume",
+      "label": "/b",
+      "before_bytes": 0,
+      "after_bytes": 9000,
+      "growth_bytes": 9000,
+      "bytes_per_day": 288
+    },
+    {
+      "category": "volume",
+      "label": "/data",
+      "before_bytes": 5000,
+      "after_bytes": 9000,
+      "growth_bytes": 4000,
+      "bytes_per_day": 128
+    },
+    {
+      "category": "app",
+      "label": "/Applications/A.app",
+      "before_bytes": 0,
+      "after_bytes": 50,
+      "growth_bytes": 50,
+      "bytes_per_day": 1.6
+    },
+    {
+      "category": "app",
+      "label": "/Applications/B.app",
+      "before_bytes": 0,
+      "after_bytes": 50,
+      "growth_bytes": 50,
+      "bytes_per_day": 1.6
+    }
+  ]
+}

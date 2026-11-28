@@ -1,0 +1,10 @@
+{
+  "args": [
+    "storage",
+    "cache-triage",
+    "/Users/user/Plain/readme.txt"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  }
+}

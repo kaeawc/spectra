@@ -1,0 +1,250 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/EmptyCaches",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Homebrew",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Homebrew/downloads",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Homebrew/downloads/x.tar.gz",
+      "type": "file",
+      "size": 5000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Slack",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Slack/Cache",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Slack/Cache/data_0",
+      "type": "file",
+      "size": 3000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Slack/leveldb",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/Slack/leveldb/000003.ldb",
+      "type": "file",
+      "size": 300,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.corp.big",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.corp.big/blob1",
+      "type": "file",
+      "size": 5000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.corp.big/blob2",
+      "type": "file",
+      "size": 5000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.corp.private",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.corp.private/Cookies",
+      "type": "file",
+      "size": 10,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.corp.private/data.sqlite",
+      "type": "file",
+      "size": 900,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/emptydir",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/go-build",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/go-build/a.o",
+      "type": "file",
+      "size": 1000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/go-build/sub",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/go-build/sub/b.o",
+      "type": "file",
+      "size": 2000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/guarded",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000,
+      "denied": true
+    },
+    {
+      "path": "/Users/user/Library/Caches/shortcut",
+      "type": "symlink",
+      "size": 35,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000,
+      "target": "/Users/user/Library/Caches/go-build"
+    },
+    {
+      "path": "/Users/user/Library/Caches/stray.txt",
+      "type": "file",
+      "size": 77,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Plain",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 129,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Plain/readme.txt",
+      "type": "file",
+      "size": 5,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 128,
+      "mtime": 1780000000
+    }
+  ]
+}

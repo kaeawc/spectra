@@ -1,0 +1,40 @@
+{
+  "before_at": "2026-01-01T00:00:00Z",
+  "after_at": "2026-01-03T17:30:00+05:30",
+  "days": 2.5,
+  "total_growth_bytes": 3005300,
+  "deltas": [
+    {
+      "category": "app",
+      "label": "/Applications/Bar.app",
+      "before_bytes": 0,
+      "after_bytes": 3000000,
+      "growth_bytes": 3000000,
+      "bytes_per_day": 1200000
+    },
+    {
+      "category": "user-library",
+      "label": "~/Library",
+      "before_bytes": 500,
+      "after_bytes": 5500,
+      "growth_bytes": 5000,
+      "bytes_per_day": 2500
+    },
+    {
+      "category": "app-caches",
+      "label": "~/Library/Caches",
+      "before_bytes": 200,
+      "after_bytes": 900,
+      "growth_bytes": 700,
+      "bytes_per_day": 350
+    },
+    {
+      "category": "volume",
+      "label": "/",
+      "before_bytes": 1000,
+      "after_bytes": 1600,
+      "growth_bytes": 600,
+      "bytes_per_day": 240
+    }
+  ]
+}
