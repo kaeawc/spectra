@@ -362,10 +362,12 @@ mod tests {
         assert_eq!(Error::Failed(5).to_string(), "IOReport sampling failed (code=5)");
     }
 
-    /// The one live smoke test: a real two-sample read on Apple Silicon. IOReport can be absent
-    /// on a CI VM, which is `Unsupported`, not a failure.
+    /// The one live smoke test: a real two-sample read on Apple Silicon hardware. Opt-in
+    /// (`cargo test -p kae-spectra-sys -- --ignored`): on a macOS CI VM, IOReport's subscription
+    /// traps inside the framework before any Rust code can see an error.
     #[cfg(target_arch = "aarch64")]
     #[test]
+    #[ignore = "needs Apple Silicon hardware; IOReport traps on CI VMs"]
     fn live_sample_on_apple_silicon() {
         match sample(Duration::from_millis(100)) {
             Ok(s) => {

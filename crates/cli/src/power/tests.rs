@@ -34,6 +34,8 @@ fn ctx() -> Ctx {
         sleeper: Arc::new(FakeSleeper::new()),
         interrupt: Arc::new(NoInterrupt),
         tz: jiff::tz::TimeZone::UTC,
+        // Never reach the live IOReport sampler from a unit test: it traps on CI VMs.
+        soc: Arc::new(FixedSoc(Err(SocError::UnsupportedHardware))),
         ..Ctx::system("test")
     }
 }
