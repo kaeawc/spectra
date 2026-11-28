@@ -6,10 +6,11 @@ use crate::app::App;
 use crate::groups::Nav;
 use crate::sample::sample_scene;
 use spectra_host::memstate::{MemoryState, PressureLevel, SwapUsage};
+use spectra_host::netstate::ListeningPort;
+use spectra_host::powerreport::BatteryInfo;
+use spectra_host::thermal::{Limits, Verdict};
 
-use crate::system::{
-    Battery, Fail, Load, Network, Port, Power, Reading, Thermal, ThermalState, Volume,
-};
+use crate::system::{Fail, Load, Network, Power, Reading, Storage, Thermal, Volume};
 
 const GB: f64 = 1024.0 * 1024.0 * 1024.0;
 const MB: f64 = 1024.0 * 1024.0;
@@ -74,19 +75,25 @@ fn memory(i: usize, pressed: bool) -> MemoryState {
 
 fn volume(mount: &str, fs_type: &str, used: f64, avail: f64) -> Volume {
     Volume {
-        mount: mount.into(),
-        device: String::new(),
+        mount_point: mount.into(),
         fs_type: fs_type.into(),
-        read_only: false,
-        total: used + avail,
-        used,
-        avail,
+        total_bytes: (used + avail) as i64,
+        used_bytes: used as i64,
+        avail_bytes: avail as i64,
+        ..Volume::default()
     }
 }
 
-fn mac_volumes(data_used: f64) -> Vec<Volume> {
+fn volumes(volumes: Vec<Volume>) -> Storage {
+    Storage {
+        volumes,
+        ..Storage::default()
+    }
+}
+
+fn mac_volumes(data_used: f64) -> Storage {
     let tb = 1024.0 * GB;
-    vec![
+    volumes(vec![
         Volume {
             read_only: true,
             ..volume("/", "apfs", 11.0 * GB, tb - data_used)
@@ -107,30 +114,33 @@ fn mac_volumes(data_used: f64) -> Vec<Volume> {
             )
         },
         volume("/Volumes/Backup", "apfs", 1.1 * tb, 2.5 * tb),
-    ]
+    ])
 }
 
-fn port(port: u32, addrs: &[&str], pid: u32, command: &str) -> Port {
-    Port {
-        port,
-        proto: "tcp".into(),
-        addrs: addrs.iter().map(|a| (*a).to_owned()).collect(),
-        pid: Some(pid),
-        command: command.into(),
-        user: "user".into(),
-    }
+/// One listening socket per address, as `spectra network` lists them.
+fn port(port: i64, addrs: &[&str], pid: i64, command: &str) -> Vec<ListeningPort> {
+    addrs
+        .iter()
+        .map(|a| ListeningPort {
+            port,
+            proto: "tcp".into(),
+            local_addr: (*a).to_owned(),
+            pid,
+            command: command.into(),
+            user: "user".into(),
+            ..ListeningPort::default()
+        })
+        .collect()
 }
 
 fn network(iface: &str) -> Network {
     Network {
-        iface: iface.into(),
-        gateway: "192.168.1.1".into(),
-        dns: vec!["192.168.1.1".into(), "1.1.1.1".into()],
-        vpn: false,
-        vpn_ifaces: Vec::new(),
-        established: 87,
+        default_route_iface: iface.into(),
+        default_route_gw: "192.168.1.1".into(),
+        dns_servers: vec!["192.168.1.1".into(), "1.1.1.1".into()],
+        established_connections_count: 87,
         // Pids from the sample's process list, and two of a system service the feed doesn't list.
-        ports: vec![
+        listening_ports: [
             port(3000, &["127.0.0.1"], 1320, "node"),
             port(5000, &["*"], 683, "ControlCe"),
             port(5173, &["127.0.0.1", "[::1]"], 1321, "bun"),
@@ -138,9 +148,33 @@ fn network(iface: &str) -> Network {
             port(8000, &["127.0.0.1"], 1340, "python3"),
             port(8080, &["*"], 4101, "java"),
             port(11434, &["127.0.0.1"], 1370, "ollama"),
-        ],
-        proxy: Vec::new(),
+        ]
+        .concat(),
+        ..Network::default()
     }
+}
+
+fn load(load1: f64) -> Load {
+    Load {
+        load1,
+        cpus: 10,
+        ..Load::default()
+    }
+}
+
+/// A thermal reading: its verdict, Spectra's words for it, and any CPU speed limit.
+fn thermal(verdict: Verdict, evidence: &str, speed_limit: Option<i64>) -> Thermal {
+    let mut t = Thermal {
+        samples: 1,
+        ..Thermal::default()
+    };
+    t.report.verdict = verdict;
+    t.report.evidence = evidence.into();
+    t.report.limits = speed_limit.map(|pct| Limits {
+        speed_limit: Some(pct),
+        ..Limits::default()
+    });
+    t
 }
 
 /// Lands `READINGS` fast readings every 5 s ending `end` seconds from now, and the slow ones
@@ -156,28 +190,24 @@ fn land_mac(s: &mut App, pressed: bool, end: f64) {
             cpu * (0.7 + wave(i) * 0.6)
         };
         s.land_reading(Reading::Memory(Ok(memory(i, pressed))));
-        s.land_reading(Reading::Load(Ok(Load {
-            load1: if pressed { 14.0 } else { 3.2 } + wave(i) * 3.0,
-            cpus: 10,
-        })));
+        s.land_reading(Reading::Load(Ok(load(
+            if pressed { 14.0 } else { 3.2 } + wave(i) * 3.0,
+        ))));
         let thermal = if pressed {
-            Thermal {
-                state: ThermalState::Throttled,
-                evidence: "CPU speed limit is 62%".into(),
-                speed_limit: Some(62.0),
-            }
+            thermal(Verdict::Throttled, "CPU speed limit is 62%", Some(62))
         } else {
-            Thermal {
-                state: ThermalState::Nominal,
-                evidence: "no CPU speed limit or thermal warning recorded".into(),
-                speed_limit: None,
-            }
+            thermal(
+                Verdict::Nominal,
+                "no CPU speed limit or thermal warning recorded",
+                None,
+            )
         };
         s.land_reading(Reading::Thermal(Ok(thermal)));
         if i % 6 == 0 {
-            let battery = Battery {
-                pct: Some(if pressed { 18.0 } else { 82.0 }),
+            let battery = BatteryInfo {
+                pct: if pressed { 18 } else { 82 },
                 on_battery: pressed,
+                present: Some(true),
             };
             s.land_reading(Reading::Power(Ok(Power {
                 battery: Some(battery),
@@ -249,23 +279,20 @@ pub fn system_linux_scene(s: &mut App) {
         s.land_reading(Reading::Memory(Err(Fail::Unsupported(
             "Spectra can't read memory on this system.".into(),
         ))));
-        s.land_reading(Reading::Load(Ok(Load {
-            load1: 2.1 + wave(i) * 2.0,
-            cpus: 10,
-        })));
-        s.land_reading(Reading::Thermal(Ok(Thermal {
-            state: ThermalState::Nominal,
-            evidence: "no thermal zone at a trip point".into(),
-            speed_limit: None,
-        })));
+        s.land_reading(Reading::Load(Ok(load(2.1 + wave(i) * 2.0))));
+        s.land_reading(Reading::Thermal(Ok(thermal(
+            Verdict::Nominal,
+            "no thermal zone at a trip point",
+            None,
+        ))));
         if i % 6 == 0 {
             s.land_reading(Reading::Power(Ok(Power::default())));
-            s.land_reading(Reading::Storage(Ok(vec![
+            s.land_reading(Reading::Storage(Ok(volumes(vec![
                 volume("/", "ext4", 88.0 * GB, 140.0 * GB),
                 volume("/home", "ext4", 410.0 * GB, 520.0 * GB),
                 volume("/dev/shm", "tmpfs", 0.1 * GB, 15.0 * GB),
                 volume("/run/user/1000", "tmpfs", 0.0, 3.1 * GB),
-            ])));
+            ]))));
             s.land_reading(Reading::Network(Ok(network("eth0"))));
         }
     }

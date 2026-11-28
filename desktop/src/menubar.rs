@@ -20,7 +20,7 @@ use crate::app::App;
 use crate::findings::{Link, Severity};
 use crate::groups::Nav;
 use crate::procs::Process;
-use crate::system::{MemoryFigures, Pressure, ThermalState};
+use crate::system::{MemoryFigures, Pressure, ThermalState, VolumeFigures};
 use crate::whatswrong::Action;
 
 /// The panel's window key: `--window menubar` renders it headless.
@@ -245,7 +245,7 @@ pub fn snapshot(s: &App) -> Snapshot {
         .max_by(|a, b| a.used_pct().total_cmp(&b.used_pct()))
         .map(|v| Disk {
             label: v.label(),
-            avail: v.avail,
+            avail: v.avail(),
             used_pct: v.used_pct(),
         });
     let cores = sys.load.last.as_ref().map_or(0, |l| l.cpus as usize);

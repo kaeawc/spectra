@@ -8,7 +8,7 @@ use std::fmt;
 use std::path::Path;
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Deserializer, Serialize};
 use spectra_base::clock::{Clock, Sleeper};
 use spectra_base::fs::Fs;
 use spectra_base::gojson::{self, GoDuration};
@@ -65,6 +65,18 @@ impl Serialize for Verdict {
     }
 }
 
+/// The verdict [`Verdict::as_str`] names; any other name fails, since a verdict this build
+/// can't rank can't be told apart from a nominal one.
+impl<'de> Deserialize<'de> for Verdict {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let name = std::borrow::Cow::<str>::deserialize(deserializer)?;
+        [Verdict::Nominal, Verdict::Warm, Verdict::Throttled]
+            .into_iter()
+            .find(|v| v.as_str() == name)
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown thermal verdict {name:?}")))
+    }
+}
+
 /// Exit codes of `spectra thermal`, keyed by verdict.
 pub const EXIT_NOMINAL: i32 = 0;
 pub const EXIT_WARM: i32 = 3;
@@ -90,7 +102,8 @@ const CPU_DIR: &str = "/sys/devices/system/cpu";
 const NO_TURBO_PATH: &str = "/sys/devices/system/cpu/intel_pstate/no_turbo";
 
 /// One piece of evidence and the verdict it supports.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Finding {
     pub verdict: Verdict,
     pub evidence: String,
@@ -98,7 +111,8 @@ pub struct Finding {
 
 /// The fields `pmset -g therm` printed. A `None` field was not printed and is unknown; it is
 /// never assumed to be 100 (Apple silicon often prints only the warning lines).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Limits {
     #[serde(rename = "cpu_scheduler_limit", skip_serializing_if = "Option::is_none")]
     pub scheduler_limit: Option<i64>,
@@ -113,7 +127,8 @@ pub struct Limits {
 }
 
 /// One trip point of a zone.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Trip {
     #[serde(rename = "type")]
     pub kind: String,
@@ -121,7 +136,8 @@ pub struct Trip {
 }
 
 /// One `/sys/class/thermal/thermal_zone*`.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Zone {
     pub name: String,
     #[serde(rename = "type")]
@@ -132,7 +148,8 @@ pub struct Zone {
 }
 
 /// One `/sys/class/thermal/cooling_device*`.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Cooling {
     pub name: String,
     #[serde(rename = "type")]
@@ -142,7 +159,8 @@ pub struct Cooling {
 }
 
 /// A CPU whose `scaling_max_freq` sits below its hardware maximum.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct FreqCap {
     pub cpu: String,
     #[serde(rename = "scaling_max_khz")]
@@ -151,12 +169,15 @@ pub struct FreqCap {
     pub max_khz: i64,
 }
 
-/// The result of one [`Collector::collect`].
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+/// The result of one [`Collector::collect`]. It reads back from that JSON (the Go daemon's
+/// `thermal.current` answers in it), with a missing field, or a nil list, at its zero value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     pub os: String,
     pub verdict: Verdict,
     pub evidence: String,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub findings: Vec<Finding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limits: Option<Limits>,
@@ -193,7 +214,8 @@ impl Report {
 }
 
 /// A `thermal_throttle` counter that grew during a watch.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct CounterIncrease {
     pub path: String,
     pub from: i64,
@@ -202,7 +224,8 @@ pub struct CounterIncrease {
 
 /// The outcome of [`Collector::watch`]: the worst sample, with any throttle counter increase
 /// folded into the verdict.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct WatchReport {
     #[serde(flatten)]
     pub report: Report,

@@ -1,11 +1,12 @@
 //! The whole machine at a glance: memory, thermal state, power, load, disks and network, each
 //! read from Spectra on its own schedule off the UI thread, with recent history for the charts.
 //!
-//! Memory comes from the command layer in-process ([`spectra_cli::api::memory`]) as the typed
-//! [`MemoryState`], or from the daemon in the same shape. The other readings are parsed field by
-//! field from JSON, so a field Spectra leaves out (or a Spectra that names one differently) reads
-//! as unknown rather than failing the page. A failed reading keeps the last good one and says
-//! so; one Spectra can't take on this system hides its part.
+//! Each reading comes from the daemon when it answers it, else from the command layer
+//! in-process ([`spectra_cli::api`]) on the reading thread, never from a `spectra` process. Both
+//! give the command's typed report ([`MemoryState`], [`Thermal`], [`Load`], [`Power`],
+//! [`Storage`], [`Network`]); the daemon's JSON reads into it with a missing field at zero. A
+//! failed reading keeps the last good one and says so; one Spectra can't take on this system
+//! hides its part.
 
 use std::collections::{HashSet, VecDeque};
 use std::process::Command;
@@ -14,14 +15,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
-use spectra_cli::Ctx;
+use spectra_cli::{Ctx, api};
 use spectra_host::memstate::{MemoryState, PressureLevel};
+use spectra_host::thermal::Verdict;
+use spectra_host::{netstate, storagestate};
 
 use crate::app::{App, fmt_ago};
+use crate::direct;
 use crate::procs::run_failure;
-use crate::run::{Ended, Output, RunError, ask_daemon, run_until};
+use crate::run::{Ended, Output, RunError, ask_daemon};
 
 /// How long the memory, thermal and load readings rest between rounds.
 pub const FAST: Duration = Duration::from_secs(5);
@@ -68,20 +72,12 @@ impl Kind {
         }
     }
 
+    /// The CLI call the reading stands for, which the daemon routes it by.
     fn args(self) -> Vec<&'static str> {
         match self {
             Kind::Load => vec!["load", "--json", "--top", "1"],
             k => vec![k.command(), "--json"],
         }
-    }
-
-    /// Exit codes that carry a reading. `thermal` exits 3 when warm and 4 when throttled; `load`
-    /// exits 3 to hold and 4 to back off. Both still print the reading.
-    fn reads(self, code: Option<i32>) -> bool {
-        matches!(
-            (self, code),
-            (_, Some(0)) | (Kind::Thermal | Kind::Load, Some(3 | 4))
-        )
     }
 }
 
@@ -170,7 +166,6 @@ pub enum ThermalState {
     Nominal,
     Warm,
     Throttled,
-    Unknown,
 }
 
 impl ThermalState {
@@ -179,69 +174,129 @@ impl ThermalState {
             ThermalState::Nominal => "Nominal",
             ThermalState::Warm => "Warm",
             ThermalState::Throttled => "Throttled",
-            ThermalState::Unknown => "Unknown",
         }
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Thermal {
-    pub state: ThermalState,
+/// `spectra thermal`: the worst sample's verdict, evidence and limits.
+pub type Thermal = spectra_cli::thermal::Report;
+/// `spectra load --top 1`; the page reads its 1-minute load and CPU count.
+pub type Load = spectra_cli::load::Report;
+/// `spectra power`: the battery, and the thermal pressure macOS reports with it.
+pub type Power = spectra_cli::power::Report;
+/// `spectra storage`, read with an empty home so only the volumes are measured.
+pub type Storage = storagestate::State;
+pub type Volume = storagestate::Volume;
+/// `spectra network`.
+pub type Network = netstate::State;
+
+/// What the pages read off a thermal reading.
+pub trait ThermalFigures {
+    fn state(&self) -> ThermalState;
     /// Spectra's own words on what it saw.
-    pub evidence: String,
+    fn evidence(&self) -> &str;
     /// The CPU speed limit, in percent, when the system reports one.
-    pub speed_limit: Option<f64>,
+    fn speed_limit(&self) -> Option<f64>;
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Load {
-    pub load1: f64,
-    pub cpus: u32,
+impl ThermalFigures for Thermal {
+    fn state(&self) -> ThermalState {
+        match self.report.verdict {
+            Verdict::Nominal => ThermalState::Nominal,
+            Verdict::Warm => ThermalState::Warm,
+            Verdict::Throttled => ThermalState::Throttled,
+        }
+    }
+
+    fn evidence(&self) -> &str {
+        &self.report.evidence
+    }
+
+    fn speed_limit(&self) -> Option<f64> {
+        self.report
+            .limits
+            .and_then(|l| l.speed_limit)
+            .map(|pct| pct as f64)
+    }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Battery {
-    /// Spectra leaves the percentage out when it reads 0.
-    pub pct: Option<f64>,
-    pub on_battery: bool,
+/// What the pages read off a power reading. Spectra leaves out what it couldn't read, and a
+/// figure it read as 0, so those are `None` here.
+pub trait PowerFigures {
+    /// The battery's charge in percent; `None` without a battery, or when it read 0.
+    fn charge(&self) -> Option<f64>;
+    fn on_battery(&self) -> bool;
+    fn thermal_pressure(&self) -> Option<&str>;
+    fn throttled(&self) -> bool;
+    fn speed_limit(&self) -> Option<f64>;
 }
 
-/// `spectra power --json`: the battery, and the thermal pressure macOS reports with it.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Power {
-    /// `None` on a machine without one (or where Spectra can't read it).
-    pub battery: Option<Battery>,
-    pub thermal_pressure: Option<String>,
-    pub throttled: bool,
-    pub speed_limit: Option<f64>,
+impl PowerFigures for Power {
+    fn charge(&self) -> Option<f64> {
+        self.battery
+            .as_ref()
+            .filter(|b| b.pct > 0)
+            .map(|b| b.pct as f64)
+    }
+
+    fn on_battery(&self) -> bool {
+        self.battery.as_ref().is_some_and(|b| b.on_battery)
+    }
+
+    fn thermal_pressure(&self) -> Option<&str> {
+        self.thermal
+            .as_ref()
+            .map(|t| t.pressure.as_str())
+            .filter(|p| !p.is_empty())
+    }
+
+    fn throttled(&self) -> bool {
+        self.thermal.as_ref().is_some_and(|t| t.throttled)
+    }
+
+    fn speed_limit(&self) -> Option<f64> {
+        self.thermal
+            .as_ref()
+            .filter(|t| t.cpu_speed_limit_pct > 0)
+            .map(|t| t.cpu_speed_limit_pct as f64)
+    }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Volume {
-    pub mount: String,
-    pub device: String,
-    pub fs_type: String,
-    pub read_only: bool,
-    pub total: f64,
-    pub used: f64,
-    pub avail: f64,
-}
-
-impl Volume {
+/// What the pages read off one volume.
+pub trait VolumeFigures {
+    /// Bytes in use, and still available, as `df` counts them.
+    fn used(&self) -> f64;
+    fn avail(&self) -> f64;
     /// How full it is, as `df` counts it: used against used plus what's still available. APFS
     /// volumes share their container, so the total says little on its own.
-    pub fn used_pct(&self) -> f64 {
-        let room = self.used + self.avail;
-        if room > 0.0 {
-            self.used / room * 100.0
+    fn used_pct(&self) -> f64;
+    /// What a person calls it: the startup disk, an external disk's name, or where it's mounted.
+    fn label(&self) -> String;
+    /// Whether a person keeps files on it. macOS mounts many read-only system and simulator
+    /// images (full by design); Linux mounts memory-backed file systems. Neither is listed.
+    fn is_storage(&self) -> bool;
+}
+
+impl VolumeFigures for Volume {
+    fn used(&self) -> f64 {
+        self.used_bytes as f64
+    }
+
+    fn avail(&self) -> f64 {
+        self.avail_bytes as f64
+    }
+
+    fn used_pct(&self) -> f64 {
+        let room = self.used_bytes.saturating_add(self.avail_bytes);
+        if room > 0 {
+            self.used_bytes as f64 / room as f64 * 100.0
         } else {
             0.0
         }
     }
 
-    /// What a person calls it: the startup disk, an external disk's name, or where it's mounted.
-    pub fn label(&self) -> String {
-        match self.mount.as_str() {
+    fn label(&self) -> String {
+        match self.mount_point.as_str() {
             "/System/Volumes/Data" => "Startup disk".to_owned(),
             "/" => "Root".to_owned(),
             m => match m.strip_prefix("/Volumes/") {
@@ -251,9 +306,7 @@ impl Volume {
         }
     }
 
-    /// Whether a person keeps files on it. macOS mounts many read-only system and simulator
-    /// images (full by design); Linux mounts memory-backed file systems. Neither is listed.
-    pub fn is_storage(&self) -> bool {
+    fn is_storage(&self) -> bool {
         const PSEUDO: [&str; 12] = [
             "tmpfs", "devtmpfs", "devfs", "squashfs", "overlay", "efivarfs", "proc", "sysfs",
             "autofs", "nullfs", "ramfs", "cgroup2",
@@ -266,9 +319,10 @@ impl Volume {
             "/run",
             "/snap/",
         ];
-        let m = self.mount.as_str();
-        if self.read_only
-            || self.total < 1024.0 * 1024.0 * 1024.0
+        let m = self.mount_point.as_str();
+        if m.is_empty()
+            || self.read_only
+            || self.total_bytes < 1024 * 1024 * 1024
             || PSEUDO.contains(&self.fs_type.as_str())
         {
             return false;
@@ -279,7 +333,7 @@ impl Volume {
 }
 
 /// One listening socket, or several on one port held by one process (IPv4 and IPv6 of the same
-/// port are one row).
+/// port are one row): the Network page's view of [`netstate::ListeningPort`]s.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Port {
     pub port: u32,
@@ -290,28 +344,75 @@ pub struct Port {
     pub user: String,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Network {
-    pub iface: String,
-    pub gateway: String,
-    pub dns: Vec<String>,
-    pub vpn: bool,
-    pub vpn_ifaces: Vec<String>,
-    pub established: u64,
-    /// By port, then protocol.
-    pub ports: Vec<Port>,
+/// What the pages read off a network reading.
+pub trait NetworkFigures {
+    /// The listening ports by port, then protocol, then pid, one row per process and protocol.
+    fn ports(&self) -> Vec<Port>;
     /// The system proxies that are set, as `HTTPS proxy.example:8443`.
-    pub proxy: Vec<String>,
+    fn proxies(&self) -> Vec<String>;
 }
 
-/// One landed reading.
+impl NetworkFigures for Network {
+    fn ports(&self) -> Vec<Port> {
+        let mut ports: Vec<Port> = Vec::new();
+        for p in &self.listening_ports {
+            let Some(port) = u32::try_from(p.port).ok().filter(|n| *n > 0) else {
+                continue;
+            };
+            let pid = u32::try_from(p.pid).ok().filter(|n| *n > 0);
+            let addr = &p.local_addr;
+            if let Some(same) = ports
+                .iter_mut()
+                .find(|q| q.port == port && q.proto == p.proto && q.pid == pid)
+            {
+                if !addr.is_empty() && !same.addrs.contains(addr) {
+                    same.addrs.push(addr.clone());
+                }
+                continue;
+            }
+            ports.push(Port {
+                port,
+                proto: p.proto.clone(),
+                addrs: if addr.is_empty() {
+                    Vec::new()
+                } else {
+                    vec![addr.clone()]
+                },
+                pid,
+                command: p.command.clone(),
+                user: p.user.clone(),
+            });
+        }
+        ports.sort_by(|a, b| {
+            a.port
+                .cmp(&b.port)
+                .then_with(|| a.proto.cmp(&b.proto))
+                .then(a.pid.cmp(&b.pid))
+        });
+        ports
+    }
+
+    fn proxies(&self) -> Vec<String> {
+        let p = &self.proxy;
+        [("HTTP", &p.http), ("HTTPS", &p.https), ("SOCKS", &p.socks)]
+            .iter()
+            .filter_map(|(label, at)| {
+                let at = at.trim();
+                (!at.is_empty()).then(|| format!("{label} {at}"))
+            })
+            .collect()
+    }
+}
+
+/// One landed reading. A few a round cross the channel, so the reports aren't boxed.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum Reading {
     Memory(Result<MemoryState, Fail>),
     Thermal(Result<Thermal, Fail>),
     Load(Result<Load, Fail>),
     Power(Result<Power, Fail>),
-    Storage(Result<Vec<Volume>, Fail>),
+    Storage(Result<Storage, Fail>),
     Network(Result<Network, Fail>),
 }
 
@@ -323,39 +424,6 @@ pub fn fmt_size(bytes: f64) -> String {
     } else {
         crate::procs::fmt_mem(bytes / 1024.0)
     }
-}
-
-fn num(v: &Value, key: &str) -> Option<f64> {
-    let v = v.get(key)?;
-    v.as_f64()
-        .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
-}
-
-fn n0(v: &Value, key: &str) -> f64 {
-    num(v, key).unwrap_or(0.0)
-}
-
-fn st(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
-}
-
-fn flag(v: &Value, key: &str) -> bool {
-    v.get(key).and_then(Value::as_bool).unwrap_or(false)
-}
-
-fn strings(v: &Value, key: &str) -> Vec<String> {
-    v.get(key)
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// The reading's JSON object, or why it isn't one.
@@ -376,12 +444,20 @@ fn object(json: &str, kind: Kind) -> Result<Value, Fail> {
     }
 }
 
+/// The reading's JSON (`spectra <kind> --json`'s shape) as its typed value. A field Spectra
+/// leaves out reads as zero; one of the wrong type fails the reading.
+fn typed<T: DeserializeOwned>(v: Value, kind: Kind) -> Result<T, Fail> {
+    T::deserialize(v).map_err(|e| {
+        Fail::Failed(format!(
+            "Couldn't read Spectra's {} output: {e}",
+            kind.command()
+        ))
+    })
+}
+
 /// The daemon's `memory.current` answer (`spectra memory --json`'s shape) as the typed sample.
 pub fn parse_memory(json: &str) -> Result<MemoryState, Fail> {
-    let v = object(json, Kind::Memory)?;
-    let m = MemoryState::deserialize(v)
-        .map_err(|e| Fail::Failed(format!("Couldn't read Spectra's memory output: {e}")))?;
-    usable(m)
+    usable(typed(object(json, Kind::Memory)?, Kind::Memory)?)
 }
 
 /// A reading with neither a memory size nor a pressure level is no reading.
@@ -392,137 +468,36 @@ fn usable(m: MemoryState) -> Result<MemoryState, Fail> {
     Ok(m)
 }
 
+/// The daemon's `thermal.current` answer. A verdict this build doesn't know fails the reading.
 pub fn parse_thermal(json: &str) -> Result<Thermal, Fail> {
-    let v = object(json, Kind::Thermal)?;
-    let state = match st(&v, "verdict").to_ascii_lowercase().as_str() {
-        "nominal" => ThermalState::Nominal,
-        "warm" => ThermalState::Warm,
-        "throttled" => ThermalState::Throttled,
-        _ => ThermalState::Unknown,
-    };
-    let limits = v.get("limits").cloned().unwrap_or(Value::Null);
-    Ok(Thermal {
-        state,
-        evidence: st(&v, "evidence"),
-        speed_limit: num(&limits, "cpu_speed_limit"),
-    })
+    typed(object(json, Kind::Thermal)?, Kind::Thermal)
 }
 
+/// The load the daemon's host sample holds, as `spectra load --json` prints it.
 pub fn parse_load(json: &str) -> Result<Load, Fail> {
     let v = object(json, Kind::Load)?;
-    let load1 = num(&v, "load1")
-        .ok_or_else(|| Fail::Failed("Spectra's load reading had no 1-minute load".into()))?;
-    Ok(Load {
-        load1,
-        cpus: n0(&v, "cpus").max(0.0) as u32,
-    })
-}
-
-pub fn parse_power(json: &str) -> Result<Power, Fail> {
-    let v = object(json, Kind::Power)?;
-    let battery = v.get("battery").filter(|b| b.is_object()).map(|b| Battery {
-        pct: num(b, "pct"),
-        on_battery: flag(b, "on_battery"),
-    });
-    let thermal = v.get("thermal").cloned().unwrap_or(Value::Null);
-    let pressure = st(&thermal, "pressure");
-    Ok(Power {
-        battery,
-        thermal_pressure: (!pressure.is_empty()).then_some(pressure),
-        throttled: flag(&thermal, "throttled"),
-        speed_limit: num(&thermal, "cpu_speed_limit_pct"),
-    })
-}
-
-/// Every volume Spectra lists, in its order; [`Volume::is_storage`] picks the ones to show.
-pub fn parse_storage(json: &str) -> Result<Vec<Volume>, Fail> {
-    let v = object(json, Kind::Storage)?;
-    let vols = v
-        .get("volumes")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    Ok(vols
-        .iter()
-        .filter(|x| x.is_object())
-        .map(|x| Volume {
-            mount: st(x, "mount_point"),
-            device: st(x, "device"),
-            fs_type: st(x, "fs_type"),
-            read_only: flag(x, "read_only"),
-            total: n0(x, "total_bytes"),
-            used: n0(x, "used_bytes"),
-            avail: n0(x, "avail_bytes"),
-        })
-        .filter(|x| !x.mount.is_empty())
-        .collect())
-}
-
-pub fn parse_network(json: &str) -> Result<Network, Fail> {
-    let v = object(json, Kind::Network)?;
-    let raw = v
-        .get("listening_ports")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let mut ports: Vec<Port> = Vec::new();
-    for p in raw.iter().filter(|p| p.is_object()) {
-        let Some(port) = num(p, "port").filter(|n| *n > 0.0).map(|n| n as u32) else {
-            continue;
-        };
-        let pid = num(p, "pid").filter(|n| *n > 0.0).map(|n| n as u32);
-        let proto = st(p, "proto");
-        let addr = st(p, "local_addr");
-        if let Some(same) = ports
-            .iter_mut()
-            .find(|q| q.port == port && q.proto == proto && q.pid == pid)
-        {
-            if !addr.is_empty() && !same.addrs.contains(&addr) {
-                same.addrs.push(addr);
-            }
-            continue;
-        }
-        ports.push(Port {
-            port,
-            proto,
-            addrs: if addr.is_empty() {
-                Vec::new()
-            } else {
-                vec![addr]
-            },
-            pid,
-            command: st(p, "command"),
-            user: st(p, "user"),
-        });
+    if v.get("load1").is_none_or(Value::is_null) {
+        return Err(Fail::Failed(
+            "Spectra's load reading had no 1-minute load".into(),
+        ));
     }
-    ports.sort_by(|a, b| {
-        a.port
-            .cmp(&b.port)
-            .then_with(|| a.proto.cmp(&b.proto))
-            .then(a.pid.cmp(&b.pid))
-    });
-    Ok(Network {
-        iface: st(&v, "default_route_iface"),
-        gateway: st(&v, "default_route_gw"),
-        dns: strings(&v, "dns_servers"),
-        vpn: flag(&v, "vpn_active"),
-        vpn_ifaces: strings(&v, "vpn_interfaces"),
-        established: n0(&v, "established_connections_count").max(0.0) as u64,
-        ports,
-        proxy: v.get("proxy").map(proxies).unwrap_or_default(),
-    })
+    typed(v, Kind::Load)
 }
 
-/// The proxies in Spectra's `proxy` object that are set, by scheme.
-fn proxies(v: &Value) -> Vec<String> {
-    [("http", "HTTP"), ("https", "HTTPS"), ("socks", "SOCKS")]
-        .iter()
-        .filter_map(|(key, label)| {
-            let at = st(v, key);
-            let at = at.trim();
-            (!at.is_empty()).then(|| format!("{label} {at}"))
-        })
-        .collect()
+/// The daemon's `power.current` answer.
+pub fn parse_power(json: &str) -> Result<Power, Fail> {
+    typed(object(json, Kind::Power)?, Kind::Power)
+}
+
+/// `spectra storage --json`: every volume Spectra lists, in its order; [`VolumeFigures::is_storage`]
+/// picks the ones to show.
+pub fn parse_storage(json: &str) -> Result<Storage, Fail> {
+    typed(object(json, Kind::Storage)?, Kind::Storage)
+}
+
+/// The daemon's `network.current` answer.
+pub fn parse_network(json: &str) -> Result<Network, Fail> {
+    typed(object(json, Kind::Network)?, Kind::Network)
 }
 
 /// What a run that didn't print a reading means. Spectra says when it can't read something on
@@ -561,19 +536,20 @@ fn parse(kind: Kind, out: Result<String, Fail>) -> Reading {
     }
 }
 
-/// Takes one `kind` reading with a deadline: memory from the daemon or the command layer in
-/// `ctx`, the rest by running `bin <kind> --json` and parsing what it printed. The flag says
-/// whether it ran out of time.
+/// Takes one `kind` reading with a deadline: from the daemon when it answers the reading, else
+/// from the command layer in `ctx`, in-process on this thread. The flag says whether it ran out
+/// of time.
 pub fn fetch(ctx: &Ctx, bin: &str, kind: Kind, deadline: Duration) -> (Reading, bool) {
     fetch_until(ctx, bin, kind, deadline, &CANCEL)
 }
 
-/// Set when the app quits: every reading in flight is killed, and the reading threads end.
+/// Set when the app quits: every reading in flight is stopped, and the reading threads end.
 pub static CANCEL: AtomicBool = AtomicBool::new(false);
 /// Set while the window is hidden: the reading threads wait instead of starting a round.
 pub static PAUSED: AtomicBool = AtomicBool::new(false);
 
-/// [`fetch`], also stopping the reading once `cancel` is set.
+/// [`fetch`], also stopping the reading once `cancel` is set. `bin` is never run: it names
+/// Spectra in what a failed reading says, as it did when each reading ran it.
 pub fn fetch_until(
     ctx: &Ctx,
     bin: &str,
@@ -581,21 +557,36 @@ pub fn fetch_until(
     deadline: Duration,
     cancel: &AtomicBool,
 ) -> (Reading, bool) {
+    let start = Instant::now();
+    // The daemon routes a reading by the CLI call it stands for.
     let mut cmd = Command::new(bin);
     cmd.args(kind.args());
-    if kind == Kind::Memory {
-        return read_memory(ctx, bin, &cmd, deadline, cancel);
+    if let Some(run) = ask_daemon(&cmd, deadline, MAX_OUTPUT, cancel) {
+        let (out, timed_out) = printed(bin, kind, run);
+        return (parse(kind, out), timed_out);
     }
-    if kind == Kind::Storage {
-        cmd.env("HOME", EMPTY_HOME)
-            .env("XDG_CACHE_HOME", EMPTY_HOME);
+    let left = deadline.saturating_sub(start.elapsed());
+    let call = if left.is_zero() {
+        Err(Ended::Failed(RunError::Timeout(deadline)))
+    } else {
+        direct::call(ctx, left, cancel, |ctx| in_process(ctx, bin, kind))
+    };
+    match call {
+        Ok(reading) => (reading, false),
+        Err(ended) => {
+            // Out of time counts the whole deadline, the daemon's wait included.
+            let ended = match ended {
+                Ended::Failed(RunError::Timeout(_)) => Ended::Failed(RunError::Timeout(deadline)),
+                e => e,
+            };
+            let (out, timed_out) = printed(bin, kind, Err(ended));
+            (parse(kind, out), timed_out)
+        }
     }
-    let (out, timed_out) = printed(bin, kind, run_until(cmd, deadline, MAX_OUTPUT, cancel));
-    (parse(kind, out), timed_out)
 }
 
-/// What a run (or the daemon's answer for it) printed, or why it printed no reading; the flag
-/// says whether it ran out of time.
+/// What the daemon answered for the reading, or why there's no reading; the flag says whether it
+/// ran out of time.
 fn printed(bin: &str, kind: Kind, run: Result<Output, Ended>) -> (Result<String, Fail>, bool) {
     match run {
         Err(Ended::Cancelled) => (
@@ -611,7 +602,7 @@ fn printed(bin: &str, kind: Kind, run: Result<Output, Ended>) -> (Result<String,
         }
         Ok(out) => {
             let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-            if kind.reads(out.status.code()) && !stdout.trim().is_empty() {
+            if out.status.success() && !stdout.trim().is_empty() {
                 (Ok(stdout), false)
             } else {
                 let stderr = String::from_utf8_lossy(&out.stderr);
@@ -621,39 +612,37 @@ fn printed(bin: &str, kind: Kind, run: Result<Output, Ended>) -> (Result<String,
     }
 }
 
-/// The memory reading: the daemon's `memory.current` when it answers `cmd`, else one sample
-/// from the command layer, taken here on the reading thread instead of a `spectra` process. The
-/// sample is a few system calls, so there's nothing to kill: a reading cancelled, or out of time
-/// waiting on the daemon, is never started.
-fn read_memory(
-    ctx: &Ctx,
-    bin: &str,
-    cmd: &Command,
-    deadline: Duration,
-    cancel: &AtomicBool,
-) -> (Reading, bool) {
-    let start = Instant::now();
-    if let Some(run) = ask_daemon(cmd, deadline, MAX_OUTPUT, cancel) {
-        let (out, timed_out) = printed(bin, Kind::Memory, run);
-        return (parse(Kind::Memory, out), timed_out);
-    }
-    if cancel.load(Ordering::Relaxed) {
-        let why = format!("{bin} memory was stopped");
-        return (Reading::Memory(Err(Fail::Failed(why))), false);
-    }
-    if start.elapsed() >= deadline {
-        let why = run_failure(bin, RunError::Timeout(deadline));
-        return (Reading::Memory(Err(Fail::Failed(why))), true);
-    }
-    (Reading::Memory(memory_in_process(ctx, bin)), false)
-}
-
-/// One sample from [`spectra_cli::api::memory`]. Its errors are what `spectra memory` prints, so
-/// they read as that command's failures did.
-fn memory_in_process(ctx: &Ctx, bin: &str) -> Result<MemoryState, Fail> {
-    match spectra_cli::api::memory(ctx, spectra_cli::memory::Options::default()) {
-        Ok(m) => usable(m),
-        Err(e) => Err(classify(bin, Kind::Memory, Some(1), &e.to_string())),
+/// One `kind` reading from [`spectra_cli::api`], as `spectra <kind> --json` would have printed
+/// it. Its errors are what that command prints, so they read as the command's failures did.
+fn in_process(ctx: &Ctx, bin: &str, kind: Kind) -> Reading {
+    let failed = |e: &dyn std::fmt::Display| classify(bin, kind, Some(1), &e.to_string());
+    match kind {
+        Kind::Memory => Reading::Memory(
+            api::memory(ctx, spectra_cli::memory::Options::default())
+                .map_err(|e| failed(&e))
+                .and_then(usable),
+        ),
+        Kind::Thermal => Reading::Thermal(
+            api::thermal(ctx, spectra_cli::thermal::Options::default()).map_err(|e| failed(&e)),
+        ),
+        Kind::Load => Reading::Load(
+            api::load(
+                ctx,
+                spectra_cli::load::Options {
+                    top: 1,
+                    ..spectra_cli::load::Options::default()
+                },
+            )
+            .map_err(|e| failed(&e)),
+        ),
+        Kind::Power => Reading::Power(
+            api::power(ctx, spectra_cli::power::Options::default()).map_err(|e| failed(&e)),
+        ),
+        Kind::Storage => Reading::Storage(Ok(api::storage(
+            &direct::with_home(ctx, EMPTY_HOME),
+            spectra_cli::storage::Options::default(),
+        ))),
+        Kind::Network => Reading::Network(Ok(api::network(ctx))),
     }
 }
 
@@ -866,7 +855,7 @@ pub struct System {
     pub thermal: Section<Thermal>,
     pub load: Section<Load>,
     pub power: Section<Power>,
-    pub storage: Section<Vec<Volume>>,
+    pub storage: Section<Storage>,
     pub network: Section<Network>,
     pub mem_history: VecDeque<MemPoint>,
     pub cpu_history: VecDeque<CpuPoint>,
@@ -988,9 +977,10 @@ impl System {
         let mut keep = HashSet::new();
         for v in self.volumes() {
             let used = v.used_pct();
-            if used >= VOLUME_WARN || (used >= VOLUME_CLEAR && self.full_mounts.contains(&v.mount))
+            if used >= VOLUME_WARN
+                || (used >= VOLUME_CLEAR && self.full_mounts.contains(&v.mount_point))
             {
-                keep.insert(v.mount.clone());
+                keep.insert(v.mount_point.clone());
             }
         }
         self.full_mounts = keep;
@@ -1016,7 +1006,7 @@ impl System {
         self.storage
             .last
             .iter()
-            .flatten()
+            .flat_map(|s| &s.volumes)
             .filter(|v| v.is_storage())
             .collect()
     }
@@ -1025,13 +1015,13 @@ impl System {
     /// the thermal reading has none.
     pub fn thermal_state(&self) -> Option<ThermalState> {
         if let Some(t) = &self.thermal.last {
-            return Some(t.state);
+            return Some(t.state());
         }
         let p = self.power.last.as_ref()?;
-        if p.throttled {
+        if p.throttled() {
             return Some(ThermalState::Throttled);
         }
-        p.thermal_pressure.as_ref().map(|_| ThermalState::Nominal)
+        p.thermal_pressure().map(|_| ThermalState::Nominal)
     }
 
     /// The CPU speed limit, from either reading.
@@ -1039,8 +1029,8 @@ impl System {
         self.thermal
             .last
             .as_ref()
-            .and_then(|t| t.speed_limit)
-            .or_else(|| self.power.last.as_ref().and_then(|p| p.speed_limit))
+            .and_then(ThermalFigures::speed_limit)
+            .or_else(|| self.power.last.as_ref().and_then(PowerFigures::speed_limit))
     }
 
     /// Every part's status line, to tell when one changes.
@@ -1085,6 +1075,11 @@ impl App {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use spectra_base::fs::{DirEntry, FileInfo, Fs};
+    use spectra_base::hostos::Kind as HostKind;
+    use spectra_base::proc::{
+        Cmd, FakeRunner, OsRunner, Output as ProcOutput, RunError as ProcError, Runner, match_exact,
+    };
     use spectra_host::memstate::{DarwinSample, DarwinVmCounts, FixedMemory, SwapUsage};
 
     /// The command layer on this machine's seams.
@@ -1147,8 +1142,7 @@ pub mod tests {
         {"port": 5000, "proto": "tcp", "local_addr": "*", "pid": 683, "command": "ControlCe", "user": "me"},
         {"port": 5583, "proto": "tcp", "local_addr": "127.0.0.1", "pid": 7498, "command": "qemu-syst", "user": "me"},
         {"port": 5583, "proto": "tcp", "local_addr": "[::1]", "pid": 7498, "command": "qemu-syst", "user": "me"},
-        {"port": 0, "proto": "udp"},
-        "not an object"
+        {"port": 0, "proto": "udp"}
       ],
       "established_connections_count": 143, "vpn_active": false}"#;
 
@@ -1278,67 +1272,62 @@ pub mod tests {
     #[test]
     fn parses_thermal_load_and_power() {
         let t = parse_thermal(THERMAL).unwrap();
-        assert_eq!((t.state, t.speed_limit), (ThermalState::Nominal, None));
-        assert!(t.evidence.starts_with("no CPU speed limit"));
+        assert_eq!((t.state(), t.speed_limit()), (ThermalState::Nominal, None));
+        assert!(t.evidence().starts_with("no CPU speed limit"));
         let hot = parse_thermal(r#"{"verdict": "throttled", "limits": {"cpu_speed_limit": 62}}"#)
             .unwrap();
         assert_eq!(
-            (hot.state, hot.speed_limit),
+            (hot.state(), hot.speed_limit()),
             (ThermalState::Throttled, Some(62.0))
         );
-        assert_eq!(
-            parse_thermal(r#"{"verdict": "melting"}"#).unwrap().state,
-            ThermalState::Unknown
+        assert!(
+            matches!(
+                parse_thermal(r#"{"verdict": "melting"}"#),
+                Err(Fail::Failed(_))
+            ),
+            "a verdict this build can't rank"
+        );
+        assert!(
+            parse_thermal(r#"{"verdict": "warm", "findings": null}"#).is_ok(),
+            "Go writes no findings as null"
         );
 
-        assert_eq!(
-            parse_load(LOAD).unwrap(),
-            Load {
-                load1: 50.4,
-                cpus: 16
-            }
-        );
+        let l = parse_load(LOAD).unwrap();
+        assert_eq!((l.load1, l.cpus, l.top_cpu.len()), (50.4, 16, 1));
+        assert_eq!(l.available_gb, Some(58.6));
         assert!(
             parse_load(r#"{"cpus": 4}"#).is_err(),
             "a load reading needs its load"
         );
 
         let p = parse_power(POWER).unwrap();
+        assert_eq!((p.charge(), p.on_battery()), (Some(27.0), true));
         assert_eq!(
-            p.battery,
-            Some(Battery {
-                pct: Some(27.0),
-                on_battery: true
-            })
-        );
-        assert_eq!(
-            (p.thermal_pressure.as_deref(), p.throttled, p.speed_limit),
+            (p.thermal_pressure(), p.throttled(), p.speed_limit()),
             (None, false, None)
         );
+        assert_eq!(p.assertions[0].pid, 22266);
         let linux = parse_power(r#"{"interval_ms": 1000, "mode": "baseline"}"#).unwrap();
         assert_eq!(linux.battery, None, "no battery is no battery, not 0%");
+        assert_eq!(linux.charge(), None);
         let hot = parse_power(
             r#"{"thermal": {"pressure": "serious", "throttled": true, "cpu_speed_limit_pct": 70}}"#,
         )
         .unwrap();
         assert_eq!(
-            (
-                hot.thermal_pressure.as_deref(),
-                hot.throttled,
-                hot.speed_limit
-            ),
+            (hot.thermal_pressure(), hot.throttled(), hot.speed_limit()),
             (Some("serious"), true, Some(70.0))
         );
     }
 
     #[test]
     fn storage_lists_only_volumes_people_keep_files_on() {
-        let all = parse_storage(STORAGE).unwrap();
+        let all = parse_storage(STORAGE).unwrap().volumes;
         assert_eq!(all.len(), 6);
         let shown: Vec<String> = all
             .iter()
             .filter(|v| v.is_storage())
-            .map(Volume::label)
+            .map(VolumeFigures::label)
             .collect();
         assert_eq!(shown, ["Startup disk", "Backup"]);
         let data = &all[2];
@@ -1348,26 +1337,26 @@ pub mod tests {
             data.used_pct()
         );
         let linux = Volume {
-            mount: "/".into(),
+            mount_point: "/".into(),
             device: "/dev/sda1".into(),
             fs_type: "ext4".into(),
-            read_only: false,
-            total: 5e11,
-            used: 1e11,
-            avail: 4e11,
+            total_bytes: 500_000_000_000,
+            used_bytes: 100_000_000_000,
+            avail_bytes: 400_000_000_000,
+            ..Volume::default()
         };
         assert!(linux.is_storage());
         assert!(
             !Volume {
                 fs_type: "tmpfs".into(),
-                mount: "/tmp".into(),
+                mount_point: "/tmp".into(),
                 ..linux.clone()
             }
             .is_storage()
         );
         assert!(
             !Volume {
-                mount: "/run/user/1000".into(),
+                mount_point: "/run/user/1000".into(),
                 ..linux.clone()
             }
             .is_storage()
@@ -1376,6 +1365,7 @@ pub mod tests {
         assert!(
             parse_storage(r#"{"user_library_bytes": 0}"#)
                 .unwrap()
+                .volumes
                 .is_empty(),
             "no volumes is an empty list"
         );
@@ -1385,15 +1375,18 @@ pub mod tests {
     fn network_merges_one_port_on_both_address_families() {
         let n = parse_network(NETWORK).unwrap();
         assert_eq!(
-            (n.iface.as_str(), n.gateway.as_str(), n.established, n.vpn),
+            (
+                n.default_route_iface.as_str(),
+                n.default_route_gw.as_str(),
+                n.established_connections_count,
+                n.vpn_active
+            ),
             ("en0", "172.20.0.1", 143, false)
         );
-        assert_eq!(n.dns, ["172.20.0.1"]);
-        let ports: Vec<(u32, Option<u32>, usize)> = n
-            .ports
-            .iter()
-            .map(|p| (p.port, p.pid, p.addrs.len()))
-            .collect();
+        assert_eq!(n.dns_servers, ["172.20.0.1"]);
+        let all = n.ports();
+        let ports: Vec<(u32, Option<u32>, usize)> =
+            all.iter().map(|p| (p.port, p.pid, p.addrs.len())).collect();
         assert_eq!(
             ports,
             [
@@ -1401,11 +1394,18 @@ pub mod tests {
                 (5583, Some(7498), 2),
                 (7000, Some(683), 1)
             ],
-            "sorted, merged, junk skipped"
+            "sorted, merged, port 0 skipped"
         );
-        assert_eq!(n.ports[1].addrs, ["127.0.0.1", "[::1]"]);
+        assert_eq!(all[1].addrs, ["127.0.0.1", "[::1]"]);
         let bare = parse_network("{}").unwrap();
-        assert!(bare.ports.is_empty() && bare.dns.is_empty());
+        assert!(bare.ports().is_empty() && bare.dns_servers.is_empty());
+        assert!(
+            matches!(
+                parse_network(r#"{"listening_ports": ["not an object"]}"#),
+                Err(Fail::Failed(_))
+            ),
+            "a listing of the wrong shape"
+        );
     }
 
     #[test]
@@ -1546,143 +1546,172 @@ pub mod tests {
         assert_eq!(swap_growth(&h(&[0.0; SWAP_WINDOW])), None);
     }
 
-    fn script(name: &str, body: &str) -> std::path::PathBuf {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!(
-            "spectra-desktop-system-{}-{name}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("spectra");
-        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        path
+    /// A command layer behaving as `os`, its commands answered by `runner` and its files read
+    /// through `fs`.
+    fn fixed(os: HostKind, runner: Arc<dyn Runner>, fs: Arc<dyn Fs>) -> Ctx {
+        Ctx {
+            os,
+            runner,
+            fs,
+            ..ctx()
+        }
     }
 
+    /// Answers every command by running a five-second sleep, under the command's cancel token.
+    struct Hangs;
+
+    impl Runner for Hangs {
+        fn run(&self, cmd: &Cmd) -> Result<ProcOutput, ProcError> {
+            OsRunner.run(&Cmd {
+                cancel: cmd.cancel.clone(),
+                ..Cmd::new("/bin/sleep", ["5"])
+            })
+        }
+    }
+
+    /// Finds nothing, and remembers every path it was asked for.
+    #[derive(Default)]
+    struct Seen(std::sync::Mutex<Vec<std::path::PathBuf>>);
+
+    impl Seen {
+        fn none(&self, path: &std::path::Path) -> std::io::Error {
+            self.0.lock().unwrap().push(path.to_owned());
+            std::io::Error::from(std::io::ErrorKind::NotFound)
+        }
+
+        fn paths(&self) -> Vec<std::path::PathBuf> {
+            self.0.lock().unwrap().clone()
+        }
+    }
+
+    impl Fs for Seen {
+        fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+            Err(self.none(path))
+        }
+        fn read_dir(&self, path: &std::path::Path) -> std::io::Result<Vec<DirEntry>> {
+            Err(self.none(path))
+        }
+        fn metadata(&self, path: &std::path::Path) -> std::io::Result<FileInfo> {
+            Err(self.none(path))
+        }
+        fn symlink_metadata(&self, path: &std::path::Path) -> std::io::Result<FileInfo> {
+            Err(self.none(path))
+        }
+        fn read_link(&self, path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+            Err(self.none(path))
+        }
+    }
+
+    /// No `spectra` to run: a reading never starts one.
+    const NO_BIN: &str = "/nonexistent/spectra";
+    const TEN: Duration = Duration::from_secs(10);
+
     #[test]
-    fn thermal_exit_3_and_4_are_readings_not_failures() {
-        let warm = script(
-            "warm",
-            r#"echo '{"verdict": "warm", "evidence": "warning level 1"}'; exit 3"#,
-        );
+    fn system_readings_are_taken_in_process_through_the_command_layer() {
+        let pmset = |out: &str| {
+            let r = FakeRunner::new();
+            r.on_stdout(match_exact("pmset", &["-g", "therm"]), out.to_owned());
+            Arc::new(r)
+        };
+        let darwin = |r: Arc<FakeRunner>| fixed(HostKind::Darwin, r, Arc::new(Seen::default()));
         let (r, timed_out) = fetch(
-            &ctx(),
-            warm.to_str().unwrap(),
+            &darwin(pmset("CPU_Speed_Limit = 55\n")),
+            NO_BIN,
             Kind::Thermal,
-            Duration::from_secs(10),
+            TEN,
         );
         assert!(!timed_out);
+        let Reading::Thermal(Ok(t)) = r else {
+            panic!("{r:?}")
+        };
+        assert_eq!(
+            (t.state(), t.speed_limit()),
+            (ThermalState::Throttled, Some(55.0))
+        );
+        assert_eq!(t.evidence(), "CPU_Speed_Limit 55");
+        let (r, _) = fetch(&darwin(pmset("")), NO_BIN, Kind::Thermal, TEN);
         assert!(
-            matches!(
-                r,
-                Reading::Thermal(Ok(Thermal {
-                    state: ThermalState::Warm,
-                    ..
-                }))
-            ),
+            matches!(&r, Reading::Thermal(Ok(t)) if t.state() == ThermalState::Nominal),
             "{r:?}"
         );
-        let hot = script(
-            "hot",
-            r#"echo '{"verdict": "throttled", "limits": {"cpu_speed_limit": 55}}'; exit 4"#,
-        );
+        // `pmset` failing reads as `spectra thermal` failing did.
         let (r, _) = fetch(
-            &ctx(),
-            hot.to_str().unwrap(),
+            &darwin(Arc::new(FakeRunner::new())),
+            NO_BIN,
             Kind::Thermal,
-            Duration::from_secs(10),
+            TEN,
         );
         assert!(
-            matches!(
-                r,
-                Reading::Thermal(Ok(Thermal {
-                    state: ThermalState::Throttled,
-                    speed_limit: Some(55.0),
-                    ..
-                }))
-            ),
+            matches!(&r, Reading::Thermal(Err(Fail::Failed(w))) if w.starts_with(&format!("{NO_BIN} thermal failed: pmset -g therm"))),
             "{r:?}"
         );
-        let held = script("held", r#"echo '{"load1": 30, "cpus": 8}'; exit 3"#);
-        assert!(matches!(
-            fetch(
-                &ctx(),
-                held.to_str().unwrap(),
-                Kind::Load,
-                Duration::from_secs(10)
-            )
-            .0,
-            Reading::Load(Ok(_))
-        ));
-        // Exit 3 means something else for power.
-        let bad = script(
-            "bad",
-            r#"echo '{"battery": {"pct": 1}}'; echo 'went wrong' >&2; exit 3"#,
+
+        let df = FakeRunner::new();
+        df.on_stdout(
+            match_exact("df", &["-Pk"]),
+            "Filesystem 1024-blocks Used Available Capacity Mounted on\n\
+             /dev/disk3s5 1948455240 1726572 185711260 90% /System/Volumes/Data\n",
         );
-        let (r, _) = fetch(
-            &ctx(),
-            bad.to_str().unwrap(),
-            Kind::Power,
-            Duration::from_secs(10),
+        let seen = Arc::new(Seen::default());
+        let disks = fixed(HostKind::Darwin, Arc::new(df), seen.clone());
+        let (r, _) = fetch(&disks, NO_BIN, Kind::Storage, TEN);
+        let Reading::Storage(Ok(s)) = r else {
+            panic!("{r:?}")
+        };
+        let v = &s.volumes;
+        assert_eq!(
+            (v.len(), v[0].mount_point.as_str(), v[0].label()),
+            (1, "/System/Volumes/Data", "Startup disk".to_owned())
         );
-        assert!(matches!(r, Reading::Power(Err(Fail::Failed(_)))), "{r:?}");
-        let err = script("err", r#"echo 'thermal: no zones' >&2; exit 1"#);
-        assert!(matches!(
-            fetch(
-                &ctx(),
-                err.to_str().unwrap(),
-                Kind::Thermal,
-                Duration::from_secs(10)
-            )
-            .0,
-            Reading::Thermal(Err(Fail::Failed(_)))
-        ));
-        for p in [warm, hot, held, bad, err] {
-            let _ = std::fs::remove_dir_all(p.parent().unwrap());
-        }
+        assert_eq!(v[0].avail(), 185_711_260.0 * 1024.0);
+        let home: Vec<_> = seen
+            .paths()
+            .into_iter()
+            .filter(|p| p.starts_with("/Users") || p.starts_with("/home"))
+            .collect();
+        assert!(
+            home.is_empty(),
+            "so Spectra doesn't size the Library folder: {home:?}"
+        );
+        assert!(
+            seen.paths().iter().any(|p| p.starts_with(EMPTY_HOME)),
+            "{:?}",
+            seen.paths()
+        );
+
+        // Linux reads no battery or power state: an empty network reading is still a reading.
+        let linux = fixed(
+            HostKind::Linux,
+            Arc::new(FakeRunner::new()),
+            Arc::new(Seen::default()),
+        );
+        let (r, _) = fetch(&linux, NO_BIN, Kind::Network, TEN);
+        assert!(
+            matches!(&r, Reading::Network(Ok(n)) if n.ports().is_empty()),
+            "{r:?}"
+        );
     }
 
     #[test]
     fn a_reading_that_hangs_is_stopped_at_its_deadline() {
-        let hang = script("hang", "sleep 5");
-        let (r, timed_out) = fetch(
-            &ctx(),
-            hang.to_str().unwrap(),
-            Kind::Thermal,
-            Duration::from_millis(200),
-        );
+        let hang = fixed(HostKind::Darwin, Arc::new(Hangs), Arc::new(Seen::default()));
+        let start = Instant::now();
+        let (r, timed_out) = fetch(&hang, NO_BIN, Kind::Thermal, Duration::from_millis(200));
         assert!(timed_out);
-        assert!(matches!(r, Reading::Thermal(Err(Fail::Failed(_)))));
-        let _ = std::fs::remove_dir_all(hang.parent().unwrap());
+        assert!(
+            start.elapsed() < Duration::from_secs(3),
+            "the command was killed"
+        );
+        assert!(
+            matches!(&r, Reading::Thermal(Err(Fail::Failed(w))) if w.contains("took longer")),
+            "{r:?}"
+        );
     }
 
-    #[test]
-    fn disks_are_read_with_an_empty_home() {
-        let echo = script(
-            "home",
-            r#"printf '{"volumes": [{"mount_point": "%s"}]}' "$HOME""#,
-        );
-        let (r, _) = fetch(
-            &ctx(),
-            echo.to_str().unwrap(),
-            Kind::Storage,
-            Duration::from_secs(10),
-        );
-        let Reading::Storage(Ok(v)) = r else {
-            panic!("{r:?}")
-        };
-        assert_eq!(
-            v[0].mount, EMPTY_HOME,
-            "so Spectra doesn't size the Library folder"
-        );
-        let _ = std::fs::remove_dir_all(echo.parent().unwrap());
-    }
-
-    /// Needs a Spectra with every machine-wide command: `SPECTRA_BIN=… cargo test -- --ignored`.
+    /// The live host, every machine-wide reading: `cargo test -- --ignored`.
     #[test]
     #[ignore]
     fn reads_every_live_system_feed() {
-        let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
         for kind in [
             Kind::Memory,
             Kind::Thermal,
@@ -1691,7 +1720,7 @@ pub mod tests {
             Kind::Network,
             Kind::Storage,
         ] {
-            let (r, _) = fetch(&ctx(), &bin, kind, Duration::from_secs(120));
+            let (r, _) = fetch(&ctx(), "spectra", kind, Duration::from_secs(120));
             println!("{kind:?}: {r:?}");
             let failed = match &r {
                 Reading::Memory(r) => r.as_ref().err().cloned(),
@@ -1710,8 +1739,6 @@ pub mod tests {
 
     #[test]
     fn setting_the_flag_stops_a_long_reading_promptly() {
-        use std::sync::Arc;
-        let slow = script("slow", "sleep 30");
         let cancel = Arc::new(AtomicBool::new(false));
         let flag = cancel.clone();
         let t = std::thread::spawn(move || {
@@ -1719,16 +1746,17 @@ pub mod tests {
             flag.store(true, Ordering::SeqCst);
         });
         let start = std::time::Instant::now();
+        let hang = fixed(HostKind::Darwin, Arc::new(Hangs), Arc::new(Seen::default()));
         let (r, timed_out) = fetch_until(
-            &ctx(),
-            slow.to_str().unwrap(),
+            &hang,
+            NO_BIN,
             Kind::Thermal,
             Duration::from_secs(20),
             &cancel,
         );
         t.join().unwrap();
         assert!(
-            start.elapsed() < Duration::from_secs(5),
+            start.elapsed() < Duration::from_secs(3),
             "took {:?}",
             start.elapsed()
         );
@@ -1772,7 +1800,13 @@ pub mod tests {
     #[test]
     fn no_cpu_point_without_the_process_feed() {
         let mut s = System::new();
-        let load = |v| Reading::Load(Ok(Load { load1: v, cpus: 8 }));
+        let load = |v| {
+            Reading::Load(Ok(Load {
+                load1: v,
+                cpus: 8,
+                ..Load::default()
+            }))
+        };
         s.land(load(1.0), 0.0, None);
         s.land(load(2.0), 5.0, 40.0);
         let cpus: Vec<_> = s.cpu_history.iter().map(|p| p.cpu).collect();

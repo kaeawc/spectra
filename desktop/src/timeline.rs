@@ -987,7 +987,7 @@ impl App {
             .collect();
         slow_since(
             &points,
-            last.cpus,
+            u32::try_from(last.cpus).unwrap_or(0),
             load.every.as_secs_f64(),
             self.now,
             (self.wall)(),

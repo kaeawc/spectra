@@ -17,7 +17,7 @@ pub mod volumes;
 pub mod walk;
 
 use jiff::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::Clock;
 use spectra_base::env::Env;
 use spectra_base::fs::Fs;
@@ -38,8 +38,10 @@ pub use spotlight::{SpotlightStatus, SpotlightVolume};
 /// of why it failed.
 pub type RunFn<'a> = dyn Fn(&str, &[&str]) -> Result<Vec<u8>, String> + Sync + 'a;
 
-/// The `StorageState` slice of a Spectra snapshot (Go's `State`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+/// The `StorageState` slice of a Spectra snapshot (Go's `State`). It reads back from that JSON,
+/// a missing field at its zero value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct State {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub volumes: Vec<Volume>,
@@ -75,7 +77,8 @@ pub struct State {
 }
 
 /// One mounted filesystem (Go's `Volume`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Volume {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub device: String,
@@ -92,7 +95,8 @@ pub struct Volume {
 }
 
 /// One currently mounted filesystem from `getfsstat` (Go's `Mount`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Mount {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub device: String,
@@ -113,7 +117,8 @@ pub struct Mount {
 }
 
 /// Per-mount capacity from statfs (Go's `Capacity`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Capacity {
     pub total: u64,
     pub used: u64,
@@ -126,7 +131,8 @@ pub struct Capacity {
 }
 
 /// One app bundle's on-disk footprint (Go's `AppSize`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct AppSize {
     pub path: String,
     pub on_disk_bytes: i64,

@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use crate::app::App;
 use crate::run::{Ended, run_until};
-use crate::system::{VOLUME_WARN, Volume};
+use crate::system::{VOLUME_WARN, Volume, VolumeFigures};
 
 /// How long sizing one folder may take. A full ~/Library took over five minutes on a busy Mac;
 /// past this the walk is stopped and the page suggests a smaller folder.
@@ -244,7 +244,7 @@ pub fn parse_timemachine(json: &str) -> Result<TimeMachine, String> {
 /// Whether a disk is low on room: under [`LOW_FREE`] free, or as full as the Machine page's
 /// full-disk warning.
 pub fn low_free(v: &Volume) -> bool {
-    v.avail < LOW_FREE || v.used_pct() >= VOLUME_WARN
+    v.avail() < LOW_FREE || v.used_pct() >= VOLUME_WARN
 }
 
 /// Why a command printed nothing to read.
@@ -688,13 +688,12 @@ pub(crate) mod tests {
 
     fn vol(used: f64, avail: f64) -> Volume {
         Volume {
-            mount: "/Volumes/Disk".into(),
-            device: String::new(),
+            mount_point: "/Volumes/Disk".into(),
             fs_type: "apfs".into(),
-            read_only: false,
-            total: used + avail,
-            used,
-            avail,
+            total_bytes: (used + avail) as i64,
+            used_bytes: used as i64,
+            avail_bytes: avail as i64,
+            ..Volume::default()
         }
     }
 
@@ -761,7 +760,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_volumes_come_from_the_machine_pages_reading() {
-        let vols = crate::system::parse_storage(STORAGE).unwrap();
+        let vols = crate::system::parse_storage(STORAGE).unwrap().volumes;
         let shown: Vec<&Volume> = vols.iter().filter(|v| v.is_storage()).collect();
         assert_eq!(shown.len(), 1, "only the data volume: {shown:?}");
         assert_eq!(shown[0].label(), "Startup disk");

@@ -307,6 +307,13 @@ pub fn nil_or_empty<T: GoEmpty>(value: &Option<T>) -> bool {
     value.as_ref().is_none_or(GoEmpty::go_empty)
 }
 
+/// `#[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]` for a slice or map field
+/// Go can write as `null` (a nil slice without `omitempty`): `null` reads as the empty value, as
+/// Go's `json.Unmarshal` leaves it.
+pub fn null_as_zero<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(deserializer: D) -> Result<T, D::Error> {
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
 macro_rules! go_empty_zero {
     ($($t:ty),*) => {
         $(impl GoEmpty for $t {
@@ -556,6 +563,23 @@ mod tests {
         assert!(serde_json::from_str::<GoTime>(r#""0001-01-01T00:00:00Z""#).expect("zero").is_zero());
         assert!(GoTime::parse_rfc3339("2026-11-21").is_err(), "a date alone has no instant");
         assert!(serde_json::from_str::<GoTime>("12").is_err());
+    }
+
+    #[test]
+    fn null_reads_as_the_empty_value() {
+        #[derive(Deserialize, Default)]
+        #[serde(default)]
+        struct Doc {
+            #[serde(deserialize_with = "null_as_zero")]
+            items: Vec<String>,
+            #[serde(deserialize_with = "null_as_zero")]
+            counts: BTreeMap<String, i64>,
+        }
+        let d: Doc = serde_json::from_str(r#"{"items": null, "counts": null}"#).expect("nulls");
+        assert!(d.items.is_empty() && d.counts.is_empty());
+        let d: Doc = serde_json::from_str(r#"{"items": ["a"]}"#).expect("a list");
+        assert_eq!(d.items, ["a"]);
+        assert!(serde_json::from_str::<Doc>(r#"{"items": 1}"#).is_err());
     }
 
     #[test]

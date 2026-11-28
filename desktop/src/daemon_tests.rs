@@ -1,6 +1,7 @@
 //! The daemon transport against a fake daemon on a socket in a temporary folder.
 
 use super::*;
+use crate::system::{NetworkFigures, PowerFigures, ThermalFigures};
 use std::os::unix::net::UnixListener;
 use std::sync::atomic::AtomicUsize;
 
@@ -588,8 +589,8 @@ fn thermal_comes_from_the_daemon_in_the_shape_the_cli_prints() {
         .unwrap()
         .unwrap();
     let t = crate::system::parse_thermal(&out).unwrap();
-    assert_eq!(t.state, crate::system::ThermalState::Throttled);
-    assert_eq!(t.speed_limit, Some(70.0));
+    assert_eq!(t.state(), crate::system::ThermalState::Throttled);
+    assert_eq!(t.speed_limit(), Some(70.0));
 }
 
 #[test]
@@ -604,11 +605,8 @@ fn power_comes_from_the_daemon_in_the_shape_the_cli_prints() {
         .unwrap()
         .unwrap();
     let p = crate::system::parse_power(&out).unwrap();
-    assert_eq!(
-        p.battery.map(|b| (b.pct, b.on_battery)),
-        Some((Some(42.0), true))
-    );
-    assert_eq!(p.thermal_pressure.as_deref(), Some("nominal"));
+    assert_eq!((p.charge(), p.on_battery()), (Some(42.0), true));
+    assert_eq!(p.thermal_pressure(), Some("nominal"));
 }
 
 #[test]
@@ -624,7 +622,7 @@ fn network_comes_from_the_daemon_in_the_shape_the_cli_prints() {
         .unwrap();
     let n = crate::system::parse_network(&out).unwrap();
     assert_eq!(
-        n.ports.iter().map(|p| p.port).collect::<Vec<_>>(),
+        n.ports().iter().map(|p| p.port).collect::<Vec<_>>(),
         vec![8080]
     );
 }

@@ -214,7 +214,8 @@ pub const DEFAULT_WEIGHTS: ImpactWeights = ImpactWeights {
 
 /// A score attributed to each contributing component, so a caller can show why a pid scored
 /// high next to the headline number (Go's `ImpactBreakdown`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ImpactBreakdown {
     pub total: f64,
     pub from_energy: f64,

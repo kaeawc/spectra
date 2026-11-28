@@ -16,6 +16,7 @@ mod crash_strip;
 mod crashes;
 mod daemon;
 mod data;
+mod direct;
 mod findings;
 mod flame;
 mod groups;
@@ -432,7 +433,7 @@ fn main() {
 mod tests {
     use super::*;
     use groups::Nav;
-    use system::{Network, Reading};
+    use system::{Network, Reading, Storage};
 
     #[test]
     fn a_machine_reading_redraws_the_page_that_shows_it() {
@@ -452,7 +453,7 @@ mod tests {
         assert!(lands(
             &mut s,
             Nav::Storage,
-            Reading::Storage(Ok(Vec::new()))
+            Reading::Storage(Ok(Storage::default()))
         ));
         assert!(lands(
             &mut s,
@@ -468,7 +469,7 @@ mod tests {
         assert!(!lands(
             &mut s,
             Nav::Network,
-            Reading::Storage(Ok(Vec::new()))
+            Reading::Storage(Ok(Storage::default()))
         ));
         assert!(!lands(
             &mut s,

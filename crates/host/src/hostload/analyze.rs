@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoDuration, GoTime};
 
 use super::ci::{CAUSE_CI_RUNNER, CiGroup, CiWork, FAMILY_CI_RUNNER, attribute_ci, ci_family_name};
@@ -44,7 +44,8 @@ pub struct Options<'a> {
 }
 
 /// One process in a top table.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ProcRow {
     pub pid: i64,
     pub command: String,
@@ -56,7 +57,8 @@ pub struct ProcRow {
 }
 
 /// One process family.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct FamilyRow {
     pub name: String,
     pub kind: String,
@@ -66,7 +68,8 @@ pub struct FamilyRow {
 }
 
 /// CPU and RSS summed for one directory (repo root or bare cwd).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DirUsage {
     pub dir: String,
     pub procs: i64,
@@ -75,7 +78,8 @@ pub struct DirUsage {
 }
 
 /// What leads the CPU load.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Cause {
     pub kind: String,
     pub detail: String,

@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 
 use super::{Mount, RunFn};
@@ -38,8 +38,19 @@ impl Serialize for SpotlightStatus {
     }
 }
 
+/// The status [`SpotlightStatus::as_str`] names; a name this build doesn't know is
+/// [`SpotlightStatus::Unknown`].
+impl<'de> Deserialize<'de> for SpotlightStatus {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let name = std::borrow::Cow::<str>::deserialize(deserializer)?;
+        let all = [SpotlightStatus::Enabled, SpotlightStatus::Disabled, SpotlightStatus::Error, SpotlightStatus::NoIndex];
+        Ok(all.into_iter().find(|s| s.as_str() == name).unwrap_or_default())
+    }
+}
+
 /// One volume's Spotlight state (Go's `SpotlightVolume`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SpotlightVolume {
     pub mount_point: String,
     pub status: SpotlightStatus,

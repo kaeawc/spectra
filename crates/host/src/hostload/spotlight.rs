@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::Clock;
 use spectra_base::gojson;
 use spectra_base::hostos::Kind;
@@ -37,7 +37,8 @@ pub const DEFAULT_SPOTLIGHT_TIMEOUT: Duration = Duration::from_secs(5);
 const VOLUME_COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The Spotlight state of one `--root`, reported when indexing leads the CPU table.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RootSpotlight {
     pub root: String,
     /// Set off macOS, and then nothing else is.

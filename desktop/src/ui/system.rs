@@ -15,7 +15,8 @@ use crate::app::App;
 use crate::findings::Severity;
 use crate::procs::{Process, fmt_count, fmt_cpu, fmt_mem};
 use crate::system::{
-    Fail, MemoryFigures, Pressure, Section, ThermalState, counter_deltas, fmt_size,
+    Fail, MemoryFigures, NetworkFigures, PowerFigures, Pressure, Section, ThermalFigures,
+    ThermalState, VolumeFigures, counter_deltas, fmt_size,
 };
 
 /// Processes in each top-consumer list.
@@ -351,7 +352,6 @@ fn thermal_ink(t: ThermalState) -> Severity {
         ThermalState::Nominal => Severity::Healthy,
         ThermalState::Warm => Severity::Info,
         ThermalState::Throttled => Severity::Warning,
-        ThermalState::Unknown => Severity::Info,
     }
 }
 
@@ -384,7 +384,7 @@ fn thermal_power(s: &App, k: &Kit) -> Option<El> {
             .thermal
             .last
             .as_ref()
-            .map(|t| t.evidence.clone())
+            .map(|t| t.evidence().to_owned())
             .filter(|e| !e.is_empty())
         {
             v = v.child(
@@ -408,13 +408,13 @@ fn thermal_power(s: &App, k: &Kit) -> Option<El> {
         ));
         rows += 1;
     }
-    if let Some(b) = sys.power.last.as_ref().and_then(|p| p.battery.as_ref()) {
-        let source = if b.on_battery {
+    if let Some(p) = sys.power.last.as_ref().filter(|p| p.battery.is_some()) {
+        let source = if p.on_battery() {
             "on battery"
         } else {
             "on power adapter"
         };
-        let line = match b.pct {
+        let line = match p.charge() {
             Some(p) => format!("{p:.0}% · {source}"),
             None => source[..1].to_uppercase() + &source[1..],
         };
@@ -462,16 +462,16 @@ fn disks(s: &App, k: &Kit) -> El {
         } else {
             c.text_accent
         };
-        let key = format!("sys-vol-{}", v.mount.replace('/', ":"));
+        let key = format!("sys-vol-{}", v.mount_point.replace('/', ":"));
         let label = v.label();
         let mut name = row().gap(8.0).center_y().min_w(0.0).shrink().child(
             text(label.clone())
                 .font(k.ty.small_medium)
                 .color(c.text_base),
         );
-        if label != v.mount {
+        if label != v.mount_point {
             name = name.child(
-                text(v.mount.clone())
+                text(v.mount_point.clone())
                     .font(k.ty.text_xsmall)
                     .color(c.text_faint)
                     .truncate()
@@ -481,9 +481,9 @@ fn disks(s: &App, k: &Kit) -> El {
         }
         let figures = format!(
             "{} used · {} free of {} · {used:.0}%",
-            fmt_size(v.used),
-            fmt_size(v.avail),
-            fmt_size(v.used + v.avail)
+            fmt_size(v.used()),
+            fmt_size(v.avail()),
+            fmt_size(v.used() + v.avail())
         );
         list = list.child(
             col()
@@ -520,19 +520,21 @@ fn network(s: &App, k: &Kit) -> El {
         return body;
     };
     let mut facts = panel("sys-net-facts", k);
-    if !n.iface.is_empty() {
-        let route = if n.gateway.is_empty() {
-            n.iface.clone()
+    let (iface, gateway) = (&n.default_route_iface, &n.default_route_gw);
+    if !iface.is_empty() {
+        let route = if gateway.is_empty() {
+            iface.clone()
         } else {
-            format!("{} via {}", n.iface, n.gateway)
+            format!("{iface} via {gateway}")
         };
         facts = facts.child(fact("route", "Default route", value(route, k), k));
     }
-    if !n.dns.is_empty() {
-        facts = facts.child(fact("dns", "DNS servers", value(n.dns.join(", "), k), k));
+    if !n.dns_servers.is_empty() {
+        let dns = n.dns_servers.join(", ");
+        facts = facts.child(fact("dns", "DNS servers", value(dns, k), k));
     }
-    let vpn = match (n.vpn, n.vpn_ifaces.is_empty()) {
-        (true, false) => format!("On ({})", n.vpn_ifaces.join(", ")),
+    let vpn = match (n.vpn_active, n.vpn_interfaces.is_empty()) {
+        (true, false) => format!("On ({})", n.vpn_interfaces.join(", ")),
         (true, true) => "On".to_owned(),
         (false, _) => "Off".to_owned(),
     };
@@ -541,13 +543,19 @@ fn network(s: &App, k: &Kit) -> El {
         .child(fact(
             "connections",
             "Connections",
-            value(format!("{} established", fmt_count(n.established)), k),
+            value(
+                format!(
+                    "{} established",
+                    fmt_count(n.established_connections_count.max(0) as u64)
+                ),
+                k,
+            ),
             k,
         ))
         .child(fact(
             "listening",
             "Listening",
-            value(format!("{} ports", fmt_count(n.ports.len() as u64)), k)
+            value(format!("{} ports", fmt_count(n.ports().len() as u64)), k)
                 .key("sys-listening-count"),
             k,
         ));

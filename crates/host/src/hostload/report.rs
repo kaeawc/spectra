@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::{Clock, Sleeper};
 use spectra_base::gojson::{self, GoDuration};
 
@@ -18,8 +18,10 @@ use super::verdict::{Reading, Thresholds, decide};
 use crate::pressure::gopath;
 use crate::process::{self, Info};
 
-/// The `spectra load --json` document; the MCP load tool returns the same value.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+/// The `spectra load --json` document; the MCP load tool returns the same value. It reads back
+/// from that JSON, a missing field, or a nil list, at its zero value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     pub verdict: String,
     pub reason: String,
@@ -34,9 +36,13 @@ pub struct Report {
     /// GiB.
     pub backoff_free_gb: f64,
     pub cause: Cause,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub top_cpu: Vec<ProcRow>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub top_rss: Vec<ProcRow>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub families: Vec<FamilyRow>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub dirs: Vec<DirUsage>,
     pub unknown: DirUsage,
     pub devices: Devices,

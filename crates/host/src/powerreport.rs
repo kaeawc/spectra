@@ -1,15 +1,17 @@
 //! The `spectra power --json` envelope and the pieces of its baseline assembly that the CLI and
 //! the daemon share, so both emit the same JSON (Go's `internal/powerreport`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 
 use crate::sysinfo::energy_impact::ImpactBreakdown;
 use crate::sysinfo::power::{EnergyUser, PowerAssertion, PowerState};
 
 /// The stable JSON envelope emitted by `spectra power --json`. Field names match across modes;
-/// backends fill what they can and missing data is omitted rather than zeroed.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+/// backends fill what they can and missing data is omitted rather than zeroed. It reads back from
+/// that JSON (the Go daemon's `power.current` answers in it), a missing field at its zero value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     pub interval_ms: i64,
     pub mode: String,
@@ -30,7 +32,8 @@ pub struct Report {
     pub notes: Vec<String>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct BatteryInfo {
     pub on_battery: bool,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -41,7 +44,8 @@ pub struct BatteryInfo {
     pub present: Option<bool>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ThermalInfo {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub pressure: String,
@@ -57,7 +61,8 @@ pub struct ThermalInfo {
     pub percent_thermal_throttled: i64,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PackageEnergy {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub joules: f64,
@@ -73,7 +78,8 @@ pub struct PackageEnergy {
     pub interval_ns: i64,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ProcessWakeups {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub interrupt: u64,
@@ -81,7 +87,8 @@ pub struct ProcessWakeups {
     pub pkg_idle: u64,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ProcessEnergy {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]

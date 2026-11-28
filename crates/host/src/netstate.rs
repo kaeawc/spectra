@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
 use std::path::Path;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::env::Env;
 use spectra_base::fs::Fs;
 use spectra_base::gojson;
@@ -32,8 +32,10 @@ pub use linux::{
     parse_resolv_conf, parse_ss_listen, parse_ss_tcp_info, proxy_from_env,
 };
 
-/// The NetworkState slice of a Spectra snapshot.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+/// The NetworkState slice of a Spectra snapshot. It reads back from that JSON (the Go daemon's
+/// `network.current` answers in it), a missing field, or a nil list, at its zero value.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct State {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub default_route_iface: String,
@@ -41,6 +43,7 @@ pub struct State {
     pub default_route_gw: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub dns_servers: Vec<String>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub proxy: ProxyConfig,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub hosts_overrides: Vec<HostsEntry>,
@@ -57,7 +60,8 @@ pub struct State {
 }
 
 /// The system HTTP/HTTPS/SOCKS proxy configuration.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ProxyConfig {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub http: String,
@@ -75,14 +79,17 @@ impl ProxyConfig {
 }
 
 /// One non-default line from `/etc/hosts`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct HostsEntry {
     pub ip: String,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub names: Vec<String>,
 }
 
 /// One TCP/UDP socket bound and listening.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ListeningPort {
     pub port: i64,
     /// `tcp` or `udp`.
@@ -100,7 +107,8 @@ pub struct ListeningPort {
 }
 
 /// A per-process network throughput sample from `nettop`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Throughput {
     pub pid: i64,
     pub command: String,

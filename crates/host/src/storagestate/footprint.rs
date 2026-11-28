@@ -1,6 +1,6 @@
 //! The user's `~/Library` and cache footprint (Go's `storagestate/footprint.go`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::env::Env;
 use spectra_base::fs::Fs;
 use spectra_base::gojson::GoTime;
@@ -26,7 +26,8 @@ pub const AREA_XCODE_ARCHIVES: &str = "Developer/Xcode/Archives";
 const RECLAIMABLE_AREAS: [&str; 4] = [AREA_DERIVED_DATA, AREA_CORE_SIMULATOR, AREA_IOS_DEVICE_SUPPORT, AREA_XCODE_ARCHIVES];
 
 /// One named directory's on-disk usage.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DirSize {
     pub name: String,
     pub bytes: i64,

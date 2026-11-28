@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use jiff::civil::DateTime;
 use jiff::tz::{Offset, TimeZone};
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::plist::{self, Value};
 
@@ -39,8 +39,19 @@ impl Serialize for SnapshotKind {
     }
 }
 
+/// The kind [`SnapshotKind::as_str`] names; a name this build doesn't know is
+/// [`SnapshotKind::Unknown`].
+impl<'de> Deserialize<'de> for SnapshotKind {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let name = std::borrow::Cow::<str>::deserialize(deserializer)?;
+        let all = [SnapshotKind::OsUpdate, SnapshotKind::MsuPrepare, SnapshotKind::TmLocal, SnapshotKind::TmRemote];
+        Ok(all.into_iter().find(|k| k.as_str() == name).unwrap_or_default())
+    }
+}
+
 /// One APFS snapshot (Go's `APFSSnapshot`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ApfsSnapshot {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub uuid: String,

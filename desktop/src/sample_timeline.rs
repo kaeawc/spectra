@@ -43,8 +43,15 @@ pub fn climbing_load(s: &mut App) {
     for i in 0..calm + high {
         let load1 = if i < calm { 3.0 } else { 18.0 };
         let at = start + every * i as f64;
-        s.system
-            .land(Reading::Load(Ok(Load { load1, cpus: 10 })), at, None::<f64>);
+        s.system.land(
+            Reading::Load(Ok(Load {
+                load1,
+                cpus: 10,
+                ..Load::default()
+            })),
+            at,
+            None::<f64>,
+        );
     }
 }
 

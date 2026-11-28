@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use jiff::Timestamp;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoDuration, GoTime};
 
 use super::analyze::{Root, match_root, proc_cpu};
@@ -19,7 +19,8 @@ pub const DEVICE_SIMULATOR: &str = "simulator";
 pub const DEVICE_EMULATOR: &str = "emulator";
 
 /// One booted simulator or running emulator instance.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Device {
     pub kind: String,
     /// The simulator UDID, the emulator's AVD name, or a pid label when neither is known.
@@ -43,7 +44,8 @@ pub struct Device {
 }
 
 /// The devices one `--root` started.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RootDevices {
     pub root: String,
     pub booted: i64,
@@ -51,14 +53,17 @@ pub struct RootDevices {
 }
 
 /// Booted simulators and running emulators.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Devices {
     pub simulators: i64,
     pub emulators: i64,
     pub booted: i64,
     pub booted_recently: i64,
     pub boot_window_seconds: i64,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub by_root: Vec<RootDevices>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub list: Vec<Device>,
 }
 

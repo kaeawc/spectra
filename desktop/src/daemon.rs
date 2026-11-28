@@ -3,8 +3,8 @@
 //!
 //! Every Spectra call still goes through [`crate::run::run_until`]; it asks [`answer`] first,
 //! and [`route`] decides, in one table, whether the daemon answers that call or the CLI runs.
-//! The memory reading asks through [`crate::run::ask_daemon`] instead: when the daemon doesn't
-//! answer it, the command layer reads it in-process rather than the CLI.
+//! The Machine page's readings ask through [`crate::run::ask_daemon`] instead: when the daemon
+//! doesn't answer one, the command layer reads it in-process rather than the CLI.
 //! Each entry applies only while `daemon.status` lists its method, so a newer daemon's methods
 //! switch on by themselves.
 //!
@@ -336,8 +336,8 @@ pub static TABLE: &[Entry] = &[
         method: WATCH,
         answer: load,
     },
-    // The Machine page's readings, each the same JSON the CLI's `--json` prints. Memory the
-    // daemon doesn't answer is read in-process, never by the CLI.
+    // The Machine page's readings, each the same JSON the CLI's `--json` prints. One the daemon
+    // doesn't answer is read in-process, never by the CLI.
     Entry {
         cli: &["memory", "--json"],
         method: MEMORY,
@@ -918,7 +918,7 @@ pub fn answer(
     answer_with(DAEMON.get()?, cmd, deadline, cancel)
 }
 
-/// A call with its own environment (the disk reading's empty home) always runs the CLI.
+/// A call with its own environment always runs the CLI.
 fn answer_with(
     d: &Daemon,
     cmd: &Command,

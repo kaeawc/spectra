@@ -11,7 +11,7 @@ use crate::app::{App, fmt_ago};
 use crate::groups::Nav;
 use crate::procs::fmt_count;
 use crate::storage::{Entry, LOW_FREE, Storage, low_free};
-use crate::system::fmt_size;
+use crate::system::{VolumeFigures, fmt_size};
 
 pub fn page(s: &App, k: &Kit) -> El {
     let intro = text(
@@ -85,10 +85,10 @@ fn disks(s: &App, k: &Kit) -> El {
         return body.child(small("Spectra listed no disks to show.", k).key("st-disks-none"));
     }
     for v in vols.iter().filter(|v| low_free(v)) {
-        let key = format!("st-low-{}", v.mount.replace('/', ":"));
+        let key = format!("st-low-{}", v.mount_point.replace('/', ":"));
         let body_text = format!(
             "Only {} free ({:.0}% used). macOS needs room for updates, swap and caches. The biggest folders below show where the space went.",
-            fmt_size(v.avail),
+            fmt_size(v.avail()),
             v.used_pct()
         );
         body = body.child(callout(
@@ -100,13 +100,13 @@ fn disks(s: &App, k: &Kit) -> El {
     }
     let mut list = panel("st-volumes", k);
     for v in &vols {
-        let key = format!("st-vol-{}", v.mount.replace('/', ":"));
+        let key = format!("st-vol-{}", v.mount_point.replace('/', ":"));
         let low = low_free(v);
         let ink = if low { c.warning.fg } else { c.text_accent };
         let figures = format!(
             "{} free of {}",
-            fmt_size(v.avail),
-            fmt_size(v.used + v.avail)
+            fmt_size(v.avail()),
+            fmt_size(v.used() + v.avail())
         );
         list = list.child(
             col()

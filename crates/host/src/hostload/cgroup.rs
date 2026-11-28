@@ -1,7 +1,7 @@
 //! The slice of the host this process's cgroup allows (Go's `cgroup.go`), reported only on Linux
 //! and only when a CPU quota or memory limit applies.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::hostos::Kind;
 
 use super::collect::Host;
@@ -10,7 +10,8 @@ use crate::goerr::{parse_float, parse_uint};
 use crate::pressure::{self, gopath};
 
 /// Go's `Cgroup`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Cgroup {
     /// 1 or 2.
     pub version: i64,

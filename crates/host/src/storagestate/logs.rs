@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use jiff::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::env::Env;
 use spectra_base::fs::{FileInfo, FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
@@ -15,7 +15,8 @@ use crate::pressure::gopath;
 /// One log-shaped file discovered on disk. `owner` is best-effort attribution to the macOS app
 /// directory the file lives under (for example `Slack`); empty when the path has no recognizable
 /// owner.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LogFile {
     pub path: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]

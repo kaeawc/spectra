@@ -503,6 +503,7 @@ impl App {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::system::NetworkFigures;
     use std::sync::Mutex;
     use std::time::Instant;
 
@@ -598,7 +599,7 @@ pub(crate) mod tests {
             assert!(!all_interfaces(a), "{a}");
         }
         let n = crate::system::parse_network(NETWORK).unwrap();
-        let shown: Vec<(u32, bool)> = listening(&n.ports)
+        let shown: Vec<(u32, bool)> = listening(&n.ports())
             .iter()
             .map(|p| (p.port, exposed(p)))
             .collect();
@@ -622,15 +623,15 @@ pub(crate) mod tests {
     fn the_proxy_and_vpn_come_from_the_machine_reading() {
         let n = crate::system::parse_network(NETWORK).unwrap();
         assert_eq!(
-            n.proxy,
+            n.proxies(),
             ["HTTPS proxy.example.test:8443"],
             "an empty one isn't set"
         );
-        assert!(n.vpn && n.vpn_ifaces == ["utun4"]);
+        assert!(n.vpn_active && n.vpn_interfaces == ["utun4"]);
         let none = crate::system::parse_network(r#"{"proxy": {}}"#).unwrap();
-        assert!(none.proxy.is_empty());
+        assert!(none.proxies().is_empty());
         let null = crate::system::parse_network(r#"{"proxy": null}"#).unwrap();
-        assert!(null.proxy.is_empty());
+        assert!(null.proxies().is_empty());
     }
 
     #[test]

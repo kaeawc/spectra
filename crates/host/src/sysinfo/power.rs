@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::Fs;
 use spectra_base::gojson;
 use spectra_base::hostos::Kind;
@@ -51,7 +51,8 @@ pub struct EnergyUser {
 }
 
 /// One `pmset` sleep or display assertion (Go's `PowerAssertion`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PowerAssertion {
     #[serde(rename = "type")]
     pub kind: String,
