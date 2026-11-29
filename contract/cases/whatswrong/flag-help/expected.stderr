@@ -1,0 +1,5 @@
+Usage of whatswrong:
+  -json
+    	output JSON
+  -no-daemon
+    	disable daemon enrichment

@@ -1,0 +1,3 @@
+Why this Mac may be slow right now:
+1) [medium] Heavy swap usage
+     2048 MB swapped — the machine is over-committed on RAM

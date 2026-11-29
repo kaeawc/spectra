@@ -1,0 +1,41 @@
+{
+  "args": [
+    "whatswrong",
+    "--no-daemon"
+  ],
+  "host": {
+    "load": {
+      "memory_pressure": "warn",
+      "pressure_level": 2,
+      "swap_used_mb": 3000.4,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "critical",
+      "thermal_throttled": false
+    },
+    "procs": [
+      {
+        "pid": 5,
+        "ppid": 0,
+        "uid": 0,
+        "command": "node",
+        "full_command_line": "",
+        "rss_kib": 4194816,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 85.5,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      }
+    ],
+    "cpus": 0,
+    "self_pid": 0
+  },
+  "now": "2026-11-22T09:00:00Z",
+  "os": "linux"
+}

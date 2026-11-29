@@ -1,0 +1,56 @@
+{
+  "args": [
+    "whatswrong",
+    "--nope"
+  ],
+  "host": {
+    "load": {
+      "memory_pressure": "normal",
+      "pressure_level": 1,
+      "swap_used_mb": 120,
+      "swap_total_mb": 1024
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "nominal",
+      "thermal_throttled": false
+    },
+    "procs": [
+      {
+        "pid": 1,
+        "ppid": 0,
+        "uid": 0,
+        "command": "launchd",
+        "full_command_line": "",
+        "rss_kib": 20000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 0.5,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      },
+      {
+        "pid": 300,
+        "ppid": 1,
+        "uid": 0,
+        "command": "Finder",
+        "full_command_line": "",
+        "rss_kib": 150000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 2,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      }
+    ],
+    "cpus": 8,
+    "self_pid": 999
+  },
+  "now": "2026-11-22T09:00:00Z",
+  "os": "darwin"
+}

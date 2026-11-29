@@ -1,0 +1,6 @@
+flag provided but not defined: -nope
+Usage of whatswrong:
+  -json
+    	output JSON
+  -no-daemon
+    	disable daemon enrichment
