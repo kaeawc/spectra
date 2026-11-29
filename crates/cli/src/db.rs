@@ -1,7 +1,8 @@
 //! `spectra db` (`cmd/spectra/db.go`): read-only discovery and inspection of the databases
-//! apps connect to, through [`spectra_store::dbinspect`]. Connections go through
-//! `ctx.db`; the PostgreSQL and SQLite engines are ported, and a MySQL, MongoDB or Redis DSN
-//! takes the not-yet-ported path until their wire clients land.
+//! apps connect to, through [`spectra_store::dbinspect`]. Connections go through `ctx.db`,
+//! which has every engine (PostgreSQL, MySQL/MariaDB, SQLite, MongoDB and Redis) built in; an
+//! engine a connector lacks (a build without the store's `db` feature) takes the
+//! not-yet-ported path.
 
 #[cfg(test)]
 mod tests;
