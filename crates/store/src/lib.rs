@@ -6,6 +6,8 @@
 //! ([`telemetry`], [`diag`]).
 
 pub mod cache;
+pub mod dbcheck;
+pub mod dbinspect;
 pub mod diag;
 pub mod snapshot;
 pub mod snapshotquery;
