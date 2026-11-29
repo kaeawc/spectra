@@ -1,0 +1,31 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "timeout_ms": 50,
+  "steps": [
+    {
+      "op": "collector",
+      "method": "memory.current",
+      "outcomes": [
+        {
+          "json": "{\"n\":1}",
+          "block": "never"
+        },
+        {
+          "json": "{\"n\":2}"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "settle",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    }
+  ]
+}

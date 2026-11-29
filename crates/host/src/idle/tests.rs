@@ -224,6 +224,7 @@ fn sample_darwin() {
         clock: clock.as_ref() as &dyn Clock,
         sleeper: &sleeper,
         cancelled: &never,
+        baseline: None,
     };
     let s = h.sample(Duration::from_secs(4)).expect("sample");
     assert!(s.basis == BASIS_WINDOW && s.window == Duration::from_secs(4) && calls.load(std::sync::atomic::Ordering::SeqCst) == 1, "{s:?}");
@@ -270,6 +271,7 @@ fn sample_linux_uses_hostload() {
         clock: clock.as_ref() as &dyn Clock,
         sleeper: &sleeper,
         cancelled: &never,
+        baseline: None,
     };
     let s = h.sample(Duration::from_secs(1)).expect("sample");
     // 50 ticks at 100 Hz in 1s is 50%.

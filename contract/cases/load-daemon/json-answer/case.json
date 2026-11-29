@@ -1,0 +1,41 @@
+{
+  "args": [
+    "load",
+    "--json",
+    "--root",
+    "/Users/user/wts"
+  ],
+  "cpus": 8,
+  "cwd": "/Users/user/proj",
+  "daemon": {
+    "answer": {
+      "json": "{\n  \"verdict\": \"admit\",\n  \"reason\": \"1-minute load 3.25 is below the limit 12.00 and available memory 24.0 GiB is at least 8.0 GiB\",\n  \"exit_code\": 0,\n  \"load1\": 3.25,\n  \"load_limit\": 12,\n  \"cpus\": 8,\n  \"available_gb\": 24,\n  \"min_free_gb\": 8,\n  \"backoff_free_gb\": 4,\n  \"cause\": {\n    \"kind\": \"roots\",\n    \"detail\": \"worktree lane1 under /Users/user/wts leads the CPU table\",\n    \"cpu_pct\": 111.9,\n    \"root\": \"/Users/user/wts\",\n    \"worktree\": \"lane1\"\n  },\n  \"top_cpu\": [\n    {\n      \"pid\": 710,\n      \"command\": \"go\",\n      \"cpu_pct\": 80.5,\n      \"rss_kib\": 1800000,\n      \"cwd\": \"/Users/user/wts/lane1/pkg\",\n      \"dir\": \"/Users/user/wts/lane1\"\n    },\n    {\n      \"pid\": 801,\n      \"command\": \"qemu-system-aarch64\",\n      \"cpu_pct\": 62.8,\n      \"rss_kib\": 2900000,\n      \"cwd\": \"/\",\n      \"dir\": \"/\"\n    },\n    {\n      \"pid\": 730,\n      \"command\": \"node\",\n      \"cpu_pct\": 45.2,\n      \"rss_kib\": 401000,\n      \"cwd\": \"/Users/user/wts/lane2\",\n      \"dir\": \"/Users/user/wts/lane2\"\n    },\n    {\n      \"pid\": 720,\n      \"command\": \"clang\",\n      \"cpu_pct\": 31.2,\n      \"rss_kib\": 52000,\n      \"cwd\": \"/Users/user/wts/lane1/pkg/build\",\n      \"dir\": \"/Users/user/wts/lane1\"\n    },\n    {\n      \"pid\": 510,\n      \"command\": \"xcodebuild\",\n      \"cpu_pct\": 28.4,\n      \"rss_kib\": 302000,\n      \"cwd\": \"/Users/user/other/app\",\n      \"dir\": \"/Users/user/other/app\"\n    }\n  ],\n  \"top_rss\": [\n    {\n      \"pid\": 801,\n      \"command\": \"qemu-system-aarch64\",\n      \"cpu_pct\": 62.8,\n      \"rss_kib\": 2900000,\n      \"cwd\": \"/\",\n      \"dir\": \"/\"\n    },\n    {\n      \"pid\": 710,\n      \"command\": \"go\",\n      \"cpu_pct\": 80.5,\n      \"rss_kib\": 1800000,\n      \"cwd\": \"/Users/user/wts/lane1/pkg\",\n      \"dir\": \"/Users/user/wts/lane1\"\n    },\n    {\n      \"pid\": 730,\n      \"command\": \"node\",\n      \"cpu_pct\": 45.2,\n      \"rss_kib\": 401000,\n      \"cwd\": \"/Users/user/wts/lane2\",\n      \"dir\": \"/Users/user/wts/lane2\"\n    },\n    {\n      \"pid\": 510,\n      \"command\": \"xcodebuild\",\n      \"cpu_pct\": 28.4,\n      \"rss_kib\": 302000,\n      \"cwd\": \"/Users/user/other/app\",\n      \"dir\": \"/Users/user/other/app\"\n    },\n    {\n      \"pid\": 610,\n      \"command\": \"SpringBoard\",\n      \"cpu_pct\": 18.1,\n      \"rss_kib\": 205000,\n      \"dir\": \"unknown\"\n    }\n  ],\n  \"families\": [\n    {\n      \"name\": \"go\",\n      \"kind\": \"other\",\n      \"members\": 1,\n      \"cpu_pct\": 80.5,\n      \"rss_kib\": 1800000\n    },\n    {\n      \"name\": \"Emulator (qemu)\",\n      \"kind\": \"emulator\",\n      \"members\": 2,\n      \"cpu_pct\": 64.3,\n      \"rss_kib\": 2909000\n    },\n    {\n      \"name\": \"node\",\n      \"kind\": \"other\",\n      \"members\": 1,\n      \"cpu_pct\": 45.2,\n      \"rss_kib\": 401000\n    },\n    {\n      \"name\": \"clang\",\n      \"kind\": \"other\",\n      \"members\": 1,\n      \"cpu_pct\": 31.2,\n      \"rss_kib\": 52000\n    },\n    {\n      \"name\": \"Xcode\",\n      \"kind\": \"xcode\",\n      \"members\": 1,\n      \"cpu_pct\": 28.4,\n      \"rss_kib\": 302000\n    }\n  ],\n  \"dirs\": [\n    {\n      \"dir\": \"/Users/user/wts/lane1\",\n      \"procs\": 3,\n      \"cpu_pct\": 111.9,\n      \"rss_kib\": 1858100\n    },\n    {\n      \"dir\": \"/\",\n      \"procs\": 3,\n      \"cpu_pct\": 64.89999999999999,\n      \"rss_kib\": 2929480\n    },\n    {\n      \"dir\": \"/Users/user/wts/lane2\",\n      \"procs\": 1,\n      \"cpu_pct\": 45.2,\n      \"rss_kib\": 401000\n    },\n    {\n      \"dir\": \"/Users/user/other/app\",\n      \"procs\": 1,\n      \"cpu_pct\": 28.4,\n      \"rss_kib\": 302000\n    },\n    {\n      \"dir\": \"/Users/user\",\n      \"procs\": 1,\n      \"cpu_pct\": 1.1,\n      \"rss_kib\": 98000\n    }\n  ],\n  \"unknown\": {\n    \"dir\": \"unknown\",\n    \"procs\": 3,\n    \"cpu_pct\": 21.500000000000004,\n    \"rss_kib\": 251000\n  },\n  \"devices\": {\n    \"simulators\": 1,\n    \"emulators\": 1,\n    \"booted\": 2,\n    \"booted_recently\": 1,\n    \"boot_window_seconds\": 300,\n    \"by_root\": [\n      {\n        \"root\": \"/Users/user/wts\",\n        \"booted\": 2,\n        \"booted_recently\": 1\n      }\n    ],\n    \"list\": [\n      {\n        \"kind\": \"simulator\",\n        \"id\": \"0A1B2C3D-1111-2222-3333-444455556666\",\n        \"udid\": \"0A1B2C3D-1111-2222-3333-444455556666\",\n        \"pid\": 600,\n        \"members\": 2,\n        \"cpu_pct\": 21.400000000000002,\n        \"rss_kib\": 246000,\n        \"started_at\": \"2026-11-23T03:57:00-06:00\",\n        \"age_seconds\": 180,\n        \"booted_recently\": true,\n        \"root\": \"/Users/user/wts\"\n      },\n      {\n        \"kind\": \"emulator\",\n        \"id\": \"Pixel_7\",\n        \"avd\": \"Pixel_7\",\n        \"pid\": 801,\n        \"members\": 2,\n        \"cpu_pct\": 64.3,\n        \"rss_kib\": 2909000,\n        \"started_at\": \"2026-11-23T02:00:00-06:00\",\n        \"age_seconds\": 7200,\n        \"booted_recently\": false,\n        \"root\": \"/Users/user/wts\"\n      }\n    ]\n  },\n  \"cpu_window_ms\": 0,\n  \"cpu_basis\": \"recent\",\n  \"elapsed_ms\": 0,\n  \"process_count\": 12\n}\n"
+    },
+    "expect": {
+      "method": "load.report",
+      "params": {
+        "backoff_free_gb": 4,
+        "boot_window_ms": 300000,
+        "caller_pid": 4242,
+        "max_load_per_cpu": 1.5,
+        "min_free_gb": 8,
+        "roots": [
+          "/Users/user/wts"
+        ],
+        "sample_ms": 500,
+        "top": 5
+      },
+      "timeout_ms": 15500
+    }
+  },
+  "exists": [
+    "/Users/user/wts/lane1/.git",
+    "/Users/user/wts/lane2/.git",
+    "/Users/user/other/app/.git"
+  ],
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "page_size": 4096,
+  "tz_offset": -21600
+}

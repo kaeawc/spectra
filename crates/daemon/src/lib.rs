@@ -11,7 +11,10 @@
 //!
 //! Tokio is used here and nowhere else in the workspace.
 
+pub mod cache;
+pub mod cancel;
 pub mod client;
+pub mod daemonhost;
 pub mod goduration;
 pub mod hostwatch;
 pub mod jsonrpc;

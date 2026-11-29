@@ -3,9 +3,8 @@
 //! window, with what they are waiting on where that is cheap to read. Evidence only; nothing is
 //! ever killed.
 //!
-//! It measures in this process: Go asks the per-user daemon first (its CPU tracker answers
-//! without sleeping through the window), and the daemon is not part of this build, so
-//! `--no-daemon` is accepted and changes nothing.
+//! It asks the per-user daemon first (its CPU tracker answers without sleeping through the
+//! window) and measures in this process when none answers or `--no-daemon` is given.
 
 use std::cell::RefCell;
 use std::io::Write;
@@ -50,9 +49,24 @@ Exit codes:
   2  usage
 ";
 
+/// What a long-lived caller adds to [`collect`].
+#[derive(Default)]
+pub struct Extras<'a> {
+    /// An earlier CPU reading (the daemon's tracker's), so Linux need not sleep through the window.
+    pub baseline: Option<&'a dyn Fn(Duration) -> Option<spectra_host::hostload::Baseline>>,
+    /// A pid whose ancestors and descendants are left out as the CLI's own are; `None` is this
+    /// process.
+    pub pid: Option<i64>,
+}
+
 /// Go's `idle.BuildReport` over `ctx`'s seams (Go's `HostReportDeps`). `Err` is what Go prints
 /// after `spectra idle: `.
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
+    collect_with(ctx, opts, &Extras::default())
+}
+
+/// [`collect`] for a daemon call: with its tracker's baseline and the caller as the excluded pid.
+pub fn collect_with(ctx: &Ctx, opts: &Options, extras: &Extras<'_>) -> Result<Report, String> {
     let os = ctx.os.resolve();
     let source = NoDetails(ctx.processes.as_ref());
     let seams = process::Seams { source: &source, ..ctx.process_seams(os) };
@@ -69,6 +83,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
         clock: ctx.clock.as_ref(),
         sleeper: ctx.sleeper.as_ref(),
         cancelled: &cancelled,
+        baseline: extras.baseline,
     };
     let sample = |w: Duration| sampler.sample(w);
     let euid = ctx.system.euid();
@@ -107,7 +122,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
         under: Some(&under),
         stat: Some(&stat),
         now: &now,
-        pid: ctx.system.pid(),
+        pid: extras.pid.unwrap_or_else(|| ctx.system.pid()),
         getwd: &getwd,
         abs: &abs,
         eval_symlinks: &eval,
@@ -177,7 +192,7 @@ pub fn run_with(cli: &mut Cli<'_>, args: &[String], build: &dyn Fn(&Options) -> 
         "Directory whose processes are checked (repeatable; default: the current directory unless --pids)",
         Box::new(StringList(Rc::clone(&roots))),
     );
-    let _no_daemon = fs.bool("no-daemon", false, "Measure in this process instead of asking the running daemon (also SPECTRA_NO_DAEMON=1)");
+    let no_daemon = fs.bool("no-daemon", false, "Measure in this process instead of asking the running daemon (also SPECTRA_NO_DAEMON=1)");
     if fs.parse(args, cli.stderr).is_err() {
         return EXIT_USAGE;
     }
@@ -210,12 +225,16 @@ pub fn run_with(cli: &mut Cli<'_>, args: &[String], build: &dyn Fn(&Options) -> 
             return EXIT_USAGE;
         }
     }
-    let rep = match build(&opts) {
-        Ok(r) => r,
-        Err(e) => {
-            let _ = writeln!(cli.stderr, "spectra idle: {e}");
-            return EXIT_ERROR;
-        }
+    let from_daemon = if no_daemon.get() { None } else { crate::reports::idle_via_daemon(cli.ctx, &opts, cli.stderr) };
+    let rep = match from_daemon {
+        Some(r) => r,
+        None => match build(&opts) {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = writeln!(cli.stderr, "spectra idle: {e}");
+                return EXIT_ERROR;
+            }
+        },
     };
     if as_json.get() {
         // Go's encoder fails on a NaN or infinity where serde_json would write null.

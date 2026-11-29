@@ -1,0 +1,25 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "method": "memory.current",
+      "outcomes": [
+        {
+          "error": "boom"
+        },
+        {
+          "json": "{\"n\":2}"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    }
+  ]
+}

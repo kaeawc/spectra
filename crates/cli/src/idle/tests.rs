@@ -3,6 +3,7 @@
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::io;
+use std::sync::Arc;
 
 use jiff::{SignedDuration, Timestamp};
 use spectra_base::fs::{FileInfo, FileType};
@@ -87,7 +88,8 @@ struct Run {
 }
 
 fn run_fake(fake: &Fake, args: &[&str]) -> Run {
-    let ctx = Ctx::system("test");
+    // Never the machine's own daemon: a developer's running one would answer these.
+    let ctx = Ctx { reports: Arc::new(crate::reports::NoDaemon), ..Ctx::system("test") };
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = {
         let mut cli = Cli::new(&ctx, false, &mut out, &mut err);

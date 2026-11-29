@@ -204,18 +204,31 @@ func (h *contractLoadHost) linuxTree(table []contractLoadLinuxProc, second bool,
 	return files, links
 }
 
+// contractLoadKind and contractLoadVia let the daemon cases (contract_report_daemon_test.go)
+// record the same host as case load-daemon/name with a scripted daemon.
+var (
+	contractLoadKind = "load"
+	contractLoadVia  *ctReportScript
+)
+
 // contractLoadRun records `spectra load args...` on host as case load/name.
 func contractLoadRun(t *testing.T, name string, host contractLoadHost, args []string) {
 	t.Helper()
-	c := contracttest.New(t, "load", name)
+	c := contracttest.New(t, contractLoadKind, name)
 	origDeps, origDaemon, origLocal := newLoadDeps, loadDaemon, time.Local
 	defer func() { newLoadDeps, loadDaemon, time.Local = origDeps, origDaemon, origLocal }()
 	time.Local = time.FixedZone("TEST", contractProcTZ)
 	loadDaemon = nil
+	if contractLoadVia != nil {
+		loadDaemon = contractLoadVia.caller(t)
+	}
 	// runLoad builds its deps before parsing flags; a usage error never uses them
 	// (they would panic on a nil Now), so none are needed for it.
 	newLoadDeps = func() loadDeps { return loadDeps{} }
 	input := map[string]any{"args": args, "os": "darwin", "now": contractProcNow, "tz_offset": contractProcTZ}
+	if contractLoadVia != nil {
+		input["daemon"] = contractLoadVia.input()
+	}
 	var rec *contracttest.Recorder
 	if host.os != hostos.Unknown {
 		rec = &contracttest.Recorder{Inner: proc.NewFake()}

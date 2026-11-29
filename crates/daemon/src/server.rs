@@ -102,15 +102,15 @@ impl Signal {
 
 /// Raises a [`Signal`].
 #[derive(Debug)]
-struct Trigger(watch::Sender<bool>);
+pub(crate) struct Trigger(watch::Sender<bool>);
 
 impl Trigger {
-    fn fire(&self) {
+    pub(crate) fn fire(&self) {
         self.0.send_replace(true);
     }
 }
 
-fn signal() -> (Trigger, Signal) {
+pub(crate) fn signal() -> (Trigger, Signal) {
     let (tx, rx) = watch::channel(false);
     (Trigger(tx), Signal(rx))
 }
@@ -273,6 +273,8 @@ pub struct ServiceEnv {
     pub host: crate::hostwatch::Host,
     /// The clock the services stamp and measure with.
     pub clock: Arc<dyn Clock>,
+    /// What the host-facts methods collect; the CLI supplies its own collectors.
+    pub collectors: crate::daemonhost::Collectors,
 }
 
 /// Only the built-in `daemon.*` methods: the Rust build until the services are ported.

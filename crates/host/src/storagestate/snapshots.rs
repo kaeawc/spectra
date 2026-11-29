@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use jiff::civil::DateTime;
 use jiff::tz::{Offset, TimeZone};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize, Serializer};
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::plist::{self, Value};
 
@@ -39,13 +39,40 @@ impl Serialize for SnapshotKind {
     }
 }
 
-/// The kind [`SnapshotKind::as_str`] names; a name this build doesn't know is
-/// [`SnapshotKind::Unknown`].
+/// The kind [`SnapshotKind::as_str`] names, or the integer older blobs hold; one this build
+/// doesn't know is [`SnapshotKind::Unknown`].
 impl<'de> Deserialize<'de> for SnapshotKind {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let name = std::borrow::Cow::<str>::deserialize(deserializer)?;
-        let all = [SnapshotKind::OsUpdate, SnapshotKind::MsuPrepare, SnapshotKind::TmLocal, SnapshotKind::TmRemote];
-        Ok(all.into_iter().find(|k| k.as_str() == name).unwrap_or_default())
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct V;
+        impl serde::de::Visitor<'_> for V {
+            type Value = SnapshotKind;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a name or the older integer form")
+            }
+
+            fn visit_str<E>(self, name: &str) -> Result<SnapshotKind, E> {
+                let all = [SnapshotKind::OsUpdate, SnapshotKind::MsuPrepare, SnapshotKind::TmLocal, SnapshotKind::TmRemote];
+                Ok(all.into_iter().find(|k| k.as_str() == name).unwrap_or_default())
+            }
+
+            /// Go's integer form (the order of the constants); one it does not know is unknown.
+            fn visit_u64<E>(self, n: u64) -> Result<SnapshotKind, E> {
+                let all = [
+                    SnapshotKind::Unknown,
+                    SnapshotKind::OsUpdate,
+                    SnapshotKind::MsuPrepare,
+                    SnapshotKind::TmLocal,
+                    SnapshotKind::TmRemote,
+                ];
+                Ok(usize::try_from(n).ok().and_then(|n| all.get(n).copied()).unwrap_or_default())
+            }
+
+            fn visit_i64<E: serde::de::Error>(self, n: i64) -> Result<SnapshotKind, E> {
+                Ok(u64::try_from(n).map_or_else(|_| SnapshotKind::default(), |n| self.visit_u64::<E>(n).unwrap_or_default()))
+            }
+        }
+        deserializer.deserialize_any(V)
     }
 }
 

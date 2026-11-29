@@ -1,0 +1,48 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "method": "power.current",
+      "outcomes": [
+        {
+          "json": "{\"n\":1}"
+        },
+        {
+          "error": "top failed"
+        },
+        {
+          "json": "{\"n\":3}"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    },
+    {
+      "op": "advance",
+      "ms": 5000
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    },
+    {
+      "op": "settle",
+      "method": "power.current"
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    },
+    {
+      "op": "settle",
+      "method": "power.current"
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    }
+  ]
+}

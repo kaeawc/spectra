@@ -21,6 +21,7 @@ use spectra_host::pressure::gopath;
 use crate::api::{Cli, Ctx};
 use crate::flags::{FlagSet, goconv};
 
+mod collectors;
 mod source;
 
 pub use source::{FixedDaemon, HostDaemon, LoggingRunner, ProbeAnswer, ReadError, Signal, SignalError, Source};
@@ -173,6 +174,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
             processes: Arc::clone(&ctx.processes),
         },
         clock: Arc::clone(&ctx.clock),
+        collectors: collectors::host_collectors(ctx),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())

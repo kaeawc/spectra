@@ -1,0 +1,53 @@
+{
+  "args": [
+    "idle",
+    "--root",
+    "/",
+    "--max-cpu",
+    "0.05"
+  ],
+  "cwd": "/Users/user/wts/lane1",
+  "daemon": {
+    "answer": {
+      "json": "{\n  \"roots\": [\n    \"/Users/user/wts/lane1\"\n  ],\n  \"min_age_seconds\": 600,\n  \"max_cpu_pct\": 0.05,\n  \"window_ms\": 5000,\n  \"cpu_basis\": \"window\",\n  \"result\": {\n    \"holders\": [],\n    \"checked\": 7,\n    \"skipped_young\": 2,\n    \"skipped_busy\": 4,\n    \"skipped_unmeasured\": 1,\n    \"nested\": 0\n  },\n  \"limitations\": [\n    \"Evidence only: nothing is signalled. A process that is legitimately waiting (a server between requests, an editor, a shell) also looks idle.\",\n    \"CPU is summed over the process and all its descendants for one window; a descendant started during the window counts as activity.\",\n    \"A process whose CPU could not be measured, or whose working directory could not be read, is never reported.\",\n    \"Spectra, its ancestors and its descendants are excluded.\"\n  ]\n}\n"
+    }
+  },
+  "details": {
+    "1": {
+      "thread_count": 4,
+      "bsd_name": "launchd",
+      "executable_path": "/sbin/launchd"
+    },
+    "400": {
+      "thread_count": 42,
+      "bsd_name": "Google Chrome",
+      "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    },
+    "401": {
+      "thread_count": 17,
+      "bsd_name": "",
+      "executable_path": ""
+    },
+    "500": {
+      "thread_count": 0,
+      "bsd_name": "Xcode",
+      "executable_path": ""
+    },
+    "730": {
+      "thread_count": 11,
+      "bsd_name": "node",
+      "executable_path": "/opt/homebrew/bin/node"
+    },
+    "88": {
+      "thread_count": 21,
+      "bsd_name": "WindowServer",
+      "executable_path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer"
+    }
+  },
+  "euid": 501,
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T09:58:20Z",
+  "os": "darwin",
+  "self_pid": 4242,
+  "tz_offset": -21600
+}

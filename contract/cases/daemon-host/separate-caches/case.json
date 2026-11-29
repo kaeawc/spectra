@@ -1,0 +1,56 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "method": "thermal.current",
+      "outcomes": [
+        {
+          "json": "{\"verdict\":\"nominal\"}"
+        }
+      ]
+    },
+    {
+      "op": "collector",
+      "method": "network.current",
+      "outcomes": [
+        {
+          "json": "{\"interfaces\":[]}"
+        }
+      ]
+    },
+    {
+      "op": "collector",
+      "method": "memory.current",
+      "outcomes": [
+        {
+          "json": "{\"pressure\":\"Normal\"}"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "thermal.current"
+    },
+    {
+      "op": "request",
+      "method": "network.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "thermal.current"
+    },
+    {
+      "op": "request",
+      "method": "network.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    }
+  ]
+}
