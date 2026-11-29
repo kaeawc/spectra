@@ -63,6 +63,28 @@ func (k SnapshotKind) MarshalJSON() ([]byte, error) {
 	return json.Marshal(k.String())
 }
 
+// UnmarshalJSON reads the name MarshalJSON writes, so a report that carries
+// snapshots (the daemon's load report on macOS) decodes in a client.
+func (k *SnapshotKind) UnmarshalJSON(b []byte) error {
+	var name string
+	if err := json.Unmarshal(b, &name); err != nil {
+		return err
+	}
+	switch name {
+	case "os_update":
+		*k = SnapshotOSUpdate
+	case "msu_prepare":
+		*k = SnapshotMSUPrepare
+	case "tm_local":
+		*k = SnapshotTMLocal
+	case "tm_remote":
+		*k = SnapshotTMRemote
+	default:
+		*k = SnapshotUnknown
+	}
+	return nil
+}
+
 func ClassifySnapshotName(name string) (SnapshotKind, time.Time) {
 	switch {
 	case reOSUpdate.MatchString(name):

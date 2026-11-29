@@ -1,6 +1,7 @@
 package storagestate
 
 import (
+	"encoding/json"
 	"os"
 	"reflect"
 	"strings"
@@ -106,5 +107,39 @@ func TestCollectSpotlightFiltersWritableAPFS(t *testing.T) {
 	}
 	if got[2].MountPoint != "/System/Volumes/Update" || got[2].Status != SpotlightNoIndex {
 		t.Fatalf("missing per-mount fallback: %+v", got)
+	}
+}
+
+func TestSpotlightVolumeRoundTripsThroughJSON(t *testing.T) {
+	for _, st := range []SpotlightStatus{SpotlightUnknown, SpotlightEnabled, SpotlightDisabled, SpotlightError, SpotlightNoIndex} {
+		in := SpotlightVolume{MountPoint: "/", Status: st, Detail: "d"}
+		b, err := json.Marshal(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out SpotlightVolume
+		if err := json.Unmarshal(b, &out); err != nil {
+			t.Fatalf("%s: %v", b, err)
+		}
+		if !reflect.DeepEqual(in, out) {
+			t.Fatalf("round trip of %s = %+v, want %+v", b, out, in)
+		}
+	}
+	var v SpotlightVolume
+	if err := json.Unmarshal([]byte(`{"status":5}`), &v); err == nil {
+		t.Fatal("a numeric status decoded")
+	}
+}
+
+func TestAPFSSnapshotKindRoundTripsThroughJSON(t *testing.T) {
+	for _, k := range []SnapshotKind{SnapshotUnknown, SnapshotOSUpdate, SnapshotMSUPrepare, SnapshotTMLocal, SnapshotTMRemote} {
+		b, err := json.Marshal(APFSSnapshot{Name: "n", Kind: k})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out APFSSnapshot
+		if err := json.Unmarshal(b, &out); err != nil || out.Kind != k {
+			t.Fatalf("%s decoded to kind %v, %v; want %v", b, out.Kind, err, k)
+		}
 	}
 }
