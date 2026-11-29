@@ -57,10 +57,10 @@ fn unknown_subcommand() {
 }
 
 #[test]
-fn state_is_not_ported() {
-    let (code, out, err) = on(Kind::Darwin, &[], &["crash", "state", "x.ips"]);
-    assert_eq!((code, out.as_str()), (crate::dispatch::EXIT_NOT_PORTED, ""));
-    assert!(err.starts_with("spectra crash state: not yet ported"), "{err}");
+fn state_reads_the_report_first() {
+    let (code, out, err) = on(Kind::Darwin, &[], &["crash", "state", "/no/such/x.ips"]);
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(err, "read /no/such/x.ips: open /no/such/x.ips: no such file or directory\n");
 }
 
 // Go: TestCrashStatusLabel.

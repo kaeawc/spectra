@@ -20,6 +20,8 @@ use crate::flags::{FlagSet, goconv};
 use crate::process::truncate;
 use crate::web::encode_json;
 
+pub mod state;
+
 const SUBCOMMANDS: &str = "readiness, inspect, resource, list, signatures, state, oom";
 
 /// What [`crate::api::crash_list`], [`crate::api::crash_signatures`] and
@@ -133,7 +135,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         "list" => run_list(cli, rest),
         "signatures" => run_signatures(cli, rest),
         "oom" => run_oom(cli, rest),
-        "state" => crate::dispatch::not_yet_ported(cli, "crash state"),
+        "state" => state::run(cli, rest),
         other => {
             let _ = writeln!(cli.stderr, "unknown crash subcommand {} (want: {SUBCOMMANDS})", goconv::quote(other));
             2
