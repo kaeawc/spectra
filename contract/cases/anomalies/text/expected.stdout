@@ -1,0 +1,4 @@
+Process RSS anomalies vs rolling baseline (3):
+  pid 9001 (exited) RSS 117 MB is +2660.8σ vs baseline (~2 MB, 7 samples)
+  pid 4001 (worker) RSS 88 MB is -239.7σ vs baseline (~879 MB, 7 samples)
+  pid 8123 (com.corp.helper) RSS 2.0 GB is +161.7σ vs baseline (~587 MB, 7 samples)

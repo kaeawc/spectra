@@ -1,0 +1,6 @@
+{
+  "status": "clean",
+  "rule_id": "fd-pressure",
+  "snapshots": 4,
+  "first_bad_time": "0001-01-01T00:00:00Z"
+}

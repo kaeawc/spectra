@@ -4,13 +4,15 @@
 //! another (reconcile). The reducers are pure over loaded snapshots and tolerant: a host with no
 //! usable snapshot is "unknown" for a dimension rather than mislabeled as "missing X".
 //!
-//! Go's `BisectSymptom` is not here yet: it needs `internal/diff`, which ports with `bisect`.
+//! [`bisect_symptom`] finds the snapshot where a rule first fired on one host and the changes
+//! beside it, through `spectra_store::diff`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
-use spectra_base::gojson;
+use spectra_base::gojson::{self, GoTime};
 use spectra_host::toolchain::{BrewFormula, JdkInstall, RuntimeInstall, Toolchains};
+use spectra_store::diff;
 use spectra_store::snapshot::Snapshot;
 
 use crate::rules::{Rule, evaluate};
@@ -344,6 +346,74 @@ fn jdk_release(j: &JdkInstall) -> String {
 
 fn or_na(s: &str) -> &str {
     if s.is_empty() { "n/a" } else { s }
+}
+
+/// One change that co-occurred in the snapshot where a symptom first appeared (Go's `CoChange`).
+/// It is correlational context, not an identified cause.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct CoChange {
+    pub section: String,
+    pub kind: String,
+    pub key: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub before: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub after: String,
+}
+
+/// The outcome of a symptom bisection over a snapshot series (Go's `BisectResult`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct BisectResult {
+    /// `clean`, `already-firing` or `found`.
+    pub status: String,
+    pub rule_id: String,
+    pub snapshots: i64,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub first_bad_id: String,
+    /// Go's `omitempty` never drops a struct: the zero time prints when nothing fired.
+    pub first_bad_time: GoTime,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub prev_id: String,
+    #[serde(rename = "co_occurring_changes", skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<CoChange>,
+}
+
+/// Go's `fleet.BisectSymptom`: walks an oldest-first series for the first snapshot where
+/// `rule_id` fires, then, when there is a predecessor, the changes that co-occurred in it.
+/// Snapshots are periodic, so the result is bounded by capture cadence.
+pub fn bisect_symptom(series: &[Snapshot], rule_id: &str, catalog: &[Rule]) -> BisectResult {
+    let mut r = BisectResult {
+        status: "clean".into(),
+        rule_id: rule_id.into(),
+        snapshots: i64::try_from(series.len()).unwrap_or(i64::MAX),
+        first_bad_id: String::new(),
+        first_bad_time: GoTime::zero(),
+        prev_id: String::new(),
+        changes: Vec::new(),
+    };
+    let Some(first_bad) = series.iter().position(|s| rule_fires(s, rule_id, catalog)) else { return r };
+    r.first_bad_id = series[first_bad].id.clone();
+    r.first_bad_time = series[first_bad].taken_at;
+    if first_bad == 0 {
+        // Firing in the oldest snapshot: nothing earlier to compare.
+        r.status = "already-firing".into();
+        return r;
+    }
+    r.status = "found".into();
+    let prev = &series[first_bad - 1];
+    r.prev_id = prev.id.clone();
+    for sec in diff::compare(prev, &series[first_bad]).sections {
+        for c in sec.changes {
+            r.changes.push(CoChange {
+                section: sec.name.clone(),
+                kind: c.kind.as_str().into(),
+                key: c.key,
+                before: c.before,
+                after: c.after,
+            });
+        }
+    }
+    r
 }
 
 #[cfg(test)]

@@ -32,11 +32,11 @@ spectra-daemon = { workspace = true }
 serde_json = { workspace = true }
 # `daemon stop`'s signals.
 spectra-sys = { workspace = true }
+spectra-rules = { workspace = true }
 spectra-store = { workspace = true }
 # `install-helper`: the default denylist it installs (the helper's own copy).
 spectra-helper = { workspace = true }
 # `fleet` and `reconcile`: the rule catalog and the cross-host reducers.
-spectra-rules = { workspace = true }
 
 [dev-dependencies]
 spectra-contract = { workspace = true }
