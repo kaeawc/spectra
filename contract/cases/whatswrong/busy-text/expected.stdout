@@ -1,0 +1,11 @@
+Why this Mac may be slow right now:
+1) [high] Memory pressure is critical
+     swap in use: 9216 MB of 10240 MB — the machine is out of RAM headroom
+2) [high] CPU is thermally throttled
+     37% of recent samples were speed-limited (thermal state: serious)
+3) [high] Simulator AAAAAAAA-1111-2222-3333-444444444444 uses 25% of machine CPU
+     250% CPU (2.5 cores busy) across 5 processes, oldest member running for 1d2h; heaviest: SpringBoard (pid 1004, 64%), SpringBoard (pid 1003, 63%), SpringBoard (pid 1002, 62%)
+4) [medium] A process is using heavy CPU
+     Xcode (pid 88) at 140% CPU
+5) [low] A process is holding a lot of memory
+     kernel_task (pid 77) at 5.0 GB RSS
