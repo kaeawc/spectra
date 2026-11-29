@@ -9,8 +9,8 @@
 //! | Module | Tools |
 //! | --- | --- |
 //! | [`report`] | `load`, `orphans`, `lineage`, `devices`, `owner`, `spawns`, `idle` |
-//! | [`host`] | `power`, `memory`, `system` |
-//! | [`state`] | `storage`, `services`, `logs`, `updates`, `timemachine`, `core`, `cache`, `toolchain`, `network` |
+//! | [`host`] | `power`, `memory`, `system`, `storage`, `cache`, `core`, `toolchain` |
+//! | [`state`] | `services`, `logs`, `updates`, `timemachine`, `network` |
 //! | [`apps`] | `process`, `inspect_app`, `snapshot` |
 //! | [`jvm`] | `jvm` |
 //!
