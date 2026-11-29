@@ -175,6 +175,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         },
         clock: Arc::clone(&ctx.clock),
         collectors: collectors::host_collectors(ctx),
+        processes: collectors::process_collectors(ctx),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())

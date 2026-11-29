@@ -15,6 +15,7 @@ pub mod cache;
 pub mod cancel;
 pub mod client;
 pub mod daemonhost;
+pub mod daemonprocess;
 pub mod goduration;
 pub mod hostwatch;
 pub mod jsonrpc;

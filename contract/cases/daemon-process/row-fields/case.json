@@ -1,0 +1,77 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 42,
+              "ppid": 1,
+              "uid": 501,
+              "user": "user",
+              "command": "node",
+              "bsd_name": "node",
+              "executable_path": "/opt/homebrew/bin/node",
+              "full_command_line": "/opt/homebrew/bin/node /Users/user/app/server.js --port=8080 \u003cx\u003e \u0026 y",
+              "argv": [
+                "/opt/homebrew/bin/node",
+                "/Users/user/app/server.js"
+              ],
+              "rss_kib": 204800,
+              "vsize_kib": 4194304,
+              "vsz_bytes": 4294967296,
+              "thread_count": 11,
+              "cpu_pct": 12.5,
+              "cpu_percent": 12.5,
+              "mem_percent": 1.25,
+              "start_time": "2026-11-28T03:15:09-06:00",
+              "started_at": "2026-11-28T03:15:09-06:00",
+              "elapsed": 24891000000000,
+              "open_fds": 23,
+              "fd_breakdown": {
+                "total": 23,
+                "pty": 1,
+                "socket": 4,
+                "regular": 12,
+                "dir": 2,
+                "pipe": 3,
+                "char": 1,
+                "kqueue": 0,
+                "other": 0
+              },
+              "listening_ports": [
+                8080,
+                9229
+              ],
+              "outbound_connections": [
+                "10.0.0.5:5432"
+              ],
+              "log_files": [
+                "/Users/user/app/server.log"
+              ],
+              "cwd": "/Users/user/app",
+              "app_path": "/Applications/Node.app",
+              "role": "cli",
+              "runtime": "node",
+              "evidence": [
+                "node binary"
+              ]
+            },
+            {
+              "pid": 7,
+              "command": "p7",
+              "full_command_line": "p7",
+              "rss_kib": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    }
+  ]
+}

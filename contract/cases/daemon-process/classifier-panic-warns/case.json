@@ -1,0 +1,35 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "classifier",
+      "outcomes": [
+        {
+          "panic": "boom"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": true
+      }
+    }
+  ]
+}

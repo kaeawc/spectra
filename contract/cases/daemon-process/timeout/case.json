@@ -1,0 +1,43 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "timeout_ms": 50,
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 10
+            }
+          ],
+          "block": "never"
+        },
+        {
+          "procs": [
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    },
+    {
+      "op": "settle"
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 3600000,
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 100
+            },
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 900
+            }
+          ],
+          "block": "g"
+        }
+      ]
+    },
+    {
+      "op": "subscribe"
+    },
+    {
+      "op": "release",
+      "gate": "g"
+    },
+    {
+      "op": "drain"
+    }
+  ]
+}

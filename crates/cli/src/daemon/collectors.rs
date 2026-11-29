@@ -11,8 +11,11 @@ use spectra_base::proc::CancelToken;
 use spectra_daemon::cache::CollectFn;
 use spectra_daemon::cancel::{CancelRunner, CancelSleeper};
 use spectra_daemon::daemonhost::{Collectors, IdleFn, LoadFn};
+use spectra_daemon::daemonprocess;
 use spectra_daemon::jsonrpc::to_raw;
+use spectra_host::classify::Classifier;
 use spectra_host::hostload::{Baseline, Tracker};
+use spectra_host::process::{self, CollectOptions};
 
 use crate::api::Ctx;
 
@@ -69,4 +72,80 @@ fn idle(ctx: &Ctx, tracker: &Arc<Tracker>) -> IdleFn {
         let report = crate::idle::collect_with(&c, &req.options, &extras)?;
         encode(&report)
     })
+}
+
+/// How long one classifier (whose per-executable and per-bundle memo maps never expire) is reused
+/// before a fresh one replaces it (Go's `ClassifierMaxAge`).
+pub(super) const CLASSIFIER_MAX_AGE: Duration = Duration::from_secs(10 * 60);
+
+/// Hands out a classifier that is rebuilt once it is older than `max_age`, bounding its memo maps
+/// and picking up updated app bundles (Go's `rotatingClassifier`).
+pub(super) struct RotatingClassifier {
+    ctx: Ctx,
+    max_age: Duration,
+    held: std::sync::Mutex<Option<(Arc<Classifier>, jiff::Timestamp)>>,
+}
+
+impl RotatingClassifier {
+    pub(super) fn new(ctx: &Ctx, max_age: Duration) -> RotatingClassifier {
+        RotatingClassifier { ctx: ctx.clone(), max_age, held: std::sync::Mutex::new(None) }
+    }
+
+    pub(super) fn current(&self) -> Arc<Classifier> {
+        let mut held = self.held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let now = self.ctx.clock.now();
+        let age = |at: jiff::Timestamp| u128::try_from(now.as_nanosecond() - at.as_nanosecond()).unwrap_or(0);
+        if let Some((c, at)) = held.as_ref()
+            && age(*at) < self.max_age.as_nanos()
+        {
+            return Arc::clone(c);
+        }
+        let c = Arc::new(crate::process::classifier(&self.ctx, self.ctx.os.resolve()));
+        *held = Some((Arc::clone(&c), now));
+        c
+    }
+}
+
+/// The process table and its classification, as `spectra process` collects them.
+pub(super) fn process_collectors(ctx: &Ctx) -> daemonprocess::Collectors {
+    let collect_ctx = ctx.clone();
+    let collect: daemonprocess::CollectFn = Arc::new(move |token| {
+        let c = bound(&collect_ctx, token);
+        let os = c.os.resolve();
+        let procs = process::collect_all(&c.process_seams(os), &CollectOptions::default());
+        if procs.is_empty() {
+            return Err(if token.is_cancelled() { "context canceled".to_string() } else { daemonprocess::NO_PROCESSES.to_string() });
+        }
+        Ok(procs)
+    });
+    let rotating = RotatingClassifier::new(ctx, CLASSIFIER_MAX_AGE);
+    let classify_ctx = ctx.clone();
+    let classify: daemonprocess::ClassifyFn = Arc::new(move |token, rows| {
+        let os = classify_ctx.os.resolve();
+        match crate::process::classify_processes(&classify_ctx, os, rows, &rotating.current(), token) {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    });
+    daemonprocess::Collectors { collect: Some(collect), classify: Some(classify) }
+}
+
+#[cfg(test)]
+mod tests {
+    use spectra_base::clock::FakeClock;
+
+    use super::*;
+
+    // Go: TestClassifierRotates.
+    #[test]
+    fn the_classifier_is_rebuilt_once_it_is_older_than_its_max_age() {
+        let clock = Arc::new(FakeClock::new(jiff::Timestamp::from_second(1000).expect("timestamp")));
+        let ctx = Ctx { clock: clock.clone(), ..Ctx::system("test") };
+        let r = RotatingClassifier::new(&ctx, Duration::from_secs(60));
+        let a = r.current();
+        clock.advance(Duration::from_secs(59));
+        assert!(Arc::ptr_eq(&r.current(), &a), "rebuilt too early");
+        clock.advance(Duration::from_secs(1));
+        assert!(!Arc::ptr_eq(&r.current(), &a), "not rebuilt after the max age");
+    }
 }
