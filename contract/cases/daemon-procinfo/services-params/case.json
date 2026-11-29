@@ -1,0 +1,20 @@
+{
+  "requests": [
+    {
+      "method": "services.list",
+      "params": "x"
+    },
+    {
+      "method": "services.list",
+      "params": {
+        "running": "yes"
+      }
+    },
+    {
+      "method": "services.list",
+      "params": {
+        "label": 5
+      }
+    }
+  ]
+}

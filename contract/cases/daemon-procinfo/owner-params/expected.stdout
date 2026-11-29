@@ -1,0 +1,35 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"empty target"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"empty target"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"empty target"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"empty target"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"unrecognised target \"garbage\" (want :PORT, tcp:PORT, udp:PORT, a path, or a pid)"}}
+{"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"invalid port in \":70000\" (want 1-65535)"}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"invalid port in \":0\" (want 1-65535)"}}
+{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"invalid port in \"tcp:abc\" (want 1-65535)"}}
+{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"unrecognised target \"sctp:80\" (want :PORT, tcp:PORT, udp:PORT, a path, or a pid)"}}
+{"jsonrpc":"2.0","id":10,"error":{"code":-32602,"message":"path target \"./notes.txt\" must be absolute"}}
+{"jsonrpc":"2.0","id":11,"error":{"code":-32602,"message":"path target \"docs/notes.txt\" must be absolute"}}
+{"jsonrpc":"2.0","id":12,"error":{"code":-32602,"message":"path target \" docs/n.txt \" must be absolute"}}
+{"jsonrpc":"2.0","id":13,"error":{"code":-32602,"message":"timeout_ms must be positive"}}
+{"jsonrpc":"2.0","id":14,"error":{"code":-32602,"message":"timeout_ms must be at most 300000"}}
+{"jsonrpc":"2.0","id":15,"error":{"code":-32602,"message":"timeout_ms must be at most 300000"}}
+{"jsonrpc":"2.0","id":16,"error":{"code":-32602,"message":"dirs and exclude_pid need under"}}
+{"jsonrpc":"2.0","id":17,"error":{"code":-32602,"message":"dirs and exclude_pid need under"}}
+{"jsonrpc":"2.0","id":18,"error":{"code":-32602,"message":"under needs at least one dir"}}
+{"jsonrpc":"2.0","id":19,"error":{"code":-32602,"message":"under needs at least one dir"}}
+{"jsonrpc":"2.0","id":20,"error":{"code":-32602,"message":"dir \"src\" must be absolute"}}
+{"jsonrpc":"2.0","id":21,"error":{"code":-32602,"message":"dir \"b c\" must be absolute"}}
+{"jsonrpc":"2.0","id":22,"error":{"code":-32602,"message":"target cannot be combined with under"}}
+{"jsonrpc":"2.0","id":23,"error":{"code":-32602,"message":"exclude_pid must be positive"}}
+{"jsonrpc":"2.0","id":24,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field OwnerParams.target of type string"}}
+{"jsonrpc":"2.0","id":25,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field OwnerParams.dirs of type []string"}}
+{"jsonrpc":"2.0","id":26,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal object into Go struct field OwnerParams.dirs of type []string"}}
+{"jsonrpc":"2.0","id":27,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field OwnerParams.timeout_ms of type int64"}}
+{"jsonrpc":"2.0","id":28,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field OwnerParams.timeout_ms of type int64"}}
+{"jsonrpc":"2.0","id":29,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal bool into Go struct field OwnerParams.exclude_pid of type int"}}
+{"jsonrpc":"2.0","id":30,"result":{"target":{"kind":"","raw":""},"holders":[]}}
+{"jsonrpc":"2.0","id":31,"error":{"code":-32602,"message":"under needs at least one dir"}}
+{"jsonrpc":"2.0","id":32,"error":{"code":-32602,"message":"unrecognised target \"garbage\" (want :PORT, tcp:PORT, udp:PORT, a path, or a pid)"}}
+{"jsonrpc":"2.0","id":33,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field OwnerParams.under of type bool"}}
+{"jsonrpc":"2.0","id":34,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonprocinfo.OwnerParams"}}
+{"jsonrpc":"2.0","id":35,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonprocinfo.OwnerParams"}}

@@ -1,0 +1,65 @@
+{
+  "os": "darwin",
+  "requests": [
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "("
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": ")"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "["
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "a**"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "*a"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "(?P\u003cn"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "a{2,1}"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "\\"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "[z-a]"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "x{1001}"
+      }
+    }
+  ]
+}

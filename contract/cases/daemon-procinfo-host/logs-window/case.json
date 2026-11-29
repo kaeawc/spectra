@@ -1,0 +1,24 @@
+{
+  "os": "darwin",
+  "requests": [
+    {
+      "method": "logs.query",
+      "params": {
+        "last_ms": 90000000
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "last_ms": 86400001
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "last_ms": 1,
+        "grep": "("
+      }
+    }
+  ]
+}

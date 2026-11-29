@@ -103,6 +103,12 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Answer, String> {
 }
 
 fn resolve(ctx: &Ctx, timeout: Duration, query: &Query) -> Result<Answer, String> {
+    resolve_for(ctx, timeout, query, 0)
+}
+
+/// [`resolve`] for a daemon call: `exclude_pid` (the caller) and its children are left out of a
+/// `--under` listing as the CLI leaves out itself.
+pub fn resolve_for(ctx: &Ctx, timeout: Duration, query: &Query, exclude_pid: i64) -> Result<Answer, String> {
     let os = ctx.os.resolve();
     let seams = ctx.process_seams(os);
     let procs = || spectra_host::process::collect_all(&seams, &CollectOptions::default());
@@ -117,7 +123,7 @@ fn resolve(ctx: &Ctx, timeout: Duration, query: &Query) -> Result<Answer, String
         is_root: euid == 0,
         uid: euid,
         self_pid: ctx.system.pid(),
-        exclude_pid: 0,
+        exclude_pid,
         eval_symlinks: &eval,
         procs: &procs,
         deadline: Some(deadline),

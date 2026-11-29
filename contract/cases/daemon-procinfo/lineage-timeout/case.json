@@ -1,0 +1,16 @@
+{
+  "timeout_ms": 30,
+  "work": {
+    "lineage.report": {
+      "block": true
+    }
+  },
+  "requests": [
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": 1
+      }
+    }
+  ]
+}

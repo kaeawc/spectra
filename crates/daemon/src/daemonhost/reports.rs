@@ -5,9 +5,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use serde::Deserialize;
 use serde_json::value::RawValue;
-use spectra_base::gojson::{GoDuration, null_as_zero};
+use spectra_base::gojson::GoDuration;
 use spectra_base::proc::CancelToken;
 use spectra_host::goerr::quote;
 use spectra_host::hostload::ReportOptions as LoadOptions;
@@ -15,7 +14,7 @@ use spectra_host::idle::ReportOptions as IdleOptions;
 
 use super::{METHOD_IDLE, METHOD_LOAD};
 use crate::goduration::format_duration;
-use crate::rpc::{decode_object_params, raw_params};
+use crate::rpc::{Kind, Scalar, Spec, decode_scalars, raw_params};
 use crate::server::{HandlerError, HandlerResult, Request, Server, Signal};
 
 /// How long one load report may run before its sleeps are cut short (Go's `loadReportTimeout`).
@@ -48,50 +47,6 @@ pub type IdleFn = Arc<dyn Fn(&IdleRequest, &CancelToken) -> Result<Box<RawValue>
 pub(super) struct Reports {
     pub(super) load: Option<LoadFn>,
     pub(super) idle: Option<IdleFn>,
-}
-
-/// `spectra load`'s flags; durations are milliseconds and roots must be absolute, since the
-/// daemon's working directory is not the caller's (Go's `LoadParams`).
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct LoadParams {
-    #[serde(deserialize_with = "null_as_zero")]
-    top: i64,
-    #[serde(deserialize_with = "null_as_zero")]
-    roots: Vec<String>,
-    #[serde(deserialize_with = "null_as_zero")]
-    max_load_per_cpu: f64,
-    #[serde(deserialize_with = "null_as_zero")]
-    min_free_gb: f64,
-    #[serde(deserialize_with = "null_as_zero")]
-    backoff_free_gb: f64,
-    #[serde(deserialize_with = "null_as_zero")]
-    sample_ms: i64,
-    #[serde(deserialize_with = "null_as_zero")]
-    boot_window_ms: i64,
-    #[serde(deserialize_with = "null_as_zero")]
-    caller_pid: i64,
-}
-
-/// `spectra idle`'s flags. Roots or pids are required and roots must be absolute (Go's
-/// `IdleParams`).
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct IdleParams {
-    #[serde(deserialize_with = "null_as_zero")]
-    roots: Vec<String>,
-    #[serde(deserialize_with = "null_as_zero")]
-    pids: Vec<i64>,
-    #[serde(deserialize_with = "null_as_zero")]
-    min_age_ms: i64,
-    #[serde(deserialize_with = "null_as_zero")]
-    max_cpu: f64,
-    #[serde(deserialize_with = "null_as_zero")]
-    window_ms: i64,
-    #[serde(deserialize_with = "null_as_zero")]
-    timeout_ms: i64,
-    #[serde(deserialize_with = "null_as_zero")]
-    exclude_pid: i64,
 }
 
 const MS: i64 = 1_000_000;
@@ -146,36 +101,66 @@ fn absolute(roots: &[String]) -> Result<(), HandlerError> {
 }
 
 async fn load_rpc(load: &LoadFn, req: Request) -> HandlerResult {
+    // `spectra load`'s flags; durations are milliseconds and roots must be absolute, since the
+    // daemon's working directory is not the caller's (Go's `LoadParams`).
+    const SPEC: Spec = Spec {
+        go_type: "daemonhost.LoadParams",
+        fields: &[
+            ("top", Kind::Int),
+            ("roots", Kind::Strs),
+            ("max_load_per_cpu", Kind::Float),
+            ("min_free_gb", Kind::Float),
+            ("backoff_free_gb", Kind::Float),
+            ("sample_ms", Kind::Int64),
+            ("boot_window_ms", Kind::Int64),
+            ("caller_pid", Kind::Int),
+        ],
+    };
     params_required(&req)?;
-    let p: LoadParams = decode_object_params(&req, "daemonhost.LoadParams")?;
+    let p = decode_scalars(&req, &SPEC)?;
     let options = LoadOptions {
-        top: p.top,
-        roots: p.roots,
-        max_load_per_cpu: p.max_load_per_cpu,
-        min_free_gb: p.min_free_gb,
-        backoff_free_gb: p.backoff_free_gb,
-        sample: millis(p.sample_ms),
-        boot_window: millis(p.boot_window_ms),
+        top: Scalar::int(&p, "top"),
+        roots: Scalar::strs(&p, "roots"),
+        max_load_per_cpu: Scalar::float(&p, "max_load_per_cpu"),
+        min_free_gb: Scalar::float(&p, "min_free_gb"),
+        backoff_free_gb: Scalar::float(&p, "backoff_free_gb"),
+        sample: millis(Scalar::int(&p, "sample_ms")),
+        boot_window: millis(Scalar::int(&p, "boot_window_ms")),
     };
     options.validate().map_err(|e| HandlerError::invalid_params(e.to_string()))?;
     absolute(&options.roots)?;
-    let request = LoadRequest { options, caller_pid: p.caller_pid.max(0) };
+    let request = LoadRequest { options, caller_pid: Scalar::int(&p, "caller_pid").max(0) };
     let load = Arc::clone(load);
     run(&req.done, LOAD_REPORT_TIMEOUT, move |token| load(&request, token)).await
 }
 
 async fn idle_rpc(idle: &IdleFn, req: Request) -> HandlerResult {
-    params_required(&req)?;
-    let p: IdleParams = decode_object_params(&req, "daemonhost.IdleParams")?;
-    let options = IdleOptions {
-        roots: p.roots,
-        pids: p.pids,
-        min_age: std_millis(p.min_age_ms),
-        max_cpu: p.max_cpu,
-        window: std_millis(p.window_ms),
-        timeout: std_millis(p.timeout_ms),
+    // `spectra idle`'s flags. Roots or pids are required and roots must be absolute (Go's
+    // `IdleParams`).
+    const SPEC: Spec = Spec {
+        go_type: "daemonhost.IdleParams",
+        fields: &[
+            ("roots", Kind::Strs),
+            ("pids", Kind::Ints),
+            ("min_age_ms", Kind::Int64),
+            ("max_cpu", Kind::Float),
+            ("window_ms", Kind::Int64),
+            ("timeout_ms", Kind::Int64),
+            ("exclude_pid", Kind::Int),
+        ],
     };
-    if millis(p.min_age_ms).0 < 0 {
+    params_required(&req)?;
+    let p = decode_scalars(&req, &SPEC)?;
+    let min_age_ms = Scalar::int(&p, "min_age_ms");
+    let options = IdleOptions {
+        roots: Scalar::strs(&p, "roots"),
+        pids: Scalar::ints(&p, "pids"),
+        min_age: std_millis(min_age_ms),
+        max_cpu: Scalar::float(&p, "max_cpu"),
+        window: std_millis(Scalar::int(&p, "window_ms")),
+        timeout: std_millis(Scalar::int(&p, "timeout_ms")),
+    };
+    if millis(min_age_ms).0 < 0 {
         // Go's negative min age fails the same check as the other options.
         return Err(HandlerError::invalid_params(
             "invalid idle options: need min_age >= 0, max_cpu > 0, window >= 100ms, timeout > window",
@@ -193,7 +178,7 @@ async fn idle_rpc(idle: &IdleFn, req: Request) -> HandlerResult {
     }
     absolute(&options.roots)?;
     let timeout = options.timeout;
-    let request = IdleRequest { options, exclude_pid: p.exclude_pid.max(0) };
+    let request = IdleRequest { options, exclude_pid: Scalar::int(&p, "exclude_pid").max(0) };
     let idle = Arc::clone(idle);
     run(&req.done, timeout, move |token| idle(&request, token)).await
 }

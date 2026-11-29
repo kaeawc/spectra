@@ -24,6 +24,70 @@
       "op": "request",
       "method": "load.report",
       "params": {
+        "top": "5"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": "x"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": true,
+        "min_free_gb": [
+          1
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "roots": "x"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "roots": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "sample_ms": "1s",
+        "boot_window_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "caller_pid": "me"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
         "top": 5,
         "max_load_per_cpu": 1.5,
         "min_free_gb": 8,
@@ -113,6 +177,53 @@
       "op": "request",
       "method": "idle.report",
       "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": "x"
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "roots": 5
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "window_ms": true
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "max_cpu": [
+          1
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "max_cpu": "1",
+        "timeout_ms": 1.5
+      }
     },
     {
       "op": "request",

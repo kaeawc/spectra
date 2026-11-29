@@ -20,7 +20,7 @@ use spectra_host::process::{self, CollectOptions};
 use crate::api::Ctx;
 
 /// `ctx` with its commands and sleeps ending when `token` is cancelled.
-fn bound(ctx: &Ctx, token: &CancelToken) -> Ctx {
+pub fn bound(ctx: &Ctx, token: &CancelToken) -> Ctx {
     let mut c = ctx.clone();
     c.runner = Arc::new(CancelRunner { inner: Arc::clone(&ctx.runner), token: token.clone() });
     c.sleeper = Arc::new(CancelSleeper { inner: Arc::clone(&ctx.sleeper), token: token.clone() });
@@ -38,7 +38,7 @@ fn collect<T: Serialize>(ctx: &Ctx, f: impl Fn(&Ctx) -> Result<T, String> + Send
 }
 
 /// The collectors of this host. `spectra whatswrong` is not ported, so that method has none.
-pub(super) fn host_collectors(ctx: &Ctx) -> Collectors {
+pub fn host_collectors(ctx: &Ctx) -> Collectors {
     let tracker = Arc::new(Tracker::new(ctx.os, Arc::clone(&ctx.fs), Arc::clone(&ctx.clock), Arc::clone(&ctx.sleeper)));
     Collectors {
         memory: Some(collect(ctx, |c| crate::api::memory(c, crate::memory::Options::default()).map_err(|e| e.to_string()))),
@@ -107,7 +107,7 @@ impl RotatingClassifier {
 }
 
 /// The process table and its classification, as `spectra process` collects them.
-pub(super) fn process_collectors(ctx: &Ctx) -> daemonprocess::Collectors {
+pub fn process_collectors(ctx: &Ctx) -> daemonprocess::Collectors {
     let collect_ctx = ctx.clone();
     let collect: daemonprocess::CollectFn = Arc::new(move |token| {
         let c = bound(&collect_ctx, token);
