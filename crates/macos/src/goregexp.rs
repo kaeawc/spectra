@@ -9,16 +9,31 @@ pub use regex::Regex;
 
 /// Compiles `pattern` as Go's `regexp.Compile` does; `Err` is Go's error text.
 pub fn compile(pattern: &str) -> Result<Regex, String> {
-    if let Some((code, expr)) = syntax_error(pattern) {
+    let mut literal_braces = Vec::new();
+    if let Some((code, expr)) = syntax_error(pattern, &mut literal_braces) {
         return Err(format!("error parsing regexp: {code}: `{expr}`"));
     }
-    Regex::new(pattern).map_err(|e| go_error(pattern, &e.to_string()))
+    if literal_braces.is_empty() {
+        return Regex::new(pattern).map_err(|e| go_error(pattern, &e.to_string()));
+    }
+    // A `{` that Go does not read as a repeat (`{01}`, `{,5}`, `{x`) is a literal there, and the
+    // `regex` crate would read some of those as a repeat and reject others.
+    let mut escaped = String::with_capacity(pattern.len() + literal_braces.len());
+    let mut from = 0;
+    for at in literal_braces {
+        escaped.push_str(&pattern[from..at]);
+        escaped.push('\\');
+        from = at;
+    }
+    escaped.push_str(&pattern[from..]);
+    Regex::new(&escaped).map_err(|e| go_error(pattern, &e.to_string()))
 }
 
 /// The first error Go's parser raises that the `regex` crate does not: `(code, expr)` as Go's
 /// `syntax.Error` has them. Anything else (an unclosed class or group, a missing argument) is
-/// left to the crate's own error.
-fn syntax_error(p: &str) -> Option<(&'static str, String)> {
+/// left to the crate's own error. `literal_braces` collects where a `{` outside a class or escape
+/// is no repeat to Go.
+fn syntax_error(p: &str, literal_braces: &mut Vec<usize>) -> Option<(&'static str, String)> {
     let b = p.as_bytes();
     let (mut i, mut last_repeat) = (0, None::<usize>);
     while i < b.len() {
@@ -83,7 +98,10 @@ fn syntax_error(p: &str) -> Option<(&'static str, String)> {
                     }
                     repeat = Some(start);
                 }
-                None => i += 1,
+                None => {
+                    literal_braces.push(i);
+                    i += 1;
+                }
             },
             _ => i += p[i..].chars().next().map_or(1, char::len_utf8),
         }
@@ -127,12 +145,13 @@ fn class_end(p: &str, open: usize) -> Result<Option<usize>, (&'static str, Strin
 
 /// Go's `parseRepeat`: `{n}`, `{n,}` or `{n,m}` at the start of `s` as `(min, max, length)`, where
 /// `max` is -1 for no limit; `None` when it is not a repeat (the `{` is then a literal). A number
-/// of 100,000,000 or more reads as out of range.
+/// of 100,000,000 or more reads as out of range, and one with a leading zero (`{01}`) is no repeat.
 fn parse_repeat(s: &str) -> Option<(i64, i64, usize)> {
     let b = s.as_bytes();
     let number = |from: usize| -> Option<(i64, usize)> {
         let digits = b[from..].iter().take_while(|c| c.is_ascii_digit()).count();
-        (digits > 0).then(|| (s[from..from + digits].parse::<i64>().unwrap_or(i64::MAX).min(100_000_000), from + digits))
+        (digits > 0 && !(digits > 1 && b[from] == b'0'))
+            .then(|| (s[from..from + digits].parse::<i64>().unwrap_or(i64::MAX).min(100_000_000), from + digits))
     };
     let (min, mut i) = number(1)?;
     let mut max = min;
@@ -218,6 +237,12 @@ mod tests {
             "a??",
             "a{2}?",
             "a{1000}",
+            "a{0}",
+            "a{0,5}",
+            "a*{01}",
+            "x{01,1001}",
+            "x{1,01}",
+            "x{00}",
             "[a-z]",
             "[]a-]",
             "[^]a]",
@@ -232,5 +257,17 @@ mod tests {
                 assert!(ok == "a|*" && e.contains("missing argument"), "{ok}: {e}");
             }
         }
+    }
+
+    #[test]
+    fn a_brace_that_is_no_repeat_to_go_is_a_literal() {
+        for (pattern, hit, miss) in
+            [("x{01}", "x{01}", "x"), ("a*{01}", "aa{01}", "aab"), ("x{01,1001}", "x{01,1001}", "x"), ("x{1,01}", "x{1,01}", "x")]
+        {
+            let re = compile(pattern).unwrap_or_else(|e| panic!("{pattern}: {e}"));
+            assert!(re.is_match(hit), "{pattern} misses {hit:?}");
+            assert!(!re.is_match(miss), "{pattern} matches {miss:?}");
+        }
+        assert!(compile("x{2}").is_ok_and(|re| re.is_match("xx") && !re.is_match("x{2}")));
     }
 }
