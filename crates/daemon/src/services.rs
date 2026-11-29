@@ -13,7 +13,7 @@ use crate::hostwatch::{self, DesktopNotifier, NoopNotifier, Notifier, RateLimite
 use crate::metrics;
 use crate::server::{Server, ServiceEnv, Services};
 use crate::stop::Stop;
-use crate::{daemoncrash, daemonhost, daemonjvm, daemonprocess, daemonprocinfo};
+use crate::{daemoncrash, daemonhost, daemoninventory, daemonjvm, daemonprocess, daemonprocinfo};
 
 /// How long shutdown waits for the host-watch loop to finish its tick and its writes.
 const WATCH_STOP_WAIT: Duration = Duration::from_secs(10);
@@ -38,6 +38,7 @@ impl Services for HostServices {
         if let Some(e) = cfg_err {
             env.logger.warn("watch config invalid; using defaults", &[("error", Value::from(e))]);
         }
+        let snapshots: Arc<dyn daemoninventory::SnapshotLister> = db.clone();
         let metrics = Arc::new(metrics::Collector::new());
         let notifier: Arc<dyn Notifier> = if env.no_notify {
             Arc::new(NoopNotifier)
@@ -85,6 +86,13 @@ impl Services for HostServices {
         }
         daemonprocinfo::Service::new(daemonprocinfo::Options { collectors: env.procinfo.clone(), ..daemonprocinfo::Options::default() })
             .register(server);
+        daemoninventory::Service::new(daemoninventory::Options {
+            toolchain: env.toolchain.clone(),
+            snapshots: Some(snapshots),
+            toolchain_timeout: Duration::ZERO,
+            snapshot_list_timeout: Duration::ZERO,
+        })
+        .register(server);
         daemoncrash::Service::new(daemoncrash::Options { collectors: env.crash.clone(), ..daemoncrash::Options::default() })
             .register(server);
         daemonjvm::Service::new(daemonjvm::Options {

@@ -182,6 +182,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         procinfo: procinfo::procinfo_collectors(ctx),
         jvm: jvm::jvm_collectors(ctx),
         crash: crash::crash_collectors(ctx),
+        toolchain: Some(collectors::toolchain_collector(ctx)),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())

@@ -283,6 +283,8 @@ pub struct ServiceEnv {
     pub jvm: crate::daemonjvm::Collectors,
     /// What the crash and symbolicate methods collect.
     pub crash: crate::daemoncrash::Collectors,
+    /// What `toolchain.current` collects.
+    pub toolchain: Option<crate::daemoninventory::ToolchainFn>,
 }
 
 /// Only the built-in `daemon.*` methods: the Rust build until the services are ported.

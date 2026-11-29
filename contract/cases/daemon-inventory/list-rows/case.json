@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "id": "snap-20261128T100000Z-0001",
+      "machine_uuid": "M-1",
+      "taken_at": "2026-11-28T10:00:00Z",
+      "kind": "live",
+      "spectra_ver": "v1.2.3",
+      "app_count": 12
+    },
+    {
+      "id": "base-1",
+      "machine_uuid": "M-1",
+      "taken_at": "2026-11-27T09:30:15.5-06:00",
+      "kind": "baseline",
+      "tag": "release \u003c1\u003e",
+      "name": "clean install \u0026 go",
+      "spectra_ver": "v1.2.3",
+      "app_count": 80
+    },
+    {
+      "id": "snap-20261126T080000Z-0002",
+      "machine_uuid": "M-2",
+      "taken_at": "2026-11-26T08:00:00Z",
+      "kind": "live"
+    }
+  ],
+  "requests": [
+    {
+      "method": "snapshot.list"
+    },
+    {
+      "method": "snapshot.list",
+      "params": null
+    },
+    {
+      "method": "snapshot.list",
+      "params": {}
+    },
+    {
+      "method": "snapshot.list",
+      "params": {
+        "kind": "live"
+      }
+    },
+    {
+      "method": "snapshot.list",
+      "params": {
+        "kind": "baseline"
+      }
+    },
+    {
+      "method": "snapshot.list",
+      "params": {
+        "Kind": "live",
+        "other": 1
+      }
+    }
+  ]
+}

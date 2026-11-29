@@ -17,6 +17,7 @@ pub mod cancel;
 pub mod client;
 pub mod daemoncrash;
 pub mod daemonhost;
+pub mod daemoninventory;
 pub mod daemonjvm;
 pub mod daemonprocess;
 pub mod daemonprocinfo;

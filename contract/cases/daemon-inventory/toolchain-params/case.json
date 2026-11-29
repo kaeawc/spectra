@@ -1,0 +1,22 @@
+{
+  "requests": [
+    {
+      "method": "toolchain.current",
+      "params": [
+        1
+      ]
+    },
+    {
+      "method": "toolchain.current",
+      "params": "x"
+    },
+    {
+      "method": "toolchain.current",
+      "params": 5
+    },
+    {
+      "method": "toolchain.current",
+      "params": true
+    }
+  ]
+}

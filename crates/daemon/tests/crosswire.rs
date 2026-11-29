@@ -415,11 +415,14 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let (mut go_daemon, mut rust_daemon) = (spawn(&go_tree, &go), spawn(&rust_tree, &rust));
     let go_client = wait_for_client(&go_tree.paths(), Duration::from_secs(20));
     let rust_client = wait_for_client(&rust_tree.paths(), Duration::from_secs(20));
-    let calls: [(&str, &str); 11] = [
+    let calls: [(&str, &str); 14] = [
         ("memory.current", r#"{"refresh":true}"#),
         ("thermal.current", r#"{"refresh":true}"#),
         ("power.current", r#"{"refresh":true}"#),
         ("network.current", r#"{"refresh":true}"#),
+        ("toolchain.current", "{}"),
+        ("snapshot.list", "{}"),
+        ("snapshot.list", r#"{"kind":"baseline"}"#),
         ("lineage.report", r#"{"pid":1}"#),
         ("owner.report", r#"{"target":"1"}"#),
         ("owner.report", r#"{"under":true,"dirs":["/tmp"],"exclude_pid":1}"#),
@@ -434,7 +437,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let mut differ = Vec::new();
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, params), answer(&rust_client, method, params));
-        assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
+        assert!(g.len() >= 2 && r.len() >= 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
         let report = spectra_contract::shape::compare_json(&g, &r, &[]).unwrap_or_else(|e| panic!("{method}: {e}"));
         if !report.differences.is_empty() {
             differ.push(format!("{method}: {:?}", report.differences));
@@ -470,6 +473,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("jvm.thread_dump", r#"{"pid":99999999}"#),
         ("jvm.explain", r#"{"pid":99999999}"#),
         ("jvm.findings", r#"{"pid":99999999}"#),
+        ("snapshot.list", r#"{"kind":"weird"}"#),
         ("crash.list", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.signatures", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.oom", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),

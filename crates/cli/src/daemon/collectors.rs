@@ -130,6 +130,12 @@ pub fn process_collectors(ctx: &Ctx) -> daemonprocess::Collectors {
     daemonprocess::Collectors { collect: Some(collect), classify: Some(classify) }
 }
 
+/// `spectra toolchain --json`, with its commands tied to the call's cancel token.
+pub fn toolchain_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::ToolchainFn {
+    let c = ctx.clone();
+    Arc::new(move |token| encode(&crate::api::toolchain(&bound(&c, token), crate::toolchain::Options::default())))
+}
+
 #[cfg(test)]
 mod tests {
     use spectra_base::clock::FakeClock;
