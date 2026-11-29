@@ -314,11 +314,21 @@ type cliSnapshotSource struct {
 }
 
 func (s cliSnapshotSource) Live(ctx context.Context) (snapshot.Snapshot, error) {
-	return snapshot.Build(ctx, snapshot.Options{
-		SpectraVersion: s.version,
-		DetectOpts:     detect.Options{SealCache: sealCache()},
-	}), nil
+	return issuesLiveSnapshot(ctx, s.version), nil
 }
+
+// issuesLiveSnapshot captures the snapshot `issues check` evaluates without
+// --snapshot; contract recorders replace it with a fixed one.
+var issuesLiveSnapshot = func(ctx context.Context, version string) snapshot.Snapshot {
+	return snapshot.Build(ctx, snapshot.Options{
+		SpectraVersion: version,
+		DetectOpts:     detect.Options{SealCache: sealCache()},
+	})
+}
+
+// issuesStoreOptions are the clock and ID generator the issues database uses;
+// contract recorders pin both.
+var issuesStoreOptions = func() store.Options { return store.Options{} }
 
 func (cliSnapshotSource) Stored(_ context.Context, id string) (snapshot.Snapshot, error) {
 	s, err := loadStoredSnapshot(id)
@@ -351,11 +361,11 @@ func (s cliSnapshotStore) SaveGrantedPerms(ctx context.Context, snapshotID strin
 // openIssuesDB opens the default DB and returns the machine UUID from the
 // most recent snapshot. Returns an error if the DB can't be opened.
 func openIssuesDB() (*store.DB, string, error) {
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		return nil, "", err
 	}
-	db, err := store.Open(dbPath)
+	db, err := store.OpenWithOptions(dbPath, issuesStoreOptions())
 	if err != nil {
 		return nil, "", err
 	}

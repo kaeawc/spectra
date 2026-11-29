@@ -56,7 +56,7 @@ func runRules(args []string) int {
 		}
 		snap = *s
 	} else {
-		snap = buildLiveRulesSnapshot(dumpPIDs, *assessGatekeeper)
+		snap = rulesLiveSnapshot(dumpPIDs, *assessGatekeeper)
 	}
 
 	catalog, err := loadRuleCatalogWithOptions(ruleCatalogOptions{
@@ -98,6 +98,10 @@ func threadDumpPIDsFlag(raw, snapID string) ([]int, error) {
 	}
 	return pids, nil
 }
+
+// rulesLiveSnapshot captures the snapshot `spectra rules` evaluates without
+// --snapshot; contract recorders replace it with a fixed one.
+var rulesLiveSnapshot = buildLiveRulesSnapshot
 
 func buildLiveRulesSnapshot(threadDumpPIDs []int, assessGatekeeper bool) snapshot.Snapshot {
 	opts := snapshot.Options{
@@ -314,7 +318,7 @@ func attachCLIHistory(snap *snapshot.Snapshot) {
 	if len(snap.JVMs) == 0 && !hasOpenFDs(snap) {
 		return
 	}
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		cliLogger.Debug("rules: history unavailable, cannot resolve store path", "error", err)
 		return
@@ -345,7 +349,7 @@ func hasOpenFDs(snap *snapshot.Snapshot) bool {
 }
 
 func loadStoredSnapshot(id string) (*snapshot.Snapshot, error) {
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		return nil, err
 	}

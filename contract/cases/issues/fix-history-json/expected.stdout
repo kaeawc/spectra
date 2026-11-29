@@ -1,0 +1,20 @@
+[
+  {
+    "ID": "seed-8",
+    "IssueID": "seed-1",
+    "AppliedAt": "2026-11-22T11:00:00Z",
+    "AppliedBy": "an-actor-name-past-twelve",
+    "Command": "codesign --verify --deep --strict --verbose=2 '/Applications/Legacy Tool.app' \u0026\u0026 echo verified",
+    "Output": "",
+    "ExitCode": 1
+  },
+  {
+    "ID": "seed-7",
+    "IssueID": "seed-1",
+    "AppliedAt": "2026-11-22T10:00:00Z",
+    "AppliedBy": "ops",
+    "Command": "codesign --force --sign - '/Applications/Legacy Tool.app'",
+    "Output": "replacing existing signature",
+    "ExitCode": 0
+  }
+]
