@@ -263,7 +263,7 @@ func (h *ctSnapshotCreateHost) hook(c contracttest.Case, now time.Time) func(*sn
 		o.ReadAppDir = func(dir string) ([]string, error) {
 			entries, err := fsys.ReadDir(dir)
 			if err != nil {
-				return nil, nil
+				return nil, nil //nolint:nilerr // a missing app dir lists nothing, as scanApps treats it
 			}
 			names := make([]string, 0, len(entries))
 			for _, e := range entries {
