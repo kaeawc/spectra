@@ -1,12 +1,149 @@
 //! Go's `regexp.Compile` over the `regex` crate: both take RE2 syntax. A pattern that fails
 //! reports Go's `error parsing regexp: <code>: `<expr>`` text for the errors a typed filter
-//! hits (unclosed brackets and groups, a stray `)`, a repetition with nothing to repeat).
+//! hits (unclosed brackets and groups, a stray `)`, a repetition with nothing to repeat, stacked
+//! repetition operators, a repeat count out of range, a backwards class range, a bad capture
+//! name). The stacked, count, range and name errors are Go's alone (the `regex` crate accepts
+//! `a**`, for one), so [`syntax_error`] finds them first, as Go's parser would.
 
 pub use regex::Regex;
 
 /// Compiles `pattern` as Go's `regexp.Compile` does; `Err` is Go's error text.
 pub fn compile(pattern: &str) -> Result<Regex, String> {
+    if let Some((code, expr)) = syntax_error(pattern) {
+        return Err(format!("error parsing regexp: {code}: `{expr}`"));
+    }
     Regex::new(pattern).map_err(|e| go_error(pattern, &e.to_string()))
+}
+
+/// The first error Go's parser raises that the `regex` crate does not: `(code, expr)` as Go's
+/// `syntax.Error` has them. Anything else (an unclosed class or group, a missing argument) is
+/// left to the crate's own error.
+fn syntax_error(p: &str) -> Option<(&'static str, String)> {
+    let b = p.as_bytes();
+    let (mut i, mut last_repeat) = (0, None::<usize>);
+    while i < b.len() {
+        let mut repeat = None;
+        match b[i] {
+            b'\\' => {
+                if b.get(i + 1) == Some(&b'Q') {
+                    i = p[i..].find("\\E").map_or(b.len(), |e| i + e + 2);
+                } else {
+                    i += 1 + p[i + 1..].chars().next().map_or(0, char::len_utf8);
+                }
+            }
+            b'[' => match class_end(p, i) {
+                Ok(Some(end)) => i = end,
+                Ok(None) => return None,
+                Err(e) => return Some(e),
+            },
+            b'(' => {
+                i += 1;
+                if b.get(i) == Some(&b'?') {
+                    i += 1;
+                    let named = if p[i..].starts_with("P<") {
+                        Some(2)
+                    } else if p[i..].starts_with('<') {
+                        Some(1)
+                    } else {
+                        None
+                    };
+                    if let Some(skip) = named {
+                        let open = i - 2;
+                        let Some(end) = p[i + skip..].find('>') else { return Some(("invalid named capture", p[open..].to_string())) };
+                        let name = &p[i + skip..i + skip + end];
+                        if name.is_empty() || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') {
+                            return Some(("invalid named capture", p[open..i + skip + end + 1].to_string()));
+                        }
+                    }
+                }
+            }
+            b'*' | b'+' | b'?' => {
+                let start = i;
+                i += 1;
+                if b.get(i) == Some(&b'?') {
+                    i += 1;
+                }
+                if let Some(prev) = last_repeat {
+                    return Some(("invalid nested repetition operator", p[prev..i].to_string()));
+                }
+                repeat = Some(start);
+            }
+            b'{' => match parse_repeat(&p[i..]) {
+                Some((min, max, len)) => {
+                    let start = i;
+                    if min > 1000 || max > 1000 || (max >= 0 && min > max) {
+                        return Some(("invalid repeat count", p[start..start + len].to_string()));
+                    }
+                    i += len;
+                    if b.get(i) == Some(&b'?') {
+                        i += 1;
+                    }
+                    if let Some(prev) = last_repeat {
+                        return Some(("invalid nested repetition operator", p[prev..i].to_string()));
+                    }
+                    repeat = Some(start);
+                }
+                None => i += 1,
+            },
+            _ => i += p[i..].chars().next().map_or(1, char::len_utf8),
+        }
+        last_repeat = repeat;
+    }
+    None
+}
+
+/// Where the class opening at `p[open]` ends, or an error for a backwards range. `Ok(None)` when it
+/// is never closed, which the `regex` crate reports.
+fn class_end(p: &str, open: usize) -> Result<Option<usize>, (&'static str, String)> {
+    let b = p.as_bytes();
+    let mut i = open + 1;
+    if b.get(i) == Some(&b'^') {
+        i += 1;
+    }
+    let mut first = true;
+    while i < b.len() {
+        match b[i] {
+            b']' if !first => return Ok(Some(i + 1)),
+            b'[' if b.get(i + 1) == Some(&b':') => i = p[i..].find(":]").map_or(b.len(), |e| i + e + 2),
+            b'\\' => i += 1 + p[i + 1..].chars().next().map_or(0, char::len_utf8),
+            _ => {
+                let Some(lo) = p[i..].chars().next() else { return Ok(None) };
+                let after = i + lo.len_utf8();
+                if b.get(after) == Some(&b'-')
+                    && let Some(hi) = p[after + 1..].chars().next()
+                    && hi != ']'
+                    && hi != '\\'
+                    && lo > hi
+                {
+                    return Err(("invalid character class range", format!("{lo}-{hi}")));
+                }
+                i = after;
+            }
+        }
+        first = false;
+    }
+    Ok(None)
+}
+
+/// Go's `parseRepeat`: `{n}`, `{n,}` or `{n,m}` at the start of `s` as `(min, max, length)`, where
+/// `max` is -1 for no limit; `None` when it is not a repeat (the `{` is then a literal). A number
+/// of 100,000,000 or more reads as out of range.
+fn parse_repeat(s: &str) -> Option<(i64, i64, usize)> {
+    let b = s.as_bytes();
+    let number = |from: usize| -> Option<(i64, usize)> {
+        let digits = b[from..].iter().take_while(|c| c.is_ascii_digit()).count();
+        (digits > 0).then(|| (s[from..from + digits].parse::<i64>().unwrap_or(i64::MAX).min(100_000_000), from + digits))
+    };
+    let (min, mut i) = number(1)?;
+    let mut max = min;
+    if b.get(i) == Some(&b',') {
+        i += 1;
+        match number(i) {
+            Some((m, next)) => (max, i) = (m, next),
+            None => max = -1,
+        }
+    }
+    (b.get(i) == Some(&b'}')).then_some((min, max, i + 1))
 }
 
 /// Go's `syntax.Error` text for the Rust error `msg` on `pattern`.
@@ -55,5 +192,45 @@ mod tests {
         assert_eq!(compile("a)").err().as_deref(), Some("error parsing regexp: unexpected ): `a)`"));
         assert_eq!(compile("*a").err().as_deref(), Some("error parsing regexp: missing argument to repetition operator: `*`"));
         assert!(compile(r"Example.*1\.2").is_ok_and(|r| r.is_match("ExampleTool 1.2.3")));
+        // Go's alone: the regex crate takes these.
+        for (pattern, want) in [
+            ("a**", "invalid nested repetition operator: `**`"),
+            ("a+*", "invalid nested repetition operator: `+*`"),
+            ("a*?*", "invalid nested repetition operator: `*?*`"),
+            ("a**?", "invalid nested repetition operator: `**?`"),
+            ("a?*", "invalid nested repetition operator: `?*`"),
+            ("a{2}*", "invalid nested repetition operator: `{2}*`"),
+            ("a*{2}", "invalid nested repetition operator: `*{2}`"),
+            ("a{2,1}", "invalid repeat count: `{2,1}`"),
+            ("x{1001}", "invalid repeat count: `{1001}`"),
+            ("x{1,1001}?", "invalid repeat count: `{1,1001}`"),
+            ("(?P<n", "invalid named capture: `(?P<n`"),
+            ("a(?P<>x)", "invalid named capture: `(?P<>`"),
+            ("(?P<a-b>x)", "invalid named capture: `(?P<a-b>`"),
+            ("[z-a]", "invalid character class range: `z-a`"),
+            ("[a-c0-9x-b]", "invalid character class range: `x-b`"),
+        ] {
+            assert_eq!(compile(pattern).err().as_deref(), Some(format!("error parsing regexp: {want}").as_str()), "{pattern}");
+        }
+        for ok in [
+            "a*?",
+            "a+?",
+            "a??",
+            "a{2}?",
+            "a{1000}",
+            "[a-z]",
+            "[]a-]",
+            "[^]a]",
+            "[[:alpha:]-z]",
+            r"\**",
+            "(?i)a",
+            "(?:a)*",
+            "(?P<name_1>a)",
+            "a|*",
+        ] {
+            if let Err(e) = compile(ok) {
+                assert!(ok == "a|*" && e.contains("missing argument"), "{ok}: {e}");
+            }
+        }
     }
 }
