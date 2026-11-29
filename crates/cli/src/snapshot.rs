@@ -106,9 +106,26 @@ fn msg(s: impl Into<String>) -> Error {
     Error::Message(s.into())
 }
 
-/// Captures the snapshot a diff's `live` operand names (Go's `collectLiveSnapshot`).
+/// Captures the snapshot a diff's `live` operand names (Go's `collectLiveSnapshot`), and the
+/// live snapshots `spectra rules` and `spectra issues check` evaluate.
 pub trait LiveSnapshot: Send + Sync {
     fn capture(&self, ctx: &Ctx) -> Snapshot;
+
+    /// Go's `buildLiveRulesSnapshot`: the on-disk caches, a stale `~/Library` footprint
+    /// accepted, and the thread dumps and Gatekeeper assessment `opts` asks for.
+    fn capture_for_rules(&self, ctx: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
+        let _ = opts;
+        self.capture(ctx)
+    }
+}
+
+/// What `spectra rules` asks of a live snapshot.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RulesLiveOptions {
+    /// `--thread-dump-pid`.
+    pub thread_dump_pids: Vec<i64>,
+    /// `--assess-gatekeeper`.
+    pub assess_gatekeeper: bool,
 }
 
 /// The real capture: `snapshot.Build` with only the version set, through `ctx`'s seams.
@@ -118,6 +135,11 @@ pub struct HostLive;
 impl LiveSnapshot for HostLive {
     fn capture(&self, ctx: &Ctx) -> Snapshot {
         collect::live(ctx)
+    }
+
+    fn capture_for_rules(&self, ctx: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
+        let extras = collect::RulesExtras { thread_dump_pids: opts.thread_dump_pids.clone(), footprint_accept_stale: true };
+        collect::build_with(ctx, &collect::Options { assess_gatekeeper: opts.assess_gatekeeper, ..collect::Options::default() }, &extras)
     }
 }
 

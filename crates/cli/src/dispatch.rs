@@ -79,8 +79,8 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("process", "List running processes sorted by memory (RSS)", crate::process::run),
     pending("playbook", "Show diagnostic playbooks and command plans"),
     ported("diff", "Diff two stored snapshots (alias for snapshot diff)", crate::diff::run),
-    pending("rules", "Evaluate recommendations rules against a snapshot"),
-    pending("issues", "List, check, or update persisted issues from the recommendations engine"),
+    ported("rules", "Evaluate recommendations rules against a snapshot", crate::rules::run),
+    ported("issues", "List, check, or update persisted issues from the recommendations engine", crate::issues::run),
     ported("baseline", "Manage baseline snapshots (list, drop)", crate::baseline::run),
     ported("fleet", "Cross-host rollups: which hosts trip a rule, and version-drift matrices", crate::fleet::run),
     ported("bisect", "Find the snapshot where a rule started firing, and what changed alongside it", crate::bisect::run),
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn not_yet_ported_commands_say_so_and_print_nothing_on_stdout() {
-        for args in [&["playbook", "-h"][..], &["rules", "--json"]] {
+        for args in [&["playbook", "-h"][..], &["whatswrong", "--json"]] {
             let (code, out, err) = run_on(Kind::Linux, args);
             assert_eq!(code, EXIT_NOT_PORTED, "{args:?}");
             assert_eq!(out, "", "{args:?}");
@@ -312,7 +312,7 @@ mod tests {
         assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
         assert_eq!(err, "spectra crash state: not yet ported to the Rust build; use the Go build of spectra for this command\n");
         // On macOS a pending command takes the same path; list runs as inspect, as in Go.
-        assert_eq!(run_on(Kind::Darwin, &["rules", "--json"]).0, EXIT_NOT_PORTED);
+        assert_eq!(run_on(Kind::Darwin, &["whatswrong", "--json"]).0, EXIT_NOT_PORTED);
         assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));
         // inspect -h passes the gate off macOS (Go prints inspect's help there).
         let (code, out, err) = run_on(Kind::Linux, &["inspect", "-h"]);
