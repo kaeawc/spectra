@@ -337,9 +337,14 @@ dependencies = [
  "jiff",
  "kae-spectra-base",
  "kae-spectra-host",
+ "kae-spectra-jvm",
+ "kae-spectra-store",
  "kae-spectra-sys",
+ "regex",
+ "saphyr-parser",
  "serde",
  "serde_json",
+ "spectra-contract",
  "tokio",
 ]
 

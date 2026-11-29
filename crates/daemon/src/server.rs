@@ -233,6 +233,11 @@ pub struct ServiceEnv {
     pub no_notify: bool,
     /// `--assess-gatekeeper`: re-assess installed apps in the background (macOS).
     pub assess_gatekeeper: bool,
+    /// What the services run commands and read files through: this machine's, or a recorded
+    /// one's.
+    pub host: crate::hostwatch::Host,
+    /// The clock the services stamp and measure with.
+    pub clock: Arc<dyn Clock>,
 }
 
 /// Only the built-in `daemon.*` methods: the Rust build until the services are ported.
