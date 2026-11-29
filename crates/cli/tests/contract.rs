@@ -75,6 +75,9 @@ use spectra_cli::Ctx;
 use spectra_contract::{Case, first_difference};
 use spectra_host::memstate::{DarwinSample, FixedMemory};
 
+#[path = "contract/db.rs"]
+mod db;
+
 /// The seams a case replays: its env, clock, runner and filesystem, on `os`.
 fn ctx(case: &Case, os: Kind, version: &str) -> Ctx {
     Ctx {

@@ -1,0 +1,8 @@
+{
+  "args": [
+    "db",
+    "stats",
+    "--help"
+  ],
+  "root": false
+}

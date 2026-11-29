@@ -1,0 +1,9 @@
+{
+  "args": [
+    "storage",
+    "db-check",
+    "data/sub/",
+    "data/app.db"
+  ],
+  "root": true
+}
