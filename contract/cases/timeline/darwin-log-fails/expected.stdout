@@ -1,0 +1,19 @@
+2026-11-21 04:00:00  info   process   Terminal [650] started
+2026-11-21 05:00:00  info   process   -zsh [700] started
+2026-11-22 02:00:00  info   process   node [730] started
+2026-11-22 03:00:00  info   process   <defunct> [740] started
+2026-11-22 04:00:00  info   update    installed ExampleTool & Friends With A Very Long Package Name Indeed 1.2.3
+2026-11-22 04:00:00  info   update    installed Third Thing
+2026-11-22 12:00:00  warn   log       sh: lower level
+2026-11-22 23:00:00  info   process   Google Chrome [400] started
+2026-11-22 23:30:00  info   process   Google Chrome Helper (Renderer) [401] started
+2026-11-23 01:00:00  info   process   Xcode [500] started
+2026-11-23 02:00:00  info   process   launchd_sim [600] started
+2026-11-23 02:10:00  info   process   SpringBoard [610] started
+2026-11-23 02:30:00  info   process   java [710] started
+2026-11-23 03:30:00  error  log       a-process-with-a-very-long-name: 
+2026-11-23 03:40:00  info   process   xcodebuild [510] started
+2026-11-23 03:45:10  error  log       backupd: fs_snapshot_list failed <disk3> & more
+2026-11-23 03:50:00  error  log       WindowServer: gpu hang detected[31m
+2026-11-23 03:58:00  warn   log       .: from the log type
+2026-11-23 03:58:00  info   process   clang [720] started

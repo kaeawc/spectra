@@ -1,0 +1,50 @@
+# Terminal sessions die at launch
+
+id:      terminal-spawning
+symptom: iTerm2, Terminal.app, VS Code, or another terminal app reports Session Ended immediately after spawning a shell, with no shell output.
+
+Diagnose the system-wide resource that is exhausted, then identify which process or app is holding it.
+
+1. Check system resource saturation
+   Identify whether ptys, file descriptors, or process slots are exhausted.
+   $ spectra system limits
+     Show pty, file, and process usage against kernel limits
+   $ spectra system limits --top
+     Show top holders for saturated resources
+   $ spectra system limits --json
+     Emit limit state as JSON for sharing or automation
+   - pty slots CRITICAL: A process is holding too many pseudo-ttys; top pty holders are suspect.
+   - open files CRITICAL: FD exhaustion can prevent new shells from opening stdin, stdout, or stderr.
+   - processes/uid CRITICAL: The user process cap is saturated by a runaway child-process fleet.
+
+2. Find descriptor holders
+   Rank live processes by descriptor type and identify pty-heavy helpers.
+   $ spectra process --deep --fd-breakdown --sort rss
+     Show per-process pty, socket, file, pipe, char, and kqueue counts
+   $ spectra process --deep --json
+     Emit process rows with fd_breakdown for jq filtering
+   - High PTY count outside terminal app: The terminal is likely the victim; inspect the pty holder.
+   - High FD count with low PTY count: The incident may be file/socket exhaustion rather than pty exhaustion.
+
+3. Inspect the suspect app
+   Confirm helper sprawl, uptime, and app-scoped process ownership.
+   $ spectra -v <suspect-app-path>
+     Inspect the suspect app with helper count, running processes, and storage context
+   $ spectra snapshot --baseline terminal-spawning-before
+     Capture the current state before remediation
+   - Unexpected helper count: An Electron, Chromium, or IDE helper may be leaking resources.
+   - Long uptime plus high descriptor count: Restarting the app is a useful confirmation step.
+
+4. Confirm recovery
+   Verify resource pressure drops and preserve a before/after record.
+   $ spectra system limits
+     Recheck resource usage after quitting or restarting the suspect app
+   $ spectra diff baseline terminal-spawning-before live
+     Compare the before snapshot with live state
+   - Usage drops below WARN: The restarted app was holding the exhausted resource.
+   - Usage remains CRITICAL: Continue down the top-holder list or check another user/system process.
+
+References:
+  - System limits: docs/inspection/system-limits.md
+  - Process profiling: docs/inspection/process-profiling.md
+  - Helpers and XPC: docs/inspection/helpers-and-xpc.md

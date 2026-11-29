@@ -1,0 +1,105 @@
+{
+  "args": [
+    "bisect",
+    "no-such-rule"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "seed": {
+    "snapshots": [
+      {
+        "id": "snap-1",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-20T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-1\",\"taken_at\":\"2026-11-20T09:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"build-mac\",\"machine_uuid\":\"00000000-0000-4000-8000-0000000000AA\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"arm64\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Foo.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.x.foo\",\"AppVersion\":\"2.1\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"TEAM1\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"env\":{}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-2",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-21T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-2\",\"taken_at\":\"2026-11-21T09:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"build-mac\",\"machine_uuid\":\"00000000-0000-4000-8000-0000000000AA\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"arm64\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Foo.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.x.foo\",\"AppVersion\":\"2.1\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"TEAM1\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"env\":{}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-2b",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-21T12:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": ""
+      },
+      {
+        "id": "snap-2c",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-21T15:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "[1,2]"
+      },
+      {
+        "id": "snap-3",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-22T09:00:00-06:00",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-3\",\"taken_at\":\"2026-11-22T09:00:00-06:00\",\"kind\":\"live\",\"host\":{\"hostname\":\"build-mac\",\"machine_uuid\":\"00000000-0000-4000-8000-0000000000AA\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"arm64\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Foo.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.x.foo\",\"AppVersion\":\"2.2\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Bar.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.x.bar\",\"AppVersion\":\"1.0\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"T2\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":false,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"env\":{}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-4",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-23T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-4\",\"taken_at\":\"2026-11-23T09:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"build-mac\",\"machine_uuid\":\"00000000-0000-4000-8000-0000000000AA\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"arm64\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Foo.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.x.foo\",\"AppVersion\":\"2.2\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"env\":{}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      }
+    ]
+  },
+  "tz_offset": -21600
+}

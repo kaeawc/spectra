@@ -31,7 +31,9 @@ impl Messages {
 
 /// Runs `job` under `timeout` on a blocking thread, cancelling it when the client goes away (Go's
 /// `call`). A job that ignores its token still releases the caller at the deadline, and a panic
-/// becomes an error; a result that arrives after the deadline is not waited for.
+/// becomes an error; a result that arrives after the deadline is not waited for. Like Go, a result
+/// that arrives once the deadline has passed or the client is gone is dropped for the context's
+/// error, so a finder's own timeout text never races the daemon's.
 pub(crate) async fn bounded<F>(gone: &Signal, name: &str, timeout: Duration, job: F) -> HandlerResult
 where
     F: FnOnce(&CancelToken) -> HandlerResult + Send + 'static,
@@ -44,16 +46,25 @@ pub(crate) async fn bounded_with<F>(gone: &Signal, timeout: Duration, msg: Messa
 where
     F: FnOnce(&CancelToken) -> HandlerResult + Send + 'static,
 {
+    let deadline = tokio::time::Instant::now() + timeout;
     let token = CancelToken::new();
     let t = token.clone();
     let mut handle = tokio::task::spawn_blocking(move || catch_unwind(AssertUnwindSafe(|| job(&t))));
     tokio::select! {
-        r = &mut handle => match r {
-            Ok(Ok(result)) => result,
-            Ok(Err(panic)) => Err(HandlerError::internal(format!("{} {}", msg.panicked, panic_text(&panic)))),
-            Err(e) => Err(HandlerError::internal(format!("{} {e}", msg.panicked))),
-        },
-        () = tokio::time::sleep(timeout) => {
+        r = &mut handle => {
+            if gone.is_set() {
+                return Err(HandlerError::internal(msg.canceled));
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(HandlerError::internal(msg.timed_out));
+            }
+            match r {
+                Ok(Ok(result)) => result,
+                Ok(Err(panic)) => Err(HandlerError::internal(format!("{} {}", msg.panicked, panic_text(&panic)))),
+                Err(e) => Err(HandlerError::internal(format!("{} {e}", msg.panicked))),
+            }
+        }
+        () = tokio::time::sleep_until(deadline) => {
             token.cancel();
             Err(HandlerError::internal(msg.timed_out))
         }

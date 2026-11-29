@@ -1,0 +1,9 @@
+ID                    SEVERITY  STATUS      RULE                            MESSAGE
+----------------------------------------------------------------------------------------------------
+seed-2                low       acknowledged  jdk-major-version-drift         Two JDK majors installed with a very long explanation that …
+seed-1                medium    open        app-unsigned                    [Legacy Tool] Legacy Tool is not code-signed
+seed-5                info      closed      toolchain-closed                closed already
+seed-4                info      fixed       toolchain-old                   fixed already
+seed-3                high      dismissed   a-rule-id-that-is-much-longer…  [subject] Long rule ids are cut
+
+5 issue(s)

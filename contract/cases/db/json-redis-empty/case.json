@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "schema",
+    "--dsn",
+    "redis://:pw@cache:6379/0",
+    "--json"
+  ],
+  "root": false
+}

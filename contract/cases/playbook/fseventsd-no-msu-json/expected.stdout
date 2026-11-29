@@ -1,0 +1,85 @@
+{
+  "rule_id": "backup.destinationless_scheduler_leak",
+  "matched": false,
+  "signals": {
+    "memory_pressure": true,
+    "compressor_ratio": 0.3125,
+    "swap_ratio": 0.14520263671875,
+    "fseventsd_top3": true,
+    "fseventsd_rss_bytes": 15032385536,
+    "tm_destination_count": 0,
+    "backupd_auto_loaded": true,
+    "msu_prepare_snapshot": false,
+    "backupd_error_count": 2,
+    "fs_snapshot_list_failed": 1
+  },
+  "steps": [
+    {
+      "id": "memory",
+      "command": [
+        "memory",
+        "--json"
+      ],
+      "passed": true,
+      "summary": "compressor=31% swap=15%"
+    },
+    {
+      "id": "process",
+      "command": [
+        "process",
+        "--min-rss=1GB",
+        "--sort=rss",
+        "--json"
+      ],
+      "passed": true,
+      "summary": "fseventsd RSS: 14.0 GB"
+    },
+    {
+      "id": "timemachine",
+      "command": [
+        "timemachine",
+        "--json"
+      ],
+      "passed": true,
+      "summary": "destinations=0"
+    },
+    {
+      "id": "storage",
+      "command": [
+        "storage",
+        "--snapshots",
+        "--json"
+      ],
+      "passed": false,
+      "summary": "MSUPrepare snapshot=false"
+    },
+    {
+      "id": "services",
+      "command": [
+        "services",
+        "--label",
+        "com.apple.backupd-auto",
+        "--json"
+      ],
+      "passed": true,
+      "summary": "backupd-auto loaded=true"
+    },
+    {
+      "id": "logs",
+      "command": [
+        "logs",
+        "--process",
+        "backupd",
+        "--level",
+        "Error",
+        "--last",
+        "24h",
+        "--top",
+        "50",
+        "--json"
+      ],
+      "passed": true,
+      "summary": "backupd errors=2 fs_snapshot_list failed=1"
+    }
+  ]
+}

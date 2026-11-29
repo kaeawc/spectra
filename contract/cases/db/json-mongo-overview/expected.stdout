@@ -1,0 +1,16 @@
+{
+  "engine": "mongodb",
+  "server_version": "7.0.12",
+  "database": "app",
+  "user": "",
+  "read_only_session": false,
+  "size_bytes": 6144,
+  "connections": 12,
+  "max_connections": 838860,
+  "schemas": [
+    {
+      "name": "app",
+      "table_count": 3
+    }
+  ]
+}

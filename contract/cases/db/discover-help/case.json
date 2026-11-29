@@ -1,0 +1,8 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "-h"
+  ],
+  "root": false
+}

@@ -1,0 +1,885 @@
+[
+  {
+    "ID": "fseventsd-leak",
+    "Title": "fseventsd backup leak",
+    "Symptom": "Memory pressure, large fseventsd RSS, backupd errors, and Time Machine scheduling with no destination.",
+    "Description": "Correlate memory, process RSS, Time Machine state, APFS snapshots, launchd services, and backupd unified logs into the backup.destinationless_scheduler_leak finding.",
+    "Steps": [
+      {
+        "ID": "memory",
+        "Title": "Confirm memory pressure",
+        "Purpose": "Exit early unless compressor or swap pressure is high enough to make a leak diagnosis meaningful.",
+        "Commands": [
+          {
+            "Args": [
+              "memory",
+              "--json"
+            ],
+            "Description": "Check physical memory, compressor occupancy, and swap use",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "Compressor \u003e25% or swap \u003e10%",
+            "Meaning": "Continue to process attribution."
+          },
+          {
+            "Name": "No memory pressure",
+            "Meaning": "Exit cleanly with no fseventsd leak finding."
+          }
+        ]
+      },
+      {
+        "ID": "process",
+        "Title": "Rank resident processes",
+        "Purpose": "Confirm whether fseventsd is one of the largest resident processes.",
+        "Commands": [
+          {
+            "Args": [
+              "process",
+              "--min-rss=1GB",
+              "--sort=rss",
+              "--json"
+            ],
+            "Description": "List large resident processes with PPID, started time, elapsed, RSS, VSZ, CPU, and memory percent",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "fseventsd in top 3",
+            "Meaning": "The backup/log signals should be checked next."
+          }
+        ]
+      },
+      {
+        "ID": "backup-state",
+        "Title": "Check backup scheduler and destinations",
+        "Purpose": "Find the destinationless Time Machine scheduler pattern.",
+        "Commands": [
+          {
+            "Args": [
+              "timemachine",
+              "--json"
+            ],
+            "Description": "Check Time Machine destinations and scheduler state",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "services",
+              "--label",
+              "com.apple.backupd-auto",
+              "--json"
+            ],
+            "Description": "Confirm the launchd scheduler job is loaded",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "No destinations + backupd-auto loaded",
+            "Meaning": "A scheduled backup loop may be running without a destination."
+          }
+        ]
+      },
+      {
+        "ID": "snapshot-state",
+        "Title": "Check APFS update snapshots",
+        "Purpose": "Find staged major update snapshots that correlate with the incident.",
+        "Commands": [
+          {
+            "Args": [
+              "storage",
+              "--snapshots",
+              "--json"
+            ],
+            "Description": "List APFS snapshots and classify MSUPrepareUpdate snapshots",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "MSUPrepare snapshot",
+            "Meaning": "A staged update is present on the system volume."
+          }
+        ]
+      },
+      {
+        "ID": "backup-logs",
+        "Title": "Count backupd errors",
+        "Purpose": "Quantify recent backupd errors and fs_snapshot_list failures.",
+        "Commands": [
+          {
+            "Args": [
+              "logs",
+              "--process",
+              "backupd",
+              "--level",
+              "Error",
+              "--last",
+              "24h",
+              "--top",
+              "50",
+              "--json"
+            ],
+            "Description": "Read bounded backupd error logs",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "fs_snapshot_list failed",
+            "Meaning": "backupd is failing while enumerating snapshots."
+          }
+        ]
+      },
+      {
+        "ID": "remediate",
+        "Title": "Remediate with explicit approval",
+        "Purpose": "Disable the destinationless scheduler and restart affected daemons only after confirmation.",
+        "Commands": [
+          {
+            "Args": [
+              "playbook",
+              "fseventsd-leak",
+              "--auto-fix"
+            ],
+            "Description": "Prompt before routing remediation through the helper",
+            "Destructive": true
+          }
+        ],
+        "Signals": null
+      }
+    ],
+    "References": [
+      {
+        "Title": "FSEvents leak playbook",
+        "Path": "docs/playbooks/fseventsd-leak.md"
+      },
+      {
+        "Title": "Running processes",
+        "Path": "docs/inspection/running-processes.md"
+      },
+      {
+        "Title": "Snapshots and hosts",
+        "Path": "docs/operations/snapshots-and-hosts.md"
+      },
+      {
+        "Title": "CLI commands",
+        "Path": "docs/operations/cli.md"
+      }
+    ]
+  },
+  {
+    "ID": "jvm-memory",
+    "Title": "JVM memory",
+    "Symptom": "Java app is slow, memory-heavy, GC-bound, or suspected of leaking heap, metaspace, or classloaders.",
+    "Description": "Start with process discovery, move to interpreted JVM findings, then collect heap, VM memory, JFR, or flamegraph evidence only when the target can tolerate it.",
+    "Steps": [
+      {
+        "ID": "identify",
+        "Title": "Identify the target JVM",
+        "Purpose": "Find the PID and basic JVM metadata before collecting heavier diagnostics.",
+        "Commands": [
+          {
+            "Args": [
+              "jvm"
+            ],
+            "Description": "List running JVMs",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "jvm",
+              "--json"
+            ],
+            "Description": "List running JVMs as structured data",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "Missing JVM",
+            "Meaning": "The app may not be Java-based, may be running under another user, or may require helper visibility."
+          }
+        ]
+      },
+      {
+        "ID": "explain",
+        "Title": "Interpret memory pressure",
+        "Purpose": "Join JVM args, GC counters, heap, metaspace, classloader, and code cache sections into findings.",
+        "Commands": [
+          {
+            "Args": [
+              "jvm",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Inspect one JVM",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "jvm",
+              "explain",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Generate interpreted findings",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "jvm",
+              "explain",
+              "--samples",
+              "5",
+              "--interval",
+              "10s",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Sample repeatedly when growth matters",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "Heap used near max",
+            "Meaning": "Java objects are pressuring -Xmx; compare with heap histogram."
+          },
+          {
+            "Name": "Metaspace or classloader growth",
+            "Meaning": "Plugin reloads, dynamic proxies, or classloader leaks are possible."
+          },
+          {
+            "Name": "NMT unavailable",
+            "Meaning": "The JVM was not started with Native Memory Tracking; other VM sections still matter."
+          }
+        ]
+      },
+      {
+        "ID": "capture",
+        "Title": "Capture deeper evidence",
+        "Purpose": "Collect targeted artifacts for throughput, allocation, lock, or object-retention analysis.",
+        "Commands": [
+          {
+            "Args": [
+              "jvm",
+              "heap-histogram",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Summarize live object counts",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "jvm",
+              "vm-memory",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Inspect VM-internal memory sections",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "jvm",
+              "jfr",
+              "start",
+              "\u003cpid\u003e",
+              "--name",
+              "incident"
+            ],
+            "Description": "Start a JFR recording",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "jvm",
+              "flamegraph",
+              "--event",
+              "cpu",
+              "--duration",
+              "30",
+              "--out",
+              "~/Desktop/cpu.html",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Capture an async-profiler flamegraph",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "jvm",
+              "heap-dump",
+              "--out",
+              "~/Desktop/app.hprof",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Capture a heap dump",
+            "Destructive": true
+          }
+        ],
+        "Signals": null
+      }
+    ],
+    "References": [
+      {
+        "Title": "JVM inspection",
+        "Path": "docs/inspection/jvm.md"
+      },
+      {
+        "Title": "Toolchains",
+        "Path": "docs/inspection/toolchains.md"
+      },
+      {
+        "Title": "Privileged helper",
+        "Path": "docs/design/privileged-helper.md"
+      }
+    ]
+  },
+  {
+    "ID": "network-failure",
+    "Title": "Network failure",
+    "Symptom": "An app cannot reach a service, connects to the wrong host, or is affected by VPN, proxy, DNS, or firewall state.",
+    "Description": "Capture machine network state, narrow to one running app or endpoint, then use bounded packet evidence only when needed.",
+    "Steps": [
+      {
+        "ID": "machine",
+        "Title": "Capture machine network state",
+        "Purpose": "Record routes, DNS, VPN, proxies, listening ports, and per-process throughput.",
+        "Commands": [
+          {
+            "Args": [
+              "network"
+            ],
+            "Description": "Show current network state",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "network",
+              "--json"
+            ],
+            "Description": "Emit current network state as JSON",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "Unexpected DNS or proxy",
+            "Meaning": "Name resolution or interception may explain the symptom before app-level probing."
+          }
+        ]
+      },
+      {
+        "ID": "app",
+        "Title": "Diagnose the app or endpoint",
+        "Purpose": "Join live sockets, throughput, DNS, route, proxy, TCP/TLS probes, and traceroute output.",
+        "Commands": [
+          {
+            "Args": [
+              "network",
+              "diagnose",
+              "--app",
+              "/Applications/App.app"
+            ],
+            "Description": "Diagnose one app bundle",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "network",
+              "diagnose",
+              "--pid",
+              "\u003cpid\u003e"
+            ],
+            "Description": "Diagnose one process",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "network",
+              "diagnose",
+              "--app",
+              "/Applications/App.app",
+              "--ports",
+              "443",
+              "api.example.com"
+            ],
+            "Description": "Probe a narrowed endpoint set",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "--network",
+              "-v",
+              "/Applications/App.app"
+            ],
+            "Description": "Extract static endpoint references from an app bundle",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "TCP connect fails",
+            "Meaning": "Check route, VPN, firewall, and endpoint port."
+          },
+          {
+            "Name": "TLS issuer is unexpected",
+            "Meaning": "Inspect proxy or interception policy."
+          },
+          {
+            "Name": "No live sockets",
+            "Meaning": "Confirm the app is exercising the failing workflow."
+          }
+        ]
+      },
+      {
+        "ID": "capture",
+        "Title": "Capture bounded packet evidence",
+        "Purpose": "Use helper-backed tcpdump captures with narrow filters.",
+        "Commands": [
+          {
+            "Args": [
+              "network",
+              "capture",
+              "start",
+              "--interface",
+              "en0",
+              "--duration",
+              "30s",
+              "--proto",
+              "tcp",
+              "--host",
+              "api.example.com",
+              "--port",
+              "443"
+            ],
+            "Description": "Start a bounded packet capture",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "network",
+              "capture",
+              "stop",
+              "--summarize",
+              "netcap-1"
+            ],
+            "Description": "Stop and summarize a capture",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "network",
+              "firewall"
+            ],
+            "Description": "Show firewall rules",
+            "Destructive": false
+          }
+        ],
+        "Signals": null
+      }
+    ],
+    "References": [
+      {
+        "Title": "Network endpoints",
+        "Path": "docs/inspection/network-endpoints.md"
+      },
+      {
+        "Title": "Live data sources",
+        "Path": "docs/inspection/live-data-sources.md"
+      },
+      {
+        "Title": "CLI network commands",
+        "Path": "docs/operations/cli.md#spectra-network"
+      }
+    ]
+  },
+  {
+    "ID": "storage-bloat",
+    "Title": "Storage bloat",
+    "Symptom": "Disk is filling up, an app is unexpectedly large, or state is spread across Library locations.",
+    "Description": "Start with per-app storage, expand to system storage, and compare snapshots when the question is temporal.",
+    "Steps": [
+      {
+        "ID": "app",
+        "Title": "Inspect one app",
+        "Purpose": "Attribute app storage across Application Support, Caches, Containers, Group Containers, HTTPStorages, WebKit, Logs, and Preferences.",
+        "Commands": [
+          {
+            "Args": [
+              "-v",
+              "/Applications/App.app"
+            ],
+            "Description": "Inspect one app with storage footprint",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "--json",
+              "/Applications/App.app"
+            ],
+            "Description": "Emit app result as JSON",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "Containers dominates",
+            "Meaning": "The app is likely sandboxed or stores most state inside its sandbox container."
+          },
+          {
+            "Name": "Caches dominates",
+            "Meaning": "Data may be disposable, but app-specific cache safety still matters."
+          }
+        ]
+      },
+      {
+        "ID": "system",
+        "Title": "Check system storage",
+        "Purpose": "Find volume pressure, user Library totals, and largest app bundles.",
+        "Commands": [
+          {
+            "Args": [
+              "storage"
+            ],
+            "Description": "Show disk volumes and Library footprint",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "storage",
+              "--json"
+            ],
+            "Description": "Emit storage state as JSON",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "snapshot",
+              "--baseline",
+              "pre-incident"
+            ],
+            "Description": "Save a baseline snapshot",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "diff",
+              "baseline",
+              "pre-incident",
+              "live"
+            ],
+            "Description": "Compare baseline with live state",
+            "Destructive": false
+          }
+        ],
+        "Signals": null
+      },
+      {
+        "ID": "runtime",
+        "Title": "Correlate with runtime",
+        "Purpose": "Connect growth to currently running processes.",
+        "Commands": [
+          {
+            "Args": [
+              "process"
+            ],
+            "Description": "List running processes sorted by RSS",
+            "Destructive": false
+          }
+        ],
+        "Signals": null
+      }
+    ],
+    "References": [
+      {
+        "Title": "Storage footprint",
+        "Path": "docs/inspection/storage-footprint.md"
+      },
+      {
+        "Title": "Storage design",
+        "Path": "docs/design/storage.md"
+      },
+      {
+        "Title": "CLI storage commands",
+        "Path": "docs/operations/cli.md"
+      }
+    ]
+  },
+  {
+    "ID": "terminal-spawning",
+    "Title": "Terminal sessions die at launch",
+    "Symptom": "iTerm2, Terminal.app, VS Code, or another terminal app reports Session Ended immediately after spawning a shell, with no shell output.",
+    "Description": "Diagnose the system-wide resource that is exhausted, then identify which process or app is holding it.",
+    "Steps": [
+      {
+        "ID": "system-limits",
+        "Title": "Check system resource saturation",
+        "Purpose": "Identify whether ptys, file descriptors, or process slots are exhausted.",
+        "Commands": [
+          {
+            "Args": [
+              "system",
+              "limits"
+            ],
+            "Description": "Show pty, file, and process usage against kernel limits",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "system",
+              "limits",
+              "--top"
+            ],
+            "Description": "Show top holders for saturated resources",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "system",
+              "limits",
+              "--json"
+            ],
+            "Description": "Emit limit state as JSON for sharing or automation",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "pty slots CRITICAL",
+            "Meaning": "A process is holding too many pseudo-ttys; top pty holders are suspect."
+          },
+          {
+            "Name": "open files CRITICAL",
+            "Meaning": "FD exhaustion can prevent new shells from opening stdin, stdout, or stderr."
+          },
+          {
+            "Name": "processes/uid CRITICAL",
+            "Meaning": "The user process cap is saturated by a runaway child-process fleet."
+          }
+        ]
+      },
+      {
+        "ID": "fd-breakdown",
+        "Title": "Find descriptor holders",
+        "Purpose": "Rank live processes by descriptor type and identify pty-heavy helpers.",
+        "Commands": [
+          {
+            "Args": [
+              "process",
+              "--deep",
+              "--fd-breakdown",
+              "--sort",
+              "rss"
+            ],
+            "Description": "Show per-process pty, socket, file, pipe, char, and kqueue counts",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "process",
+              "--deep",
+              "--json"
+            ],
+            "Description": "Emit process rows with fd_breakdown for jq filtering",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "High PTY count outside terminal app",
+            "Meaning": "The terminal is likely the victim; inspect the pty holder."
+          },
+          {
+            "Name": "High FD count with low PTY count",
+            "Meaning": "The incident may be file/socket exhaustion rather than pty exhaustion."
+          }
+        ]
+      },
+      {
+        "ID": "suspect-app",
+        "Title": "Inspect the suspect app",
+        "Purpose": "Confirm helper sprawl, uptime, and app-scoped process ownership.",
+        "Commands": [
+          {
+            "Args": [
+              "-v",
+              "\u003csuspect-app-path\u003e"
+            ],
+            "Description": "Inspect the suspect app with helper count, running processes, and storage context",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "snapshot",
+              "--baseline",
+              "terminal-spawning-before"
+            ],
+            "Description": "Capture the current state before remediation",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "Unexpected helper count",
+            "Meaning": "An Electron, Chromium, or IDE helper may be leaking resources."
+          },
+          {
+            "Name": "Long uptime plus high descriptor count",
+            "Meaning": "Restarting the app is a useful confirmation step."
+          }
+        ]
+      },
+      {
+        "ID": "confirm-recovery",
+        "Title": "Confirm recovery",
+        "Purpose": "Verify resource pressure drops and preserve a before/after record.",
+        "Commands": [
+          {
+            "Args": [
+              "system",
+              "limits"
+            ],
+            "Description": "Recheck resource usage after quitting or restarting the suspect app",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "diff",
+              "baseline",
+              "terminal-spawning-before",
+              "live"
+            ],
+            "Description": "Compare the before snapshot with live state",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "Usage drops below WARN",
+            "Meaning": "The restarted app was holding the exhausted resource."
+          },
+          {
+            "Name": "Usage remains CRITICAL",
+            "Meaning": "Continue down the top-holder list or check another user/system process."
+          }
+        ]
+      }
+    ],
+    "References": [
+      {
+        "Title": "System limits",
+        "Path": "docs/inspection/system-limits.md"
+      },
+      {
+        "Title": "Process profiling",
+        "Path": "docs/inspection/process-profiling.md"
+      },
+      {
+        "Title": "Helpers and XPC",
+        "Path": "docs/inspection/helpers-and-xpc.md"
+      }
+    ]
+  },
+  {
+    "ID": "toolchain-drift",
+    "Title": "Toolchain drift",
+    "Symptom": "A build, test, JVM, package manager, or language runtime works on one Mac but fails on another.",
+    "Description": "Collect local inventory and compare locally stored snapshots to interpret version, vendor, manager, and PATH differences.",
+    "Steps": [
+      {
+        "ID": "local",
+        "Title": "Collect local inventory",
+        "Purpose": "Record language runtimes, JDKs, build tools, Homebrew, managers, and environment paths.",
+        "Commands": [
+          {
+            "Args": [
+              "toolchain"
+            ],
+            "Description": "Show full toolchain inventory",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "toolchain",
+              "--json"
+            ],
+            "Description": "Emit full toolchain inventory as JSON",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "toolchain",
+              "brew",
+              "--json"
+            ],
+            "Description": "Emit Homebrew inventory as JSON",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "toolchain",
+              "jdks",
+              "--json"
+            ],
+            "Description": "Emit JDK inventory as JSON",
+            "Destructive": false
+          }
+        ],
+        "Signals": [
+          {
+            "Name": "PATH order differs",
+            "Meaning": "A different binary may be selected even when both machines have the tool."
+          },
+          {
+            "Name": "JDK vendor differs",
+            "Meaning": "Compiler, TLS, GC, and runtime behavior may diverge."
+          }
+        ]
+      },
+      {
+        "ID": "compare",
+        "Title": "Compare stored snapshots",
+        "Purpose": "Compare the local registry's saved snapshots for the two machines.",
+        "Commands": [
+          {
+            "Args": [
+              "reconcile",
+              "--from",
+              "alice-laptop",
+              "bob-laptop"
+            ],
+            "Description": "Create an advisory plan from locally stored snapshots",
+            "Destructive": false
+          },
+          {
+            "Args": [
+              "fleet",
+              "drift",
+              "--jdk"
+            ],
+            "Description": "Summarize JDK drift across locally stored snapshots",
+            "Destructive": false
+          }
+        ],
+        "Signals": null
+      }
+    ],
+    "References": [
+      {
+        "Title": "Toolchains",
+        "Path": "docs/inspection/toolchains.md"
+      },
+      {
+        "Title": "System inventory",
+        "Path": "docs/design/system-inventory.md"
+      },
+      {
+        "Title": "CLI toolchain commands",
+        "Path": "docs/operations/cli.md"
+      }
+    ]
+  }
+]

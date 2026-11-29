@@ -1,0 +1,1 @@
+--auto-fix cannot be combined with --non-interactive unless --yes is also passed

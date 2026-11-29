@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "relations"
+  ],
+  "env": {
+    "DATABASE_URL": "app:pw@unix(/tmp/mysql.sock)/orders"
+  },
+  "root": false
+}

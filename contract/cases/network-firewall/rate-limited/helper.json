@@ -1,0 +1,11 @@
+[
+  {
+    "method": "helper.firewall.rules",
+    "params": null,
+    "error": {
+      "kind": "rpc",
+      "code": -32001,
+      "message": "rate limited: try again later"
+    }
+  }
+]

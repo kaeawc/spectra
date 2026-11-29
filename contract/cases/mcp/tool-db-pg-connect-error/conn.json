@@ -1,0 +1,4 @@
+{
+  "connect_error": "dbinspect: connect postgres://app:[redacted]@db/orders: dial tcp 10.0.0.5:5432: connect: connection refused",
+  "queries": null
+}

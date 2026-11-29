@@ -2,16 +2,19 @@
 //! it in the local database (`~/.spectra/spectra.db`, opened through `ctx.local`), and the
 //! read-only views over stored ones: `list`, `show`, `prune`, `baseline list|drop` and `diff`.
 //!
-//! `snapshot diff` parses, validates and resolves its operands as Go does; the comparison itself
-//! (Go's `internal/diff`) is wave 7.3 (#805), so a diff whose operands resolve ends in
-//! [`crate::dispatch::EXIT_NOT_PORTED`].
+//! `snapshot diff` (and the `diff` and `baseline` aliases) resolves its operands as Go does and
+//! compares them with [`spectra_store::diff`]; a `live` operand is captured through
+//! [`Ctx::live_snapshot`].
 
 pub mod collect;
 mod create;
 mod print;
 mod query;
 
+pub(crate) use query::{run_baseline, run_diff};
+
 use spectra_base::gojson::Encoder;
+use spectra_store::diff::{self as snapshot_diff, Result as DiffResult};
 use spectra_store::snapshot::{KIND_BASELINE, Snapshot};
 use spectra_store::snapshotquery::{self, DiffOptions, Operand};
 use spectra_store::store::{self, AppRow, Db, SnapshotRow};
@@ -36,7 +39,7 @@ pub enum Options {
     BaselineList,
     /// Delete one baseline by id.
     BaselineDrop { id: String },
-    /// Resolve two snapshots to compare (the comparison itself is #805).
+    /// Compare two snapshots.
     Diff(DiffOptions),
 }
 
@@ -60,6 +63,8 @@ pub enum Report {
     Dropped {
         id: String,
     },
+    /// The comparison of two snapshots.
+    Diff(DiffResult),
 }
 
 /// A stored snapshot: its full JSON when it has a blob that decodes, otherwise the row and its
@@ -79,24 +84,17 @@ pub enum Shown {
 pub enum Error {
     /// The text Go prints on stderr before exiting 1.
     Message(String),
-    /// Both diff operands resolved, but comparing them is not ported yet (#805).
-    DiffNotPorted { a: Operand, b: Operand },
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::Message(m) => f.write_str(m),
-            Error::DiffNotPorted { .. } => f.write_str(DIFF_NOT_PORTED),
         }
     }
 }
 
 impl std::error::Error for Error {}
-
-/// What a diff whose operands resolved prints: the comparison is wave 7.3.
-pub const DIFF_NOT_PORTED: &str =
-    "spectra snapshot diff: comparing snapshots is not yet ported to the Rust build (#805); use the Go build of spectra for this command";
 
 impl From<store::Error> for Error {
     fn from(e: store::Error) -> Error {
@@ -106,6 +104,54 @@ impl From<store::Error> for Error {
 
 fn msg(s: impl Into<String>) -> Error {
     Error::Message(s.into())
+}
+
+/// Captures the snapshot a diff's `live` operand names (Go's `collectLiveSnapshot`), and the
+/// live snapshots `spectra rules` and `spectra issues check` evaluate.
+pub trait LiveSnapshot: Send + Sync {
+    fn capture(&self, ctx: &Ctx) -> Snapshot;
+
+    /// Go's `buildLiveRulesSnapshot`: the on-disk caches, a stale `~/Library` footprint
+    /// accepted, and the thread dumps and Gatekeeper assessment `opts` asks for.
+    fn capture_for_rules(&self, ctx: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
+        let _ = opts;
+        self.capture(ctx)
+    }
+}
+
+/// What `spectra rules` asks of a live snapshot.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RulesLiveOptions {
+    /// `--thread-dump-pid`.
+    pub thread_dump_pids: Vec<i64>,
+    /// `--assess-gatekeeper`.
+    pub assess_gatekeeper: bool,
+}
+
+/// The real capture: `snapshot.Build` with only the version set, through `ctx`'s seams.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HostLive;
+
+impl LiveSnapshot for HostLive {
+    fn capture(&self, ctx: &Ctx) -> Snapshot {
+        collect::live(ctx)
+    }
+
+    fn capture_for_rules(&self, ctx: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
+        let extras =
+            collect::Extras { thread_dump_pids: opts.thread_dump_pids.clone(), footprint_accept_stale: true, ..collect::Extras::default() };
+        collect::build_with(ctx, &collect::Options { assess_gatekeeper: opts.assess_gatekeeper, ..collect::Options::default() }, &extras)
+    }
+}
+
+/// A fixed capture, for recorded cases.
+#[derive(Clone, Debug)]
+pub struct FixedLive(pub Snapshot);
+
+impl LiveSnapshot for FixedLive {
+    fn capture(&self, _: &Ctx) -> Snapshot {
+        self.0.clone()
+    }
 }
 
 /// Go's `store.DefaultPath` and `store.Open`, through `ctx.local`.
@@ -168,11 +214,20 @@ fn drop_baseline(ctx: &Ctx, id: &str) -> Result<Report, Error> {
     Ok(Report::Dropped { id: id.to_string() })
 }
 
+/// Go's `snapshotquery.Diff`: the two operands `o` names, a `live` one captured now, compared.
 fn diff(ctx: &Ctx, o: &DiffOptions) -> Result<Report, Error> {
     let db = open_db(ctx)?;
     let now = spectra_base::gojson::GoTime::utc(ctx.clock.now());
     let (a, b) = snapshotquery::resolve_diff(&db, o, now).map_err(Error::Message)?;
-    Err(Error::DiffNotPorted { a, b })
+    let (a, b) = (operand(ctx, a)?, operand(ctx, b)?);
+    Ok(Report::Diff(snapshot_diff::compare(&a, &b)))
+}
+
+fn operand(ctx: &Ctx, o: Operand) -> Result<Snapshot, Error> {
+    match o {
+        Operand::Live => Ok(ctx.live_snapshot.capture(ctx)),
+        Operand::Stored(raw) => snapshotquery::decode_snapshot(&raw).map_err(|e| msg(format!("unmarshal: {e}"))),
+    }
 }
 
 /// Go's `runSnapshot`: the sub-subcommands, or a capture.

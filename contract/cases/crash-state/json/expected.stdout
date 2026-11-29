@@ -1,0 +1,16 @@
+{
+  "process": "MyApp",
+  "exception": "EXC_BAD_ACCESS (SIGSEGV)",
+  "crash_time": "2026-11-22 04:00:10.00 -0500",
+  "snapshot_id": "snap-near",
+  "delta_seconds": -160,
+  "thermal_pressure": "serious",
+  "thermal_throttled": true,
+  "top_by_rss": [
+    "kernel_task 2343MB",
+    "MyApp 1228MB",
+    "a-very-long-process-name-that-is-cut-at-28 878MB",
+    "WindowServer 585MB",
+    "launchd 29MB"
+  ]
+}

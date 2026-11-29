@@ -1,0 +1,254 @@
+{
+  "command": "nosuchapp",
+  "network": {
+    "default_route_iface": "en0",
+    "default_route_gw": "192.168.1.1",
+    "dns_servers": [
+      "192.168.1.1",
+      "1.1.1.1",
+      "2606:4700:4700::1111"
+    ],
+    "proxy": {
+      "http": "proxy.corp.example:8080",
+      "https": "secure.corp.example"
+    },
+    "listening_ports": [
+      {
+        "port": 22,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 1,
+        "command": "launchd",
+        "user": "root"
+      },
+      {
+        "port": 7000,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 512,
+        "command": "ControlCe",
+        "user": "user"
+      },
+      {
+        "port": 3000,
+        "proto": "tcp",
+        "local_addr": "127.0.0.1",
+        "pid": 730,
+        "command": "node",
+        "user": "user"
+      },
+      {
+        "port": 3000,
+        "proto": "tcp",
+        "local_addr": "[::1]",
+        "pid": 730,
+        "command": "node",
+        "user": "user"
+      },
+      {
+        "port": 5432,
+        "proto": "tcp",
+        "local_addr": "127.0.0.1",
+        "pid": 810,
+        "command": "postgres",
+        "user": "user"
+      },
+      {
+        "port": 8080,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 900,
+        "command": "com.docke",
+        "user": "user"
+      },
+      {
+        "port": 9229,
+        "proto": "tcp",
+        "local_addr": "[::1]",
+        "pid": 412,
+        "command": "rapportd",
+        "user": "user"
+      }
+    ],
+    "established_connections_count": 4,
+    "process_throughput": [
+      {
+        "pid": 400,
+        "command": "Google Chrome H",
+        "bytes_in_per_sec": 52000,
+        "bytes_out_per_sec": 4100
+      },
+      {
+        "pid": 730,
+        "command": "node",
+        "bytes_in_per_sec": 700,
+        "bytes_out_per_sec": 300
+      },
+      {
+        "pid": 820,
+        "command": "ssh",
+        "bytes_in_per_sec": 1000,
+        "bytes_out_per_sec": 0
+      },
+      {
+        "pid": 300,
+        "command": "mDNSResponder",
+        "bytes_in_per_sec": 0,
+        "bytes_out_per_sec": 1000
+      },
+      {
+        "pid": 901,
+        "command": "Slack Helper",
+        "bytes_in_per_sec": 2048,
+        "bytes_out_per_sec": 100
+      },
+      {
+        "pid": 902,
+        "command": "zoom.us",
+        "bytes_in_per_sec": 80000,
+        "bytes_out_per_sec": 90000
+      },
+      {
+        "pid": 903,
+        "command": "Dropbox",
+        "bytes_in_per_sec": 10,
+        "bytes_out_per_sec": 10
+      },
+      {
+        "pid": 904,
+        "command": "OneDrive",
+        "bytes_in_per_sec": 20,
+        "bytes_out_per_sec": 0
+      },
+      {
+        "pid": 905,
+        "command": "curl",
+        "bytes_in_per_sec": 300000,
+        "bytes_out_per_sec": 500
+      },
+      {
+        "pid": 906,
+        "command": "Spotify Helper",
+        "bytes_in_per_sec": 4000,
+        "bytes_out_per_sec": 4000
+      },
+      {
+        "pid": 907,
+        "command": "Mail",
+        "bytes_in_per_sec": 1,
+        "bytes_out_per_sec": 1
+      }
+    ],
+    "vpn_active": true,
+    "vpn_interfaces": [
+      "utun3",
+      "utun4"
+    ]
+  },
+  "top_throughput": [
+    {
+      "pid": 905,
+      "command": "curl",
+      "bytes_in_per_sec": 300000,
+      "bytes_out_per_sec": 500
+    },
+    {
+      "pid": 902,
+      "command": "zoom.us",
+      "bytes_in_per_sec": 80000,
+      "bytes_out_per_sec": 90000
+    },
+    {
+      "pid": 400,
+      "command": "Google Chrome H",
+      "bytes_in_per_sec": 52000,
+      "bytes_out_per_sec": 4100
+    },
+    {
+      "pid": 906,
+      "command": "Spotify Helper",
+      "bytes_in_per_sec": 4000,
+      "bytes_out_per_sec": 4000
+    },
+    {
+      "pid": 901,
+      "command": "Slack Helper",
+      "bytes_in_per_sec": 2048,
+      "bytes_out_per_sec": 100
+    }
+  ],
+  "endpoints": [
+    {
+      "host": "api.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": false,
+            "server_name": "api.example.test",
+            "error": "no recorded handshake",
+            "trust_valid": false
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "severity": "warning",
+      "title": "no matching running process",
+      "detail": "diagnosis may only reflect explicit targets and host network state"
+    },
+    {
+      "severity": "info",
+      "title": "other process dominates current network throughput",
+      "detail": "pid=905 curl total=300500 B/s diagnosed_app_total=0 B/s"
+    },
+    {
+      "severity": "info",
+      "title": "system proxy configured",
+      "detail": "http=proxy.corp.example:8080 https=secure.corp.example"
+    },
+    {
+      "severity": "info",
+      "title": "vpn/tunnel interfaces active",
+      "detail": "utun3, utun4"
+    },
+    {
+      "severity": "info",
+      "title": "host trust store check was partial",
+      "detail": "these sources (CA bundles or keychains) exist but could not be read, so an affected root in them would not be reported: /System/Library/Keychains/SystemRootCertificates.keychain"
+    }
+  ]
+}

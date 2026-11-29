@@ -1,0 +1,63 @@
+{
+  "engine": "postgres",
+  "foreign_keys": [
+    {
+      "name": "invoices_order_fk",
+      "from_schema": "billing",
+      "from_table": "invoices",
+      "from_columns": [
+        "order_id",
+        "order_line"
+      ],
+      "to_schema": "public",
+      "to_table": "orders",
+      "to_columns": [
+        "id",
+        "line"
+      ],
+      "on_delete": "restrict",
+      "on_update": "cascade"
+    },
+    {
+      "name": "orders_customer_fk",
+      "from_schema": "public",
+      "from_table": "orders",
+      "from_columns": [
+        "customer_id"
+      ],
+      "to_schema": "public",
+      "to_table": "customers",
+      "to_columns": [
+        "id"
+      ],
+      "on_delete": "no action",
+      "on_update": "no action"
+    },
+    {
+      "name": "orders_dangling_fk",
+      "from_schema": "public",
+      "from_table": "orders",
+      "from_columns": null,
+      "to_schema": "public",
+      "to_table": "gone",
+      "to_columns": null,
+      "on_delete": "set null",
+      "on_update": "x"
+    },
+    {
+      "name": "orders_default_fk",
+      "from_schema": "public",
+      "from_table": "orders",
+      "from_columns": [
+        "region"
+      ],
+      "to_schema": "public",
+      "to_table": "regions",
+      "to_columns": [
+        "code"
+      ],
+      "on_delete": "set default",
+      "on_update": "restrict"
+    }
+  ]
+}

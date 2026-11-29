@@ -996,8 +996,8 @@
       }
     },
     {
-      "label": "snapshot/baseline-drop-live:snap-20261120T090000Z-0001",
-      "case": "snapshot/baseline-drop-live",
+      "label": "baseline/drop-live:snap-20261120T090000Z-0001",
+      "case": "baseline/drop-live",
       "id": "snap-20261120T090000Z-0001",
       "findings": {
         "built-in": [
@@ -1112,8 +1112,8 @@
       }
     },
     {
-      "label": "snapshot/baseline-drop-live:snap-20261122T090000Z-0003",
-      "case": "snapshot/baseline-drop-live",
+      "label": "baseline/drop-live:snap-20261122T090000Z-0003",
+      "case": "baseline/drop-live",
       "id": "snap-20261122T090000Z-0003",
       "findings": {
         "built-in": [
@@ -1228,8 +1228,8 @@
       }
     },
     {
-      "label": "snapshot/baseline-drop-live:snap-20261123T090000Z-0006",
-      "case": "snapshot/baseline-drop-live",
+      "label": "baseline/drop-live:snap-20261123T090000Z-0006",
+      "case": "baseline/drop-live",
       "id": "snap-20261123T090000Z-0006",
       "findings": {
         "built-in": [],
@@ -1279,6 +1279,1303 @@
             "message": "RAM 16384 MiB / 17179869184 B, 4 cores, up 600s on Ubuntu 24.04",
             "fix": "snapshot snap-20261123T090000Z-0006 live at 2026-11-23T09:00:00Z; fd soft=0 hard=0",
             "subject": "ci-runner"
+          }
+        ]
+      }
+    },
+    {
+      "label": "bisect/already-firing-json:snap-1",
+      "case": "bisect/already-firing-json",
+      "id": "snap-1",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=1 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "bisect/already-firing-json:snap-2",
+      "case": "bisect/already-firing-json",
+      "id": "snap-2",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=1 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "bisect/already-firing-json:snap-3",
+      "case": "bisect/already-firing-json",
+      "id": "snap-3",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Bar is signed (team T2) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Bar"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Foo has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Foo"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.x.bar|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Bar.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.x.foo|2.2| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Foo.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=2 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "bisect/already-firing-json:snap-4",
+      "case": "bisect/already-firing-json",
+      "id": "snap-4",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Foo has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Foo"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.x.foo|2.2| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Foo.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=1 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "bisect/already-firing-json:ci-1",
+      "case": "bisect/already-firing-json",
+      "id": "ci-1",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Foo has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Foo"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.x.foo|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Foo.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=1 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "bisect/already-firing-json:ci-2",
+      "case": "bisect/already-firing-json",
+      "id": "ci-2",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Foo has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Foo"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.x.foo|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Foo.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=1 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "crash-state/after-json:snap-early",
+      "case": "crash-state/after-json",
+      "id": "snap-early",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": []
+      }
+    },
+    {
+      "label": "crash-state/after-json:snap-near",
+      "case": "crash-state/after-json",
+      "id": "snap-near",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-processes",
+            "severity": "medium",
+            "message": "MyApp uses 1258291 KiB (0.0% cpu) ports=[]",
+            "fix": "few fds",
+            "subject": "PID 10"
+          },
+          {
+            "rule_id": "cc-processes",
+            "severity": "medium",
+            "message": "kernel_task uses 2400000 KiB (0.0% cpu) ports=[]",
+            "fix": "few fds",
+            "subject": "PID 14"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=0 procs=6 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "neither true false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "crash-state/after-json:snap-after",
+      "case": "crash-state/after-json",
+      "id": "snap-after",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-processes",
+            "severity": "medium",
+            "message": "MyApp uses 1258291 KiB (0.0% cpu) ports=[]",
+            "fix": "few fds",
+            "subject": "PID 10"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=0 procs=2 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "neither true false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "crash-state/host-ambiguous:snap-other",
+      "case": "crash-state/host-ambiguous",
+      "id": "snap-other",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": []
+      }
+    },
+    {
+      "label": "diff/baseline-by-name-json:snap-hist-a",
+      "case": "diff/baseline-by-name-json",
+      "id": "snap-hist-a",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Xcode is signed (team 59GAB85EFG) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Xcode"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Old Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Old Tool"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Path Only has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Path Only"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Unknown has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Unknown"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.oldtool|0.9| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Old Tool.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app |1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Path Only.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.unknown|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Unknown.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.apple.dt.Xcode|16.1| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Xcode.app"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Temurin  at /jdk/17-brew (17.0.5) active=false"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-sysctls",
+            "severity": "medium",
+            "message": "maxfiles=245760 ostype= missing=|<no value>|<nil>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=5 procs=0 jvms=0 jdks=3 node=2 managers=[] active=",
+            "fix": "one false false true true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 32768 MiB / 34359738368 B, 12 cores, up 0s on macOS 15.6.1",
+            "fix": "snapshot snap-hist-a baseline at 2026-11-20T09:00:00Z; fd soft=0 hard=0",
+            "subject": "build-mac"
+          }
+        ]
+      }
+    },
+    {
+      "label": "diff/baseline-by-name-json:snap-hist-b",
+      "case": "diff/baseline-by-name-json",
+      "id": "snap-hist-b",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-gatekeeper-rejected",
+            "severity": "high",
+            "message": "Slack is rejected by Gatekeeper — it would be blocked from running on an unmodified macOS system.",
+            "fix": "Re-sign and notarize the app with a valid Apple Developer ID certificate, or remove it if it is no longer needed.",
+            "subject": "Slack"
+          },
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Slack is signed (team NEWTEAM) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Slack"
+          },
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Xcode is signed (team 59GAB85EFG) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Xcode"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Path Only has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Path Only"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Unknown has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Unknown"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Zed has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Zed"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app |2.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Path Only.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.tinyspeck.slackmacgap|4.41.105| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Slack.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.unknown|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Unknown.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.apple.dt.Xcode|16.1| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Xcode.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app dev.zed.Zed|0.1| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Zed.app"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Temurin  at /jdk/17-sdkman (17.0.5) active=false"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-sysctls",
+            "severity": "medium",
+            "message": "maxfiles=524288 ostype= missing=|<no value>|<nil>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=5 procs=0 jvms=0 jdks=2 node=2 managers=[] active=",
+            "fix": "one false false true true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 32768 MiB / 34359738368 B, 12 cores, up 0s on macOS 26.1",
+            "fix": "snapshot snap-hist-b live at 2026-11-23T09:00:00Z; fd soft=0 hard=0",
+            "subject": "build-mac"
+          }
+        ]
+      }
+    },
+    {
+      "label": "fleet/drift-app-absent-text:snap-mac-old",
+      "case": "fleet/drift-app-absent-text",
+      "id": "snap-mac-old",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=1 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "fleet/drift-app-absent-text:snap-mac-new",
+      "case": "fleet/drift-app-absent-text",
+      "id": "snap-mac-new",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Notes Helper"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Legacy Tool"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 1"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.legacy|| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Legacy Tool.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.notes|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Notes Helper.app"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Zulu 17.0.10 at /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home (17.0.10) active=false",
+            "subject": "jdk-17"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=2 node=1 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "fleet/drift-app-absent-text:snap-linux",
+      "case": "fleet/drift-app-absent-text",
+      "id": "snap-linux",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Zulu 17.0.12 at /usr/lib/jvm/zulu-17 (17.0.12) active=false",
+            "subject": "jdk-17"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": []
+      }
+    },
+    {
+      "label": "fleet/drift-app-absent-text:snap-dev-a",
+      "case": "fleet/drift-app-absent-text",
+      "id": "snap-dev-a",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Legacy Tool"
+          },
+          {
+            "rule_id": "java-home-mismatch",
+            "severity": "medium",
+            "message": "JAVA_HOME=\"/opt/missing-jdk\" does not match any discovered JDK installation.",
+            "fix": "Run `spectra jvm` to see discovered JDKs and update JAVA_HOME in your shell profile.",
+            "subject": "/opt/missing-jdk"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.legacy|| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Legacy Tool.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=2 procs=0 jvms=0 jdks=1 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "fleet/drift-app-absent-text:snap-dev-b",
+      "case": "fleet/drift-app-absent-text",
+      "id": "snap-dev-b",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Notes Helper"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Solo has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Solo"
+          },
+          {
+            "rule_id": "jdk-major-version-drift",
+            "severity": "low",
+            "message": "2 JDK 17 installs found:  ;  ",
+            "fix": "Remove duplicate JDK installations to avoid version-resolution surprises.",
+            "subject": "JDK 17 (2 installs)"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.notes|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Notes Helper.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app || archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Solo.app"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "at /opt/jdk-17-a (17.0.0) active=false",
+            "subject": "jdk-a"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "at /opt/jdk-17-b (17.0.0) active=false",
+            "subject": "jdk-b"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=2 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "fleet/issues-none-json:snap-clean",
+      "case": "fleet/issues-none-json",
+      "id": "snap-clean",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=1 procs=0 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "issues/acknowledge-missing:snap-mac",
+      "case": "issues/acknowledge-missing",
+      "id": "snap-mac",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Notes Helper"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Legacy Tool"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.legacy|| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Legacy Tool.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.notes|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Notes Helper.app"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Zulu 17.0.10 at /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home (17.0.10) active=false",
+            "subject": "jdk-17"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=2 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
           }
         ]
       }

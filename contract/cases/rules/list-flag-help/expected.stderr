@@ -1,0 +1,7 @@
+Usage of spectra rules list:
+  -json
+    	Emit JSON
+  -rules string
+    	Comma-separated YAML rule files or globs to load
+  -rules-config string
+    	Path to spectra.yml rule overrides (default: ./spectra.yml if present)

@@ -1,0 +1,4 @@
+symptom jdk-major-version-drift across 6 host(s):
+  firing (1): dev-mac (BBBBBBBB)
+  clear  (3): build-mac, ci-runner, dev-mac (AAAAAAAA)
+  unknown (2): bad-blob, offline-mac

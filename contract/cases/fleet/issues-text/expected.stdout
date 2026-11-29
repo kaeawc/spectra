@@ -1,0 +1,6 @@
+Fleet findings across 6 host(s):
+  [medium] app-no-hardened-runtime (Notes Helper) — 2 host(s): build-mac, dev-mac (BBBBBBBB)
+  [medium] app-unsigned (Legacy Tool) — 2 host(s): build-mac, dev-mac (AAAAAAAA)
+  [medium] app-unsigned (Solo) — 1 host(s): dev-mac (BBBBBBBB)
+  [medium] java-home-mismatch (/opt/missing-jdk) — 1 host(s): dev-mac (AAAAAAAA)
+  [low] jdk-major-version-drift (JDK 17 (2 installs)) — 1 host(s): dev-mac (BBBBBBBB)

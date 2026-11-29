@@ -1,0 +1,15 @@
+=> Match: backup.destinationless_scheduler_leak
+   - fseventsd RSS: 14.0 GB
+   - swap used: 14.5% of physical memory
+   - TM destinations: 0
+   - backupd-auto: loaded
+   - MSUPrepareUpdate snapshot: yes
+   - backupd error rate: 7 errors / 24h0m0s (= 0.3/h)
+Remediation:
+   sudo tmutil disable
+   sudo killall backupd
+   sudo killall -HUP fseventsd
+Apply remediation through spectra-helper? [y/N] confirmed remediation commands:
+   sudo tmutil disable
+   sudo killall backupd
+   sudo killall -HUP fseventsd

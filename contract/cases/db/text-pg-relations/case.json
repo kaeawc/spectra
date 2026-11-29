@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "relations",
+    "--dsn",
+    "postgres://app:pw@db/orders"
+  ],
+  "root": false
+}

@@ -1,0 +1,1 @@
+dbinspect: resolve table "a\"b\tc": ERROR: invalid name syntax

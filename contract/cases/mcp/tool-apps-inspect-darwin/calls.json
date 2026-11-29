@@ -1,0 +1,1357 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Ledger.app"
+    ],
+    "stderr": "/Applications/Ledger.app: resource fork, Finder information, or similar detritus not allowed\nIn subcomponent: /Applications/Ledger.app/Contents/Frameworks/X.framework\n",
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Ledger.app"
+    ],
+    "stderr": "/Applications/Ledger.app: resource fork, Finder information, or similar detritus not allowed\nIn subcomponent: /Applications/Ledger.app/Contents/Frameworks/X.framework\n",
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Ledger.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.automation.apple-events\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.temporary-exception.apple-events\u003c/key\u003e\u003carray\u003e\u003cstring\u003ecom.apple.mail\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Ledger.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.automation.apple-events\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.temporary-exception.apple-events\u003c/key\u003e\u003carray\u003e\u003cstring\u003ecom.apple.mail\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Ledger.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.automation.apple-events\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.temporary-exception.apple-events\u003c/key\u003e\u003carray\u003e\u003cstring\u003ecom.apple.mail\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Ledger.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.automation.apple-events\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.temporary-exception.apple-events\u003c/key\u003e\u003carray\u003e\u003cstring\u003ecom.apple.mail\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Mystery.app"
+    ],
+    "stderr": "/Applications/Mystery.app: code object is not signed at all\n",
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Notes Pro.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.camera\u003c/key\u003e\u003cfalse/\u003e\u003ckey\u003ecom.apple.security.application-groups\u003c/key\u003e\n\u003carray\u003e\n\t\u003cstring\u003egroup.com.notespro.shared\u003c/string\u003e\n\t\u003cstring\u003e ABCDE12345.com.notespro \u003c/string\u003e\n\t\u003cstring\u003egroup.com.notespro.shared\u003c/string\u003e\n\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Notes Pro.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Ledger.app"
+    ],
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\nIdentifier=com.ledger.books\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20400 size=1234 flags=0x0(none) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Apple Mac OS Application Signing\nAuthority=Apple Worldwide Developer Relations Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Ledger.app"
+    ],
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\nIdentifier=com.ledger.books\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20400 size=1234 flags=0x0(none) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Apple Mac OS Application Signing\nAuthority=Apple Worldwide Developer Relations Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Mystery.app"
+    ],
+    "stderr": "/Applications/Mystery.app: code object is not signed at all\n",
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Notes Pro.app"
+    ],
+    "stderr": "Executable=/Applications/Notes Pro.app/Contents/MacOS/main\nIdentifier=com.notespro.mac\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Mystery.app/Contents/MacOS/main"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched file /Applications/Mystery.app/Contents/MacOS/main"
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main: Mach-O 64-bit executable arm64\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "stdout": "lo0: flags=8049\u003cUP,LOOPBACK,RUNNING,MULTICAST\u003e mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\nen0: flags=8863\u003cUP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST\u003e mtu 1500\n\tinet 192.168.1.42 netmask 0xffffff00 broadcast 192.168.1.255\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "stdout": "lo0: flags=8049\u003cUP,LOOPBACK,RUNNING,MULTICAST\u003e mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\nen0: flags=8863\u003cUP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST\u003e mtu 1500\n\tinet 192.168.1.42 netmask 0xffffff00 broadcast 192.168.1.255\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nChatter     501   user   13u  IPv4 0x1234567890abcdf0      0t0  TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   19u  IPv4 0x1234567890abcdf2      0t0  TCP 192.168.1.42:50001-\u003e203.0.113.9:443 (ESTABLISHED)\nChatter     502   user   20u  IPv4 0x1234567890abcdf3      0t0  UDP *:5353\nChatter     503   user   21u  IPv4 0x1234567890abcdf4      0t0  TCP 192.168.1.42:50002-\u003e203.0.113.10:443 (CLOSE_WAIT)\nssh         820   user    3u  IPv4 0x7777777777777771      0t0  TCP 192.168.1.42:51022-\u003e203.0.113.99:22 (ESTABLISHED)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nChatter     501   user   13u  IPv4 0x1234567890abcdf0      0t0  TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   19u  IPv4 0x1234567890abcdf2      0t0  TCP 192.168.1.42:50001-\u003e203.0.113.9:443 (ESTABLISHED)\nChatter     502   user   20u  IPv4 0x1234567890abcdf3      0t0  UDP *:5353\nChatter     503   user   21u  IPv4 0x1234567890abcdf4      0t0  TCP 192.168.1.42:50002-\u003e203.0.113.10:443 (CLOSE_WAIT)\nssh         820   user    3u  IPv4 0x7777777777777771      0t0  TCP 192.168.1.42:51022-\u003e203.0.113.99:22 (ESTABLISHED)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nChatter     501   user   13u  IPv4 0x1234567890abcdf0      0t0  TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   19u  IPv4 0x1234567890abcdf2      0t0  TCP 192.168.1.42:50001-\u003e203.0.113.9:443 (ESTABLISHED)\nChatter     502   user   20u  IPv4 0x1234567890abcdf3      0t0  UDP *:5353\nChatter     503   user   21u  IPv4 0x1234567890abcdf4      0t0  TCP 192.168.1.42:50002-\u003e203.0.113.10:443 (CLOSE_WAIT)\nssh         820   user    3u  IPv4 0x7777777777777771      0t0  TCP 192.168.1.42:51022-\u003e203.0.113.99:22 (ESTABLISHED)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nChatter     501   user   13u  IPv4 0x1234567890abcdf0      0t0  TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   19u  IPv4 0x1234567890abcdf2      0t0  TCP 192.168.1.42:50001-\u003e203.0.113.9:443 (ESTABLISHED)\nChatter     502   user   20u  IPv4 0x1234567890abcdf3      0t0  UDP *:5353\nChatter     503   user   21u  IPv4 0x1234567890abcdf4      0t0  TCP 192.168.1.42:50002-\u003e203.0.113.10:443 (CLOSE_WAIT)\nssh         820   user    3u  IPv4 0x7777777777777771      0t0  TCP 192.168.1.42:51022-\u003e203.0.113.99:22 (ESTABLISHED)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nChatter     501   user   12u  IPv4 0x1234567890abcdef      0t0  TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u  IPv6 0x1234567890abcdee      0t0  TCP *:8080 (LISTEN)\nChatter     502   user   14u  IPv4 0x1234567890abcdf1      0t0  TCP 127.0.0.1:9222 (LISTEN)\ncfprefsd    700   user    5u  IPv4 0x2222222222222221      0t0  TCP *:7000 (LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nChatter     501   user   12u  IPv4 0x1234567890abcdef      0t0  TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u  IPv6 0x1234567890abcdee      0t0  TCP *:8080 (LISTEN)\nChatter     502   user   14u  IPv4 0x1234567890abcdf1      0t0  TCP 127.0.0.1:9222 (LISTEN)\ncfprefsd    700   user    5u  IPv4 0x2222222222222221      0t0  TCP *:7000 (LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "stdout": ",bytes_in,bytes_out,\nChatter.501,1000,500,\n,bytes_in,bytes_out,\nChatter.501,2048,512,\nssh.820,0,0,\n",
+    "exit_code": 0
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "stdout": ",bytes_in,bytes_out,\nChatter.501,1000,500,\n,bytes_in,bytes_out,\nChatter.501,2048,512,\nssh.820,0,0,\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Mystery.app/Contents/MacOS/main"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Mystery.app/Contents/MacOS/main"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Mystery.app/Contents/MacOS/main"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Mystery.app/Contents/MacOS/main"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppIntents.framework/Versions/A/AppIntents (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Sparkle.framework/Versions/B/Sparkle (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppIntents.framework/Versions/A/AppIntents (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Sparkle.framework/Versions/B/Sparkle (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Ledger.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Ledger.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Ledger.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Ledger.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.ledger.books\",\"CFBundleShortVersionString\":\"5.1\",\"CFBundleVersion\":\"510\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.ledger.books\",\"CFBundleShortVersionString\":\"5.1\",\"CFBundleVersion\":\"510\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Mystery.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Mystery.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Mystery.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Mystery.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Mystery.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Notes Pro.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Notes Pro.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.notespro.mac\",\"CFBundleShortVersionString\":\"2.0\",\"CFBundleVersion\":\"2.0\",\"NSAppleEventsUsageDescription\":\"Automate Notes.\",\"NSLocationUsageDescription\":7,\"SUFeedURL\":\"https://notespro.example/appcast.xml?a=1\\u0026b=2\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Info.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n\t\u003ckey\u003eCFBundleDocumentTypes\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeExtensions\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eldg\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger Book\u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeRole\u003c/key\u003e\n\t\t\t\u003cstring\u003eEditor\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeName\u003c/key\u003e\n\t\t\t\u003cstring\u003e CSV \u0026amp; Text \u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeRole\u003c/key\u003e\n\t\t\t\u003cstring\u003eViewer\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eLSItemContentTypes\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003epublic.data\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\t\u003ckey\u003eCFBundleExecutable\u003c/key\u003e\n\t\u003cstring\u003emain\u003c/string\u003e\n\t\u003ckey\u003eCFBundleURLTypes\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleURLName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger\u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleURLSchemes\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eledger-sync\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\t\u003ckey\u003eNSMainNibFile\u003c/key\u003e\n\t\u003cstring\u003eMainMenu\u003c/string\u003e\n\t\u003ckey\u003eNSPrincipalClass\u003c/key\u003e\n\t\u003cstring\u003eNSApplication\u003c/string\u003e\n\t\u003ckey\u003eNSServices\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eNSMenuItem\u003c/key\u003e\n\t\t\t\u003cdict\u003e\n\t\t\t\t\u003ckey\u003edefault\u003c/key\u003e\n\t\t\t\t\u003cstring\u003eImport to Ledger\u003c/string\u003e\n\t\t\t\u003c/dict\u003e\n\t\t\t\u003ckey\u003eNSMessage\u003c/key\u003e\n\t\t\t\u003cstring\u003eimportText\u003c/string\u003e\n\t\t\t\u003ckey\u003eNSPortName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eNSMessage\u003c/key\u003e\n\t\t\t\u003cstring\u003equickEntry\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Info.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n\t\u003ckey\u003eCFBundleDocumentTypes\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeExtensions\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eldg\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger Book\u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeRole\u003c/key\u003e\n\t\t\t\u003cstring\u003eEditor\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeName\u003c/key\u003e\n\t\t\t\u003cstring\u003e CSV \u0026amp; Text \u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeRole\u003c/key\u003e\n\t\t\t\u003cstring\u003eViewer\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eLSItemContentTypes\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003epublic.data\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\t\u003ckey\u003eCFBundleExecutable\u003c/key\u003e\n\t\u003cstring\u003emain\u003c/string\u003e\n\t\u003ckey\u003eCFBundleURLTypes\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleURLName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger\u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleURLSchemes\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eledger-sync\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\t\u003ckey\u003eNSMainNibFile\u003c/key\u003e\n\t\u003cstring\u003eMainMenu\u003c/string\u003e\n\t\u003ckey\u003eNSPrincipalClass\u003c/key\u003e\n\t\u003cstring\u003eNSApplication\u003c/string\u003e\n\t\u003ckey\u003eNSServices\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eNSMenuItem\u003c/key\u003e\n\t\t\t\u003cdict\u003e\n\t\t\t\t\u003ckey\u003edefault\u003c/key\u003e\n\t\t\t\t\u003cstring\u003eImport to Ledger\u003c/string\u003e\n\t\t\t\u003c/dict\u003e\n\t\t\t\u003ckey\u003eNSMessage\u003c/key\u003e\n\t\t\t\u003cstring\u003eimportText\u003c/string\u003e\n\t\t\t\u003ckey\u003eNSPortName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eNSMessage\u003c/key\u003e\n\t\t\t\u003cstring\u003equickEntry\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "stdout": "   route to: default\ndestination: default\n    gateway: 192.168.1.1\n  interface: en0\n",
+    "exit_code": 0
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "stdout": "   route to: default\ndestination: default\n    gateway: 192.168.1.1\n  interface: en0\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "stdout": "DNS configuration\n\nresolver #1\n  nameserver[0] : 192.168.1.1\n  nameserver[1] : 1.1.1.1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "stdout": "DNS configuration\n\nresolver #1\n  nameserver[0] : 192.168.1.1\n  nameserver[1] : 1.1.1.1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "stdout": "\u003cdictionary\u003e {\n  HTTPEnable : 0\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "stdout": "\u003cdictionary\u003e {\n  HTTPEnable : 0\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "spctl",
+    "args": [
+      "--assess",
+      "-v",
+      "--type",
+      "exec",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "/Applications/Chatter.app: accepted\nsource=Notarized Developer ID\norigin=Developer ID Application: Example Corp (ABCDE12345)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  }
+]

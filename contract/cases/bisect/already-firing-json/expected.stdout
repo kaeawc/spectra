@@ -1,0 +1,7 @@
+{
+  "status": "already-firing",
+  "rule_id": "app-unsigned",
+  "snapshots": 2,
+  "first_bad_id": "ci-1",
+  "first_bad_time": "2026-11-22T09:00:00Z"
+}

@@ -1,0 +1,24 @@
+Tables: 4
+
+main.customers (table, ~0 rows, 0 B)
+  id                             INTEGER  (pk)
+  email                          TEXT  (not null)
+  index sqlite_autoindex_customers_1 [unique]
+
+main.line_items (table, ~0 rows, 0 B)
+  order_id                       INTEGER  (pk)
+  line                           INTEGER  (pk)
+  sku                            TEXT
+  index sqlite_autoindex_line_items_1 [primary]
+
+main.order_emails (view, ~0 rows, 0 B)
+  id                             INTEGER
+  email                          TEXT
+
+main.orders (table, ~0 rows, 0 B)
+  id                             INTEGER  (pk)
+  customer_id                    INTEGER  (not null)
+  note                           TEXT  (default 'pending')
+  payload                        BLOB
+  amount                         REAL
+  index idx_orders_customer

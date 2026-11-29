@@ -1,0 +1,24 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41299",
+    "method": "GET",
+    "url": "http://127.0.0.1:41299/mbeans",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 0,
+    "response": "",
+    "error": "dial tcp 127.0.0.1:41299: connect: connection refused"
+  },
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbean-attribute?name=java.lang%3Atype%3DMemory\u0026attribute=Nope",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 0,
+    "response": "",
+    "error": "no recorded answer for GET http://127.0.0.1:41234/mbean-attribute?name=java.lang%3Atype%3DMemory\u0026attribute=Nope"
+  }
+]

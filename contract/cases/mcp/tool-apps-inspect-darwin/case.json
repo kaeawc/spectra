@@ -1,0 +1,46 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":{\"paths\":[\"/Applications/Chatter.app\"],\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":{\"paths\":[\"/Applications/Notes Pro.app\",\"/Applications/Missing.app\",\"/Applications/Ledger.app\",\"/Applications/Mystery.app\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":{\"paths\":[\"/Applications/Chatter.app\"],\"deep\":true,\"network\":true,\"assess_gatekeeper\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":{\"paths\":[\"/Applications/Ledger.app\",\"/Applications/Missing.app\"],\"deep\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":{\"paths\":[]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":{\"paths\":5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"inspect_app\",\"arguments\":\"x\"}}"
+  ],
+  "host": {
+    "env": {
+      "HOME": "/Users/user"
+    },
+    "now": "2026-11-23T10:00:00Z",
+    "processes": {
+      "details": {
+        "1": {
+          "thread_count": 4,
+          "bsd_name": "launchd",
+          "executable_path": "/sbin/launchd"
+        },
+        "501": {
+          "thread_count": 24,
+          "bsd_name": "Chatter",
+          "executable_path": "/Applications/Chatter.app/Contents/MacOS/Chatter"
+        },
+        "502": {
+          "thread_count": 11,
+          "bsd_name": "",
+          "executable_path": ""
+        },
+        "503": {
+          "thread_count": 6,
+          "bsd_name": "",
+          "executable_path": ""
+        }
+      },
+      "memory_bytes": 17179869184
+    },
+    "tz_offset": -21600
+  }
+}

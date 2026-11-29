@@ -684,3 +684,20 @@ fn state_json_omits_what_go_omits() {
     let json = String::from_utf8(spectra_base::gojson::to_vec(&st).expect("json")).expect("utf8");
     assert_eq!(json, r#"{"user_library_bytes":5,"app_caches_bytes":0}"#);
 }
+
+// Go: TestStatusAndKindDecodeTheOlderIntegerForm.
+#[test]
+fn a_status_and_a_kind_decode_from_a_name_or_the_older_integer() {
+    let status = |j: &str| serde_json::from_str::<SpotlightStatus>(j).expect("status");
+    assert_eq!(
+        (status("\"enabled\""), status("1"), status("4"), status("9"), status("-1")),
+        (SpotlightStatus::Enabled, SpotlightStatus::Enabled, SpotlightStatus::NoIndex, SpotlightStatus::Unknown, SpotlightStatus::Unknown)
+    );
+    assert_eq!(status("\"nonsense\""), SpotlightStatus::Unknown);
+    let kind = |j: &str| serde_json::from_str::<SnapshotKind>(j).expect("kind");
+    assert_eq!(
+        (kind("\"tm_local\""), kind("3"), kind("2"), kind("77")),
+        (SnapshotKind::TmLocal, SnapshotKind::TmLocal, SnapshotKind::MsuPrepare, SnapshotKind::Unknown)
+    );
+    assert!(serde_json::from_str::<SnapshotKind>("1.5").is_err());
+}

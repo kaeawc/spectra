@@ -1,0 +1,38 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"memory\",\"arguments\":{}}}"
+  ],
+  "host": {
+    "darwin_sample": {
+      "page_size_bytes": 4096,
+      "physical_bytes": 8589934592,
+      "swap": {
+        "total_bytes": 0,
+        "used_bytes": 0,
+        "free_bytes": 0,
+        "encrypted": false
+      },
+      "vm": {
+        "wire_count": 400000,
+        "active_count": 700000,
+        "inactive_count": 650000,
+        "speculative_count": 4321,
+        "free_count": 123457,
+        "purgeable_count": 10,
+        "external_page_count": 500000,
+        "internal_page_count": 900000,
+        "compressor_page_count": 0,
+        "total_uncompressed_pages_in_compressor": 0,
+        "compressions": 7,
+        "decompressions": 3,
+        "swapins": 0,
+        "swapouts": 0
+      },
+      "pressure_level": null,
+      "memorystatus_level": 255
+    },
+    "os": "darwin"
+  }
+}

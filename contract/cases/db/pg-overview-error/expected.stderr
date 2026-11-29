@@ -1,0 +1,1 @@
+dbinspect: overview query: ERROR: permission denied for function pg_database_size (SQLSTATE 42501)

@@ -1,0 +1,7 @@
+{
+  "rule_id": "jvm-deadlock",
+  "firing": null,
+  "clear": [
+    "clean-mac"
+  ]
+}

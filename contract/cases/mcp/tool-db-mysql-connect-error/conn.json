@@ -1,0 +1,4 @@
+{
+  "connect_error": "dbinspect: force read-only session: Error 1045 (28000): Access denied for user 'app'@'10.0.0.2' (using password: YES)",
+  "queries": null
+}

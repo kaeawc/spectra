@@ -1,0 +1,3 @@
+usage: spectra snapshot diff <id-a> <id-b|live>
+   or: spectra snapshot diff --since <duration>
+   or: spectra diff baseline [name|id] [live|id]

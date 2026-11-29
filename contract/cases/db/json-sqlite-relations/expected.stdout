@@ -1,0 +1,35 @@
+{
+  "engine": "sqlite",
+  "foreign_keys": [
+    {
+      "name": "line_items_fk_0",
+      "from_schema": "main",
+      "from_table": "line_items",
+      "from_columns": [
+        "order_id"
+      ],
+      "to_schema": "main",
+      "to_table": "orders",
+      "to_columns": [
+        "id"
+      ],
+      "on_delete": "no action",
+      "on_update": "set null"
+    },
+    {
+      "name": "orders_fk_0",
+      "from_schema": "main",
+      "from_table": "orders",
+      "from_columns": [
+        "customer_id"
+      ],
+      "to_schema": "main",
+      "to_table": "customers",
+      "to_columns": [
+        "id"
+      ],
+      "on_delete": "cascade",
+      "on_update": "no action"
+    }
+  ]
+}

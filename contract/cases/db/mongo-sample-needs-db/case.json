@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "mongodb://mongo1",
+    "users"
+  ],
+  "root": false
+}

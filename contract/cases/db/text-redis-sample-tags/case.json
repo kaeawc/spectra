@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "redis://cache/3",
+    "tags"
+  ],
+  "root": false
+}

@@ -1,0 +1,20 @@
+{
+  "engine": "redis",
+  "schema": "db3",
+  "table": "doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b",
+  "limit": 10,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b",
+      "ReJSON-RL",
+      null,
+      "(ReJSON-RL value not sampled)"
+    ]
+  ]
+}

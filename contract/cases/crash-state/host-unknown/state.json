@@ -1,0 +1,11 @@
+{
+  "issues": null,
+  "fixes": null,
+  "snapshots": [
+    "snap-noblob",
+    "snap-after",
+    "snap-other",
+    "snap-near",
+    "snap-early"
+  ]
+}

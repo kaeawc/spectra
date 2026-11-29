@@ -1,0 +1,10 @@
+{
+  "engine": "redis",
+  "server_version": "8.0.1 (valkey)",
+  "database": "db10",
+  "user": "",
+  "read_only_session": true,
+  "size_bytes": 9223372036854775807,
+  "connections": 0,
+  "max_connections": 0
+}

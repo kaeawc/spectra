@@ -1,0 +1,31 @@
+# Toolchain drift
+
+id:      toolchain-drift
+symptom: A build, test, JVM, package manager, or language runtime works on one Mac but fails on another.
+
+Collect local inventory and compare locally stored snapshots to interpret version, vendor, manager, and PATH differences.
+
+1. Collect local inventory
+   Record language runtimes, JDKs, build tools, Homebrew, managers, and environment paths.
+   $ spectra toolchain
+     Show full toolchain inventory
+   $ spectra toolchain --json
+     Emit full toolchain inventory as JSON
+   $ spectra toolchain brew --json
+     Emit Homebrew inventory as JSON
+   $ spectra toolchain jdks --json
+     Emit JDK inventory as JSON
+   - PATH order differs: A different binary may be selected even when both machines have the tool.
+   - JDK vendor differs: Compiler, TLS, GC, and runtime behavior may diverge.
+
+2. Compare stored snapshots
+   Compare the local registry's saved snapshots for the two machines.
+   $ spectra reconcile --from alice-laptop bob-laptop
+     Create an advisory plan from locally stored snapshots
+   $ spectra fleet drift --jdk
+     Summarize JDK drift across locally stored snapshots
+
+References:
+  - Toolchains: docs/inspection/toolchains.md
+  - System inventory: docs/design/system-inventory.md
+  - CLI toolchain commands: docs/operations/cli.md

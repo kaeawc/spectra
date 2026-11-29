@@ -1,0 +1,32 @@
+{
+  "engine": "sqlite",
+  "tables": [
+    {
+      "schema": "main",
+      "name": "customers",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 2,
+      "dead_rows": 0,
+      "total_bytes": 4096
+    },
+    {
+      "schema": "main",
+      "name": "line_items",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 2,
+      "dead_rows": 0,
+      "total_bytes": 4096
+    },
+    {
+      "schema": "main",
+      "name": "orders",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 3,
+      "dead_rows": 0,
+      "total_bytes": 4096
+    }
+  ]
+}

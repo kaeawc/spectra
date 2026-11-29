@@ -1,0 +1,5 @@
+Foreign keys: 4
+  billing.invoices(order_id,order_line) -> public.orders(id,line) on delete restrict  [invoices_order_fk]
+  public.orders(customer_id) -> public.customers(id)  [orders_customer_fk]
+  public.orders() -> public.gone() on delete set null  [orders_dangling_fk]
+  public.orders(region) -> public.regions(code) on delete set default  [orders_default_fk]

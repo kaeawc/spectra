@@ -1,0 +1,38 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4016",
+      "VM.system_properties"
+    ],
+    "stdout": "4016:\nspectra.agent.socket=/var/folders/xx/T/spectra-agent-4016.sock\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4016",
+      "VM.system_properties"
+    ],
+    "stdout": "4016:\nspectra.agent.socket=/var/folders/xx/T/spectra-agent-4016.sock\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4016",
+      "VM.system_properties"
+    ],
+    "stdout": "4016:\nspectra.agent.socket=/var/folders/xx/T/spectra-agent-4016.sock\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4016",
+      "VM.system_properties"
+    ],
+    "stdout": "4016:\nspectra.agent.socket=/var/folders/xx/T/spectra-agent-4016.sock\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  }
+]

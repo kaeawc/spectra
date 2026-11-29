@@ -1,0 +1,46 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbeans",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "\u003chtml\u003enot the agent\u003c/html\u003e",
+    "error": ""
+  },
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/probes",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 500,
+    "response": "",
+    "error": ""
+  },
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "POST",
+    "url": "http://127.0.0.1:41234/mbean-operation",
+    "token": "t0ken-fixture",
+    "content_type": "application/json",
+    "body": "{\"name\":\"java.lang:type=Memory\",\"operation\":\"gc\"}",
+    "status": 405,
+    "response": " {\"error\":\"method not allowed\"} \n",
+    "error": ""
+  },
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbean-attribute?name=java.lang%3Atype%3DMemory\u0026attribute=Verbose",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbean\":\"java.lang:type=Memory\",\"attribute\":\"Verbose\",\"type\":\"java.lang.Boolean\",\"value\":\"yes\"}",
+    "error": ""
+  }
+]

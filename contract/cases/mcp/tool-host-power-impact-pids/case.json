@@ -1,0 +1,185 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"power\",\"arguments\":{\"operation\":\"impact\",\"pids\":[400,401,88,999],\"duration_seconds\":3,\"limit\":2}}}"
+  ],
+  "host": {
+    "details": {
+      "1": {
+        "thread_count": 4,
+        "bsd_name": "launchd",
+        "executable_path": "/sbin/launchd"
+      },
+      "400": {
+        "thread_count": 42,
+        "bsd_name": "Google Chrome",
+        "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+      },
+      "401": {
+        "thread_count": 17,
+        "bsd_name": "",
+        "executable_path": ""
+      },
+      "500": {
+        "thread_count": 0,
+        "bsd_name": "Xcode",
+        "executable_path": ""
+      },
+      "730": {
+        "thread_count": 11,
+        "bsd_name": "node",
+        "executable_path": "/opt/homebrew/bin/node"
+      },
+      "88": {
+        "thread_count": 21,
+        "bsd_name": "WindowServer",
+        "executable_path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer"
+      }
+    },
+    "memory_bytes": 17179869184,
+    "os": "darwin",
+    "rusage": {
+      "1": [
+        {
+          "pid": 0,
+          "billed_energy_nj": 1000000,
+          "serviced_energy_nj": 500,
+          "energy_nj": 1100,
+          "penergy_nj": 900,
+          "interrupt_wakeups": 100,
+          "pkg_idle_wakeups": 10,
+          "user_ns": 5000000,
+          "system_ns": 1000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        },
+        {
+          "pid": 0,
+          "billed_energy_nj": 1000000,
+          "serviced_energy_nj": 900,
+          "energy_nj": 1100,
+          "penergy_nj": 900,
+          "interrupt_wakeups": 100,
+          "pkg_idle_wakeups": 10,
+          "user_ns": 5000000,
+          "system_ns": 1000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        }
+      ],
+      "400": [
+        {
+          "pid": 0,
+          "billed_energy_nj": 1000000,
+          "serviced_energy_nj": 500,
+          "energy_nj": 1100,
+          "penergy_nj": 900,
+          "interrupt_wakeups": 100,
+          "pkg_idle_wakeups": 10,
+          "user_ns": 5000000,
+          "system_ns": 1000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        },
+        {
+          "pid": 0,
+          "billed_energy_nj": 951000000,
+          "serviced_energy_nj": 900,
+          "energy_nj": 950001100,
+          "penergy_nj": 475000900,
+          "interrupt_wakeups": 1300,
+          "pkg_idle_wakeups": 50,
+          "user_ns": 605000000,
+          "system_ns": 91000000,
+          "disk_bytes_read": 1004096,
+          "disk_bytes_written": 262144
+        }
+      ],
+      "401": [
+        {
+          "pid": 0,
+          "billed_energy_nj": 1000000,
+          "serviced_energy_nj": 500,
+          "energy_nj": 1100,
+          "penergy_nj": 900,
+          "interrupt_wakeups": 100,
+          "pkg_idle_wakeups": 10,
+          "user_ns": 5000000,
+          "system_ns": 1000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        },
+        {
+          "pid": 0,
+          "billed_energy_nj": 411000000,
+          "serviced_energy_nj": 900,
+          "energy_nj": 410001100,
+          "penergy_nj": 205000900,
+          "interrupt_wakeups": 400,
+          "pkg_idle_wakeups": 15,
+          "user_ns": 305000000,
+          "system_ns": 21000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        }
+      ],
+      "710": [
+        {
+          "pid": 0,
+          "billed_energy_nj": 1000000,
+          "serviced_energy_nj": 500,
+          "energy_nj": 1100,
+          "penergy_nj": 900,
+          "interrupt_wakeups": 100,
+          "pkg_idle_wakeups": 10,
+          "user_ns": 5000000,
+          "system_ns": 1000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        },
+        {
+          "pid": 0,
+          "billed_energy_nj": 411000000,
+          "serviced_energy_nj": 900,
+          "energy_nj": 410001100,
+          "penergy_nj": 205000900,
+          "interrupt_wakeups": 400,
+          "pkg_idle_wakeups": 15,
+          "user_ns": 255000000,
+          "system_ns": 21000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        }
+      ],
+      "88": [
+        {
+          "pid": 0,
+          "billed_energy_nj": 1000000,
+          "serviced_energy_nj": 500,
+          "energy_nj": 1100,
+          "penergy_nj": 900,
+          "interrupt_wakeups": 100,
+          "pkg_idle_wakeups": 10,
+          "user_ns": 5000000,
+          "system_ns": 1000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 0
+        },
+        {
+          "pid": 0,
+          "billed_energy_nj": 71000000,
+          "serviced_energy_nj": 900,
+          "energy_nj": 70001100,
+          "penergy_nj": 35000900,
+          "interrupt_wakeups": 5100,
+          "pkg_idle_wakeups": 10,
+          "user_ns": 25000000,
+          "system_ns": 41000000,
+          "disk_bytes_read": 4096,
+          "disk_bytes_written": 8192
+        }
+      ]
+    }
+  }
+}

@@ -65,8 +65,10 @@ func detectOne(s Series, minSamples int, zThreshold float64) (Finding, bool) {
 	for i := 1; i < len(pts)-1; i++ {
 		x := pts[i].Value
 		diff := x - mean
-		mean += defaultAlpha * diff
-		variance = (1 - defaultAlpha) * (variance + defaultAlpha*diff*diff)
+		// The explicit conversions keep arm64 from fusing the multiply and the
+		// add, so every architecture rounds the baseline the same way.
+		mean += float64(defaultAlpha * diff)
+		variance = (1 - defaultAlpha) * (variance + float64(defaultAlpha*diff*diff))
 	}
 	std := math.Sqrt(variance)
 	if std <= 0 {
