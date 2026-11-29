@@ -51,3 +51,9 @@ pub mod lsmp;
 pub mod mallochistory;
 pub mod vmmap;
 pub mod vmregions;
+// Native CPU sampling and its analyses (w6.4): Go's internal/nativeprofile, flamegraph,
+// hangcapture and spindump.
+pub mod flamegraph;
+pub mod hangcapture;
+pub mod nativeprofile;
+pub mod spindump;

@@ -1,0 +1,7 @@
+Usage of spectra hang:
+  -duration int
+    	Capture duration in seconds (default 2)
+  -input string
+    	Analyze an existing sample report file instead of capturing
+  -json
+    	Emit JSON instead of a human summary

@@ -1,0 +1,76 @@
+{
+  "duration": "2.01s",
+  "processes": [
+    {
+      "name": "Chatter",
+      "pid": 4012,
+      "heaviest": [
+        {
+          "symbol": "main",
+          "samples": 201,
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "8A2D1D4C-5E6F-3A2B-9C0D-1E2F3A4B5C6D",
+          "arch": "arm64",
+          "image_base": "0x104a00000",
+          "image_offset": "0x1080",
+          "address": "0x104a01080"
+        },
+        {
+          "symbol": "start",
+          "samples": 201,
+          "image": "dyld",
+          "image_path": "/usr/lib/dyld",
+          "image_uuid": "B1C2D3E4-F5A6-3B7C-8D9E-0F1A2B3C4D5E",
+          "arch": "arm64",
+          "image_base": "0x1a2b00000",
+          "image_offset": "0x6b98",
+          "address": "0x1a2b06b98"
+        },
+        {
+          "symbol": "-[Renderer draw:]",
+          "samples": 150,
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "8A2D1D4C-5E6F-3A2B-9C0D-1E2F3A4B5C6D",
+          "arch": "arm64",
+          "image_base": "0x104a00000",
+          "image_offset": "0x202c",
+          "address": "0x104a0202c"
+        },
+        {
+          "symbol": "CGContextFillRects",
+          "samples": 150,
+          "image": "CoreGraphics",
+          "image_path": "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+          "image_uuid": "C2D3E4F5-A6B7-3C8D-9E0F-1A2B3C4D5E6F",
+          "arch": "arm64",
+          "image_base": "0x1b0000000",
+          "image_offset": "0x64",
+          "address": "0x1b0000064"
+        },
+        {
+          "symbol": "???",
+          "samples": 51
+        }
+      ]
+    },
+    {
+      "name": "helperd",
+      "pid": 55,
+      "heaviest": [
+        {
+          "symbol": "poll",
+          "samples": 40,
+          "image": "libsystem_kernel.dylib",
+          "image_path": "/usr/lib/system/libsystem_kernel.dylib",
+          "image_uuid": "D3E4F5A6-B7C8-3D9E-0F1A-2B3C4D5E6F70",
+          "arch": "arm64e",
+          "image_base": "0x1c0000000",
+          "image_offset": "0x14",
+          "address": "0x1c0000014"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+usage: spectra sample [--duration <s>] [--interval <ms>] [--json] <pid>

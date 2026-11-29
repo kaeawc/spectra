@@ -30,13 +30,18 @@ type spindumpDeps struct {
 	writeFile func(path string, data []byte, perm os.FileMode) error
 }
 
-func runSpindump(args []string) int {
-	deps := spindumpDeps{
+// spindumpHostDeps are the host's runner and files; contract tests replace
+// them.
+var spindumpHostDeps = func() spindumpDeps {
+	return spindumpDeps{
 		run:       nativeprofile.HostRunner,
 		readFile:  os.ReadFile,
 		writeFile: os.WriteFile,
 	}
-	return runSpindumpWithIO(args, os.Stdout, os.Stderr, deps)
+}
+
+func runSpindump(args []string) int {
+	return runSpindumpWithIO(args, os.Stdout, os.Stderr, spindumpHostDeps())
 }
 
 func runSpindumpWithIO(args []string, stdout, stderr io.Writer, deps spindumpDeps) int {

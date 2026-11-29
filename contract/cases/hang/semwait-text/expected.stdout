@@ -1,0 +1,8 @@
+=== hang analysis ===
+  main thread: lock-blocked
+  main thread is waiting on a semaphore or condition variable (__semwait_signal)
+  stack (leaf last):
+    Thread_2
+    main
+    semaphore_timedwait_signal
+    __semwait_signal

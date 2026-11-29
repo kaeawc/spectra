@@ -1,0 +1,1 @@
+usage: spectra flamegraph [--duration <s>] [--out <file>] [--json] <pid>   (or --input <file>)

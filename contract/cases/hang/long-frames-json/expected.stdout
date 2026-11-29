@@ -1,0 +1,18 @@
+{
+  "main_thread": {
+    "found": true,
+    "verdict": "spinning",
+    "reason": "main thread is on-CPU in application code (spin_in_place) — a compute hang",
+    "leaf": "spin_in_place",
+    "top_frames": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "$s7Chatter14RenderPipelineC4draw_2in5scale7optionsySo6CGRectV_So12CGContextRefa12CoreGraphics7CGFloatVAA0D7OptionsVtF",
+      "描画パイプライン：とても長い日本語のシンボル名を切り詰めるかどうかを確かめるための関数名です。さらに長くするための文字列",
+      "spin_in_place"
+    ]
+  }
+}

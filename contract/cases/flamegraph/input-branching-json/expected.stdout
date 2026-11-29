@@ -1,0 +1,30 @@
+{
+  "svg": "/Users/user/samples/chatter.txt.flamegraph.svg",
+  "stack_count": 3,
+  "stacks": [
+    {
+      "frames": [
+        "Thread_1",
+        "main.workerA",
+        "hashLoop"
+      ],
+      "count": 60
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main.workerB",
+        "sortLoop"
+      ],
+      "count": 40
+    },
+    {
+      "frames": [
+        "Thread_2",
+        "runtime.usleep",
+        "__semwait_signal"
+      ],
+      "count": 100
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "main_thread": {
+    "found": false,
+    "verdict": "unknown",
+    "reason": "no main thread (com.apple.main-thread) found in the sample"
+  }
+}

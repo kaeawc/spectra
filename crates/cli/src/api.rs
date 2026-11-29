@@ -186,13 +186,16 @@ pub struct Ctx {
     /// [`spectra_macos::crashready::FixedCoreLimit`].
     pub core_limit: Arc<dyn spectra_macos::crashready::CoreLimit>,
     /// Where the sensitive-artifact manifest (`~/.spectra/artifacts.json`) and a default artifact
-    /// path's directory are written (`spectra jvm heap-dump`, `jfr dump|stop`, `flamegraph`);
+    /// path's directory are written (`spectra jvm heap-dump`, `jfr dump|stop`, `flamegraph`, `sample`);
     /// recorded cases log the writes in a [`spectra_host::artifact::MemWriter`].
     pub artifacts: Arc<dyn spectra_host::artifact::ManifestWriter>,
     /// This binary's path (for `spectra-agent.jar` beside it) and the wire to an attached JVM
     /// agent (`spectra jvm mbeans`, `mbean-read`, `mbean-invoke`, `probe`); recorded cases replay
     /// a [`spectra_jvm::jvm::agent::FixedAgent`].
     pub jvm_agent: Arc<dyn spectra_jvm::jvm::agent::AgentSource>,
+    /// `sample(1)`'s report file and the files `spectra flamegraph` and `spindump --out` write;
+    /// recorded cases replay a [`spectra_macos::nativeprofile::FixtureFiles`].
+    pub native: Arc<dyn spectra_macos::nativeprofile::Files>,
 }
 
 impl Ctx {
@@ -232,6 +235,7 @@ impl Ctx {
             core_limit: Arc::new(spectra_macos::crashready::HostCoreLimit),
             artifacts: Arc::new(spectra_host::artifact::OsWriter),
             jvm_agent: Arc::new(spectra_jvm::jvm::agent::HostAgent),
+            native: Arc::new(spectra_macos::nativeprofile::HostFiles { env: Arc::new(SystemEnv) }),
         }
     }
 
@@ -946,4 +950,34 @@ pub fn lsmp(ctx: &Ctx, opts: crate::lsmp::Options) -> Result<spectra_macos::lsmp
 /// MallocStackLogging. macOS only; `Err` is the line Go prints.
 pub fn malloc_history(ctx: &Ctx, opts: crate::malloc_history::Options) -> Result<crate::malloc_history::Report, String> {
     crate::malloc_history::collect(ctx, &opts)
+}
+
+// ---- w6.4: native sampling, flamegraphs, hang classification and spindump ----------------------
+
+/// What `spectra sample --no-cache` reports: one `sample(1)` capture of `opts.pid` (the tool
+/// through `ctx.runner`, its report file through `ctx.native`), the `--json` value, and the
+/// capture filed in the artifact manifest through `ctx.artifacts`. `Err` is the text Go prints.
+pub fn sample(ctx: &Ctx, opts: crate::native::SampleOptions) -> Result<crate::native::Sample, String> {
+    crate::native::sample(ctx, opts)
+}
+
+/// `spectra flamegraph`: a capture of `opts.pid` (or the report `opts.input`) folded, its SVG
+/// written through `ctx.native`, and the `--json` value. `Err` is the text Go prints.
+pub fn flamegraph(
+    ctx: &Ctx,
+    opts: spectra_macos::nativeprofile::FlamegraphOptions,
+) -> Result<spectra_macos::nativeprofile::FlamegraphReport, String> {
+    crate::native::flamegraph(ctx, &opts)
+}
+
+/// What `spectra hang` reports: the main thread of a capture of `opts.pid` (or the report
+/// `opts.input`) classified (Go's `hangcapture.Analyze`). `Err` is the text Go prints.
+pub fn hang(ctx: &Ctx, opts: crate::native::HangOptions) -> Result<spectra_macos::hangcapture::Analysis, String> {
+    crate::native::hang(ctx, &opts)
+}
+
+/// What `spectra spindump` reports: a `spindump` capture of `opts.pid` (or the report
+/// `opts.input`), raw and summarized (Go's `nativeprofile.Spindump`). `Err` is the text Go prints.
+pub fn spindump(ctx: &Ctx, opts: spectra_macos::nativeprofile::SpindumpOptions) -> Result<crate::native::Spindump, String> {
+    crate::native::spindump(ctx, &opts)
 }

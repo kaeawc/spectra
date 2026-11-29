@@ -1,0 +1,31 @@
+Date/Time:        2026-11-20 10:15:02.118 -0800
+OS Version:       macOS 15.1 (Build 24B83)
+Architecture:     arm64e
+Duration:         2.01s
+Steps:            201
+
+Process:          Chatter [4012]
+UUID:             8A2D1D4C-5E6F-3A2B-9C0D-1E2F3A4B5C6D
+Path:             /Applications/Chatter.app/Contents/MacOS/Chatter
+Architecture:     arm64
+
+  Thread 0x1a2b    DispatchQueue "com.apple.main-thread"(1)    201 samples (1-201)    priority 46 (base 46)
+  201  start + 6076 (dyld + 27544) [0x1a2b06b98]
+    201  main + 128 (Chatter + 4224) [0x104a01080]
+      150  -[Renderer draw:] + 44 (Chatter + 8236) [0x104a0202c]
+        150  CGContextFillRects + 12 (CoreGraphics + 100) [0x1b0000064]
+      51  ??? [0x2c0001234]
+
+  Binary Images:
+           0x104a00000 -        0x104a0ffff  com.example.chatter 2.3 (230)      <8A2D1D4C-5E6F-3A2B-9C0D-1E2F3A4B5C6D>  /Applications/Chatter.app/Contents/MacOS/Chatter
+           0x1a2b00000 -                ???  dyld 1231.3 (1231.3)               <B1C2D3E4-F5A6-3B7C-8D9E-0F1A2B3C4D5E>  /usr/lib/dyld
+           0x1b0000000 -        0x1b05fffff  com.apple.CoreGraphics 2.0 (1856)  <C2D3E4F5-A6B7-3C8D-9E0F-1A2B3C4D5E6F>  /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics
+
+Process:          helperd [55]
+Path:             /usr/libexec/helperd
+
+  Thread 0x3c4d    40 samples (1-40)    priority 31 (base 31)
+  40  poll + 10 (libsystem_kernel.dylib + 20) [0x1c0000014]
+
+  Binary Images:
+           0x1c0000000 -        0x1c003ffff  libsystem_kernel.dylib (11215.41.3) <D3E4F5A6-B7C8-3D9E-0F1A-2B3C4D5E6F70>  /usr/lib/system/libsystem_kernel.dylib

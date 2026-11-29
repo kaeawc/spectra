@@ -1,0 +1,29 @@
+Analysis of sampling Chatter (pid 4012) every 1 millisecond
+Process:         Chatter [4012]
+Path:            /Applications/Chatter.app/Contents/MacOS/Chatter
+Load Address:    0x100000000
+Identifier:      com.example.chatter
+Version:         2.1 (210)
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  launchd [1]
+
+Date/Time:       2026-11-23 04:00:00.000 -0600
+OS Version:      macOS 26.1 (25B78)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         41.2M
+----
+
+Call graph:
+    900 Thread_2   DispatchQueue_1: com.apple.main-thread  (serial)
+      900 main  (in Chatter) + 1  [0x100001000]
+        900 xpc_connection_send_message_with_reply_sync  (in libxpc.dylib) + 1  [0x100001010]
+          900 mach_msg2_trap  (in libsystem_kernel.dylib) + 1  [0x100001020]
+
+Total number in stack (recursive counted multiple, when >=5):
+        5       start  (in dyld) + 6992  [0x187b804e4]
+
+Sort by top of stack, same collapsed (when >= 5):
+        mach_msg2_trap  (in libsystem_kernel.dylib)        850

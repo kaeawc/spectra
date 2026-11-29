@@ -1,0 +1,12 @@
+[
+  {
+    "name": "/usr/sbin/spindump",
+    "args": [
+      "4012",
+      "2",
+      "-stdout"
+    ],
+    "stdout": "spindump must be run as root\n",
+    "exit_code": 0
+  }
+]

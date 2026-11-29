@@ -42,7 +42,26 @@ func sampleCaptureWithCache(ctx context.Context, opts process.SampleOptions) (pr
 	if opts.Store && cacheStores != nil && cacheStores.Samples != nil {
 		store = sampleCacheStore{store: cacheStores.Samples}
 	}
-	return process.NewSampler(nil, store).Capture(ctx, opts)
+	return newNativeSampler(store).Capture(ctx, opts)
+}
+
+// newNativeSampler builds the sample(1) sampler that sample, hang and
+// flamegraph capture with; contract tests replace it.
+var newNativeSampler = func(store process.SampleStore) *process.Sampler {
+	return process.NewSampler(nil, store)
+}
+
+// nativeSampleCapture captures pid's sample(1) report for durationSec,
+// without caching it (nativeprofile.HostSampleCapture over newNativeSampler).
+func nativeSampleCapture(ctx context.Context, pid, durationSec int) (string, error) {
+	res, err := newNativeSampler(nil).Capture(ctx, process.SampleOptions{
+		PID:      pid,
+		Duration: time.Duration(durationSec) * time.Second,
+	})
+	if err != nil {
+		return "", err
+	}
+	return res.Output, nil
 }
 
 func runSampleWithIO(args []string, stdout, stderr io.Writer, deps sampleDeps) int {

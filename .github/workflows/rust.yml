@@ -397,6 +397,30 @@ jobs:
           same malloc-history --top 0 "$msl"
           same malloc-history "$plain"
           same vmmap --top -1 "$plain"
+      # flamegraph, hang and spindump over the checked-in synthetic reports (off macOS both builds
+      # refuse them alike). On macOS the SVGs and text are compared byte for byte; no capture runs
+      # here (sample needs a process of its own, spindump needs root).
+      - run: |
+          c=contract/cases
+          fg="$c/flamegraph/input-json/root/Users/user/samples/chatter.txt"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- flamegraph --json --input "$fg" --out "$RUNNER_TEMP/shape.svg"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- hang --json --input "$c/hang/idle-json/root/Users/user/samples/chatter.txt"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- hang --json --input "$c/hang/lock-json/root/Users/user/samples/chatter.txt"
+          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- spindump --json --input "$c/spindump/input-images-json/root/Users/user/samples/chatter.txt"
+      - if: runner.os == 'macOS'
+        run: |
+          c=contract/cases
+          for f in "$c/flamegraph/input-json" "$c/flamegraph/input-wide" "$c/flamegraph/input-many-json" "$c/flamegraph/input-branching-json"; do
+            in="$f/root/Users/user/samples/chatter.txt"
+            ./spectra-go flamegraph --input "$in" --out "$RUNNER_TEMP/go.svg" >/dev/null
+            target/ci/spectra flamegraph --input "$in" --out "$RUNNER_TEMP/rs.svg" >/dev/null
+            cmp "$RUNNER_TEMP/go.svg" "$RUNNER_TEMP/rs.svg"
+          done
+          for f in "$c/hang/long-frames-text" "$c/hang/idle-text" "$c/spindump/input-text" "$c/spindump/input-images-text"; do
+            cmd=${f#"$c/"}; cmd=${cmd%%/*}
+            cmp <(./spectra-go "$cmd" --input "$f/root/Users/user/samples/chatter.txt" 2>&1; echo "exit $?") \
+              <(target/ci/spectra "$cmd" --input "$f/root/Users/user/samples/chatter.txt" 2>&1; echo "exit $?")
+          done
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

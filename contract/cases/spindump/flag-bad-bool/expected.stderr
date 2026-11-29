@@ -1,0 +1,12 @@
+invalid boolean value "maybe" for -sudo: parse error
+Usage of spectra spindump:
+  -duration int
+    	Capture duration in seconds (default 2)
+  -input string
+    	Parse an existing spindump report file instead of capturing
+  -json
+    	Emit JSON instead of a human summary
+  -out string
+    	Also write the raw report to this file
+  -sudo
+    	Prepend sudo (spindump requires root to sample a live process)

@@ -1,0 +1,8 @@
+=== hang analysis ===
+  main thread: lock-blocked
+  main thread is parked in mach_msg outside the run loop (mach_msg2_trap) — likely a synchronous IPC/wait
+  stack (leaf last):
+    Thread_2
+    main
+    xpc_connection_send_message_with_reply_sync
+    mach_msg2_trap

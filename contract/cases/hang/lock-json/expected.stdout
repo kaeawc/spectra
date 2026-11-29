@@ -1,0 +1,15 @@
+{
+  "main_thread": {
+    "found": true,
+    "verdict": "lock-blocked",
+    "reason": "main thread is blocked acquiring a lock (__psynch_mutexwait) — it should never wait on a lock",
+    "leaf": "__psynch_mutexwait",
+    "top_frames": [
+      "Thread_2",
+      "main",
+      "-[Store save]",
+      "pthread_mutex_lock",
+      "__psynch_mutexwait"
+    ]
+  }
+}

@@ -8,10 +8,8 @@ import (
 	"io"
 	"os"
 	"strconv"
-	"time"
 
 	"github.com/kaeawc/spectra/internal/hangcapture"
-	"github.com/kaeawc/spectra/internal/process"
 )
 
 // hangCapturer captures a `sample` report for a pid over a duration.
@@ -23,9 +21,14 @@ type hangDeps struct {
 	readFile func(string) ([]byte, error)
 }
 
+// hangHostDeps are the host's capture and file reads; contract tests replace
+// them.
+var hangHostDeps = func() hangDeps {
+	return hangDeps{capture: defaultHangCapture, readFile: os.ReadFile}
+}
+
 func runHang(args []string) int {
-	deps := hangDeps{capture: defaultHangCapture, readFile: os.ReadFile}
-	return runHangWithIO(args, os.Stdout, os.Stderr, deps)
+	return runHangWithIO(args, os.Stdout, os.Stderr, hangHostDeps())
 }
 
 func runHangWithIO(args []string, stdout, stderr io.Writer, deps hangDeps) int {
@@ -103,13 +106,5 @@ func printHang(w io.Writer, a hangcapture.Analysis) {
 }
 
 func defaultHangCapture(ctx context.Context, pid, durationSec int) (string, error) {
-	sampler := process.NewSampler(nil, nil)
-	res, err := sampler.Capture(ctx, process.SampleOptions{
-		PID:      pid,
-		Duration: time.Duration(durationSec) * time.Second,
-	})
-	if err != nil {
-		return "", err
-	}
-	return res.Output, nil
+	return nativeSampleCapture(ctx, pid, durationSec)
 }

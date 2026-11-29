@@ -1,0 +1,9 @@
+Usage of spectra sample:
+  -duration int
+    	Sample duration in seconds (default 1)
+  -interval int
+    	Sampling interval in milliseconds (default 10)
+  -json
+    	Emit structured JSON (top self-time stacks, main-thread verdict) instead of the raw report
+  -no-cache
+    	Do not store the sample in the blob cache

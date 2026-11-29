@@ -1,0 +1,49 @@
+Analysis of sampling Chatter (pid 4012) every 1 millisecond
+Process:         Chatter [4012]
+Path:            /Applications/Chatter.app/Contents/MacOS/Chatter
+Load Address:    0x100000000
+Identifier:      com.example.chatter
+Version:         2.1 (210)
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  launchd [1]
+
+Date/Time:       2026-11-23 04:00:00.000 -0600
+OS Version:      macOS 26.1 (25B78)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         41.2M
+----
+
+Call graph:
+    870 Thread_6828   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 870 start  (in dyld) + 6992  [0x187b804e4]
+    +   870 main  (in Chatter) + 52  [0x100003f34]
+    +     860 CFRunLoopRunSpecific  (in CoreFoundation) + 532  [0x187f9a264]
+    +     ! 860 __CFRunLoopServiceMachPort  (in CoreFoundation) + 160  [0x187fa9108]
+    +     !   850 mach_msg  (in libsystem_kernel.dylib) + 24  [0x187f07fc0]
+    +     !   : 850 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x187f07c34]
+    +     !   10 std::__1::vector<int, std::__1::allocator<int>>::push_back(int&&)  (in Chatter) + 20  [0x100004010]
+    +     10 -[Renderer draw:]  (in Chatter) + 44  [0x100005020]
+    870 Thread_6829: com.example.sync
+    + 870 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x187f45b80]
+    +   870 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x187f09f0c]
+    870 Thread_6830
+    + 870 thread_start  (in libsystem_pthread.dylib) + 8  [0x187f45b8c]
+    +   870 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x187f4a2e4]
+    +     870 ???  (in Chatter)  load address 0x100000000 + 0x60d0  [0x1000060d0]
+    +       870 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x187f0b2c0]
+
+Total number in stack (recursive counted multiple, when >=5):
+        5       start  (in dyld) + 6992  [0x187b804e4]
+
+Sort by top of stack, same collapsed (when >= 5):
+        mach_msg2_trap  (in libsystem_kernel.dylib)        850
+
+Binary Images:
+       0x100000000 -        0x100067fff +Chatter (2.1 - 210) <11111111-2222-3333-4444-555555555555> /Applications/Chatter.app/Contents/MacOS/Chatter
+       0x187b7a000 -        0x187c15fff  dyld (1.0.0 - 1231.3) <b1c2d3e4-f5a6-3b7c-8d9e-0f1a2b3c4d5e> /usr/lib/dyld
+       0x187f00000 -        0x187f3bfff  libsystem_kernel.dylib (11215.41.3) <D3E4F5A6-B7C8-3D9E-0F1A-2B3C4D5E6F70> /usr/lib/system/libsystem_kernel.dylib
+       0x187f40000 -        0x187f4cfff  libsystem_pthread.dylib (536) <E4F5A6B7-C8D9-3E0F-1A2B-3C4D5E6F7081> /usr/lib/system/libsystem_pthread.dylib
+       0x187f80000 -                ???  com.apple.CoreFoundation (6.9 - 3423) <F5A6B7C8-D9E0-3F1A-2B3C-4D5E6F708192> /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation

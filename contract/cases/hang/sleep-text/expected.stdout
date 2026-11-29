@@ -1,0 +1,9 @@
+=== hang analysis ===
+  main thread: idle
+  main thread is in a timed sleep (nanosleep → __semwait_signal), not blocked on I/O or a lock
+  stack (leaf last):
+    Thread_2
+    start
+    ???
+    nanosleep
+    __semwait_signal

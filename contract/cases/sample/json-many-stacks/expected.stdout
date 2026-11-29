@@ -1,0 +1,471 @@
+{
+  "pid": 4012,
+  "process": "Chatter",
+  "taken_at": "2026-11-23T10:00:00Z",
+  "duration_ms": 1000,
+  "interval_ms": 10,
+  "total_samples": 228,
+  "stack_count": 58,
+  "stacks": [
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_06"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_13"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_20"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_27"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_34"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_41"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_48"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_55"
+      ],
+      "count": 7,
+      "percent": 3.07
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_05"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_12"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_19"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_26"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_33"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_40"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_47"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_54"
+      ],
+      "count": 6,
+      "percent": 2.63
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_04"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_11"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_18"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_25"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_32"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_39"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_46"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_53"
+      ],
+      "count": 5,
+      "percent": 2.19
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_03"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_10"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_17"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_24"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_31"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_38"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_45"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_52"
+      ],
+      "count": 4,
+      "percent": 1.75
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_02"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_09"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_16"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_23"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_30"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_37"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_44"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_51"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main"
+      ],
+      "count": 3,
+      "percent": 1.32
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_01"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_08"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_15"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_22"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_29"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_36"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_43"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_50"
+      ],
+      "count": 2,
+      "percent": 0.88
+    },
+    {
+      "frames": [
+        "Thread_1",
+        "main",
+        "worker_00"
+      ],
+      "count": 1,
+      "percent": 0.44
+    }
+  ],
+  "main_thread": {
+    "found": true,
+    "verdict": "spinning",
+    "reason": "main thread is on-CPU in application code (worker_00) — a compute hang",
+    "leaf": "worker_00",
+    "top_frames": [
+      "Thread_1",
+      "main",
+      "worker_00"
+    ]
+  }
+}

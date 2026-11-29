@@ -54,6 +54,8 @@ pub mod lsmp;
 pub mod malloc_history;
 pub mod vmmap;
 pub mod vmregions;
+// w6.4: native sampling, flamegraphs, hang classification and spindump.
+pub mod native;
 
 use std::io::Write;
 
