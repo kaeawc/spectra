@@ -1,0 +1,10 @@
+[
+  {
+    "op": "create_temp",
+    "path": "/var/folders/ct/T/spectra-1234567890.sample.txt"
+  },
+  {
+    "op": "remove",
+    "path": "/var/folders/ct/T/spectra-1234567890.sample.txt"
+  }
+]

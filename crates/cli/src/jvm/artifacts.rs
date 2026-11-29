@@ -5,7 +5,6 @@
 //! own write.
 
 use spectra_host::artifact::{self, JsonStore, Manager, Reads, Record, Recorder};
-use spectra_host::goerr;
 use spectra_host::pressure::gopath;
 use spectra_jvm::jvm::jcmd;
 use spectra_jvm::jvm::profiler::{self, FlamegraphOptions as CaptureOptions};
@@ -29,7 +28,7 @@ pub fn default_artifact_path(ctx: &Ctx, name: impl FnOnce(&str) -> String) -> Re
     let ts = ctx.clock.now().strftime("%Y%m%dT%H%M%SZ").to_string();
     let dest = gopath::join(&[&home, ".spectra", &name(&ts)]);
     let dir = gopath::dir(&dest);
-    ctx.artifacts.mkdir_all(&dir, 0o700).map_err(|e| goerr::path_error("mkdir", &dir, &e))?;
+    ctx.artifacts.mkdir_all(&dir, 0o700)?;
     Ok(dest)
 }
 

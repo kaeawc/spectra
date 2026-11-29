@@ -199,3 +199,24 @@ fn default_sensitivities_and_manifest_path() {
     assert_eq!(default_manifest_path(&env).expect("path"), "/Users/user/.spectra/artifacts.json");
     assert_eq!(default_manifest_path(&MapEnv(BTreeMap::new())).expect_err("no home"), "$HOME is not defined");
 }
+
+#[test]
+fn manifest_decode_errors_are_encoding_json_texts() {
+    for (data, want) in [
+        ("{}", "json: cannot unmarshal object into Go value of type []artifact.Record"),
+        ("[1]", "json: cannot unmarshal number into Go value of type artifact.Record"),
+        (r#"[{"id":5}]"#, "json: cannot unmarshal number into Go struct field Record.id of type string"),
+        (r#"[{"pid":"a"}]"#, "json: cannot unmarshal string into Go struct field Record.pid of type int"),
+        (r#"[{"size_bytes":1.5}]"#, "json: cannot unmarshal number 1.5 into Go struct field Record.size_bytes of type int64"),
+        (r#"[{"ID":true}]"#, "json: cannot unmarshal bool into Go struct field Record.id of type string"),
+        (r#"[{"metadata":{"a":1}}]"#, "json: cannot unmarshal number into Go struct field Record.metadata of type string"),
+        (r#"[{"metadata":[]}]"#, "json: cannot unmarshal array into Go struct field Record.metadata of type map[string]string"),
+        (r#"[{"id":5,"created_at":5}]"#, "Time.UnmarshalJSON: input is not a JSON string"),
+        ("[}", "invalid character '}' looking for beginning of value"),
+    ] {
+        let mem = MemWriter::default();
+        mem.write_atomic("/m.json", data.as_bytes(), 0o600).expect("ok");
+        let store = JsonStore::new("/m.json", Reads::Mem(&mem), &mem);
+        assert_eq!(store.list().expect_err("fails"), format!("artifact manifest decode: {want}"), "{data}");
+    }
+}

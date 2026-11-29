@@ -17,7 +17,7 @@ pub mod detect;
 // maps (w5.2): Go's asar, electronfuse, leveldbcheck, xattrinspect, xpcattr and sourcemap.
 pub mod asar;
 pub mod electronfuse;
-pub mod gojsondecode;
+pub use spectra_base::gojsondecode;
 pub mod goregexp;
 pub mod gostrings;
 pub mod leveldbcheck;

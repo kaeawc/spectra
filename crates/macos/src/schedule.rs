@@ -133,7 +133,7 @@ impl Source for HostSchedule {
     }
 
     fn mkdir_all(&self, path: &str, perm: u32) -> Result<(), String> {
-        mkdir_all(path, perm)
+        spectra_host::mkdirall::mkdir_all(path, perm)
     }
 
     fn write_file(&self, path: &str, data: &[u8], perm: u32) -> Result<(), String> {
@@ -142,28 +142,6 @@ impl Source for HostSchedule {
 
     fn remove(&self, path: &str) -> io::Result<()> {
         std::fs::remove_file(path).map_err(|e| io::Error::new(e.kind(), goerr::path_error("remove", path, &e)))
-    }
-}
-
-/// Go's `os.MkdirAll` on the real filesystem, with its error texts.
-#[allow(clippy::disallowed_methods)] // the real filesystem
-fn mkdir_all(path: &str, perm: u32) -> Result<(), String> {
-    use std::os::unix::fs::DirBuilderExt;
-    match std::fs::metadata(path) {
-        Ok(m) if m.is_dir() => return Ok(()),
-        Ok(_) => return Err(format!("mkdir {path}: not a directory")),
-        Err(_) => {}
-    }
-    let trimmed = path.trim_end_matches('/');
-    if let Some(j) = trimmed.rfind('/')
-        && j >= 1
-    {
-        mkdir_all(&trimmed[..j], perm)?;
-    }
-    match std::fs::DirBuilder::new().mode(perm).create(path) {
-        Ok(()) => Ok(()),
-        Err(_) if std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir()) => Ok(()),
-        Err(e) => Err(goerr::path_error("mkdir", path, &e)),
     }
 }
 

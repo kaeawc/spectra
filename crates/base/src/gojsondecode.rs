@@ -1,4 +1,4 @@
-//! Go's `json.Unmarshal` for the small structs [`crate::asar`] and [`crate::sourcemap`] decode.
+//! Go's `json.Unmarshal` for the small structs the asar, sourcemap, crash report, uninstall plan, JVM agent and artifact manifest decoders read.
 //!
 //! Go checks the whole input with its scanner before decoding, so a syntax error carries the
 //! scanner's text ([`check_valid`] is that state machine, ported). The decode then walks the

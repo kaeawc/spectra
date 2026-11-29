@@ -19,6 +19,7 @@ use spectra_base::clock::Clock;
 use spectra_base::env::Env;
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
+use spectra_base::gojsondecode::{self, Decoder, Field, Value, match_field};
 
 use crate::goerr;
 
@@ -43,6 +44,65 @@ pub const POLICY_ALLOW: &str = "allow";
 
 /// `EISDIR`, the same number on macOS and Linux.
 const EISDIR: i32 = 21;
+
+const RECORD_FIELDS: &[&str] =
+    &["id", "kind", "sensitivity", "source", "command", "path", "cache_kind", "pid", "size_bytes", "created_at", "metadata"];
+
+/// Go's `json.Unmarshal` of the manifest into `[]artifact.Record`, for its error text: the
+/// scanner's syntax errors and the first `UnmarshalTypeError`. The records themselves are read
+/// by serde afterwards.
+fn check_manifest(data: &[u8]) -> Result<(), String> {
+    gojsondecode::decode(data, |v| {
+        let mut d = Decoder::default();
+        match &v {
+            Value::Array(items) => {
+                // A failing `UnmarshalJSON` (time.Time) aborts the decode with its own error.
+                if let Some(abort) = items.iter().find_map(|item| check_record(&mut d, item)) {
+                    return Err(abort);
+                }
+            }
+            Value::Null => {}
+            other => d.type_error(other.kind(), &Field::default(), "[]artifact.Record"),
+        }
+        d.first_error.map_or(Ok(()), Err)
+    })
+}
+
+fn check_record(d: &mut Decoder, v: &Value<'_>) -> Option<String> {
+    let kv = match v {
+        Value::Object(kv) => kv,
+        Value::Null => return None,
+        other => {
+            d.type_error(other.kind(), &Field::default(), "artifact.Record");
+            return None;
+        }
+    };
+    let mut sink = String::new();
+    let mut n = 0;
+    for (k, val) in kv {
+        let Some(name) = match_field(k, RECORD_FIELDS) else { continue };
+        let at = Field { strukt: "Record", path: name };
+        match name {
+            "pid" => d.int(val, &at, "int", &mut n),
+            "size_bytes" => d.int(val, &at, "int64", &mut n),
+            "created_at" => match val {
+                Value::String(_) | Value::Null => {}
+                _ => return Some("Time.UnmarshalJSON: input is not a JSON string".to_string()),
+            },
+            "metadata" => match val {
+                Value::Object(entries) => {
+                    for (_, entry) in entries {
+                        d.string(entry, &at, &mut sink);
+                    }
+                }
+                Value::Null => {}
+                other => d.type_error(other.kind(), &at, "map[string]string"),
+            },
+            _ => d.string(val, &at, &mut sink),
+        }
+    }
+    None
+}
 
 /// One artifact Spectra created or learned about (Go's `Record`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -190,8 +250,8 @@ pub fn default_manifest_path(env: &dyn Env) -> Result<String, String> {
 
 /// The manifest's two writes: its directory and the file itself.
 pub trait ManifestWriter: Send + Sync {
-    /// Go's `os.MkdirAll(path, mode)`.
-    fn mkdir_all(&self, path: &str, mode: u32) -> io::Result<()>;
+    /// Go's `os.MkdirAll(path, mode)`; `Err` is its `mkdir <path>: <errno>` text.
+    fn mkdir_all(&self, path: &str, mode: u32) -> Result<(), String>;
     /// Go's `fsutil.WriteFileAtomic(path, data, mode)`.
     fn write_atomic(&self, path: &str, data: &[u8], mode: u32) -> io::Result<()>;
 }
@@ -201,9 +261,8 @@ pub trait ManifestWriter: Send + Sync {
 pub struct OsWriter;
 
 impl ManifestWriter for OsWriter {
-    fn mkdir_all(&self, path: &str, mode: u32) -> io::Result<()> {
-        use std::os::unix::fs::DirBuilderExt;
-        std::fs::DirBuilder::new().recursive(true).mode(mode).create(path)
+    fn mkdir_all(&self, path: &str, mode: u32) -> Result<(), String> {
+        crate::mkdirall::mkdir_all(path, mode)
     }
 
     fn write_atomic(&self, path: &str, data: &[u8], mode: u32) -> io::Result<()> {
@@ -248,7 +307,7 @@ impl MemWriter {
 }
 
 impl ManifestWriter for MemWriter {
-    fn mkdir_all(&self, path: &str, mode: u32) -> io::Result<()> {
+    fn mkdir_all(&self, path: &str, mode: u32) -> Result<(), String> {
         self.push(Write { op: "mkdir_all".into(), path: path.into(), mode: format!("0{mode:o}"), data: String::new() });
         Ok(())
     }
@@ -300,6 +359,7 @@ impl<'a> JsonStore<'a> {
         if data.is_empty() {
             return Ok(Vec::new());
         }
+        check_manifest(&data).map_err(|e| format!("artifact manifest decode: {e}"))?;
         let records: Option<Vec<Record>> = serde_json::from_slice(&data).map_err(|e| format!("artifact manifest decode: {e}"))?;
         Ok(records.unwrap_or_default())
     }
@@ -308,7 +368,7 @@ impl<'a> JsonStore<'a> {
     /// newline (0600).
     fn write(&self, records: &[Record]) -> Result<(), String> {
         let dir = crate::pressure::gopath::dir(&self.path);
-        self.writer.mkdir_all(&dir, 0o700).map_err(|e| format!("artifact manifest mkdir: {}", goerr::path_error("mkdir", &dir, &e)))?;
+        self.writer.mkdir_all(&dir, 0o700).map_err(|e| format!("artifact manifest mkdir: {e}"))?;
         let mut data = gojson::to_vec_indent(records).map_err(|e| format!("artifact manifest encode: {e}"))?;
         data.push(b'\n');
         self.writer.write_atomic(&self.path, &data, 0o600).map_err(|e| format!("artifact manifest write: {e}"))

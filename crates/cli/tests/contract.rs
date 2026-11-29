@@ -2473,6 +2473,31 @@ struct ArtifactWrite {
     data: String,
 }
 
+/// A case that makes its directories for real (Go's recorder did too): its `$HOME` sits under a
+/// non-directory, so nothing is ever created.
+#[derive(Deserialize)]
+struct RealMkdirInput {
+    #[serde(default)]
+    real_mkdir: bool,
+}
+
+/// The manifest writer of a `real_mkdir` case: every write is logged in the `MemWriter`, and the
+/// directory is then really made, so its error is the operating system's, in Go's text.
+struct OsMkdir {
+    log: Arc<spectra_host::artifact::MemWriter>,
+}
+
+impl spectra_host::artifact::ManifestWriter for OsMkdir {
+    fn mkdir_all(&self, path: &str, mode: u32) -> Result<(), String> {
+        self.log.mkdir_all(path, mode)?;
+        spectra_host::artifact::OsWriter.mkdir_all(path, mode)
+    }
+
+    fn write_atomic(&self, path: &str, data: &[u8], mode: u32) -> std::io::Result<()> {
+        self.log.write_atomic(path, data, mode)
+    }
+}
+
 /// Runs one case of the rest of `spectra jvm`: the JVM seams of [`jvm_case_ctx`] with JDK tools
 /// replayed in order, manifest and directory writes logged in a `MemWriter`, and the agent's
 /// HTTP answers replayed from `agent.json`; stdout, stderr, the exit code, every write and every
@@ -2484,11 +2509,15 @@ fn run_jvm_rest_case(case: &Case) -> Result<(), String> {
     let recorded = recorded.unwrap_or_default();
     let mutations: Option<Vec<ArtifactWrite>> = serde_json::from_slice(&read("mutations.json")).expect("mutations.json");
     let writer = Arc::new(spectra_host::artifact::MemWriter::default());
+    let real_mkdir = OsMkdir { log: Arc::clone(&writer) };
     let agent = Arc::new(spectra_jvm::jvm::agent::FixedAgent { executable: None, transport: FixedTransport::new(recorded.clone()) });
     let (base, args) = jvm_case_ctx(case);
+    let input: RealMkdirInput = case.input();
+    let artifacts: Arc<dyn spectra_host::artifact::ManifestWriter> =
+        if input.real_mkdir { Arc::new(real_mkdir) } else { Arc::clone(&writer) as Arc<dyn spectra_host::artifact::ManifestWriter> };
     let ctx = Ctx {
         runner: Arc::new(case.sequenced_runner()),
-        artifacts: Arc::clone(&writer) as Arc<dyn spectra_host::artifact::ManifestWriter>,
+        artifacts,
         jvm_agent: Arc::clone(&agent) as Arc<dyn spectra_jvm::jvm::agent::AgentSource>,
         ..base
     };
@@ -2548,21 +2577,21 @@ fn jvm_explain_matches_go_through_dispatch() {
 /// usage and flag error.
 #[test]
 fn jvm_jfr_matches_go_through_dispatch() {
-    replay_jvm_rest("jvm-jfr", 36);
+    replay_jvm_rest("jvm-jfr", 37);
 }
 
 /// `spectra jvm heap-dump`: `--out` (sized from the fixture) and the default path with the
 /// manifest appended (to an existing one too), no `$HOME`, jcmd refusals and failures, flag errors.
 #[test]
 fn jvm_heap_dump_matches_go_through_dispatch() {
-    replay_jvm_rest("jvm-heap-dump", 14);
+    replay_jvm_rest("jvm-heap-dump", 17);
 }
 
 /// `spectra jvm flamegraph`: the default path and `--out`, events, async-profiler failures, no
 /// `$HOME`, and its flag errors.
 #[test]
 fn jvm_flamegraph_matches_go_through_dispatch() {
-    replay_jvm_rest("jvm-flamegraph", 13);
+    replay_jvm_rest("jvm-flamegraph", 14);
 }
 
 /// `spectra jvm attach`: the jar from `--agent`, `SPECTRA_AGENT_JAR` or `./agent/`, HTTP and Unix
@@ -2689,7 +2718,7 @@ fn replay_native(kind: &str, count: usize) {
 /// unreadable, no home), refusals, a missing tool, lost reports, usage and flag errors, Linux.
 #[test]
 fn sample_matches_go_through_dispatch() {
-    replay_native("sample", 32);
+    replay_native("sample", 34);
 }
 
 /// `spectra flamegraph`: inputs and captures, default and explicit outputs, JSON with frame

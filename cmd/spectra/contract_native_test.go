@@ -97,6 +97,15 @@ func (f ctNativeReportFiles) Remove(p string) error {
 	return nil
 }
 
+// ctNativeExitText is exec.ExitError's text: a tool the recorder scripted as
+// signalled (a negative exit code) died of SIGKILL.
+func ctNativeExitText(code int) string {
+	if code < 0 {
+		return "signal: killed"
+	}
+	return fmt.Sprintf("exit status %d", code)
+}
+
 // ctNativeExec is process.ExecRunner (exec.Cmd.Output) over the recorder.
 func ctNativeExec(rec proc.Runner) process.CommandRunnerFunc {
 	return func(ctx context.Context, name string, args ...string) ([]byte, error) {
@@ -105,7 +114,7 @@ func ctNativeExec(rec proc.Runner) process.CommandRunnerFunc {
 			return nil, err
 		}
 		if res.ExitCode != 0 {
-			return res.Stdout, fmt.Errorf("exit status %d", res.ExitCode)
+			return res.Stdout, errors.New(ctNativeExitText(res.ExitCode))
 		}
 		return res.Stdout, nil
 	}
@@ -416,6 +425,9 @@ func TestContractSampleCases(t *testing.T) {
 		f.OnExact("sample", []string{"4012", "1", "10", "-file", ctNativeTemp},
 			proc.Response{Result: proc.Result{ExitCode: -1}, Err: errors.New(`exec: "sample": executable file not found in $PATH`)})
 	}
+	signalled := func(f *proc.Fake) {
+		f.OnExact("sample", []string{"4012", "1", "10", "-file", ctNativeTemp}, proc.Response{Result: proc.Result{ExitCode: -1}})
+	}
 	nc := func(extra ...string) []string { return append([]string{"sample", "--no-cache"}, extra...) }
 	scenarios := []ctNativeScenario{
 		{name: "json", args: nc("--json", "4012"), files: tempReport, fake: std},
@@ -437,6 +449,8 @@ func TestContractSampleCases(t *testing.T) {
 		{name: "not-permitted", args: nc("88"), files: map[string]string{ctNativeTemp: report}, fake: denied},
 		{name: "json-not-permitted", args: nc("--json", "88"), files: map[string]string{ctNativeTemp: report}, fake: denied},
 		{name: "tool-missing", args: nc("4012"), fake: missing},
+		{name: "tool-signalled", args: nc("4012"), fake: signalled},
+		{name: "json-tool-signalled", args: nc("--json", "4012"), fake: signalled},
 		{name: "report-missing", args: nc("--json", "4012"), fake: std},
 		{name: "report-denied", args: nc("4012"), denied: []string{ctNativeTemp}, fake: std},
 		{name: "temp-fails", args: nc("4012"), createErr: "createtemp /var/folders/ct/T/spectra-*.sample.txt: permission denied"},

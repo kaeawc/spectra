@@ -47,6 +47,9 @@ type ctJVMRestHost struct {
 	answers map[string]proc.Response
 	seq     map[string][]proc.Response // answered in order, the last one repeated
 	agent   map[string]ctJVMRestAgentAnswer
+	// realMkdir makes directories for real (still logged) instead of only logging them, for
+	// hosts whose HOME sits under a non-directory so nothing is ever created.
+	realMkdir bool
 }
 
 // ctJVMRestMutation is one directory or manifest write, in mutations.json.
@@ -86,9 +89,10 @@ func (l *ctJVMRestLog) mutate(m ctJVMRestMutation) {
 // ctJVMRestManifestFS is artifact.ManifestFS over the case: reads from what
 // was written, then root/; writes logged, never made.
 type ctJVMRestManifestFS struct {
-	root    string
-	log     *ctJVMRestLog
-	written map[string][]byte
+	root      string
+	log       *ctJVMRestLog
+	written   map[string][]byte
+	realMkdir bool
 }
 
 func (m *ctJVMRestManifestFS) ReadFile(name string) ([]byte, error) {
@@ -104,6 +108,9 @@ func (m *ctJVMRestManifestFS) ReadFile(name string) ([]byte, error) {
 
 func (m *ctJVMRestManifestFS) MkdirAll(path string, perm os.FileMode) error {
 	m.log.mutate(ctJVMRestMutation{Op: "mkdir_all", Path: path, Mode: fmt.Sprintf("%#o", uint32(perm))})
+	if m.realMkdir {
+		return os.MkdirAll(path, perm)
+	}
 	return nil
 }
 
@@ -228,7 +235,7 @@ func ctJVMRestRecord(t *testing.T, kind, name string, h ctJVMRestHost, args []st
 	}()
 	cacheStores, artifactRecorder = nil, nil
 	if path, err := artifact.DefaultManifestPath(); err == nil {
-		store := artifact.NewJSONStoreFS(path, &ctJVMRestManifestFS{root: root, log: log, written: map[string][]byte{}})
+		store := artifact.NewJSONStoreFS(path, &ctJVMRestManifestFS{root: root, log: log, written: map[string][]byte{}, realMkdir: h.realMkdir})
 		artifactRecorder = artifact.NewManager(store, clock.NewFake(now))
 	}
 	time.Local = time.FixedZone("TEST", contractProcTZ)
@@ -240,11 +247,18 @@ func ctJVMRestRecord(t *testing.T, kind, name string, h ctJVMRestHost, args []st
 	}
 	jvmArtifactMkdirAll = func(path string, perm os.FileMode) error {
 		log.mutate(ctJVMRestMutation{Op: "mkdir_all", Path: path, Mode: fmt.Sprintf("%#o", uint32(perm))})
+		if h.realMkdir {
+			return os.MkdirAll(path, perm)
+		}
 		return nil
 	}
 	restore := hostos.SetForTest(h.os)
 	defer restore()
-	c.Input(t, map[string]any{"args": args, "os": h.os.String(), "env": h.env, "now": contractProcNow, "tz_offset": contractProcTZ})
+	input := map[string]any{"args": args, "os": h.os.String(), "env": h.env, "now": contractProcNow, "tz_offset": contractProcTZ}
+	if h.realMkdir {
+		input["real_mkdir"] = true
+	}
+	c.Input(t, input)
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -585,43 +599,47 @@ func TestContractJVMJFRCases(t *testing.T) {
 		ctJVMKey("jfr", "view", "gc-pauses", "ok.jfr"): ctJVMExit(1, ""),
 	}
 	d := host(hostos.Darwin)
+	homeIsFile := d
+	homeIsFile.env = map[string]string{"HOME": "/dev/null/home", "PATH": "/usr/bin:/bin"}
+	homeIsFile.realMkdir = true
 	cases := map[string]ctJVMRestCase{
-		"start":                {d, []string{"jvm", "jfr", "start", "4012"}},
-		"start-fails":          {d, []string{"jvm", "jfr", "start", "--name", "incident", "4012"}},
-		"start-jcmd-missing":   {d, []string{"jvm", "jfr", "start", "4013"}},
-		"dump-out":             {d, []string{"jvm", "jfr", "dump", "--out", "out/app.jfr", "4012"}},
-		"dump-default":         {d, []string{"jvm", "jfr", "dump", "4012"}},
-		"linux-dump-default":   {host(hostos.Linux), []string{"jvm", "jfr", "dump", "4012"}},
-		"dump-no-home":         {noHome, []string{"jvm", "jfr", "dump", "4012"}},
-		"dump-no-recording":    {d, []string{"jvm", "jfr", "dump", "--name", "nope", "--out", "x.jfr", "4012"}},
-		"dump-no-home-out":     {noHome, []string{"jvm", "jfr", "dump", "--out", "out/app.jfr", "4012"}},
-		"stop":                 {d, []string{"jvm", "jfr", "stop", "4012"}},
-		"stop-out":             {d, []string{"jvm", "jfr", "stop", "--name", "t", "--out", "out/t.jfr", "4012"}},
-		"stop-fails":           {d, []string{"jvm", "jfr", "stop", "--name", "t", "4012"}},
-		"unknown-sub":          {d, []string{"jvm", "jfr", "pause", "4012"}},
-		"no-args":              {d, []string{"jvm", "jfr"}},
-		"flag-first":           {d, []string{"jvm", "jfr", "--out", "x", "start", "4012"}},
-		"flag-no-pid":          {d, []string{"jvm", "jfr", "start"}},
-		"flag-bad-pid":         {d, []string{"jvm", "jfr", "dump", "four"}},
-		"flag-help":            {d, []string{"jvm", "jfr", "stop", "--help"}},
-		"summary-json":         {d, []string{"jvm", "jfr", "summary", "--json", rec}},
-		"summary-text":         {d, []string{"jvm", "jfr", "summary", rec}},
-		"summary-bare-text":    {broken, []string{"jvm", "jfr", "summary", "ok.jfr"}},
-		"summary-jfr-missing":  {broken, []string{"jvm", "jfr", "summary", rec}},
-		"summary-usage":        {d, []string{"jvm", "jfr", "summary"}},
-		"summary-help":         {d, []string{"jvm", "jfr", "summary", "-help"}},
-		"analyze-json":         {d, []string{"jvm", "jfr", "analyze", "--json", rec}},
-		"analyze-text":         {d, []string{"jvm", "jfr", "analyze", rec}},
-		"analyze-views-text":   {d, []string{"jvm", "jfr", "analyze", "--view", "socket-io", "--view", "monitor-blocked", rec}},
-		"analyze-quiet-text":   {broken, []string{"jvm", "jfr", "analyze", "--view", "gc-pauses", "ok.jfr"}},
-		"analyze-summary-fail": {broken, []string{"jvm", "jfr", "analyze", rec}},
-		"analyze-usage":        {d, []string{"jvm", "jfr", "analyze", "a.jfr", "b.jfr"}},
-		"linux-analyze-json":   {host(hostos.Linux), []string{"jvm", "jfr", "analyze", "--json", "--view", "gc-pauses", rec}},
-		"view-json":            {d, []string{"jvm", "jfr", "view", "--json", "gc-pauses", rec}},
-		"view-text":            {d, []string{"jvm", "jfr", "view", "gc-pauses", rec}},
-		"view-empty-text":      {d, []string{"jvm", "jfr", "view", "file-io", rec}},
-		"view-fails":           {broken, []string{"jvm", "jfr", "view", "gc-pauses", rec}},
-		"view-usage":           {d, []string{"jvm", "jfr", "view", "gc-pauses"}},
+		"dump-home-not-a-directory": {homeIsFile, []string{"jvm", "jfr", "dump", "4012"}},
+		"start":                     {d, []string{"jvm", "jfr", "start", "4012"}},
+		"start-fails":               {d, []string{"jvm", "jfr", "start", "--name", "incident", "4012"}},
+		"start-jcmd-missing":        {d, []string{"jvm", "jfr", "start", "4013"}},
+		"dump-out":                  {d, []string{"jvm", "jfr", "dump", "--out", "out/app.jfr", "4012"}},
+		"dump-default":              {d, []string{"jvm", "jfr", "dump", "4012"}},
+		"linux-dump-default":        {host(hostos.Linux), []string{"jvm", "jfr", "dump", "4012"}},
+		"dump-no-home":              {noHome, []string{"jvm", "jfr", "dump", "4012"}},
+		"dump-no-recording":         {d, []string{"jvm", "jfr", "dump", "--name", "nope", "--out", "x.jfr", "4012"}},
+		"dump-no-home-out":          {noHome, []string{"jvm", "jfr", "dump", "--out", "out/app.jfr", "4012"}},
+		"stop":                      {d, []string{"jvm", "jfr", "stop", "4012"}},
+		"stop-out":                  {d, []string{"jvm", "jfr", "stop", "--name", "t", "--out", "out/t.jfr", "4012"}},
+		"stop-fails":                {d, []string{"jvm", "jfr", "stop", "--name", "t", "4012"}},
+		"unknown-sub":               {d, []string{"jvm", "jfr", "pause", "4012"}},
+		"no-args":                   {d, []string{"jvm", "jfr"}},
+		"flag-first":                {d, []string{"jvm", "jfr", "--out", "x", "start", "4012"}},
+		"flag-no-pid":               {d, []string{"jvm", "jfr", "start"}},
+		"flag-bad-pid":              {d, []string{"jvm", "jfr", "dump", "four"}},
+		"flag-help":                 {d, []string{"jvm", "jfr", "stop", "--help"}},
+		"summary-json":              {d, []string{"jvm", "jfr", "summary", "--json", rec}},
+		"summary-text":              {d, []string{"jvm", "jfr", "summary", rec}},
+		"summary-bare-text":         {broken, []string{"jvm", "jfr", "summary", "ok.jfr"}},
+		"summary-jfr-missing":       {broken, []string{"jvm", "jfr", "summary", rec}},
+		"summary-usage":             {d, []string{"jvm", "jfr", "summary"}},
+		"summary-help":              {d, []string{"jvm", "jfr", "summary", "-help"}},
+		"analyze-json":              {d, []string{"jvm", "jfr", "analyze", "--json", rec}},
+		"analyze-text":              {d, []string{"jvm", "jfr", "analyze", rec}},
+		"analyze-views-text":        {d, []string{"jvm", "jfr", "analyze", "--view", "socket-io", "--view", "monitor-blocked", rec}},
+		"analyze-quiet-text":        {broken, []string{"jvm", "jfr", "analyze", "--view", "gc-pauses", "ok.jfr"}},
+		"analyze-summary-fail":      {broken, []string{"jvm", "jfr", "analyze", rec}},
+		"analyze-usage":             {d, []string{"jvm", "jfr", "analyze", "a.jfr", "b.jfr"}},
+		"linux-analyze-json":        {host(hostos.Linux), []string{"jvm", "jfr", "analyze", "--json", "--view", "gc-pauses", rec}},
+		"view-json":                 {d, []string{"jvm", "jfr", "view", "--json", "gc-pauses", rec}},
+		"view-text":                 {d, []string{"jvm", "jfr", "view", "gc-pauses", rec}},
+		"view-empty-text":           {d, []string{"jvm", "jfr", "view", "file-io", rec}},
+		"view-fails":                {broken, []string{"jvm", "jfr", "view", "gc-pauses", rec}},
+		"view-usage":                {d, []string{"jvm", "jfr", "view", "gc-pauses"}},
 	}
 	ctJVMRestRecordAll(t, "jvm-jfr", cases)
 }
@@ -646,21 +664,32 @@ func TestContractJVMHeapDumpCases(t *testing.T) {
 	noHome.env = map[string]string{"PATH": "/usr/bin"}
 	badManifest := d
 	badManifest.files = map[string]string{"dumps/app.hprof": "JAVA PROFILE", "Users/user/.spectra/artifacts.json": "[\n  {\"id\": \"art-1\", \"kind\": \"jfr\", \"sensitivity\": \"medium-high\", \"created_at\": \"2026-11-20T09:00:00.5Z\"}\n]\n"}
+	homeIsFile := d
+	homeIsFile.env = map[string]string{"HOME": "/dev/null/home", "PATH": "/usr/bin:/bin"}
+	homeIsFile.realMkdir = true
+	manifestMkdir := d
+	manifestMkdir.env = map[string]string{"HOME": "/dev/null", "PATH": "/usr/bin:/bin"}
+	manifestMkdir.realMkdir = true
+	manifestObject := d
+	manifestObject.files = map[string]string{"dumps/app.hprof": "JAVA PROFILE", "Users/user/.spectra/artifacts.json": "{}"}
 	cases := map[string]ctJVMRestCase{
-		"out":             {d, []string{"jvm", "heap-dump", "--out", "dumps/app.hprof", "4012"}},
-		"default":         {d, []string{"jvm", "heap-dump", "4012"}},
-		"linux-default":   {l, []string{"jvm", "heap-dump", "4012"}},
-		"no-home":         {noHome, []string{"jvm", "heap-dump", "4012"}},
-		"no-home-out":     {noHome, []string{"jvm", "heap-dump", "--out", "dumps/app.hprof", "4012"}},
-		"manifest-append": {badManifest, []string{"jvm", "heap-dump", "-out", "dumps/app.hprof", "4012"}},
-		"file-exists":     {d, []string{"jvm", "heap-dump", "--out", "exists.hprof", "4012"}},
-		"jcmd-fails":      {d, []string{"jvm", "heap-dump", "--out", "x.hprof", "4013"}},
-		"jcmd-missing":    {d, []string{"jvm", "heap-dump", "--out", "x.hprof", "4014"}},
-		"flag-no-pid":     {d, []string{"jvm", "heap-dump"}},
-		"flag-two-pids":   {d, []string{"jvm", "heap-dump", "1", "2"}},
-		"flag-bad-pid":    {d, []string{"jvm", "heap-dump", "--out", "x", "pid"}},
-		"flag-help":       {d, []string{"jvm", "heap-dump", "--help"}},
-		"flag-out-empty":  {d, []string{"jvm", "heap-dump", "--out"}},
+		"home-not-a-directory":   {homeIsFile, []string{"jvm", "heap-dump", "4012"}},
+		"manifest-mkdir-fails":   {manifestMkdir, []string{"jvm", "heap-dump", "--out", "dumps/app.hprof", "4012"}},
+		"manifest-decode-object": {manifestObject, []string{"jvm", "heap-dump", "--out", "dumps/app.hprof", "4012"}},
+		"out":                    {d, []string{"jvm", "heap-dump", "--out", "dumps/app.hprof", "4012"}},
+		"default":                {d, []string{"jvm", "heap-dump", "4012"}},
+		"linux-default":          {l, []string{"jvm", "heap-dump", "4012"}},
+		"no-home":                {noHome, []string{"jvm", "heap-dump", "4012"}},
+		"no-home-out":            {noHome, []string{"jvm", "heap-dump", "--out", "dumps/app.hprof", "4012"}},
+		"manifest-append":        {badManifest, []string{"jvm", "heap-dump", "-out", "dumps/app.hprof", "4012"}},
+		"file-exists":            {d, []string{"jvm", "heap-dump", "--out", "exists.hprof", "4012"}},
+		"jcmd-fails":             {d, []string{"jvm", "heap-dump", "--out", "x.hprof", "4013"}},
+		"jcmd-missing":           {d, []string{"jvm", "heap-dump", "--out", "x.hprof", "4014"}},
+		"flag-no-pid":            {d, []string{"jvm", "heap-dump"}},
+		"flag-two-pids":          {d, []string{"jvm", "heap-dump", "1", "2"}},
+		"flag-bad-pid":           {d, []string{"jvm", "heap-dump", "--out", "x", "pid"}},
+		"flag-help":              {d, []string{"jvm", "heap-dump", "--help"}},
+		"flag-out-empty":         {d, []string{"jvm", "heap-dump", "--out"}},
 	}
 	ctJVMRestRecordAll(t, "jvm-heap-dump", cases)
 }
@@ -680,20 +709,24 @@ func TestContractJVMFlamegraphCases(t *testing.T) {
 	d.files = map[string]string{"out/wall.html": "<html>flamegraph</html>\n"}
 	noHome := d
 	noHome.env = map[string]string{"PATH": "/usr/bin"}
+	homeIsFile := d
+	homeIsFile.env = map[string]string{"HOME": "/dev/null/home", "PATH": "/usr/bin:/bin"}
+	homeIsFile.realMkdir = true
 	cases := map[string]ctJVMRestCase{
-		"default":         {d, []string{"jvm", "flamegraph", "4012"}},
-		"linux-default":   {ctJVMRestLinux(answers), []string{"jvm", "flamegraph", "4012"}},
-		"out-wall":        {d, []string{"jvm", "flamegraph", "--event", "wall", "--duration", "7", "--asprof", "/opt/async-profiler/bin/asprof", "--out", "out/wall.html", "4012"}},
-		"event-spaces":    {d, []string{"jvm", "flamegraph", "--event", " cpu ", "--duration", "5", "4012"}},
-		"asprof-fails":    {d, []string{"jvm", "flamegraph", "--event", "lock", "--out", "x.html", "4013"}},
-		"asprof-missing":  {d, []string{"jvm", "flamegraph", "--out", "x.html", "4014"}},
-		"no-home":         {noHome, []string{"jvm", "flamegraph", "4012"}},
-		"flag-duration":   {d, []string{"jvm", "flamegraph", "--duration", "0", "4012"}},
-		"flag-duration-x": {d, []string{"jvm", "flamegraph", "--duration", "-1", "x"}},
-		"flag-no-pid":     {d, []string{"jvm", "flamegraph"}},
-		"flag-bad-pid":    {d, []string{"jvm", "flamegraph", "x"}},
-		"flag-help":       {d, []string{"jvm", "flamegraph", "--help"}},
-		"flag-bad-int":    {d, []string{"jvm", "flamegraph", "--duration", "ten", "4012"}},
+		"home-not-a-directory": {homeIsFile, []string{"jvm", "flamegraph", "4012"}},
+		"default":              {d, []string{"jvm", "flamegraph", "4012"}},
+		"linux-default":        {ctJVMRestLinux(answers), []string{"jvm", "flamegraph", "4012"}},
+		"out-wall":             {d, []string{"jvm", "flamegraph", "--event", "wall", "--duration", "7", "--asprof", "/opt/async-profiler/bin/asprof", "--out", "out/wall.html", "4012"}},
+		"event-spaces":         {d, []string{"jvm", "flamegraph", "--event", " cpu ", "--duration", "5", "4012"}},
+		"asprof-fails":         {d, []string{"jvm", "flamegraph", "--event", "lock", "--out", "x.html", "4013"}},
+		"asprof-missing":       {d, []string{"jvm", "flamegraph", "--out", "x.html", "4014"}},
+		"no-home":              {noHome, []string{"jvm", "flamegraph", "4012"}},
+		"flag-duration":        {d, []string{"jvm", "flamegraph", "--duration", "0", "4012"}},
+		"flag-duration-x":      {d, []string{"jvm", "flamegraph", "--duration", "-1", "x"}},
+		"flag-no-pid":          {d, []string{"jvm", "flamegraph"}},
+		"flag-bad-pid":         {d, []string{"jvm", "flamegraph", "x"}},
+		"flag-help":            {d, []string{"jvm", "flamegraph", "--help"}},
+		"flag-bad-int":         {d, []string{"jvm", "flamegraph", "--duration", "ten", "4012"}},
 	}
 	ctJVMRestRecordAll(t, "jvm-flamegraph", cases)
 }

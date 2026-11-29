@@ -245,6 +245,9 @@ impl CommandRunner for GoExec<'_> {
     fn run(&self, name: &str, args: &[String], timeout: Duration) -> (Vec<u8>, Option<String>) {
         match self.0.run(&Cmd::new(name, args.iter().cloned()).timeout(timeout)) {
             Ok(o) if o.exit_code == 0 => (o.stdout, None),
+            // The runner reports a signalled exit as -1 and not which signal; Go prints
+            // `signal: killed` for the usual one, as vmmap and core do.
+            Ok(o) if o.exit_code < 0 => (o.stdout, Some("signal: killed".into())),
             Ok(o) => (o.stdout, Some(format!("exit status {}", o.exit_code))),
             // exec.CommandContext kills the tool when the capture's deadline passes.
             Err(RunError::TimedOut { .. } | RunError::Cancelled { .. }) => (Vec::new(), Some("signal: killed".into())),
