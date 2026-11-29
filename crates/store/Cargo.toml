@@ -28,5 +28,15 @@ spectra-macos = { workspace = true }
 # unix.Sysctl*).
 spectra-sys = { workspace = true }
 
+# `spectra db` against PostgreSQL; tokio is the current-thread runtime it runs on.
+tokio = { workspace = true, optional = true }
+tokio-postgres = { workspace = true, optional = true }
+
+[features]
+default = ["db"]
+# The built-in PostgreSQL connector for `dbinspect`; without it postgres DSNs report that the
+# connector is not built in.
+db = ["dep:tokio", "dep:tokio-postgres"]
+
 [lints]
 workspace = true
