@@ -1,0 +1,43 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "answer_within_ms": 20,
+  "steps": [
+    {
+      "op": "collector",
+      "method": "memory.current",
+      "outcomes": [
+        {
+          "json": "{\"n\":1}"
+        },
+        {
+          "json": "{\"n\":2}",
+          "block": "g"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "advance",
+      "ms": 60000
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "release",
+      "gate": "g"
+    },
+    {
+      "op": "settle",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    }
+  ]
+}

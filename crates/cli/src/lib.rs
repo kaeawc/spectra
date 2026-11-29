@@ -28,6 +28,7 @@ pub mod power;
 pub mod pressure;
 pub mod procdiag;
 pub mod process;
+pub mod reports;
 pub mod services;
 pub mod spawns;
 pub mod startup;

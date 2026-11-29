@@ -1,0 +1,51 @@
+{
+  "args": [
+    "idle",
+    "--window",
+    "1ms"
+  ],
+  "cwd": "/Users/user/wts/lane1",
+  "daemon": {
+    "answer": {
+      "json": "{\n  \"roots\": [\n    \"/Users/user/wts/lane1\",\n    \"/Users/user/wts/lane2\"\n  ],\n  \"min_age_seconds\": 600,\n  \"max_cpu_pct\": 1,\n  \"window_ms\": 5000,\n  \"cpu_basis\": \"window\",\n  \"result\": {\n    \"holders\": [\n      {\n        \"pid\": 20,\n        \"ppid\": 1,\n        \"user\": \"user\",\n        \"command\": \"slot\",\n        \"command_line\": \"/usr/local/bin/slot run --lane 1\",\n        \"cwd\": \"/Users/user/wts/lane1\",\n        \"matched\": \"/Users/user/wts/lane1\",\n        \"started\": \"2026-11-23T03:15:00-06:00\",\n        \"age_seconds\": 2605,\n        \"cpu_pct\": 0,\n        \"tree_cpu_pct\": 0.19999998000000002,\n        \"descendants\": [\n          {\n            \"pid\": 21,\n            \"ppid\": 20,\n            \"command\": \"slot\",\n            \"cpu_pct\": 0.19999998000000002,\n            \"started\": \"2026-11-23T03:16:00-06:00\"\n          }\n        ],\n        \"descendants_total\": 1,\n        \"chain\": [\n          {\n            \"pid\": 1,\n            \"command\": \"launchd\"\n          }\n        ],\n        \"wait\": {\n          \"lock_files\": [\n            \"/Users/user/wts/lane1/slot.lock\"\n          ]\n        }\n      },\n      {\n        \"pid\": 90,\n        \"ppid\": 1,\n        \"user\": \"user\",\n        \"command\": \"holder\",\n        \"command_line\": \"/usr/local/bin/holder --keep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n        \"cwd\": \"/Users/user/wts/lane2\",\n        \"matched\": \"/Users/user/wts/lane2\",\n        \"started\": \"2026-11-23T02:00:00-06:00\",\n        \"age_seconds\": 7105,\n        \"cpu_pct\": 0,\n        \"tree_cpu_pct\": 0,\n        \"descendants\": [],\n        \"descendants_total\": 0,\n        \"chain\": [\n          {\n            \"pid\": 1,\n            \"command\": \"launchd\"\n          }\n        ],\n        \"wait\": {\n          \"lock_files\": [\n            \"/Users/user/wts/lane2/.holder.lock\"\n          ]\n        }\n      }\n    ],\n    \"checked\": 8,\n    \"skipped_young\": 2,\n    \"skipped_busy\": 2,\n    \"skipped_unmeasured\": 1,\n    \"nested\": 1\n  },\n  \"limitations\": [\n    \"Evidence only: nothing is signalled. A process that is legitimately waiting (a server between requests, an editor, a shell) also looks idle.\",\n    \"CPU is summed over the process and all its descendants for one window; a descendant started during the window counts as activity.\",\n    \"A process whose CPU could not be measured, or whose working directory could not be read, is never reported.\",\n    \"Spectra, its ancestors and its descendants are excluded.\"\n  ]\n}\n"
+    }
+  },
+  "details": {
+    "1": {
+      "thread_count": 4,
+      "bsd_name": "launchd",
+      "executable_path": "/sbin/launchd"
+    },
+    "400": {
+      "thread_count": 42,
+      "bsd_name": "Google Chrome",
+      "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    },
+    "401": {
+      "thread_count": 17,
+      "bsd_name": "",
+      "executable_path": ""
+    },
+    "500": {
+      "thread_count": 0,
+      "bsd_name": "Xcode",
+      "executable_path": ""
+    },
+    "730": {
+      "thread_count": 11,
+      "bsd_name": "node",
+      "executable_path": "/opt/homebrew/bin/node"
+    },
+    "88": {
+      "thread_count": 21,
+      "bsd_name": "WindowServer",
+      "executable_path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer"
+    }
+  },
+  "euid": 501,
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T09:58:20Z",
+  "os": "darwin",
+  "self_pid": 4242,
+  "tz_offset": -21600
+}

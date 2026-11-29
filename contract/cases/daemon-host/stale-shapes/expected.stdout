@@ -1,0 +1,8 @@
+{"jsonrpc":"2.0","id":1,"result":{"z":1,"a":{"b":[1,2]},"sampled_at":"2025-12-31T00:00:00Z"}}
+{"jsonrpc":"2.0","id":2,"result":{"a":{"b":[1,2]},"sampled_at":"2025-12-31T00:00:00Z","stale":true,"stale_reason":"vm_stat \u003cfailed\u003e \u0026 \"quoted\"","z":1}}
+{"jsonrpc":"2.0","id":3,"result":7}
+{"jsonrpc":"2.0","id":4,"result":7}
+{"jsonrpc":"2.0","id":5,"result":null}
+{"jsonrpc":"2.0","id":6,"result":null}
+{"jsonrpc":"2.0","id":7,"result":[1,2]}
+{"jsonrpc":"2.0","id":8,"result":[1,2]}

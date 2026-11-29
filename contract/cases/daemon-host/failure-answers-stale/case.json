@@ -1,0 +1,39 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "method": "memory.current",
+      "outcomes": [
+        {
+          "json": "{\"n\":1}"
+        },
+        {
+          "error": "vm_stat: exit 1"
+        },
+        {
+          "error": "vm_stat: exit 1"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "advance",
+      "ms": 60000
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": true
+      }
+    }
+  ]
+}

@@ -110,6 +110,16 @@ are recorded from the host-watch service because it runs the same code on every 
 a case reads from the host is scripted through the same seams the daemon's code takes
 (`Runner`, `Fs`, `Clock`, `hostos::Kind`, `HostSys` for syscalls).
 
+The host-facts methods (`memory.current`, `thermal.current`, `power.current`, `network.current`,
+`load.report`, `idle.report`) are recorded the same way as `contract/cases/daemon-host/`
+(`internal/daemonhost/contract_test.go`, replayed by `crates/daemon/tests/contract_host.rs`),
+but the scripted part is the collector behind each method: a case says what each collection
+returns, fails with, panics with or waits for, and moves the clock by hand, so the cache, the
+stale marking, the timeouts and the parameter checks are compared byte for byte. What a
+collector reads from the host is the CLI's own and is held by the command's cases. The CLI side
+of `load` and `idle` asking the daemon first is recorded as `load-daemon/` and `idle-daemon/`:
+the same host fixtures with a scripted daemon that checks the one request it should receive.
+
 The layers:
 
 1. **Replay fixtures, byte-equal:** recorded subprocess calls, a fake filesystem root, a fixed

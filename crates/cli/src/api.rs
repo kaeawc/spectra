@@ -238,6 +238,9 @@ pub struct Ctx {
     /// The running daemon's host-watch methods, for `spectra alerts`; recorded cases replay a
     /// scripted client.
     pub alerts: Arc<dyn crate::alerts::Source>,
+    /// The running daemon's load and idle reports, which `spectra load` and `spectra idle` ask
+    /// before measuring; recorded cases replay a [`crate::reports::FixedReports`] or none.
+    pub reports: Arc<dyn crate::reports::Source>,
     /// Where the local database (`~/.spectra/spectra.db`) and blob cache (`~/.cache/spectra/v1`)
     /// are on disk, for `spectra snapshot` and `spectra cache`; recorded cases replay a
     /// [`spectra_store::RootedDisk`] over a scratch directory.
@@ -301,6 +304,7 @@ impl Ctx {
             daemon: Arc::new(crate::daemon::HostDaemon),
             daemon_services: Arc::new(spectra_daemon::services::HostServices),
             alerts: Arc::new(crate::alerts::HostAlerts),
+            reports: Arc::new(crate::reports::HostReports),
             local: Arc::new(spectra_store::HostDisk),
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
             live_snapshot: Arc::new(crate::snapshot::HostLive),

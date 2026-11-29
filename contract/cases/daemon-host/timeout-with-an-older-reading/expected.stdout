@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":1,"result":{"n":1}}
+{"jsonrpc":"2.0","id":2,"result":{"n":1,"sampled_at":"2026-11-28T10:00:00Z","stale":true,"stale_reason":"memory.current: collection timed out after 50ms: context deadline exceeded"}}
