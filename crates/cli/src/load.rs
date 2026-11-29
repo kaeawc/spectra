@@ -68,11 +68,25 @@ impl ProcessSource for NoDetails<'_> {
     }
 }
 
+/// What a long-lived caller adds to [`collect`].
+#[derive(Default)]
+pub struct Extras<'a> {
+    /// An earlier CPU reading (the daemon's tracker's), so Linux need not sleep through the window.
+    pub baseline: Option<&'a dyn Fn(std::time::Duration) -> Option<hostload::Baseline>>,
+    /// Whose cgroup the report describes; zero is this process's.
+    pub cgroup_pid: i64,
+}
+
 /// Go's `hostload.BuildReport` over `ctx`'s seams (Go's `DefaultReportDeps`).
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
+    collect_with(ctx, opts, &Extras::default())
+}
+
+/// [`collect`] for a daemon call: with its tracker's baseline and the caller's cgroup.
+pub fn collect_with(ctx: &Ctx, opts: &Options, extras: &Extras<'_>) -> Result<Report, Error> {
     opts.validate().map_err(Error::Invalid)?;
     let os = ctx.os.resolve();
-    let host = Host { os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), cpus: ctx.load.cpus(), cgroup_pid: 0 };
+    let host = Host { os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), cpus: ctx.load.cpus(), cgroup_pid: extras.cgroup_pid };
     let source = NoDetails(ctx.processes.as_ref());
     let seams = process::Seams { source: &source, ..ctx.process_seams(os) };
     let procs = || process::collect_all(&seams, &CollectOptions::default());
@@ -88,7 +102,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
         clock: ctx.clock.as_ref(),
         tz: &ctx.tz,
         sleeper: Some(ctx.sleeper.as_ref()),
-        baseline: None,
+        baseline: extras.baseline,
         abs: Some(&abs),
         eval_symlinks: Some(&eval),
         spotlight: SpotlightProbe::for_host(

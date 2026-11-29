@@ -12,7 +12,7 @@ use spectra_base::hostos::{Kind, Unsupported};
 use spectra_base::proc::{self, Cmd, Runner};
 
 use super::{BASIS_WINDOW, START_TOLERANCE_NS, Sample};
-use crate::hostload::{CpuBasis, Host, Sampler};
+use crate::hostload::{Baseline, CpuBasis, Host, Sampler};
 use crate::process::{Info, duration_seconds, sub_nanos};
 
 /// Measures per-process CPU over a window.
@@ -28,6 +28,9 @@ pub struct HostSampler<'a> {
     pub sleeper: &'a dyn Sleeper,
     /// Why the wait was cut short (Go's `ctx.Err()`), when it was.
     pub cancelled: &'a dyn Fn() -> Option<String>,
+    /// An earlier CPU reading (a [`crate::hostload::Tracker`]'s) that spares Linux the window's
+    /// wait; `None` always samples live.
+    pub baseline: Option<&'a dyn Fn(Duration) -> Option<Baseline>>,
 }
 
 impl HostSampler<'_> {
@@ -50,7 +53,7 @@ impl HostSampler<'_> {
 
     fn sample_linux(&self, window: Duration) -> Sample {
         let host = Host { os: Kind::Linux, runner: self.runner, fs: self.fs, cpus: self.cpus, cgroup_pid: 0 };
-        let ls = Sampler { host, collect: self.collect, clock: Some(self.clock), sleeper: Some(self.sleeper), baseline: None };
+        let ls = Sampler { host, collect: self.collect, clock: Some(self.clock), sleeper: Some(self.sleeper), baseline: self.baseline };
         let (procs, win, basis) = ls.sample(GoDuration::from_std(window));
         let mut s = Sample {
             window: Duration::from_nanos(u64::try_from(win.0).unwrap_or(0)),

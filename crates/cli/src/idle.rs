@@ -50,9 +50,24 @@ Exit codes:
   2  usage
 ";
 
+/// What a long-lived caller adds to [`collect`].
+#[derive(Default)]
+pub struct Extras<'a> {
+    /// An earlier CPU reading (the daemon's tracker's), so Linux need not sleep through the window.
+    pub baseline: Option<&'a dyn Fn(Duration) -> Option<spectra_host::hostload::Baseline>>,
+    /// A pid whose ancestors and descendants are left out as the CLI's own are; `None` is this
+    /// process.
+    pub pid: Option<i64>,
+}
+
 /// Go's `idle.BuildReport` over `ctx`'s seams (Go's `HostReportDeps`). `Err` is what Go prints
 /// after `spectra idle: `.
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
+    collect_with(ctx, opts, &Extras::default())
+}
+
+/// [`collect`] for a daemon call: with its tracker's baseline and the caller as the excluded pid.
+pub fn collect_with(ctx: &Ctx, opts: &Options, extras: &Extras<'_>) -> Result<Report, String> {
     let os = ctx.os.resolve();
     let source = NoDetails(ctx.processes.as_ref());
     let seams = process::Seams { source: &source, ..ctx.process_seams(os) };
@@ -69,6 +84,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
         clock: ctx.clock.as_ref(),
         sleeper: ctx.sleeper.as_ref(),
         cancelled: &cancelled,
+        baseline: extras.baseline,
     };
     let sample = |w: Duration| sampler.sample(w);
     let euid = ctx.system.euid();
@@ -107,7 +123,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
         under: Some(&under),
         stat: Some(&stat),
         now: &now,
-        pid: ctx.system.pid(),
+        pid: extras.pid.unwrap_or_else(|| ctx.system.pid()),
         getwd: &getwd,
         abs: &abs,
         eval_symlinks: &eval,
