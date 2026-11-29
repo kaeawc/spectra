@@ -13,10 +13,10 @@
 //! | [`state`] | `services`, `logs`, `updates`, `timemachine`, `network` |
 //! | [`apps`] | `process`, `inspect_app`, `snapshot` |
 //! | [`jvm`] | `jvm` |
+//! | [`metrics`] | `metrics` |
 //!
 //! Not registered yet, because their command layer is not ported: `triage`, `diagnose`,
-//! `issues`, `playbook` (rules), `metrics` (store history, #805), `host_health` and `alerts`
-//! (daemon RPCs, #809) and `db` (#814).
+//! `issues`, `playbook` (rules), `host_health` and `alerts` (daemon RPCs, #809) and `db` (#814).
 
 use std::sync::Arc;
 
@@ -32,6 +32,7 @@ use crate::result::{ToolResult, tool_error, tool_text, tool_text_error};
 pub mod apps;
 pub mod host;
 pub mod jvm;
+pub mod metrics;
 pub mod report;
 pub mod state;
 
@@ -125,6 +126,7 @@ pub fn register_all(reg: &mut Registry, deps: &Deps) {
     host::register(reg, deps);
     state::register(reg, deps);
     apps::register(reg, deps);
+    metrics::register(reg, deps);
     jvm::register(reg, deps);
 }
 

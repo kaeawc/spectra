@@ -322,6 +322,7 @@ fn apps_tools_match_go() {
             "tool-apps-process-darwin",
             "tool-apps-process-linux",
             "tool-apps-process-sample-darwin",
+            "tool-apps-snapshot-diff",
             "tool-apps-snapshot-linux",
             "tool-apps-snapshot-nohome",
             "tool-apps-snapshot-store"

@@ -58,6 +58,7 @@ fn registry(os: Kind, root: &Path) -> Registry {
         fs: Arc::new(RootedFs::new(root)),
         tz: jiff::tz::TimeZone::UTC,
         local: Arc::new(spectra_store::RootedDisk(root.to_path_buf())),
+        daemon: Arc::new(spectra_cli::daemon::FixedDaemon::default()),
         processes: Arc::new(FixedProcesses::default()),
         memory: Arc::new(FixedMemory { darwin: None, page_size: 0 }),
         mounts: Arc::new(FixedMounts::default()),
@@ -89,26 +90,50 @@ fn error_text(res: &ToolResult) -> String {
 }
 
 #[test]
-fn history_checks_its_pid_and_then_is_not_ported() {
+fn history_checks_its_pid_and_then_needs_a_daemon() {
     let dir = Scratch::new("history");
     let reg = registry(Kind::Linux, dir.path());
     assert_eq!(error_text(&call(&reg, "process", r#"{"operation":"history"}"#)), "process history requires pid");
     assert_eq!(error_text(&call(&reg, "process", r#"{"operation":"history","pid":-1}"#)), "process history requires pid");
     assert_eq!(
         error_text(&call(&reg, "process", r#"{"operation":"history","pid":7,"limit":3}"#)),
-        crate::registry::not_ported("process").text()
+        "process history is unavailable in the local-only MCP server; start it with `spectra daemon start` or install it with `spectra daemon install`"
     );
 }
 
+/// Go's `watchclient.Disabled`: `SPECTRA_NO_DAEMON` is `1` or `true` in any case, and then no
+/// daemon is asked even if one is up.
 #[test]
-fn snapshot_diff_checks_its_ids_and_then_is_not_ported() {
+fn history_does_not_ask_a_daemon_the_environment_disables() {
+    let reply =
+        RawValue::from_string(r#"{"result":[{"taken_at":"2026-11-20T11:58:00Z","pid":7,"rss_kib":1,"cpu_pct":0.5,"vsize_kib":2}]}"#.into())
+            .expect("json");
+    for (value, asked) in [("", true), ("0", true), ("1", false), ("true", false), ("TRUE", false), ("yes", true)] {
+        let mut daemon = spectra_cli::daemon::FixedDaemon::default();
+        daemon.discover = vec![true];
+        daemon.replies.insert("process.history".to_string(), reply.clone());
+        let ctx = Ctx {
+            env: Arc::new(MapEnv::new([("HOME", "/home/u"), ("SPECTRA_NO_DAEMON", value)])),
+            daemon: Arc::new(daemon),
+            clock: Arc::new(FakeClock::new("2026-11-23T10:00:00Z".parse().expect("time"))),
+            os: Kind::Linux,
+            ..Ctx::system("dev")
+        };
+        let res = history::tool(&Deps::new(ctx), 7, 0);
+        assert_eq!(!res.is_error, asked, "SPECTRA_NO_DAEMON={value:?}: {}", res.text());
+        if asked {
+            assert!(res.text().contains("\"summary\": \"process history for pid 7\""), "{}", res.text());
+        }
+    }
+}
+
+#[test]
+fn snapshot_diff_checks_its_ids_and_then_loads_both() {
     let dir = Scratch::new("diff");
     let reg = registry(Kind::Linux, dir.path());
     assert_eq!(error_text(&call(&reg, "snapshot", r#"{"operation":"diff","id_a":"a"}"#)), "snapshot diff requires id_a and id_b");
-    assert_eq!(
-        error_text(&call(&reg, "snapshot", r#"{"operation":"diff","id_a":"a","id_b":"b"}"#)),
-        crate::registry::not_ported("snapshot").text()
-    );
+    let missing = error_text(&call(&reg, "snapshot", r#"{"operation":"diff","id_a":"a","id_b":"b"}"#));
+    assert!(!missing.contains("not yet ported"), "{missing}");
 }
 
 #[test]
