@@ -1040,3 +1040,16 @@ pub fn cache(ctx: &Ctx, opts: crate::cache::Options) -> Result<crate::cache::Rep
 pub fn snapshot(ctx: &Ctx, opts: crate::snapshot::Options) -> Result<crate::snapshot::Report, crate::snapshot::Error> {
     crate::snapshot::collect(ctx, &opts)
 }
+
+/// What `spectra fleet` reports over each stored host's latest snapshot in `~/.spectra/spectra.db`
+/// (through `ctx.local`): which hosts trip a rule, the findings the fleet shares, or JDK or app
+/// version drift (Go's `runFleet*` and `internal/fleet`). `Err` is the text Go prints.
+pub fn fleet(ctx: &Ctx, opts: crate::fleet::Options) -> Result<crate::fleet::Report, crate::fleet::Error> {
+    crate::fleet::collect(ctx, &opts)
+}
+
+/// What `spectra reconcile` prints: an advisory plan to make one stored host's toolchain match
+/// another's (Go's `runReconcileWithIO` and `fleet.Reconcile`). `Err` is the line Go prints.
+pub fn reconcile(ctx: &Ctx, opts: crate::reconcile::Options) -> Result<crate::reconcile::Report, String> {
+    crate::reconcile::collect(ctx, &opts)
+}
