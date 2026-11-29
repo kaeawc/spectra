@@ -239,6 +239,9 @@ pub struct Ctx {
     /// The hostname, boot time and load averages `spectra snapshot` reads through syscalls;
     /// recorded cases replay a [`spectra_store::snapshot::host::FixedHost`].
     pub snapshot_host: Arc<dyn spectra_store::snapshot::host::HostSource>,
+    /// The fresh capture behind the `live` operand of `spectra snapshot diff` (Go's
+    /// `collectLiveSnapshot`); recorded cases replay a [`crate::snapshot::FixedLive`].
+    pub live_snapshot: Arc<dyn crate::snapshot::LiveSnapshot>,
     /// `spectra install-helper`'s host: the executable, stat, codesign checks, sudo commands,
     /// temp files and the helper client; recorded cases replay a
     /// [`crate::install_helper::FixedInstallHelper`].
@@ -290,6 +293,7 @@ impl Ctx {
             daemon_services: Arc::new(spectra_daemon::server::BuiltinsOnly),
             local: Arc::new(spectra_store::HostDisk),
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
+            live_snapshot: Arc::new(crate::snapshot::HostLive),
             helper_install: Arc::new(crate::install_helper::HostInstallHelper),
             db: Arc::new(spectra_store::dbinspect::HostConnector { env: Arc::new(SystemEnv) }),
         }
@@ -1157,10 +1161,45 @@ pub fn cache(ctx: &Ctx, opts: crate::cache::Options) -> Result<crate::cache::Rep
 /// What `spectra snapshot` does: capture a structured snapshot of the host (and with
 /// `opts.collect` its apps) and store it in `~/.spectra/spectra.db` (through `ctx.local`), or read
 /// stored ones back: the list, one snapshot, a prune, the baselines, a baseline drop, or the two
-/// operands of a diff (Go's `runSnapshot*`). `Err` is the text Go prints; a diff whose operands
-/// resolve ends in [`crate::snapshot::Error::DiffNotPorted`] until `internal/diff` lands (#805).
+/// operands of a diff (Go's `runSnapshot*`). `Err` is the text Go prints.
 pub fn snapshot(ctx: &Ctx, opts: crate::snapshot::Options) -> Result<crate::snapshot::Report, crate::snapshot::Error> {
     crate::snapshot::collect(ctx, &opts)
+}
+
+// ---- w7.3: history views over stored snapshots and metrics --------------------------------------
+
+/// What `spectra diff` (and `spectra snapshot diff`) reports: the structural diff of the two
+/// snapshots `opts` names, each a stored one or a live capture (Go's `snapshotquery.Diff`). `Err`
+/// is the text Go prints.
+pub fn diff(ctx: &Ctx, opts: spectra_store::snapshotquery::DiffOptions) -> Result<spectra_store::diff::Result, crate::snapshot::Error> {
+    crate::diff::collect(ctx, &opts)
+}
+
+/// What `spectra baseline` does: the stored baseline snapshots, or deleting one by id (Go's
+/// `runSnapshotBaseline`). `Err` is the text Go prints.
+pub fn baseline(ctx: &Ctx, opts: crate::baseline::Options) -> Result<crate::baseline::Report, crate::snapshot::Error> {
+    crate::baseline::collect(ctx, &opts)
+}
+
+/// What `spectra bisect` reports: the snapshot where `opts.rule_id` first fired on one stored host,
+/// and what changed alongside it (Go's `fleet.BisectSymptom`). `Err` carries Go's exit code.
+pub fn bisect(ctx: &Ctx, opts: crate::bisect::Options) -> Result<crate::bisect::Report, crate::bisect::Error> {
+    let load = |host: &str| crate::bisect::load_series(ctx, host);
+    crate::bisect::collect_with(ctx, &opts, &load)
+}
+
+/// What `spectra timeline` reports: process starts, unified-log errors and installs from the last
+/// `opts.since`, merged chronologically (Go's `timeline.Report`); a failing source is in
+/// `errors`, not fatal.
+pub fn timeline(ctx: &Ctx, opts: crate::timeline::Options) -> crate::timeline::Report {
+    crate::timeline::collect(ctx, &opts)
+}
+
+/// What `spectra anomalies` reports: processes whose latest stored RSS is `opts.z` standard
+/// deviations from their rolling baseline (Go's `anomaly.Detect`), with the names of the
+/// processes running now. `Err` carries Go's exit code.
+pub fn anomalies(ctx: &Ctx, opts: crate::anomalies::Options) -> Result<crate::anomalies::Report, crate::anomalies::Error> {
+    crate::anomalies::collect(ctx, &opts)
 }
 
 /// What `spectra fleet` reports over each stored host's latest snapshot in `~/.spectra/spectra.db`

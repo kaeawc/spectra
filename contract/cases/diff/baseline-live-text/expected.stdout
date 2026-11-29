@@ -1,0 +1,62 @@
+diff  snap-hist-a  →  snap-live-now
+
+=== host ===
+  ~ os_version                                15.6.1  →  26.2
+  ~ os_build                                  24G90  →  25B78
+  ~ memory.compressor_occupied                1073741824  →  2147483648
+  ~ memory.swap_used                          536870912  →  1073741824
+  ~ memory.pressure_level                     Normal  →  Warning
+  ~ time_machine.destinations                 /Volumes/Backup,Offsite,dest-1  →  dest-1,dest-2
+  ~ time_machine.local_snapshots              a,b  →  a,c
+  ~ spectra_version                           0.9.0  →  0.9.1
+
+=== apps ===
+  ~ /Applications/Path Only.app               1.0  →  2.0
+  - com.example.oldtool                       0.9
+  ~ com.tinyspeck.slackmacgap                 4.40.0  →  4.41.105
+  ~ com.tinyspeck.slackmacgap:hardened-runtime  true  →  false
+  ~ com.tinyspeck.slackmacgap:gatekeeper      accepted  →  rejected
+  ~ com.tinyspeck.slackmacgap:team-id         BQR82RBBHL  →  NEWTEAM
+  + dev.zed.Zed                               0.1
+
+=== jdks ===
+  - 11.0.22/Zulu@system                       /jdk/11
+  - 21.0.1/Temurin@brew                       /jdk/21.0.1
+  + 21.0.2/Temurin@brew                       /jdk/21.0.2
+
+=== brew_formulae ===
+  - curl                                      8.1
+  ~ git                                       2.46.0  →  2.47.0
+  + jq                                        1.7
+
+=== active_runtimes ===
+  ~ node                                      20.11.0  →  22.1.0
+  - python                                    3.12.1
+  + go                                        1.26.6
+
+=== listening_ports ===
+  - tcp:8080                                  
+  - udp:53                                    
+  + tcp:3000                                  
+  + tcp:9090                                  
+
+=== path_dirs ===
+  - /opt/gone                                 pos 3
+  + /opt/homebrew/bin                         pos 0
+  ~ /usr/local/bin                            pos 0  →  pos 2
+  ~ /bin                                      pos 2  →  pos 3
+
+=== system_limits ===
+  ~ files:pct                                 30.0  →  45.5
+  ~ procs:pct                                 0.2  →  0.3
+
+=== sysctls ===
+  ~ kern.maxfiles                             245760  →  524288
+  - kern.removed                              1
+  + kern.added                                2
+
+=== install_history ===
+  + ExampleTool                               2026-11-22 10:00:00 · version 1.2.3 · 3rd Party
+  + Other                                     2026-11-22 17:00:00
+  + Same Instant                              2026-11-18 09:12:01 · version 9 · Apple
+

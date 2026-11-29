@@ -546,7 +546,13 @@ name = "kae-spectra-mcp"
 version = "0.3.0"
 dependencies = [
  "jiff",
+ "kae-spectra",
  "kae-spectra-base",
+ "kae-spectra-host",
+ "kae-spectra-jvm",
+ "kae-spectra-macos",
+ "kae-spectra-store",
+ "kae-spectra-sys",
  "serde",
  "serde_json",
  "spectra-contract",

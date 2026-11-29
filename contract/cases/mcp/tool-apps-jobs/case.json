@@ -1,0 +1,24 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":7,\"duration_seconds\":2}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\",\"arguments\":{\"operation\":\"list\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\",\"arguments\":{}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\",\"arguments\":{\"operation\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":1,\"duration_seconds\":99}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\",\"arguments\":{\"operation\":7}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"process\",\"arguments\":{\"pid\":\"x\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"snapshot\",\"arguments\":{\"operation\":\"baseline\",\"skip_apps\":true}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"snapshot\",\"arguments\":{\"operation\":\"list\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"snapshot\",\"arguments\":{\"operation\":\"diff\",\"id_a\":\"a\",\"id_b\":\"b\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"snapshot\",\"arguments\":{\"operation\":5}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"snapshot\",\"arguments\":{\"store\":\"yes\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"inspect_app\",\"arguments\":{}}}}"
+  ],
+  "host": {
+    "now": "2026-11-23T10:00:00Z",
+    "tz_offset": -21600
+  }
+}

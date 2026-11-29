@@ -81,3 +81,26 @@ fn durations_print_as_go() {
     assert_eq!(go_duration(1_500), "1.5\u{b5}s");
     assert_eq!(go_duration(-2_000_000_000), "-2s");
 }
+
+#[test]
+fn quote_rune_is_percent_q_of_an_integer() {
+    assert_eq!(quote_rune(65), "'A'");
+    assert_eq!(quote_rune(1), r"'\x01'");
+    assert_eq!(quote_rune(10), r"'\n'");
+    assert_eq!(quote_rune(39), r"'\''");
+    assert_eq!(quote_rune(92), r"'\\'");
+    assert_eq!(quote_rune(0xe9), "'é'");
+    assert_eq!(quote_rune(0x2028), r"'\u2028'");
+    assert_eq!(quote_rune(0x110000), "'\u{fffd}'");
+    assert_eq!(quote_rune(-1), "'\u{fffd}'");
+    assert_eq!(quote_rune(0xd800), "'\u{fffd}'");
+}
+
+#[test]
+fn quote_prefix_cuts_at_32_bytes_like_the_sdk_decoder() {
+    assert_eq!(quote_prefix(r#"{"name":5}"#), r#""{\"name\":5}""#);
+    let long = "0123456789012345678901234567890123456789";
+    assert_eq!(quote_prefix(long), r#""01234567890123456789012345678901...""#);
+    let multibyte = format!("{}é{}", "a".repeat(31), "b".repeat(10));
+    assert_eq!(quote_prefix(&multibyte), format!(r#""{}\xc3...""#, "a".repeat(31)));
+}

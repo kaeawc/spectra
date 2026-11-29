@@ -1,0 +1,11 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "assertions"
+    ],
+    "stdout": "Listed by owning process:\n   pid 407(WindowServer): [0x00043c8200019fc7] 05:14:01 PreventUserIdleSystemSleep named: \"Powerd - Prevent sleep while display is on\"\n   pid 100(yes): [0x1] 00:00:04 NoIdleSleepAssertion named: \"busy\"\n   pid 100(yes): [0x2] 00:00:04 PreventSystemSleep named: \"\"\n   pid 600(tie-b): [0x3] 00:00:04 PreventDiskIdle named: \"not idle blocking\"\n",
+    "exit_code": 0
+  }
+]

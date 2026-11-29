@@ -1,0 +1,25 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.101\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.103\",\"executable\":\"/explicit/java\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/My Core\",\"executable\":\"/Users/user/My JDK/bin/java\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.104\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.108\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.109\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.none\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.dir\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"core\",\"arguments\":{\"path\":\"/cores/core.101\",\"executable\":[\"x\"]}}}"
+  ],
+  "host": {
+    "executables": [
+      "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java",
+      "/opt/tool/bin/tool"
+    ],
+    "os": "darwin"
+  }
+}
