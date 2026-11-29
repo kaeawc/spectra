@@ -14,9 +14,12 @@
 //! | [`apps`] | `process`, `inspect_app`, `snapshot` |
 //! | [`jvm`] | `jvm` |
 //! | [`metrics`] | `metrics` |
+//! | [`issues`] | `issues` |
+//! | [`diagnose`] | `diagnose` |
+//! | [`db`] | `db` (PostgreSQL and SQLite; the other engines answer not yet ported) |
 //!
-//! Not registered yet, because their command layer is not ported: `triage`, `diagnose`,
-//! `issues`, `playbook` (rules), `host_health` and `alerts` (daemon RPCs, #809) and `db` (#814).
+//! Not registered yet, because their command layer is not ported: `triage` and `playbook`
+//! (the playbook and what's-wrong engines), and `host_health` and `alerts` (daemon RPCs, #809).
 
 use std::sync::Arc;
 
@@ -30,11 +33,16 @@ use crate::registry::Registry;
 use crate::result::{ToolResult, tool_error, tool_text, tool_text_error};
 
 pub mod apps;
+pub mod db;
+pub mod diagnose;
 pub mod host;
+pub mod issues;
 pub mod jvm;
 pub mod metrics;
 pub mod report;
+mod rules;
 pub mod state;
+mod store;
 
 /// What every handler shares: the command layer's seams.
 #[derive(Clone)]
@@ -128,6 +136,9 @@ pub fn register_all(reg: &mut Registry, deps: &Deps) {
     apps::register(reg, deps);
     metrics::register(reg, deps);
     jvm::register(reg, deps);
+    issues::register(reg, deps);
+    diagnose::register(reg, deps);
+    db::register(reg, deps);
 }
 
 /// The registry of every served tool over `cli`'s seams.
