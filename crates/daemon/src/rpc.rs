@@ -48,7 +48,14 @@ fn without_position(text: &str) -> String {
 pub enum Kind {
     Str,
     Int,
+    /// `int64`: read like [`Kind::Int`], named differently in Go's errors.
+    Int64,
     Bool,
+    Float,
+    /// `[]string`.
+    Strs,
+    /// `[]int`.
+    Ints,
 }
 
 /// A decoded scalar.
@@ -57,6 +64,9 @@ pub enum Scalar {
     Str(String),
     Int(i64),
     Bool(bool),
+    Float(f64),
+    Strs(Vec<String>),
+    Ints(Vec<i64>),
 }
 
 /// An RPC params struct of scalar fields, as Go declares it: the text of its anonymous struct
@@ -72,7 +82,11 @@ impl Kind {
         match self {
             Kind::Str => "string",
             Kind::Int => "int",
+            Kind::Int64 => "int64",
             Kind::Bool => "bool",
+            Kind::Float => "float64",
+            Kind::Strs => "[]string",
+            Kind::Ints => "[]int",
         }
     }
 }
@@ -98,7 +112,18 @@ fn scalars_of(pairs: &[(String, Value<'_>)], spec: &Spec, names: &[&'static str]
     for (key, value) in pairs {
         let Some(name) = match_field(key, names) else { continue };
         let kind = spec.fields.iter().find(|(n, _)| *n == name).map_or(Kind::Str, |(_, k)| *k);
+        let mismatch = |kind: Kind, value: &Value<'_>| {
+            let shown = match value {
+                Value::Number(n) if matches!(kind, Kind::Int | Kind::Int64 | Kind::Float) => format!("number {n}"),
+                v => v.kind().to_string(),
+            };
+            format!("json: cannot unmarshal {shown} into Go struct field {}.{name} of type {}", struct_name(spec), kind.go_name())
+        };
         match (kind, value) {
+            // `null` leaves a scalar as it was and empties a list.
+            (Kind::Strs | Kind::Ints, Value::Null) => {
+                out.remove(name);
+            }
             (_, Value::Null) => {}
             (Kind::Str, Value::String(s)) => {
                 out.insert(name, Scalar::Str(s.clone()));
@@ -106,21 +131,55 @@ fn scalars_of(pairs: &[(String, Value<'_>)], spec: &Spec, names: &[&'static str]
             (Kind::Bool, Value::Bool(b)) => {
                 out.insert(name, Scalar::Bool(*b));
             }
-            (Kind::Int, Value::Number(n)) if n.parse::<i64>().is_ok() && !n.starts_with('+') => {
+            (Kind::Int | Kind::Int64, Value::Number(n)) if is_int(n) => {
                 out.insert(name, Scalar::Int(n.parse().unwrap_or_default()));
             }
+            (Kind::Float, Value::Number(n)) if n.parse::<f64>().is_ok_and(f64::is_finite) => {
+                out.insert(name, Scalar::Float(n.parse().unwrap_or_default()));
+            }
+            (Kind::Strs, Value::Array(items)) => {
+                let mut list = Vec::with_capacity(items.len());
+                for item in items {
+                    match item {
+                        Value::String(s) => list.push(s.clone()),
+                        Value::Null => list.push(String::new()),
+                        other => {
+                            first_error.get_or_insert_with(|| mismatch(Kind::Str, other));
+                        }
+                    }
+                }
+                out.insert(name, Scalar::Strs(list));
+            }
+            (Kind::Ints, Value::Array(items)) => {
+                let mut list = Vec::with_capacity(items.len());
+                for item in items {
+                    match item {
+                        Value::Number(n) if is_int(n) => list.push(n.parse().unwrap_or_default()),
+                        Value::Null => list.push(0),
+                        other => {
+                            first_error.get_or_insert_with(|| mismatch(Kind::Int, other));
+                        }
+                    }
+                }
+                out.insert(name, Scalar::Ints(list));
+            }
             (kind, other) => {
-                let value = match other {
-                    Value::Number(n) if kind == Kind::Int => format!("number {n}"),
-                    v => v.kind().to_string(),
-                };
-                first_error.get_or_insert_with(|| {
-                    format!("json: cannot unmarshal {value} into Go struct field .{name} of type {}", kind.go_name())
-                });
+                first_error.get_or_insert_with(|| mismatch(kind, other));
             }
         }
     }
     first_error.map_or(Ok(out), Err)
+}
+
+/// Whether `n` is a JSON number Go reads into an `int`: whole, in range, with no fraction or exponent.
+fn is_int(n: &str) -> bool {
+    n.parse::<i64>().is_ok() && !n.starts_with('+')
+}
+
+/// What Go's field errors call the struct: nothing for an anonymous one, else its type's name
+/// without the package (`daemonprocinfo.LineageParams` is `LineageParams`).
+fn struct_name(spec: &Spec) -> &str {
+    if spec.go_type.starts_with("struct {") { "" } else { spec.go_type.rsplit('.').next().unwrap_or(spec.go_type) }
 }
 
 impl Scalar {
@@ -137,6 +196,30 @@ impl Scalar {
         match map.get(name) {
             Some(Scalar::Int(i)) => *i,
             _ => 0,
+        }
+    }
+
+    /// The float, or zero.
+    pub fn float(map: &BTreeMap<&'static str, Scalar>, name: &str) -> f64 {
+        match map.get(name) {
+            Some(Scalar::Float(f)) => *f,
+            _ => 0.0,
+        }
+    }
+
+    /// The strings, or none.
+    pub fn strs(map: &BTreeMap<&'static str, Scalar>, name: &str) -> Vec<String> {
+        match map.get(name) {
+            Some(Scalar::Strs(v)) => v.clone(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The integers, or none.
+    pub fn ints(map: &BTreeMap<&'static str, Scalar>, name: &str) -> Vec<i64> {
+        match map.get(name) {
+            Some(Scalar::Ints(v)) => v.clone(),
+            _ => Vec::new(),
         }
     }
 
