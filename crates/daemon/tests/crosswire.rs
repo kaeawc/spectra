@@ -407,25 +407,34 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let (mut go_daemon, mut rust_daemon) = (spawn(&go_tree, &go), spawn(&rust_tree, &rust));
     let go_client = wait_for_client(&go_tree.paths(), Duration::from_secs(20));
     let rust_client = wait_for_client(&rust_tree.paths(), Duration::from_secs(20));
-    let calls: [(&str, &str); 11] = [
-        ("memory.current", r#"{"refresh":true}"#),
-        ("thermal.current", r#"{"refresh":true}"#),
-        ("power.current", r#"{"refresh":true}"#),
-        ("network.current", r#"{"refresh":true}"#),
-        ("lineage.report", r#"{"pid":1}"#),
-        ("owner.report", r#"{"target":"1"}"#),
-        ("owner.report", r#"{"under":true,"dirs":["/tmp"],"exclude_pid":1}"#),
-        ("process.list", r#"{"refresh":true}"#),
-        ("process.list", r#"{"refresh":true,"classify":true}"#),
+    // A sleeping child of this test is the pid every call asks about: it exists for both daemons,
+    // has no children of its own whose flags could change between the two calls, and no call
+    // reaches for pid 1, whose lineage and owner depend on how the host was booted.
+    let sleeper = ChildDaemon(Command::new("sleep").arg("300").stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn sleep"));
+    let me = sleeper.0.id();
+    let calls: [(&str, String); 11] = [
+        ("memory.current", r#"{"refresh":true}"#.to_string()),
+        ("thermal.current", r#"{"refresh":true}"#.to_string()),
+        ("power.current", r#"{"refresh":true}"#.to_string()),
+        ("network.current", r#"{"refresh":true}"#.to_string()),
+        ("lineage.report", format!(r#"{{"pid":{me}}}"#)),
+        ("owner.report", format!(r#"{{"target":"{me}"}}"#)),
+        ("owner.report", format!(r#"{{"under":true,"dirs":["/tmp"],"exclude_pid":{me}}}"#)),
+        ("process.list", r#"{"refresh":true}"#.to_string()),
+        ("process.list", r#"{"refresh":true,"classify":true}"#.to_string()),
         (
             "load.report",
-            r#"{"top":5,"roots":["/tmp"],"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"sample_ms":0,"boot_window_ms":60000}"#,
+            r#"{"top":5,"roots":["/tmp"],"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"sample_ms":0,"boot_window_ms":60000}"#
+                .to_string(),
         ),
-        ("idle.report", r#"{"roots":["/tmp"],"min_age_ms":600000,"max_cpu":1,"window_ms":200,"timeout_ms":20000,"exclude_pid":1}"#),
+        (
+            "idle.report",
+            format!(r#"{{"roots":["/tmp"],"min_age_ms":600000,"max_cpu":1,"window_ms":200,"timeout_ms":20000,"exclude_pid":{me}}}"#),
+        ),
     ];
     let mut differ = Vec::new();
     for (method, params) in calls {
-        let (g, r) = (answer(&go_client, method, params), answer(&rust_client, method, params));
+        let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));
         assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
         // Which processes moved bytes during the sample depends on the machine's traffic at that
         // moment, so the rows are not part of the shape being compared.
