@@ -1,0 +1,8 @@
+flag provided but not defined: -nope
+Usage of anomalies:
+  -json
+    	output JSON
+  -min-samples int
+    	baseline points required before flagging (default 5)
+  -z float
+    	z-score threshold (default 3)

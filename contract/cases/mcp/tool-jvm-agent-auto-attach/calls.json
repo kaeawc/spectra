@@ -1,0 +1,51 @@
+[
+  {
+    "name": "java",
+    "args": [
+      "--add-modules",
+      "jdk.attach",
+      "-cp",
+      "agent/spectra-agent.jar",
+      "com.spectra.agent.AttachMain",
+      "4018",
+      "agent/spectra-agent.jar"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.system_properties"
+    ],
+    "stdout": "4012:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\nspectra.agent.port=41234\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4018",
+      "VM.system_properties"
+    ],
+    "stdout": "4018:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4018",
+      "VM.system_properties"
+    ],
+    "stdout": "4018:\nspectra.agent.port=41234\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4018",
+      "VM.system_properties"
+    ],
+    "stdout": "4018:\nspectra.agent.port=41234\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  }
+]

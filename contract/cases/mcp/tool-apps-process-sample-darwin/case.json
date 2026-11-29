@@ -1,0 +1,20 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":20,\"duration_seconds\":3,\"interval_millis\":25,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":20}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":99,\"duration_seconds\":60}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":20,\"duration_seconds\":0,\"interval_millis\":-1}}}"
+  ],
+  "host": {
+    "now": "2026-11-23T10:00:00Z",
+    "sample": {
+      "failures": {
+        "99": "sample cannot examine process 99"
+      },
+      "report": "Sampling process 20 for 3 seconds with 25 millisecond of run time between samples\nCall graph:\n    1 main \u003c\u0026\u003e (in Chatter)\n"
+    },
+    "tz_offset": -21600
+  }
+}

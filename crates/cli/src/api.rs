@@ -33,6 +33,12 @@ pub trait Stdin: Send + Sync {
     /// A fresh reader over the input; a decoder reading one JSON value stops at its end instead
     /// of waiting for the stream to close, as Go's `json.Decoder` does.
     fn reader(&self) -> Box<dyn Read + Send>;
+
+    /// Whether the input is a terminal a person can answer a prompt on (Go's
+    /// `os.ModeCharDevice` check of `os.Stdin`).
+    fn is_terminal(&self) -> bool {
+        false
+    }
 }
 
 /// The process's standard input.
@@ -42,6 +48,28 @@ pub struct HostStdin;
 impl Stdin for HostStdin {
     fn reader(&self) -> Box<dyn Read + Send> {
         Box::new(io::stdin())
+    }
+
+    /// A character device, as Go checks (so `/dev/null` counts, as it does in Go).
+    #[cfg(unix)]
+    #[allow(clippy::disallowed_methods)] // the host seam itself
+    fn is_terminal(&self) -> bool {
+        use std::os::unix::fs::FileTypeExt;
+        std::fs::metadata("/dev/stdin").is_ok_and(|m| m.file_type().is_char_device())
+    }
+}
+
+/// A fixed input typed at a terminal: [`Stdin::is_terminal`] is true.
+#[derive(Clone, Debug, Default)]
+pub struct TerminalStdin(pub Vec<u8>);
+
+impl Stdin for TerminalStdin {
+    fn reader(&self) -> Box<dyn Read + Send> {
+        Box::new(io::Cursor::new(self.0.clone()))
+    }
+
+    fn is_terminal(&self) -> bool {
+        true
     }
 }
 
@@ -149,8 +177,10 @@ pub struct Ctx {
     /// The Apple Silicon SoC energy sampler (IOReport) for `spectra power --joules`; recorded
     /// cases replay a [`spectra_host::sysinfo::ioreport::FixedSoc`].
     pub soc: Arc<dyn SocSource>,
-    /// The privileged helper, for `spectra power --deep`; recorded cases replay a
-    /// [`spectra_host::helperclient::FixedHelper`].
+    /// The privileged helper, for `spectra power --deep`, `network firewall`, `network capture
+    /// start|stop` and `startup --scope system`; recorded cases replay a
+    /// [`spectra_host::helperclient::FixedHelper`] or a
+    /// [`spectra_host::helperclient::RecordedHelper`].
     pub helper: Arc<dyn HelperSource>,
     /// The daemon's recorded spawn origins for `spectra orphans`; recorded cases replay a
     /// [`spectra_host::orphans::origin::FixedOrigins`].
@@ -165,6 +195,9 @@ pub struct Ctx {
     /// The captive-portal probe's HTTP GET, for `spectra network captive`; recorded cases replay
     /// a [`spectra_host::captiveportal::FixedFetcher`].
     pub captive: Arc<dyn Fetcher>,
+    /// `spectra network diagnose`'s TCP dials, TLS handshakes and chain verification; recorded
+    /// cases replay a [`spectra_host::netdiag::FixedProbes`].
+    pub netdiag: Arc<dyn spectra_host::netdiag::Probes>,
     /// The zone process start times are shown in (Go's `time.Local`).
     pub tz: TimeZone,
     /// What `spectra version` prints (Go's ldflags-stamped `main.version`).
@@ -215,6 +248,9 @@ pub struct Ctx {
     /// The hostname, boot time and load averages `spectra snapshot` reads through syscalls;
     /// recorded cases replay a [`spectra_store::snapshot::host::FixedHost`].
     pub snapshot_host: Arc<dyn spectra_store::snapshot::host::HostSource>,
+    /// The fresh capture behind the `live` operand of `spectra snapshot diff` (Go's
+    /// `collectLiveSnapshot`); recorded cases replay a [`crate::snapshot::FixedLive`].
+    pub live_snapshot: Arc<dyn crate::snapshot::LiveSnapshot>,
     /// `spectra install-helper`'s host: the executable, stat, codesign checks, sudo commands,
     /// temp files and the helper client; recorded cases replay a
     /// [`crate::install_helper::FixedInstallHelper`].
@@ -249,6 +285,7 @@ impl Ctx {
             stdin: Arc::new(HostStdin),
             interrupt,
             captive: Arc::new(HttpFetcher { env: Arc::new(SystemEnv) }),
+            netdiag: Arc::new(spectra_host::netdiag::HostProbes),
             tz: spectra_host::localtz::local(&SystemEnv, &OsFs),
             version: version.into(),
             debug_logger,
@@ -265,6 +302,7 @@ impl Ctx {
             reports: Arc::new(crate::reports::HostReports),
             local: Arc::new(spectra_store::HostDisk),
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
+            live_snapshot: Arc::new(crate::snapshot::HostLive),
             helper_install: Arc::new(crate::install_helper::HostInstallHelper),
         }
     }
@@ -425,6 +463,13 @@ pub fn network_captive(ctx: &Ctx) -> spectra_host::captiveportal::ProbeResult {
     crate::network::captive::collect(ctx)
 }
 
+/// What `spectra network diagnose` reports: the network state, the matching processes and
+/// sockets, and bounded probes of their endpoints through `ctx.netdiag` (Go's
+/// `netdiag.Diagnose`).
+pub fn network_diagnose(ctx: &Ctx, opts: &spectra_host::netdiag::Options) -> spectra_host::netdiag::Report {
+    crate::network::diagnose::collect(ctx, opts)
+}
+
 /// What `spectra network top` reports: processes ranked by the bytes they moved over the window,
 /// sampled on `ctx.clock` until it ends or Ctrl-C (Go's `nettop.Run` and `Summarize`, enriched).
 pub fn network_top(ctx: &Ctx, opts: crate::network::top::Options) -> Result<spectra_host::nettop::Report, crate::network::top::Error> {
@@ -438,6 +483,28 @@ pub fn network_capture_summary(
     opts: &crate::network::capture::SummaryOptions,
 ) -> Result<spectra_host::netcap::PcapSummary, String> {
     crate::network::capture::summarize(ctx, opts)
+}
+
+/// What `spectra network capture start` does: the privileged helper (`ctx.helper`) starts a
+/// bounded tcpdump capture, filed in the artifact manifest through `ctx.artifacts` (Go's
+/// `helperclient.NetCaptureStart` and `recordNetworkCaptureArtifact`).
+pub fn network_capture_start(
+    ctx: &Ctx,
+    opts: &crate::network::capture::StartOptions,
+) -> Result<crate::network::capture::Recorded, spectra_host::helperclient::HelperError> {
+    crate::network::capture::start(ctx, opts)
+}
+
+/// What `spectra network capture stop` does: the privileged helper stops the capture `handle`,
+/// filed in the artifact manifest (Go's `helperclient.NetCaptureStop`).
+pub fn network_capture_stop(ctx: &Ctx, handle: &str) -> Result<crate::network::capture::Recorded, spectra_host::helperclient::HelperError> {
+    crate::network::capture::stop(ctx, handle)
+}
+
+/// What `spectra network firewall` reports: the pf rules, read by the privileged helper
+/// (`ctx.helper`; Go's `helperclient.FirewallRules`).
+pub fn network_firewall(ctx: &Ctx) -> Result<Option<spectra_host::helperclient::ResultMap>, spectra_host::helperclient::HelperError> {
+    crate::network::firewall::collect(ctx)
 }
 
 /// What `spectra owner` reports: who holds a port, a path or a pid, or with `opts.under` who is
@@ -1063,8 +1130,56 @@ pub fn cache(ctx: &Ctx, opts: crate::cache::Options) -> Result<crate::cache::Rep
 /// What `spectra snapshot` does: capture a structured snapshot of the host (and with
 /// `opts.collect` its apps) and store it in `~/.spectra/spectra.db` (through `ctx.local`), or read
 /// stored ones back: the list, one snapshot, a prune, the baselines, a baseline drop, or the two
-/// operands of a diff (Go's `runSnapshot*`). `Err` is the text Go prints; a diff whose operands
-/// resolve ends in [`crate::snapshot::Error::DiffNotPorted`] until `internal/diff` lands (#805).
+/// operands of a diff (Go's `runSnapshot*`). `Err` is the text Go prints.
 pub fn snapshot(ctx: &Ctx, opts: crate::snapshot::Options) -> Result<crate::snapshot::Report, crate::snapshot::Error> {
     crate::snapshot::collect(ctx, &opts)
+}
+
+// ---- w7.3: history views over stored snapshots and metrics --------------------------------------
+
+/// What `spectra diff` (and `spectra snapshot diff`) reports: the structural diff of the two
+/// snapshots `opts` names, each a stored one or a live capture (Go's `snapshotquery.Diff`). `Err`
+/// is the text Go prints.
+pub fn diff(ctx: &Ctx, opts: spectra_store::snapshotquery::DiffOptions) -> Result<spectra_store::diff::Result, crate::snapshot::Error> {
+    crate::diff::collect(ctx, &opts)
+}
+
+/// What `spectra baseline` does: the stored baseline snapshots, or deleting one by id (Go's
+/// `runSnapshotBaseline`). `Err` is the text Go prints.
+pub fn baseline(ctx: &Ctx, opts: crate::baseline::Options) -> Result<crate::baseline::Report, crate::snapshot::Error> {
+    crate::baseline::collect(ctx, &opts)
+}
+
+/// What `spectra bisect` reports: the snapshot where `opts.rule_id` first fired on one stored host,
+/// and what changed alongside it (Go's `fleet.BisectSymptom`). `Err` carries Go's exit code.
+pub fn bisect(ctx: &Ctx, opts: crate::bisect::Options) -> Result<crate::bisect::Report, crate::bisect::Error> {
+    let load = |host: &str| crate::bisect::load_series(ctx, host);
+    crate::bisect::collect_with(ctx, &opts, &load)
+}
+
+/// What `spectra timeline` reports: process starts, unified-log errors and installs from the last
+/// `opts.since`, merged chronologically (Go's `timeline.Report`); a failing source is in
+/// `errors`, not fatal.
+pub fn timeline(ctx: &Ctx, opts: crate::timeline::Options) -> crate::timeline::Report {
+    crate::timeline::collect(ctx, &opts)
+}
+
+/// What `spectra anomalies` reports: processes whose latest stored RSS is `opts.z` standard
+/// deviations from their rolling baseline (Go's `anomaly.Detect`), with the names of the
+/// processes running now. `Err` carries Go's exit code.
+pub fn anomalies(ctx: &Ctx, opts: crate::anomalies::Options) -> Result<crate::anomalies::Report, crate::anomalies::Error> {
+    crate::anomalies::collect(ctx, &opts)
+}
+
+/// What `spectra fleet` reports over each stored host's latest snapshot in `~/.spectra/spectra.db`
+/// (through `ctx.local`): which hosts trip a rule, the findings the fleet shares, or JDK or app
+/// version drift (Go's `runFleet*` and `internal/fleet`). `Err` is the text Go prints.
+pub fn fleet(ctx: &Ctx, opts: crate::fleet::Options) -> Result<crate::fleet::Report, crate::fleet::Error> {
+    crate::fleet::collect(ctx, &opts)
+}
+
+/// What `spectra reconcile` prints: an advisory plan to make one stored host's toolchain match
+/// another's (Go's `runReconcileWithIO` and `fleet.Reconcile`). `Err` is the line Go prints.
+pub fn reconcile(ctx: &Ctx, opts: crate::reconcile::Options) -> Result<crate::reconcile::Report, String> {
+    crate::reconcile::collect(ctx, &opts)
 }

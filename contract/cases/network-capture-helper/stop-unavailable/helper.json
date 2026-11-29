@@ -1,0 +1,11 @@
+[
+  {
+    "method": "helper.net_capture.stop",
+    "params": {
+      "handle": "cap-1"
+    },
+    "error": {
+      "kind": "unavailable"
+    }
+  }
+]

@@ -140,6 +140,12 @@ func CollectWithConnections(run CmdRunner, conns []Connection) State {
 	return collectWithConnections(Host{}, run, conns)
 }
 
+// CollectWithConnectionsOn is CollectWithConnections reading on-disk state
+// through h.
+func CollectWithConnectionsOn(h Host, run CmdRunner, conns []Connection) State {
+	return collectWithConnections(h, run, conns)
+}
+
 func collectWithConnections(h Host, run CmdRunner, conns []Connection) State {
 	if hostos.Current() == hostos.Linux {
 		return collectLinux(h, run)

@@ -1,0 +1,14 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"jvm-memory-debug\"},\"argument\":{\"name\":\"pid\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"jvm-memory-debug\"},\"argument\":{\"name\":\"pid\",\"value\":\"2\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"jvm-memory-debug\"},\"argument\":{\"name\":\"pid\",\"value\":\"gradle\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"jvm-memory-debug\"},\"argument\":{\"name\":\"pid\",\"value\":\"zzz\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"2\"}}}"
+  ],
+  "host": {
+    "home": "/home/user"
+  }
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "method": "helper.net_capture.stop",
+    "params": {
+      "handle": "cap-1"
+    },
+    "error": {
+      "kind": "rpc",
+      "code": -32001,
+      "message": "rate limited: try again later"
+    }
+  }
+]

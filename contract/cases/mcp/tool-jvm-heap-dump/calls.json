@@ -1,0 +1,72 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "20",
+      "GC.heap_dump",
+      "/tmp/spectra-mcp-contract/heap-20.hprof"
+    ],
+    "stdout": "20:\nHeap dump file created [1234 bytes in 0.2 secs]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "21",
+      "GC.heap_dump",
+      "/tmp/spectra-heap-21.hprof"
+    ],
+    "stdout": "21:\nHeap dump file created [1234 bytes in 0.2 secs]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "22",
+      "GC.heap_dump",
+      "/tmp/spectra-mcp-contract/exists.hprof"
+    ],
+    "stdout": "22:\nUnable to create /tmp/x.hprof: File exists\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "23",
+      "GC.heap_dump",
+      "/tmp/spectra-mcp-contract/ghost.hprof"
+    ],
+    "stdout": "23:\nHeap dump file created [1234 bytes in 0.2 secs]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "24",
+      "GC.heap_dump",
+      "/tmp/spectra-mcp-contract/heap-24.hprof"
+    ],
+    "stdout": "24:\njava.io.IOException: No such process\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "25",
+      "GC.heap_dump",
+      "/tmp/spectra-mcp-contract/heap-25.hprof"
+    ],
+    "stdout": "25:\nHeap dump file created [1234 bytes in 0.2 secs]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "26",
+      "GC.heap_dump",
+      "/tmp/spectra-mcp-contract/heap-26.hprof"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  }
+]

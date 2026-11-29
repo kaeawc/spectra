@@ -1,0 +1,10 @@
+[
+  {
+    "id": "art-0011223344556677",
+    "kind": "heap_dump",
+    "sensitivity": "very-high",
+    "source": "cli",
+    "path": "/Users/user/.spectra/1-20261122T100000Z.hprof",
+    "created_at": "2026-11-22T10:00:00Z"
+  }
+]

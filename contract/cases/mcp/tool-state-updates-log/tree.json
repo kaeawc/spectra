@@ -1,0 +1,67 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/var",
+      "type": "dir",
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log",
+      "type": "dir",
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/install.log",
+      "type": "file",
+      "size": 2266,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/install.log.0.gz",
+      "type": "file",
+      "size": 114,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/install.log.1.gz",
+      "type": "file",
+      "size": 79,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/install.log.2.gz",
+      "type": "file",
+      "size": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/install.log.txt",
+      "type": "file",
+      "size": 51,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/system.log",
+      "type": "file",
+      "size": 10,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    }
+  ]
+}

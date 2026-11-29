@@ -1,0 +1,11 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"job_start wraps jvm only for operation flamegraph, not \"list\""}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"job_start wraps jvm only for operation flamegraph, not \"\""}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"jvm flamegraph requires confirm_sensitive=true"}],"isError":true}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"jvm flamegraph requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"duration_seconds must be 1..60"}],"isError":true}}
+{"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"event must be one of alloc, cpu, ctimer, itimer, lock, wall"}],"isError":true}}
+{"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"dest must end in .html, .svg, .jfr, .collapsed, .folded, .txt (asprof picks the output format from it)"}],"isError":true}}
+{"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"asprof_path is not accepted over MCP: the profiler is always the `asprof` found on the server's PATH (the CLI still offers an override); put async-profiler's bin directory on PATH instead"}],"isError":true}}
+{"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field jvmParams.pid of type int"}],"isError":true}}
+{"jsonrpc":"2.0","id":10,"result":{"content":[{"type":"text","text":"{\n  \"jobId\": \"00000000000000000000000000000001\",\n  \"tool\": \"jvm\",\n  \"operation\": \"flamegraph\",\n  \"status\": \"working\",\n  \"statusMessage\": \"running\",\n  \"createdAt\": \"2026-11-20T12:00:00Z\",\n  \"lastUpdatedAt\": \"2026-11-20T12:00:00Z\",\n  \"ttl\": 900000,\n  \"pollInterval\": 1000,\n  \"resultAvailable\": false\n}"}],"structuredContent":{"jobId":"00000000000000000000000000000001","tool":"jvm","operation":"flamegraph","status":"working","statusMessage":"running","createdAt":"2026-11-20T12:00:00Z","lastUpdatedAt":"2026-11-20T12:00:00Z","ttl":900000,"pollInterval":1000,"resultAvailable":false}}}

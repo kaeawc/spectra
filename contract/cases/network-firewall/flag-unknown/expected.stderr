@@ -1,0 +1,4 @@
+flag provided but not defined: -nope
+Usage of spectra network firewall:
+  -json
+    	Emit JSON instead of raw pf rules

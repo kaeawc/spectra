@@ -1,0 +1,12 @@
+{
+  "args": [
+    "reconcile",
+    "a",
+    "b"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "hostname": "build-mac",
+  "seed": null
+}

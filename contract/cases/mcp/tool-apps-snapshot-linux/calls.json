@@ -1,0 +1,755 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /bin/launchctl list"
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /bin/launchctl list"
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /bin/launchctl list"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched bazel version"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched bazel version"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched bazel version"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew info --json=v2 --installed"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew info --json=v2 --installed"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew info --json=v2 --installed"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew list --cask --versions"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew list --cask --versions"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew list --cask --versions"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew tap"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew tap"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew tap"
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched cmake --version"
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched cmake --version"
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched cmake --version"
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/nvme0n1p2   488384032 200000000 263000000      44% /\ntmpfs             16384000         0  16384000       0% /dev/shm\n/dev/loop3           56320     56320         0     100% /snap/core\n/dev/nvme0n1p1      523248     12000    511248       3% /boot/efi\n/dev/sdb1          1000000    250000    750000      25% /mnt/my\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/nvme0n1p2   488384032 200000000 263000000      44% /\ntmpfs             16384000         0  16384000       0% /dev/shm\n/dev/loop3           56320     56320         0     100% /snap/core\n/dev/nvme0n1p1      523248     12000    511248       3% /boot/efi\n/dev/sdb1          1000000    250000    750000      25% /mnt/my\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/nvme0n1p2   488384032 200000000 263000000      44% /\ntmpfs             16384000         0  16384000       0% /dev/shm\n/dev/loop3           56320     56320         0     100% /snap/core\n/dev/nvme0n1p1      523248     12000    511248       3% /boot/efi\n/dev/sdb1          1000000    250000    750000      25% /mnt/my\n",
+    "exit_code": 0
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched gradle -version"
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched gradle -version"
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched gradle -version"
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "exit_code": 0,
+    "error": "exec: \"jps\": executable file not found in $PATH"
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "exit_code": 0,
+    "error": "exec: \"jps\": executable file not found in $PATH"
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "exit_code": 0,
+    "error": "exec: \"jps\": executable file not found in $PATH"
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "limit",
+      "maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched launchctl limit maxfiles"
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "limit",
+      "maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched launchctl limit maxfiles"
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "limit",
+      "maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched launchctl limit maxfiles"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-n",
+      "-P",
+      "-d",
+      "^txt"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -n -P -d ^txt"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-n",
+      "-P",
+      "-d",
+      "^txt"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -n -P -d ^txt"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-n",
+      "-P",
+      "-d",
+      "^txt"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -n -P -d ^txt"
+  },
+  {
+    "name": "make",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched make --version"
+  },
+  {
+    "name": "make",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched make --version"
+  },
+  {
+    "name": "make",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched make --version"
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched mvn -version"
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched mvn -version"
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched mvn -version"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-A",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -A -o pid="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-A",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -A -o pid="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-A",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -A -o pid="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-u",
+      "501",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -u 501 -o pid="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-u",
+      "501",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -u 501 -o pid="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-u",
+      "501",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -u 501 -o pid="
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tan"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tan"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tan"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tan"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tan"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tan"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tlnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tlnp"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tlnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tlnp"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tlnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -tlnp"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-ulnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -ulnp"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-ulnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -ulnp"
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-ulnp"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ss -ulnp"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfiles"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfiles"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfiles"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfilesperproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfilesperproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfilesperproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfilesperproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfilesperproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfilesperproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxprocperuid"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxprocperuid"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxprocperuid"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxprocperuid"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxprocperuid"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxprocperuid"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.num_files"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.num_files"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.num_files"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.num_files"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.num_files"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.num_files"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.tty.ptmx_max"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.tty.ptmx_max"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.tty.ptmx_max"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.tty.ptmx_max"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.tty.ptmx_max"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.tty.ptmx_max"
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which go"
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which go"
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which go"
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which java"
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which java"
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which java"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which node"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which node"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which node"
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which python3"
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which python3"
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which python3"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which ruby"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which ruby"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which ruby"
+  }
+]
