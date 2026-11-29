@@ -26,9 +26,14 @@ spectra-host = { workspace = true }
 spectra-jvm = { workspace = true }
 spectra-macos = { workspace = true }
 spectra-protocol = { workspace = true }
+# `spectra daemon`: the server `daemon run` serves, the client the other subcommands use, and
+# the recorded daemon's canned replies (raw JSON).
+spectra-daemon = { workspace = true }
+serde_json = { workspace = true }
+# `daemon stop`'s signals.
+spectra-sys = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 spectra-contract = { workspace = true }
 
 [lints]

@@ -1,0 +1,1 @@
+probe daemon: daemon: open lock: open /Users/user/.spectra/daemon.lock: permission denied

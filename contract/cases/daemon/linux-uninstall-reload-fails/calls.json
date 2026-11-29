@@ -1,0 +1,20 @@
+[
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "disable",
+      "--now",
+      "spectra-daemon.service"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ],
+    "exit_code": 1
+  }
+]

@@ -196,6 +196,12 @@ pub struct Ctx {
     /// `sample(1)`'s report file and the files `spectra flamegraph` and `spindump --out` write;
     /// recorded cases replay a [`spectra_macos::nativeprofile::FixtureFiles`].
     pub native: Arc<dyn spectra_macos::nativeprofile::Files>,
+    /// `spectra daemon`'s host: the executable, service files, pid file and log, signals, the
+    /// lock probe and the running daemon; recorded cases replay a [`crate::daemon::FixedDaemon`].
+    pub daemon: Arc<dyn crate::daemon::Source>,
+    /// What `spectra daemon run` serves beyond the built-in `daemon.*` methods (the services of
+    /// the Go daemon register here as they are ported).
+    pub daemon_services: Arc<dyn spectra_daemon::server::Services>,
 }
 
 impl Ctx {
@@ -236,6 +242,8 @@ impl Ctx {
             artifacts: Arc::new(spectra_host::artifact::OsWriter),
             jvm_agent: Arc::new(spectra_jvm::jvm::agent::HostAgent),
             native: Arc::new(spectra_macos::nativeprofile::HostFiles { env: Arc::new(SystemEnv) }),
+            daemon: Arc::new(crate::daemon::HostDaemon),
+            daemon_services: Arc::new(spectra_daemon::server::BuiltinsOnly),
         }
     }
 
@@ -980,4 +988,25 @@ pub fn hang(ctx: &Ctx, opts: crate::native::HangOptions) -> Result<spectra_macos
 /// `opts.input`), raw and summarized (Go's `nativeprofile.Spindump`). `Err` is the text Go prints.
 pub fn spindump(ctx: &Ctx, opts: spectra_macos::nativeprofile::SpindumpOptions) -> Result<crate::native::Spindump, String> {
     crate::native::spindump(ctx, &opts)
+}
+
+// ---- w8.1: the per-user daemon ------------------------------------------------------------------
+
+/// What `spectra daemon status` reports: the running daemon's `daemon.status`, checked against
+/// this build's version (Go's `daemonStatus`). `Err` is the text Go prints (not running,
+/// starting, a version mismatch...).
+pub fn daemon_status(ctx: &Ctx) -> Result<spectra_daemon::protocol::StatusResult, String> {
+    let paths = crate::daemon::daemon_paths(ctx, ctx.os.resolve())?;
+    crate::daemon::query_status(ctx, &paths)
+}
+
+/// What `spectra daemon install` writes and `print-plist` prints: the launchd agent (macOS) or
+/// systemd user unit (Linux) that runs `spectra daemon run` (with `--assess-gatekeeper` when
+/// asked), and where it goes (Go's `daemonServiceContent`).
+pub fn daemon_service(ctx: &Ctx, assess_gatekeeper: bool) -> Result<(String, String), String> {
+    let mut run_args = vec!["daemon".to_string(), "run".to_string()];
+    if assess_gatekeeper {
+        run_args.push("--assess-gatekeeper".into());
+    }
+    crate::daemon::service_content(ctx, ctx.os.resolve(), &run_args)
 }

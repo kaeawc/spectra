@@ -1,0 +1,10 @@
+Usage of daemon run:
+  -assess-gatekeeper
+    	re-assess installed apps with spctl in the background, one at a time (macOS)
+  -idle-timeout duration
+    	stop after inactivity
+  -no-notify
+    	disable desktop notifications
+  -watch-interval duration
+    	host monitoring interval (default 15s)
+flag: help requested

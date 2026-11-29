@@ -1,0 +1,20 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "print",
+      "gui/501/dev.spectra.daemon"
+    ],
+    "exit_code": 113
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "bootstrap",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ],
+    "stderr": "Bootstrap failed: 5: Input/output error\n",
+    "exit_code": 5
+  }
+]

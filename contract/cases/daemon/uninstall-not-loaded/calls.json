@@ -1,0 +1,12 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ],
+    "stderr": "Boot-out failed: 3: No such process\n",
+    "exit_code": 3
+  }
+]

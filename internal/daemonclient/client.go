@@ -54,11 +54,17 @@ func Dial(ctx context.Context, socket string) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("daemon client dial: %w", err)
 	}
+	return NewClient(conn), nil
+}
+
+// NewClient starts a client over an already-connected conn, such as one end
+// of a net.Pipe in a test.
+func NewClient(conn net.Conn) *Client {
 	c := &Client{conn: conn, pending: make(map[uint64]chan reply), closed: make(chan struct{})}
 	c.notifyCond = sync.NewCond(&c.notifyMu)
 	go c.dispatchNotifications()
 	go c.readLoop()
-	return c, nil
+	return c
 }
 
 func Discover(paths daemon.Paths) (*Client, bool) {

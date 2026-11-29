@@ -1,0 +1,4 @@
+Usage of daemon install:
+  -assess-gatekeeper
+    	re-assess installed apps with spctl in the background, one at a time (macOS)
+flag: help requested

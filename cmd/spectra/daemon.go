@@ -38,7 +38,7 @@ const daemonAgentLabel = "dev.spectra.daemon"
 const daemonUnitName = "spectra-daemon.service"
 
 func runDaemon(args []string) int {
-	return runDaemonWithIO(args, os.Stdout, os.Stderr, defaultDaemonDeps())
+	return runDaemonWithIO(args, os.Stdout, os.Stderr, daemonDepsFor())
 }
 
 func runDaemonWithIO(args []string, out, stderr io.Writer, deps daemonDeps) int {

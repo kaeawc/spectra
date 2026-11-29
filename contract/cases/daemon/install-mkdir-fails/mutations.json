@@ -1,0 +1,8 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/Library/LaunchAgents",
+    "mode": "0700",
+    "error": "mkdir /Users/user/Library/LaunchAgents: permission denied"
+  }
+]

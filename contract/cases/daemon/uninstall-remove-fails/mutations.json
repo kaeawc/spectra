@@ -1,0 +1,16 @@
+[
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist",
+    "error": "remove /Users/user/Library/LaunchAgents/dev.spectra.daemon.plist: operation not permitted"
+  }
+]

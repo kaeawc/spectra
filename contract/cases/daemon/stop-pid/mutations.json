@@ -1,0 +1,16 @@
+[
+  {
+    "op": "signal",
+    "args": [
+      "1234",
+      "signal 0"
+    ]
+  },
+  {
+    "op": "signal",
+    "args": [
+      "1234",
+      "terminated"
+    ]
+  }
+]

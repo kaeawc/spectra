@@ -56,6 +56,8 @@ pub mod vmmap;
 pub mod vmregions;
 // w6.4: native sampling, flamegraphs, hang classification and spindump.
 pub mod native;
+// w8.1: the per-user daemon.
+pub mod daemon;
 
 use std::io::Write;
 

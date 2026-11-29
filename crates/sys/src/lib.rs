@@ -10,6 +10,8 @@
 pub mod darwin;
 #[cfg(unix)]
 pub mod passwd;
+#[cfg(unix)]
+pub mod peercred;
 
 /// The kernel's page size in bytes (Go's `os.Getpagesize`), or 4096 when `sysconf` fails.
 #[cfg(unix)]

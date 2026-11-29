@@ -1,0 +1,1 @@
+write service: write tempfile: write /Users/user/Library/LaunchAgents/dev.spectra.daemon.plist: no space left on device

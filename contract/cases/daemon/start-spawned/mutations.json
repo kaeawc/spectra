@@ -1,0 +1,11 @@
+[
+  {
+    "op": "spawn",
+    "path": "/Users/user/Library/Logs/Spectra/daemon.jsonl",
+    "name": "/usr/local/bin/spectra",
+    "args": [
+      "daemon",
+      "run"
+    ]
+  }
+]

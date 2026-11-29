@@ -1,0 +1,43 @@
+{
+  "args": [
+    "daemon",
+    "stop"
+  ],
+  "discover": [
+    false
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "files": {
+    "/Users/user/.spectra/daemon.pid": "1234\n"
+  },
+  "goos": "darwin",
+  "mkdir_errors": null,
+  "pid_gone": true,
+  "probes": [
+    {
+      "running": true,
+      "pid": 0
+    },
+    {
+      "running": true,
+      "pid": 0
+    },
+    {
+      "running": true,
+      "pid": 1234
+    }
+  ],
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

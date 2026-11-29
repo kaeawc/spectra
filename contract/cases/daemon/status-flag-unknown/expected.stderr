@@ -1,0 +1,5 @@
+flag provided but not defined: -bogus
+Usage of daemon status:
+  -json
+    	print JSON
+flag provided but not defined: -bogus

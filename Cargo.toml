@@ -28,6 +28,7 @@ spectra-cli = { package = "kae-spectra", path = "crates/cli", version = "0.3.0" 
 spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "0.3.0" }
 spectra-macos = { package = "kae-spectra-macos", path = "crates/macos", version = "0.3.0" }
 spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3.0" }
+spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
@@ -42,6 +43,9 @@ serde_json = { version = "1", default-features = false, features = ["std", "raw_
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 # Go `regexp` filters (`spectra updates --history --grep`, `spectra logs --grep`).
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
+# The per-user daemon's socket server (crates/daemon only): Unix listener, per-connection tasks,
+# timers and SIGTERM. Nothing else in the workspace may depend on it.
+tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.

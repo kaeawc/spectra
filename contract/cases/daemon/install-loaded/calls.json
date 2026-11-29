@@ -1,0 +1,31 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "print",
+      "gui/501/dev.spectra.daemon"
+    ],
+    "stdout": "gui/501/dev.spectra.daemon = {\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ],
+    "stderr": "Boot-out failed: 5: Input/output error\n",
+    "exit_code": 5
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "bootstrap",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ],
+    "stdout": "bootstrapped\n",
+    "exit_code": 0
+  }
+]

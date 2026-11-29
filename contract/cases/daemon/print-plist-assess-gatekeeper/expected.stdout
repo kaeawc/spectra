@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>Label</key><string>dev.spectra.daemon</string>
+<key>StandardOutPath</key><string>/Users/user/Library/Logs/Spectra/daemon.launchd.out.log</string>
+<key>StandardErrorPath</key><string>/Users/user/Library/Logs/Spectra/daemon.launchd.err.log</string>
+<key>ProcessType</key><string>Background</string>
+<key>ProgramArguments</key><array><string>/usr/local/bin/spectra</string><string>daemon</string><string>run</string><string>--assess-gatekeeper</string></array>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+<key>Nice</key><integer>10</integer>
+<key>LowPriorityIO</key><true/>
+<key>ThrottleInterval</key><integer>30</integer>
+</dict></plist>

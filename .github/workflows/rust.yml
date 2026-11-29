@@ -421,6 +421,12 @@ jobs:
             cmp <(./spectra-go "$cmd" --input "$f/root/Users/user/samples/chatter.txt" 2>&1; echo "exit $?") \
               <(target/ci/spectra "$cmd" --input "$f/root/Users/user/samples/chatter.txt" 2>&1; echo "exit $?")
           done
+      # daemon.status cross-wire (#808): the Go CLI against the Rust daemon (`spectra daemon run`)
+      # and the Rust client against the Go daemon, on sockets under /tmp/sd-xw-* with a temporary
+      # HOME; each daemon is stopped by RPC or killed by its own pid.
+      - run: |
+          SPECTRA_GO_BIN="$PWD/spectra-go" SPECTRA_RUST_BIN="$PWD/target/ci/spectra" \
+            cargo test --locked --profile ci -p kae-spectra-daemon --test crosswire -- --test-threads=1
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

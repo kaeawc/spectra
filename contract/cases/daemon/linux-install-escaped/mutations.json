@@ -1,0 +1,31 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/home/user/.config/systemd/user",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/home/user/.config/systemd/user/spectra-daemon.service",
+    "mode": "0644",
+    "data": "[Unit]\nDescription=Spectra local daemon\n\n[Service]\nType=simple\nExecStart=\"/opt/Spectra %% \\\"Tools\\\"\\\\spectra\" daemon run\nRestart=on-failure\nNice=10\nCPUWeight=20\nIOSchedulingClass=idle\n\n[Install]\nWantedBy=default.target\n"
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "enable",
+      "--now",
+      "spectra-daemon.service"
+    ]
+  }
+]

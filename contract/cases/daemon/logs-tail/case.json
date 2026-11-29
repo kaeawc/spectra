@@ -1,0 +1,30 @@
+{
+  "args": [
+    "daemon",
+    "logs",
+    "-n",
+    "2"
+  ],
+  "discover": null,
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "files": {
+    "/Users/user/Library/Logs/Spectra/daemon.jsonl": "a\nb\nc\n"
+  },
+  "goos": "darwin",
+  "mkdir_errors": null,
+  "pid_gone": false,
+  "probes": null,
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

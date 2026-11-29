@@ -1,0 +1,9 @@
+invalid value "x" for flag -seconds: parse error
+Usage of daemon profile:
+  -json
+    	print JSON
+  -kind string
+    	heap, allocs, goroutine or cpu (default "heap")
+  -seconds int
+    	CPU profile duration (kind cpu; default 10, max 120)
+invalid value "x" for flag -seconds: parse error

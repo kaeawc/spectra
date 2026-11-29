@@ -1,0 +1,11 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ],
+    "exit_code": 0
+  }
+]

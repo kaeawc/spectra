@@ -1,0 +1,10 @@
+[
+  {
+    "op": "signal",
+    "args": [
+      "1234",
+      "signal 0"
+    ],
+    "error": "input/output error"
+  }
+]

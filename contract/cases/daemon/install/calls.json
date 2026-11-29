@@ -1,0 +1,20 @@
+[
+  {
+    "name": "launchctl",
+    "args": [
+      "print",
+      "gui/501/dev.spectra.daemon"
+    ],
+    "stderr": "Could not find service \"dev.spectra.daemon\" in domain for user gui: 501\n",
+    "exit_code": 113
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "bootstrap",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ],
+    "exit_code": 0
+  }
+]

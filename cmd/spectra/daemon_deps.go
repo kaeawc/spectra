@@ -33,6 +33,10 @@ type daemonDeps struct {
 	ensureRunning func(context.Context, daemon.Paths, daemonclient.SpawnOptions) (*daemonclient.Client, error)
 }
 
+// daemonDepsFor builds the deps `spectra daemon` runs with; contract
+// recorders replace it.
+var daemonDepsFor = defaultDaemonDeps
+
 func defaultDaemonDeps() daemonDeps {
 	return daemonDeps{
 		paths:      func() (daemon.Paths, error) { return daemon.DefaultPaths(os.Getenv, os.UserHomeDir, runtime.GOOS) },

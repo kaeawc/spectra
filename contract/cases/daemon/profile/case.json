@@ -1,0 +1,41 @@
+{
+  "args": [
+    "daemon",
+    "profile"
+  ],
+  "discover": [
+    true
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "files": null,
+  "goos": "darwin",
+  "mkdir_errors": null,
+  "pid_gone": false,
+  "probes": null,
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": {
+    "daemon.profile": {
+      "result": {
+        "kind": "heap",
+        "path": "/Users/user/.spectra/profiles/heap-20261128T160000.000Z-1.pprof",
+        "heap_alloc_bytes": 1048576,
+        "heap_inuse_bytes": 1625292,
+        "heap_objects": 9000,
+        "sys_bytes": 8388608,
+        "num_gc": 3,
+        "num_goroutine": 12
+      }
+    }
+  },
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}
