@@ -347,9 +347,6 @@ func (c *ctWConn) drain(t *testing.T) []byte {
 func ctWRun(t *testing.T, name string, in ctWInput) {
 	t.Helper()
 	c := contracttest.New(t, "daemon-watch", name)
-	origLocal := time.Local
-	time.Local = time.FixedZone("TEST", -21600)
-	defer func() { time.Local = origLocal }()
 	if in.Start == "" {
 		in.Start = ctWDefaultStart
 	}
