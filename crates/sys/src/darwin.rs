@@ -309,6 +309,64 @@ pub fn procargs2(pid: i32) -> io::Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// One process of [`list_processes`]. A process whose BSD info could not be read (`known` is
+/// false) still counts: only its pid is real.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProcRow {
+    pub pid: i32,
+    pub ppid: i32,
+    /// The real uid.
+    pub uid: u32,
+    pub comm: String,
+    pub start_sec: i64,
+    pub start_usec: i64,
+    pub known: bool,
+}
+
+/// Every process on the host with its parent, real uid, short command name and start time: the
+/// pids from `proc_listallpids`, each described by `PROC_PIDTBSDINFO` (what Go's
+/// `kern.proc.all` sysctl returns).
+pub fn list_processes() -> io::Result<Vec<ProcRow>> {
+    // SAFETY: a null buffer with size 0 only asks how many bytes the pid list needs.
+    let bytes = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) };
+    if bytes <= 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // Room for processes that start between the two calls.
+    let slots = usize::try_from(bytes).unwrap_or(0) / size_of::<c_int>() + 64;
+    let mut pids = vec![0 as c_int; slots];
+    let size = c_int::try_from(slots * size_of::<c_int>()).unwrap_or(c_int::MAX);
+    // SAFETY: `pids` has `slots` writable ints, `size` bytes, as the size passed says.
+    let got = unsafe { libc::proc_listallpids(pids.as_mut_ptr().cast::<c_void>(), size) };
+    if got <= 0 {
+        return Err(io::Error::last_os_error());
+    }
+    pids.truncate(usize::try_from(got).unwrap_or(0) / size_of::<c_int>().max(1));
+    Ok(pids.into_iter().filter(|&p| p > 0).map(proc_row).collect())
+}
+
+fn proc_row(pid: c_int) -> ProcRow {
+    let mut info = MaybeUninit::<libc::proc_bsdinfo>::zeroed();
+    let size = size_of::<libc::proc_bsdinfo>() as c_int;
+    // SAFETY: `info` is a zeroed `proc_bsdinfo` of `size` bytes, the struct this flavor fills.
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTBSDINFO, 0, info.as_mut_ptr().cast::<c_void>(), size) };
+    if n != size {
+        return ProcRow { pid, ppid: 0, uid: 0, comm: String::new(), start_sec: 0, start_usec: 0, known: false };
+    }
+    // SAFETY: the call filled the whole struct (n == size), which holds only integers and arrays.
+    let info = unsafe { info.assume_init() };
+    let comm: Vec<u8> = info.pbi_comm.iter().map(|&c| c as u8).take_while(|&b| b != 0).collect();
+    ProcRow {
+        pid,
+        ppid: i32::try_from(info.pbi_ppid).unwrap_or(0),
+        uid: info.pbi_ruid,
+        comm: String::from_utf8_lossy(&comm).into_owned(),
+        start_sec: i64::try_from(info.pbi_start_tvsec).unwrap_or(0),
+        start_usec: i64::try_from(info.pbi_start_tvusec).unwrap_or(0),
+        known: true,
+    }
+}
+
 /// The BSD short name (`pbi_name`, up to 32 bytes) of `pid` from `PROC_PIDTASKALLINFO`.
 pub fn proc_bsd_name(pid: i32) -> io::Result<String> {
     let mut info = MaybeUninit::<libc::proc_taskallinfo>::zeroed();

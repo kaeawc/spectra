@@ -104,6 +104,49 @@ pub fn core_rlimit() -> std::io::Result<(u64, u64)> {
     Ok((rl.rlim_cur, rl.rlim_max))
 }
 
+/// The soft and hard `RLIMIT_NPROC` of this process, raw (Go's
+/// `unix.Getrlimit(RLIMIT_NPROC, ...)`; unlimited is `RLIM_INFINITY`).
+#[cfg(unix)]
+pub fn nproc_rlimit() -> std::io::Result<(u64, u64)> {
+    // SAFETY: an all-zero rlimit is a valid value to overwrite.
+    let mut rl: libc::rlimit = unsafe { std::mem::zeroed() };
+    // SAFETY: `rl` is a valid, writable rlimit for the call.
+    if unsafe { libc::getrlimit(libc::RLIMIT_NPROC, &mut rl) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok((rl.rlim_cur as u64, rl.rlim_max as u64))
+}
+
+/// The user plus system CPU time this process has used, in nanoseconds (Go's `getrusage(RUSAGE_SELF)`
+/// summed).
+#[cfg(unix)]
+pub fn self_cpu_nanos() -> std::io::Result<i64> {
+    // SAFETY: an all-zero rusage is a valid value to overwrite.
+    let mut ru: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: `ru` is a valid, writable rusage for the call.
+    if unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut ru) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // `time_t` is 64-bit on both hosts; `suseconds_t` is 32-bit on macOS and 64-bit on Linux.
+    #[allow(clippy::unnecessary_cast)]
+    let nanos = |t: libc::timeval| (t.tv_sec as i64).saturating_mul(1_000_000_000).saturating_add((t.tv_usec as i64).saturating_mul(1000));
+    Ok(nanos(ru.ru_utime).saturating_add(nanos(ru.ru_stime)))
+}
+
+/// The blocks available to unprivileged users on the filesystem holding `path` and the block size
+/// (Go's `unix.Statfs`' `Bavail` and `Bsize`).
+#[cfg(unix)]
+pub fn statfs_avail(path: &str) -> std::io::Result<(u64, u64)> {
+    let cpath = std::ffi::CString::new(path).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+    // SAFETY: an all-zero statfs is a valid value to overwrite.
+    let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `cpath` is a valid NUL-terminated string and `st` a valid, writable statfs.
+    if unsafe { libc::statfs(cpath.as_ptr(), &mut st) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok((st.f_bavail as u64, st.f_bsize as u64))
+}
+
 /// The logical CPUs this process may run on (Go's `runtime.NumCPU`): `hw.ncpu` on macOS, the
 /// scheduler affinity mask on Linux (not the cgroup quota), at least 1.
 #[cfg(target_os = "macos")]
