@@ -215,3 +215,18 @@ fn connect_errors_are_redacted() {
     let e = connect("redis://:hunter2@h/x", Duration::from_secs(1)).err().expect("a value").to_string();
     assert_eq!(e, "dbinspect: parse dsn redis://:[redacted]@h/x: redis: invalid database number: \"x\"");
 }
+
+#[test]
+fn hostile_replies_are_errors_not_panics() {
+    let read = |b: &[u8]| read_reply(&mut BufReader::new(b), 0);
+    assert!(read(b"\r\n").is_err(), "a bare CRLF line");
+    // A server streaming empty pushes: bounded, iterative, no stack growth.
+    let pushes = b">0\r\n".repeat(100_000);
+    assert_eq!(read(&pushes).expect_err("too many pushes").to_string(), "redis: too many push or attribute frames");
+    let attrs = b"|0\r\n".repeat(100_000);
+    assert!(read(&attrs).is_err());
+    // A few out-of-band frames before the reply are still skipped.
+    assert_eq!(read(b">0\r\n|0\r\n+OK\r\n").expect("reply"), Reply::Simple("OK".into()));
+    let deep = b"*1\r\n".repeat(64);
+    assert_eq!(read(&deep).expect_err("deep").to_string(), "redis: reply nested too deeply");
+}

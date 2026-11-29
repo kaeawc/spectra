@@ -363,3 +363,22 @@ fn parses_a_greeting() {
     assert!(parse_handshake(&[9]).is_err());
     assert!(parse_handshake(&[10, b'x', 0, 1]).is_err());
 }
+
+#[test]
+fn hostile_values_and_dsns_are_errors_not_panics() {
+    assert_eq!(parse_datetime("2020-01-01 00:00:00.ééééé"), None);
+    assert_eq!(parse_datetime("2020-01-01 00:00:00.1234567890"), None);
+    let col = Column { name: "c".into(), charset: 63, kind: 12, flags: 0 };
+    assert_eq!(typed(&col, "2020-01-01 00:00:00.ééééé".as_bytes()), Value::Text("2020-01-01 00:00:00.ééééé".into()));
+    assert_eq!(driver_dsn("Postgres://u:pw@db/x").expect_err("scheme"), "dbinspect: unsupported scheme \"postgres\" for mysql connector");
+}
+
+#[test]
+fn placeholders_inside_quotes_and_backticks_stay() {
+    let sql = "SELECT * FROM `a?b`.`c``?` WHERE x = '?' AND y = \"\\\"?\" LIMIT ?";
+    assert_eq!(
+        interpolate(sql, &[Value::Int(5)], false).expect("one placeholder"),
+        "SELECT * FROM `a?b`.`c``?` WHERE x = '?' AND y = \"\\\"?\" LIMIT 5"
+    );
+    assert_eq!(interpolate("SELECT 'it''s ?', ?", &[Value::Int(1)], true).expect("doubled quote"), "SELECT 'it''s ?', 1");
+}

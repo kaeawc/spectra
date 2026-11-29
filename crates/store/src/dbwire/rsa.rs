@@ -5,6 +5,9 @@
 
 use sha1::{Digest, Sha1};
 
+/// The largest server modulus accepted (real MySQL keys are 2048 or 4096 bits).
+const MAX_MODULUS_BITS: usize = 8192;
+
 /// A public key: modulus and exponent, big-endian bytes without leading zeros.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct PublicKey {
@@ -31,6 +34,15 @@ pub(crate) fn parse_pem(pem: &[u8]) -> Result<PublicKey, String> {
     let e = strip(outer.take(0x02).ok_or_else(bad)?);
     if n.is_empty() || e.is_empty() {
         return Err(bad());
+    }
+    // Go's crypto/rsa bounds: the exponent in [2, 2^31-1], and a modulus no larger than any real
+    // server key, so a hostile key can't pin the CPU.
+    let exp = e.iter().fold(0u64, |acc, b| (acc << 8) | u64::from(*b));
+    if e.len() > 4 || !(2..=0x7fff_ffff).contains(&exp) {
+        return Err("crypto/rsa: public exponent out of range".into());
+    }
+    if n.len() * 8 > MAX_MODULUS_BITS {
+        return Err("crypto/rsa: modulus too large".into());
     }
     Ok(PublicKey { n, e })
 }
@@ -316,5 +328,43 @@ mod tests {
         );
         assert_eq!(parse_pem(pem1.as_bytes()), Ok(PublicKey { n: vec![0xc5], e: vec![3] }));
         assert!(parse_pem(b"-----BEGIN PUBLIC KEY-----\nnot base64!\n-----END PUBLIC KEY-----").is_err());
+    }
+
+    /// A hostile server key must not pin the CPU: Go's exponent and size bounds.
+    #[test]
+    fn rejects_hostile_keys() {
+        use base64::Engine as _;
+        let pem = |n: &[u8], e: &[u8]| {
+            let int = |v: &[u8]| {
+                let mut out = vec![0x02];
+                out.extend(der_len(v.len()));
+                out.extend_from_slice(v);
+                out
+            };
+            let body: Vec<u8> = int(n).into_iter().chain(int(e)).collect();
+            let mut seq = vec![0x30];
+            seq.extend(der_len(body.len()));
+            seq.extend(body);
+            format!(
+                "-----BEGIN RSA PUBLIC KEY-----\n{}\n-----END RSA PUBLIC KEY-----\n",
+                base64::engine::general_purpose::STANDARD.encode(seq)
+            )
+        };
+        let n = vec![0xc5; 64];
+        assert!(parse_pem(pem(&n, &[1, 0, 1]).as_bytes()).is_ok());
+        let huge_e = vec![0xff; 100_000];
+        assert_eq!(parse_pem(pem(&n, &huge_e).as_bytes()), Err("crypto/rsa: public exponent out of range".into()));
+        assert_eq!(parse_pem(pem(&n, &[1]).as_bytes()), Err("crypto/rsa: public exponent out of range".into()));
+        assert_eq!(parse_pem(pem(&n, &[0x80, 0, 0, 0]).as_bytes()), Err("crypto/rsa: public exponent out of range".into()));
+        assert_eq!(parse_pem(pem(&vec![0xc5; 1025], &[1, 0, 1]).as_bytes()), Err("crypto/rsa: modulus too large".into()));
+    }
+
+    fn der_len(len: usize) -> Vec<u8> {
+        match len {
+            0..=127 => vec![len as u8],
+            128..=255 => vec![0x81, len as u8],
+            256..=65535 => vec![0x82, (len >> 8) as u8, len as u8],
+            _ => vec![0x83, (len >> 16) as u8, (len >> 8) as u8, len as u8],
+        }
     }
 }

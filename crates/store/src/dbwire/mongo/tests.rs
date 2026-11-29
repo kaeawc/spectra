@@ -29,6 +29,16 @@ fn parses_connection_strings() {
     assert!(parse_uri("mongodb+srv://u:pw@cluster0.example.net/").expect_err("an error").contains("not supported"));
     assert!(parse_uri("mongodb://u:pw@h/?authMechanism=PLAIN").is_err());
     assert!(parse_uri("mongodb:///app").is_err());
+    for opt in [
+        "tlsCAFile=/ca.pem",
+        "tlsCertificateKeyFile=/c.pem",
+        "tlsCertificateFile=/c",
+        "tlsPrivateKeyFile=/k",
+        "sslCertificateAuthorityFile=/ca",
+    ] {
+        let e = parse_uri(&format!("mongodb://u:pw@h/?{opt}")).expect_err("fails closed instead of plaintext");
+        assert!(e.ends_with("is not supported by this build yet"), "{e}");
+    }
     let e = connect("mongodb://u:hunter2@h/?tls=maybe", Duration::from_secs(1)).err().expect("a value").to_string();
     assert_eq!(e, "dbinspect: connect mongodb://u:[redacted]@h/?tls=maybe: error parsing uri: invalid value for boolean option: maybe");
 }
@@ -310,4 +320,67 @@ fn server_selection_reports_unreachable_seeds() {
         e,
         "dbinspect: ping mongodb://127.0.0.1:1,127.0.0.1:2/app: server selection error: dial tcp 127.0.0.1:2: connect: connection refused"
     );
+}
+
+/// A server whose replies are hostile bytes after a normal request.
+fn hostile(reply: Vec<u8>) -> u16 {
+    let l = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = l.local_addr().expect("addr").port();
+    thread::spawn(move || {
+        let Ok((sock, _)) = l.accept() else { return };
+        let mut f = Fake { s: sock };
+        if let Some((id, _)) = f.read() {
+            let mut m = reply;
+            m[8..12].copy_from_slice(&id.to_le_bytes());
+            let _ = f.s.write_all(&m);
+        }
+    });
+    port
+}
+
+#[test]
+fn a_negative_or_oversized_body_length_is_an_error_not_a_panic() {
+    for doc_len in [-1i32, i32::MAX, 1000] {
+        let mut m = Vec::new();
+        m.extend_from_slice(&(16 + 5 + 8i32).to_le_bytes());
+        m.extend_from_slice(&1i32.to_le_bytes());
+        m.extend_from_slice(&0i32.to_le_bytes());
+        m.extend_from_slice(&OP_MSG.to_le_bytes());
+        m.extend_from_slice(&[0, 0, 0, 0, 0]);
+        m.extend_from_slice(&doc_len.to_le_bytes());
+        m.extend_from_slice(&[0, 0, 0, 0]);
+        let port = hostile(m);
+        let cfg = parse_uri(&format!("mongodb://127.0.0.1:{port}")).expect("uri");
+        let mut c = Client::dial(&format!("127.0.0.1:{port}"), &cfg, Duration::from_secs(5)).expect("dial");
+        assert_eq!(c.command("admin", Doc::command("ping", Bson::Int32(1))).expect_err("malformed"), "malformed reply body", "{doc_len}");
+    }
+}
+
+#[test]
+fn defaults_to_scram_sha_1_without_supported_mechs() {
+    let (tx, rx) = mpsc::channel();
+    let port = serve_without_mechs(tx);
+    let _ = connect(&format!("mongodb://ops:pw@127.0.0.1:{port}/app"), Duration::from_secs(5));
+    let start = rx.iter().find(|d| d.0[0].0 == "saslStart").expect("saslStart");
+    assert_eq!(start.get("mechanism"), Some(&s("SCRAM-SHA-1")));
+}
+
+/// A standalone whose hello lists no mechanisms; it refuses the SASL start.
+fn serve_without_mechs(log: mpsc::Sender<Doc>) -> u16 {
+    let l = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = l.local_addr().expect("addr").port();
+    thread::spawn(move || {
+        let Ok((sock, _)) = l.accept() else { return };
+        let mut f = Fake { s: sock };
+        while let Some((id, cmd)) = f.read() {
+            let _ = log.send(cmd.clone());
+            let reply = if cmd.0[0].0 == "hello" {
+                ok(vec![("isWritablePrimary", Bson::Bool(true))])
+            } else {
+                Doc(vec![("ok".into(), Bson::Double(0.0)), ("errmsg".into(), s("no"))])
+            };
+            f.write(id, &reply);
+        }
+    });
+    port
 }

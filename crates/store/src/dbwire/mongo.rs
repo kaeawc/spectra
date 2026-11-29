@@ -125,6 +125,16 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
                 }
             }
             "directconnection" => cfg.direct = opt_bool(&v)?,
+            // Go turns TLS on for these. A custom CA or client certificate can't be honored yet, so
+            // fail closed rather than dial in plaintext.
+            "tlscafile"
+            | "sslcertificateauthorityfile"
+            | "tlscertificatekeyfile"
+            | "tlscertificatefile"
+            | "tlsprivatekeyfile"
+            | "sslclientcertificatekeyfile" => {
+                return Err(format!("{k} is not supported by this build yet"));
+            }
             _ => {}
         }
     }
@@ -229,11 +239,9 @@ impl Client {
     fn finish(mut self, r: Role, cfg: &Config) -> Result<Client, String> {
         self.read_pref = r.set_name || r.mongos;
         if let Some(user) = &cfg.user {
-            let mech = cfg.mechanism.unwrap_or(if r.mechs.iter().any(|m| m == "SCRAM-SHA-256") || r.mechs.is_empty() {
-                Mechanism::Sha256
-            } else {
-                Mechanism::Sha1
-            });
+            // Go's DefaultAuthenticator: SCRAM-SHA-256 only when the server lists it.
+            let mech =
+                cfg.mechanism.unwrap_or(if r.mechs.iter().any(|m| m == "SCRAM-SHA-256") { Mechanism::Sha256 } else { Mechanism::Sha1 });
             self.authenticate(mech, user, &cfg.password, &cfg.auth_source).map_err(|e| format!("auth error: {e}"))?;
         }
         Ok(self)
@@ -334,11 +342,12 @@ impl Client {
         if body.get(4) != Some(&0) {
             return Err("reply has no body section".into());
         }
-        let doc_len = body.get(5..9).map_or(0, |b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize);
-        if 5 + doc_len > end {
-            return Err("malformed reply body".into());
+        // The length comes from the server: negative or past the message is malformed.
+        let doc_len = body.get(5..9).and_then(|b| usize::try_from(i32::from_le_bytes([b[0], b[1], b[2], b[3]])).ok());
+        match doc_len.and_then(|n| n.checked_add(5)).filter(|stop| *stop <= end) {
+            Some(stop) => bson::decode(&body[5..stop]),
+            None => Err("malformed reply body".into()),
         }
-        bson::decode(&body[5..5 + doc_len])
     }
 
     /// Runs one allowlisted command on `db` and returns the reply, or the server's error.

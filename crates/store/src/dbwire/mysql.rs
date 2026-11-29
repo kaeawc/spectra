@@ -67,8 +67,7 @@ pub fn driver_dsn(dsn: &str) -> Result<String, String> {
         return Err(format!("dbinspect: parse dsn {}: invalid URL", redact_dsn(dsn)));
     };
     if u.scheme != "mysql" {
-        let scheme = dsn.split_once("://").map_or("", |(s, _)| s);
-        return Err(format!("dbinspect: unsupported scheme {} for mysql connector", crate::dbinspect::go_quote(scheme)));
+        return Err(format!("dbinspect: unsupported scheme {} for mysql connector", crate::dbinspect::go_quote(&u.scheme)));
     }
     let mut b = String::new();
     if let Some((user, pass)) = &u.user {
@@ -517,21 +516,37 @@ fn is_select(sql: &str) -> bool {
     t.len() >= 6 && t[..6].eq_ignore_ascii_case("SELECT")
 }
 
-/// go-sql-driver's `interpolateParams`: each `?` replaced by a quoted literal.
+/// go-sql-driver's `interpolateParams`: each `?` outside quotes and backticks replaced by a
+/// quoted literal (a `?` in a quoted identifier such as a sampled table name stays as it is).
 pub(crate) fn interpolate(sql: &str, args: &[Value], no_backslash: bool) -> Result<String, String> {
     let mut out = String::with_capacity(sql.len() + 16);
     let mut it = args.iter();
-    for (i, part) in sql.split('?').enumerate() {
-        if i > 0 {
-            match it.next().ok_or("sql: expected more arguments")? {
-                Value::Null => out.push_str("NULL"),
-                Value::Int(n) => out.push_str(&n.to_string()),
-                Value::Bool(b) => out.push(if *b { '1' } else { '0' }),
-                Value::Text(s) => quote(&mut out, s, no_backslash),
-                other => return Err(format!("dbwire: unsupported argument {other:?}")),
+    let mut quote_char: Option<char> = None;
+    let mut chars = sql.chars();
+    while let Some(c) = chars.next() {
+        match (quote_char, c) {
+            (None, '`' | '\'' | '"') => quote_char = Some(c),
+            (Some(q), _) if c == q => quote_char = None,
+            (Some('\'' | '"'), '\\') if !no_backslash => {
+                out.push(c);
+                if let Some(next) = chars.next() {
+                    out.push(next);
+                }
+                continue;
             }
+            (None, '?') => {
+                match it.next().ok_or("sql: expected more arguments")? {
+                    Value::Null => out.push_str("NULL"),
+                    Value::Int(n) => out.push_str(&n.to_string()),
+                    Value::Bool(b) => out.push(if *b { '1' } else { '0' }),
+                    Value::Text(s) => quote(&mut out, s, no_backslash),
+                    other => return Err(format!("dbwire: unsupported argument {other:?}")),
+                }
+                continue;
+            }
+            _ => {}
         }
-        out.push_str(part);
+        out.push(c);
     }
     if it.next().is_some() {
         return Err("sql: too many arguments".into());
@@ -759,7 +774,10 @@ pub(crate) fn parse_datetime(s: &str) -> Option<jiff::Timestamp> {
     if y == 0 && mo == 0 && da == 0 {
         return jiff::Timestamp::from_second(-62_135_596_800).ok();
     }
-    let nanos: i32 = if frac.is_empty() { 0 } else { format!("{frac:0<9}")[..9].parse().ok()? };
+    if frac.len() > 9 || !frac.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let nanos: i32 = if frac.is_empty() { 0 } else { format!("{frac:0<9}").parse().ok()? };
     let dt = jiff::civil::DateTime::new(
         i16::try_from(y).ok()?,
         i8::try_from(mo).ok()?,

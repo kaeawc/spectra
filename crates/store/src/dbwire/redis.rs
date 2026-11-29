@@ -256,11 +256,25 @@ fn bad(msg: &str) -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::InvalidData, format!("redis: {msg}"))
 }
 
-/// Reads one RESP2/RESP3 reply. Pushes (`>`) and attributes (`|`) are skipped.
+/// Out-of-band frames (pushes, attributes) skipped before one reply, at most.
+const MAX_SKIPPED_FRAMES: usize = 64;
+
+/// Reads one RESP2/RESP3 reply. Pushes (`>`) and attributes (`|`) are skipped, iteratively and
+/// a bounded number of times, so a server streaming them can't grow the stack or spin.
 pub fn read_reply(r: &mut impl BufRead, depth: usize) -> std::io::Result<Reply> {
     if depth > 16 {
         return Err(bad("reply nested too deeply"));
     }
+    for _ in 0..=MAX_SKIPPED_FRAMES {
+        if let Some(reply) = read_frame(r, depth)? {
+            return Ok(reply);
+        }
+    }
+    Err(bad("too many push or attribute frames"))
+}
+
+/// One frame: `None` for a push or attribute, which [`read_reply`] skips.
+fn read_frame(r: &mut impl BufRead, depth: usize) -> std::io::Result<Option<Reply>> {
     let mut line = Vec::new();
     r.read_until(b'\n', &mut line)?;
     if line.is_empty() {
@@ -270,13 +284,16 @@ pub fn read_reply(r: &mut impl BufRead, depth: usize) -> std::io::Result<Reply> 
         return Err(bad("invalid reply line"));
     }
     line.truncate(line.len() - 2);
+    if line.is_empty() {
+        return Err(bad("empty reply line"));
+    }
     let (kind, rest) = (line[0], String::from_utf8_lossy(&line[1..]).into_owned());
     let int = |s: &str| s.parse::<i64>().map_err(|_| bad(&format!("invalid length {s:?}")));
     let count = |s: &str| -> std::io::Result<Option<usize>> {
         let n = int(s)?;
         if n < 0 { Ok(None) } else { usize::try_from(n).map(Some).map_err(|_| bad("length")) }
     };
-    Ok(match kind {
+    Ok(Some(match kind {
         b'+' => Reply::Simple(rest),
         b'-' => Reply::Error(rest),
         b':' => Reply::Int(int(&rest)?),
@@ -311,7 +328,7 @@ pub fn read_reply(r: &mut impl BufRead, depth: usize) -> std::io::Result<Reply> 
                     v.push(read_reply(r, depth + 1)?);
                 }
                 if kind == b'>' {
-                    return read_reply(r, depth);
+                    return Ok(None);
                 }
                 Reply::Array(v)
             }
@@ -325,12 +342,12 @@ pub fn read_reply(r: &mut impl BufRead, depth: usize) -> std::io::Result<Reply> 
                 m.push((k, v));
             }
             if kind == b'|' {
-                return read_reply(r, depth);
+                return Ok(None);
             }
             Reply::Map(m)
         }
         _ => return Err(bad(&format!("invalid reply: {:?}", String::from_utf8_lossy(&line)))),
-    })
+    }))
 }
 
 impl RedisRunner for Client {
