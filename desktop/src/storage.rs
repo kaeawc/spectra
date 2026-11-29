@@ -7,7 +7,6 @@
 //! Read-only: nothing here deletes, moves or writes anything.
 
 use std::collections::HashMap;
-use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -17,7 +16,6 @@ use spectra_cli::{Ctx, api};
 
 use crate::app::App;
 use crate::direct;
-use crate::run::{Ended, run_until};
 use crate::system::{VOLUME_WARN, Volume, VolumeFigures};
 use spectra_base::gojson::GoTime;
 
@@ -26,47 +24,10 @@ use spectra_base::gojson::GoTime;
 pub const DU_DEADLINE: Duration = Duration::from_secs(15 * 60);
 /// How long the Time Machine read may take: it answers in well under a second.
 pub const TM_DEADLINE: Duration = Duration::from_secs(30);
-/// The most a command may print: a snapshot list or diff is a few KB.
-const MAX_OUTPUT: usize = 4 << 20;
 /// Folders and files listed per measurement.
 pub const TOP: usize = 15;
 /// A disk with less than this free is low: macOS needs room for updates, swap and caches.
 pub const LOW_FREE: f64 = 20.0 * 1024.0 * 1024.0 * 1024.0;
-
-/// What a command printed and how it exited.
-#[derive(Clone, Debug, Default)]
-pub struct Ran {
-    pub code: Option<i32>,
-    pub stdout: String,
-    pub stderr: String,
-}
-
-/// Runs `spectra <args>` until it ends, the deadline passes or `cancel` is set: the Compare
-/// page's snapshot list and diff (`spectra snapshot`, not ported to the command layer yet). Tests
-/// swap in a fake that records the args and runs nothing.
-pub trait Runner: Send + Sync {
-    fn run(&self, args: &[String], deadline: Duration, cancel: &AtomicBool) -> Result<Ran, String>;
-}
-
-/// The real Spectra, from `SPECTRA_BIN` or `PATH`, with a deadline and an output cap.
-pub struct SpectraBin;
-
-impl Runner for SpectraBin {
-    fn run(&self, args: &[String], deadline: Duration, cancel: &AtomicBool) -> Result<Ran, String> {
-        let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
-        let mut cmd = Command::new(&bin);
-        cmd.args(args);
-        let out = run_until(cmd, deadline, MAX_OUTPUT, cancel).map_err(|e| match e {
-            Ended::Cancelled => format!("{bin} was stopped"),
-            Ended::Failed(e) => crate::procs::run_failure(&bin, e),
-        })?;
-        Ok(Ran {
-            code: out.status.code(),
-            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
-        })
-    }
-}
 
 /// What a folder is sized with: one level of folders and the biggest files. The path is only
 /// ever a path, never read as a flag.

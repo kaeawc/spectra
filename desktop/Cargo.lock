@@ -3737,6 +3737,8 @@ dependencies = [
  "kae-spectra-host",
  "kae-spectra-jvm",
  "kae-spectra-macos",
+ "kae-spectra-rules",
+ "kae-spectra-store",
  "rune",
  "rune-kit",
  "serde",

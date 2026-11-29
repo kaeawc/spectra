@@ -1,15 +1,13 @@
-//! "What's different from when it was fine?": the snapshots and baselines Spectra has stored
-//! (`spectra snapshot list`), a diff of one against another or against now (`spectra snapshot
-//! diff`), and a snapshot taken on a press (`spectra snapshot create`).
+//! "What's different from when it was fine?": the snapshots and baselines Spectra has stored,
+//! a diff of one against another or against now, and a snapshot taken on a press: the command
+//! layer's `snapshot list`, `snapshot diff` and `snapshot create`, called in-process
+//! ([`spectra_cli::api`]) on a thread of their own.
 //!
 //! The list is read when the page opens. A diff and a snapshot run only on a press, each on a
-//! thread of its own with a deadline and the run seam's output cap (4 MB: a diff of two real
-//! snapshots was 100 KB, and `snapshot create` prints a short summary, not the 10 MB snapshot
-//! it stores), through the same run seam as every other
-//! Spectra call (the daemon has no method for these, so the seam runs the CLI). Spectra's diff
-//! covers the host, apps, Java installs, Homebrew packages, active language versions, listening
-//! ports, VPN, PATH, resource limits, kernel settings and install history; login items and
-//! services are not in it, and the page says so.
+//! thread of its own with a deadline (the daemon has no method for these, so they never go
+//! through it). Spectra's diff covers the host, apps, Java installs, Homebrew packages, active
+//! language versions, listening ports, VPN, PATH, resource limits, kernel settings and install
+//! history; login items and services are not in it, and the page says so.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,10 +15,17 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde_json::Value;
+pub use spectra_cli::snapshot::{CreateOptions, Options, Report};
+use spectra_cli::{Ctx, api};
+use spectra_store::snapshot::KIND_BASELINE;
+use spectra_store::snapshotquery::DiffOptions;
+
+pub use spectra_store::diff::{Change, ChangeKind as Kind, Result as Diff, Section};
+/// One stored snapshot or baseline.
+pub use spectra_store::store::SnapshotRow as Stored;
 
 use crate::app::App;
-use crate::storage::{Ran, Runner, SpectraBin};
+use crate::direct;
 use crate::system::fmt_size;
 
 /// Reading the stored list: a database read, well under a second.
@@ -38,49 +43,56 @@ pub const STORE: &str = "~/.spectra/spectra.db";
 /// The label a baseline taken here gets.
 const BASELINE_NAME: &str = "Taken in Spectra Desktop";
 
-pub fn list_args() -> Vec<String> {
-    ["snapshot", "list", "--json"].map(String::from).to_vec()
-}
-
-/// The flags come first: Spectra stops reading flags at the first snapshot id. `to` is `None`
-/// for now.
-pub fn diff_args(from: &str, to: Option<&str>) -> Vec<String> {
-    ["snapshot", "diff", "--json", from, to.unwrap_or("live")]
-        .map(String::from)
-        .to_vec()
-}
-
-pub fn take_args(baseline: bool) -> Vec<String> {
-    let mut a = vec!["snapshot".to_owned(), "create".to_owned()];
-    if baseline {
-        a.extend(["--baseline".to_owned(), "--name".to_owned()]);
-        a.push(BASELINE_NAME.to_owned());
+/// What `spectra snapshot list` reads: every stored snapshot, live and baseline.
+pub fn list_options() -> Options {
+    Options::List {
+        kind: String::new(),
     }
-    a
 }
 
-/// One stored snapshot or baseline.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Stored {
-    pub id: String,
-    /// `2026-11-22 12:15 UTC`, or what Spectra gave when it isn't a date.
-    pub when: String,
-    taken_at: String,
-    pub baseline: bool,
-    /// The label a baseline was given, empty when none.
-    pub name: String,
-    pub apps: u64,
+/// `to` is `None` for now: `spectra snapshot diff <from> live`.
+pub fn diff_options(from: &str, to: Option<&str>) -> DiffOptions {
+    DiffOptions {
+        a: from.to_owned(),
+        b: to.unwrap_or("live").to_owned(),
+        ..DiffOptions::default()
+    }
 }
 
-fn field<'a>(v: &'a Value, keys: &[&str]) -> Option<&'a Value> {
-    keys.iter().find_map(|k| v.get(*k)).filter(|x| !x.is_null())
+/// What `spectra snapshot create [--baseline --name …]` does: apps and all, stored.
+pub fn take_options(baseline: bool) -> CreateOptions {
+    CreateOptions {
+        collect: Default::default(),
+        baseline,
+        name: if baseline {
+            BASELINE_NAME.to_owned()
+        } else {
+            String::new()
+        },
+        store: true,
+    }
 }
 
-fn st(v: &Value, keys: &[&str]) -> String {
-    field(v, keys)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
+/// What the page reads off a stored snapshot.
+pub trait StoredFigures {
+    /// `2026-11-22 12:15 UTC`.
+    fn when(&self) -> String;
+    fn baseline(&self) -> bool;
+    fn apps(&self) -> u64;
+}
+
+impl StoredFigures for Stored {
+    fn when(&self) -> String {
+        when(&self.taken_at.to_string())
+    }
+
+    fn baseline(&self) -> bool {
+        self.kind == KIND_BASELINE
+    }
+
+    fn apps(&self) -> u64 {
+        u64::try_from(self.app_count).unwrap_or(0)
+    }
 }
 
 /// `2026-11-22T12:15:40.4Z` as `2026-11-22 12:15 UTC`; anything else as it came.
@@ -95,128 +107,35 @@ fn when(date: &str) -> String {
     }
 }
 
-/// Reads `spectra snapshot list --json`: a list, newest first. Spectra prints nothing at all
-/// when none is stored, and `null` for an empty list of baselines; both read as no snapshots.
-pub fn parse_list(json: &str) -> Result<Vec<Stored>, String> {
-    if json.trim().is_empty() {
-        return Ok(Vec::new());
-    }
-    let v: Value = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's snapshot list didn't read as JSON: {e}"))?;
-    let rows = match &v {
-        Value::Null => return Ok(Vec::new()),
-        Value::Array(a) => a,
-        _ => return Err("Spectra's snapshot list wasn't a JSON list".into()),
-    };
-    let mut out: Vec<Stored> = rows
-        .iter()
-        .map(|r| {
-            let taken_at = st(r, &["TakenAt", "taken_at"]);
-            Stored {
-                id: st(r, &["ID", "id"]),
-                when: when(&taken_at),
-                taken_at,
-                baseline: st(r, &["Kind", "kind"]) == "baseline",
-                name: st(r, &["Name", "name"]),
-                apps: field(r, &["AppCount", "app_count"])
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0),
-            }
-        })
-        .filter(|s| !s.id.is_empty())
-        .collect();
-    out.sort_by(|a, b| b.taken_at.cmp(&a.taken_at));
-    Ok(out)
+/// The stored snapshots as the page lists them: newest first, those without an id (no use to a
+/// diff) left out.
+pub fn listed(mut rows: Vec<Stored>) -> Vec<Stored> {
+    rows.retain(|r| !r.id.is_empty());
+    rows.sort_by_key(|r| std::cmp::Reverse(r.taken_at.instant));
+    rows
 }
 
 /// What a snapshot is called on the page.
 pub fn label(s: &Stored) -> String {
-    match (s.baseline, s.name.is_empty()) {
-        (true, false) => format!("{} · {}", s.when, s.name),
-        (true, true) => format!("{} · baseline", s.when),
-        _ => s.when.clone(),
+    match (s.baseline(), s.name.is_empty()) {
+        (true, false) => format!("{} · {}", s.when(), s.name),
+        (true, true) => format!("{} · baseline", s.when()),
+        _ => s.when(),
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Kind {
-    Added,
-    Removed,
-    Changed,
-}
-
-impl Kind {
-    fn of(s: &str) -> Kind {
-        match s {
-            "added" => Kind::Added,
-            "removed" => Kind::Removed,
-            _ => Kind::Changed,
-        }
+/// Added, removed, then changed.
+fn rank(k: Kind) -> u8 {
+    match k {
+        Kind::Added => 0,
+        Kind::Removed => 1,
+        Kind::Changed => 2,
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Change {
-    pub kind: Kind,
-    pub key: String,
-    pub before: String,
-    pub after: String,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Section {
-    pub name: String,
-    pub changes: Vec<Change>,
-}
-
-/// Spectra's diff: the two snapshots' ids and what differs, section by section.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Diff {
-    pub a: String,
-    pub b: String,
-    pub sections: Vec<Section>,
-}
-
-/// Reads `spectra snapshot diff --json`. A section with no changes has `null` for them; a
-/// section or field this version doesn't know is kept or ignored, never a failure.
-pub fn parse_diff(json: &str) -> Result<Diff, String> {
-    let v: Value = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's diff didn't read as JSON: {e}"))?;
-    if !v.is_object() {
-        return Err("Spectra's diff wasn't a JSON object".into());
-    }
-    let sections = field(&v, &["Sections", "sections"])
-        .and_then(Value::as_array)
-        .map_or(&[][..], Vec::as_slice)
-        .iter()
-        .map(|s| Section {
-            name: st(s, &["Name", "name"]),
-            changes: field(s, &["Changes", "changes"])
-                .and_then(Value::as_array)
-                .map_or(&[][..], Vec::as_slice)
-                .iter()
-                .map(|c| Change {
-                    kind: Kind::of(&st(c, &["Kind", "kind"])),
-                    key: st(c, &["Key", "key"]),
-                    before: st(c, &["Before", "before"]),
-                    after: st(c, &["After", "after"]),
-                })
-                .filter(|c| !c.key.is_empty())
-                .collect(),
-        })
-        .filter(|s| !s.name.is_empty())
-        .collect();
-    Ok(Diff {
-        a: st(&v, &["AID", "aid"]),
-        b: st(&v, &["BID", "bid"]),
-        sections,
-    })
-}
-
-impl Diff {
-    pub fn total(&self) -> usize {
-        self.sections.iter().map(|s| s.changes.len()).sum()
-    }
+/// How many changes a diff holds.
+pub fn total(d: &Diff) -> usize {
+    d.sections.iter().map(|s| s.changes.len()).sum()
 }
 
 /// One difference in words.
@@ -440,7 +359,11 @@ pub fn groups(d: &Diff) -> Vec<Group> {
         .filter(|s| !s.changes.is_empty())
         .map(|s| {
             let mut changes: Vec<&Change> = s.changes.iter().collect();
-            changes.sort_by(|a, b| a.kind.cmp(&b.kind).then_with(|| a.key.cmp(&b.key)));
+            changes.sort_by(|a, b| {
+                rank(a.kind)
+                    .cmp(&rank(b.kind))
+                    .then_with(|| a.key.cmp(&b.key))
+            });
             let lines: Vec<Line> = changes
                 .into_iter()
                 .map(|c| Line {
@@ -464,18 +387,48 @@ pub fn groups(d: &Diff) -> Vec<Group> {
     out.into_iter().map(|(_, g)| g).collect()
 }
 
-/// Why a command printed nothing to read.
-pub(crate) fn failure(what: &str, ran: &Ran) -> String {
-    let said = ran
-        .stderr
+/// A snapshot Spectra stored.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Taken {
+    pub id: String,
+    pub baseline: bool,
+}
+
+/// The command layer's `snapshot`, stopping at `deadline` or once `cancel` is set. `Err` is what
+/// it said when it failed, or why it ended early. Tests swap in a fake that answers from a script.
+pub trait Snapshots: Send + Sync {
+    fn snapshot(
+        &self,
+        opts: Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Report, String>;
+}
+
+/// The command layer's `snapshot`, in-process.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Snapshots for Direct {
+    fn snapshot(
+        &self,
+        opts: Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Report, String> {
+        direct::call(&self.0, deadline, cancel, |ctx| api::snapshot(ctx, opts))
+            .map_err(direct::ended)?
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// Why a command failed, as the page shows it: what it said, with a hint when it lacked access.
+pub(crate) fn failure(what: &str, said: &str) -> String {
+    let said = said
         .lines()
         .map(str::trim)
         .find(|l| !l.is_empty())
         .unwrap_or("");
     let lower = said.to_ascii_lowercase();
-    if lower.contains("unknown command") || lower.contains("unknown subcommand") {
-        return format!("This Spectra has no `spectra {what}`. Update Spectra to use it.");
-    }
     if lower.contains("permission denied")
         || lower.contains("not permitted")
         || lower.contains("sudo")
@@ -484,68 +437,63 @@ pub(crate) fn failure(what: &str, ran: &Ran) -> String {
             "{said}. Spectra needs more access for this. This app never runs sudo; run `spectra {what}` in a terminal instead."
         );
     }
-    match (said.is_empty(), ran.code) {
-        (false, _) => said.to_owned(),
-        (true, Some(c)) => format!("spectra {what} stopped with exit status {c}"),
-        (true, None) => format!("spectra {what} was stopped"),
+    if said.is_empty() {
+        format!("spectra {what} failed")
+    } else {
+        said.to_owned()
     }
 }
 
-fn read_list(runner: &dyn Runner, cancel: &AtomicBool) -> Result<Vec<Stored>, String> {
-    let ran = runner.run(&list_args(), LIST_DEADLINE, cancel)?;
-    if ran.code != Some(0) {
-        return Err(failure("snapshot list", &ran));
+/// What a report of the wrong kind for its call says; the command layer never answers one.
+fn unexpected(what: &str) -> String {
+    format!("spectra {what} answered something else")
+}
+
+fn read_list(s: &dyn Snapshots, cancel: &AtomicBool) -> Result<Vec<Stored>, String> {
+    const WHAT: &str = "snapshot list";
+    match s.snapshot(list_options(), LIST_DEADLINE, cancel) {
+        Ok(Report::List(rows)) => Ok(listed(rows)),
+        Ok(_) => Err(unexpected(WHAT)),
+        Err(said) => Err(failure(WHAT, &said)),
     }
-    parse_list(&ran.stdout)
 }
 
 fn run_diff(
-    runner: &dyn Runner,
+    s: &dyn Snapshots,
     from: &str,
     to: Option<&str>,
     cancel: &AtomicBool,
 ) -> Result<Diff, String> {
-    // An id is never a flag; one that looks like it isn't ours to pass on.
-    if from.starts_with('-') || to.is_some_and(|t| t.starts_with('-')) {
-        return Err("That doesn't look like a snapshot id.".into());
+    const WHAT: &str = "snapshot diff";
+    match s.snapshot(Options::Diff(diff_options(from, to)), DIFF_DEADLINE, cancel) {
+        Ok(Report::Diff(d)) => Ok(d),
+        Ok(_) => Err(unexpected(WHAT)),
+        Err(said) => Err(failure(WHAT, &said)),
     }
-    let ran = runner.run(&diff_args(from, to), DIFF_DEADLINE, cancel)?;
-    if ran.code != Some(0) || ran.stdout.trim().is_empty() {
-        return Err(failure("snapshot diff", &ran));
-    }
-    parse_diff(&ran.stdout)
 }
 
-/// A snapshot Spectra stored.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Taken {
-    pub id: String,
-    pub baseline: bool,
-}
-
-/// The id from `spectra snapshot create`'s summary (`id:  snap-…`).
-pub fn parse_taken(out: &str) -> Option<String> {
-    out.lines()
-        .find_map(|l| l.trim().strip_prefix("id:"))
-        .map(|id| id.trim().to_owned())
-        .filter(|id| !id.is_empty())
-}
-
-fn take(runner: &dyn Runner, baseline: bool, cancel: &AtomicBool) -> Result<Taken, String> {
-    let ran = runner.run(&take_args(baseline), TAKE_DEADLINE, cancel)?;
-    if ran.code != Some(0) {
-        return Err(failure("snapshot create", &ran));
-    }
-    // Spectra exits 0 when it couldn't save the snapshot and says so on stderr.
-    if let Some(l) = ran.stderr.lines().find(|l| l.contains("could not persist")) {
-        return Err(format!(
-            "Spectra took the snapshot but couldn't save it ({}).",
-            l.trim().trim_start_matches("warning: ")
-        ));
-    }
-    match parse_taken(&ran.stdout) {
-        Some(id) => Ok(Taken { id, baseline }),
-        None => Err("Spectra took a snapshot but didn't say which one it saved.".into()),
+fn take(s: &dyn Snapshots, baseline: bool, cancel: &AtomicBool) -> Result<Taken, String> {
+    const WHAT: &str = "snapshot create";
+    match s.snapshot(
+        Options::Create(take_options(baseline)),
+        TAKE_DEADLINE,
+        cancel,
+    ) {
+        Ok(Report::Created {
+            persist_error: Some(e),
+            ..
+        }) => Err(format!(
+            "Spectra took the snapshot but couldn't save it (could not persist snapshot: {e})."
+        )),
+        Ok(Report::Created { snapshot, .. }) if snapshot.id.is_empty() => {
+            Err("Spectra took a snapshot but didn't say which one it saved.".into())
+        }
+        Ok(Report::Created { snapshot, .. }) => Ok(Taken {
+            id: snapshot.id,
+            baseline,
+        }),
+        Ok(_) => Err(unexpected(WHAT)),
+        Err(said) => Err(failure(WHAT, &said)),
     }
 }
 
@@ -598,7 +546,7 @@ impl Going {
 
 /// The Compare page's state.
 pub struct Compare {
-    pub runner: Arc<dyn Runner>,
+    pub snapshots: Arc<dyn Snapshots>,
     /// Off in tests: work runs on the calling thread and lands on the next `land_compare`.
     pub threaded: bool,
     /// Stored snapshots, newest first; `None` until read.
@@ -631,7 +579,7 @@ impl Compare {
     pub fn new() -> Compare {
         let (tx, rx) = channel();
         Compare {
-            runner: Arc::new(SpectraBin),
+            snapshots: Arc::new(Direct(direct::host())),
             threaded: true,
             list: None,
             list_error: None,
@@ -741,7 +689,7 @@ impl App {
         let job = c.list_job;
         c.list_cancel = Arc::new(AtomicBool::new(false));
         let cancel = Arc::clone(&c.list_cancel);
-        let runner = Arc::clone(&c.runner);
+        let snapshots = Arc::clone(&c.snapshots);
         let failed = Landed::List {
             job,
             result: Err(format!(
@@ -753,7 +701,7 @@ impl App {
             self.wake.clone(),
             move || Landed::List {
                 job,
-                result: read_list(runner.as_ref(), &cancel),
+                result: read_list(snapshots.as_ref(), &cancel),
             },
             failed,
         );
@@ -777,7 +725,7 @@ impl App {
         };
     }
 
-    /// Diffs the chosen snapshots with `spectra snapshot diff`. Against now, Spectra inspects
+    /// Diffs the chosen snapshots (`spectra snapshot diff`). Against now, Spectra inspects
     /// the Mac first, which can take a minute.
     pub fn run_compare(&mut self) {
         let now = self.now;
@@ -797,7 +745,7 @@ impl App {
             cancel: Arc::clone(&cancel),
         });
         c.diff_error = None;
-        let runner = Arc::clone(&c.runner);
+        let snapshots = Arc::clone(&c.snapshots);
         let failed = Landed::Diffed {
             job,
             from: from.clone(),
@@ -813,13 +761,13 @@ impl App {
                 job,
                 from: from.clone(),
                 to: to.clone(),
-                result: run_diff(runner.as_ref(), &from, to.as_deref(), &cancel),
+                result: run_diff(snapshots.as_ref(), &from, to.as_deref(), &cancel),
             },
             failed,
         );
     }
 
-    /// Takes a snapshot now with `spectra snapshot create`. Only on a press; it writes to
+    /// Takes a snapshot now (`spectra snapshot create`). Only on a press; it writes to
     /// Spectra's snapshot store. `baseline` keeps it from being pruned later.
     pub fn take_snapshot(&mut self, baseline: bool) {
         let now = self.now;
@@ -837,7 +785,7 @@ impl App {
             cancel: Arc::clone(&cancel),
         });
         c.taken = None;
-        let runner = Arc::clone(&c.runner);
+        let snapshots = Arc::clone(&c.snapshots);
         let failed = Landed::Taken {
             job,
             result: Err(format!(
@@ -849,7 +797,7 @@ impl App {
             self.wake.clone(),
             move || Landed::Taken {
                 job,
-                result: take(runner.as_ref(), baseline, &cancel),
+                result: take(snapshots.as_ref(), baseline, &cancel),
             },
             failed,
         );
@@ -985,29 +933,33 @@ impl App {
 pub(crate) mod tests {
     use super::*;
 
-    use crate::sample_compare::{CREATE, DIFF, DIFF_EMPTY, LIST};
+    use spectra_store::snapshot::Snapshot;
 
-    /// Answers from a script and records every command.
+    use crate::sample_compare::{DIFF, DIFF_EMPTY, LIST, diff, rows};
+
+    /// The id the scripted snapshot is stored under.
+    pub const TAKEN: &str = "snap-20261122T121540Z-1001";
+
+    /// Answers from a script, as the command layer would, and records every call.
     pub struct Fake {
-        pub calls: Mutex<Vec<Vec<String>>>,
-        pub list: Result<Ran, String>,
-        pub diff: Result<Ran, String>,
-        pub create: Result<Ran, String>,
+        pub calls: Mutex<Vec<Options>>,
+        pub list: Result<Report, String>,
+        pub diff: Result<Report, String>,
+        pub create: Result<Report, String>,
     }
 
-    pub fn ok(stdout: &str) -> Result<Ran, String> {
-        Ok(Ran {
-            code: Some(0),
-            stdout: stdout.into(),
-            stderr: String::new(),
-        })
+    /// What the command layer says when a call fails.
+    pub fn failed(said: &str) -> Result<Report, String> {
+        Err(said.into())
     }
 
-    pub fn failed(code: i32, stderr: &str) -> Result<Ran, String> {
-        Ok(Ran {
-            code: Some(code),
-            stdout: String::new(),
-            stderr: stderr.into(),
+    /// A snapshot taken, and why storing it failed when it did.
+    pub fn created(persist_error: Option<&str>) -> Result<Report, String> {
+        let snapshot: Snapshot =
+            serde_json::from_str(&format!(r#"{{"id": "{TAKEN}", "kind": "live"}}"#)).unwrap();
+        Ok(Report::Created {
+            snapshot: Box::new(snapshot),
+            persist_error: persist_error.map(str::to_owned),
         })
     }
 
@@ -1015,35 +967,46 @@ pub(crate) mod tests {
         pub fn new() -> Fake {
             Fake {
                 calls: Mutex::new(Vec::new()),
-                list: ok(LIST),
-                diff: ok(DIFF),
-                create: ok(CREATE),
+                list: Ok(Report::List(rows(LIST))),
+                diff: Ok(Report::Diff(diff(DIFF))),
+                create: created(None),
             }
         }
 
-        pub fn calls(&self) -> Vec<Vec<String>> {
+        pub fn calls(&self) -> Vec<Options> {
             self.calls.lock().unwrap().clone()
         }
 
-        pub fn count(&self, sub: &str) -> usize {
-            self.calls().iter().filter(|c| c[1] == sub).count()
+        /// Calls of one kind: `list`, `diff` or `create`.
+        pub fn count(&self, kind: &str) -> usize {
+            self.calls().iter().filter(|c| kind_of(c) == kind).count()
         }
     }
 
-    impl Runner for Fake {
-        fn run(&self, args: &[String], _: Duration, _: &AtomicBool) -> Result<Ran, String> {
-            self.calls.lock().unwrap().push(args.to_vec());
-            match args[1].as_str() {
+    pub fn kind_of(o: &Options) -> &'static str {
+        match o {
+            Options::List { .. } => "list",
+            Options::Diff(_) => "diff",
+            Options::Create(_) => "create",
+            _ => "other",
+        }
+    }
+
+    impl Snapshots for Fake {
+        fn snapshot(&self, opts: Options, _: Duration, _: &AtomicBool) -> Result<Report, String> {
+            let answer = match kind_of(&opts) {
                 "list" => self.list.clone(),
                 "diff" => self.diff.clone(),
                 _ => self.create.clone(),
-            }
+            };
+            self.calls.lock().unwrap().push(opts);
+            answer
         }
     }
 
     fn app(fake: &Arc<Fake>) -> App {
         let mut s = crate::app::init();
-        s.compare.runner = fake.clone();
+        s.compare.snapshots = fake.clone();
         s.compare.threaded = false;
         s.visible = true;
         s.nav = crate::groups::Nav::Compare;
@@ -1056,6 +1019,21 @@ pub(crate) mod tests {
             key: key.into(),
             before: before.into(),
             after: after.into(),
+        }
+    }
+
+    fn section(name: &str, changes: Vec<Change>) -> Section {
+        Section {
+            name: name.into(),
+            changes,
+        }
+    }
+
+    fn empty() -> Diff {
+        Diff {
+            a_id: String::new(),
+            b_id: String::new(),
+            sections: Vec::new(),
         }
     }
 
@@ -1072,55 +1050,64 @@ pub(crate) mod tests {
 
     #[test]
     fn the_list_reads_newest_first_with_baselines_named() {
-        let list = parse_list(LIST).unwrap();
+        let list = rows(LIST);
         assert_eq!(list.len(), 7);
-        assert!(list.windows(2).all(|w| w[0].taken_at >= w[1].taken_at));
+        assert!(
+            list.windows(2)
+                .all(|w| w[0].taken_at.instant >= w[1].taken_at.instant)
+        );
         assert_eq!(list[0].id, "snap-20261122T121540Z-1001");
-        assert_eq!(list[0].when, "2026-11-22 12:15 UTC");
-        assert_eq!(list[0].apps, 49);
-        assert!(!list[0].baseline);
-        let b = list.iter().find(|s| s.baseline).unwrap();
+        assert_eq!(list[0].when(), "2026-11-22 12:15 UTC");
+        assert_eq!(list[0].apps(), 49);
+        assert!(!list[0].baseline());
+        let b = list.iter().find(|s| s.baseline()).unwrap();
         assert_eq!(label(b), "2026-11-22 12:14 UTC · Before the Xcode update");
     }
 
     #[test]
-    fn no_snapshots_stored_reads_as_an_empty_list() {
-        for none in ["", "  \n", "null", "[]"] {
-            assert_eq!(parse_list(none), Ok(Vec::new()), "{none:?}");
-        }
-        assert!(parse_list("{}").is_err());
-        assert!(parse_list("<html>").is_err());
-        // Rows without an id are no use to a diff; extra fields and other cases are fine.
-        let l = parse_list(
-            r#"[{"Kind":"live"},{"id":"s1","taken_at":"2026-01-02T03:04:05Z","extra":1}]"#,
-        )
-        .unwrap();
-        assert_eq!(l.len(), 1);
-        assert_eq!(l[0].when, "2026-01-02 03:04 UTC");
+    fn rows_without_an_id_are_left_out_of_the_list() {
+        assert_eq!(listed(Vec::new()), Vec::new());
+        let at = |s: &str| spectra_base::gojson::GoTime::parse_rfc3339(s).unwrap();
+        let l = listed(vec![
+            Stored {
+                kind: "live".into(),
+                ..Stored::default()
+            },
+            Stored {
+                id: "s1".into(),
+                taken_at: at("2026-01-02T03:04:05Z"),
+                ..Stored::default()
+            },
+            Stored {
+                id: "s2".into(),
+                taken_at: at("2026-01-03T03:04:05+01:00"),
+                ..Stored::default()
+            },
+        ]);
+        assert_eq!(l.len(), 2);
+        assert_eq!(l[0].id, "s2", "newest first");
+        assert_eq!(
+            l[0].when(),
+            "2026-01-03 03:04",
+            "a time with an offset says no zone"
+        );
+        assert_eq!(l[1].when(), "2026-01-02 03:04 UTC");
     }
 
     #[test]
-    fn a_diff_reads_with_null_sections_and_unknown_kinds() {
-        let d = parse_diff(DIFF).unwrap();
-        assert_eq!(d.a, "snap-20260515T011539Z-1007");
+    fn a_diff_reads_with_empty_sections() {
+        let d = diff(DIFF);
+        assert_eq!(d.a_id, "snap-20260515T011539Z-1007");
         assert_eq!(d.sections.len(), 11);
-        assert!(d.total() > 40);
-        let empty = parse_diff(DIFF_EMPTY).unwrap();
-        assert_eq!(empty.total(), 0);
+        assert!(total(&d) > 40);
+        let empty = diff(DIFF_EMPTY);
+        assert_eq!(total(&empty), 0);
         assert!(groups(&empty).is_empty());
-        let odd = parse_diff(
-            r#"{"Sections":[{"Name":"new_area","Changes":[{"Kind":"moved","Key":"x","Before":"1"}]},{"Name":"","Changes":null}]}"#,
-        )
-        .unwrap();
-        assert_eq!(odd.sections.len(), 1);
-        assert_eq!(odd.sections[0].changes[0].kind, Kind::Changed);
-        assert!(parse_diff("[]").is_err());
-        assert!(parse_diff("").is_err());
     }
 
     #[test]
     fn the_diff_is_grouped_in_plain_words() {
-        let d = parse_diff(DIFF).unwrap();
+        let d = diff(DIFF);
         let g = groups(&d);
         let ids: Vec<&str> = g.iter().map(|g| g.id.as_str()).collect();
         assert_eq!(ids[0], "apps", "apps first");
@@ -1160,10 +1147,10 @@ pub(crate) mod tests {
 
     #[test]
     fn small_wordings() {
-        let mut d = Diff::default();
-        d.sections.push(Section {
-            name: "apps".into(),
-            changes: vec![
+        let mut d = empty();
+        d.sections.push(section(
+            "apps",
+            vec![
                 change(
                     Kind::Changed,
                     "/Applications/Old Thing.app:team-id",
@@ -1174,19 +1161,19 @@ pub(crate) mod tests {
                 change(Kind::Changed, "com.x.y:gatekeeper", "accepted", "rejected"),
                 change(Kind::Added, "/Applications/Plain.app", "", ""),
             ],
-        });
-        d.sections.push(Section {
-            name: "vpn".into(),
-            changes: vec![change(Kind::Changed, "vpn_active", "false", "true")],
-        });
-        d.sections.push(Section {
-            name: "path_dirs".into(),
-            changes: vec![change(Kind::Changed, "/opt/bin", "pos 3", "pos 1")],
-        });
-        d.sections.push(Section {
-            name: "some_new_thing".into(),
-            changes: vec![change(Kind::Added, "k", "", "v")],
-        });
+        ));
+        d.sections.push(section(
+            "vpn",
+            vec![change(Kind::Changed, "vpn_active", "false", "true")],
+        ));
+        d.sections.push(section(
+            "path_dirs",
+            vec![change(Kind::Changed, "/opt/bin", "pos 3", "pos 1")],
+        ));
+        d.sections.push(section(
+            "some_new_thing",
+            vec![change(Kind::Added, "k", "", "v")],
+        ));
         let apps = texts(&d, "apps");
         assert!(apps.contains(
             &"Old Thing is signed by a different developer ((unsigned) → ABC123)".to_owned()
@@ -1210,16 +1197,16 @@ pub(crate) mod tests {
     #[test]
     fn host_sizes_read_as_sizes() {
         let d = Diff {
-            sections: vec![Section {
-                name: "host".into(),
-                changes: vec![change(
+            sections: vec![section(
+                "host",
+                vec![change(
                     Kind::Changed,
                     "ram_bytes",
                     "17179869184",
                     "34359738368",
                 )],
-            }],
-            ..Diff::default()
+            )],
+            ..empty()
         };
         assert_eq!(
             texts(&d, "host"),
@@ -1228,57 +1215,82 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn arguments_put_the_flags_before_the_ids() {
-        assert_eq!(list_args(), ["snapshot", "list", "--json"]);
+    fn the_calls_are_the_ones_the_cli_would_make() {
         assert_eq!(
-            diff_args("a", Some("b")),
-            ["snapshot", "diff", "--json", "a", "b"]
+            list_options(),
+            Options::List {
+                kind: String::new()
+            }
         );
-        assert_eq!(
-            diff_args("a", None),
-            ["snapshot", "diff", "--json", "a", "live"]
-        );
-        assert_eq!(take_args(false), ["snapshot", "create"]);
-        assert_eq!(
-            take_args(true),
-            ["snapshot", "create", "--baseline", "--name", BASELINE_NAME]
-        );
+        let d = diff_options("a", Some("b"));
+        assert_eq!((d.a.as_str(), d.b.as_str(), d.baseline), ("a", "b", false));
+        assert_eq!(diff_options("a", None).b, "live");
+        let plain = take_options(false);
+        assert!(plain.store && !plain.baseline && plain.name.is_empty());
+        assert!(!plain.collect.skip_apps, "apps and all");
+        let b = take_options(true);
+        assert!(b.store && b.baseline);
+        assert_eq!(b.name, BASELINE_NAME);
     }
 
     #[test]
     fn a_taken_snapshot_is_named_by_its_id() {
+        let fake = Fake::new();
+        let never = AtomicBool::new(false);
         assert_eq!(
-            parse_taken(CREATE).as_deref(),
-            Some("snap-20261122T121540Z-1001")
+            take(&fake, true, &never),
+            Ok(Taken {
+                id: TAKEN.into(),
+                baseline: true
+            })
         );
-        assert_eq!(parse_taken("nothing useful"), None);
-        assert_eq!(parse_taken("id:   \n"), None);
+        let unnamed = Fake {
+            create: Ok(Report::Created {
+                snapshot: Box::new(serde_json::from_str("{}").unwrap()),
+                persist_error: None,
+            }),
+            ..Fake::new()
+        };
+        assert!(
+            take(&unnamed, false, &never)
+                .unwrap_err()
+                .contains("didn't say which one")
+        );
+        let odd = Fake {
+            create: Ok(Report::List(Vec::new())),
+            ..Fake::new()
+        };
+        assert!(take(&odd, false, &never).is_err());
     }
 
     #[test]
     fn failures_say_why() {
-        let ran = |code, err: &str| Ran {
-            code: Some(code),
-            stdout: String::new(),
-            stderr: err.into(),
-        };
-        assert!(
-            failure("snapshot diff", &ran(2, "unknown command \"snapshot\""))
-                .contains("Update Spectra")
-        );
-        let sudo = failure(
-            "snapshot create",
-            &ran(1, "open /var/db: permission denied"),
-        );
+        let sudo = failure("snapshot create", "open /var/db: permission denied");
         assert!(sudo.contains("never runs sudo") && sudo.contains("permission denied"));
         assert_eq!(
-            failure("snapshot diff", &ran(1, "\nsnapshot \"x\": not found\n")),
+            failure("snapshot diff", "\nsnapshot \"x\": not found\n"),
             "snapshot \"x\": not found"
         );
-        assert_eq!(
-            failure("snapshot list", &ran(7, "")),
-            "spectra snapshot list stopped with exit status 7"
-        );
+        assert_eq!(failure("snapshot list", ""), "spectra snapshot list failed");
+    }
+
+    /// The real calls, in-process against a store of the test's own that holds nothing.
+    #[test]
+    fn the_snapshots_are_read_in_process_through_the_command_layer() {
+        let home = crate::direct::fixed::root("compare");
+        let ctx = Ctx {
+            env: Arc::new(spectra_base::env::MapEnv::new([(
+                "HOME",
+                home.to_str().unwrap(),
+            )])),
+            ..Ctx::system("test")
+        };
+        let direct = Direct(Arc::new(ctx));
+        let never = AtomicBool::new(false);
+        assert_eq!(read_list(&direct, &never), Ok(Vec::new()));
+        let why = run_diff(&direct, "snap-gone", Some("snap-also-gone"), &never).unwrap_err();
+        assert!(why.contains("snap-gone"), "{why}");
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -1288,7 +1300,7 @@ pub(crate) mod tests {
         s.open_compare();
         assert!(s.compare.reading);
         assert!(s.land_compare());
-        assert_eq!(fake.calls(), vec![list_args()], "no diff, no snapshot");
+        assert_eq!(fake.calls(), vec![list_options()], "no diff, no snapshot");
         assert_eq!(s.compare.list.as_ref().unwrap().len(), 7);
         assert!(!s.compare.reading && s.compare.list_error.is_none());
     }
@@ -1324,7 +1336,10 @@ pub(crate) mod tests {
         s.run_compare();
         assert!(s.compare.diffing.is_some());
         s.land_compare();
-        assert_eq!(fake.calls().last().unwrap(), &diff_args(&id, None));
+        assert_eq!(
+            fake.calls().last().unwrap(),
+            &Options::Diff(diff_options(&id, None))
+        );
         let shown = s.compare.shown.as_ref().unwrap();
         assert_eq!(
             (shown.from.as_str(), shown.to.as_deref()),
@@ -1336,7 +1351,10 @@ pub(crate) mod tests {
         s.pick_to(Some(&other));
         s.run_compare();
         s.land_compare();
-        assert_eq!(fake.calls().last().unwrap(), &diff_args(&id, Some(&other)));
+        assert_eq!(
+            fake.calls().last().unwrap(),
+            &Options::Diff(diff_options(&id, Some(&other)))
+        );
     }
 
     #[test]
@@ -1350,10 +1368,10 @@ pub(crate) mod tests {
         s.land_compare();
         assert!(s.compare.shown.is_some());
         let bad = Arc::new(Fake {
-            diff: failed(1, "snapshot \"x\" has no JSON blob"),
+            diff: failed("snapshot \"x\" has no JSON blob"),
             ..Fake::new()
         });
-        s.compare.runner = bad;
+        s.compare.snapshots = bad;
         s.run_compare();
         s.land_compare();
         assert!(s.compare.shown.is_some(), "the earlier comparison stays");
@@ -1375,7 +1393,7 @@ pub(crate) mod tests {
         s.land_compare();
         assert_eq!(fake.count("create"), 1);
         let taken = s.compare.taken.clone().unwrap().unwrap();
-        assert_eq!(taken.id, "snap-20261122T121540Z-1001");
+        assert_eq!(taken.id, TAKEN);
         s.land_compare();
         assert_eq!(fake.count("list"), 2, "the new snapshot is listed");
     }
@@ -1383,12 +1401,7 @@ pub(crate) mod tests {
     #[test]
     fn a_snapshot_that_could_not_be_saved_is_a_failure() {
         let fake = Arc::new(Fake {
-            create: Ok(Ran {
-                code: Some(0),
-                stdout: CREATE.into(),
-                stderr: "warning: could not persist snapshot: unable to open database file\n"
-                    .into(),
-            }),
+            create: created(Some("unable to open database file")),
             ..Fake::new()
         });
         let mut s = app(&fake);
@@ -1434,13 +1447,13 @@ pub(crate) mod tests {
         );
         // The chosen one dropped by a list reread mid-diff: still the original.
         s.pick_from(&a);
-        let diffing = Arc::clone(&s.compare.runner);
-        s.compare.runner = Arc::new(Fake {
-            list: ok("[]"),
+        let diffing = Arc::clone(&s.compare.snapshots);
+        s.compare.snapshots = Arc::new(Fake {
+            list: Ok(Report::List(Vec::new())),
             ..Fake::new()
         });
         s.open_compare();
-        s.compare.runner = diffing;
+        s.compare.snapshots = diffing;
         s.run_compare();
         s.land_compare();
         assert_eq!(s.compare.from, None, "the list no longer has it");
@@ -1478,7 +1491,7 @@ pub(crate) mod tests {
     #[test]
     fn a_failed_list_says_why() {
         let fake = Arc::new(Fake {
-            list: failed(1, "open /Users/me/.spectra/spectra.db: permission denied"),
+            list: failed("open /Users/me/.spectra/spectra.db: permission denied"),
             ..Fake::new()
         });
         let mut s = app(&fake);
