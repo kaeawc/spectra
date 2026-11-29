@@ -21,3 +21,6 @@
 {"jsonrpc":"2.0","id":21,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
 {"jsonrpc":"2.0","id":22,"error":{"code":-32602,"message":"invalid idle options: invalid pid 0"}}
 {"jsonrpc":"2.0","id":23,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
+{"jsonrpc":"2.0","id":24,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
+{"jsonrpc":"2.0","id":25,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
+{"jsonrpc":"2.0","id":26,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
