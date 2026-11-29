@@ -1,0 +1,130 @@
+{
+  "engine": "sqlite",
+  "tables": [
+    {
+      "schema": "main",
+      "name": "customers",
+      "kind": "table",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": true
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "sqlite_autoindex_customers_1",
+          "definition": "auto index (u)",
+          "unique": true,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "schema": "main",
+      "name": "line_items",
+      "kind": "table",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": true
+        },
+        {
+          "name": "line",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": true
+        },
+        {
+          "name": "sku",
+          "type": "TEXT",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "sqlite_autoindex_line_items_1",
+          "definition": "auto index (pk)",
+          "unique": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "schema": "main",
+      "name": "order_emails",
+      "kind": "view",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "schema": "main",
+      "name": "orders",
+      "kind": "table",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": true
+        },
+        {
+          "name": "customer_id",
+          "type": "INTEGER",
+          "nullable": false
+        },
+        {
+          "name": "note",
+          "type": "TEXT",
+          "nullable": true,
+          "default": "'pending'"
+        },
+        {
+          "name": "payload",
+          "type": "BLOB",
+          "nullable": true
+        },
+        {
+          "name": "amount",
+          "type": "REAL",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_orders_customer",
+          "definition": "CREATE INDEX idx_orders_customer ON orders(customer_id)",
+          "unique": false,
+          "primary": false
+        }
+      ]
+    }
+  ]
+}

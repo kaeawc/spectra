@@ -1,0 +1,17 @@
+[
+  {
+    "method": "helper.launchd.system.prepare",
+    "params": {
+      "action": "disable",
+      "label": "com.example.daemon"
+    },
+    "result": "{\"label\":\"com.example.daemon\",\"action\":\"disable\",\"refused\":false,\"token\":\"tok-0123456789abcdef\",\"expires_at\":\"2026-11-23T10:05:00Z\",\"target\":{\"plist_path\":\"/Library/LaunchDaemons/com.example.daemon.plist\",\"plist_sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"program\":\"/Applications/Widget.app/Contents/MacOS/daemon\",\"bundle_path\":\"/Applications/Widget.app\",\"bundle_id\":\"com.example.widget\",\"team_id\":\"ABCDE12345\"},\"before\":{\"loaded\":true,\"running\":true,\"disabled\":false,\"pid\":9},\"planned\":[[\"/bin/launchctl\",\"disable\",\"system/com.example.daemon\"],[\"/bin/launchctl\",\"bootout\",\"system/com.example.daemon\"]]}"
+  },
+  {
+    "method": "helper.launchd.system.disable",
+    "params": {
+      "token": "tok-0123456789abcdef"
+    },
+    "result": "{\"action\":\"disable\",\"label\":\"com.example.daemon\",\"domain\":\"system\",\"via\":\"spectra-helper\",\"refused\":false,\"target\":{\"plist_path\":\"/Library/LaunchDaemons/com.example.daemon.plist\",\"plist_sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"program\":\"/Applications/Widget.app/Contents/MacOS/daemon\",\"bundle_path\":\"/Applications/Widget.app\",\"bundle_id\":\"com.example.widget\",\"team_id\":\"ABCDE12345\"},\"commands\":[{\"argv\":[\"/bin/launchctl\",\"disable\",\"system/com.example.daemon\"],\"exit_code\":0},{\"argv\":[\"/bin/launchctl\",\"bootout\",\"system/com.example.daemon\"],\"exit_code\":0}],\"pending\":false,\"before\":{\"loaded\":true,\"running\":true,\"disabled\":false,\"pid\":9},\"after\":{\"loaded\":false,\"running\":false,\"disabled\":true,\"pid\":0},\"mismatch\":\"\",\"outcome\":\"ok\"}"
+  }
+]

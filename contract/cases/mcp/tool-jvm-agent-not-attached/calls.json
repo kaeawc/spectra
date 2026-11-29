@@ -1,0 +1,153 @@
+[
+  {
+    "name": "java",
+    "args": [
+      "--add-modules",
+      "jdk.attach",
+      "-cp",
+      "agent/spectra-agent.jar",
+      "com.spectra.agent.AttachMain",
+      "4013",
+      "agent/spectra-agent.jar"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "java",
+    "args": [
+      "--add-modules",
+      "jdk.attach",
+      "-cp",
+      "agent/spectra-agent.jar",
+      "com.spectra.agent.AttachMain",
+      "4013",
+      "agent/spectra-agent.jar"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "java",
+    "args": [
+      "--add-modules",
+      "jdk.attach",
+      "-cp",
+      "agent/spectra-agent.jar",
+      "com.spectra.agent.AttachMain",
+      "4020",
+      "agent/spectra-agent.jar"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "java",
+    "args": [
+      "--add-modules",
+      "jdk.attach",
+      "-cp",
+      "lib/agent.jar",
+      "com.spectra.agent.AttachMain",
+      "4019",
+      "lib/agent.jar"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.system_properties"
+    ],
+    "stdout": "4013:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.system_properties"
+    ],
+    "stdout": "4013:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.system_properties"
+    ],
+    "stdout": "4013:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.system_properties"
+    ],
+    "stdout": "4013:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.system_properties"
+    ],
+    "stdout": "4013:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.system_properties"
+    ],
+    "stdout": "4013:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4014",
+      "VM.system_properties"
+    ],
+    "stdout": "4014:\nNo such process\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4019",
+      "VM.system_properties"
+    ],
+    "stdout": "4019:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4019",
+      "VM.system_properties"
+    ],
+    "stdout": "4019:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4020",
+      "VM.system_properties"
+    ],
+    "stdout": "4020:\nspectra.agent.port=0\nspectra.agent.token=t\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4020",
+      "VM.system_properties"
+    ],
+    "stdout": "4020:\nspectra.agent.port=0\nspectra.agent.token=t\n",
+    "exit_code": 0
+  }
+]

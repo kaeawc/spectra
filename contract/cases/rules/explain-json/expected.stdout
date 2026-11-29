@@ -1,0 +1,5 @@
+{
+  "id": "app-unsigned",
+  "severity": "medium",
+  "source": "built-in"
+}

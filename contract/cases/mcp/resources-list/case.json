@@ -1,0 +1,22 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/list\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/list\",\"params\":null}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/list\",\"params\":{}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"resources/list\",\"params\":{\"cursor\":\"\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/list\",\"params\":{\"cursor\":null}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"resources/list\",\"params\":{\"cursor\":\"abc\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"resources/list\",\"params\":{\"cursor\":\"!!\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"resources/list\",\"params\":{\"cursor\":5}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"resources/list\",\"params\":[]}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"resources/list\",\"params\":\"x\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"resources/list\",\"params\":{\"cursor\":\"In8DAQEJcGFnZVRva2VuAf-AAAEBAQdMYXN0VUlEAQwAAAAb_4ABFnNwZWN0cmE6Ly9jYXBhYmlsaXRpZXMA\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"resources/list\",\"params\":{\"cursor\":\"In8DAQEJcGFnZVRva2VuAf-AAAEBAQdMYXN0VUlEAQwAAAAG_4ABAX4A\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"resources/list\",\"params\":{\"cursor\":\"In8DAQEJcGFnZVRva2VuAf-AAAEBAQdMYXN0VUlEAQwAAAAD_4AA\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"resources/list\",\"params\":{\"_meta\":{\"progressToken\":7},\"cursor\":\"\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"resources/list\",\"params\":{\"_meta\":5}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"resources/list\",\"params\":{\"cursor\":\"\u003ca\u0026b\u003e\"}}"
+  ]
+}

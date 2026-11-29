@@ -1,0 +1,1 @@
+dbinspect: sample orders.invoices: Error 1142 (42000): SELECT command denied to user 'app'@'%' for table 'invoices'

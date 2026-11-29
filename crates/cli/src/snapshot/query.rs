@@ -18,10 +18,8 @@ use crate::process::truncate;
 fn call(cli: &mut Cli<'_>, opts: Options) -> Result<Report, i32> {
     crate::api::snapshot(cli.ctx, opts).map_err(|e| {
         let _ = writeln!(cli.stderr, "{e}");
-        match e {
-            Error::DiffNotPorted { .. } => crate::dispatch::EXIT_NOT_PORTED,
-            Error::Message(_) => 1,
-        }
+        let Error::Message(_) = e;
+        1
     })
 }
 
@@ -141,7 +139,7 @@ fn write_fallback(w: &mut dyn Write, row: &SnapshotRow, apps: &[AppRow]) -> io::
 /// Go's `runSnapshotDiff`.
 pub fn run_diff(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let mut fs = FlagSet::new("spectra snapshot diff");
-    let _as_json = fs.bool("json", false, "Emit JSON");
+    let as_json = fs.bool("json", false, "Emit JSON");
     let since = fs.duration("since", GoDuration(0), "Diff the most recent stored snapshot older than this duration against live");
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
@@ -165,6 +163,8 @@ pub fn run_diff(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         }
     };
     match call(cli, Options::Diff(opts)) {
+        Ok(Report::Diff(result)) if as_json.get() => exit(encoder().encode(&mut *cli.stdout, &result).map_err(io::Error::other)),
+        Ok(Report::Diff(result)) => exit(crate::diff::write_text(cli.stdout, &result)),
         Ok(_) => 1,
         Err(code) => code,
     }

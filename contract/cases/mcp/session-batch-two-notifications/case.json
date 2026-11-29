@@ -1,0 +1,10 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "[{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"},{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}]"
+  ],
+  "host": {
+    "eof_wait_ms": 200,
+    "silent": null
+  }
+}

@@ -1,0 +1,23 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"top must be 1..50"}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"roots must be absolute paths: \"rel\""}],"isError":true}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}],"isError":true}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field .top of type int"}],"isError":true}}
+{"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"roots is required"}],"isError":true}}
+{"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"roots must be absolute paths: \"rel\""}],"isError":true}}
+{"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"min_age must not be negative"}],"isError":true}}
+{"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"min_age: time: invalid duration \"soon\""}],"isError":true}}
+{"jsonrpc":"2.0","id":10,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number into Go struct field .roots of type []string"}],"isError":true}}
+{"jsonrpc":"2.0","id":11,"result":{"content":[{"type":"text","text":"duration_seconds must be 1..30"}],"isError":true}}
+{"jsonrpc":"2.0","id":12,"result":{"content":[{"type":"text","text":"interval_millis must be at least 50"}],"isError":true}}
+{"jsonrpc":"2.0","id":13,"result":{"content":[{"type":"text","text":"spawns: interval and duration must be positive and pid must not be negative"}],"isError":true}}
+{"jsonrpc":"2.0","id":14,"result":{"content":[{"type":"text","text":"spawns: interval must not exceed duration"}],"isError":true}}
+{"jsonrpc":"2.0","id":15,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field .duration_seconds of type int"}],"isError":true}}
+{"jsonrpc":"2.0","id":16,"result":{"content":[{"type":"text","text":"pass roots or pids"}],"isError":true}}
+{"jsonrpc":"2.0","id":17,"result":{"content":[{"type":"text","text":"window must be at most 30s"}],"isError":true}}
+{"jsonrpc":"2.0","id":18,"result":{"content":[{"type":"text","text":"invalid idle options: invalid pid 0"}],"isError":true}}
+{"jsonrpc":"2.0","id":19,"result":{"content":[{"type":"text","text":"roots must be absolute paths: \"rel\""}],"isError":true}}
+{"jsonrpc":"2.0","id":20,"result":{"content":[{"type":"text","text":"min_age: time: invalid duration \"x\""}],"isError":true}}
+{"jsonrpc":"2.0","id":21,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field .pids of type []int"}],"isError":true}}
+{"jsonrpc":"2.0","id":22,"result":{"content":[{"type":"text","text":"{\n  \"jobs\": []\n}"}],"structuredContent":{"jobs":[]}}}

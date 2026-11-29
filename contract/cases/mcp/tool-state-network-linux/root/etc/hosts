@@ -1,0 +1,4 @@
+127.0.0.1	localhost
+127.0.1.1	buildbox
+::1     localhost ip6-localhost ip6-loopback
+10.1.2.3 registry.internal registry # mirror

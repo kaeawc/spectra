@@ -1,0 +1,2 @@
+warning: rules override references unknown rule "no-such-rule"
+warning: jvm: jps not found in PATH

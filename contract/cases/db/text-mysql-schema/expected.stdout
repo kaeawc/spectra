@@ -1,0 +1,13 @@
+Tables: 3
+
+orders.invoices (table, ~1200 rows, 4 MB)
+  id                             bigint unsigned  (pk, not null)
+  customer_email                 varchar(255)
+  status                         enum('open','paid')  (not null, default open)
+  index PRIMARY [primary]
+  index customer_email [unique]
+  index idx_status_created
+
+orders.invoice_totals (view, ~0 rows, 0 B)
+
+orders.very_long_table_name_for_the_stats_column_width (table, ~3 rows, 1.5 GB)

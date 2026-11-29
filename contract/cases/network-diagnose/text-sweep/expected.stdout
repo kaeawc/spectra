@@ -1,0 +1,91 @@
+=== Network diagnosis ===
+scope:    explicit targets / current network state
+default route: en0 via 192.168.1.1
+vpn:           active (utun3, utun4)
+dns:           192.168.1.1, 1.1.1.1, 2606:4700:4700::1111
+throughput:    11 active processes
+
+matched processes (15):
+  pid=1 launchd                  
+  pid=88 WindowServer             
+  pid=400 Google Chrome            
+  pid=401 Google Chrome Helper (R… 
+  pid=500 Xcode                    
+  pid=510 xcodebuild               
+  pid=600 launchd_sim              
+  pid=610 SpringBoard              
+  pid=650 Terminal                 
+  pid=700 -zsh                     
+  pid=710 java                     
+  pid=720 clang                    
+  pid=730 node                     
+  pid=740 <defunct>                
+  pid=750 stale-agent              
+
+app throughput (2 active):
+  pid=400 Google Chrome H          in=52000 B/s out=4100 B/s
+  pid=730 node                     in=700 B/s out=300 B/s
+
+top network consumers (5):
+  pid=905 curl                     total=300500 B/s
+  pid=902 zoom.us                  total=170000 B/s
+  pid=400 Google Chrome H          total=56100 B/s
+  pid=906 Spotify Helper           total=8000 B/s
+  pid=901 Slack Helper             total=2148 B/s
+
+endpoint probes (19):
+  192.0.2.10 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=valid
+  192.0.2.11 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for 192.0.2.10, 2001:db8::10, no…
+  api.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=valid
+  cn-only.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate relies on legacy Common Name field, use S…
+  edge.cdn.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=valid
+  future.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired or is not yet valid: current …
+  handshake.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=0
+    tcp/443=ok tls=fail(remote error: tls: handshake failure)
+  intercept.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler In… trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority expires_in=7d intercepted=issuer matches known interception vendor: zscal…
+  legacy.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=CN=Spectra Old Issuing CA,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired or is not yet valid: current …
+  mismatch.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for api.example.test, *.cdn.exam…
+  nodns.example.test dns=fail(dns status NXDOMAIN) status=NXDOMAIN dns_ms=4 trace_hops=2
+    tcp/80=fail(dial tcp: lookup nodns.example.test: no…)
+  nonames.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is not valid for any names, but wanted to…
+  old.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired or is not yet valid: current … expires_in=-52d
+  orphan.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for api.example.test, *.cdn.exam…
+  plain.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/80=ok
+  refused.example.test dns=fail(exit status 10) trace_hops=2
+    tcp/443=fail(dial tcp 192.0.2.50:443: connect: conne…) tls=fail(dial tcp 192.0.2.50:443: connect: conne…)
+  selfsigned.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=CN=selfsigned.example.test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority intercepted=leaf certificate is self-signed
+  slow.example.test dns=ok status=NOERROR dns_ms=812 trace_hops=2
+    tcp/22=fail(dial tcp 192.0.2.60:22: i/o timeout)
+  soon.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/8443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=valid expires_in=10d
+
+findings (15):
+  [info] matched app has no active network sockets
+  [info] other process dominates current network throughput: pid=905 curl total=300500 B/s diagnosed_app_total=57100 B/s
+  [info] system proxy configured: http=gateway.zscaler.net:9480
+  [info] zscaler-like proxy configured: http=gateway.zscaler.net:9480
+  [info] vpn/tunnel interfaces active: utun3, utun4
+  [info] zscaler tls issuer/subject observed: intercept.example.test
+  [warning] dns lookup failed: nodns.example.test: dns status NXDOMAIN
+  [warning] tcp connect failed: nodns.example.test:80 dial tcp: lookup nodns.example.test: no such host
+  [warning] dns lookup failed: refused.example.test: exit status 10
+  [warning] tcp connect failed: refused.example.test:443 dial tcp 192.0.2.50:443: connect: connection refused
+  [warning] slow dns lookup: slow.example.test query_ms=812
+  [info] traceroute has unanswered hops: slow.example.test
+  [warning] tcp connect failed: slow.example.test:22 dial tcp 192.0.2.60:22: i/o timeout
+  [warning] slow tls handshake: soon.example.test:8443 tls_ms=1500
+  [medium] the host trust store still contains emSign ECC Root CA - G3: emSign ECC Root CA - G3 (SHA-256 86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b) is affected by a CA key compromise (source https://ccadb.my.salesforce-sites.com/ccadb/AllCertificateRecordsCSVFormatv4). At the time this table was last updated (as of 2026-11-02), Apple still listed this root as included while Mozilla had removed it and Chrome had blocked it, so macOS may still trust it. Check for a macOS update, or adjust the certificate's trust settings in Keychain Access. This does not mean the host is compromised.

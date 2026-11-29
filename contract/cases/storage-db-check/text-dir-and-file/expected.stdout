@@ -1,0 +1,5 @@
+=== SQLite db-check (2 scanned, 0 with problems) ===
+  data/sub/inner.sqlite
+    size=12 KB journal=delete integrity=ok frag=0.0% free=0/3 pages wal=0 B
+  data/app.db
+    size=36 KB journal=delete integrity=ok frag=0.0% free=0/9 pages wal=0 B

@@ -1,0 +1,61 @@
+=== Network diagnosis ===
+app:      /Applications/Google Chrome.app
+default route: en0 via 192.168.1.1
+connections:   4 established
+vpn:           active (utun3, utun4)
+dns:           192.168.1.1, 1.1.1.1, 2606:4700:4700::1111
+throughput:    11 active processes
+
+active app connections (8):
+  pid=400 tcp   established 192.168.1.42:50000 -> 142.250.80.46:443
+  pid=400 tcp   established 192.168.1.42:50001 -> 142.250.80.47:443
+  pid=400 udp   -           *:5353 -> 
+  pid=730 tcp   established [2001:db8:1234:5678::42]:51000 -> [2606:4700:4700::1111]:443
+  pid=730 tcp   close_wait  192.168.1.42:51001 -> 104.16.0.1:443
+  pid=820 tcp   established 192.168.1.42:51022 -> 203.0.113.9:22
+  pid=300 udp   -           192.168.1.42:53001 -> 192.168.1.1:53
+  pid=610 tcp   syn_sent    192.168.1.42:51100 -> 17.253.144.10:443
+
+app throughput (11 active):
+  pid=400 Google Chrome H          in=52000 B/s out=4100 B/s
+  pid=730 node                     in=700 B/s out=300 B/s
+  pid=820 ssh                      in=1000 B/s out=0 B/s
+  pid=300 mDNSResponder            in=0 B/s out=1000 B/s
+  pid=901 Slack Helper             in=2048 B/s out=100 B/s
+  pid=902 zoom.us                  in=80000 B/s out=90000 B/s
+  pid=903 Dropbox                  in=10 B/s out=10 B/s
+  pid=904 OneDrive                 in=20 B/s out=0 B/s
+  pid=905 curl                     in=300000 B/s out=500 B/s
+  pid=906 Spotify Helper           in=4000 B/s out=4000 B/s
+  pid=907 Mail                     in=1 B/s out=1 B/s
+
+top network consumers (5):
+  pid=905 curl                     total=300500 B/s
+  pid=902 zoom.us                  total=170000 B/s
+  pid=400 Google Chrome H          total=56100 B/s
+  pid=906 Spotify Helper           total=8000 B/s
+  pid=901 Slack Helper             total=2148 B/s
+
+endpoint probes (7):
+  104.16.0.1 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=fail(dial tcp 104.16.0.1:443: i/o timeout) tls=fail(EOF)
+  142.250.80.46 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for 192.0.2.10, 2001:db8::10, no…
+  142.250.80.47 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for 192.0.2.10, 2001:db8::10, no…
+  17.253.144.10 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=CN=selfsigned.example.test trust=UNTRUSTED trust_error=x509: cannot validate certificate for 17.253.144.10 because… intercepted=leaf certificate is self-signed
+  192.168.1.1 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/53=ok
+  203.0.113.9 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/22=ok
+  2606:4700:4700::1111 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler In… trust=UNTRUSTED trust_error=x509: cannot validate certificate for 2606:4700:4700::1111 … expires_in=7d intercepted=issuer matches known interception vendor: zscal…
+
+findings (6):
+  [warning] no matching running process: diagnosis may only reflect explicit targets and host network state
+  [info] system proxy configured: http=proxy.corp.example:8080 https=secure.corp.example
+  [info] vpn/tunnel interfaces active: utun3, utun4
+  [warning] tcp connect failed: 104.16.0.1:443 dial tcp 104.16.0.1:443: i/o timeout
+  [info] zscaler tls issuer/subject observed: 2606:4700:4700::1111
+  [info] host trust store check was partial: these sources (CA bundles or keychains) exist but could not be read, so an affected root in them would not be reported: /System/Library/Keychains/SystemRootCertificates.keychain

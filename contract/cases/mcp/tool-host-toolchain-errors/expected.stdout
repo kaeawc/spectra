@@ -1,0 +1,4 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field .include_raw of type bool"}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal array into Go value of type struct { Operation string \"json:\\\"operation\\\"\"; IncludeRaw bool \"json:\\\"include_raw\\\"\" }"}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number into Go struct field .operation of type string"}],"isError":true}}

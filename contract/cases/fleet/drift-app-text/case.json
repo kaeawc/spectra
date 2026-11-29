@@ -1,0 +1,120 @@
+{
+  "args": [
+    "fleet",
+    "drift",
+    "--app=com.tinyspeck.slackmacgap"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "hostname": "build-mac",
+  "seed": {
+    "snapshots": [
+      {
+        "id": "snap-mac-old",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-20T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-mac-old\",\"taken_at\":\"2026-11-20T09:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"build-mac\",\"machine_uuid\":\"00000000-0000-4000-8000-0000000000AA\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Slack.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.tinyspeck.slackmacgap\",\"AppVersion\":\"4.40.0\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"BQR82RBBHL\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"env\":{}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-mac-new",
+        "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+        "taken_at": "2026-11-22T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "build-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-mac-new\",\"taken_at\":\"2026-11-22T09:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"build-mac\",\"machine_uuid\":\"00000000-0000-4000-8000-0000000000AA\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Slack.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.tinyspeck.slackmacgap\",\"AppVersion\":\"4.41.105\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"BQR82RBBHL\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Legacy Tool.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.example.legacy\",\"AppVersion\":\"\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Notes Helper.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.example.notes\",\"AppVersion\":\"1.0\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"TEAM123456\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":false,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{\"formulae\":[{\"name\":\"git\",\"version\":\"2.46.0\"},{\"name\":\"jq\",\"version\":\"1.7.1\"}]},\"jdks\":[{\"install_id\":\"jdk-17\",\"path\":\"/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home\",\"source\":\"system\",\"version_major\":17,\"version_minor\":0,\"version_patch\":10,\"vendor\":\"Zulu\",\"release_string\":\"17.0.10\"},{\"install_id\":\"jdk-11\",\"path\":\"/Library/Java/JavaVirtualMachines/jdk-11.jdk/Contents/Home\",\"source\":\"manual\",\"version_major\":11,\"version_minor\":0,\"version_patch\":2}],\"node\":[{\"version\":\"18.19.0\",\"source\":\"nvm\",\"path\":\"/Users/user/.nvm/v18\",\"active\":true}],\"go\":[{\"version\":\"1.26.6\",\"source\":\"brew\",\"path\":\"/opt/homebrew/bin/go\"}],\"env\":{\"java_home\":\"/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home\"}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-linux",
+        "machine_uuid": "0123456789abcdef0123456789abcdef",
+        "taken_at": "2026-11-22T10:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "ci-runner",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-linux\",\"taken_at\":\"2026-11-22T10:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"ci-runner\",\"machine_uuid\":\"0123456789abcdef0123456789abcdef\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":null,\"toolchains\":{\"brew\":{\"formulae\":[{\"name\":\"git\",\"version\":\"2.47.0\"},{\"name\":\"ripgrep\",\"version\":\"14.1.1\"},{\"name\":\"jq\",\"version\":\"1.7.1\"},{\"name\":\"unversioned\",\"version\":\"\"}]},\"jdks\":[{\"install_id\":\"jdk-21\",\"path\":\"/usr/lib/jvm/temurin-21\",\"source\":\"system\",\"version_major\":21,\"version_minor\":0,\"version_patch\":6,\"vendor\":\"Temurin\",\"release_string\":\"21.0.6\"},{\"install_id\":\"jdk-17\",\"path\":\"/usr/lib/jvm/zulu-17\",\"source\":\"system\",\"version_major\":17,\"version_minor\":0,\"version_patch\":12,\"vendor\":\"Zulu\",\"release_string\":\"17.0.12\"}],\"node\":[{\"version\":\"20.11.0\",\"source\":\"nvm\",\"path\":\"/home/user/.nvm/v20\"},{\"version\":\"22.1.0\",\"source\":\"nvm\",\"path\":\"/home/user/.nvm/v22\",\"active\":true}],\"python\":[{\"version\":\"3.12.1\",\"source\":\"pyenv\",\"path\":\"/home/user/.pyenv/versions/3.12.1\"}],\"go\":[{\"version\":\"1.26.6\",\"source\":\"system\",\"path\":\"/usr/local/go/bin/go\"}],\"active_jvm_manager\":\"sdkman\",\"env\":{\"java_home\":\"/usr/lib/jvm/temurin-21\"}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-dev-a",
+        "machine_uuid": "AAAAAAAA-1111-4000-8000-000000000001",
+        "taken_at": "2026-11-22T11:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "dev-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-dev-a\",\"taken_at\":\"2026-11-22T11:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"dev-mac\",\"machine_uuid\":\"AAAAAAAA-1111-4000-8000-000000000001\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Legacy Tool.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.example.legacy\",\"AppVersion\":\"\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Bare.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.tinyspeck.slackmacgap\",\"AppVersion\":\"\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"BQR82RBBHL\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"jdks\":[{\"install_id\":\"jdk\",\"path\":\"/opt/jdk-21\",\"source\":\"sdkman\",\"version_major\":21,\"version_minor\":0,\"version_patch\":0,\"release_string\":\"21\"}],\"env\":{\"java_home\":\"/opt/missing-jdk\"}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-dev-b",
+        "machine_uuid": "BBBBBBBB-2222-4000-8000-000000000002",
+        "taken_at": "2026-11-22T12:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "dev-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "{\"id\":\"snap-dev-b\",\"taken_at\":\"2026-11-22T12:00:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"dev-mac\",\"machine_uuid\":\"BBBBBBBB-2222-4000-8000-000000000002\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Slack.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.tinyspeck.slackmacgap\",\"AppVersion\":\"4.41.105\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"BQR82RBBHL\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Notes Helper.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.example.notes\",\"AppVersion\":\"1.0\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"TEAM123456\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":false,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Solo.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"\",\"AppVersion\":\"\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":false,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"jdks\":[{\"install_id\":\"jdk-a\",\"path\":\"/opt/jdk-17-a\",\"source\":\"sdkman\",\"version_major\":17,\"version_minor\":0,\"version_patch\":0},{\"install_id\":\"jdk-b\",\"path\":\"/opt/jdk-17-b\",\"source\":\"asdf\",\"version_major\":17,\"version_minor\":0,\"version_patch\":0}],\"env\":{}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null}}"
+      },
+      {
+        "id": "snap-offline",
+        "machine_uuid": "11111111-0000-4000-8000-000000000003",
+        "taken_at": "2026-11-22T13:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "offline-mac",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": ""
+      },
+      {
+        "id": "snap-bad",
+        "machine_uuid": "22222222-0000-4000-8000-000000000004",
+        "taken_at": "2026-11-22T14:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "bad-blob",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": "[1,2]"
+      }
+    ]
+  }
+}

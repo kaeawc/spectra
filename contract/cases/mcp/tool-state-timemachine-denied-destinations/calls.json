@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "destinationinfo",
+      "-X"
+    ],
+    "stderr": "Operation not permitted\n",
+    "exit_code": 1
+  }
+]

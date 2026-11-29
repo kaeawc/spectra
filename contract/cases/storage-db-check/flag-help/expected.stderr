@@ -1,0 +1,3 @@
+Usage of spectra storage db-check:
+  -json
+    	Emit JSON instead of a human summary

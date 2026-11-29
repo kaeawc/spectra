@@ -1,0 +1,11 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--limit",
+    "9999",
+    "orders",
+    "--json"
+  ],
+  "root": false
+}

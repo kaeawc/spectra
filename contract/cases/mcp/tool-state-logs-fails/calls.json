@@ -1,0 +1,45 @@
+[
+  {
+    "name": "/usr/bin/log",
+    "args": [
+      "show",
+      "--style",
+      "ndjson",
+      "--info",
+      "--last",
+      "1h"
+    ],
+    "stderr": "log: Cannot run while sandboxed\n",
+    "exit_code": 1
+  },
+  {
+    "name": "/usr/bin/log",
+    "args": [
+      "show",
+      "--style",
+      "ndjson",
+      "--info",
+      "--predicate",
+      "process == \"partial\"",
+      "--last",
+      "1h"
+    ],
+    "stdout": "{\"timestamp\":\"2026-11-23 09:27:26.997252-0600\",\"messageType\":\"Info\",\"eventType\":\"logEvent\",\"processImagePath\":\"/usr/libexec/backupd\",\"senderImagePath\":\"/usr/lib/libSystem.B.dylib\",\"processID\":123,\"threadID\":7,\"subsystem\":\"com.apple.TimeMachine\",\"category\":\"snapshots\",\"eventMessage\":\"fs_snapshot_list failed \u003cdisk3\u003e \u0026 more\",\"formatString\":\"%{public}s\",\"activityIdentifier\":9,\"parentActivityIdentifier\":8,\"traceID\":6}\n",
+    "exit_code": 1
+  },
+  {
+    "name": "/usr/bin/log",
+    "args": [
+      "show",
+      "--style",
+      "ndjson",
+      "--info",
+      "--predicate",
+      "process == \"decode\"",
+      "--last",
+      "1h"
+    ],
+    "stdout": "{\"timestamp\":\"2026-11-23 09:27:26.997252-0600\",\"messageType\":\"Info\",\"eventType\":\"logEvent\",\"processImagePath\":\"/usr/libexec/backupd\",\"senderImagePath\":\"/usr/lib/libSystem.B.dylib\",\"processID\":123,\"threadID\":7,\"subsystem\":\"com.apple.TimeMachine\",\"category\":\"snapshots\",\"eventMessage\":\"fs_snapshot_list failed \u003cdisk3\u003e \u0026 more\",\"formatString\":\"%{public}s\",\"activityIdentifier\":9,\"parentActivityIdentifier\":8,\"traceID\":6}\n{bad json\n{\"timestamp\":\"2026-11-23 09:27:27-0600\",\"messageType\":\"Error\",\"eventType\":\"logEvent\",\"processImagePath\":\"/System/Library/PrivateFrameworks/Some Very Long Framework Name.framework/longprocessname\",\"PROCESSID\":77,\"eventMessage\":\"Snapshot deletion not completed\"}\n",
+    "exit_code": 0
+  }
+]

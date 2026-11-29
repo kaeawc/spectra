@@ -1,0 +1,2 @@
+app-unsigned is already firing in the oldest of 2 snapshot(s) for ci-runner (ci-1, 2026-11-22 09:00).
+No earlier snapshot to bisect against — capture started after the symptom.

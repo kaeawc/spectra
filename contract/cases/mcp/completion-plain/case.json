@@ -1,0 +1,25 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"no_such_arg\",\"value\":\"1\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/unknown\"},\"argument\":{\"name\":\"pid\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://capabilities\"},\"argument\":{\"name\":\"kind\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\"},\"argument\":{\"name\":\"kind\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"s\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"f\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"x\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"S\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"../x\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"nope\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"other\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"kind\",\"value\":\"s\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"unknown-prompt\"},\"argument\":{\"name\":\"target\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\",\"name\":\"x\"},\"argument\":{\"name\":\"kind\",\"value\":\"sa\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"\u003ca\u0026b\u003e\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"roots\",\"value\":\"relative/path\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"under\",\"value\":\"relative\"}}}"
+  ]
+}

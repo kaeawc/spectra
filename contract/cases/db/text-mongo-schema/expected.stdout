@@ -1,0 +1,14 @@
+Tables: 4
+
+app.legacy (collection, ~0 rows, 0 B)
+  index no_key
+
+app.order_totals (view, ~0 rows, 0 B)
+
+app.orders (collection, ~0 rows, 0 B)
+  index _id_ [primary]
+  index loc_2dsphere
+
+app.users (collection, ~0 rows, 0 B)
+  index _id_ [primary]
+  index email_1_created_-1 [unique]

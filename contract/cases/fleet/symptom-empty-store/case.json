@@ -1,0 +1,12 @@
+{
+  "args": [
+    "fleet",
+    "symptom",
+    "app-unsigned"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "hostname": "build-mac",
+  "seed": null
+}

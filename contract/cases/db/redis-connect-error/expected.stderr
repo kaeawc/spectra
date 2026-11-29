@@ -1,0 +1,1 @@
+dbinspect: ping redis://:[redacted]@cache:6379/0: WRONGPASS invalid username-password pair or user is disabled.

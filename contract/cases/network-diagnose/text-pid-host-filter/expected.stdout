@@ -1,0 +1,35 @@
+=== Network diagnosis ===
+pid:      400
+default route: en0 via 192.168.1.1
+connections:   4 established
+vpn:           active (utun3, utun4)
+dns:           192.168.1.1, 1.1.1.1, 2606:4700:4700::1111
+throughput:    11 active processes
+
+matched processes (1):
+  pid=400 Google Chrome            
+
+active app connections (3):
+  pid=400 tcp   established 192.168.1.42:50000 -> 142.250.80.46:443
+  pid=400 tcp   established 192.168.1.42:50001 -> 142.250.80.47:443
+  pid=400 udp   -           *:5353 -> 
+
+app throughput (1 active):
+  pid=400 Google Chrome H          in=52000 B/s out=4100 B/s
+
+top network consumers (5):
+  pid=905 curl                     total=300500 B/s
+  pid=902 zoom.us                  total=170000 B/s
+  pid=400 Google Chrome H          total=56100 B/s
+  pid=906 Spotify Helper           total=8000 B/s
+  pid=901 Slack Helper             total=2148 B/s
+
+endpoint probes (1):
+  142.250.80.47 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for 192.0.2.10, 2001:db8::10, no…
+
+findings (4):
+  [info] other process dominates current network throughput: pid=905 curl total=300500 B/s diagnosed_app_total=56100 B/s
+  [info] system proxy configured: http=proxy.corp.example:8080 https=secure.corp.example
+  [info] vpn/tunnel interfaces active: utun3, utun4
+  [info] host trust store check was partial: these sources (CA bundles or keychains) exist but could not be read, so an affected root in them would not be reported: /System/Library/Keychains/SystemRootCertificates.keychain

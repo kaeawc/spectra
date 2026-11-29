@@ -1,0 +1,150 @@
+//! The tool handlers: each listed tool calls its `spectra_cli::api` function and answers with the
+//! JSON Go's handler wrote (`internal/mcp/tools.go`, `host_tools.go`, `report_tools.go`).
+//!
+//! A handler is `Fn(&CallCtx, Option<&RawValue>) -> ToolResult` registered in a [`Registry`];
+//! the seams it runs against (clock, runner, filesystem, ...) are the command layer's
+//! [`Ctx`], carried by [`Deps`]. A listed tool no module registers answers
+//! [`crate::registry::not_ported`].
+//!
+//! | Module | Tools |
+//! | --- | --- |
+//! | [`report`] | `load`, `orphans`, `lineage`, `devices`, `owner`, `spawns`, `idle` |
+//! | [`host`] | `power`, `memory`, `system`, `storage`, `cache`, `core`, `toolchain` |
+//! | [`state`] | `services`, `logs`, `updates`, `timemachine`, `network` |
+//! | [`apps`] | `process`, `inspect_app`, `snapshot` |
+//! | [`jvm`] | `jvm` |
+//! | [`metrics`] | `metrics` |
+//!
+//! Not registered yet, because their command layer is not ported: `triage`, `diagnose`,
+//! `issues`, `playbook` (rules), `host_health` and `alerts` (daemon RPCs, #809) and `db` (#814).
+
+use std::sync::Arc;
+
+use serde::Serialize;
+use spectra_base::gojson::{self, GoTime};
+use spectra_base::hostos::{Kind, Unsupported};
+use spectra_cli::api::Ctx;
+
+use crate::artifacts::Artifacts;
+use crate::registry::Registry;
+use crate::result::{ToolResult, tool_error, tool_text, tool_text_error};
+
+pub mod apps;
+pub mod host;
+pub mod jvm;
+pub mod metrics;
+pub mod report;
+pub mod state;
+
+/// What every handler shares: the command layer's seams.
+#[derive(Clone)]
+pub struct Deps {
+    pub cli: Arc<Ctx>,
+    /// The artifact store tool results link into (heap dumps, flamegraphs, process samples);
+    /// [`Artifacts::host`] unless [`Deps::with_artifacts`] replaced it.
+    pub artifacts: Arc<Artifacts>,
+}
+
+impl Deps {
+    pub fn new(cli: Ctx) -> Deps {
+        let artifacts = Arc::new(Artifacts::host(&cli));
+        Deps { cli: Arc::new(cli), artifacts }
+    }
+
+    /// The same seams with another artifact store (tests point it at a temporary directory or
+    /// an in-memory filesystem).
+    #[must_use]
+    pub fn with_artifacts(mut self, artifacts: Artifacts) -> Deps {
+        self.artifacts = Arc::new(artifacts);
+        self
+    }
+
+    /// Go's `s.now()`: the clock's time in UTC.
+    pub fn now(&self) -> GoTime {
+        GoTime::utc(self.cli.clock.now())
+    }
+
+    /// The OS the tools behave as (Go's `hostos.Current()`).
+    pub fn os(&self) -> Kind {
+        self.cli.os.resolve()
+    }
+
+    /// Go's `darwinOnlyTool`: the structured unsupported answer off macOS, `None` on it.
+    pub fn darwin_only(&self, feature: &str, hint: &str) -> Option<ToolResult> {
+        (self.os() != Kind::Darwin).then(|| unsupported(&Unsupported::new(feature, self.os()), hint))
+    }
+
+    /// `{"summary":...,"raw":...,"timestamp":...}` as an indented tool result.
+    pub fn envelope<R: Serialize>(&self, summary: impl Into<String>, raw: Option<R>) -> ToolResult {
+        tool_text(&Envelope { summary: summary.into(), evidence: Vec::new(), next_actions: Vec::new(), raw, timestamp: self.now() })
+    }
+}
+
+/// Go's `toolEnvelope`.
+#[derive(Serialize)]
+pub struct Envelope<R: Serialize> {
+    pub summary: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub evidence: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub next_actions: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub raw: Option<R>,
+    pub timestamp: GoTime,
+}
+
+/// Go's `toolErrorFrom` for a "not on this OS" error: the structured report as an error result.
+pub fn unsupported(err: &Unsupported, hint: &str) -> ToolResult {
+    let mut report = err.report();
+    report.hint = hint.to_string();
+    tool_text_error(&report)
+}
+
+/// Go's `absRoots`: at most [`MAX_ROOTS`] directories, every one absolute.
+pub fn abs_roots(name: &str, roots: &[String]) -> Result<(), String> {
+    if roots.len() > MAX_ROOTS {
+        return Err(format!("{name}: at most {MAX_ROOTS} directories"));
+    }
+    match roots.iter().find(|r| !r.starts_with('/')) {
+        Some(r) => Err(format!("{name} must be absolute paths: {}", crate::wire::quote(r))),
+        None => Ok(()),
+    }
+}
+
+/// Go's `maxRoots`: each root can cost a bounded walk and Spotlight reads.
+pub const MAX_ROOTS: usize = 32;
+
+/// A tool error from anything printable.
+pub fn failed(err: impl std::fmt::Display) -> ToolResult {
+    tool_error(err.to_string())
+}
+
+/// Registers every tool this crate can serve on `reg`.
+pub fn register_all(reg: &mut Registry, deps: &Deps) {
+    crate::protocol::register(reg, deps);
+    report::register(reg, deps);
+    host::register(reg, deps);
+    state::register(reg, deps);
+    apps::register(reg, deps);
+    metrics::register(reg, deps);
+    jvm::register(reg, deps);
+}
+
+/// The registry of every served tool over `cli`'s seams.
+pub fn registry(cli: Ctx) -> Registry {
+    let mut reg = Registry::new();
+    register_all(&mut reg, &Deps::new(cli));
+    reg
+}
+
+/// The registry of every served tool over `cli`'s seams and the given artifact store.
+pub fn registry_with(cli: Ctx, artifacts: Artifacts) -> Registry {
+    let mut reg = Registry::new();
+    register_all(&mut reg, &Deps::new(cli).with_artifacts(artifacts));
+    reg
+}
+
+/// A value's compact JSON (Go's `json.Marshal`), for text that embeds it.
+pub fn compact_json<T: Serialize + ?Sized>(value: &T) -> String {
+    gojson::to_vec(value).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default()
+}

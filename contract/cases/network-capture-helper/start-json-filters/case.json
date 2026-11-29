@@ -1,0 +1,25 @@
+{
+  "args": [
+    "network",
+    "capture",
+    "start",
+    "--json",
+    "--interface=en0",
+    "--duration",
+    "1m30.5s",
+    "--snaplen",
+    "96",
+    "--proto",
+    "tcp",
+    "--host",
+    "example.com",
+    "--port",
+    "443"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

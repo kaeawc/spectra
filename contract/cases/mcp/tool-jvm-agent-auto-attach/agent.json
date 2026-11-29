@@ -1,0 +1,24 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbeans",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbeans\":[\n{\"name\":\"java.lang:type=Memory\",\"class\":\"sun.management.MemoryImpl\",\"attributes\":[{\"name\":\"Verbose\",\"type\":\"boolean\",\"readable\":true,\"writable\":true},{\"name\":\"HeapMemoryUsage\",\"type\":\"javax.management.openmbean.CompositeData\",\"readable\":true,\"writable\":false}],\"operations\":[{\"name\":\"gc\",\"return_type\":\"void\",\"impact\":1}]},\n{\"name\":\"com.example:type=Cache,name=sessions\",\"class\":\"com.example.CacheMBean\",\"attributes\":[{\"name\":\"Size\",\"type\":\"int\",\"readable\":true,\"writable\":false}],\"operations\":[{\"name\":\"clear\",\"return_type\":\"void\",\"impact\":1},{\"name\":\"find\",\"return_type\":\"java.lang.String\",\"impact\":0,\"parameters\":[{\"name\":\"key\",\"type\":\"java.lang.String\"}]}]},\n{\"name\":\"java.lang:type=Threading\",\"class\":\"sun.management.ThreadImpl\",\"attributes\":[{\"name\":\"ThreadCount\",\"type\":\"int\",\"readable\":true,\"writable\":false}]},\n{\"name\":\"JMImplementation:type=MBeanServerDelegate\"}\n]}",
+    "error": ""
+  },
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/probes",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"runtime\":{\"available_processors\":10,\"free_memory\":201326592,\"total_memory\":268435456,\"max_memory\":2147483648},\"threads\":{\"live\":25},\n\"counters\":[{\"name\":\"heap\",\"mbean\":\"java.lang:type=Memory\",\"attribute\":\"HeapMemoryUsage\",\"type\":\"javax.management.openmbean.CompositeDataSupport\",\"value\":{\"used\":67108864,\"max\":2147483648}},\n{\"name\":\"threads\",\"mbean\":\"java.lang:type=Threading\",\"attribute\":\"ThreadCount\",\"type\":\"java.lang.Integer\",\"value\":25},\n{\"name\":\"a-very-long-counter-name\",\"mbean\":\"x:type=Y\",\"attribute\":\"Z\",\"error\":\"javax.management.InstanceNotFoundException: x:type=Y\"}],\n\"workflows\":[{\"name\":\"memory\",\"counters\":[{\"name\":\"heap\",\"mbean\":\"java.lang:type=Memory\",\"attribute\":\"HeapMemoryUsage\",\"value\":0.25},{\"name\":\"old\",\"mbean\":\"java.lang:type=MemoryPool,name=G1 Old Gen\",\"attribute\":\"Usage\",\"error\":\"not found\"}]},{\"name\":\"empty\"}]}",
+    "error": ""
+  }
+]

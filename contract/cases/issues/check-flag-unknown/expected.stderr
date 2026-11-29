@@ -1,0 +1,10 @@
+flag provided but not defined: -nope
+Usage of spectra issues check:
+  -json
+    	Emit findings JSON
+  -rules string
+    	Comma-separated YAML rule files or globs to load
+  -rules-config string
+    	Path to spectra.yml rule overrides (default: ./spectra.yml if present)
+  -snapshot string
+    	Evaluate against a stored snapshot by ID (default: live)

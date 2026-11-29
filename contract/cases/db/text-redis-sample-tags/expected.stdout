@@ -1,0 +1,4 @@
+Sample of db3.tags (limit 10, 1 rows)
+key | type | ttl_seconds | value
+--------------------------------------------------------------------------------
+tags | set | NULL | [91 93]

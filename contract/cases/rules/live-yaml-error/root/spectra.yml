@@ -1,0 +1,6 @@
+rules:
+  disabled:
+    - app-unsigned
+    - no-such-rule
+  severity:
+    jdk-major-version-drift: high

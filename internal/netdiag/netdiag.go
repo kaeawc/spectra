@@ -57,6 +57,11 @@ type Options struct {
 	// TrustStore checks the host trust store for affected roots. Nil uses
 	// CheckTrustStore against the real host.
 	TrustStore func(context.Context) (TrustStoreResult, error)
+	// NetHost is where the network-state collectors read on-disk state; the
+	// zero value reads the host.
+	NetHost netstate.Host
+	// Now times the DNS and TCP probes; nil uses time.Now.
+	Now func() time.Time
 }
 
 // Dialer is the subset of net.Dialer used by diagnosis probes.
@@ -212,6 +217,9 @@ func Diagnose(ctx context.Context, opts Options) (Report, error) {
 	if dialer == nil {
 		dialer = &net.Dialer{Timeout: opts.Timeout}
 	}
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
 	tlsProbe := opts.TLSProbe
 	if tlsProbe == nil {
 		tlsProbe = realTLSProber{dialer: &net.Dialer{Timeout: opts.Timeout}}
@@ -221,7 +229,7 @@ func Diagnose(ctx context.Context, opts Options) (Report, error) {
 	// established-connection count and the report's connection list, instead
 	// of running `lsof -i -P -n` twice.
 	conns := netstate.CollectConnections(run)
-	state := netstate.CollectWithConnections(run, conns)
+	state := netstate.CollectWithConnectionsOn(opts.NetHost, run, conns)
 	procs := procRun(ctx, process.CollectOptions{CmdRunner: run})
 	report := Report{
 		AppPath: opts.AppPath,
@@ -241,7 +249,7 @@ func Diagnose(ctx context.Context, opts Options) (Report, error) {
 	// Each target's probes (DNS, a up-to-12s traceroute, per-port TCP/TLS
 	// dials) are independent and network-I/O-bound, so run them concurrently.
 	// Results are written by index to keep output ordering deterministic.
-	report.Endpoints = diagnoseEndpoints(ctx, run, dialer, tlsProbe, targets, opts.Timeout)
+	report.Endpoints = diagnoseEndpoints(ctx, probeEnv{run: run, dialer: dialer, tls: tlsProbe, now: opts.Now}, targets, opts.Timeout)
 	report.Findings = findings(report)
 	report.Findings = append(report.Findings, hostTrustFindings(ctx, opts.TrustStore)...)
 	if diagnosticNoEndpoints {
@@ -459,7 +467,15 @@ const maxEndpointConcurrency = 8
 
 // diagnoseEndpoints probes every target concurrently (bounded) and returns the
 // diagnoses in the same order as targets.
-func diagnoseEndpoints(ctx context.Context, run netstate.CmdRunner, dialer Dialer, tlsProbe TLSProber, targets []target, timeout time.Duration) []EndpointDiagnosis {
+// probeEnv is what the endpoint probes run and dial with.
+type probeEnv struct {
+	run    netstate.CmdRunner
+	dialer Dialer
+	tls    TLSProber
+	now    func() time.Time
+}
+
+func diagnoseEndpoints(ctx context.Context, env probeEnv, targets []target, timeout time.Duration) []EndpointDiagnosis {
 	if len(targets) == 0 {
 		return nil
 	}
@@ -476,7 +492,7 @@ func diagnoseEndpoints(ctx context.Context, run netstate.CmdRunner, dialer Diale
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			out[i] = diagnoseEndpoint(ctx, run, dialer, tlsProbe, targets[i], timeout)
+			out[i] = diagnoseEndpoint(ctx, env, targets[i], timeout)
 		}(i)
 	}
 	wg.Wait()
@@ -486,16 +502,16 @@ func diagnoseEndpoints(ctx context.Context, run netstate.CmdRunner, dialer Diale
 // diagnoseEndpoint runs the DNS, traceroute, and per-port TCP/TLS probes for a
 // single target. It has no shared mutable state, so callers may run it
 // concurrently across targets.
-func diagnoseEndpoint(ctx context.Context, run netstate.CmdRunner, dialer Dialer, tlsProbe TLSProber, t target, timeout time.Duration) EndpointDiagnosis {
+func diagnoseEndpoint(ctx context.Context, env probeEnv, t target, timeout time.Duration) EndpointDiagnosis {
 	diag := EndpointDiagnosis{
 		Host:       t.host,
-		DNS:        probeDNS(run, t.host),
-		Traceroute: probeTrace(run, t.host),
+		DNS:        probeDNS(env.run, env.now, t.host),
+		Traceroute: probeTrace(env.run, t.host),
 	}
 	for _, port := range t.ports {
-		pd := PortDiagnosis{Port: port, TCP: probeTCP(ctx, dialer, t.host, port)}
+		pd := PortDiagnosis{Port: port, TCP: probeTCP(ctx, env.dialer, env.now, t.host, port)}
 		if port == 443 || port == 8443 {
-			tp, err := tlsProbe.ProbeTLS(ctx, t.host, port, timeout)
+			tp, err := env.tls.ProbeTLS(ctx, t.host, port, timeout)
 			if err != nil {
 				tp = TLSProbe{Error: err.Error()}
 			}
@@ -506,17 +522,17 @@ func diagnoseEndpoint(ctx context.Context, run netstate.CmdRunner, dialer Dialer
 	return diag
 }
 
-func probeDNS(run netstate.CmdRunner, host string) DNSProbe {
-	start := time.Now()
+func probeDNS(run netstate.CmdRunner, now func() time.Time, host string) DNSProbe {
+	start := now()
 	out, err := run("dig", "+time=2", "+tries=1", host)
-	probe := DNSProbe{DurationMS: time.Since(start).Milliseconds()}
+	probe := DNSProbe{DurationMS: now().Sub(start).Milliseconds()}
 	if err != nil {
 		probe.Error = err.Error()
 		return probe
 	}
 	probe = parseDig(out)
 	if probe.DurationMS == 0 {
-		probe.DurationMS = time.Since(start).Milliseconds()
+		probe.DurationMS = now().Sub(start).Milliseconds()
 	}
 	if probe.Status == "" {
 		probe.Status = "unknown"
@@ -580,10 +596,10 @@ func firstIPField(line string) string {
 	return ""
 }
 
-func probeTCP(ctx context.Context, dialer Dialer, host string, port int) TCPProbe {
-	start := time.Now()
+func probeTCP(ctx context.Context, dialer Dialer, now func() time.Time, host string, port int) TCPProbe {
+	start := now()
 	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
-	probe := TCPProbe{DurationMS: time.Since(start).Milliseconds()}
+	probe := TCPProbe{DurationMS: now().Sub(start).Milliseconds()}
 	if err != nil {
 		probe.Error = err.Error()
 		return probe
@@ -647,36 +663,67 @@ func (p realTLSProber) ProbeTLS(ctx context.Context, host string, port int, time
 		d = &net.Dialer{Timeout: timeout}
 	}
 	rawConn, err := d.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
-	probe := TLSProbe{ServerName: host, DurationMS: time.Since(start).Milliseconds()}
+	h := TLSHandshake{DurationMS: time.Since(start).Milliseconds()}
 	if err != nil {
-		probe.Error = err.Error()
-		return probe, nil
+		h.Err = err
+		return ProbeFromHandshake(host, h, nil, time.Now()), nil
 	}
 	// Verification stays enabled (no InsecureSkipVerify). When it fails because
 	// the chain is untrusted, expired, or intercepted, Go returns a
 	// CertificateVerificationError carrying the presented certificates, so the
 	// diagnostic still captures and explains the chain rather than hiding it.
 	conn := tls.Client(rawConn, &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12})
-	var certs []*x509.Certificate
 	if err := conn.HandshakeContext(ctx); err != nil {
 		_ = conn.Close()
 		var cve *tls.CertificateVerificationError
 		if !errors.As(err, &cve) || len(cve.UnverifiedCertificates) == 0 {
-			probe.Error = err.Error()
-			return probe, nil
+			h.Err = err
+			return ProbeFromHandshake(host, h, nil, time.Now()), nil
 		}
-		// Reached the certificate stage: the endpoint speaks TLS but the chain
-		// did not validate. Report it via the trust/interception fields.
-		certs = cve.UnverifiedCertificates
-		probe.OK = true
+		h.Certs = cve.UnverifiedCertificates
+		h.Unverified = true
 	} else {
 		defer conn.Close()
 		state := conn.ConnectionState()
-		probe.OK = true
-		probe.Version = tlsVersion(state.Version)
-		probe.ALPN = state.NegotiatedProtocol
-		certs = state.PeerCertificates
+		h.Version = state.Version
+		h.ALPN = state.NegotiatedProtocol
+		h.Certs = state.PeerCertificates
 	}
+	return ProbeFromHandshake(host, h, nil, time.Now()), nil
+}
+
+// TLSHandshake is what one TLS handshake attempt observed.
+type TLSHandshake struct {
+	// DurationMS is the TCP connect time before the handshake.
+	DurationMS int64
+	// Err is a dial or handshake failure before the certificate stage.
+	Err error
+	// Unverified marks a handshake that stopped at certificate verification:
+	// the endpoint speaks TLS but its chain did not validate, so Version and
+	// ALPN are unknown.
+	Unverified bool
+	Version    uint16
+	ALPN       string
+	// Certs is the presented chain, leaf first.
+	Certs []*x509.Certificate
+}
+
+// ProbeFromHandshake explains one handshake for host. roots nil uses the
+// system trust store; now is injected so results are deterministic under test.
+func ProbeFromHandshake(host string, h TLSHandshake, roots *x509.CertPool, now time.Time) TLSProbe {
+	probe := TLSProbe{ServerName: host, DurationMS: h.DurationMS}
+	if h.Err != nil {
+		probe.Error = h.Err.Error()
+		return probe
+	}
+	// Reached the certificate stage: an unverified chain is reported via the
+	// trust/interception fields.
+	probe.OK = true
+	if !h.Unverified {
+		probe.Version = tlsVersion(h.Version)
+		probe.ALPN = h.ALPN
+	}
+	certs := h.Certs
 	if len(certs) > 0 {
 		cert := certs[0]
 		probe.Subject = cert.Subject.String()
@@ -684,8 +731,8 @@ func (p realTLSProber) ProbeTLS(ctx context.Context, host string, port int, time
 		probe.DNSNames = cert.DNSNames
 		probe.ZscalerHint = strings.Contains(strings.ToLower(probe.Issuer), "zscaler") || strings.Contains(strings.ToLower(probe.Subject), "zscaler")
 	}
-	analyzeChain(&probe, host, certs, nil, time.Now())
-	return probe, nil
+	analyzeChain(&probe, host, certs, roots, now)
+	return probe
 }
 
 // analyzeChain populates the chain, key, trust, interception, and expiry fields

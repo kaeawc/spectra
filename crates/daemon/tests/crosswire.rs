@@ -427,7 +427,10 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, params), answer(&rust_client, method, params));
         assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
-        let report = spectra_contract::shape::compare_json(&g, &r, &[]).unwrap_or_else(|e| panic!("{method}: {e}"));
+        // Which processes moved bytes during the sample depends on the machine's traffic at that
+        // moment, so the rows are not part of the shape being compared.
+        let ignore: Vec<String> = if method == "network.current" { vec!["$.process_throughput".into()] } else { Vec::new() };
+        let report = spectra_contract::shape::compare_json(&g, &r, &ignore).unwrap_or_else(|e| panic!("{method}: {e}"));
         if !report.differences.is_empty() {
             differ.push(format!("{method}: {:?}", report.differences));
         }

@@ -143,6 +143,7 @@ fn ctx_on(fs: Arc<MemFs>) -> (Ctx, Arc<FakeClock>) {
         processes: Arc::new(FixedProcesses { page_size: 4096, ..FixedProcesses::default() }),
         load: Arc::new(FixedLoad { cpus: 4, cwd: "/".into(), ..FixedLoad::default() }),
         tz: jiff::tz::TimeZone::UTC,
+        reports: Arc::new(crate::reports::NoDaemon),
         ..Ctx::system("v-test")
     };
     (ctx, clock)

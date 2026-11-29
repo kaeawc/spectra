@@ -1,0 +1,12 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--limit",
+    "1",
+    "--dsn",
+    "file:data/app.db",
+    "order_emails"
+  ],
+  "root": true
+}

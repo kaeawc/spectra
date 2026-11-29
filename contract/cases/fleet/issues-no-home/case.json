@@ -1,0 +1,9 @@
+{
+  "args": [
+    "fleet",
+    "issues"
+  ],
+  "env": {},
+  "hostname": "build-mac",
+  "seed": null
+}

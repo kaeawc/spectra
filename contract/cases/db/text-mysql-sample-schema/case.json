@@ -1,0 +1,12 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--limit",
+    "2",
+    "--dsn",
+    "mysql://app:pw@db/orders",
+    "billing.we`ird"
+  ],
+  "root": false
+}
