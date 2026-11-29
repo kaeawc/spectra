@@ -5,20 +5,32 @@
 //!
 //! The collectors run against [`Conn`], a synchronous query surface over order-preserving
 //! [`Value`]s; [`Connector`] opens one for a DSN, so tests and recorded cases replay canned
-//! catalogs while [`HostConnector`] talks to real servers. PostgreSQL (tokio-postgres, behind
-//! the `db` feature) and SQLite (rusqlite) are ported; the MySQL, MongoDB and Redis collectors
-//! and their wire clients are not yet, and report [`Error::NotPorted`].
+//! catalogs while [`HostConnector`] talks to real servers. MongoDB and Redis don't fit a SQL
+//! surface, so they get their own narrow seams, [`MongoRunner`] and [`RedisRunner`]. The built-in
+//! connectors are tokio-postgres for PostgreSQL, rusqlite for SQLite, and spectra's own minimal
+//! read-only wire clients ([`crate::dbwire`]) for MySQL/MariaDB, MongoDB and Redis; all but
+//! SQLite sit behind the `db` feature.
 
 mod discover;
+mod mongo;
+mod mysql;
 #[cfg(feature = "db")]
 mod pg;
 mod postgres;
-mod redact;
+pub(crate) mod redact;
+mod redis;
 mod sqlite;
+pub(crate) mod url;
 mod value;
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_mongo;
+#[cfg(test)]
+mod tests_mysql;
+#[cfg(test)]
+mod tests_redis;
 
 use std::fmt;
 use std::sync::Arc;
@@ -31,8 +43,12 @@ use spectra_base::gojson;
 pub use discover::{
     Candidate, Discovery, EnvHint, FileCandidate, discover_connections, discover_env, discover_sqlite_files, parse_lsof_sqlite_files,
 };
+pub use mongo::{Bson, Doc, MongoRunner, display_bson};
 pub use redact::redact_dsn;
+pub use redis::{RedisRunner, RedisValue};
 pub use sqlite::{SqlitePaths, connect_sqlite, sqlite_path};
+#[cfg(feature = "db")]
+pub(crate) use value::format_g as format_float;
 pub use value::{Cell, Row, Value, display_value};
 
 /// A database engine spectra can inspect or discover (Go's `Engine`).
@@ -133,11 +149,23 @@ pub trait Conn {
 /// Opens read-only connections (Go's `Options.Connect`). `timeout` bounds the whole operation.
 /// Its [`SqlitePaths`] say where an SQLite path is on disk, for `storage db-check` too.
 pub trait Connector: SqlitePaths {
+    /// Opens a SQL-shaped session: postgres, MySQL or SQLite.
     fn connect(&self, engine: Engine, dsn: &str, timeout: Duration) -> Result<Box<dyn Conn>, Error>;
+
+    /// Opens a MongoDB client (Go's `Options.ConnectMongo`).
+    fn connect_mongo(&self, _dsn: &str, _timeout: Duration) -> Result<Box<dyn MongoRunner>, Error> {
+        Err(Error::NotPorted(Engine::Mongo))
+    }
+
+    /// Opens a Redis client (Go's `Options.ConnectRedis`).
+    fn connect_redis(&self, _dsn: &str, _timeout: Duration) -> Result<Box<dyn RedisRunner>, Error> {
+        Err(Error::NotPorted(Engine::Redis))
+    }
 }
 
-/// The built-in connectors: tokio-postgres for postgres (with the `db` feature; unset DSN
-/// fields come from the libpq `PG*` variables in `env`) and rusqlite for SQLite.
+/// The built-in connectors: tokio-postgres for postgres (unset DSN fields come from the libpq
+/// `PG*` variables in `env`), rusqlite for SQLite, and the [`crate::dbwire`] clients for MySQL,
+/// MongoDB and Redis. Without the `db` feature only SQLite is built in.
 #[derive(Clone)]
 pub struct HostConnector {
     pub env: Arc<dyn Env>,
@@ -148,7 +176,28 @@ impl Connector for HostConnector {
         match engine {
             Engine::Sqlite => connect_sqlite(dsn, self),
             Engine::Postgres | Engine::None => connect_postgres(dsn, self.env.as_ref(), timeout),
+            Engine::MySql => connect_mysql(dsn, timeout),
             other => Err(Error::NotPorted(other)),
+        }
+    }
+
+    fn connect_mongo(&self, dsn: &str, timeout: Duration) -> Result<Box<dyn MongoRunner>, Error> {
+        #[cfg(feature = "db")]
+        return crate::dbwire::mongo::connect(dsn, timeout);
+        #[cfg(not(feature = "db"))]
+        {
+            let _ = (dsn, timeout);
+            Err(Error::NotPorted(Engine::Mongo))
+        }
+    }
+
+    fn connect_redis(&self, dsn: &str, timeout: Duration) -> Result<Box<dyn RedisRunner>, Error> {
+        #[cfg(feature = "db")]
+        return crate::dbwire::redis::connect(dsn, timeout);
+        #[cfg(not(feature = "db"))]
+        {
+            let _ = (dsn, timeout);
+            Err(Error::NotPorted(Engine::Redis))
         }
     }
 }
@@ -162,6 +211,16 @@ impl SqlitePaths for HostConnector {
 #[cfg(feature = "db")]
 fn connect_postgres(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
     pg::connect(dsn, env, timeout)
+}
+
+#[cfg(feature = "db")]
+fn connect_mysql(dsn: &str, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
+    crate::dbwire::mysql::connect(dsn, timeout)
+}
+
+#[cfg(not(feature = "db"))]
+fn connect_mysql(_dsn: &str, _timeout: Duration) -> Result<Box<dyn Conn>, Error> {
+    Err(Error::NotPorted(Engine::MySql))
 }
 
 #[cfg(not(feature = "db"))]
@@ -347,9 +406,13 @@ fn with_conn<T>(
     o: &Options,
     f: impl FnOnce(&mut dyn Conn) -> Result<T, Error>,
 ) -> Result<T, Error> {
-    let timeout = if o.timeout.is_zero() { DEFAULT_TIMEOUT } else { o.timeout };
-    let mut conn = c.connect(engine, dsn, timeout)?;
+    let mut conn = c.connect(engine, dsn, timeout(o))?;
     f(conn.as_mut())
+}
+
+/// Go's `withDefaults` for the timeout.
+fn timeout(o: &Options) -> Duration {
+    if o.timeout.is_zero() { DEFAULT_TIMEOUT } else { o.timeout }
 }
 
 /// Go's `CollectOverview`.
@@ -357,7 +420,10 @@ pub fn collect_overview(c: &dyn Connector, dsn: &str, o: &Options) -> Result<Ove
     match resolve_engine(dsn, o) {
         Engine::Sqlite => with_conn(c, Engine::Sqlite, dsn, o, sqlite::overview),
         Engine::Postgres => with_conn(c, Engine::Postgres, dsn, o, postgres::overview),
-        other => Err(Error::NotPorted(other)),
+        Engine::MySql => with_conn(c, Engine::MySql, dsn, o, mysql::overview),
+        Engine::Mongo => mongo::with_mongo(c, dsn, o, |m| mongo::overview(m, dsn)),
+        Engine::Redis => redis::with_redis(c, dsn, o, |r| redis::overview(r, dsn)),
+        Engine::None => Err(Error::NotPorted(Engine::None)),
     }
 }
 
@@ -367,7 +433,10 @@ pub fn collect_schema(c: &dyn Connector, dsn: &str, schema: &str, o: &Options) -
         Engine::Sqlite if !sqlite::schema_in_scope(schema) => Ok(SchemaReport { engine: Engine::Sqlite, tables: None }),
         Engine::Sqlite => with_conn(c, Engine::Sqlite, dsn, o, sqlite::schema),
         Engine::Postgres => with_conn(c, Engine::Postgres, dsn, o, |conn| postgres::schema(conn, schema)),
-        other => Err(Error::NotPorted(other)),
+        Engine::MySql => with_conn(c, Engine::MySql, dsn, o, |conn| mysql::schema(conn, schema)),
+        Engine::Mongo => mongo::with_mongo(c, dsn, o, |m| mongo::schema(m, dsn, schema)),
+        Engine::Redis => redis::with_redis(c, dsn, o, |r| redis::schema(r, dsn)),
+        Engine::None => Err(Error::NotPorted(Engine::None)),
     }
 }
 
@@ -377,7 +446,10 @@ pub fn collect_relations(c: &dyn Connector, dsn: &str, schema: &str, o: &Options
         Engine::Sqlite if !sqlite::schema_in_scope(schema) => Ok(RelationsReport { engine: Engine::Sqlite, foreign_keys: None }),
         Engine::Sqlite => with_conn(c, Engine::Sqlite, dsn, o, sqlite::relations),
         Engine::Postgres => with_conn(c, Engine::Postgres, dsn, o, |conn| postgres::relations(conn, schema)),
-        other => Err(Error::NotPorted(other)),
+        Engine::MySql => with_conn(c, Engine::MySql, dsn, o, |conn| mysql::relations(conn, schema)),
+        Engine::Mongo => mongo::with_mongo(c, dsn, o, |_| Ok(mongo::relations())),
+        Engine::Redis => redis::with_redis(c, dsn, o, |_| Ok(redis::relations())),
+        Engine::None => Err(Error::NotPorted(Engine::None)),
     }
 }
 
@@ -387,7 +459,10 @@ pub fn collect_stats(c: &dyn Connector, dsn: &str, schema: &str, o: &Options) ->
         Engine::Sqlite if !sqlite::schema_in_scope(schema) => Ok(StatsReport { engine: Engine::Sqlite, tables: None }),
         Engine::Sqlite => with_conn(c, Engine::Sqlite, dsn, o, sqlite::stats),
         Engine::Postgres => with_conn(c, Engine::Postgres, dsn, o, |conn| postgres::stats(conn, schema)),
-        other => Err(Error::NotPorted(other)),
+        Engine::MySql => with_conn(c, Engine::MySql, dsn, o, |conn| mysql::stats(conn, schema)),
+        Engine::Mongo => mongo::with_mongo(c, dsn, o, |m| mongo::stats(m, dsn, schema)),
+        Engine::Redis => redis::with_redis(c, dsn, o, redis::stats),
+        Engine::None => Err(Error::NotPorted(Engine::None)),
     }
 }
 
@@ -397,7 +472,10 @@ pub fn sample_table(c: &dyn Connector, dsn: &str, table: &str, limit: i64, o: &O
     match resolve_engine(dsn, o) {
         Engine::Sqlite => with_conn(c, Engine::Sqlite, dsn, o, |conn| sqlite::sample(conn, table, limit)),
         Engine::Postgres => with_conn(c, Engine::Postgres, dsn, o, |conn| postgres::sample(conn, table, limit)),
-        other => Err(Error::NotPorted(other)),
+        Engine::MySql => with_conn(c, Engine::MySql, dsn, o, |conn| mysql::sample(conn, table, limit)),
+        Engine::Mongo => mongo::with_mongo(c, dsn, o, |m| mongo::sample(m, dsn, table, limit)),
+        Engine::Redis => redis::with_redis(c, dsn, o, |r| redis::sample(r, dsn, table, limit)),
+        Engine::None => Err(Error::NotPorted(Engine::None)),
     }
 }
 
