@@ -1,0 +1,2 @@
+Not changed: no system launch daemon labelled "com.example.missing"; run `spectra startup list --scope system` to see labels
+The privileged helper can make this change after verifying the daemon: sudo spectra install-helper

@@ -74,7 +74,7 @@ func runFleetIssues(args []string, stdout, stderr io.Writer, load fleetLoader) i
 
 // defaultFleetLoader loads each host's latest snapshot from the local store.
 func defaultFleetLoader() ([]fleet.HostSnapshot, error) {
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		return nil, fmt.Errorf("resolve store path: %w", err)
 	}

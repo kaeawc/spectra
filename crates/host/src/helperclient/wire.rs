@@ -12,6 +12,15 @@ pub const METHOD_LAUNCHD_DISABLE: &str = "helper.launchd.system.disable";
 /// Runs a prepared enable.
 pub const METHOD_LAUNCHD_ENABLE: &str = "helper.launchd.system.enable";
 
+/// A change's outcome: it took effect.
+pub const OUTCOME_OK: &str = "ok";
+/// A change's outcome: the helper refused it.
+pub const OUTCOME_REFUSED: &str = "refused";
+/// A change's outcome: the re-read launchd state does not match the change.
+pub const OUTCOME_MISMATCH: &str = "mismatch";
+/// A change's outcome: a launchctl command failed.
+pub const OUTCOME_ERROR: &str = "error";
+
 /// What the helper derived for a label from disk and codesign.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]

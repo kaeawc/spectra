@@ -1,0 +1,7 @@
+DRY RUN — advisory plan to make ci-runner match build-mac.
+Nothing here runs automatically; these are descriptions, not commands — verify each before acting.
+1) [jdk/install] install a JDK 11 to match target (target has 11.0.2, vendor n/a, via manual)
+2) [jdk/note] you have JDK 21 that the target does not
+3) [brew/upgrade] align Homebrew formula git: target 2.46.0, you have 2.47.0
+4) [node/note] target uses node 18.19.0; you have 22.1.0
+5) [env/note] target JAVA_HOME points at /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home; yours is /usr/lib/jvm/temurin-21

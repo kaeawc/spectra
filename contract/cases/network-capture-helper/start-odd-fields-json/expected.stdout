@@ -1,0 +1,11 @@
+{
+  "duration_ms": 1.5,
+  "extra": "x",
+  "handle": "cap-2",
+  "interface": "utun3",
+  "output_path": "",
+  "owner_error": true,
+  "size_bytes": 100000000,
+  "stat_error": null,
+  "wait_error": "signal: killed"
+}

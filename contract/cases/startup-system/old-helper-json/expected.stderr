@@ -1,0 +1,1 @@
+The installed privileged helper is too old to make this change; update the helper (spectra install-helper): sudo spectra install-helper

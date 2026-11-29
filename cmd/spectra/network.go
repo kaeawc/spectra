@@ -26,6 +26,9 @@ var (
 	networkCaptureStop = func(handle string) (map[string]any, error) {
 		return helperclient.New().NetCaptureStop(handle)
 	}
+	networkFirewallRules = func() (map[string]any, error) {
+		return helperclient.New().FirewallRules()
+	}
 	networkCaptureSummarize = func(path string, limit int) (netcap.PCAPSummary, error) {
 		f, err := os.Open(path)
 		if err != nil {
@@ -537,7 +540,7 @@ func runNetworkFirewall(args []string) int {
 		return 2
 	}
 
-	result, err := helperclient.New().FirewallRules()
+	result, err := networkFirewallRules()
 	if err != nil {
 		if helperclient.IsUnavailable(err) {
 			fmt.Fprintln(os.Stderr, "privileged helper not running; install with: sudo spectra install-helper")

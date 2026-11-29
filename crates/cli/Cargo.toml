@@ -36,6 +36,7 @@ spectra-rules = { workspace = true }
 spectra-store = { workspace = true }
 # `install-helper`: the default denylist it installs (the helper's own copy).
 spectra-helper = { workspace = true }
+# `fleet` and `reconcile`: the rule catalog and the cross-host reducers.
 
 [dev-dependencies]
 spectra-contract = { workspace = true }
