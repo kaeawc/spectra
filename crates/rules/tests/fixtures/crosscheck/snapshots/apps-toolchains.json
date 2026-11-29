@@ -1,0 +1,197 @@
+{
+  "id": "fixture-apps",
+  "taken_at": "2026-11-01T12:00:00Z",
+  "kind": "live",
+  "host": {
+    "hostname": "placeholder-host",
+    "ram_bytes": 17179869184
+  },
+  "apps": [
+    {
+      "Path": "/Applications/Unsigned Tool.app",
+      "UI": "AppKit",
+      "TeamID": "",
+      "BundleSizeBytes": 2097152,
+      "ApparentSizeBytes": 3145728
+    },
+    {
+      "Path": "/Applications/Signed.app",
+      "UI": "SwiftUI",
+      "TeamID": "PLACEHOLD1",
+      "HardenedRuntime": false,
+      "Entitlements": [
+        "get-task-allow",
+        "app-sandbox"
+      ],
+      "GrantedPermissions": [
+        "Camera",
+        "Microphone",
+        "Accessibility"
+      ],
+      "PrivacyDescriptions": {
+        "NSMicrophoneUsageDescription": "talk"
+      },
+      "GatekeeperStatus": "rejected"
+    },
+    {
+      "Path": "/Applications/Store.app",
+      "TeamID": "PLACEHOLD2",
+      "MASReceipt": true,
+      "HardenedRuntime": false
+    },
+    {
+      "Path": "/Applications/Old Chat.app",
+      "UI": "Electron",
+      "ElectronVersion": "22.3.27",
+      "TeamID": "PLACEHOLD3",
+      "HardenedRuntime": true
+    },
+    {
+      "Path": "/Applications/Ancient.app",
+      "UI": "Electron",
+      "ElectronVersion": "9.4.0",
+      "TeamID": "PLACEHOLD4",
+      "HardenedRuntime": true
+    },
+    {
+      "Path": "/Applications/Recent.app",
+      "UI": "Electron",
+      "ElectronVersion": "36.1.0",
+      "TeamID": "PLACEHOLD5",
+      "HardenedRuntime": true
+    },
+    {
+      "Path": "/Applications/Docker Placeholder.app",
+      "TeamID": "PLACEHOLD6",
+      "HardenedRuntime": true,
+      "BundleSizeBytes": 2147483648,
+      "ApparentSizeBytes": 68719476736
+    },
+    {
+      "Path": "/Applications/Gone Placeholder.app",
+      "TeamID": "PLACEHOLD7",
+      "HardenedRuntime": true,
+      "LoginItems": [
+        {
+          "Path": "/",
+          "Label": "com.example.gone.agent",
+          "Scope": "user"
+        },
+        {
+          "Path": "/Applications/Gone Placeholder.app/Contents/Library/LoginItems/x.plist",
+          "Label": "inside"
+        },
+        {
+          "Path": "/nonexistent-placeholder/agent.plist",
+          "Label": "missing-plist"
+        }
+      ]
+    }
+  ],
+  "toolchains": {
+    "brew": {
+      "formulae": [
+        {
+          "name": "python@3.9",
+          "version": "3.9.18",
+          "deprecated": true,
+          "pinned": true
+        },
+        {
+          "name": "node",
+          "version": "22.1.0"
+        },
+        {
+          "name": "openssl@1.1",
+          "version": "1.1.1w",
+          "deprecated": true
+        }
+      ]
+    },
+    "jdks": [
+      {
+        "install_id": "temurin-17",
+        "path": "/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home",
+        "source": "system",
+        "version_major": 17,
+        "version_minor": 0,
+        "version_patch": 9,
+        "vendor": "Eclipse Adoptium",
+        "release_string": "17.0.9"
+      },
+      {
+        "install_id": "zulu-17",
+        "path": "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home",
+        "source": "system",
+        "version_major": 17,
+        "version_minor": 0,
+        "version_patch": 8,
+        "vendor": "Azul",
+        "release_string": "17.0.8"
+      },
+      {
+        "install_id": "temurin-21",
+        "path": "/opt/homebrew/opt/openjdk@21",
+        "source": "brew",
+        "version_major": 21,
+        "vendor": "Homebrew",
+        "release_string": "21.0.4"
+      }
+    ],
+    "node": [
+      {
+        "version": "20.11.0",
+        "source": "nvm",
+        "path": "/Users/placeholder/.nvm/versions/node/v20.11.0/bin/node"
+      },
+      {
+        "version": "22.1.0",
+        "source": "brew",
+        "path": "/opt/homebrew/bin/node",
+        "active": true
+      }
+    ],
+    "python": [
+      {
+        "version": "3.12.1",
+        "source": "pyenv",
+        "path": "/Users/placeholder/.pyenv/versions/3.12.1/bin/python",
+        "active": true
+      },
+      {
+        "version": "3.9.6",
+        "source": "system",
+        "path": "/usr/bin/python3"
+      }
+    ],
+    "go": [
+      {
+        "version": "1.22",
+        "source": "system",
+        "path": "/usr/local/go/bin/go",
+        "active": true
+      }
+    ],
+    "ruby": [
+      {
+        "version": "3.3.0",
+        "source": "rbenv",
+        "path": "/x"
+      },
+      {
+        "version": "2.6",
+        "source": "system",
+        "path": "/usr/bin/ruby",
+        "active": true
+      }
+    ],
+    "jvm_managers": [
+      "sdkman"
+    ],
+    "active_jvm_manager": "sdkman",
+    "env": {
+      "shell": "/bin/zsh",
+      "java_home": "/opt/missing/jdk"
+    }
+  }
+}

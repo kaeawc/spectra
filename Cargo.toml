@@ -32,6 +32,7 @@ spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", versi
 spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0" }
 spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
 spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", version = "0.3.0" }
+spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
@@ -51,6 +52,10 @@ regex = { version = "1", default-features = false, features = ["std", "unicode"]
 tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
 # The local SQLite store (crates/store), with SQLite compiled in (no system library).
 rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+# CEL predicates in YAML rule files (crates/rules), without chrono/regex/base64 extensions.
+cel = { version = "=0.16.1", default-features = false }
+# YAML rule and profile files with line numbers (crates/rules): the event parser reports positions.
+saphyr-parser = { version = "0.4", default-features = false }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.

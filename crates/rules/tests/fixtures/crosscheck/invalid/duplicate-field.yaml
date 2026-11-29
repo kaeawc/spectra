@@ -1,0 +1,5 @@
+- id: twice
+  id: again
+  severity: low
+  match: "true"
+  message: m

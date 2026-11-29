@@ -1,0 +1,36 @@
+[package]
+name = "kae-spectra-rules"
+description = "Spectra's recommendations engine: the built-in rule catalog, CEL/YAML rule files, overrides and app profiles."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_rules"
+doctest = false
+
+[dependencies]
+# Match expressions: cel-go's grammar, macros and evaluation, without chrono/regex/base64.
+cel = { workspace = true }
+# The electron release table's dates and the trend rules' sample ages.
+jiff = { workspace = true }
+# Build-file scans (Go regexp syntax) and CEL's `matches`.
+regex = { workspace = true }
+# Rule and profile files, with the line numbers diagnostics report.
+saphyr-parser = { workspace = true }
+serde = { workspace = true }
+# The embedded electron release table and CEL declarations.
+serde_json = { workspace = true }
+spectra-base = { workspace = true }
+spectra-host = { workspace = true }
+spectra-jvm = { workspace = true }
+spectra-macos = { workspace = true }
+# The snapshot model rules evaluate, and its history and duration helpers.
+spectra-store = { workspace = true }
+
+[lints]
+workspace = true

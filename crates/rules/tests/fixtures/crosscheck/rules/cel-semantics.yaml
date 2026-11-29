@@ -1,0 +1,73 @@
+rules:
+  - id: cc-opaque-network
+    severity: high
+    match: network == null || has(network.proxy)
+    message: never fires (raw struct)
+  - id: cc-opaque-or-true
+    severity: low
+    match: network.x || true
+    message: 'error absorbed by ||'
+  - id: cc-false-and-error
+    severity: low
+    match: false && network.x
+    message: never fires
+  - id: cc-item-undeclared
+    severity: low
+    match: item.pid > 0
+    message: never fires (no item without for_each)
+  - id: cc-int-uint
+    severity: info
+    match: host.ram_mb > 1 && host.cpu_cores < 100.5 && host.ram_bytes == 0 || host.ram_bytes != 0
+    message: heterogeneous numeric comparisons
+  - id: cc-int-div-uint
+    severity: info
+    match: host.ram_mb / 2 > 0
+    message: never fires (uint / int)
+  - id: cc-opaque-lists
+    severity: info
+    match: size(toolchains.node) >= 0 && toolchains.node.exists(n, true) && has(toolchains.brew)
+    message: 'node {{ len .toolchains.node }}'
+  - id: cc-macros
+    severity: medium
+    match: jvms.filter(j, j.version_major >= 17).map(j, j.pid).size() >= 1 && jvms.all(j, j.pid > 0) && jvms.exists_one(j, j.pid == 101)
+    message: macros
+  - id: cc-missing-key
+    severity: info
+    match: host.nope == 1
+    message: never fires (no such key)
+  - id: cc-has
+    severity: info
+    match: '!has(host.nope) && has(host.hostname) && !has(snapshot.tag)'
+    message: has works
+  - id: cc-string-funcs
+    severity: low
+    match: host.hostname.startsWith("place") && host.hostname.contains("holder") && host.hostname.endsWith("host") && host.hostname.matches("^pl.*t$") && size(host.hostname) == 16
+    message: strings
+  - id: cc-ternary
+    severity: low
+    match: '(size(jvms) > 0 ? jvms[0].pid : 0) == 101'
+    message: ternary
+  - id: cc-index-out
+    severity: low
+    match: jvms[100].pid == 1 || false
+    message: never fires (index out of range)
+  - id: cc-conversions
+    severity: low
+    match: int("12") + 1 == 13 && double(host.cpu_cores) >= 0.0 && string(host.cpu_cores) != "x" && uint(host.cpu_cores) >= 0u && dyn(1) == 1
+    message: conversions
+  - id: cc-not-bool
+    severity: low
+    match: host.cpu_cores
+    message: never fires (non-bool)
+  - id: cc-semver-dyn
+    severity: low
+    match: semverCompare(host.cpu_cores, "1") == 0
+    message: never fires (no such overload at runtime)
+  - id: cc-lists
+    severity: low
+    match: '[1, 2, 3].exists(x, x == 2) && 2 in [1, 2] && "a" in {"a": 1} && [1] + [2] == [1, 2] && {"k": 1}.k == 1'
+    message: lists
+  - id: cc-type
+    severity: low
+    match: type(host.cpu_cores) == int && type(host.hostname) == string
+    message: types

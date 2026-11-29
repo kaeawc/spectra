@@ -1,0 +1,78 @@
+[
+  {
+    "file": "invalid/bad-for-each.yaml",
+    "error": "invalid/bad-for-each.yaml:1: f: unsupported for_each \"volumes\""
+  },
+  {
+    "file": "invalid/bad-severity.yaml",
+    "error": "invalid/bad-severity.yaml:1: s: invalid severity \"urgent\""
+  },
+  {
+    "file": "invalid/cel-overload.yaml",
+    "error": "invalid/cel-overload.yaml:2: cel-overload: ERROR: <input>:1:28: found no matching overload for '_>_' applied to '(double, int)'\n | percent(host.ram_bytes, 2) > 50\n | ...........................^"
+  },
+  {
+    "file": "invalid/cel-syntax.yaml",
+    "error": "invalid/cel-syntax.yaml:1: cel-syntax: ERROR: <input>:1:21: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | item.version_major <\n | ....................^"
+  },
+  {
+    "file": "invalid/cel-undeclared.yaml",
+    "error": "invalid/cel-undeclared.yaml:3: cel-undeclared: ERROR: <input>:1:1: undeclared reference to 'hots' (did you mean 'host'?)\n | hots.ram_mb > 1 && foo(1)\n | ^\nERROR: <input>:1:23: undeclared reference to 'foo'\n | hots.ram_mb > 1 && foo(1)\n | ......................^"
+  },
+  {
+    "file": "invalid/duplicate-field.yaml",
+    "error": "invalid/duplicate-field.yaml:1: yaml: unmarshal errors:\n  line 2: mapping key \"id\" already defined at line 1"
+  },
+  {
+    "file": "invalid/duplicate-id.yaml",
+    "error": "invalid/duplicate-id.yaml:6: dup: duplicate rule ID, already defined in invalid/duplicate-id.yaml"
+  },
+  {
+    "file": "invalid/missing-id.yaml",
+    "error": "invalid/missing-id.yaml:1: id is required"
+  },
+  {
+    "file": "invalid/missing-match.yaml",
+    "error": "invalid/missing-match.yaml:1: m: match is required"
+  },
+  {
+    "file": "invalid/missing-message.yaml",
+    "error": "invalid/missing-message.yaml:1: m: message is required"
+  },
+  {
+    "file": "invalid/no-rules-key.yaml",
+    "error": "invalid/no-rules-key.yaml:1: top-level mapping must contain rules"
+  },
+  {
+    "file": "invalid/not-mapping.yaml",
+    "error": "invalid/not-mapping.yaml:2: rule must be a mapping"
+  },
+  {
+    "file": "invalid/rules-not-list.yaml",
+    "error": "invalid/rules-not-list.yaml:1: rules must be a list"
+  },
+  {
+    "file": "invalid/template-eof.yaml",
+    "error": "invalid/template-eof.yaml:1: tmpl-end: subject template: template: subject:1: unexpected EOF"
+  },
+  {
+    "file": "invalid/template-func.yaml",
+    "error": "invalid/template-func.yaml:1: tmpl-func: message template: template: message:1: function \"foo\" not defined"
+  },
+  {
+    "file": "invalid/template-unclosed.yaml",
+    "error": "invalid/template-unclosed.yaml:1: tmpl-unclosed: fix template: template: fix:1: unclosed action"
+  },
+  {
+    "file": "invalid/top-scalar.yaml",
+    "error": "invalid/top-scalar.yaml:1: top-level YAML must be a rule list or {rules: [...]}"
+  },
+  {
+    "file": "invalid/type-error.yaml",
+    "error": "invalid/type-error.yaml:1: yaml: unmarshal errors:\n  line 4: cannot unmarshal !!seq into string\n  line 7: cannot unmarshal !!str `solo` into []string"
+  },
+  {
+    "file": "invalid/unknown-field.yaml",
+    "error": "invalid/unknown-field.yaml:1: unknown rule field \"typo\""
+  }
+]

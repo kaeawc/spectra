@@ -1,0 +1,4 @@
+- id: cel-syntax
+  severity: low
+  match: "item.version_major <"
+  message: m

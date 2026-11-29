@@ -1,0 +1,1331 @@
+{
+  "rule_files": [
+    "rules/cel-semantics.yaml",
+    "rules/collections.yaml",
+    "rules/docs-examples.yaml",
+    "rules/host-level.yaml"
+  ],
+  "snapshots": [
+    {
+      "label": "snapshots/apps-toolchains.json",
+      "file": "snapshots/apps-toolchains.json",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-debuggable-posture",
+            "severity": "high",
+            "message": "Signed is signed with the get-task-allow entitlement — any process running as this user can attach a debugger, read its memory, or inject code, defeating the hardened runtime. This is a Debug-only entitlement that must not ship.",
+            "fix": "Remove com.apple.security.get-task-allow from Release builds; Xcode adds it automatically only for development signing.",
+            "subject": "Signed"
+          },
+          {
+            "rule_id": "app-gatekeeper-rejected",
+            "severity": "high",
+            "message": "Signed is rejected by Gatekeeper — it would be blocked from running on an unmodified macOS system.",
+            "fix": "Re-sign and notarize the app with a valid Apple Developer ID certificate, or remove it if it is no longer needed.",
+            "subject": "Signed"
+          },
+          {
+            "rule_id": "electron-chromium-eol",
+            "severity": "high",
+            "message": "Ancient bundles Electron 9, which predates tracked Electron releases and is long past end-of-life — its Chromium receives no security patches.",
+            "fix": "Update the app to a build on a currently-supported Electron (its latest three majors). If you don't ship this app, flag the outdated build to its vendor or limit its exposure to untrusted content.",
+            "subject": "Ancient"
+          },
+          {
+            "rule_id": "electron-chromium-eol",
+            "severity": "high",
+            "message": "Old Chat bundles Electron 22 (Chromium 108, released 2022-11-29) — 14 stable channels behind. Electron patches only its latest three majors, so this Chromium is end-of-life and no longer receives security fixes.",
+            "fix": "Update the app to a build on a currently-supported Electron (its latest three majors). If you don't ship this app, flag the outdated build to its vendor or limit its exposure to untrusted content.",
+            "subject": "Old Chat"
+          },
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Signed is signed (team PLACEHOLD1) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Signed"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Unsigned Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Unsigned Tool"
+          },
+          {
+            "rule_id": "java-home-mismatch",
+            "severity": "medium",
+            "message": "JAVA_HOME=\"/opt/missing/jdk\" does not match any discovered JDK installation.",
+            "fix": "Run `spectra jvm` to see discovered JDKs and update JAVA_HOME in your shell profile.",
+            "subject": "/opt/missing/jdk"
+          },
+          {
+            "rule_id": "permission-mismatch",
+            "severity": "medium",
+            "message": "Signed has Camera granted (TCC) but no NSCameraUsageDescription in Info.plist.",
+            "fix": "Add NSCameraUsageDescription to /Applications/Signed.app/Contents/Info.plist, or revoke the TCC grant if this permission is unintended.",
+            "subject": "Signed"
+          },
+          {
+            "rule_id": "brew-deprecated-formula",
+            "severity": "low",
+            "message": "Homebrew formula \"openssl@1.1\" is deprecated — the tap maintainer has marked it for removal.",
+            "fix": "Run `brew info openssl@1.1` to see the recommended replacement, then uninstall this formula.",
+            "subject": "openssl@1.1"
+          },
+          {
+            "rule_id": "brew-deprecated-formula",
+            "severity": "low",
+            "message": "Homebrew formula \"python@3.9\" is deprecated — the tap maintainer has marked it for removal.",
+            "fix": "Run `brew info python@3.9` to see the recommended replacement, then uninstall this formula.",
+            "subject": "python@3.9"
+          },
+          {
+            "rule_id": "brew-stale-pinned",
+            "severity": "low",
+            "message": "Homebrew formula \"python@3.9\" is pinned at version 3.9.18 — security and bug-fix updates will not be applied.",
+            "fix": "Run `brew unpin python@3.9` to allow updates, or verify the pin is still intentional.",
+            "subject": "python@3.9"
+          },
+          {
+            "rule_id": "jdk-major-version-drift",
+            "severity": "low",
+            "message": "2 JDK 17 installs found: Eclipse Adoptium 17.0.9; Azul 17.0.8",
+            "fix": "Remove duplicate JDK installations to avoid version-resolution surprises.",
+            "subject": "JDK 17 (2 installs)"
+          },
+          {
+            "rule_id": "path-shadows-active-runtime",
+            "severity": "low",
+            "message": "A version manager is installed for node but the active binary resolves to a brew install — PATH is not configured to use the version manager.",
+            "fix": "Add the version manager's shim directory to the front of $PATH in your shell profile, or use `brew` to manage the active version.",
+            "subject": "node"
+          },
+          {
+            "rule_id": "path-shadows-active-runtime",
+            "severity": "low",
+            "message": "A version manager is installed for ruby but the active binary resolves to a system install — PATH is not configured to use the version manager.",
+            "fix": "Add the version manager's shim directory to the front of $PATH in your shell profile, or use `system` to manage the active version.",
+            "subject": "ruby"
+          },
+          {
+            "rule_id": "login-item-dangling",
+            "severity": "info",
+            "message": "Login item \"com.example.gone.agent\" (/) references app \"/Applications/Gone Placeholder.app\" which no longer exists.",
+            "fix": "Remove the plist: sudo rm \"/\"",
+            "subject": "com.example.gone.agent"
+          },
+          {
+            "rule_id": "sparse-file-inflation",
+            "severity": "info",
+            "message": "Docker Placeholder apparent size 64.0 GiB vs 2.0 GiB actual (32×) — likely a sparse disk image.",
+            "fix": "If this is a Docker or VM disk image, run `docker system prune` or compact the image to reclaim logical space.",
+            "subject": "Docker Placeholder"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-string-funcs",
+            "severity": "low",
+            "message": "strings"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||SwiftUI archs=[] ents=[get-task-allow app-sandbox] size=0",
+            "fix": "has 2 entitlements; logins=0",
+            "subject": "/Applications/Signed.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app || archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Store.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||AppKit archs=[] ents=[] size=2097152",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Unsigned Tool.app"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Eclipse Adoptium 17.0.9 at /Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home (17.0.9) active=false",
+            "subject": "temurin-17"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Azul 17.0.8 at /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home (17.0.8) active=false",
+            "subject": "zulu-17"
+          },
+          {
+            "rule_id": "cc-apps-permissions",
+            "severity": "info",
+            "message": "[Camera][Microphone][Accessibility] desc=map[NSMicrophoneUsageDescription:talk] mic=talk cam="
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=8 procs=0 jvms=0 jdks=3 node=2 managers=[sdkman] active=sdkman",
+            "fix": "one false false true true true true"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshots/host-rules-warning.json",
+      "file": "snapshots/host-rules-warning.json",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "memory.sustained_pressure",
+            "severity": "info",
+            "message": "Memory pressure has stayed at Warning past the first hour of uptime. pressure=Warning uptime=2.0h.",
+            "fix": "Run `spectra memory` to inspect compressor, swap, and pressure details.",
+            "subject": "host memory"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-string-funcs",
+            "severity": "low",
+            "message": "strings"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=0 procs=1 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "neither true false true true true true"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshots/host-rules.json",
+      "file": "snapshots/host-rules.json",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "backup.destinationless_scheduler_leak",
+            "severity": "high",
+            "message": "backupd is scheduled with no destination on a Mac with a staged macOS upgrade. This is a known fseventsd memory-leak pattern; fseventsd is currently 3.0 GiB RSS.",
+            "fix": "Remediation: `sudo tmutil disable` (or configure a destination) and `sudo killall -HUP fseventsd`.",
+            "subject": "Time Machine scheduler"
+          },
+          {
+            "rule_id": "fd-pressure",
+            "severity": "high",
+            "message": "open_fds=990 is 99% of the default fd soft limit (1000); process may be approaching descriptor exhaustion.",
+            "fix": "Raise the descriptor limit for this process (`launchctl limit maxfiles` or `ulimit -n`), or investigate a possible file-descriptor leak.",
+            "subject": "PID 323 (leaky)"
+          },
+          {
+            "rule_id": "fd-pressure",
+            "severity": "high",
+            "message": "open_fds=820 is 82% of the default fd soft limit (1000) and rising across recent samples; this is a probable file-descriptor leak.",
+            "fix": "Raise the descriptor limit for this process (`launchctl limit maxfiles` or `ulimit -n`), or investigate a possible file-descriptor leak.",
+            "subject": "PID 325 (unknown)"
+          },
+          {
+            "rule_id": "fd-pressure",
+            "severity": "high",
+            "message": "open file descriptors across all processes total 2860, which is 95% of kern.maxfiles (3000); the system file table may be approaching exhaustion.",
+            "fix": "Raise kern.maxfiles (`sudo sysctl -w kern.maxfiles=...` and a matching /etc/sysctl.conf entry), or investigate processes leaking descriptors with `spectra process --deep`.",
+            "subject": "system file table"
+          },
+          {
+            "rule_id": "storage.system_volume_near_full",
+            "severity": "high",
+            "message": "APFS system volume is more than 95% full.",
+            "fix": "Run `spectra storage` to inspect mount capacity, flags, and APFS role.",
+            "subject": "/"
+          },
+          {
+            "rule_id": "fd-pressure",
+            "severity": "medium",
+            "message": "open_fds=900 is 90% of the default fd soft limit (1000); process may be approaching descriptor exhaustion.",
+            "fix": "Raise the descriptor limit for this process (`launchctl limit maxfiles` or `ulimit -n`), or investigate a possible file-descriptor leak.",
+            "subject": "PID 321 (fseventsd)"
+          },
+          {
+            "rule_id": "fd-pressure",
+            "severity": "medium",
+            "message": "open_fds=100 is rising across recent samples while still below the fd soft limit (1000); this looks like an early file-descriptor leak.",
+            "fix": "Investigate a possible file-descriptor leak before the process approaches its limit (`lsof -p <pid>` to see what is accumulating).",
+            "subject": "PID 324 (growing)"
+          },
+          {
+            "rule_id": "memory.compressor_excess",
+            "severity": "medium",
+            "message": "VM compressor holds 38% of physical RAM after 100h uptime; likely a leaking subscriber.",
+            "fix": "Run `spectra memory` and check long-lived daemons.",
+            "subject": "host memory"
+          },
+          {
+            "rule_id": "memory.sustained_pressure",
+            "severity": "medium",
+            "message": "Critical memory pressure; user-visible stalls are likely. pressure=Critical uptime=100.0h.",
+            "fix": "Run `spectra memory` to inspect compressor, swap, and pressure details.",
+            "subject": "host memory"
+          },
+          {
+            "rule_id": "memory.swap_excess",
+            "severity": "medium",
+            "message": "Swap used is 25% of physical RAM; expect latency spikes.",
+            "fix": "Run `spectra memory` and inspect top resident processes with `spectra process`.",
+            "subject": "host memory"
+          },
+          {
+            "rule_id": "process-memory-hog",
+            "severity": "medium",
+            "message": "fseventsd (pid 321) is resident in 3072 MiB (37% of system RAM).",
+            "fix": "Investigate the process's memory growth; restart it or cap its heap/cache if this footprint is unexpected.",
+            "subject": "fseventsd pid 321"
+          },
+          {
+            "rule_id": "process-memory-hog",
+            "severity": "medium",
+            "message": "mds_stores (pid 322) is resident in 2048 MiB (25% of system RAM).",
+            "fix": "Investigate the process's memory growth; restart it or cap its heap/cache if this footprint is unexpected.",
+            "subject": "mds_stores pid 322"
+          },
+          {
+            "rule_id": "spotlight.large_resident_indexer",
+            "severity": "medium",
+            "message": "Spotlight indexer has accumulated 2.0 GiB RSS after 100.0h uptime; index may be corrupt.",
+            "fix": "Run `spectra storage --spotlight`; if indexing remains stuck, consider `sudo mdutil -E <volume>`.",
+            "subject": "PID 322 (mds_stores)"
+          },
+          {
+            "rule_id": "storage.data_volume_near_full",
+            "severity": "medium",
+            "message": "APFS Data volume is more than 90% full.",
+            "fix": "Run `spectra storage` to inspect mount capacity, flags, and APFS role.",
+            "subject": "/System/Volumes/Data"
+          },
+          {
+            "rule_id": "library-storage-footprint",
+            "severity": "low",
+            "message": "52.0 GiB of regenerable ~/Library data is over threshold: ~/Library/Developer/CoreSimulator 25.0 GiB, ~/Library/Developer/Xcode/DerivedData 15.0 GiB, ~/Library/Caches 12.0 GiB. Measured 3h ago.",
+            "fix": "Run `spectra storage cache-triage` to see what is safe to reclaim, then: run `xcrun simctl delete unavailable` and remove unused runtimes in Xcode > Settings > Platforms; delete ~/Library/Developer/Xcode/DerivedData (Xcode rebuilds it on the next build); clear the ~/Library/Caches entries cache-triage classifies as safe.",
+            "subject": "~/Library"
+          },
+          {
+            "rule_id": "network.hosts_override",
+            "severity": "info",
+            "message": "/etc/hosts pins intranet to 10.0.0.5, overriding DNS. This can silently redirect or break connectivity.",
+            "fix": "Remove the /etc/hosts entry if it is stale or unintended.",
+            "subject": "10.0.0.5"
+          },
+          {
+            "rule_id": "network.hosts_override",
+            "severity": "info",
+            "message": "/etc/hosts pins api.example.test to 203.0.113.7, overriding DNS. This can silently redirect or break connectivity.",
+            "fix": "Remove the /etc/hosts entry if it is stale or unintended.",
+            "subject": "203.0.113.7"
+          },
+          {
+            "rule_id": "network.hosts_override",
+            "severity": "info",
+            "message": "/etc/hosts pins ip6-allrouters, router.example to ff02::2, overriding DNS. This can silently redirect or break connectivity.",
+            "fix": "Remove the /etc/hosts entry if it is stale or unintended.",
+            "subject": "ff02::2"
+          },
+          {
+            "rule_id": "network.proxy_configured",
+            "severity": "info",
+            "message": "A system proxy is configured (http=proxy.example:3128, socks=socks.example:1080). Proxy interception can explain unexpected TLS issuers or blocked endpoints.",
+            "fix": "Confirm the proxy is intended for this network; clear it if it is stale."
+          },
+          {
+            "rule_id": "storage.staged_major_update",
+            "severity": "info",
+            "message": "Staged macOS upgrade has been sitting on disk for >7 days. On Macs without a Time Machine destination this can drive an fseventsd leak.",
+            "fix": "Run `spectra storage --snapshots`; configure a Time Machine destination or complete/cancel the staged macOS upgrade.",
+            "subject": "/System/Volumes/Data"
+          },
+          {
+            "rule_id": "updates.stale_major_prepared",
+            "severity": "info",
+            "message": "Prepared major macOS update macOS Tahoe 26.5 26.5 has been staged since 2026-08-01 with no matching OS transition.",
+            "fix": "Run `spectra updates --since 30d`; complete the update or remove the pending update with explicit admin approval.",
+            "subject": "MSU_UPDATE_25F71_patch_26.5_major"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-string-funcs",
+            "severity": "low",
+            "message": "strings"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-processes",
+            "severity": "medium",
+            "message": "fseventsd uses 3145728 KiB (0.0% cpu) ports=[]",
+            "fix": "many fds",
+            "subject": "PID 321"
+          },
+          {
+            "rule_id": "cc-processes",
+            "severity": "medium",
+            "message": "mds_stores uses 2097664 KiB (0.0% cpu) ports=[]",
+            "fix": "few fds",
+            "subject": "PID 322"
+          },
+          {
+            "rule_id": "cc-processes-fds",
+            "severity": "low",
+            "message": "fseventsd<no value> open=900 00900|fseventsd|384|\"fseventsd\""
+          },
+          {
+            "rule_id": "cc-processes-fds",
+            "severity": "low",
+            "message": "<no value> open=990 00990|      |3de|\"\""
+          },
+          {
+            "rule_id": "cc-processes-fds",
+            "severity": "low",
+            "message": "<no value> open=820 00820|      |334|\"\""
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-sysctls",
+            "severity": "medium",
+            "message": "maxfiles= 3000  ostype=Darwin missing=|<no value>|<nil>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=0 procs=5 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "neither true false false true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 8192 MiB / 8589934592 B, 4 cores, up 360000s on macOS",
+            "fix": "snapshot fixture-host live at 2026-11-01T12:00:00Z; fd soft=1000 hard=2000",
+            "subject": "placeholder-host"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshots/jvm-rules.json",
+      "file": "snapshots/jvm-rules.json",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "build-daemon-jdk-gone",
+            "severity": "high",
+            "message": "Gradle daemon runs on a JDK that no longer exists on disk (java.home=\"/opt/jdk17\"); builds reusing it can fail starting JDK tools such as jlink.",
+            "fix": "Let it idle out or stop just this daemon with `kill 104`. Do not run `gradle --stop`: it stops every compatible daemon on the host. See `spectra jvm explain 104`.",
+            "subject": "PID 104 (org.gradle.launcher.daemon.bootstrap.GradleDaemon)"
+          },
+          {
+            "rule_id": "jvm-deadlock",
+            "severity": "high",
+            "message": "Java-level deadlock between 2 threads: \"a \\\"quoted\\\" thread\" -> \"b\" (locks: 0x9).",
+            "fix": "Capture `spectra jvm thread-dump 101` for the full stacks, then acquire these locks in one consistent order (or use tryLock with a timeout); the deadlocked threads will not recover without a restart.",
+            "subject": "PID 101 (com.example.Server) deadlock: a \"quoted\" thread, b"
+          },
+          {
+            "rule_id": "jvm-deadlock",
+            "severity": "high",
+            "message": "Java-level deadlock between 2 threads: \"worker-1\" waits for <0x1> (a java.lang.Object) held by \"worker-2\"; \"worker-2\" waits for a lock held by \"worker-1\".",
+            "fix": "Capture `spectra jvm thread-dump 101` for the full stacks, then acquire these locks in one consistent order (or use tryLock with a timeout); the deadlocked threads will not recover without a restart.",
+            "subject": "PID 101 (com.example.Server) deadlock: worker-1, worker-2"
+          },
+          {
+            "rule_id": "jvm-deadlock",
+            "severity": "high",
+            "message": "Java-level deadlock between 2 threads: \"x\" -> \"y\".",
+            "fix": "Capture `spectra jvm thread-dump 103` for the full stacks, then acquire these locks in one consistent order (or use tryLock with a timeout); the deadlocked threads will not recover without a restart.",
+            "subject": "PID 103 deadlock: x, y"
+          },
+          {
+            "rule_id": "jvm-heap-vs-system",
+            "severity": "high",
+            "message": "-Xmx12288MB is 75% of system RAM (16384MB). Swap thrashing likely under GC pressure.",
+            "fix": "Reduce -Xmx, or if this is intentional ensure sufficient swap headroom.",
+            "subject": "PID 101 (com.example.Server)"
+          },
+          {
+            "rule_id": "jvm-oom-detected",
+            "severity": "high",
+            "message": "OutOfMemoryError (Java heap space) recorded in /srv/app/logs/app.log.",
+            "fix": "Capture a heap dump/histogram to find the retained live set; raise -Xmx only if the live set is legitimately large.",
+            "subject": "PID 101 (com.example.Server) java_heap_space"
+          },
+          {
+            "rule_id": "jvm-oom-detected",
+            "severity": "high",
+            "message": "OutOfMemoryError (Metaspace) recorded in /srv/app/logs/app.log.",
+            "fix": "Investigate a classloader leak (loaded-class count rising); raise -XX:MaxMetaspaceSize / -XX:CompressedClassSpaceSize if the class count is legitimately high.",
+            "subject": "PID 101 (com.example.Server) metaspace"
+          },
+          {
+            "rule_id": "build-daemon-jdk-mismatch",
+            "severity": "medium",
+            "message": "Gradle daemon runs on JDK 17 (java.home=\"/opt/jdk17\") but the project pins java.home \"/opt/jdk21\". Evidence: /work/app/gradle.properties:3: org.gradle.java.home=/opt/jdk21",
+            "fix": "Stop just this daemon with `kill 104` (or let it idle out) so the next build starts one on the expected JDK. Do not run `gradle --stop`: it stops every compatible daemon on the host. See `spectra jvm explain 104`.",
+            "subject": "PID 104 (org.gradle.launcher.daemon.bootstrap.GradleDaemon)"
+          },
+          {
+            "rule_id": "jvm-eol-version",
+            "severity": "medium",
+            "message": "JDK 16.0.2 (major 16) is past public support.",
+            "fix": "Upgrade to JDK 21 LTS or JDK 17 LTS. Run `spectra jvm` to see all running JVMs.",
+            "subject": "PID 101 (com.example.Server)"
+          },
+          {
+            "rule_id": "jvm-eol-version",
+            "severity": "medium",
+            "message": "JDK 23.0.1 (major 23) is past public support.",
+            "fix": "Upgrade to JDK 21 LTS or JDK 17 LTS. Run `spectra jvm` to see all running JVMs.",
+            "subject": "PID 108 ()"
+          },
+          {
+            "rule_id": "jvm-gc-algorithm",
+            "severity": "medium",
+            "message": "Epsilon (no-op) GC never reclaims memory; the JVM will OutOfMemoryError once the heap fills.",
+            "fix": "Use a real collector (G1/Parallel/Z) unless this process is a deliberate short-lived allocation benchmark.",
+            "subject": "PID 102 (com.intellij.idea.Main)"
+          },
+          {
+            "rule_id": "jvm-gc-algorithm",
+            "severity": "medium",
+            "message": "SerialGC with a 4096 MiB heap on 8 cores causes long stop-the-world pauses; SerialGC is single-threaded.",
+            "fix": "Switch to G1 (-XX:+UseG1GC) or Parallel (-XX:+UseParallelGC) for a multi-core, large-heap workload.",
+            "subject": "PID 103 (com.example.Batch)"
+          },
+          {
+            "rule_id": "jvm-gc-log-pressure",
+            "severity": "medium",
+            "message": "GC log /srv/app/gc.log, /srv/app/gc.log.1 shows 3 Full GC pause(s); 2 evacuation failure(s) (to-space exhausted); a 812ms max pause (>= 500ms); 15.2s total pause across 120 pauses.",
+            "fix": "All Full GCs were triggered by System.gc(); remove the explicit calls or add -XX:+DisableExplicitGC (or -XX:+ExplicitGCInvokesConcurrent for G1). Separately, evacuation failures mean the heap ran out of space to copy live objects: raise -Xmx or G1ReservePercent, and reduce the live set (heap histogram / JFR allocation profiling).",
+            "subject": "PID 101 (com.example.Server)"
+          },
+          {
+            "rule_id": "jvm-gc-log-pressure",
+            "severity": "medium",
+            "message": "GC log /data/gc.log shows 1 evacuation failure(s) (to-space exhausted).",
+            "fix": "Evacuation failures mean the heap ran out of space to copy live objects: raise -Xmx or G1ReservePercent, and reduce the live set (heap histogram / JFR allocation profiling).",
+            "subject": "PID 103 (com.example.Batch)"
+          },
+          {
+            "rule_id": "jvm-gc-log-pressure",
+            "severity": "medium",
+            "message": "GC log /tmp/gc.log shows 2 Full GC pause(s); a 600ms max pause (>= 500ms).",
+            "fix": "Inspect the GC log's longest pauses and causes (`spectra jvm gc-log <file>`); reduce the live set or allocation rate, or size the heap / pause-time goal (-XX:MaxGCPauseMillis) for the workload.",
+            "subject": "PID 108 ()"
+          },
+          {
+            "rule_id": "jvm-gc-pressure",
+            "severity": "medium",
+            "message": "Old generation is 96% full; allocation pressure may trigger frequent full GC.",
+            "fix": "Inspect heap histogram/JFR allocation events and reduce live-set size or adjust heap sizing.",
+            "subject": "PID 101 (com.example.Server)"
+          },
+          {
+            "rule_id": "jvm-gc-pressure",
+            "severity": "medium",
+            "message": "Old generation is 99% full; allocation pressure may trigger frequent full GC.",
+            "fix": "Inspect heap histogram/JFR allocation events and reduce live-set size or adjust heap sizing.",
+            "subject": "PID 103 (com.example.Batch)"
+          },
+          {
+            "rule_id": "jvm-heap-dump-found",
+            "severity": "medium",
+            "message": "Heap dump /dumps/manual.hprof (2 MiB, modified 2026-10-29T10:00:00Z) found in this JVM's -XX:HeapDumpPath; the name does not match java_pid<PID>.hprof, so it may be a manual dump rather than an OutOfMemoryError.",
+            "fix": "Analyze it with `spectra jvm heap-hprof /dumps/manual.hprof` to find the retained live set, then delete or archive it to reclaim 2 MiB.",
+            "subject": "PID 101 (com.example.Server) /dumps/manual.hprof"
+          },
+          {
+            "rule_id": "jvm-heap-dump-found",
+            "severity": "medium",
+            "message": "Heap dump /srv/app/java_pid101.hprof (3.0 GiB, modified 2026-11-01T05:15:00Z) was written by this JVM: it already hit an OutOfMemoryError and is still running.",
+            "fix": "Analyze it with `spectra jvm heap-hprof /srv/app/java_pid101.hprof` to find the retained live set, then delete or archive it to reclaim 3.0 GiB.",
+            "subject": "PID 101 (com.example.Server) /srv/app/java_pid101.hprof"
+          },
+          {
+            "rule_id": "jvm-heap-dump-found",
+            "severity": "medium",
+            "message": "Heap dump /srv/app/java_pid103.hprof (5000 B, modified 2026-10-30T10:00:00Z) was written by another running JVM (PID 103), likely after an OutOfMemoryError there.",
+            "fix": "Analyze it with `spectra jvm heap-hprof /srv/app/java_pid103.hprof` to find the retained live set, then delete or archive it to reclaim 5000 B.",
+            "subject": "PID 101 (com.example.Server) /srv/app/java_pid103.hprof"
+          },
+          {
+            "rule_id": "jvm-heap-dump-found",
+            "severity": "medium",
+            "message": "Heap dump /srv/app/java_pid99.hprof (200 MiB, modified 2026-10-30T10:00:00Z) was left by an earlier JVM (PID 99, no longer running), likely an OutOfMemoryError before a restart.",
+            "fix": "Analyze it with `spectra jvm heap-hprof /srv/app/java_pid99.hprof` to find the retained live set, then delete or archive it to reclaim 200 MiB.",
+            "subject": "PID 101 (com.example.Server) /srv/app/java_pid99.hprof"
+          },
+          {
+            "rule_id": "jvm-heap-dump-found",
+            "severity": "medium",
+            "message": "Heap dump /data/heap.hprof (10 B, modified 2026-10-29T10:00:00Z) found in this JVM's working directory.",
+            "fix": "Analyze it with `spectra jvm heap-hprof /data/heap.hprof` to find the retained live set, then delete or archive it to reclaim 10 B.",
+            "subject": "PID 103 (com.example.Batch) /data/heap.hprof"
+          },
+          {
+            "rule_id": "jvm-heap-vs-system",
+            "severity": "medium",
+            "message": "-Xmx12288MB is 75% of system RAM (16384MB). High but expected for this app; ensure swap headroom.",
+            "fix": "Reduce -Xmx, or if this is intentional ensure sufficient swap headroom.",
+            "subject": "PID 102 (com.intellij.idea.Main)"
+          },
+          {
+            "rule_id": "jvm-metaspace-pressure",
+            "severity": "medium",
+            "message": "Compressed class space is 93% of the -XX:CompressedClassSpaceSize ceiling (2MB); approaching OutOfMemoryError: Compressed class space.",
+            "fix": "Raise -XX:CompressedClassSpaceSize, or investigate a classloader leak.",
+            "subject": "PID 101 (com.example.Server) (Compressed class space)"
+          },
+          {
+            "rule_id": "jvm-metaspace-pressure",
+            "severity": "medium",
+            "message": "Metaspace is 93% of the -XX:MaxMetaspaceSize ceiling (20MB); approaching OutOfMemoryError: Metaspace.",
+            "fix": "Raise -XX:MaxMetaspaceSize, or investigate a classloader leak (loaded-class count rising after workload quiescence).",
+            "subject": "PID 101 (com.example.Server) (Metaspace)"
+          },
+          {
+            "rule_id": "jvm-native-memory-growth",
+            "severity": "medium",
+            "message": "PID 107 (com.example.Native): NMT category \"Class\" committed memory grew 117 MiB (48 -> 166 MiB, +240%) over 32m0s across 4 samples without shrinking.",
+            "fix": "Attribute the growth to call sites: run `spectra jvm nmt baseline 107`, let it grow further, then `spectra jvm nmt diff 107`.",
+            "subject": "PID 107 NMT Class"
+          },
+          {
+            "rule_id": "jvm-native-memory-growth",
+            "severity": "medium",
+            "message": "PID 107 (com.example.Native): NMT category \"Thread\" committed memory grew 117 MiB (97 -> 214 MiB, +120%) over 32m0s across 4 samples without shrinking.",
+            "fix": "Attribute the growth to call sites: run `spectra jvm nmt baseline 107`, let it grow further, then `spectra jvm nmt diff 107`.",
+            "subject": "PID 107 NMT Thread"
+          },
+          {
+            "rule_id": "process-memory-hog",
+            "severity": "medium",
+            "message": "java (pid 101) is resident in 9216 MiB (56% of system RAM).",
+            "fix": "Investigate the process's memory growth; restart it or cap its heap/cache if this footprint is unexpected.",
+            "subject": "java pid 101"
+          },
+          {
+            "rule_id": "process-memory-hog",
+            "severity": "medium",
+            "message": "java (pid 103) is resident in 4096 MiB (25% of system RAM).",
+            "fix": "Investigate the process's memory growth; restart it or cap its heap/cache if this footprint is unexpected.",
+            "subject": "java pid 103"
+          },
+          {
+            "rule_id": "jvm-oom-dump-disabled",
+            "severity": "low",
+            "message": "No -XX:+HeapDumpOnOutOfMemoryError: an OutOfMemoryError will terminate this JVM with no heap dump for post-mortem analysis.",
+            "fix": "Add -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=<dir> so an OOM writes a heap dump automatically.",
+            "subject": "PID 101 (com.example.Server)"
+          },
+          {
+            "rule_id": "jvm-oom-dump-disabled",
+            "severity": "low",
+            "message": "No -XX:+HeapDumpOnOutOfMemoryError: an OutOfMemoryError will terminate this JVM with no heap dump for post-mortem analysis.",
+            "fix": "Add -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=<dir> so an OOM writes a heap dump automatically.",
+            "subject": "PID 105 (org.jetbrains.kotlin.daemon.KotlinCompileDaemon)"
+          },
+          {
+            "rule_id": "jvm-oom-dump-disabled",
+            "severity": "low",
+            "message": "No -XX:+HeapDumpOnOutOfMemoryError: an OutOfMemoryError will terminate this JVM with no heap dump for post-mortem analysis.",
+            "fix": "Add -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=<dir> so an OOM writes a heap dump automatically.",
+            "subject": "PID 108 ()"
+          },
+          {
+            "rule_id": "jvm-rss-exceeds-heap",
+            "severity": "low",
+            "message": "Resident set is 9216 MiB, 223.4x the JVM's committed heap+metadata (41 MiB); ~9174 MiB is off-heap/native.",
+            "fix": "Attribute native memory with `jcmd <pid> VM.native_memory summary` (needs -XX:NativeMemoryTracking=summary); check direct byte buffers, thread-stack count, and JNI/native libraries.",
+            "subject": "PID 101 (com.example.Server)"
+          },
+          {
+            "rule_id": "jvm-rss-exceeds-heap",
+            "severity": "low",
+            "message": "Resident set is 4096 MiB, 3813.0x the JVM's committed heap+metadata (1 MiB); ~4094 MiB is off-heap/native.",
+            "fix": "Attribute native memory with `jcmd <pid> VM.native_memory summary` (needs -XX:NativeMemoryTracking=summary); check direct byte buffers, thread-stack count, and JNI/native libraries.",
+            "subject": "PID 103 (com.example.Batch)"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-macros",
+            "severity": "medium",
+            "message": "macros"
+          },
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-string-funcs",
+            "severity": "low",
+            "message": "strings"
+          },
+          {
+            "rule_id": "cc-ternary",
+            "severity": "low",
+            "message": "ternary"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-jvms-gc",
+            "severity": "high",
+            "message": "old gen 96.00% fgc=7 (2.5s) meta=95 classes=12000/24000.5",
+            "fix": "history n=3 rising=true first=80 last=96 heap=12000",
+            "subject": "jvm:101"
+          },
+          {
+            "rule_id": "cc-jvms-gc",
+            "severity": "high",
+            "message": "old gen 99.00% fgc=9 (4.25s) meta=0 classes=none",
+            "fix": "history n=0 rising=false first=0 last=0 heap=0",
+            "subject": "jvm:103"
+          },
+          {
+            "rule_id": "cc-processes",
+            "severity": "medium",
+            "message": "java uses 9437184 KiB (12.5% cpu) ports=[8080 8443]",
+            "fix": "few fds",
+            "subject": "PID 101"
+          },
+          {
+            "rule_id": "cc-processes",
+            "severity": "medium",
+            "message": "java uses 4194304 KiB (0.0% cpu) ports=[]",
+            "fix": "few fds",
+            "subject": "PID 103"
+          },
+          {
+            "rule_id": "cc-jvms-props",
+            "severity": "info",
+            "message": "daemon org.gradle.launcher.daemon.bootstrap.GradleDaemon in /work/app home= major=17 xmx=2048"
+          },
+          {
+            "rule_id": "cc-jvms-props",
+            "severity": "info",
+            "message": "daemon org.jetbrains.kotlin.daemon.KotlinCompileDaemon in /work/kt/lib home= major=17 xmx=1024"
+          },
+          {
+            "rule_id": "cc-jvms-props",
+            "severity": "info",
+            "message": "daemon org.gradle.launcher.daemon.bootstrap.GradleDaemon in /work/pinned/sub home= major=17 xmx=1024"
+          }
+        ],
+        "rules/docs-examples.yaml": [
+          {
+            "rule_id": "jvm-eol-version-yaml",
+            "severity": "medium",
+            "message": "JDK 1.8.0_402 is past public support.",
+            "fix": "Recommend upgrading to JDK 21 LTS. Spectra can list installed candidates:\n    spectra jdk list",
+            "subject": "jvm:103"
+          }
+        ],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-comments-trim",
+            "severity": "low",
+            "message": "startmiddle piece end",
+            "fix": "101 102 103 104 105 106 107 <anon 108>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=0 procs=3 jvms=8 jdks=0 node=0 managers=[] active=",
+            "fix": "one true true true true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 16384 MiB / 17179869184 B, 8 cores, up 7200s on macOS",
+            "fix": "snapshot fixture-jvm live at 2026-11-01T12:00:00Z; fd soft=0 hard=0",
+            "subject": "placeholder-host"
+          },
+          {
+            "rule_id": "cc-no-value",
+            "severity": "info",
+            "message": "gc=40 item=<no value> first=com.example.Server missing=<no value> nilgc=<no value>"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshots/quiet.json",
+      "file": "snapshots/quiet.json",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "jvm-gc-logging-disabled",
+            "severity": "low",
+            "message": "JVM shows GC pressure (old gen 95% full, 0 full GCs) but has no GC logging configured; per-pause evidence is being lost.",
+            "fix": "Add -Xlog:gc*:file=<dir>/gc.log:time,uptime,level,tags:filecount=5,filesize=20m (JDK 9+) or -Xloggc:<file> -XX:+PrintGCDetails (JDK 8); logging is cheap and makes GC pauses diagnosable.",
+            "subject": "PID 8 (Flat)"
+          },
+          {
+            "rule_id": "jvm-oom-dump-disabled",
+            "severity": "low",
+            "message": "No -XX:+HeapDumpOnOutOfMemoryError: an OutOfMemoryError will terminate this JVM with no heap dump for post-mortem analysis.",
+            "fix": "Add -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=<dir> so an OOM writes a heap dump automatically.",
+            "subject": "PID 7 (Tight)"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-jvms-gc",
+            "severity": "high",
+            "message": "old gen 99.00% fgc=10 (5s) meta=0 classes=none",
+            "fix": "history n=0 rising=false first=0 last=0 heap=0",
+            "subject": "jvm:7"
+          },
+          {
+            "rule_id": "cc-jvms-gc",
+            "severity": "high",
+            "message": "old gen 95.00% fgc=0 (0s) meta=0 classes=none",
+            "fix": "history n=3 rising=false first=95 last=96 heap=0",
+            "subject": "jvm:8"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-comments-trim",
+            "severity": "low",
+            "message": "startmiddle piece end",
+            "fix": "7 8"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=0 procs=0 jvms=2 jdks=1 node=0 managers=[] active=",
+            "fix": "one true false true true true false"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshot/baseline-drop-live:snap-20261120T090000Z-0001",
+      "case": "snapshot/baseline-drop-live",
+      "id": "snap-20261120T090000Z-0001",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Slack has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Slack"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Xcode has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Xcode"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Zed has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Zed"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.tinyspeck.slackmacgap||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Slack.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||AppKit archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Xcode.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Zed.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-sysctls",
+            "severity": "medium",
+            "message": "maxfiles=245760 ostype= missing=|<no value>|<nil>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=1 node=2 managers=[] active=",
+            "fix": "one false false true true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 32768 MiB / 34359738368 B, 12 cores, up 93784s on macOS 15.6.1",
+            "fix": "snapshot snap-20261120T090000Z-0001 baseline at 2026-11-20T09:00:00Z; fd soft=0 hard=0",
+            "subject": "build-mac"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshot/baseline-drop-live:snap-20261122T090000Z-0003",
+      "case": "snapshot/baseline-drop-live",
+      "id": "snap-20261122T090000Z-0003",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Slack has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Slack"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Xcode has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Xcode"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Zed has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Zed"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.tinyspeck.slackmacgap||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Slack.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||AppKit archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Xcode.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Zed.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-sysctls",
+            "severity": "medium",
+            "message": "maxfiles=245760 ostype= missing=|<no value>|<nil>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=1 node=2 managers=[] active=",
+            "fix": "one false false true true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 32768 MiB / 34359738368 B, 12 cores, up 93784s on macOS 15.6.1",
+            "fix": "snapshot snap-20261122T090000Z-0003 live at 2026-11-22T09:00:00Z; fd soft=0 hard=0",
+            "subject": "build-mac"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshot/baseline-drop-live:snap-20261123T090000Z-0006",
+      "case": "snapshot/baseline-drop-live",
+      "id": "snap-20261123T090000Z-0006",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 16384 MiB / 17179869184 B, 4 cores, up 600s on Ubuntu 24.04",
+            "fix": "snapshot snap-20261123T090000Z-0006 live at 2026-11-23T09:00:00Z; fd soft=0 hard=0",
+            "subject": "ci-runner"
+          }
+        ]
+      }
+    }
+  ],
+  "fired": [
+    "app-debuggable-posture",
+    "app-gatekeeper-rejected",
+    "app-no-hardened-runtime",
+    "app-unsigned",
+    "backup.destinationless_scheduler_leak",
+    "brew-deprecated-formula",
+    "brew-stale-pinned",
+    "build-daemon-jdk-gone",
+    "build-daemon-jdk-mismatch",
+    "electron-chromium-eol",
+    "fd-pressure",
+    "java-home-mismatch",
+    "jdk-major-version-drift",
+    "jvm-deadlock",
+    "jvm-eol-version",
+    "jvm-gc-algorithm",
+    "jvm-gc-log-pressure",
+    "jvm-gc-logging-disabled",
+    "jvm-gc-pressure",
+    "jvm-heap-dump-found",
+    "jvm-heap-vs-system",
+    "jvm-metaspace-pressure",
+    "jvm-native-memory-growth",
+    "jvm-oom-detected",
+    "jvm-oom-dump-disabled",
+    "jvm-rss-exceeds-heap",
+    "library-storage-footprint",
+    "login-item-dangling",
+    "memory.compressor_excess",
+    "memory.sustained_pressure",
+    "memory.swap_excess",
+    "network.hosts_override",
+    "network.proxy_configured",
+    "path-shadows-active-runtime",
+    "permission-mismatch",
+    "process-memory-hog",
+    "sparse-file-inflation",
+    "spotlight.large_resident_indexer",
+    "storage.data_volume_near_full",
+    "storage.staged_major_update",
+    "storage.system_volume_near_full",
+    "updates.stale_major_prepared"
+  ]
+}

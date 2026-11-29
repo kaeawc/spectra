@@ -1,0 +1,72 @@
+{
+  "id": "fixture-host-warning",
+  "taken_at": "2026-11-01T12:00:00Z",
+  "kind": "live",
+  "host": {
+    "hostname": "placeholder-host",
+    "ram_bytes": 8589934592,
+    "uptime_seconds": 7200,
+    "memory": {
+      "physical_bytes": 8589934592,
+      "compressor_occupied": 1073741824,
+      "swap": {
+        "used_bytes": 100
+      },
+      "pressure_level": "Warning"
+    },
+    "time_machine": {
+      "destinations": [
+        {
+          "id": "d1",
+          "name": "Backup",
+          "last_backup": "2026-10-30T00:00:00Z"
+        }
+      ],
+      "local_snapshots": [],
+      "auto_backup_enabled": true,
+      "scheduler_loaded": true,
+      "collected_at": "2026-11-01T12:00:00Z"
+    }
+  },
+  "processes": [
+    {
+      "pid": 321,
+      "command": "fseventsd",
+      "rss_kib": 1024
+    }
+  ],
+  "storage": {
+    "volumes": [
+      {
+        "mount_point": "/",
+        "snapshots": [
+          {
+            "name": "com.apple.os.update-MSUPrepareUpdate"
+          }
+        ]
+      }
+    ],
+    "user_library_bytes": 0,
+    "app_caches_bytes": 21474836480
+  },
+  "services": {
+    "jobs": [
+      {
+        "label": "com.apple.backupd-auto",
+        "pid": 55
+      }
+    ]
+  },
+  "updates": {
+    "entries": [
+      {
+        "timestamp": "2026-08-01T10:00:00Z",
+        "message": "SUOSUBackgroundDownloadEvaluator: <SUOSUMajorProduct: MSU_UPDATE_25F71_patch_26.5_major>(Title:macOS Tahoe 26.5 Version:26.5, Identifier:(null), Deferred:0) is already prepared"
+      },
+      {
+        "timestamp": "2026-08-02T10:00:00Z",
+        "message": "Current: SUMacControllerDescriptor(UUID:7B97 SU:macOS Tahoe 26.5 25F71 (Customer)(SU) SFR:macOS Tahoe 26.5 25F71 (Customer) BRAIN:25F71)"
+      }
+    ]
+  }
+}

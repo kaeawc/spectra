@@ -1,0 +1,4 @@
+- id: tmpl-func
+  severity: low
+  match: "true"
+  message: "{{ foo .x }}"

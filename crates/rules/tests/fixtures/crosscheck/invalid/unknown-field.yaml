@@ -1,0 +1,5 @@
+- id: bad
+  severity: info
+  match: "true"
+  message: "bad"
+  typo: true

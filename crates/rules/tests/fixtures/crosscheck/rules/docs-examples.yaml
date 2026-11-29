@@ -1,0 +1,17 @@
+# The examples in docs/design/recommendations-engine.md.
+- id: jvm-eol-version-yaml
+  for_each: jvms
+  match: item.version_major <= 11
+  severity: medium
+  subject: "jvm:{{ .item.pid }}"
+  message: "JDK {{ .item.jdk_version }} is past public support."
+  fix: |
+    Recommend upgrading to JDK 21 LTS. Spectra can list installed candidates:
+        spectra jdk list
+
+- id: jvm-heap-vs-system-yaml
+  for_each: jvms
+  match: item.max_heap_mb / host.ram_mb > 0.6
+  severity: high
+  message: "Max heap is more than 60% of system RAM."
+  fix: "Reduce -Xmx, or expect OS-level swap thrashing under memory pressure."

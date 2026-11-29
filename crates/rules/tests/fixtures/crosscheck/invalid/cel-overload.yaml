@@ -1,0 +1,5 @@
+rules:
+  - id: cel-overload
+    severity: low
+    match: percent(host.ram_bytes, 2) > 50
+    message: m
