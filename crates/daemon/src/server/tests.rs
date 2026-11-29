@@ -16,7 +16,8 @@ struct Running {
 }
 
 impl Running {
-    fn start(server: &Server, wait_for: &str) -> Running {
+    /// Starts the server without waiting for it to come up.
+    fn spawn(server: &Server) -> Running {
         let (cancel, rx) = tokio::sync::oneshot::channel::<()>();
         let (done_tx, done) = std::sync::mpsc::channel();
         let s = server.clone();
@@ -25,12 +26,17 @@ impl Running {
                 let _ = rx.await;
             }));
         });
+        Running { cancel: Some(cancel), done }
+    }
+
+    fn start(server: &Server, wait_for: &str) -> Running {
+        let run = Running::spawn(server);
         let deadline = Instant::now() + Duration::from_secs(5);
         while std::fs::symlink_metadata(wait_for).is_err() {
             assert!(Instant::now() < deadline, "server did not start");
             thread::sleep(Duration::from_millis(10));
         }
-        Running { cancel: Some(cancel), done }
+        run
     }
 
     fn cancel(&mut self) {
@@ -192,10 +198,11 @@ fn peer_rejected_and_watchdog() {
 #[test]
 fn idle_timeout() {
     let dir = ShortDir::new();
-    let p = Paths::in_dir(&dir.str());
     let s = Server::new(Options { idle_timeout: Duration::from_millis(40), ..opts(&dir) });
-    let run = Running::start(&s, &p.pid);
-    run.wait(Duration::from_secs(2)).expect("idle stop");
+    // An idle server can write and remove its pid file between two polls on a slow runner, so
+    // its own clean return is the proof it started and stopped.
+    let run = Running::spawn(&s);
+    run.wait(Duration::from_secs(10)).expect("idle stop");
 }
 
 /// Fails its first two accepts with EMFILE (Go's `flakyListener`).
