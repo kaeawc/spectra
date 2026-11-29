@@ -12,6 +12,7 @@
 //! listed tool whose command layer is not ported yet answers [`registry::not_ported`].
 
 pub mod args;
+pub mod artifacts;
 pub mod ctx;
 mod godecode;
 pub mod jobs;

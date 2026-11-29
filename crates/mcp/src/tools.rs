@@ -25,6 +25,7 @@ use spectra_base::gojson::{self, GoTime};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_cli::api::Ctx;
 
+use crate::artifacts::Artifacts;
 use crate::registry::Registry;
 use crate::result::{ToolResult, tool_error, tool_text, tool_text_error};
 
@@ -38,11 +39,23 @@ pub mod state;
 #[derive(Clone)]
 pub struct Deps {
     pub cli: Arc<Ctx>,
+    /// The artifact store tool results link into (heap dumps, flamegraphs, process samples);
+    /// [`Artifacts::host`] unless [`Deps::with_artifacts`] replaced it.
+    pub artifacts: Arc<Artifacts>,
 }
 
 impl Deps {
     pub fn new(cli: Ctx) -> Deps {
-        Deps { cli: Arc::new(cli) }
+        let artifacts = Arc::new(Artifacts::host(&cli));
+        Deps { cli: Arc::new(cli), artifacts }
+    }
+
+    /// The same seams with another artifact store (tests point it at a temporary directory or
+    /// an in-memory filesystem).
+    #[must_use]
+    pub fn with_artifacts(mut self, artifacts: Artifacts) -> Deps {
+        self.artifacts = Arc::new(artifacts);
+        self
     }
 
     /// Go's `s.now()`: the clock's time in UTC.
@@ -118,6 +131,13 @@ pub fn register_all(reg: &mut Registry, deps: &Deps) {
 pub fn registry(cli: Ctx) -> Registry {
     let mut reg = Registry::new();
     register_all(&mut reg, &Deps::new(cli));
+    reg
+}
+
+/// The registry of every served tool over `cli`'s seams and the given artifact store.
+pub fn registry_with(cli: Ctx, artifacts: Artifacts) -> Registry {
+    let mut reg = Registry::new();
+    register_all(&mut reg, &Deps::new(cli).with_artifacts(artifacts));
     reg
 }
 
