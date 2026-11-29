@@ -21,6 +21,7 @@ pub mod daemoninventory;
 pub mod daemonjvm;
 pub mod daemonprocess;
 pub mod daemonprocinfo;
+pub mod daemonprofile;
 pub mod goduration;
 pub mod hostwatch;
 pub mod jsonrpc;

@@ -1,0 +1,51 @@
+{
+  "os": "linux",
+  "requests": [
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump",
+        "pid": 1
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump",
+        "input": "/r.txt"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "flamegraph",
+        "pid": 1,
+        "out": "/g.svg"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "flamegraph",
+        "input": "/s.txt",
+        "out": "/g.svg"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample"
+      }
+    },
+    {
+      "method": "profile.list"
+    }
+  ]
+}

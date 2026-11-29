@@ -455,6 +455,13 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("logs.query", r#"{"grep":"a**"}"#),
         ("logs.query", r#"{"last_ms":-1}"#),
         ("services.list", r#"{"domain":"gui"}"#),
+        ("profile.start", r#"{"kind":"hang"}"#),
+        ("profile.start", r#"{"kind":"sample","pid":"1"}"#),
+        ("profile.start", r#"{"kind":"flamegraph","pid":1,"out":"g.svg"}"#),
+        ("profile.start", r#"{"kind":"spindump","pid":1,"input":"/r.txt"}"#),
+        ("profile.status", r#"{"id":"nope"}"#),
+        ("profile.result", r#"{"id":"nope"}"#),
+        ("profile.cancel", r#"{"id":"nope"}"#),
     ] {
         let p = jsonrpc_params(params);
         let go_err = go_client.call_raw(method, Some(&p), Duration::from_secs(5)).expect_err("rejected").to_string();
@@ -474,6 +481,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("jvm.explain", r#"{"pid":99999999}"#),
         ("jvm.findings", r#"{"pid":99999999}"#),
         ("snapshot.list", r#"{"kind":"weird"}"#),
+        ("profile.list", "{}"),
+        ("profile.start", r#"{"kind":"sample","pid":99999999}"#),
         ("crash.list", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.signatures", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.oom", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),

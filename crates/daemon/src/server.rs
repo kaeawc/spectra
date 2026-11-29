@@ -285,6 +285,10 @@ pub struct ServiceEnv {
     pub crash: crate::daemoncrash::Collectors,
     /// What `toolchain.current` collects.
     pub toolchain: Option<crate::daemoninventory::ToolchainFn>,
+    /// What the `profile.*` jobs capture.
+    pub profile: crate::daemonprofile::Collectors,
+    /// The mode of a newly created flamegraph SVG: 0644 less the process umask. Zero is 0644.
+    pub profile_create_perm: u32,
 }
 
 /// Only the built-in `daemon.*` methods: the Rust build until the services are ported.

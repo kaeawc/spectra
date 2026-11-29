@@ -25,6 +25,7 @@ pub mod collectors;
 pub mod crash;
 pub mod jvm;
 pub mod procinfo;
+pub mod profile;
 mod source;
 
 pub use source::{FixedDaemon, HostDaemon, LoggingRunner, ProbeAnswer, ReadError, Signal, SignalError, Source};
@@ -183,6 +184,8 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         jvm: jvm::jvm_collectors(ctx),
         crash: crash::crash_collectors(ctx),
         toolchain: Some(collectors::toolchain_collector(ctx)),
+        profile: profile::profile_collectors(ctx),
+        profile_create_perm: profile::umask_create_perm(ctx),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())
