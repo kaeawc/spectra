@@ -1,0 +1,206 @@
+{
+  "os": "linux",
+  "ncpu": 2,
+  "nproc_limit": 0,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "steps": [
+    {
+      "op": "request",
+      "method": "watch.current"
+    },
+    {
+      "op": "request",
+      "method": "watch.current",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "limit": -1
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "limit": 2001
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "since": "yesterday"
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "since": "2026-11-28"
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "limit": 2000
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "bogus"
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "limit": 2001
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all",
+        "limit": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.ack"
+    },
+    {
+      "op": "request",
+      "method": "alerts.ack",
+      "params": {
+        "id": ""
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.ack",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "alerts.ack",
+      "params": {
+        "id": "missing"
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.history"
+    },
+    {
+      "op": "request",
+      "method": "process.history",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.history",
+      "params": {
+        "pid": -4,
+        "limit": 1
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.history",
+      "params": {
+        "pid": 5,
+        "limit": 2001
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.history",
+      "params": {
+        "pid": 5,
+        "limit": -1
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.history",
+      "params": {
+        "pid": 5
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins"
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": []
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 5,
+            "start_time": "2026-01-01T00:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 5
+          }
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.nothing"
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": []
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "unknown": 1,
+        "state": "all"
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "STATE": "all"
+      }
+    }
+  ]
+}

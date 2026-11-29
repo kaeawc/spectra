@@ -1,13 +1,9 @@
 package hostwatch
 
 import (
-	"context"
 	"encoding/binary"
 	"fmt"
-	"strconv"
-	"strings"
 
-	"github.com/kaeawc/spectra/internal/proc"
 	"golang.org/x/sys/unix"
 )
 
@@ -41,22 +37,4 @@ func darwinLimits(n, uidCount int) map[string]LimitUsage {
 	m["procs_per_uid"] = usage(uidCount, get("kern.maxprocperuid"))
 	m["pty"] = usage(0, get("kern.tty.ptmx_max"))
 	return m
-}
-func darwinThermal(ctx context.Context, run proc.Runner) (bool, error) {
-	out, err := proc.Output(ctx, run, "pmset", "-g", "therm")
-	if err != nil {
-		return false, err
-	}
-	for _, line := range strings.Split(string(out), "\n") {
-		if strings.Contains(line, "CPU_Speed_Limit") {
-			_, value, ok := strings.Cut(line, "=")
-			if ok {
-				n, e := strconv.Atoi(strings.TrimSpace(value))
-				if e == nil {
-					return n < 100, nil
-				}
-			}
-		}
-	}
-	return false, nil
 }

@@ -1,0 +1,23 @@
+{
+  "args": [
+    "alerts"
+  ],
+  "env": {
+    "SPECTRA_NO_DAEMON": "TRUE"
+  },
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "alerts": [
+      {
+        "id": "a1",
+        "key": "load.high",
+        "severity": "critical",
+        "title": "Host load is critical",
+        "detail": "1-minute load 13.0 across 4 CPUs",
+        "state": "firing",
+        "fired_at": "2026-09-27T08:56:55Z"
+      }
+    ]
+  }
+}

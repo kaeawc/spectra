@@ -1,0 +1,23 @@
+{
+  "args": [
+    "alerts",
+    "ack",
+    "--json",
+    "a1"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "alerts": null,
+    "ack": {
+      "id": "a2",
+      "key": "disk.free",
+      "severity": "warn",
+      "title": "Data disk low",
+      "detail": "18.0 GB free",
+      "state": "firing",
+      "fired_at": "2026-09-27T12:00:58.5Z"
+    }
+  }
+}

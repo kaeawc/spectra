@@ -1,0 +1,21 @@
+Load: 3.46 / 2.50 / 1.25 across 8 cores
+Memory: warn, swap 1537 MB, free 12.3%
+Disk free: 100.0 GB
+Processes: 912 total (uid 501: 480/unlimited) · spawn 3/s
+  parent go (pid 1234): 30 children go test ./...
+  parent zsh (pid 1300): 4 children 
+Top kinds by CPU:
+  go 80.0%
+  claude 60.0%
+  java 33.3%
+  node 12.5%
+  other 5.5%
+Top processes:
+  gopls (pid 11) 80.0% CPU, 512 MB RSS
+  claude (pid 12) 60.0% CPU, 400 MB RSS
+  java (pid 13) 33.3% CPU, 700 MB RSS
+  node (pid 14) 12.5% CPU, 50 MB RSS
+  mds (pid 15) 5.5% CPU, 20 MB RSS
+Active alerts: 2
+  [warn] Process spawn rate is high: 3 new/s
+  [warn] Host load is high: x

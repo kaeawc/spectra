@@ -1,0 +1,234 @@
+{
+  "os": "linux",
+  "ncpu": 4,
+  "nproc_limit": 10666,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "steps": [
+    {
+      "op": "spawn",
+      "procs": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 101,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 102,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "spawn",
+      "ms": 1000,
+      "procs": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 101,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 102,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 103,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "spawn",
+      "ms": 1000,
+      "procs": [
+        {
+          "pid": 100,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 101,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 102,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 103,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 104,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 105,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 106,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 107,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 108,
+          "ppid": 7,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ],
+      "argv": {
+        "7": "parent"
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.current"
+    },
+    {
+      "op": "spawn",
+      "ms": 1000,
+      "procs": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 101,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 102,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "spawn",
+      "ms": 1000,
+      "procs": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 101,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 102,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "spawn",
+      "ms": 1000,
+      "procs": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 101,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 102,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "test",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    }
+  ]
+}

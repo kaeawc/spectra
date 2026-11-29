@@ -1,0 +1,32 @@
+{
+  "args": [
+    "alerts",
+    "health",
+    "--json"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "current": {
+      "sample": {
+        "at": "0001-01-01T00:00:00Z",
+        "ncpu": 0,
+        "load1": 0,
+        "load5": 0,
+        "load15": 0,
+        "memory_pressure": "",
+        "swap_used_mb": 0,
+        "mem_free_pct": 0,
+        "limits": null,
+        "data_free_gb": 0,
+        "thermal_throttled": false,
+        "kinds": null,
+        "top_cpu": null,
+        "self_cpu_pct": 0
+      },
+      "active_alerts": []
+    },
+    "alerts": null
+  }
+}

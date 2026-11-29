@@ -1,0 +1,10 @@
+SEVERITY  KEY              TITLE                                  DETAIL                            FIRED        ID
+critical  load.high        Host load is critical                  1-minute load 13.0 across 4 CPUs  3h4m5s ago   a1
+warn      disk.free        Data disk low                          18.0 GB free                      2s ago       a2
+warn      memory.pressure  Memory <pressure> & "swap"             swap 1536 MB                      3s ago       a3
+warn      kind.cpu:go      go CPU high                            unicode: café 日本語                 26h0m0s ago  a4
+warn      future           Fired in the future                                                      -1m30s ago   a5
+info      no-fired-at      Zero time                                                                unknown      a6
+warn      tabs             Tab                                    and
+newline   a                b                                      1m0s ago   a7
+critical  procs.uid        User process limit is near exhaustion  480 new/s  10s ago  a8

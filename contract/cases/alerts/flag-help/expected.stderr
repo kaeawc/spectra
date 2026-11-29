@@ -1,0 +1,11 @@
+Usage of alerts:
+  -json
+    	output JSON
+  -limit int
+    	maximum alerts (default 100)
+  -no-daemon
+    	disable daemon access
+  -samples
+    	include host samples when watching
+  -state string
+    	firing, resolved, or all (default "firing")

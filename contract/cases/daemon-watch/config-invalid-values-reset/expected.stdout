@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1,"result":[{"id":"a-1","key":"load.high","severity":"warn","title":"Host load is high","detail":"1-minute load 7.0 across 4 CPUs","state":"firing","fired_at":"2026-11-28T10:00:15Z"}]}

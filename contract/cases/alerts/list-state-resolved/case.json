@@ -1,0 +1,25 @@
+{
+  "args": [
+    "alerts",
+    "-state=resolved",
+    "-json"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "alerts": [
+      {
+        "id": "a4",
+        "key": "kind.cpu:go",
+        "severity": "warn",
+        "title": "go CPU high",
+        "detail": "unicode: café 日本語",
+        "state": "resolved",
+        "fired_at": "2026-09-26T10:01:00Z",
+        "resolved_at": "2026-09-27T12:00:00Z",
+        "acked_at": "2026-09-27T12:00:30Z"
+      }
+    ]
+  }
+}
