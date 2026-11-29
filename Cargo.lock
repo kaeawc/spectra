@@ -647,6 +647,7 @@ dependencies = [
  "kae-spectra-host",
  "kae-spectra-jvm",
  "kae-spectra-macos",
+ "kae-spectra-rules",
  "kae-spectra-store",
  "kae-spectra-sys",
  "serde",

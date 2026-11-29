@@ -1,0 +1,485 @@
+{
+  "queries": [
+    {
+      "match": "PROCESSLIST",
+      "error": "Error 1227 (42000): Access denied; you need (at least one of) the PROCESS privilege(s)"
+    },
+    {
+      "match": "CASE table_type",
+      "error": "Error 1146 (42S02): Table 'information_schema.TABLES' doesn't exist"
+    },
+    {
+      "match": "REFERENTIAL_CONSTRAINTS",
+      "error": "boom"
+    },
+    {
+      "match": "ORDER BY (data_length",
+      "rows_error": "Error 3024 (HY000): Query execution was interrupted"
+    },
+    {
+      "match": "table_schema = DATABASE()",
+      "rows_error": "conn reset"
+    },
+    {
+      "match": "PROCESSLIST",
+      "rows": [
+        [
+          {
+            "text": "8.4.0"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "app@%"
+          },
+          {
+            "int": 52428800
+          },
+          {
+            "int": 4
+          },
+          {
+            "int": 151
+          }
+        ]
+      ]
+    },
+    {
+      "match": "@@session.transaction_read_only",
+      "rows": [
+        [
+          {
+            "int": 1
+          }
+        ]
+      ]
+    },
+    {
+      "match": "information_schema.STATISTICS",
+      "rows": [
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "PRIMARY"
+          },
+          {
+            "text": "id"
+          },
+          {
+            "int": 0
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "customer_email"
+          },
+          {
+            "text": "customer_email"
+          },
+          {
+            "int": 0
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "idx_status_created"
+          },
+          {
+            "text": "status, created_at"
+          },
+          {
+            "int": 1
+          }
+        ]
+      ]
+    },
+    {
+      "match": "GROUP BY table_schema",
+      "rows": [
+        [
+          {
+            "text": "billing"
+          },
+          {
+            "int": 2
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "int": 9
+          }
+        ]
+      ]
+    },
+    {
+      "match": "CASE table_type",
+      "rows": [
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "table"
+          },
+          {
+            "int": 1200
+          },
+          {
+            "int": 4096000
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoice_totals"
+          },
+          {
+            "text": "view"
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 0
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "very_long_table_name_for_the_stats_column_width"
+          },
+          {
+            "text": "table"
+          },
+          {
+            "int": 3
+          },
+          {
+            "int": 1610612736
+          }
+        ]
+      ]
+    },
+    {
+      "match": "information_schema.COLUMNS",
+      "rows": [
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "id"
+          },
+          {
+            "text": "bigint unsigned"
+          },
+          {
+            "text": "NO"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "PRI"
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "customer_email"
+          },
+          {
+            "text": "varchar(255)"
+          },
+          {
+            "text": "YES"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "UNI"
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "status"
+          },
+          {
+            "text": "enum('open','paid')"
+          },
+          {
+            "text": "no"
+          },
+          {
+            "text": "open"
+          },
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "missing"
+          },
+          {
+            "text": "ghost"
+          },
+          {
+            "text": "int"
+          },
+          {
+            "text": "YES"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": ""
+          }
+        ]
+      ]
+    },
+    {
+      "match": "REFERENTIAL_CONSTRAINTS",
+      "rows": [
+        [
+          {
+            "text": "fk_line_invoice"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoice_lines"
+          },
+          {
+            "text": "invoice_id,line"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "id,line"
+          },
+          {
+            "text": "CASCADE"
+          },
+          {
+            "text": "NO ACTION"
+          }
+        ],
+        [
+          {
+            "text": "fk_invoice_customer"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "customer_id"
+          },
+          {
+            "text": "crm"
+          },
+          {
+            "text": "customers"
+          },
+          {
+            "text": "id"
+          },
+          {
+            "text": "RESTRICT"
+          },
+          {
+            "text": "SET NULL"
+          }
+        ]
+      ]
+    },
+    {
+      "match": "ORDER BY (data_length",
+      "rows": [
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "very_long_table_name_for_the_stats_column_width"
+          },
+          {
+            "int": 3
+          },
+          {
+            "int": 1610612736
+          }
+        ],
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "int": 1200
+          },
+          {
+            "int": 4096000
+          }
+        ]
+      ]
+    },
+    {
+      "match": "table_schema = DATABASE()",
+      "rows": [
+        [
+          {
+            "text": "orders"
+          },
+          {
+            "text": "invoices"
+          }
+        ]
+      ]
+    },
+    {
+      "match": "WHERE table_schema = ? AND",
+      "rows": [
+        [
+          {
+            "text": "billing"
+          },
+          {
+            "text": "we`ird"
+          }
+        ]
+      ]
+    },
+    {
+      "match": "SELECT * FROM",
+      "columns": [
+        "id",
+        "payload",
+        "created_at",
+        "amount",
+        "note",
+        "ratio",
+        "big",
+        "flags",
+        "doc"
+      ],
+      "rows": [
+        [
+          {
+            "int": 1
+          },
+          {
+            "bytes": "dead"
+          },
+          {
+            "time": "2026-08-30T12:00:00.12Z"
+          },
+          {
+            "text": "12.50"
+          },
+          {
+            "text": "\u003ctag\u003e \u0026 \"quotes\" — and a note longer than sixty runes, cut"
+          },
+          {
+            "float": 0.5
+          },
+          {
+            "text": "18446744073709551615"
+          },
+          {
+            "bytes": "05"
+          },
+          {
+            "text": "{\"a\": [1, 2]}"
+          }
+        ],
+        [
+          {
+            "int": 2
+          },
+          {
+            "null": true
+          },
+          {
+            "time": "0001-01-01T00:00:00Z"
+          },
+          {
+            "null": true
+          },
+          {
+            "text": ""
+          },
+          {
+            "float": 1e+21
+          },
+          {
+            "int": -9
+          },
+          {
+            "bytes": ""
+          },
+          {
+            "null": true
+          }
+        ]
+      ]
+    }
+  ]
+}

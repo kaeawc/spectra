@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"dbinspect: ping redis://:[redacted]@cache:6379/0: WRONGPASS invalid username-password pair or user is disabled."}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"dbinspect: ping redis://:[redacted]@cache:6379/0: WRONGPASS invalid username-password pair or user is disabled."}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"dbinspect: ping redis://:[redacted]@cache:6379/0: WRONGPASS invalid username-password pair or user is disabled."}],"isError":true}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"dbinspect: ping redis://:[redacted]@cache:6379/0: WRONGPASS invalid username-password pair or user is disabled."}],"isError":true}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"dbinspect: ping redis://:[redacted]@cache:6379/0: WRONGPASS invalid username-password pair or user is disabled."}],"isError":true}}

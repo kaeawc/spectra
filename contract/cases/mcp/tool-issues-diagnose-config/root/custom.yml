@@ -1,0 +1,6 @@
+rules:
+  severity:
+    app-no-hardened-runtime: high
+  disabled:
+    - jdk-major-version-drift
+    - no-such-rule

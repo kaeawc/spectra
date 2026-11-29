@@ -4,7 +4,6 @@
 use serde_json::value::RawValue;
 use spectra_cli::snapshot::collect::{self, Options as CollectOptions};
 use spectra_store::snapshot::{KIND_BASELINE, Snapshot};
-use spectra_store::snapshotquery;
 use spectra_store::store::{self, SnapshotRows};
 
 use super::{envelope, nil_if_empty};
@@ -13,6 +12,7 @@ use crate::artifacts::{self, KIND_SNAPSHOT, Link};
 use crate::ctx::CallCtx;
 use crate::result::{ToolResult, tool_error};
 use crate::tools::Deps;
+use crate::tools::store::load_stored;
 use crate::wire::quote;
 
 /// Go's `snapshotParams`, a named struct, which shows in its decode errors.
@@ -136,18 +136,6 @@ fn diff(deps: &Deps, a: &Args) -> ToolResult {
     };
     let result = spectra_store::diff::compare(&left, &right);
     envelope(deps, format!("diffed {id_a} against {id_b}"), Vec::new(), Vec::new(), Some(result))
-}
-
-/// Go's `loadStoredSnapshot`.
-fn load_stored(deps: &Deps, id: &str) -> Result<Snapshot, String> {
-    let db = spectra_cli::snapshot::open_db(&deps.cli).map_err(|e| e.to_string())?;
-    let raw = db.get_snapshot_json(id).map_err(|e| e.to_string())?.unwrap_or_default();
-    if raw.is_empty() {
-        return Err(format!("snapshot {} has no JSON payload", quote(id)));
-    }
-    let bad = |e: String| format!("unmarshal snapshot {}: {e}", quote(id));
-    snapshotquery::decodes_as_snapshot(&raw).map_err(bad)?;
-    serde_json::from_slice::<Option<Snapshot>>(&raw).map_err(|e| bad(e.to_string())).map(Option::unwrap_or_default)
 }
 
 /// Go's `withLinks` for the stored snapshot `id`, when it is a valid artifact id.
