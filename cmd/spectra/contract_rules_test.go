@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"testing"
 
 	"github.com/kaeawc/spectra/internal/clock"
@@ -216,6 +218,76 @@ func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	})
 	c.Expect(t, stdout, code)
 	expectStderr(t, c, stderr)
+	if rc.home != "" {
+		ctRulesState(t, c, filepath.Join(scratch, rc.home, ".spectra", "spectra.db"))
+	}
+}
+
+// ctRulesDBState is what a case leaves in the database: every issue and fix
+// sorted by ID, and the snapshot IDs newest first.
+type ctRulesDBState struct {
+	Issues    []store.IssueRow      `json:"issues"`
+	Fixes     []store.AppliedFixRow `json:"fixes"`
+	Snapshots []string              `json:"snapshots"`
+}
+
+// ctRulesState writes (with -contract-update) or checks state.json: the
+// database after the command ran, so a write the command skipped fails the
+// replay. Cases that leave no database write nothing.
+func ctRulesState(t *testing.T, c contracttest.Case, dbPath string) {
+	t.Helper()
+	if _, err := os.Stat(dbPath); err != nil {
+		return
+	}
+	db, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	var st ctRulesDBState
+	hosts, err := db.ListHosts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range hosts {
+		rows, err := db.ListIssues(ctx, h.MachineUUID, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		st.Issues = append(st.Issues, rows...)
+	}
+	sort.Slice(st.Issues, func(i, j int) bool { return st.Issues[i].ID < st.Issues[j].ID })
+	for _, is := range st.Issues {
+		fixes, err := db.ListAppliedFixes(ctx, is.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st.Fixes = append(st.Fixes, fixes...)
+	}
+	sort.Slice(st.Fixes, func(i, j int) bool { return st.Fixes[i].ID < st.Fixes[j].ID })
+	snaps, err := db.ListSnapshots(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range snaps {
+		st.Snapshots = append(st.Snapshots, s.ID)
+	}
+	b, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b = append(b, '\n')
+	path := filepath.Join(c.Dir, "state.json")
+	if *contracttest.Update {
+		if err := os.WriteFile(path, b, 0o644); err != nil { // #nosec G306 -- checked-in fixture
+			t.Fatal(err)
+		}
+		return
+	}
+	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, b) {
+		t.Fatalf("%s no longer matches the Go build; rewrite it with -contract-update", path)
+	}
 }
 
 // ctRulesFiles are YAML rules, a glob's worth of them, overrides and broken

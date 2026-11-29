@@ -3237,6 +3237,29 @@ fn fleet_and_reconcile_match_go() {
     }
 }
 
+/// The recorder's `ctRulesDBState`: every issue and fix by ID and the snapshot IDs newest first.
+fn rules_db_state(path: &std::path::Path) -> serde_json::Value {
+    let db = spectra_store::store::Db::open(path).expect("open state db");
+    let mut issues = Vec::new();
+    for h in db.list_hosts().expect("hosts") {
+        issues.extend(db.list_issues(&h.machine_uuid, "").expect("issues"));
+    }
+    issues.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut fixes = Vec::new();
+    for is in &issues {
+        fixes.extend(db.list_applied_fixes(&is.id).expect("fixes"));
+    }
+    fixes.sort_by(|a, b| a.id.cmp(&b.id));
+    let snapshots: Vec<String> = db.list_snapshots("").expect("snapshots").into_iter().map(|s| s.id).collect();
+    let nil_or = |v: serde_json::Value| if v.as_array().is_some_and(Vec::is_empty) { serde_json::Value::Null } else { v };
+    let raw = |v: Vec<u8>| -> serde_json::Value { serde_json::from_slice(&v).expect("json") };
+    serde_json::json!({
+        "issues": nil_or(raw(spectra_base::gojson::to_vec(&issues).expect("issues json"))),
+        "fixes": nil_or(raw(spectra_base::gojson::to_vec(&fixes).expect("fixes json"))),
+        "snapshots": nil_or(serde_json::json!(snapshots)),
+    })
+}
+
 // ---- snapshot create (w7.1) --------------------------------------------------------------------
 
 #[derive(Deserialize, Default)]
@@ -3602,6 +3625,11 @@ fn rules_and_issues_match_go() {
             };
             let (code, out, err) = run(&ctx, &input.args);
             assert_case(case, code, &out, &err);
+            if let (Ok(want), Some(home)) = (OsFs.read(&case.dir.join("state.json")), input.env.get("HOME")) {
+                let db = scratch.join(home.trim_start_matches('/')).join(".spectra/spectra.db");
+                let want: serde_json::Value = serde_json::from_slice(&want).expect("state.json");
+                assert_eq!(rules_db_state(&db), want, "{}: database after the command", case.dir.display());
+            }
             let _ = std::fs::remove_dir_all(&scratch);
         }
     }

@@ -1,0 +1,137 @@
+{
+  "issues": [
+    {
+      "ID": "issue-1",
+      "RuleID": "app-no-hardened-runtime",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "Notes Helper",
+      "Severity": "medium",
+      "Message": "Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+      "Fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+      "Status": "open",
+      "FirstSeenSnapshotID": "snap-mac",
+      "LastSeenSnapshotID": "snap-mac",
+      "CreatedAt": "2026-11-29T12:00:00Z",
+      "UpdatedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "ID": "seed-1",
+      "RuleID": "app-unsigned",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "Legacy Tool",
+      "Severity": "medium",
+      "Message": "Legacy Tool is not code-signed",
+      "Fix": "Re-sign it",
+      "Status": "open",
+      "FirstSeenSnapshotID": "snap-mac",
+      "LastSeenSnapshotID": "snap-mac",
+      "CreatedAt": "2026-11-22T09:01:00Z",
+      "UpdatedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "ID": "seed-2",
+      "RuleID": "jdk-major-version-drift",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "",
+      "Severity": "low",
+      "Message": "Two JDK majors installed with a very long explanation that runs past the sixty column cut",
+      "Fix": "",
+      "Status": "acknowledged",
+      "FirstSeenSnapshotID": "snap-mac",
+      "LastSeenSnapshotID": "snap-mac",
+      "CreatedAt": "2026-11-22T09:02:00Z",
+      "UpdatedAt": "2026-11-22T09:02:00Z"
+    },
+    {
+      "ID": "seed-3",
+      "RuleID": "a-rule-id-that-is-much-longer-than-thirty-columns",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "subject",
+      "Severity": "high",
+      "Message": "Long rule ids are cut",
+      "Fix": "",
+      "Status": "dismissed",
+      "FirstSeenSnapshotID": "snap-old",
+      "LastSeenSnapshotID": "snap-old",
+      "CreatedAt": "2026-11-20T09:03:00Z",
+      "UpdatedAt": "2026-11-20T09:03:00Z"
+    },
+    {
+      "ID": "seed-4",
+      "RuleID": "toolchain-old",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "",
+      "Severity": "info",
+      "Message": "fixed already",
+      "Fix": "",
+      "Status": "fixed",
+      "FirstSeenSnapshotID": "snap-old",
+      "LastSeenSnapshotID": "snap-old",
+      "CreatedAt": "2026-11-20T09:04:00Z",
+      "UpdatedAt": "2026-11-20T09:04:00Z"
+    },
+    {
+      "ID": "seed-5",
+      "RuleID": "toolchain-closed",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "",
+      "Severity": "info",
+      "Message": "closed already",
+      "Fix": "",
+      "Status": "closed",
+      "FirstSeenSnapshotID": "snap-old",
+      "LastSeenSnapshotID": "snap-old",
+      "CreatedAt": "2026-11-20T09:05:00Z",
+      "UpdatedAt": "2026-11-20T09:05:00Z"
+    },
+    {
+      "ID": "seed-6",
+      "RuleID": "app-unsigned",
+      "MachineUUID": "BBBBBBBB-2222-4000-8000-000000000002",
+      "Subject": "Other",
+      "Severity": "medium",
+      "Message": "another machine",
+      "Fix": "",
+      "Status": "open",
+      "FirstSeenSnapshotID": "snap-other",
+      "LastSeenSnapshotID": "snap-other",
+      "CreatedAt": "2026-11-19T09:06:00Z",
+      "UpdatedAt": "2026-11-19T09:06:00Z"
+    }
+  ],
+  "fixes": [
+    {
+      "ID": "seed-7",
+      "IssueID": "seed-1",
+      "AppliedAt": "2026-11-22T10:00:00Z",
+      "AppliedBy": "ops",
+      "Command": "codesign --force --sign - '/Applications/Legacy Tool.app'",
+      "Output": "replacing existing signature",
+      "ExitCode": 0
+    },
+    {
+      "ID": "seed-8",
+      "IssueID": "seed-1",
+      "AppliedAt": "2026-11-22T11:00:00Z",
+      "AppliedBy": "an-actor-name-past-twelve",
+      "Command": "codesign --verify --deep --strict --verbose=2 '/Applications/Legacy Tool.app' \u0026\u0026 echo verified",
+      "Output": "",
+      "ExitCode": 1
+    },
+    {
+      "ID": "seed-9",
+      "IssueID": "seed-2",
+      "AppliedAt": "2026-11-22T12:00:00Z",
+      "AppliedBy": "",
+      "Command": "",
+      "Output": "",
+      "ExitCode": 0
+    }
+  ],
+  "snapshots": [
+    "snap-mac",
+    "snap-bad",
+    "snap-old",
+    "snap-other"
+  ]
+}
