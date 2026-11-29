@@ -135,7 +135,7 @@ pub fn output(s: &State) -> Output {
         exception: s.report.exception.clone(),
         crash_time: s.report.time.clone(),
         snapshot_id: s.row.id.clone(),
-        delta_seconds: s.delta.0 as f64 / 1e9,
+        delta_seconds: spectra_host::nettop::seconds(s.delta.0),
         thermal_pressure: s.snapshot.power.thermal_pressure.clone(),
         thermal_throttled: s.snapshot.power.thermal_throttled,
         top_by_rss: (!top.is_empty()).then_some(top),

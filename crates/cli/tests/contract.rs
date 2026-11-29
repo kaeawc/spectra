@@ -3767,7 +3767,7 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 /// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 24)] {
+    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 25)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
