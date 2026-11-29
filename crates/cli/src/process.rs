@@ -183,7 +183,7 @@ pub fn classifier(ctx: &Ctx, os: Kind) -> Classifier {
     })
 }
 
-fn classify_processes(ctx: &Ctx, os: Kind, procs: &mut [Info], c: &Classifier, cancel: &CancelToken) -> Option<String> {
+pub(crate) fn classify_processes(ctx: &Ctx, os: Kind, procs: &mut [Info], c: &Classifier, cancel: &CancelToken) -> Option<String> {
     let seams = ctx.process_seams(os);
     let argv = |pid: i64, full: &str| process::host_argv_for(&seams, pid, full);
     process::classify(procs, c, &argv, cancel).map(|e| e.to_string())

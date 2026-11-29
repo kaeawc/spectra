@@ -275,6 +275,8 @@ pub struct ServiceEnv {
     pub clock: Arc<dyn Clock>,
     /// What the host-facts methods collect; the CLI supplies its own collectors.
     pub collectors: crate::daemonhost::Collectors,
+    /// What the process methods collect.
+    pub processes: crate::daemonprocess::Collectors,
 }
 
 /// Only the built-in `daemon.*` methods: the Rust build until the services are ported.

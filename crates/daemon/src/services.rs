@@ -9,11 +9,11 @@ use std::time::Duration;
 use spectra_base::logger::Value;
 use spectra_store::store::{self, Db};
 
-use crate::daemonhost;
 use crate::hostwatch::{self, DesktopNotifier, NoopNotifier, Notifier, RateLimitedNotifier, Service, ServiceOptions};
 use crate::metrics;
 use crate::server::{Server, ServiceEnv, Services};
 use crate::stop::Stop;
+use crate::{daemonhost, daemonprocess};
 
 /// How long shutdown waits for the host-watch loop to finish its tick and its writes.
 const WATCH_STOP_WAIT: Duration = Duration::from_secs(10);
@@ -70,6 +70,19 @@ impl Services for HostServices {
             answer_within: Duration::ZERO,
         });
         Arc::new(host_facts).register(server);
+        let interval = env.watch_interval;
+        let processes = daemonprocess::Service::new(daemonprocess::Options {
+            collectors: env.processes.clone(),
+            clock: Arc::clone(&env.clock),
+            ttl: Duration::ZERO,
+            timeout: Duration::ZERO,
+            interval,
+            answer_within: Duration::ZERO,
+            grace: Duration::ZERO,
+        });
+        if let Some(processes) = processes {
+            processes.register(server);
+        }
         Ok(())
     }
 }
