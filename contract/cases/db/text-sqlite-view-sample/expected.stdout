@@ -1,0 +1,4 @@
+Sample of main.order_emails (limit 1, 1 rows)
+id | email
+--------------------------------------------------------------------------------
+1 | a@example.com

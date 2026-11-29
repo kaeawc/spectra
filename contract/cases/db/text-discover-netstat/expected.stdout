@@ -1,0 +1,6 @@
+=== Database discovery ===
+live connections (2):
+  ENGINE      PID      COMMAND               REMOTE                      STATE
+  ----------------------------------------------------------------------------
+  postgres    0                              10.0.0.5:5432               established
+  mysql       0                              10.0.0.6:3307               established

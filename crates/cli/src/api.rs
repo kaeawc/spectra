@@ -252,6 +252,9 @@ pub struct Ctx {
     /// temp files and the helper client; recorded cases replay a
     /// [`crate::install_helper::FixedInstallHelper`].
     pub helper_install: Arc<dyn crate::install_helper::Source>,
+    /// The read-only database sessions `spectra db` opens and where `storage db-check` opens
+    /// SQLite files; recorded cases replay canned catalogs and fixture databases.
+    pub db: Arc<dyn spectra_store::dbinspect::Connector>,
 }
 
 impl Ctx {
@@ -300,6 +303,7 @@ impl Ctx {
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
             live_snapshot: Arc::new(crate::snapshot::HostLive),
             helper_install: Arc::new(crate::install_helper::HostInstallHelper),
+            db: Arc::new(spectra_store::dbinspect::HostConnector { env: Arc::new(SystemEnv) }),
         }
     }
 
@@ -643,6 +647,72 @@ pub fn web_symbolicate(
     opts: crate::web::symbolicate::Options,
 ) -> Result<Vec<crate::web::symbolicate::SymResult>, crate::web::symbolicate::Error> {
     crate::web::symbolicate::collect(ctx, &opts)
+}
+
+/// What `spectra storage db-check` reports: the integrity, WAL and fragmentation health of each
+/// SQLite database the paths name, directories scanned for them (Go's `resolveDBPaths` and
+/// `dbcheck.Check`). `None` is Go's "no SQLite databases found in the given paths".
+pub fn storage_db_check(ctx: &Ctx, paths: &[String]) -> Option<spectra_store::dbcheck::Report> {
+    crate::storage::dbcheck::collect(ctx, paths)
+}
+
+/// What `spectra db discover` finds: sockets to database ports, connection env vars (values
+/// redacted) and SQLite files held open (Go's `dbinspect.Discover*`).
+pub fn db_discover(ctx: &Ctx) -> spectra_store::dbinspect::Discovery {
+    crate::db::discover(ctx)
+}
+
+/// What `spectra db overview` reports for `dsn` through `ctx.db` (Go's `dbinspect.CollectOverview`).
+pub fn db_overview(
+    ctx: &Ctx,
+    dsn: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::Overview, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_overview(ctx.db.as_ref(), dsn, o)
+}
+
+/// What `spectra db schema` reports (Go's `dbinspect.CollectSchema`); empty `schema` means every
+/// user schema.
+pub fn db_schema(
+    ctx: &Ctx,
+    dsn: &str,
+    schema: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::SchemaReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_schema(ctx.db.as_ref(), dsn, schema, o)
+}
+
+/// What `spectra db relations` reports (Go's `dbinspect.CollectRelations`).
+pub fn db_relations(
+    ctx: &Ctx,
+    dsn: &str,
+    schema: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::RelationsReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_relations(ctx.db.as_ref(), dsn, schema, o)
+}
+
+/// What `spectra db stats` reports (Go's `dbinspect.CollectStats`).
+pub fn db_stats(
+    ctx: &Ctx,
+    dsn: &str,
+    schema: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::StatsReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_stats(ctx.db.as_ref(), dsn, schema, o)
+}
+
+/// What `spectra db sample` reads: up to `limit` rows of `table` (Go's `dbinspect.SampleTable`).
+/// Row data may contain PII; the CLI files it in the sensitive-artifact manifest
+/// ([`crate::db::record_sample`]).
+pub fn db_sample(
+    ctx: &Ctx,
+    dsn: &str,
+    table: &str,
+    limit: i64,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::SampleReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::sample_table(ctx.db.as_ref(), dsn, table, limit, o)
 }
 
 /// What `spectra web leveldb-health` reports: the structural health of the LevelDB stores under

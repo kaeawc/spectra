@@ -1,0 +1,5 @@
+TABLE                                      SIZE       LIVE       DEAD    SEQSCAN    IDXSCAN  LAST VACUUM
+--------------------------------------------------------------------------------------------------------------
+main.customers                             4 KB          2          0          0          0  -
+main.line_items                            4 KB          2          0          0          0  -
+main.orders                                4 KB          3          0          0          0  -
