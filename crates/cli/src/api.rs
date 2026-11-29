@@ -255,6 +255,8 @@ pub struct Ctx {
     pub ids: Arc<dyn spectra_base::idgen::IdGen>,
     /// The live snapshot and backupd log `spectra playbook fseventsd-leak` analyzes.
     pub playbook: Arc<dyn crate::playbook::Source>,
+    /// The signals, XPC attribution and daemon connection `spectra whatswrong` reads.
+    pub whatswrong: Arc<dyn crate::whatswrong::Source>,
     /// `spectra install-helper`'s host: the executable, stat, codesign checks, sudo commands,
     /// temp files and the helper client; recorded cases replay a
     /// [`crate::install_helper::FixedInstallHelper`].
@@ -312,6 +314,7 @@ impl Ctx {
             live_snapshot: Arc::new(crate::snapshot::HostLive),
             ids: Arc::new(spectra_base::idgen::default_generator()),
             playbook: Arc::new(crate::playbook::HostSource),
+            whatswrong: Arc::new(crate::whatswrong::HostSource),
             helper_install: Arc::new(crate::install_helper::HostInstallHelper),
             db: Arc::new(spectra_store::dbinspect::HostConnector { env: Arc::new(SystemEnv) }),
         }
@@ -1325,4 +1328,9 @@ pub fn playbook(id: &str) -> Option<spectra_rules::playbook::Playbook> {
 /// `spectra playbook fseventsd-leak`: the analysis over a live snapshot and backupd's errors.
 pub fn playbook_fseventsd_leak(ctx: &Ctx) -> crate::playbook::FseventsdRun {
     crate::playbook::fseventsd_leak(ctx)
+}
+
+/// `spectra whatswrong`: the ranked causes, families, daemon alerts and trend.
+pub fn whatswrong(ctx: &Ctx, opts: crate::whatswrong::Options) -> spectra_rules::whatswrong::Report {
+    crate::whatswrong::collect(ctx, opts)
 }
