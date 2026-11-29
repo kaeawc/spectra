@@ -29,7 +29,7 @@ spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "
 spectra-macos = { package = "kae-spectra-macos", path = "crates/macos", version = "0.3.0" }
 spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3.0" }
 spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", version = "0.3.0" }
-spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0" }
+spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0", default-features = false }
 spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
 spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", version = "0.3.0" }
 spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0" }

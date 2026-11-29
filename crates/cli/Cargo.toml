@@ -38,6 +38,12 @@ spectra-helper = { workspace = true }
 # `fleet` and `reconcile`: the rule catalog and the cross-host reducers.
 spectra-rules = { workspace = true }
 
+[features]
+default = ["db"]
+# The built-in PostgreSQL connector for `spectra db` (tokio-postgres, through crates/store). The
+# desktop builds without it.
+db = ["spectra-store/db"]
+
 [dev-dependencies]
 spectra-contract = { workspace = true }
 
