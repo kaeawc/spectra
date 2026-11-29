@@ -7,3 +7,4 @@ pub mod fleet;
 pub mod issues;
 pub mod playbook;
 pub mod rules;
+pub mod whatswrong;
