@@ -8,9 +8,10 @@
 //! Tool definitions are Go's own `tools/list` bytes ([`surface`]); the contract cases under
 //! `contract/cases/mcp/` are stdio transcripts recorded from the Go server.
 //!
-//! Tool handlers are registered in a [`registry::Registry`]; until w9.2 (#813) fills it, every
-//! tool but the job tools answers [`registry::not_ported`].
+//! Tool handlers are registered in a [`registry::Registry`] ([`tools::registry`] fills it); a
+//! listed tool whose command layer is not ported yet answers [`registry::not_ported`].
 
+pub mod args;
 pub mod ctx;
 mod godecode;
 pub mod jobs;
@@ -20,6 +21,7 @@ pub mod registry;
 pub mod result;
 pub mod server;
 pub mod surface;
+pub mod tools;
 pub mod wire;
 
 pub use ctx::{CallCtx, Cancel};

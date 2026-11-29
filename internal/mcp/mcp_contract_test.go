@@ -16,6 +16,7 @@ import (
 	"github.com/kaeawc/spectra/internal/clock"
 	"github.com/kaeawc/spectra/internal/contracttest"
 	"github.com/kaeawc/spectra/internal/fsutil"
+	"github.com/kaeawc/spectra/internal/hostos"
 )
 
 // The MCP contract cases (contract/cases/mcp/) are stdio transcripts: each
@@ -28,6 +29,37 @@ import (
 
 type ctMCPCase struct {
 	Requests []string `json:"requests"`
+	// Host is what the Rust replay needs beside the requests and the case's
+	// root/ and calls.json (the OS, the clock readings, ...). Each tool group
+	// defines its own shape.
+	Host any `json:"host,omitempty"`
+}
+
+// ctMCPSpec is a tool case: a transcript and the host the recording server
+// runs against. The Rust replay (crates/mcp/tests/tools_*.rs) rebuilds the
+// same host from case.json, root/ and calls.json, so Setup must not read the
+// machine it runs on.
+type ctMCPSpec struct {
+	Requests []string
+	Host     any
+	// OS pins hostos for the recording; Unknown (the zero value) pins Linux, so
+	// a case records the same bytes on every host.
+	OS hostos.Kind
+	// Setup adjusts what the server runs with: the collectors (the clock is
+	// already pinned to reportNow) and the server itself. It may write the
+	// case's root/ tree and calls.json through c.
+	Setup func(t *testing.T, c contracttest.Case, cols *Collectors, srv *Server)
+}
+
+// ctMCPToolSpecs are the tool cases, added by each group's contract_*_test.go
+// through ctMCPAddTool so that groups do not edit one shared table.
+var ctMCPToolSpecs = map[string]ctMCPSpec{}
+
+func ctMCPAddTool(name string, spec ctMCPSpec) {
+	if _, dup := ctMCPToolSpecs[name]; dup {
+		panic("duplicate MCP contract case " + name)
+	}
+	ctMCPToolSpecs[name] = spec
 }
 
 func ctMCPInit(version string) string {
@@ -173,10 +205,18 @@ func ctMCPExpectsReply(line string) bool {
 }
 
 // ctMCPRecord runs one transcript through an in-process server.
-func ctMCPRecord(t *testing.T, requests []string) ([]byte, int) {
+func ctMCPRecord(t *testing.T, c contracttest.Case, spec ctMCPSpec) ([]byte, int) {
 	t.Helper()
+	requests := spec.Requests
 	ids := 0
-	srv := lifecycleServer(newBlockingSpawnDeps(), &countingProcessCollector{})
+	cols := Collectors{Processes: &countingProcessCollector{}, Reports: ReportDeps{Spawns: newBlockingSpawnDeps().deps}, Clock: clock.NewFake(reportNow)}
+	srv := NewServer(nil, nil)
+	// These tests count collector calls; keep the start-up warm-up out of them.
+	srv.skipWarm = true
+	if spec.Setup != nil {
+		spec.Setup(t, c, &cols, srv)
+	}
+	srv.SetCollectors(cols)
 	srv.jobsCfg = jobConfig{Clock: clock.NewFake(reportNow), NewID: func() (string, error) { ids++; return ctMCPJobID(ids), nil }}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -234,11 +274,28 @@ send:
 }
 
 func TestMCPContractCases(t *testing.T) {
+	specs := map[string]ctMCPSpec{}
 	for name, requests := range ctMCPCases() {
+		specs[name] = ctMCPSpec{Requests: requests}
+	}
+	for name, spec := range ctMCPToolSpecs {
+		if _, dup := specs[name]; dup {
+			t.Fatalf("duplicate MCP contract case %s", name)
+		}
+		specs[name] = spec
+	}
+	for name, spec := range specs {
 		t.Run(name, func(t *testing.T) {
-			stdout, exit := ctMCPRecord(t, requests)
+			// Linux unless the case says otherwise: its code paths read /proc and
+			// run the same on any machine that records or replays them.
+			os := spec.OS
+			if os == hostos.Unknown {
+				os = hostos.Linux
+			}
+			defer hostos.SetForTest(os)()
 			c := contracttest.New(t, "mcp", name)
-			c.Input(t, ctMCPCase{Requests: requests})
+			stdout, exit := ctMCPRecord(t, c, spec)
+			c.Input(t, ctMCPCase{Requests: spec.Requests, Host: spec.Host})
 			c.Expect(t, stdout, exit)
 			if name == "tools-list" {
 				ctMCPToolsFile(t, stdout)

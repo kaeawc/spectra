@@ -23,6 +23,8 @@ serde = { workspace = true }
 # Frames are decoded to RawValue, so params and arguments reach handlers byte for byte.
 serde_json = { workspace = true }
 spectra-base = { workspace = true }
+# The command layer: each tool handler calls its `spectra_cli::api` function.
+spectra-cli = { workspace = true }
 
 [dev-dependencies]
 spectra-contract = { workspace = true }

@@ -3,7 +3,8 @@
 use std::io::Write;
 use std::process::ExitCode;
 
-use spectra_mcp::{Config, Registry, Server};
+use spectra_cli::api::Ctx;
+use spectra_mcp::{Config, Server, tools};
 
 /// Release builds stamp the version at compile time (`SPECTRA_VERSION=vX.Y.Z cargo build`), as
 /// Go's release builds do with `-ldflags -X main.version`; source builds report "dev".
@@ -86,7 +87,7 @@ fn main() -> ExitCode {
             ExitCode::from(code)
         }
         Action::Serve => {
-            let server = Server::new(Registry::new(), Config::new(VERSION));
+            let server = Server::new(tools::registry(Ctx::system(VERSION)), Config::new(VERSION));
             match server.run(std::io::stdin().lock(), std::io::stdout()) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(e) => {
