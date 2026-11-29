@@ -113,6 +113,19 @@ func init() {
 		meta(12, "tools/list", `"io.modelcontextprotocol/protocolVersion":"2026-07-29<",`+caps),
 		meta(13, "tools/list", `"io.modelcontextprotocol/protocolVersion":"2026-07-28"`+`,`+caps),
 	)
+	// A session that asked for 2026-07-28 or later at initialize (even one the server
+	// negotiates down) gets resultType on tool results; an older one does not.
+	call := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"job_list","arguments":{}}}`
+	for _, v := range []string{"2026-07-28", "2099-01-01", "2025-11-25"} {
+		ctMCPToolSpecs["session-multi-round-trip-"+v] = ctSessionCase(ctMCPInit(v), ctMCPInitialized, call)
+	}
+	// The first sessionless call stores its revision as the session's, so later
+	// legacy calls get resultType too.
+	ctMCPToolSpecs["session-sessionless-then-legacy-call"] = ctSessionCase(
+		ctSessionCall(1, "tools/list", ""),
+		call,
+		`{"jsonrpc":"2.0","id":2,"method":"ping"}`,
+	)
 	// A protocolVersion that is not a 2026-07-28 string leaves the request legacy.
 	ctMCPToolSpecs["session-sessionless-legacy"] = ctSessionCase(
 		meta(1, "tools/list", `"io.modelcontextprotocol/protocolVersion":5,`+caps),

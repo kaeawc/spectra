@@ -32,18 +32,19 @@ fn object(raw: &str) -> Option<HashMap<String, Box<RawValue>>> {
     serde_json::from_str(raw).ok()
 }
 
-/// Go's `validateRequestMeta` for a call: whether it follows the sessionless protocol. A call
+/// Go's `validateRequestMeta` for a call: the revision it asks for when it follows the sessionless
+/// protocol, `None` for a legacy call. A call
 /// without `_meta`, without a string `protocolVersion` in it, or with one before 2026-07-28 is a
 /// legacy call. Otherwise `clientCapabilities` must be an object and `clientInfo`, when present,
 /// a valid implementation, and the revision must be one the server serves.
-pub fn validate(params: Option<&RawValue>) -> Result<bool, RpcError> {
-    let Some(params) = params else { return Ok(false) };
-    let Some(meta) = object(params.get()).and_then(|p| p.get("_meta").and_then(|m| object(m.get()))) else { return Ok(false) };
+pub fn validate(params: Option<&RawValue>) -> Result<Option<String>, RpcError> {
+    let Some(params) = params else { return Ok(None) };
+    let Some(meta) = object(params.get()).and_then(|p| p.get("_meta").and_then(|m| object(m.get()))) else { return Ok(None) };
     let Some(version) = meta.get(META_PROTOCOL_VERSION).and_then(|v| serde_json::from_str::<String>(v.get()).ok()) else {
-        return Ok(false);
+        return Ok(None);
     };
     if version.as_str() < SESSIONLESS_FROM {
-        return Ok(false);
+        return Ok(None);
     }
     if let Some(info) = meta.get(META_CLIENT_INFO)
         && !valid_implementation(info.get())
@@ -61,7 +62,7 @@ pub fn validate(params: Option<&RawValue>) -> Result<bool, RpcError> {
         let data = format!(r#"{{"supported":[{}],"requested":{}}}"#, supported.join(","), wire::json_string(&version, true));
         return Err(RpcError::with_data(CODE_UNSUPPORTED_PROTOCOL_VERSION, "unsupported protocol version", data));
     }
-    Ok(true)
+    Ok(Some(version))
 }
 
 /// Whether `raw` decodes into go-sdk's `Implementation`: an object whose string members are
@@ -112,6 +113,14 @@ pub fn annotate(method: &str, version: &str, result: &RawValue) -> Box<RawValue>
         Shape::Back => format!(r#"{{{meta}{sep}{body},"resultType":"complete"}}"#),
     };
     RawValue::from_string(out).unwrap_or_else(|_| result.to_owned())
+}
+
+/// A `tools/call`, `prompts/get` or `resources/read` result for a client that asked for
+/// 2026-07-28 or later at `initialize`: `resultType` last (go-sdk's `handleMultiRoundTripResult`).
+pub fn with_result_type(result: &RawValue) -> Box<RawValue> {
+    let Some(body) = result.get().strip_suffix('}') else { return result.to_owned() };
+    let sep = if body.ends_with('{') { "" } else { "," };
+    RawValue::from_string(format!(r#"{body}{sep}"resultType":"complete"}}"#)).unwrap_or_else(|_| result.to_owned())
 }
 
 /// The result of `server/discover`: what the server serves.

@@ -435,20 +435,27 @@ impl Session {
         let method = req.method.as_str();
         // Go's `ServerSession.handle`: a call carrying the 2026-07-28 `_meta` is served without
         // `initialize`, and a few methods do not exist for it.
-        let sessionless = if is_call {
+        let requested = if is_call {
             match sessionless::validate(req.params.as_deref()) {
-                Ok(s) => s,
+                Ok(r) => r,
                 Err(e) => return Some(Err(e)),
             }
         } else {
-            false
+            None
         };
-        if sessionless {
+        let sessionless = requested.is_some();
+        if let Some(version) = requested {
             if removed_when_sessionless(method) {
                 self.log.error("method removed in the new protocol", &[("method", method.into())]);
                 return Some(rpc(CODE_METHOD_NOT_FOUND, format!("method not found: {}", quote(method))));
             }
-            lock(&self.state).initialized = true;
+            // The first call opens the session; its revision is what `initialize` would have asked
+            // for (go-sdk stores the call's `_meta` as the session's initialize params).
+            let mut st = lock(&self.state);
+            if !st.initialized {
+                st.initialized = true;
+                st.requested = version;
+            }
         } else if !allowed_before_initialize(method) && !lock(&self.state).initialized && is_call {
             self.log.error("method invalid during initialization", &[("method", method.into())]);
             return Some(rpc(0, format!("method {} is invalid during session initialization", quote(method))));
@@ -586,6 +593,7 @@ impl Session {
             lock(&session.calls).remove(&id);
             let reply = match res {
                 Some(r) if sessionless => Ok(sessionless::annotate("tools/call", &session.cfg.version, &encode_call_result(&r))),
+                Some(r) if session.multi_round_trip() => Ok(sessionless::with_result_type(&encode_call_result(&r))),
                 Some(r) => Ok(encode_call_result(&r)),
                 // The client cancelled (the reply is dropped) or the session is closing.
                 None => rpc(0, "context canceled"),

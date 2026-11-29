@@ -13,13 +13,13 @@ fn params(meta: &str) -> Box<RawValue> {
 #[test]
 fn a_call_is_sessionless_only_with_a_new_enough_string_version() {
     let p = |meta: &str| validate(Some(&params(meta)));
-    assert_eq!(validate(None), Ok(false));
-    assert_eq!(validate(Some(&raw("[1]"))), Ok(false));
-    assert_eq!(validate(Some(&raw(r#"{"_meta":"x"}"#))), Ok(false));
-    assert_eq!(validate(Some(&raw(r#"{"_meta":null}"#))), Ok(false));
-    assert_eq!(p(r#""io.modelcontextprotocol/protocolVersion":5"#), Ok(false));
-    assert_eq!(p(r#""io.modelcontextprotocol/protocolVersion":"2025-11-25""#), Ok(false));
-    assert_eq!(p(&format!(r#""io.modelcontextprotocol/protocolVersion":"2026-07-28",{CAPS}"#)), Ok(true));
+    assert_eq!(validate(None), Ok(None));
+    assert_eq!(validate(Some(&raw("[1]"))), Ok(None));
+    assert_eq!(validate(Some(&raw(r#"{"_meta":"x"}"#))), Ok(None));
+    assert_eq!(validate(Some(&raw(r#"{"_meta":null}"#))), Ok(None));
+    assert_eq!(p(r#""io.modelcontextprotocol/protocolVersion":5"#), Ok(None));
+    assert_eq!(p(r#""io.modelcontextprotocol/protocolVersion":"2025-11-25""#), Ok(None));
+    assert_eq!(p(&format!(r#""io.modelcontextprotocol/protocolVersion":"2026-07-28",{CAPS}"#)), Ok(Some("2026-07-28".to_string())));
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn capabilities_and_client_info_are_checked() {
         assert_eq!(e.code, CODE_INVALID_PARAMS);
     }
     let ok = format!(r#"{v},{CAPS},"io.modelcontextprotocol/clientInfo":{{"name":"c","version":null,"icons":[]}}"#);
-    assert_eq!(validate(Some(&params(&ok))), Ok(true));
+    assert_eq!(validate(Some(&params(&ok))), Ok(Some("2026-07-28".to_string())));
 }
 
 #[test]
@@ -69,4 +69,13 @@ fn results_carry_the_server_and_the_result_type_where_go_puts_them() {
 #[test]
 fn discover_lists_the_served_revisions() {
     assert!(discover().get().contains(r#""supportedVersions":["2026-07-28","2025-11-25","2025-06-18","2025-03-26","2024-11-05"]"#));
+}
+
+#[test]
+fn a_legacy_session_that_asked_for_the_new_revision_gets_result_type_last() {
+    assert_eq!(
+        with_result_type(&raw(r#"{"content":[],"structuredContent":{}}"#)).get(),
+        r#"{"content":[],"structuredContent":{},"resultType":"complete"}"#
+    );
+    assert_eq!(with_result_type(&raw("{}")).get(), r#"{"resultType":"complete"}"#);
 }

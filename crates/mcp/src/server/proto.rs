@@ -86,7 +86,7 @@ fn session_result(version: &str, id: &Id, sessionless: bool) -> Reply {
 impl Session {
     /// Whether the client asked for 2026-07-28 or later at `initialize` (Go's
     /// `clientSupportsMultiRoundTrip` on the session's initialize params).
-    fn multi_round_trip(&self) -> bool {
+    pub(super) fn multi_round_trip(&self) -> bool {
         lock(&self.state).requested.as_str() >= MULTI_ROUND_TRIP_FROM
     }
 
