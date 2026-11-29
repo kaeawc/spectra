@@ -1,0 +1,434 @@
+[
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"bazel\": executable file not found in $PATH"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"bazel\": executable file not found in $PATH"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"bazel\": executable file not found in $PATH"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"bazel\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"brew\": executable file not found in $PATH"
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "stdout": "cmake version 3.28.3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "stdout": "cmake version 3.28.3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "stdout": "cmake version 3.28.3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "stdout": "cmake version 3.28.3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"gradle\": executable file not found in $PATH"
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"gradle\": executable file not found in $PATH"
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"gradle\": executable file not found in $PATH"
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"gradle\": executable file not found in $PATH"
+  },
+  {
+    "name": "make",
+    "args": [
+      "--version"
+    ],
+    "stdout": "GNU Make 4.3\nBuilt for x86_64-pc-linux-gnu\n",
+    "exit_code": 0
+  },
+  {
+    "name": "make",
+    "args": [
+      "--version"
+    ],
+    "stdout": "GNU Make 4.3\nBuilt for x86_64-pc-linux-gnu\n",
+    "exit_code": 0
+  },
+  {
+    "name": "make",
+    "args": [
+      "--version"
+    ],
+    "stdout": "GNU Make 4.3\nBuilt for x86_64-pc-linux-gnu\n",
+    "exit_code": 0
+  },
+  {
+    "name": "make",
+    "args": [
+      "--version"
+    ],
+    "stdout": "GNU Make 4.3\nBuilt for x86_64-pc-linux-gnu\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "stdout": "Apache Maven 3.8.7\nMaven home: /usr/share/maven\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "stdout": "Apache Maven 3.8.7\nMaven home: /usr/share/maven\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "stdout": "Apache Maven 3.8.7\nMaven home: /usr/share/maven\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "stdout": "Apache Maven 3.8.7\nMaven home: /usr/share/maven\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "stdout": "/home/user/.sdkman/candidates/java/current/bin/java\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "stdout": "/home/user/.sdkman/candidates/java/current/bin/java\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "stdout": "/home/user/.sdkman/candidates/java/current/bin/java\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "stdout": "/home/user/.sdkman/candidates/java/current/bin/java\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "stdout": "/usr/bin/python3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "stdout": "/usr/bin/python3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "stdout": "/usr/bin/python3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "stdout": "/usr/bin/python3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"which\": executable file not found in $PATH"
+  }
+]
