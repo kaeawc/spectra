@@ -56,6 +56,12 @@ fn collect_options(ctx: &Ctx) -> CollectOptions<'static> {
     CollectOptions { jdks: toolchain::collect_jdks(&s, &toolchain::CollectOptions::default()), ..CollectOptions::default() }
 }
 
+/// Every running JVM, read as `spectra jvm` reads them, and whether `jps` ran, so an empty list
+/// can be told apart from discovery that could not (Go's `jvm.CollectAllStatus`).
+pub(crate) fn collect_status(ctx: &Ctx) -> (Vec<Info>, bool) {
+    jvm::collect_all_status(&seams(ctx), &collect_options(ctx))
+}
+
 /// Every running JVM in pid order (empty when there are none or jps is missing), or the one pid
 /// asked for (Go's `jvm.CollectAll` and `jvm.InspectPID`).
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Vec<Info>, NotInspectable> {
@@ -95,6 +101,12 @@ pub struct ThreadDump {
 /// Go's `runJVMThreadDumpWith` without its output: one `Thread.print`, parsed for the summary and
 /// JSON modes, with code sources for JSON. `Err` is the text Go prints.
 pub fn thread_dump(ctx: &Ctx, opts: &ThreadDumpOptions) -> Result<ThreadDump, String> {
+    thread_dump_with(ctx, opts, &Resolver::new())
+}
+
+/// [`thread_dump`] over a resolver the caller keeps, so a long-lived holder (the daemon) reuses the
+/// jar indexes it has built.
+pub fn thread_dump_with(ctx: &Ctx, opts: &ThreadDumpOptions, resolver: &Resolver) -> Result<ThreadDump, String> {
     let raw = reads::capture_thread_dump(opts.pid, ctx.runner.as_ref())?;
     if opts.mode == DumpMode::Raw {
         return Ok(ThreadDump { raw, report: None });
@@ -103,21 +115,25 @@ pub fn thread_dump(ctx: &Ctx, opts: &ThreadDumpOptions) -> Result<ThreadDump, St
     let captured_at = GoTime { instant: now, offset: ctx.tz.to_offset(now) };
     let mut report = reads::new_thread_dump_report(&raw, captured_at);
     if opts.mode == DumpMode::Json {
-        report.code_sources = code_sources(ctx, opts.pid, &report);
+        report.code_sources = code_sources(ctx, opts.pid, &report, resolver);
     }
     Ok(ThreadDump { raw, report: Some(report) })
 }
 
 /// Go's `jvm.DefaultCodeSourceFinder().Find`: argv and the working directory read from the
 /// kernel (`kern.procargs2` and `lsof` on macOS, `/proc` on Linux), jars through `ctx.fs`.
-fn code_sources(ctx: &Ctx, pid: i64, report: &ThreadDumpReport) -> Option<std::collections::BTreeMap<String, codesource::CodeSource>> {
+fn code_sources(
+    ctx: &Ctx,
+    pid: i64,
+    report: &ThreadDumpReport,
+    resolver: &Resolver,
+) -> Option<std::collections::BTreeMap<String, codesource::CodeSource>> {
     let os = ctx.os.resolve();
     let pseams = ctx.process_seams(os);
     let argv = |p: i64| host_argv(&pseams, os, "/proc", p);
     let reader = CwdReader { os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref() };
     let cwd = |p: i64| reader.cwd(p);
-    let resolver = Resolver::new();
-    let finder = CodeSourceFinder { argv: &argv, cwd: &cwd, resolver: &resolver };
+    let finder = CodeSourceFinder { argv: &argv, cwd: &cwd, resolver };
     finder.find(&codesource::Seams { fs: ctx.fs.as_ref(), clock: ctx.clock.as_ref() }, pid, &report.dump)
 }
 

@@ -1,0 +1,60 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "list",
+      "list": [
+        {
+          "pids": [
+            1
+          ],
+          "reply_json": "[{\"pid\":1,\"diagnostics\":{\"architecture\":\"\"}}]"
+        },
+        {
+          "pids": [
+            2,
+            3
+          ],
+          "reply_json": "[{\"pid\":2,\"diagnostics\":{\"architecture\":\"\"}},{\"pid\":3,\"diagnostics\":{\"architecture\":\"\"}}]"
+        },
+        {
+          "pids": [
+            4
+          ],
+          "reply_json": "[{\"pid\":4,\"diagnostics\":{\"architecture\":\"\"}}]"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    },
+    {
+      "op": "advance",
+      "ms": 4999
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    },
+    {
+      "op": "advance",
+      "ms": 1
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    },
+    {
+      "op": "request",
+      "method": "jvm.list",
+      "params": {
+        "refresh": true
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    }
+  ]
+}

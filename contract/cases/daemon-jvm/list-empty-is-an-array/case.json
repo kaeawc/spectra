@@ -1,0 +1,17 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "list",
+      "list": [
+        {
+          "reply_json": "[]"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    }
+  ]
+}

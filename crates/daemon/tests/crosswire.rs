@@ -45,11 +45,30 @@ impl Tree {
         p
     }
 
-    /// A command with only the temp tree's environment (and `PATH`).
+    /// Stand-ins for the JDK tools, first on the tree's `PATH`: `jps` lists no JVM and every other
+    /// tool fails, so a daemon in this tree never discovers, or attaches to, a JVM the test did
+    /// not start.
+    fn stub_jdk_tools(&self) {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = self.0.join("bin");
+        std::fs::create_dir_all(&bin).expect("stub dir");
+        for (tool, body) in [("jps", "exit 0"), ("jcmd", "echo 'stub: no JVM' >&2; exit 1"), ("jstat", "echo 'stub: no JVM' >&2; exit 1")] {
+            let path = bin.join(tool);
+            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("stub tool");
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("stub mode");
+        }
+    }
+
+    /// A command with only the temp tree's environment (and `PATH`, led by the stub JDK tools
+    /// when [`Tree::stub_jdk_tools`] made them).
     fn command(&self, exe: &Path) -> Command {
         let mut c = Command::new(exe);
+        let mut path = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect::<Vec<_>>();
+        if self.0.join("bin").is_dir() {
+            path.insert(0, self.0.join("bin"));
+        }
         c.env_clear()
-            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+            .env("PATH", std::env::join_paths(path).expect("PATH"))
             .env("HOME", self.0.join("home"))
             .env("TMPDIR", self.0.join("tmp"))
             .env("SPECTRA_DAEMON_DIR", self.0.join("d"))
@@ -394,6 +413,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         return;
     };
     let (go_tree, rust_tree) = (Tree::new("hg"), Tree::new("hr"));
+    go_tree.stub_jdk_tools();
+    rust_tree.stub_jdk_tools();
     let spawn = |tree: &Tree, exe: &Path| {
         ChildDaemon(
             tree.command(exe)
@@ -436,24 +457,10 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));
         assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
-        let mut ignore = live_only_paths(method);
         if method == "process.list" {
-            // Both daemons set `warning` on the same condition (the classifier errors or outlasts
-            // its timeout), and on a loaded runner either may. Its presence is the machine's, so
-            // only its text is held to Go's form.
-            ignore.push("$.warning".to_string());
-            for (build, body) in [("Go", &g), ("Rust", &r)] {
-                let warning = serde_json::from_slice::<serde_json::Value>(body)
-                    .ok()
-                    .and_then(|v| v.get("warning").and_then(|w| w.as_str().map(String::from)));
-                if let Some(w) = warning {
-                    assert!(
-                        w.starts_with("classify: ") && w.ends_with(" (remaining processes left unknown)"),
-                        "{method}: the {build} daemon's warning is {w:?}"
-                    );
-                }
-            }
+            assert_classify_warnings_read_like_go(&[("Go", &g), ("Rust", &r)]);
         }
+        let ignore = live_only_paths(method);
         let report = spectra_contract::shape::compare_json(&g, &r, &ignore).unwrap_or_else(|e| panic!("{method}: {e}"));
         if !report.differences.is_empty() {
             differ.push(format!("{method}: {:?}", report.differences));
@@ -479,10 +486,52 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
             differ.push(format!("{method} {params}: Go {go_err:?}, Rust {rust_err:?}"));
         }
     }
+    // The JVM methods, against stub JDK tools: `jps` lists no JVM and `jcmd` fails, so nothing here
+    // reads a JVM the test did not start. Both answer, or both fail the same way.
+    for (method, params) in [
+        ("jvm.list", "{}"),
+        ("jvm.gc_stats", r#"{"pid":99999999}"#),
+        ("jvm.vm_memory", r#"{"pid":99999999}"#),
+        ("jvm.nmt", r#"{"pid":99999999}"#),
+        ("jvm.heap_histogram", r#"{"pid":99999999}"#),
+        ("jvm.thread_dump", r#"{"pid":99999999}"#),
+        ("jvm.explain", r#"{"pid":99999999}"#),
+    ] {
+        let p = jsonrpc_params(params);
+        let go_out = go_client.call_raw(method, Some(&p), Duration::from_secs(60));
+        let rust_out = rust_client.call_raw(method, Some(&p), Duration::from_secs(60));
+        match (go_out, rust_out) {
+            (Ok(Some(g)), Ok(Some(r))) => {
+                if method == "jvm.list" {
+                    assert_eq!((g.get(), r.get()), ("[]", "[]"), "the stub jps lists no JVM");
+                }
+                let report =
+                    spectra_contract::shape::compare_json(g.get().as_bytes(), r.get().as_bytes(), &live_only_paths(method)).expect("JSON");
+                if !report.differences.is_empty() {
+                    differ.push(format!("{method}: {:?}", report.differences));
+                }
+            }
+            (Err(g), Err(r)) if g.to_string() == r.to_string() => {}
+            (g, r) => differ.push(format!("{method}: Go {g:?}, Rust {r:?}")),
+        }
+    }
     let _ = go_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
     let _ = rust_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
     assert!(go_daemon.wait_exit(Duration::from_secs(15)) && rust_daemon.wait_exit(Duration::from_secs(15)), "a daemon did not stop");
     assert!(differ.is_empty(), "the Rust daemon differs from the Go one:\n{}", differ.join("\n"));
+}
+
+/// A `process.list` warning, when a daemon sets one, reads as Go's does.
+fn assert_classify_warnings_read_like_go(bodies: &[(&str, &[u8])]) {
+    for (build, body) in bodies {
+        let value = serde_json::from_slice::<serde_json::Value>(body).ok();
+        if let Some(w) = value.as_ref().and_then(|v| v.get("warning")).and_then(|w| w.as_str()) {
+            assert!(
+                w.starts_with("classify: ") && w.ends_with(" (remaining processes left unknown)"),
+                "process.list: the {build} daemon's warning is {w:?}"
+            );
+        }
+    }
 }
 
 /// The paths of a method's reply that depend on the live machine, so two daemons asked a moment
@@ -498,6 +547,9 @@ fn live_only_paths(method: &str) -> Vec<String> {
         // shape-diff skips `.cause.runner` for the same reason. A ci-runner cause sets runner and
         // repo together, and the root and worktree follow whichever process leads at that moment.
         "load.report" => &["$.cause.runner", "$.cause.repo", "$.cause.root", "$.cause.worktree", "$.top_cpu[].cwd", "$.top_rss[].cwd"],
+        // Both daemons set `warning` on the same condition (the classifier errors or outlasts its
+        // timeout), and on a loaded runner either may: its presence is the machine's.
+        "process.list" => &["$.warning"],
         // A holder's executable and chain depend on which processes were seen.
         "owner.report" => &["$.holders[].executable", "$.holders[].chain"],
         // What an idle holder waits on and its descendants depend on which processes were seen.

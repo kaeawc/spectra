@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"jvm.explain: panicked: boom"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"jvm.gc_stats: panicked: boom"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32603,"message":"jvm.heap_histogram: panicked: boom"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32603,"message":"jvm.thread_dump: panicked: boom"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32603,"message":"jvm.vm_memory: panicked: boom"}}
+{"jsonrpc":"2.0","id":6,"error":{"code":-32603,"message":"jvm.nmt: panicked: boom"}}

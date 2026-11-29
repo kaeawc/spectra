@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"result":[{"pid":1,"diagnostics":{"architecture":""}}]}
+{"jsonrpc":"2.0","id":2,"result":[{"pid":1,"diagnostics":{"architecture":""}}]}
+{"jsonrpc":"2.0","id":3,"result":[{"pid":2,"diagnostics":{"architecture":""}},{"pid":3,"diagnostics":{"architecture":""}}]}
+{"jsonrpc":"2.0","id":4,"result":[{"pid":4,"diagnostics":{"architecture":""}}]}
+{"jsonrpc":"2.0","id":5,"result":[{"pid":4,"diagnostics":{"architecture":""}}]}

@@ -88,7 +88,7 @@ impl Service {
         let mut methods = BTreeMap::new();
         let mut add = |name: &'static str, collect: &Option<CollectFn>, ttl: Duration, stale: Duration, timeout: Duration| {
             let Some(collect) = collect else { return };
-            let policy = Policy { name: name.to_string(), ttl, stale, timeout: or(opts.timeout, timeout), answer_within };
+            let policy = Policy { name: name.to_string(), ttl, stale, timeout: or(opts.timeout, timeout), answer_within, mark_stale: true };
             methods.insert(name, Cached::new(policy, Arc::clone(collect), Arc::clone(&opts.clock)));
         };
         let c = &opts.collectors;
@@ -122,7 +122,7 @@ impl Service {
 }
 
 /// Go's `cached.rpc`: `{"refresh": bool}` and the cached reply.
-async fn cached_rpc(cached: &Arc<Cached>, req: Request) -> HandlerResult {
+pub(crate) async fn cached_rpc(cached: &Arc<Cached>, req: Request) -> HandlerResult {
     const SPEC: Spec = Spec { go_type: "struct { Refresh bool \"json:\\\"refresh\\\"\" }", fields: &[("refresh", Kind::Bool)] };
     let refresh = Scalar::flag(&decode_scalars(&req, &SPEC)?, "refresh");
     cached.get(&req.done, refresh).await.map_err(HandlerError::internal)
