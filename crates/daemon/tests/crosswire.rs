@@ -45,11 +45,30 @@ impl Tree {
         p
     }
 
-    /// A command with only the temp tree's environment (and `PATH`).
+    /// Stand-ins for the JDK tools, first on the tree's `PATH`: `jps` lists no JVM and every other
+    /// tool fails, so a daemon in this tree never discovers, or attaches to, a JVM the test did
+    /// not start.
+    fn stub_jdk_tools(&self) {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = self.0.join("bin");
+        std::fs::create_dir_all(&bin).expect("stub dir");
+        for (tool, body) in [("jps", "exit 0"), ("jcmd", "echo 'stub: no JVM' >&2; exit 1"), ("jstat", "echo 'stub: no JVM' >&2; exit 1")] {
+            let path = bin.join(tool);
+            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("stub tool");
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("stub mode");
+        }
+    }
+
+    /// A command with only the temp tree's environment (and `PATH`, led by the stub JDK tools
+    /// when [`Tree::stub_jdk_tools`] made them).
     fn command(&self, exe: &Path) -> Command {
         let mut c = Command::new(exe);
+        let mut path = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect::<Vec<_>>();
+        if self.0.join("bin").is_dir() {
+            path.insert(0, self.0.join("bin"));
+        }
         c.env_clear()
-            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+            .env("PATH", std::env::join_paths(path).expect("PATH"))
             .env("HOME", self.0.join("home"))
             .env("TMPDIR", self.0.join("tmp"))
             .env("SPECTRA_DAEMON_DIR", self.0.join("d"))
@@ -394,6 +413,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         return;
     };
     let (go_tree, rust_tree) = (Tree::new("hg"), Tree::new("hr"));
+    go_tree.stub_jdk_tools();
+    rust_tree.stub_jdk_tools();
     let spawn = |tree: &Tree, exe: &Path| {
         ChildDaemon(
             tree.command(exe)
@@ -465,7 +486,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
             differ.push(format!("{method} {params}: Go {go_err:?}, Rust {rust_err:?}"));
         }
     }
-    // Methods that depend on the JDK tools on the machine: both answer, or both fail the same way.
+    // The JVM methods, against stub JDK tools: `jps` lists no JVM and `jcmd` fails, so nothing here
+    // reads a JVM the test did not start. Both answer, or both fail the same way.
     for (method, params) in [
         ("jvm.list", "{}"),
         ("jvm.gc_stats", r#"{"pid":99999999}"#),
@@ -480,6 +502,9 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         let rust_out = rust_client.call_raw(method, Some(&p), Duration::from_secs(60));
         match (go_out, rust_out) {
             (Ok(Some(g)), Ok(Some(r))) => {
+                if method == "jvm.list" {
+                    assert_eq!((g.get(), r.get()), ("[]", "[]"), "the stub jps lists no JVM");
+                }
                 let report =
                     spectra_contract::shape::compare_json(g.get().as_bytes(), r.get().as_bytes(), &live_only_paths(method)).expect("JSON");
                 if !report.differences.is_empty() {
@@ -525,9 +550,6 @@ fn live_only_paths(method: &str) -> Vec<String> {
         // Both daemons set `warning` on the same condition (the classifier errors or outlasts its
         // timeout), and on a loaded runner either may: its presence is the machine's.
         "process.list" => &["$.warning"],
-        // The JVMs running on the machine are not ones this test started, so only that both
-        // answer an array (or fail the same way) is compared.
-        "jvm.list" => &["$[]"],
         // A holder's executable and chain depend on which processes were seen.
         "owner.report" => &["$.holders[].executable", "$.holders[].chain"],
         // What an idle holder waits on and its descendants depend on which processes were seen.
