@@ -332,3 +332,21 @@ fn a_hung_or_panicking_list_collection_is_an_error_and_the_next_call_collects_ag
     assert_eq!(rpc_error(call(&c, METHOD_LIST, None).expect_err("panic")).1, "jvm list: collector panicked: boom");
     assert_eq!(call(&c, METHOD_LIST, None).expect("recollects"), serde_json::json!([{"pid": 2}]));
 }
+
+// Go's `call` checks the context after the result, so a JDK tool that gives up at the same moment
+// as the daemon's deadline never gets its own error answered.
+#[test]
+fn a_tool_that_times_out_with_the_deadline_is_answered_with_the_deadline() {
+    let collectors = Collectors {
+        gc_stats: Some(Arc::new(|_, _| {
+            std::thread::sleep(Duration::from_millis(20));
+            Err("jstat: timed out after 20ms".to_string())
+        })),
+        ..Collectors::default()
+    };
+    let (_running, client, _, _) = serve(collectors, |o| o.read_timeout = Duration::from_millis(20));
+    for _ in 0..10 {
+        let (code, message) = rpc_error(call(&client, METHOD_GC_STATS, Some(r#"{"pid":12}"#)).expect_err("timed out"));
+        assert_eq!((code, message.as_str()), (CODE_INTERNAL_ERROR, "jvm.gc_stats: timed out after 20ms: context deadline exceeded"));
+    }
+}

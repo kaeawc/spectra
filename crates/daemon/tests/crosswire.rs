@@ -436,24 +436,10 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));
         assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
-        let mut ignore = live_only_paths(method);
         if method == "process.list" {
-            // Both daemons set `warning` on the same condition (the classifier errors or outlasts
-            // its timeout), and on a loaded runner either may. Its presence is the machine's, so
-            // only its text is held to Go's form.
-            ignore.push("$.warning".to_string());
-            for (build, body) in [("Go", &g), ("Rust", &r)] {
-                let warning = serde_json::from_slice::<serde_json::Value>(body)
-                    .ok()
-                    .and_then(|v| v.get("warning").and_then(|w| w.as_str().map(String::from)));
-                if let Some(w) = warning {
-                    assert!(
-                        w.starts_with("classify: ") && w.ends_with(" (remaining processes left unknown)"),
-                        "{method}: the {build} daemon's warning is {w:?}"
-                    );
-                }
-            }
+            assert_classify_warnings_read_like_go(&[("Go", &g), ("Rust", &r)]);
         }
+        let ignore = live_only_paths(method);
         let report = spectra_contract::shape::compare_json(&g, &r, &ignore).unwrap_or_else(|e| panic!("{method}: {e}"));
         if !report.differences.is_empty() {
             differ.push(format!("{method}: {:?}", report.differences));
@@ -494,7 +480,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         let rust_out = rust_client.call_raw(method, Some(&p), Duration::from_secs(60));
         match (go_out, rust_out) {
             (Ok(Some(g)), Ok(Some(r))) => {
-                let report = spectra_contract::shape::compare_json(g.get().as_bytes(), r.get().as_bytes(), &[]).expect("JSON");
+                let report =
+                    spectra_contract::shape::compare_json(g.get().as_bytes(), r.get().as_bytes(), &live_only_paths(method)).expect("JSON");
                 if !report.differences.is_empty() {
                     differ.push(format!("{method}: {:?}", report.differences));
                 }
@@ -507,6 +494,19 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let _ = rust_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
     assert!(go_daemon.wait_exit(Duration::from_secs(15)) && rust_daemon.wait_exit(Duration::from_secs(15)), "a daemon did not stop");
     assert!(differ.is_empty(), "the Rust daemon differs from the Go one:\n{}", differ.join("\n"));
+}
+
+/// A `process.list` warning, when a daemon sets one, reads as Go's does.
+fn assert_classify_warnings_read_like_go(bodies: &[(&str, &[u8])]) {
+    for (build, body) in bodies {
+        let value = serde_json::from_slice::<serde_json::Value>(body).ok();
+        if let Some(w) = value.as_ref().and_then(|v| v.get("warning")).and_then(|w| w.as_str()) {
+            assert!(
+                w.starts_with("classify: ") && w.ends_with(" (remaining processes left unknown)"),
+                "process.list: the {build} daemon's warning is {w:?}"
+            );
+        }
+    }
 }
 
 /// The paths of a method's reply that depend on the live machine, so two daemons asked a moment
@@ -522,6 +522,12 @@ fn live_only_paths(method: &str) -> Vec<String> {
         // shape-diff skips `.cause.runner` for the same reason. A ci-runner cause sets runner and
         // repo together, and the root and worktree follow whichever process leads at that moment.
         "load.report" => &["$.cause.runner", "$.cause.repo", "$.cause.root", "$.cause.worktree", "$.top_cpu[].cwd", "$.top_rss[].cwd"],
+        // Both daemons set `warning` on the same condition (the classifier errors or outlasts its
+        // timeout), and on a loaded runner either may: its presence is the machine's.
+        "process.list" => &["$.warning"],
+        // The JVMs running on the machine are not ones this test started, so only that both
+        // answer an array (or fail the same way) is compared.
+        "jvm.list" => &["$[]"],
         // A holder's executable and chain depend on which processes were seen.
         "owner.report" => &["$.holders[].executable", "$.holders[].chain"],
         // What an idle holder waits on and its descendants depend on which processes were seen.
