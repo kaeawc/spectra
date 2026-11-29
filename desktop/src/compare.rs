@@ -15,9 +15,11 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use spectra_cli::snapshot::save_named;
 pub use spectra_cli::snapshot::{CreateOptions, Options, Report};
 use spectra_cli::{Ctx, api};
 use spectra_store::snapshot::KIND_BASELINE;
+use spectra_store::snapshot::Snapshot;
 use spectra_store::snapshotquery::DiffOptions;
 
 pub use spectra_store::diff::{Change, ChangeKind as Kind, Result as Diff, Section};
@@ -32,8 +34,10 @@ use crate::system::fmt_size;
 pub const LIST_DEADLINE: Duration = Duration::from_secs(30);
 /// A diff against "now" first inspects every app on the Mac, which can take a minute or more.
 pub const DIFF_DEADLINE: Duration = Duration::from_secs(5 * 60);
-/// Taking a snapshot inspects every app and writes the result.
+/// Taking a snapshot inspects every app.
 pub const TAKE_DEADLINE: Duration = Duration::from_secs(5 * 60);
+/// Storing it: a few database writes.
+pub const SAVE_DEADLINE: Duration = Duration::from_secs(60);
 /// Stored snapshots listed on the page, newest first.
 pub const LISTED: usize = 30;
 /// Lines shown per group before "Show all".
@@ -59,7 +63,9 @@ pub fn diff_options(from: &str, to: Option<&str>) -> DiffOptions {
     }
 }
 
-/// What `spectra snapshot create [--baseline --name …]` does: apps and all, stored.
+/// What `spectra snapshot create [--baseline --name …]` collects: apps and all. It isn't stored
+/// by the call: a build that runs past its deadline still finishes, and storing it then would
+/// leave a half-collected snapshot behind. [`take`] stores it once the build ended in time.
 pub fn take_options(baseline: bool) -> CreateOptions {
     CreateOptions {
         collect: Default::default(),
@@ -69,7 +75,7 @@ pub fn take_options(baseline: bool) -> CreateOptions {
         } else {
             String::new()
         },
-        store: true,
+        store: false,
     }
 }
 
@@ -403,6 +409,15 @@ pub trait Snapshots: Send + Sync {
         deadline: Duration,
         cancel: &AtomicBool,
     ) -> Result<Report, String>;
+
+    /// Stores a snapshot taken here under `name` (empty for none), as `snapshot create` does.
+    fn save(
+        &self,
+        snapshot: &Snapshot,
+        name: &str,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<(), String>;
 }
 
 /// The command layer's `snapshot`, in-process.
@@ -418,6 +433,20 @@ impl Snapshots for Direct {
         direct::call(&self.0, deadline, cancel, |ctx| api::snapshot(ctx, opts))
             .map_err(direct::ended)?
             .map_err(|e| e.to_string())
+    }
+
+    fn save(
+        &self,
+        snapshot: &Snapshot,
+        name: &str,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<(), String> {
+        direct::call(&self.0, deadline, cancel, |ctx| {
+            save_named(ctx, snapshot, name)
+        })
+        .map_err(direct::ended)?
+        .map_err(|e| e.to_string())
     }
 }
 
@@ -472,29 +501,29 @@ fn run_diff(
     }
 }
 
+/// Takes a snapshot, then stores it, only when the build ended in time: one cut short by its
+/// deadline is dropped, never stored half-collected.
 fn take(s: &dyn Snapshots, baseline: bool, cancel: &AtomicBool) -> Result<Taken, String> {
     const WHAT: &str = "snapshot create";
-    match s.snapshot(
-        Options::Create(take_options(baseline)),
-        TAKE_DEADLINE,
-        cancel,
-    ) {
-        Ok(Report::Created {
-            persist_error: Some(e),
-            ..
-        }) => Err(format!(
-            "Spectra took the snapshot but couldn't save it (could not persist snapshot: {e})."
-        )),
+    let opts = take_options(baseline);
+    let snapshot = match s.snapshot(Options::Create(opts.clone()), TAKE_DEADLINE, cancel) {
         Ok(Report::Created { snapshot, .. }) if snapshot.id.is_empty() => {
-            Err("Spectra took a snapshot but didn't say which one it saved.".into())
+            return Err("Spectra took a snapshot but didn't say which one it saved.".into());
         }
-        Ok(Report::Created { snapshot, .. }) => Ok(Taken {
-            id: snapshot.id,
-            baseline,
-        }),
-        Ok(_) => Err(unexpected(WHAT)),
-        Err(said) => Err(failure(WHAT, &said)),
-    }
+        Ok(Report::Created { snapshot, .. }) => snapshot,
+        Ok(_) => return Err(unexpected(WHAT)),
+        Err(said) => return Err(failure(WHAT, &said)),
+    };
+    s.save(&snapshot, &opts.name, SAVE_DEADLINE, cancel)
+        .map_err(|e| {
+            format!(
+                "Spectra took the snapshot but couldn't save it (could not persist snapshot: {e})."
+            )
+        })?;
+    Ok(Taken {
+        id: snapshot.id,
+        baseline,
+    })
 }
 
 pub enum Landed {
@@ -946,6 +975,10 @@ pub(crate) mod tests {
         pub list: Result<Report, String>,
         pub diff: Result<Report, String>,
         pub create: Result<Report, String>,
+        /// How storing a snapshot goes.
+        pub save: Result<(), String>,
+        /// The ids and names stored.
+        pub saved: Mutex<Vec<(String, String)>>,
     }
 
     /// What the command layer says when a call fails.
@@ -970,6 +1003,8 @@ pub(crate) mod tests {
                 list: Ok(Report::List(rows(LIST))),
                 diff: Ok(Report::Diff(diff(DIFF))),
                 create: created(None),
+                save: Ok(()),
+                saved: Mutex::new(Vec::new()),
             }
         }
 
@@ -1001,6 +1036,21 @@ pub(crate) mod tests {
             };
             self.calls.lock().unwrap().push(opts);
             answer
+        }
+
+        fn save(
+            &self,
+            snapshot: &Snapshot,
+            name: &str,
+            _: Duration,
+            _: &AtomicBool,
+        ) -> Result<(), String> {
+            self.save.clone()?;
+            self.saved
+                .lock()
+                .unwrap()
+                .push((snapshot.id.clone(), name.to_owned()));
+            Ok(())
         }
     }
 
@@ -1226,10 +1276,13 @@ pub(crate) mod tests {
         assert_eq!((d.a.as_str(), d.b.as_str(), d.baseline), ("a", "b", false));
         assert_eq!(diff_options("a", None).b, "live");
         let plain = take_options(false);
-        assert!(plain.store && !plain.baseline && plain.name.is_empty());
+        assert!(
+            !plain.store && !plain.baseline && plain.name.is_empty(),
+            "stored only once the build ended in time"
+        );
         assert!(!plain.collect.skip_apps, "apps and all");
         let b = take_options(true);
-        assert!(b.store && b.baseline);
+        assert!(!b.store && b.baseline);
         assert_eq!(b.name, BASELINE_NAME);
     }
 
@@ -1401,7 +1454,7 @@ pub(crate) mod tests {
     #[test]
     fn a_snapshot_that_could_not_be_saved_is_a_failure() {
         let fake = Arc::new(Fake {
-            create: created(Some("unable to open database file")),
+            save: Err("unable to open database file".into()),
             ..Fake::new()
         });
         let mut s = app(&fake);
@@ -1413,6 +1466,61 @@ pub(crate) mod tests {
             "{why}"
         );
         assert_eq!(fake.count("list"), 0, "nothing new to list");
+    }
+
+    #[test]
+    fn a_snapshot_is_stored_under_its_name_only_after_it_was_taken() {
+        let fake = Fake::new();
+        let never = AtomicBool::new(false);
+        take(&fake, true, &never).unwrap();
+        assert_eq!(
+            *fake.saved.lock().unwrap(),
+            [(TAKEN.to_owned(), BASELINE_NAME.to_owned())]
+        );
+        let Options::Create(asked) = &fake.calls()[0] else {
+            panic!("a create");
+        };
+        assert!(!asked.store, "the build itself stores nothing");
+    }
+
+    /// The build ran past its deadline (it finishes its pure work and its answer is dropped):
+    /// nothing half-collected is stored.
+    #[test]
+    fn a_snapshot_that_ran_out_of_time_is_never_stored() {
+        let fake = Fake {
+            create: failed("spectra took longer than 5 min and was stopped"),
+            ..Fake::new()
+        };
+        let why = take(&fake, false, &AtomicBool::new(false)).unwrap_err();
+        assert!(why.contains("5 min"), "{why}");
+        assert!(fake.saved.lock().unwrap().is_empty());
+    }
+
+    /// The same through the real seam: a build cut short by its deadline stores nothing in the
+    /// test's own store.
+    #[test]
+    fn a_build_cut_short_in_process_stores_nothing() {
+        let home = crate::direct::fixed::root("compare-take");
+        let ctx = Ctx {
+            env: Arc::new(spectra_base::env::MapEnv::new([(
+                "HOME",
+                home.to_str().unwrap(),
+            )])),
+            ..Ctx::system("test")
+        };
+        let direct = Direct(Arc::new(ctx));
+        let never = AtomicBool::new(false);
+        let opts = CreateOptions {
+            collect: spectra_cli::snapshot::collect::Options {
+                skip_apps: true,
+                ..Default::default()
+            },
+            ..take_options(false)
+        };
+        let cut = direct.snapshot(Options::Create(opts), Duration::ZERO, &never);
+        assert!(cut.is_err(), "out of time");
+        assert_eq!(read_list(&direct, &never), Ok(Vec::new()));
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
