@@ -1,0 +1,4 @@
+{
+  "engine": "mongodb",
+  "foreign_keys": null
+}

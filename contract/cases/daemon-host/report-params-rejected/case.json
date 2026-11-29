@@ -353,6 +353,45 @@
         "window_ms": 5000,
         "timeout_ms": 60000
       }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 10000000000000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 10000000000000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 10000000000000,
+        "timeout_ms": 60000
+      }
     }
   ]
 }

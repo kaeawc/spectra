@@ -1,0 +1,5 @@
+rules:
+  - id: app-unsigned
+    severity: info
+    match: "true"
+    message: "duplicate"

@@ -1,0 +1,14 @@
+{
+  "engine": "mongodb",
+  "tables": [
+    {
+      "schema": "analytics",
+      "name": "events",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 0,
+      "dead_rows": 0,
+      "total_bytes": 0
+    }
+  ]
+}

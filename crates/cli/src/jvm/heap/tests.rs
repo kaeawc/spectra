@@ -310,10 +310,18 @@ fn heap_hprof_leak_suspects_and_paths() {
     }
     let (code, _, err) = run_jvm(&ctx, &["heap-hprof", "--paths", "com.acme.Missing", "/d/leak.hprof"]);
     assert_eq!((code, err.as_str()), (1, "no object or class matches \"com.acme.Missing\"\n"));
-    // Filing issues needs the store (wave 7); with findings, this build says so.
+    // Filing on a host the database has never seen fails on the host row and says what to do.
+    let scratch = std::env::temp_dir().join(format!("spectra-heap-file-issues-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&scratch);
+    let ctx = Ctx {
+        env: std::sync::Arc::new(spectra_base::env::MapEnv::new([("HOME", "/Users/user")])),
+        local: std::sync::Arc::new(spectra_store::RootedDisk(scratch.clone())),
+        ..ctx
+    };
     let (code, out, err) = run_jvm(&ctx, &["heap-hprof", "--leak-suspects", "--file-issues", "/d/leak.hprof"]);
-    assert_eq!((code, out.as_str()), (crate::dispatch::EXIT_NOT_PORTED, ""));
-    assert!(err.starts_with("spectra jvm heap-hprof --file-issues: not yet ported"), "{err}");
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(err.starts_with("file leak-suspect issues: this host is not registered"), "{err}");
+    let _ = std::fs::remove_dir_all(&scratch);
 }
 
 // Go: TestRunJVMHeapHPROFGraphFlagValidation.

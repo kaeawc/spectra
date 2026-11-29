@@ -1,14 +1,13 @@
 //! Read-only questions about stored snapshots (Go's `internal/snapshotquery`): the list
 //! `spectra snapshot list` prints and the operands `spectra snapshot diff` compares. The
-//! comparison itself (Go's `diff.Compare`) is wave 7.3 (#805); [`resolve_diff`] stops at the two
-//! operands.
+//! comparison itself is [`crate::diff::compare`]; [`resolve_diff`] stops at the two operands.
 //!
-//! The Rust snapshot types serialize only, so a loaded snapshot is its stored JSON, checked the
-//! way Go's `json.Unmarshal` into a `snapshot.Snapshot` would accept it.
+//! A loaded snapshot is its stored JSON, checked the way Go's `json.Unmarshal` into a
+//! `snapshot.Snapshot` accepts it; [`decode_snapshot`] reads it into the typed model.
 
 use spectra_base::gojson::{GoDuration, GoTime};
 
-use crate::snapshot::{KIND_BASELINE, KIND_LIVE};
+use crate::snapshot::{KIND_BASELINE, KIND_LIVE, Snapshot};
 use crate::store::{Db, Error, SnapshotRow};
 
 /// Names a snapshot captured on the fly instead of loaded from the store (Go's `LiveID`).
@@ -180,7 +179,15 @@ pub fn load(r: &dyn Reader, id: &str) -> Result<Vec<u8>, String> {
         Err(e) => return Err(e.to_string()),
     };
     decodes_as_snapshot(&raw).map_err(|e| format!("unmarshal: {e}"))?;
+    // Go unmarshals into the typed snapshot, so a field of the wrong type fails here too.
+    serde_json::from_slice::<Option<Snapshot>>(&raw).map_err(|e| format!("unmarshal: {e}"))?;
     Ok(raw)
+}
+
+/// [`decode`] of a stored snapshot's JSON into the typed [`Snapshot`]: `null` reads as the zero
+/// snapshot, as Go's `json.Unmarshal` leaves it.
+pub fn decode_snapshot(raw: &[u8]) -> Result<Snapshot, String> {
+    decode(raw)
 }
 
 /// Whether Go's `json.Unmarshal` into a `snapshot.Snapshot` accepts `raw`: an object (or

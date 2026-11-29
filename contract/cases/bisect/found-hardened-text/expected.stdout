@@ -1,0 +1,6 @@
+app-no-hardened-runtime first tripped in snap-3 (2026-11-22 09:00) on build-mac.
+Changes that co-occurred in that snapshot vs the prior one (snap-2) — correlated, not necessarily the cause:
+  [apps/changed] com.x.foo 2.1 -> 2.2
+  [apps/changed] com.x.foo:team-id TEAM1 -> (unsigned)
+  [apps/added] com.x.bar +1.0
+Note: snapshots are periodic, so timing is bounded by capture cadence.

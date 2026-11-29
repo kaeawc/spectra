@@ -1,0 +1,10 @@
+invalid value "two" for flag -exit-code: parse error
+Usage of spectra issues record-fix:
+  -applied-by string
+    	Actor that applied the fix
+  -command string
+    	Command or action taken
+  -exit-code int
+    	Command exit code
+  -output string
+    	Command output or result note

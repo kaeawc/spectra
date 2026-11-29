@@ -1,0 +1,56 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"list\",\"limit\":4,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"list\",\"bundles\":[\"/Applications/Xcode.app\",\"/Applications/Google Chrome.app\"],\"limit\":6,\"deep\":true,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"tree\",\"paths\":[\"/Applications/Xcode.app\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"by_app\",\"paths\":[\"/Applications/Xcode.app\"],\"bundles\":[\"/Applications/Google Chrome.app\"],\"deep\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"by_app\",\"bundles\":[\"/Applications/Xcode.app\"],\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"by_app\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"by_app\",\"bundles\":[\"/Applications/Nothing.app\"],\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":400,\"duration_seconds\":61}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"history\"}}}"
+  ],
+  "host": {
+    "now": "2026-11-23T10:00:00Z",
+    "processes": {
+      "details": {
+        "1": {
+          "thread_count": 4,
+          "bsd_name": "launchd",
+          "executable_path": "/sbin/launchd"
+        },
+        "400": {
+          "thread_count": 42,
+          "bsd_name": "Google Chrome",
+          "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        },
+        "401": {
+          "thread_count": 17,
+          "bsd_name": "",
+          "executable_path": ""
+        },
+        "500": {
+          "thread_count": 0,
+          "bsd_name": "Xcode",
+          "executable_path": ""
+        },
+        "730": {
+          "thread_count": 11,
+          "bsd_name": "node",
+          "executable_path": "/opt/homebrew/bin/node"
+        },
+        "88": {
+          "thread_count": 21,
+          "bsd_name": "WindowServer",
+          "executable_path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer"
+        }
+      },
+      "memory_bytes": 17179869184
+    },
+    "tz_offset": -21600
+  }
+}

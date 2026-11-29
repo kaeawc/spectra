@@ -1,0 +1,5 @@
+=== Database discovery ===
+
+connection env vars (2):
+  PGHOST           localhost (postgres)
+  PGPORT           5433 (postgres)

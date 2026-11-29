@@ -38,13 +38,40 @@ impl Serialize for SpotlightStatus {
     }
 }
 
-/// The status [`SpotlightStatus::as_str`] names; a name this build doesn't know is
-/// [`SpotlightStatus::Unknown`].
+/// The status [`SpotlightStatus::as_str`] names, or the integer older blobs hold; one this build
+/// doesn't know is [`SpotlightStatus::Unknown`].
 impl<'de> Deserialize<'de> for SpotlightStatus {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let name = std::borrow::Cow::<str>::deserialize(deserializer)?;
-        let all = [SpotlightStatus::Enabled, SpotlightStatus::Disabled, SpotlightStatus::Error, SpotlightStatus::NoIndex];
-        Ok(all.into_iter().find(|s| s.as_str() == name).unwrap_or_default())
+        struct V;
+        impl serde::de::Visitor<'_> for V {
+            type Value = SpotlightStatus;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a name or the older integer form")
+            }
+
+            fn visit_str<E>(self, name: &str) -> Result<SpotlightStatus, E> {
+                let all = [SpotlightStatus::Enabled, SpotlightStatus::Disabled, SpotlightStatus::Error, SpotlightStatus::NoIndex];
+                Ok(all.into_iter().find(|k| k.as_str() == name).unwrap_or_default())
+            }
+
+            /// Go's integer form (the order of the constants); one it does not know is unknown.
+            fn visit_u64<E>(self, n: u64) -> Result<SpotlightStatus, E> {
+                let all = [
+                    SpotlightStatus::Unknown,
+                    SpotlightStatus::Enabled,
+                    SpotlightStatus::Disabled,
+                    SpotlightStatus::Error,
+                    SpotlightStatus::NoIndex,
+                ];
+                Ok(usize::try_from(n).ok().and_then(|n| all.get(n).copied()).unwrap_or_default())
+            }
+
+            fn visit_i64<E: serde::de::Error>(self, n: i64) -> Result<SpotlightStatus, E> {
+                Ok(u64::try_from(n).map_or_else(|_| SpotlightStatus::default(), |n| self.visit_u64::<E>(n).unwrap_or_default()))
+            }
+        }
+        deserializer.deserialize_any(V)
     }
 }
 

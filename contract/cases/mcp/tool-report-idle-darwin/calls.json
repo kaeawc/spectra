@@ -1,0 +1,233 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.00\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.00\n   30 1:00.00\n   31 0:05.00\n   40 0:00.00\n   70 0:03.00\n   90 0:10.00\n 4242 0:00.50\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Wed Nov 18 12:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Wed Nov 18 13:00:00 2026 -zsh\n   20     1   0.0     9000  405000000   501 user           Fri Nov 20 11:15:00 2026 /usr/local/bin/slot run --lane 1\n   21    20   0.0     4000  404000000   501 user           Fri Nov 20 11:16:00 2026 /usr/local/bin/slot waiter\n   30     1   0.0     8000  406000000   501 user           Fri Nov 20 11:20:00 2026 /usr/bin/wrapper build\n   31    30   0.0     7000  407000000   501 user           Fri Nov 20 11:30:00 2026 /usr/bin/javac -d out src/Main.java\n   40     1   0.0     3000  404000000   501 user           Fri Nov 20 11:55:00 2026 /usr/bin/young-task\n   50     1   0.0     3500  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/unmeasured\n   70     1   0.0     3600  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/spawner\n   71    70   0.0     3700  404000000   501 user           Fri Nov 20 11:59:10 2026 /bin/sh -c step\n   80     1   0.0     3800  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/cwdless\n   90     1   0.0    12000  404000000   501 user           Fri Nov 20 10:00:00 2026 /usr/local/bin/holder --keep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n 4242   700   0.5    30000  404000000   501 user           Fri Nov 20 11:59:00 2026 spectra idle\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.01\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.01\n   30 1:00.00\n   31 0:09.00\n   40 0:00.00\n   70 0:03.00\n   71 0:00.10\n   90 0:10.00\n 4242 0:00.50\nbad row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-a",
+      "-d",
+      "cwd",
+      "-FpRcn"
+    ],
+    "stdout": "p1\nfcwd\nn/\np20\nfcwd\nn/Users/user/wts/lane1\np21\nfcwd\nn/Users/user/wts/lane1/sub\np30\nfcwd\nn/Users/user/wts/lane1\np31\nfcwd\nn/tmp\np40\nfcwd\nn/Users/user/wts/lane1\np50\nfcwd\nn/Users/user/wts/lane1\np70\nfcwd\nn/Users/user/wts/lane1\np71\nfcwd\nn/Users/user/wts/lane1\np90\nfcwd\nn/Users/user/wts/lane2\np650\nfcwd\nn/\np700\nfcwd\nn/Users/user\np4242\nfcwd\nn/Users/user/wts/lane1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-p",
+      "20,21,90",
+      "-Fpn"
+    ],
+    "stdout": "p20\nfcwd\nn/Users/user/wts/lane1\nf5\nn/Users/user/wts/lane1/slot.lock\nf6\nn/Users/user/wts/lane1/slot.lock\np21\nf3\nn/usr/lib/libclock.dylib\np90\nf4\nn/Users/user/wts/lane2/.holder.lock\n",
+    "exit_code": 1
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.01\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.01\n   30 1:00.00\n   31 0:09.00\n   40 0:00.00\n   70 0:03.00\n   71 0:00.10\n   90 0:10.00\n 4242 0:00.50\nbad row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Wed Nov 18 12:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Wed Nov 18 13:00:00 2026 -zsh\n   20     1   0.0     9000  405000000   501 user           Fri Nov 20 11:15:00 2026 /usr/local/bin/slot run --lane 1\n   21    20   0.0     4000  404000000   501 user           Fri Nov 20 11:16:00 2026 /usr/local/bin/slot waiter\n   30     1   0.0     8000  406000000   501 user           Fri Nov 20 11:20:00 2026 /usr/bin/wrapper build\n   31    30   0.0     7000  407000000   501 user           Fri Nov 20 11:30:00 2026 /usr/bin/javac -d out src/Main.java\n   40     1   0.0     3000  404000000   501 user           Fri Nov 20 11:55:00 2026 /usr/bin/young-task\n   50     1   0.0     3500  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/unmeasured\n   70     1   0.0     3600  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/spawner\n   71    70   0.0     3700  404000000   501 user           Fri Nov 20 11:59:10 2026 /bin/sh -c step\n   80     1   0.0     3800  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/cwdless\n   90     1   0.0    12000  404000000   501 user           Fri Nov 20 10:00:00 2026 /usr/local/bin/holder --keep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n 4242   700   0.5    30000  404000000   501 user           Fri Nov 20 11:59:00 2026 spectra idle\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.01\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.01\n   30 1:00.00\n   31 0:09.00\n   40 0:00.00\n   70 0:03.00\n   71 0:00.10\n   90 0:10.00\n 4242 0:00.50\nbad row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-p",
+      "20,21,31",
+      "-Fpn"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -w -nP -p 20,21,31 -Fpn"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.01\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.01\n   30 1:00.00\n   31 0:09.00\n   40 0:00.00\n   70 0:03.00\n   71 0:00.10\n   90 0:10.00\n 4242 0:00.50\nbad row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Wed Nov 18 12:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Wed Nov 18 13:00:00 2026 -zsh\n   20     1   0.0     9000  405000000   501 user           Fri Nov 20 11:15:00 2026 /usr/local/bin/slot run --lane 1\n   21    20   0.0     4000  404000000   501 user           Fri Nov 20 11:16:00 2026 /usr/local/bin/slot waiter\n   30     1   0.0     8000  406000000   501 user           Fri Nov 20 11:20:00 2026 /usr/bin/wrapper build\n   31    30   0.0     7000  407000000   501 user           Fri Nov 20 11:30:00 2026 /usr/bin/javac -d out src/Main.java\n   40     1   0.0     3000  404000000   501 user           Fri Nov 20 11:55:00 2026 /usr/bin/young-task\n   50     1   0.0     3500  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/unmeasured\n   70     1   0.0     3600  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/spawner\n   71    70   0.0     3700  404000000   501 user           Fri Nov 20 11:59:10 2026 /bin/sh -c step\n   80     1   0.0     3800  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/cwdless\n   90     1   0.0    12000  404000000   501 user           Fri Nov 20 10:00:00 2026 /usr/local/bin/holder --keep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n 4242   700   0.5    30000  404000000   501 user           Fri Nov 20 11:59:00 2026 spectra idle\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.01\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.01\n   30 1:00.00\n   31 0:09.00\n   40 0:00.00\n   70 0:03.00\n   71 0:00.10\n   90 0:10.00\n 4242 0:00.50\nbad row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-a",
+      "-d",
+      "cwd",
+      "-FpRcn"
+    ],
+    "stdout": "p1\nfcwd\nn/\np20\nfcwd\nn/Users/user/wts/lane1\np21\nfcwd\nn/Users/user/wts/lane1/sub\np30\nfcwd\nn/Users/user/wts/lane1\np31\nfcwd\nn/tmp\np40\nfcwd\nn/Users/user/wts/lane1\np50\nfcwd\nn/Users/user/wts/lane1\np70\nfcwd\nn/Users/user/wts/lane1\np71\nfcwd\nn/Users/user/wts/lane1\np90\nfcwd\nn/Users/user/wts/lane2\np650\nfcwd\nn/\np700\nfcwd\nn/Users/user\np4242\nfcwd\nn/Users/user/wts/lane1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-p",
+      "30,31,90",
+      "-Fpn"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -w -nP -p 30,31,90 -Fpn"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.01\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.01\n   30 1:00.00\n   31 0:09.00\n   40 0:00.00\n   70 0:03.00\n   71 0:00.10\n   90 0:10.00\n 4242 0:00.50\nbad row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Wed Nov 18 12:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Wed Nov 18 13:00:00 2026 -zsh\n   20     1   0.0     9000  405000000   501 user           Fri Nov 20 11:15:00 2026 /usr/local/bin/slot run --lane 1\n   21    20   0.0     4000  404000000   501 user           Fri Nov 20 11:16:00 2026 /usr/local/bin/slot waiter\n   30     1   0.0     8000  406000000   501 user           Fri Nov 20 11:20:00 2026 /usr/bin/wrapper build\n   31    30   0.0     7000  407000000   501 user           Fri Nov 20 11:30:00 2026 /usr/bin/javac -d out src/Main.java\n   40     1   0.0     3000  404000000   501 user           Fri Nov 20 11:55:00 2026 /usr/bin/young-task\n   50     1   0.0     3500  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/unmeasured\n   70     1   0.0     3600  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/spawner\n   71    70   0.0     3700  404000000   501 user           Fri Nov 20 11:59:10 2026 /bin/sh -c step\n   80     1   0.0     3800  404000000   501 user           Fri Nov 20 11:00:00 2026 /usr/bin/cwdless\n   90     1   0.0    12000  404000000   501 user           Fri Nov 20 10:00:00 2026 /usr/local/bin/holder --keep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n 4242   700   0.5    30000  404000000   501 user           Fri Nov 20 11:59:00 2026 spectra idle\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stdout": "    1 5:00.01\n  650 0:30.00\n  700 0:10.00\n   20 0:01.00\n   21 0:02.01\n   30 1:00.00\n   31 0:09.00\n   40 0:00.00\n   70 0:03.00\n   71 0:00.10\n   90 0:10.00\n 4242 0:00.50\nbad row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-a",
+      "-d",
+      "cwd",
+      "-FpRcn"
+    ],
+    "stdout": "p1\nfcwd\nn/\np20\nfcwd\nn/Users/user/wts/lane1\np21\nfcwd\nn/Users/user/wts/lane1/sub\np30\nfcwd\nn/Users/user/wts/lane1\np31\nfcwd\nn/tmp\np40\nfcwd\nn/Users/user/wts/lane1\np50\nfcwd\nn/Users/user/wts/lane1\np70\nfcwd\nn/Users/user/wts/lane1\np71\nfcwd\nn/Users/user/wts/lane1\np90\nfcwd\nn/Users/user/wts/lane2\np650\nfcwd\nn/\np700\nfcwd\nn/Users/user\np4242\nfcwd\nn/Users/user/wts/lane1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-w",
+      "-nP",
+      "-p",
+      "20,21,30,31,70,71",
+      "-Fpn"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -w -nP -p 20,21,30,31,70,71 -Fpn"
+  }
+]

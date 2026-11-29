@@ -1,0 +1,486 @@
+{
+  "cwd": "/Users/user",
+  "nodes": [
+    {
+      "path": "/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8013,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Big.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8021,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Big.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8030,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Big.app/Contents/Info.plist",
+      "type": "file",
+      "size": 1500,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 9041,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Big.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8036,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Big.app/Contents/MacOS/Big",
+      "type": "file",
+      "size": 400000,
+      "blocks": 784,
+      "dev": 1,
+      "ino": 9040,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Small \u0026 Co.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8028,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Small \u0026 Co.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8037,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Small \u0026 Co.app/Contents/Info.plist",
+      "type": "file",
+      "size": 900,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 9048,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 140,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Logs",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 139,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Logs/install.log",
+      "type": "file",
+      "size": 9000,
+      "blocks": 24,
+      "dev": 1,
+      "ino": 138,
+      "mtime": 1779996400
+    },
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8024,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Applications/Mine.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 8033,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Applications/Mine.app/main",
+      "type": "file",
+      "size": 70000,
+      "blocks": 144,
+      "dev": 1,
+      "ino": 9038,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/.localized",
+      "type": "file",
+      "size": 100,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 134,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Slack",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 133,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Slack/Cache",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 136,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Slack/Cache/x.bin",
+      "type": "file",
+      "size": 4000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 135,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Slack/Logs",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 132,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Slack/Logs/main.log",
+      "type": "file",
+      "size": 40000,
+      "blocks": 80,
+      "dev": 1,
+      "ino": 131,
+      "mtime": 1780000120
+    },
+    {
+      "path": "/Users/user/Library/Caches",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.app.one",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.app.one/blob",
+      "type": "file",
+      "size": 20000,
+      "blocks": 40,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/go-build",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/go-build/x.o",
+      "type": "file",
+      "size": 5000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Containers",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000,
+      "denied": true
+    },
+    {
+      "path": "/Users/user/Library/Developer",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/CoreSimulator",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/CoreSimulator/Devices",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/CoreSimulator/Devices/d.img",
+      "type": "file",
+      "size": 1073741824,
+      "blocks": 400,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/Xcode",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/Xcode/Archives",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/Xcode/Archives/2026",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/Xcode/Archives/2026/a.xcarchive",
+      "type": "file",
+      "size": 30000,
+      "blocks": 64,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/Xcode/DerivedData",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/Xcode/DerivedData/App-abc",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Developer/Xcode/DerivedData/App-abc/x.o",
+      "type": "file",
+      "size": 90000,
+      "blocks": 176,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 129,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 128,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/a.ips",
+      "type": "file",
+      "size": 8000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000060
+    },
+    {
+      "path": "/Users/user/Library/Logs/app.log",
+      "type": "file",
+      "size": 3000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 130,
+      "mtime": 1780000000,
+      "mtime_nsec": 123456789
+    },
+    {
+      "path": "/Users/user/Library/Logs/latest",
+      "type": "symlink",
+      "size": 32,
+      "dev": 1,
+      "ino": 137,
+      "mtime": 1780000000,
+      "target": "/Users/user/Library/Logs/app.log"
+    },
+    {
+      "path": "/Users/user/Library/Mail",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Mail/V10",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Mail/V10/m.emlx",
+      "type": "file",
+      "size": 10000,
+      "blocks": 24,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Preferences",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Preferences/p-link.plist",
+      "type": "file",
+      "size": 12000,
+      "blocks": 24,
+      "nlink": 2,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Preferences/p.plist",
+      "type": "file",
+      "size": 12000,
+      "blocks": 24,
+      "nlink": 2,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 143,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 142,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/readme.txt",
+      "type": "file",
+      "size": 1000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 144,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/system.log",
+      "type": "file",
+      "size": 90000,
+      "blocks": 176,
+      "dev": 1,
+      "ino": 141,
+      "mtime": 1780000005
+    }
+  ]
+}

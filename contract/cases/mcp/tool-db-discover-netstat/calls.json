@@ -1,0 +1,74 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  10.0.0.2.52344         10.0.0.5.5432          ESTABLISHED\ntcp4       0      0  10.0.0.2.52345         10.0.0.6.3307          ESTABLISHED\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  10.0.0.2.52344         10.0.0.5.5432          ESTABLISHED\ntcp4       0      0  10.0.0.2.52345         10.0.0.6.3307          ESTABLISHED\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  10.0.0.2.52344         10.0.0.5.5432          ESTABLISHED\ntcp4       0      0  10.0.0.2.52345         10.0.0.6.3307          ESTABLISHED\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP"
+    ],
+    "exit_code": 1
+  }
+]

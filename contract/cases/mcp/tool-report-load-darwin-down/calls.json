@@ -1,0 +1,11 @@
+[
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "vm.loadavg"
+    ],
+    "stderr": "sysctl: unknown oid 'vm.loadavg'\n",
+    "exit_code": 1
+  }
+]

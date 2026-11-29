@@ -5,6 +5,7 @@
 //! The framing ([`write_message`], [`read_message`]) and the launchd result types ([`wire`]) are
 //! shared with the helper itself (`kae-spectra-helper`), which depends on this crate.
 
+pub mod recorded;
 pub mod wire;
 
 use std::fmt;
@@ -18,7 +19,11 @@ use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use spectra_base::gojson;
 
-pub use wire::{Command, LaunchdChangeResult, LaunchdPrepareResult, LaunchdState, LaunchdTarget};
+pub use recorded::{Exchange, ExchangeError, RecordedHelper};
+pub use wire::{
+    Command, LaunchdChangeResult, LaunchdPrepareResult, LaunchdState, LaunchdTarget, OUTCOME_ERROR, OUTCOME_MISMATCH, OUTCOME_OK,
+    OUTCOME_REFUSED,
+};
 
 /// The canonical Unix socket path of the helper.
 pub const DEFAULT_SOCK_PATH: &str = "/var/run/spectra-helper.sock";
@@ -78,10 +83,50 @@ impl fmt::Display for HelperError {
 
 impl std::error::Error for HelperError {}
 
-/// Where the raw `powermetrics --samplers tasks` plist comes from.
+/// The privileged helper as the CLI uses it: the raw `powermetrics --samplers tasks` plist
+/// (`spectra power --deep`), the pf rules (`network firewall`), a tcpdump capture (`network
+/// capture start|stop`) and system launch daemon changes (`startup --scope system`).
+///
+/// Every method but [`HelperSource::powermetrics_tasks`] answers [`HelperError::Unavailable`]
+/// unless a source overrides it, as a helper that is not installed does.
 pub trait HelperSource: Send + Sync {
     /// The plist for a sample window of `duration_ms` (the helper rejects windows over 10s).
     fn powermetrics_tasks(&self, duration_ms: i64) -> Result<Vec<u8>, HelperError>;
+
+    /// The pf firewall rules (Go's `FirewallRules`).
+    fn firewall_rules(&self) -> Result<Option<ResultMap>, HelperError> {
+        Err(HelperError::Unavailable)
+    }
+
+    /// Starts a bounded tcpdump capture (Go's `NetCaptureStart`).
+    fn net_capture_start(&self, _opts: &NetCaptureStart) -> Result<Option<ResultMap>, HelperError> {
+        Err(HelperError::Unavailable)
+    }
+
+    /// Stops a capture (Go's `NetCaptureStop`).
+    fn net_capture_stop(&self, _handle: &str) -> Result<Option<ResultMap>, HelperError> {
+        Err(HelperError::Unavailable)
+    }
+
+    /// Verifies a system launch daemon and returns the plan and a confirmation token (Go's
+    /// `LaunchdSystemPrepare`).
+    fn launchd_system_prepare(&self, _label: &str, _action: &str) -> Result<LaunchdPrepareResult, HelperError> {
+        Err(HelperError::Unavailable)
+    }
+
+    /// Runs a prepared disable or enable with its token (Go's `LaunchdSystemChange`).
+    fn launchd_system_change(&self, _action: &str, _token: &str) -> Result<LaunchdChangeResult, HelperError> {
+        Err(HelperError::Unavailable)
+    }
+}
+
+/// How a request reaches the helper: its socket ([`Client`]) or a recorded exchange log
+/// ([`RecordedHelper`]). The methods build their parameters and decode their results the same
+/// way over either.
+pub trait Call {
+    /// Sends `method` with `params` and returns the raw `result` (`None` when the response had
+    /// none), giving up after `timeout`.
+    fn call_raw(&self, method: &str, params: &Value, timeout: Duration) -> Result<Option<Box<RawValue>>, HelperError>;
 }
 
 /// The live helper over its socket.
@@ -99,6 +144,26 @@ impl Default for HostHelper {
 impl HelperSource for HostHelper {
     fn powermetrics_tasks(&self, duration_ms: i64) -> Result<Vec<u8>, HelperError> {
         Client::with_path(&self.sock_path).powermetrics_tasks(duration_ms)
+    }
+
+    fn firewall_rules(&self) -> Result<Option<ResultMap>, HelperError> {
+        Client::with_path(&self.sock_path).firewall_rules()
+    }
+
+    fn net_capture_start(&self, opts: &NetCaptureStart) -> Result<Option<ResultMap>, HelperError> {
+        Client::with_path(&self.sock_path).net_capture_start(opts)
+    }
+
+    fn net_capture_stop(&self, handle: &str) -> Result<Option<ResultMap>, HelperError> {
+        Client::with_path(&self.sock_path).net_capture_stop(handle)
+    }
+
+    fn launchd_system_prepare(&self, label: &str, action: &str) -> Result<LaunchdPrepareResult, HelperError> {
+        Client::with_path(&self.sock_path).launchd_system_prepare(label, action)
+    }
+
+    fn launchd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
+        Client::with_path(&self.sock_path).launchd_system_change(action, token)
     }
 }
 
@@ -164,8 +229,7 @@ impl Client {
 
     /// The raw tasks-sampler powermetrics plist (Go's `PowermetricsTasks`).
     pub fn powermetrics_tasks(&self, duration_ms: i64) -> Result<Vec<u8>, HelperError> {
-        let raw = self.call("helper.powermetrics.sample", &powermetrics_params(duration_ms, Some(TASKS_SAMPLERS)))?;
-        tasks_plist(raw)
+        powermetrics_tasks_via(self, duration_ms)
     }
 
     /// The system TCC.db grants of `bundle_id` (Go's `TCCSystemQuery`).
@@ -180,7 +244,7 @@ impl Client {
 
     /// The pf firewall rules (Go's `FirewallRules`).
     pub fn firewall_rules(&self) -> Result<Option<ResultMap>, HelperError> {
-        map_result(self.call("helper.firewall.rules", &Value::Null)?)
+        firewall_rules_via(self)
     }
 
     /// Starts a bounded fs_usage trace of `pid` (Go's `FSUsageStart`).
@@ -196,40 +260,70 @@ impl Client {
 
     /// Starts a bounded tcpdump capture (Go's `NetCaptureStart`).
     pub fn net_capture_start(&self, opts: &NetCaptureStart) -> Result<Option<ResultMap>, HelperError> {
-        let params = serde_json::json!({
-            "interface": opts.interface,
-            "duration_ms": opts.duration_ms,
-            "snap_len": opts.snap_len,
-            "proto": opts.proto,
-            "host": opts.host,
-            "port": opts.port,
-        });
-        map_result(self.call("helper.net_capture.start", &params)?)
+        net_capture_start_via(self, opts)
     }
 
     /// Stops a capture (Go's `NetCaptureStop`).
     pub fn net_capture_stop(&self, handle: &str) -> Result<Option<ResultMap>, HelperError> {
-        map_result(self.call("helper.net_capture.stop", &serde_json::json!({"handle": handle}))?)
+        net_capture_stop_via(self, handle)
     }
 
     /// Asks the helper to verify a system launch daemon and return the plan and a single-use
     /// confirmation token (Go's `LaunchdSystemPrepare`).
     pub fn launchd_system_prepare(&self, label: &str, action: &str) -> Result<LaunchdPrepareResult, HelperError> {
-        let params = serde_json::json!({"label": label, "action": action});
-        let raw = self.call_timeout(wire::METHOD_LAUNCHD_PREPARE, &params, LAUNCHD_TIMEOUT)?;
-        typed_result(raw, "helperclient: parse prepare result")
+        launchd_system_prepare_via(self, label, action)
     }
 
     /// Runs a prepared disable or enable with its token (Go's `LaunchdSystemChange`).
     pub fn launchd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
-        let method = match action {
-            "disable" => wire::METHOD_LAUNCHD_DISABLE,
-            "enable" => wire::METHOD_LAUNCHD_ENABLE,
-            _ => return Err(HelperError::Other(format!("helperclient: unknown launchd action {}", crate::goerr::quote(action)))),
-        };
-        let raw = self.call_timeout(method, &serde_json::json!({"token": token}), LAUNCHD_TIMEOUT)?;
-        typed_result(raw, "helperclient: parse change result")
+        launchd_system_change_via(self, action, token)
     }
+}
+
+impl Call for Client {
+    fn call_raw(&self, method: &str, params: &Value, timeout: Duration) -> Result<Option<Box<RawValue>>, HelperError> {
+        self.call_timeout(method, params, timeout)
+    }
+}
+
+fn firewall_rules_via(c: &(impl Call + ?Sized)) -> Result<Option<ResultMap>, HelperError> {
+    map_result(c.call_raw("helper.firewall.rules", &Value::Null, CALL_TIMEOUT)?)
+}
+
+fn net_capture_start_via(c: &(impl Call + ?Sized), opts: &NetCaptureStart) -> Result<Option<ResultMap>, HelperError> {
+    let params = serde_json::json!({
+        "interface": opts.interface,
+        "duration_ms": opts.duration_ms,
+        "snap_len": opts.snap_len,
+        "proto": opts.proto,
+        "host": opts.host,
+        "port": opts.port,
+    });
+    map_result(c.call_raw("helper.net_capture.start", &params, CALL_TIMEOUT)?)
+}
+
+fn net_capture_stop_via(c: &(impl Call + ?Sized), handle: &str) -> Result<Option<ResultMap>, HelperError> {
+    map_result(c.call_raw("helper.net_capture.stop", &serde_json::json!({"handle": handle}), CALL_TIMEOUT)?)
+}
+
+fn launchd_system_prepare_via(c: &(impl Call + ?Sized), label: &str, action: &str) -> Result<LaunchdPrepareResult, HelperError> {
+    let params = serde_json::json!({"label": label, "action": action});
+    let raw = c.call_raw(wire::METHOD_LAUNCHD_PREPARE, &params, LAUNCHD_TIMEOUT)?;
+    typed_result(raw, "helperclient: parse prepare result")
+}
+
+fn launchd_system_change_via(c: &(impl Call + ?Sized), action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
+    let method = match action {
+        "disable" => wire::METHOD_LAUNCHD_DISABLE,
+        "enable" => wire::METHOD_LAUNCHD_ENABLE,
+        _ => return Err(HelperError::Other(format!("helperclient: unknown launchd action {}", crate::goerr::quote(action)))),
+    };
+    let raw = c.call_raw(method, &serde_json::json!({"token": token}), LAUNCHD_TIMEOUT)?;
+    typed_result(raw, "helperclient: parse change result")
+}
+
+fn powermetrics_tasks_via(c: &(impl Call + ?Sized), duration_ms: i64) -> Result<Vec<u8>, HelperError> {
+    tasks_plist(c.call_raw("helper.powermetrics.sample", &powermetrics_params(duration_ms, Some(TASKS_SAMPLERS)), CALL_TIMEOUT)?)
 }
 
 impl Default for Client {
@@ -334,7 +428,16 @@ pub fn call_over<S: Read + Write>(conn: &mut S, payload: &[u8]) -> Result<Option
 /// end of JSON input", and `null` is a nil map.
 fn map_result(raw: Option<Box<RawValue>>) -> Result<Option<ResultMap>, HelperError> {
     let raw = raw.ok_or_else(|| HelperError::Other("unexpected end of JSON input".into()))?;
-    serde_json::from_str::<Option<ResultMap>>(raw.get()).map_err(|e| HelperError::Other(e.to_string()))
+    let value: Value = serde_json::from_str(raw.get()).map_err(|e| HelperError::Other(e.to_string()))?;
+    let kind = match value {
+        Value::Null => return Ok(None),
+        Value::Object(m) => return Ok(Some(m)),
+        Value::Array(_) => "array",
+        Value::String(_) => "string",
+        Value::Number(_) => "number",
+        Value::Bool(_) => "bool",
+    };
+    Err(HelperError::Other(format!("json: cannot unmarshal {kind} into Go value of type map[string]interface {{}}")))
 }
 
 fn typed_result<T: DeserializeOwned + Default>(raw: Option<Box<RawValue>>, context: &str) -> Result<T, HelperError> {

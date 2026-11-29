@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "stats",
+    "--dsn",
+    "redis://:pw@cache:6379/0",
+    "--json"
+  ],
+  "root": false
+}

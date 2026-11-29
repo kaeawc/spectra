@@ -1,0 +1,63 @@
+=== Network diagnosis ===
+scope:    explicit targets / current network state
+default route: en0 via 192.168.1.1
+connections:   4 established
+vpn:           active (utun3, utun4)
+dns:           192.168.1.1, 1.1.1.1, 2606:4700:4700::1111
+throughput:    11 active processes
+
+matched processes (15):
+  pid=1 launchd                  
+  pid=88 WindowServer             
+  pid=400 Google Chrome            
+  pid=401 Google Chrome Helper (R… 
+  pid=500 Xcode                    
+  pid=510 xcodebuild               
+  pid=600 launchd_sim              
+  pid=610 SpringBoard              
+  pid=650 Terminal                 
+  pid=700 -zsh                     
+  pid=710 java                     
+  pid=720 clang                    
+  pid=730 node                     
+  pid=740 <defunct>                
+  pid=750 stale-agent              
+
+active app connections (6):
+  pid=400 tcp   established 192.168.1.42:50000 -> 142.250.80.46:443
+  pid=400 tcp   established 192.168.1.42:50001 -> 142.250.80.47:443
+  pid=400 udp   -           *:5353 -> 
+  pid=730 tcp   established [2001:db8:1234:5678::42]:51000 -> [2606:4700:4700::1111]:443
+  pid=730 tcp   close_wait  192.168.1.42:51001 -> 104.16.0.1:443
+  pid=610 tcp   syn_sent    192.168.1.42:51100 -> 17.253.144.10:443
+
+app throughput (2 active):
+  pid=400 Google Chrome H          in=52000 B/s out=4100 B/s
+  pid=730 node                     in=700 B/s out=300 B/s
+
+top network consumers (5):
+  pid=905 curl                     total=300500 B/s
+  pid=902 zoom.us                  total=170000 B/s
+  pid=400 Google Chrome H          total=56100 B/s
+  pid=906 Spotify Helper           total=8000 B/s
+  pid=901 Slack Helper             total=2148 B/s
+
+endpoint probes (5):
+  104.16.0.1 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=fail(dial tcp 104.16.0.1:443: i/o timeout) tls=fail(EOF)
+  142.250.80.46 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for 192.0.2.10, 2001:db8::10, no…
+  142.250.80.47 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for 192.0.2.10, 2001:db8::10, no…
+  17.253.144.10 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=CN=selfsigned.example.test trust=UNTRUSTED trust_error=x509: cannot validate certificate for 17.253.144.10 because… intercepted=leaf certificate is self-signed
+  2606:4700:4700::1111 dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler In… trust=UNTRUSTED trust_error=x509: cannot validate certificate for 2606:4700:4700::1111 … expires_in=7d intercepted=issuer matches known interception vendor: zscal…
+
+findings (6):
+  [info] other process dominates current network throughput: pid=905 curl total=300500 B/s diagnosed_app_total=57100 B/s
+  [info] system proxy configured: http=proxy.corp.example:8080 https=secure.corp.example
+  [info] vpn/tunnel interfaces active: utun3, utun4
+  [warning] tcp connect failed: 104.16.0.1:443 dial tcp 104.16.0.1:443: i/o timeout
+  [info] zscaler tls issuer/subject observed: 2606:4700:4700::1111
+  [info] host trust store check was partial: these sources (CA bundles or keychains) exist but could not be read, so an affected root in them would not be reported: /System/Library/Keychains/SystemRootCertificates.keychain

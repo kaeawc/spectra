@@ -1,0 +1,44 @@
+[
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "cpu",
+      "-f",
+      "/tmp/spectra-mcp-contract/out/direct.html",
+      "4012"
+    ],
+    "stdout": "Profiling for 5 seconds\nDone\n",
+    "exit_code": 0
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "cpu",
+      "-f",
+      "/tmp/spectra-mcp-contract/out/never.html",
+      "4014"
+    ],
+    "stdout": "Target JVM failed to load libasyncProfiler\n",
+    "exit_code": 1
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "ctimer",
+      "-f",
+      "/tmp/spectra-mcp-contract/out/direct.folded",
+      "4016"
+    ],
+    "stdout": "Done\n",
+    "exit_code": 0
+  }
+]

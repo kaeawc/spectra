@@ -1,0 +1,3 @@
+Foreign keys: 2
+  main.line_items(order_id) -> main.orders(id)  [line_items_fk_0]
+  main.orders(customer_id) -> main.customers(id) on delete cascade  [orders_fk_0]

@@ -1,0 +1,5 @@
+Sample of public.weird"name (limit 10, 2 rows)
+id | payload | created_at | price | tags | ok | note | ratio | big | small
+--------------------------------------------------------------------------------
+1 | \xdead | 2026-08-30T12:00:00.12Z | [49 50 46 53 48] | [91 34 97 34 44 34 92 117 48 48 51 99 98 92 117 48 48 51 10… | true | <tag> & "quotes" — and a note longer than sixty runes, cut | 0.5 | 1e+21 | 1e-07
+2 | NULL | 2026-01-01T21:34:05Z | [123 34 97 34 58 91 49 44 50 93 125] | [91 93] | false |  | 100000 | 1.234567e+06 | -0.0001

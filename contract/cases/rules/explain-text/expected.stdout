@@ -1,0 +1,3 @@
+Rule:     jvm-eol-version
+Severity: medium
+Source:   built-in

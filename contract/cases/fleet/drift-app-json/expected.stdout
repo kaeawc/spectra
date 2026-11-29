@@ -1,0 +1,26 @@
+[
+  {
+    "host": "bad-blob",
+    "value": "unknown"
+  },
+  {
+    "host": "build-mac",
+    "value": "4.41.105"
+  },
+  {
+    "host": "ci-runner",
+    "value": "absent"
+  },
+  {
+    "host": "dev-mac (AAAAAAAA)",
+    "value": "installed"
+  },
+  {
+    "host": "dev-mac (BBBBBBBB)",
+    "value": "4.41.105"
+  },
+  {
+    "host": "offline-mac",
+    "value": "unknown"
+  }
+]

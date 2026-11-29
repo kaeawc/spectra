@@ -1,0 +1,10 @@
+[
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jps\": executable file not found in $PATH"
+  }
+]

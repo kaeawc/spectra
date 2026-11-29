@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "rediss://replica:6380/10"
+  ],
+  "root": false
+}

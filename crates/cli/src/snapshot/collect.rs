@@ -51,10 +51,25 @@ struct Caches {
     policy: FootprintPolicy,
 }
 
+/// What `spectra rules` adds to [`Options`] (Go's `buildLiveRulesSnapshot`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RulesExtras {
+    /// `--thread-dump-pid`: JVMs to take a thread dump of.
+    pub thread_dump_pids: Vec<i64>,
+    /// A cached `~/Library` footprint of any age is fine (Go's `FootprintAcceptStale`); walk
+    /// only on a full miss.
+    pub footprint_accept_stale: bool,
+}
+
 /// Go's `snapshot.Build` as `runSnapshot` calls it, stamped with `ctx.version`.
 pub fn build(ctx: &Ctx, opts: &Options) -> Snapshot {
-    let caches = open_caches(ctx, opts);
-    let snap = run(ctx, opts, caches.as_ref());
+    build_with(ctx, opts, &RulesExtras::default())
+}
+
+/// [`build`] with the extras `spectra rules` asks for.
+pub fn build_with(ctx: &Ctx, opts: &Options, extras: &RulesExtras) -> Snapshot {
+    let caches = open_caches(ctx, opts, extras);
+    let snap = run(ctx, opts, extras, caches.as_ref());
     if let Some(w) = caches.as_ref().and_then(|c| c.detect_writer.as_ref()) {
         w.close();
     }
@@ -64,7 +79,7 @@ pub fn build(ctx: &Ctx, opts: &Options) -> Snapshot {
 /// Go's `collectLiveSnapshot`: the `live` operand of `snapshot diff` (`snapshot.Build` with only
 /// the version set: no caches).
 pub fn live(ctx: &Ctx) -> Snapshot {
-    run(ctx, &Options::default(), None)
+    run(ctx, &Options::default(), &RulesExtras::default(), None)
 }
 
 /// Go's `daemonjvm.DefaultSnapshot`: host facts, toolchains, processes and JVMs, without the slow
@@ -79,18 +94,19 @@ pub fn for_jvm_findings(ctx: &Ctx) -> Snapshot {
     spectra_store::snapshot::build(&b, &collectors)
 }
 
-fn run(ctx: &Ctx, opts: &Options, caches: Option<&Caches>) -> Snapshot {
+fn run(ctx: &Ctx, opts: &Options, extras: &RulesExtras, caches: Option<&Caches>) -> Snapshot {
     let collectors = CtxCollectors { ctx, opts, caches };
     let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());
     b.spectra_version = ctx.version.clone();
     b.os = ctx.os;
     b.skip_apps = opts.skip_apps;
+    b.thread_dump_pids = extras.thread_dump_pids.clone();
     spectra_store::snapshot::build(&b, &collectors)
 }
 
 /// Go's `withCLIFootprintCache` and `withCLIDetectCache`: nothing when the cache root cannot be
 /// resolved; the detect cache is bypassed for `--network` and `--fresh`.
-fn open_caches(ctx: &Ctx, opts: &Options) -> Option<Caches> {
+fn open_caches(ctx: &Ctx, opts: &Options, extras: &RulesExtras) -> Option<Caches> {
     let (stores, _) = crate::cache::open(ctx).ok()?;
     let detect_writer = (!(opts.scan_network || opts.fresh)).then(|| AsyncWriter::new(Arc::clone(&stores.detect), 64, 2));
     let ttl = TtlStore::new(Arc::clone(&stores.storage), None);
@@ -99,7 +115,13 @@ fn open_caches(ctx: &Ctx, opts: &Options) -> Option<Caches> {
     let walk: Arc<spectra_store::snapshot::footprint_cache::CollectFn> =
         Arc::new(move |os, home, now| storagestate::collect_footprint(fs.as_ref(), env.as_ref(), os, home, now));
     let footprint = Arc::new(FootprintCache::new(Some(Arc::new(ttl)), Arc::clone(&ctx.clock), Arc::clone(&ctx.env), walk));
-    let policy = if opts.fresh { FootprintPolicy::Refresh } else { FootprintPolicy::FreshOnly };
+    let policy = if opts.fresh {
+        FootprintPolicy::Refresh
+    } else if extras.footprint_accept_stale {
+        FootprintPolicy::AcceptStale
+    } else {
+        FootprintPolicy::FreshOnly
+    };
     Some(Caches { stores, detect_writer, footprint, policy })
 }
 

@@ -1,0 +1,4 @@
+Sample of db3.queue:jobs (limit 10, 1 rows)
+key | type | ttl_seconds | value
+--------------------------------------------------------------------------------
+queue:jobs | list | NULL | [91 34 97 34 44 34 98 34 93]

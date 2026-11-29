@@ -1,0 +1,20 @@
+{
+  "engine": "redis",
+  "schema": "db3",
+  "table": "user:42:name",
+  "limit": 10,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "user:42:name",
+      "string",
+      null,
+      "alice \u0026 \u003cbob\u003e"
+    ]
+  ]
+}

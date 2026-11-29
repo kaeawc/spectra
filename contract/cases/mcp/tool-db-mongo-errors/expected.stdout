@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"dbinspect: mongo dbStats app: (CommandNotFound) no such command: 'dbStats'"}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"dbinspect: mongo list collections app: (Unauthorized) not authorized"}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\n  \"summary\": \"found 0 foreign key(s)\",\n  \"raw\": {\n    \"engine\": \"mongodb\",\n    \"foreign_keys\": null\n  },\n  \"timestamp\": \"2026-11-20T12:00:00Z\"\n}"}],"structuredContent":{"summary":"found 0 foreign key(s)","raw":{"engine":"mongodb","foreign_keys":null},"timestamp":"2026-11-20T12:00:00Z"}}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"dbinspect: mongo list collections app: (Unauthorized) not authorized"}],"isError":true}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"dbinspect: resolve collection \"users\": (Unauthorized) not authorized"}],"isError":true}}

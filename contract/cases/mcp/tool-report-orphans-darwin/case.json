@@ -1,0 +1,176 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"orphans\",\"arguments\":{\"roots\":[\"/Users/user/wts\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"orphans\",\"arguments\":{\"roots\":[\"/Users/user/wts/lane1\",\"/Users/user/repo\"],\"min_age\":\"0s\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"orphans\",\"arguments\":{\"roots\":[\"/Users/user/wts/lane2/..\"],\"min_age\":\"1h30m\",\"no_daemon\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"orphans\",\"arguments\":{\"roots\":[\"/Users/user/other\",\"/nowhere\"]}}}"
+  ],
+  "host": {
+    "os": "darwin",
+    "cwd": "/Users/user/wts",
+    "exists": [
+      "/Users/user/wts/lane1/.git",
+      "/Users/user/wts/lane2/.git",
+      "/Users/user/repo/.git"
+    ],
+    "page_size": 4096,
+    "memory_bytes": 17179869184,
+    "self_pid": 4242,
+    "origins": {
+      "response": {
+        "recording_since": "2026-11-20T09:10:00Z",
+        "records": 3,
+        "max_records": 4096,
+        "answers": [
+          {
+            "pid": 1,
+            "start_time": "2026-11-17T12:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 650,
+            "start_time": "2026-11-18T12:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 700,
+            "start_time": "2026-11-18T13:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 100,
+            "start_time": "2026-11-20T06:00:00Z",
+            "found": true,
+            "record": {
+              "pid": 100,
+              "start_time": "2026-11-20T06:00:00Z",
+              "ppid": 1,
+              "comm": "claude",
+              "argv": "claude --resume",
+              "cwd": "/Users/user/wts/lane1",
+              "first_seen": "2026-11-20T09:10:00Z",
+              "last_seen": "2026-11-20T10:20:00Z",
+              "baseline": true
+            }
+          },
+          {
+            "pid": 810,
+            "start_time": "2026-11-20T09:00:00Z",
+            "found": true,
+            "record": {
+              "pid": 810,
+              "start_time": "2026-11-20T09:00:00Z",
+              "ppid": 200,
+              "parent_start_time": "2026-11-20T07:00:00Z",
+              "parent_comm": "zsh",
+              "comm": "node",
+              "first_seen": "2026-11-20T09:10:00Z",
+              "last_seen": "2026-11-20T10:20:00Z",
+              "baseline": true
+            },
+            "ancestors": [
+              {
+                "pid": 200,
+                "start_time": "2026-11-20T07:00:00Z"
+              },
+              {
+                "pid": 100,
+                "start_time": "2026-11-20T06:00:00Z"
+              }
+            ]
+          },
+          {
+            "pid": 811,
+            "start_time": "2026-11-20T09:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 812,
+            "start_time": "2026-11-20T10:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 820,
+            "start_time": "2026-11-20T07:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 830,
+            "start_time": "2026-11-19T06:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 831,
+            "start_time": "2026-11-19T16:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 840,
+            "start_time": "2026-11-20T11:59:50Z",
+            "found": false
+          },
+          {
+            "pid": 850,
+            "start_time": "2026-11-20T08:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 860,
+            "start_time": "2026-11-20T08:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 870,
+            "start_time": "2026-11-20T10:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 880,
+            "start_time": "2026-11-20T10:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 890,
+            "start_time": "2026-11-20T10:00:00Z",
+            "found": false
+          },
+          {
+            "pid": 4242,
+            "start_time": "2026-11-20T11:59:00Z",
+            "found": false
+          }
+        ],
+        "ancestors": [
+          {
+            "pid": 200,
+            "start_time": "2026-11-20T07:00:00Z",
+            "ppid": 100,
+            "parent_start_time": "2026-11-20T06:00:00Z",
+            "parent_comm": "claude",
+            "comm": "zsh",
+            "argv": "/bin/zsh -c npm start",
+            "cwd": "/Users/user/wts/lane1",
+            "first_seen": "2026-11-20T09:10:00Z",
+            "last_seen": "2026-11-20T09:10:00Z",
+            "exited_at": "2026-11-20T10:20:00Z",
+            "baseline": true
+          },
+          {
+            "pid": 100,
+            "start_time": "2026-11-20T06:00:00Z",
+            "ppid": 1,
+            "comm": "claude",
+            "argv": "claude --resume",
+            "cwd": "/Users/user/wts/lane1",
+            "first_seen": "2026-11-20T09:10:00Z",
+            "last_seen": "2026-11-20T10:20:00Z",
+            "baseline": true
+          }
+        ]
+      },
+      "unavailable": ""
+    }
+  }
+}

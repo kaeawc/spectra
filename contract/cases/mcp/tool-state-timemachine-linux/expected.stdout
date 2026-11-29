@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\"error\":\"unsupported_platform\",\"feature\":\"Time Machine\",\"os\":\"linux\",\"message\":\"Time Machine: unsupported on host OS (linux)\"}"}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal array into Go value of type struct {}"}],"isError":true}}

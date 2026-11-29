@@ -1,0 +1,14 @@
+{
+  "env": [
+    {
+      "name": "PGHOST",
+      "value": "localhost",
+      "engine": "postgres"
+    },
+    {
+      "name": "PGPORT",
+      "value": "5433",
+      "engine": "postgres"
+    }
+  ]
+}

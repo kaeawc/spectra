@@ -1,0 +1,18 @@
+{
+  "args": [
+    "network",
+    "capture",
+    "stop",
+    "--summarize",
+    "--json",
+    "--limit",
+    "2",
+    "cap-1"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

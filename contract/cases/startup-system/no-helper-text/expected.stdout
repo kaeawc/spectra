@@ -1,0 +1,4 @@
+Not changed: com.example.daemon is a system-scope item (/Library/LaunchDaemons/com.example.daemon.plist); changing it needs root, which spectra does not use. Run:
+  sudo launchctl disable system/com.example.daemon
+  sudo launchctl bootout system/com.example.daemon
+The privileged helper can make this change after verifying the daemon: sudo spectra install-helper

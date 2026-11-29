@@ -1,0 +1,3 @@
+rules: broken/syntax.yml:2: yaml-broken: ERROR: <input>:1:15: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}
+ | apps.exists(a,
+ | ..............^

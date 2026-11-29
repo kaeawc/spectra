@@ -1,0 +1,11 @@
+{
+  "args": [
+    "db",
+    "schema",
+    "--schema",
+    "nothing",
+    "--dsn",
+    "mysql://app:pw@db/orders"
+  ],
+  "root": false
+}

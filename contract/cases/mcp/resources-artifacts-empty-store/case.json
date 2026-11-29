@@ -1,0 +1,13 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/x.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"heap\"}}}}"
+  ],
+  "host": {
+    "artifact_dir": "/art",
+    "home": "/home/user"
+  }
+}

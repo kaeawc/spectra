@@ -1,0 +1,8 @@
+{
+  "engine": "mongodb",
+  "schema": "app",
+  "table": "orders",
+  "limit": 10,
+  "columns": [],
+  "rows": []
+}

@@ -1,0 +1,12 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "--json"
+  ],
+  "env": {
+    "PGHOST": "localhost",
+    "PGPORT": "5433"
+  },
+  "root": false
+}

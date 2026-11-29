@@ -1,0 +1,242 @@
+{
+  "network": {
+    "default_route_iface": "eth0",
+    "default_route_gw": "192.168.2.1",
+    "dns_servers": [
+      "127.0.0.53",
+      "1.1.1.1"
+    ],
+    "proxy": {},
+    "hosts_overrides": [
+      {
+        "ip": "ff02::2",
+        "names": [
+          "ip6-allrouters",
+          "corp-router"
+        ]
+      },
+      {
+        "ip": "10.1.2.3",
+        "names": [
+          "registry.internal",
+          "registry"
+        ]
+      }
+    ],
+    "listening_ports": [
+      {
+        "port": 22,
+        "proto": "tcp",
+        "local_addr": "0.0.0.0",
+        "pid": 789,
+        "command": "sshd"
+      },
+      {
+        "port": 53,
+        "proto": "tcp",
+        "local_addr": "127.0.0.53%lo",
+        "pid": 600,
+        "command": "systemd-resolve"
+      },
+      {
+        "port": 443,
+        "proto": "tcp",
+        "local_addr": "[::]",
+        "pid": 1011,
+        "command": "nginx"
+      },
+      {
+        "port": 9100,
+        "proto": "tcp",
+        "local_addr": "*"
+      },
+      {
+        "port": 53,
+        "proto": "udp",
+        "local_addr": "127.0.0.53%lo",
+        "pid": 600,
+        "command": "systemd-resolve"
+      },
+      {
+        "port": 5353,
+        "proto": "udp",
+        "local_addr": "0.0.0.0"
+      }
+    ],
+    "established_connections_count": 2,
+    "vpn_active": true,
+    "vpn_interfaces": [
+      "ppp0",
+      "tailscale0",
+      "wg0"
+    ]
+  },
+  "processes": [
+    {
+      "pid": 1,
+      "command": "init",
+      "executable_path": "/opt/spectra-fixture-missing/init"
+    },
+    {
+      "pid": 100,
+      "command": "bash",
+      "executable_path": "/usr/bin/bash"
+    },
+    {
+      "pid": 101,
+      "command": "python3",
+      "executable_path": "/usr/bin/python3.12"
+    },
+    {
+      "pid": 102,
+      "command": "node",
+      "executable_path": "/usr/bin/node"
+    },
+    {
+      "pid": 103,
+      "command": "cron"
+    },
+    {
+      "pid": 105,
+      "command": "worker (x) y",
+      "executable_path": "/opt/spectra-fixture-missing/worker"
+    },
+    {
+      "pid": 106,
+      "command": "sleep"
+    },
+    {
+      "pid": 2,
+      "command": "kthreadd"
+    },
+    {
+      "pid": 3,
+      "command": "kworker/0:1-events"
+    }
+  ],
+  "endpoints": [
+    {
+      "host": "api.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 5,
+            "server_name": "api.example.test",
+            "version": "TLS 1.3",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": true,
+            "leaf_expires_in_days": 159
+          }
+        },
+        {
+          "port": 8443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 6,
+            "server_name": "api.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority",
+            "intercepted": true,
+            "interception_reason": "chain does not validate to a trusted root",
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "title": "matched app has no active network sockets"
+    },
+    {
+      "severity": "info",
+      "title": "vpn/tunnel interfaces active",
+      "detail": "ppp0, tailscale0, wg0"
+    }
+  ]
+}

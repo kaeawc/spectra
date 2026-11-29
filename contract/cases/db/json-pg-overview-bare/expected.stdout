@@ -1,0 +1,24 @@
+{
+  "engine": "postgres",
+  "server_version": "",
+  "database": "",
+  "user": "",
+  "read_only_session": false,
+  "size_bytes": 0,
+  "connections": 0,
+  "max_connections": 0,
+  "schemas": [
+    {
+      "name": "billing",
+      "table_count": 4
+    },
+    {
+      "name": "public",
+      "table_count": 12
+    },
+    {
+      "name": "a_schema_name_that_is_longer_than_thirty",
+      "table_count": 0
+    }
+  ]
+}

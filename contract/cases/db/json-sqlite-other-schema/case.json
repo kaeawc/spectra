@@ -1,0 +1,12 @@
+{
+  "args": [
+    "db",
+    "schema",
+    "--schema",
+    "other",
+    "--dsn",
+    "sqlite://data/app.db",
+    "--json"
+  ],
+  "root": true
+}

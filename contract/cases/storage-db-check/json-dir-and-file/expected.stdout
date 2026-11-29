@@ -1,0 +1,22 @@
+{
+  "databases": [
+    {
+      "path": "data/sub/inner.sqlite",
+      "size_bytes": 12288,
+      "page_size": 4096,
+      "page_count": 3,
+      "journal_mode": "delete",
+      "integrity_ok": true
+    },
+    {
+      "path": "data/app.db",
+      "size_bytes": 36864,
+      "page_size": 4096,
+      "page_count": 9,
+      "journal_mode": "delete",
+      "integrity_ok": true
+    }
+  ],
+  "scanned": 2,
+  "problems": 0
+}

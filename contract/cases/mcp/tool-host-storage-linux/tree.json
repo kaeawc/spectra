@@ -1,0 +1,230 @@
+{
+  "cwd": "/home/user",
+  "nodes": [
+    {
+      "path": "/home",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.cache",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.cache/mozilla",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.cache/mozilla/b.bin",
+      "type": "file",
+      "size": 30000,
+      "blocks": 64,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.cache/pip",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.cache/pip/http",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.cache/pip/http/a",
+      "type": "file",
+      "size": 12000,
+      "blocks": 24,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.cache/private",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000,
+      "denied": true
+    },
+    {
+      "path": "/home/user/.local",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.local/state",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.local/state/app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/home/user/.local/state/app/run.log",
+      "type": "file",
+      "size": 2000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/proc",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/proc/mounts",
+      "type": "file",
+      "size": 147,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/apt",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/apt/history.log",
+      "type": "file",
+      "size": 6000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/syslog",
+      "type": "file",
+      "size": 70000,
+      "blocks": 144,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000009
+    },
+    {
+      "path": "/xdg",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/xdg/cache",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/xdg/cache/c",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/xdg/cache/c/blob",
+      "type": "file",
+      "size": 8000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/xdg/state",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/xdg/state/other",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/xdg/state/other/x.log",
+      "type": "file",
+      "size": 1000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    }
+  ]
+}

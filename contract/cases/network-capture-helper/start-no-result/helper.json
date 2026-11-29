@@ -1,0 +1,13 @@
+[
+  {
+    "method": "helper.net_capture.start",
+    "params": {
+      "duration_ms": 30000,
+      "host": "",
+      "interface": "en0",
+      "port": 0,
+      "proto": "",
+      "snap_len": 0
+    }
+  }
+]
