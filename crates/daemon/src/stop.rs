@@ -68,7 +68,11 @@ impl Stop {
     /// A scope stopped by this one or by itself (Go's `context.WithCancel`).
     pub fn child(&self) -> Stop {
         let child = Stop::new();
-        lock(&self.0.children).push(Arc::downgrade(&child.0));
+        let mut children = lock(&self.0.children);
+        // Children come and go every tick; drop the ones already gone so the list tracks the live ones.
+        children.retain(|c| c.strong_count() > 0);
+        children.push(Arc::downgrade(&child.0));
+        drop(children);
         if self.is_stopped() {
             child.stop();
         }
@@ -114,6 +118,18 @@ mod tests {
         parent.stop();
         assert!(child.is_stopped() && grandchild.is_stopped() && grandchild.token().is_cancelled());
         assert!(parent.child().is_stopped(), "a child of a stopped scope starts stopped");
+    }
+
+    #[test]
+    fn dropped_children_do_not_accumulate_in_a_long_lived_parent() {
+        let parent = Stop::new();
+        let keep = parent.child();
+        for _ in 0..1000 {
+            drop(parent.child());
+        }
+        assert!(lock(&parent.0.children).len() <= 3, "{} entries", lock(&parent.0.children).len());
+        parent.stop();
+        assert!(keep.is_stopped(), "a live child is still stopped by its parent");
     }
 
     #[test]
