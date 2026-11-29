@@ -455,7 +455,8 @@ fn truncate_by_rune() {
 
 #[test]
 fn capture_usage_and_unported_subcommands() {
-    // No helper answers: a helper call would be an unavailable helper, never a real socket.
+    // No helper answers: these paths never reach the helper, and a call would fail with the
+    // recorded helper's "no answer left", never touch a real socket.
     let ctx = Ctx {
         env: Arc::new(MapEnv::default()),
         helper: Arc::new(spectra_host::helperclient::RecordedHelper::new(Vec::new())),
