@@ -77,7 +77,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ),
     ported("orphans", "Find leftover processes (parent pid 1) whose working directory is under a worktree root", crate::orphans::run),
     ported("process", "List running processes sorted by memory (RSS)", crate::process::run),
-    pending("playbook", "Show diagnostic playbooks and command plans"),
+    ported("playbook", "Show diagnostic playbooks and command plans", crate::playbook::run),
     ported("diff", "Diff two stored snapshots (alias for snapshot diff)", crate::diff::run),
     ported("rules", "Evaluate recommendations rules against a snapshot", crate::rules::run),
     ported("issues", "List, check, or update persisted issues from the recommendations engine", crate::issues::run),
