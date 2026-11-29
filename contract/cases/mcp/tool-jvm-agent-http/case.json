@@ -1,0 +1,19 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbeans\",\"pid\":4012}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbeans\",\"pid\":4012,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbean_read\",\"pid\":4012,\"mbean_name\":\"java.lang:type=Threading\",\"attribute\":\"ThreadCount\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbean_read\",\"pid\":4012,\"mbean_name\":\"java.lang:type=Memory\",\"attribute\":\"HeapMemoryUsage\",\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbean_read\",\"pid\":4012,\"mbean_name\":\"com.example:type=Cache,name=\\\"a b\\\"\",\"attribute\":\"Missing Attr\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbean_read\",\"pid\":4012,\"mbean_name\":\"java.lang:type=Bogus\",\"attribute\":\"X\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbean_invoke\",\"pid\":4012,\"mbean_name\":\"java.lang:type=Memory\",\"mbean_operation\":\"gc\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"probe\",\"pid\":4012}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"probe\",\"pid\":4012,\"include_raw\":true}}}"
+  ],
+  "host": {
+    "os": "darwin",
+    "tz_offset": -21600
+  }
+}

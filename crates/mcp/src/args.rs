@@ -29,6 +29,8 @@ pub enum Ty {
     Strs,
     /// `[]int`
     Ints,
+    /// `*bool`
+    PtrBool,
     /// `*int`
     PtrInt,
     /// `*float64`
@@ -44,6 +46,7 @@ impl Ty {
             Ty::Int => "int",
             Ty::Float => "float64",
             Ty::Bool => "bool",
+            Ty::PtrBool => "*bool",
             Ty::Strs => "[]string",
             Ty::Ints => "[]int",
             Ty::PtrInt => "*int",
@@ -128,6 +131,14 @@ impl Args {
         matches!(self.0.get(key), Some(Val::Bool(true)))
     }
 
+    /// A `*bool`: `None` when absent or `null`.
+    pub fn opt_bool(&self, key: &str) -> Option<bool> {
+        match self.0.get(key) {
+            Some(Val::Bool(b)) => Some(*b),
+            _ => None,
+        }
+    }
+
     pub fn strings(&self, key: &str) -> Vec<String> {
         match self.0.get(key) {
             Some(Val::Strs(v)) => v.clone(),
@@ -152,19 +163,30 @@ impl Args {
 
 /// Go's `decodeArgs`: `Err` is the text of the tool error.
 pub fn decode_args(raw: Option<&RawValue>, args: &[Arg]) -> Result<Args, String> {
+    decode_into(raw, "", args)
+}
+
+/// [`decode_args`] for a struct that has a name (`type jvmParams struct {...}` in package `mcp`):
+/// Go then reports `Go struct field jvmParams.pid of type int` and `Go value of type
+/// mcp.jvmParams`.
+pub fn decode_named_args(raw: Option<&RawValue>, name: &str, args: &[Arg]) -> Result<Args, String> {
+    decode_into(raw, name, args)
+}
+
+fn decode_into(raw: Option<&RawValue>, name: &str, args: &[Arg]) -> Result<Args, String> {
     let Some(raw) = raw else { return Ok(Args::default()) };
     if raw.get().is_empty() || raw.get() == "null" {
         return Ok(Args::default());
     }
-    decode(raw, args).map_err(|e| format!("invalid params: {e}"))
+    decode(raw, name, args).map_err(|e| format!("invalid params: {e}"))
 }
 
-fn decode(raw: &RawValue, args: &[Arg]) -> Result<Args, String> {
-    let go = go_type(args);
-    gojsondecode::decode(raw.get().as_bytes(), |v| walk(&v, raw, args, &go))
+fn decode(raw: &RawValue, name: &str, args: &[Arg]) -> Result<Args, String> {
+    let go = if name.is_empty() { go_type(args) } else { format!("mcp.{name}") };
+    gojsondecode::decode(raw.get().as_bytes(), |v| walk(&v, raw, args, &go, name))
 }
 
-fn walk(v: &Value<'_>, raw: &RawValue, args: &[Arg], go: &str) -> Result<Args, String> {
+fn walk(v: &Value<'_>, raw: &RawValue, args: &[Arg], go: &str, owner: &str) -> Result<Args, String> {
     let Value::Object(members) = v else {
         return Err(format!("json: cannot unmarshal {} into Go value of type {go}", v.kind()));
     };
@@ -176,8 +198,15 @@ fn walk(v: &Value<'_>, raw: &RawValue, args: &[Arg], go: &str) -> Result<Args, S
         let Some(name) = match_field(key, &keys) else { continue };
         let Some(arg) = args.iter().find(|a| a.key == name) else { continue };
         let mut fail = |what: &str, ty: &str| {
-            first.get_or_insert_with(|| format!("json: cannot unmarshal {what} into Go struct field .{} of type {ty}", arg.key));
+            first.get_or_insert_with(|| format!("json: cannot unmarshal {what} into Go struct field {owner}.{} of type {ty}", arg.key));
         };
+        if arg.ty != Ty::Raw && matches!(value, Value::Null) {
+            // `null` leaves a plain field alone and resets a pointer or a slice.
+            if matches!(arg.ty, Ty::PtrBool | Ty::PtrInt | Ty::PtrFloat | Ty::Strs | Ty::Ints) {
+                out.0.remove(arg.key);
+            }
+            continue;
+        }
         match arg.ty {
             Ty::Raw => {
                 if let Some(Some(r)) = raws.get(i) {
@@ -188,87 +217,71 @@ fn walk(v: &Value<'_>, raw: &RawValue, args: &[Arg], go: &str) -> Result<Args, S
                 Value::String(s) => {
                     out.0.insert(arg.key, Val::Str(s.clone()));
                 }
-                Value::Null => {}
                 other => fail(other.kind(), "string"),
             },
-            Ty::Bool => match value {
+            Ty::Bool | Ty::PtrBool => match value {
                 Value::Bool(b) => {
                     out.0.insert(arg.key, Val::Bool(*b));
                 }
-                Value::Null => {}
                 other => fail(other.kind(), "bool"),
             },
-            Ty::Int | Ty::PtrInt => match value {
-                Value::Null => {
-                    if arg.ty == Ty::PtrInt {
-                        out.0.remove(arg.key);
-                    }
+            Ty::Int | Ty::PtrInt => match int(value) {
+                Ok(n) => {
+                    out.0.insert(arg.key, Val::Int(n));
                 }
-                other => match int(other) {
-                    Ok(n) => {
-                        out.0.insert(arg.key, Val::Int(n));
-                    }
-                    Err(what) => fail(&what, "int"),
-                },
+                Err(what) => fail(&what, "int"),
             },
-            Ty::Float | Ty::PtrFloat => match value {
-                Value::Null => {
-                    if arg.ty == Ty::PtrFloat {
-                        out.0.remove(arg.key);
-                    }
+            Ty::Float | Ty::PtrFloat => match float(value) {
+                Ok(n) => {
+                    out.0.insert(arg.key, Val::Float(n));
                 }
-                other => match float(other) {
-                    Ok(n) => {
-                        out.0.insert(arg.key, Val::Float(n));
-                    }
-                    Err(what) => fail(&what, "float64"),
-                },
+                Err(what) => fail(&what, "float64"),
             },
             Ty::Strs => match value {
                 Value::Array(items) => {
-                    let mut got = Vec::with_capacity(items.len());
-                    for item in items {
-                        match item {
-                            Value::String(s) => got.push(s.clone()),
-                            Value::Null => got.push(String::new()),
-                            other => {
-                                fail(other.kind(), "string");
-                                got.push(String::new());
-                            }
-                        }
-                    }
-                    out.0.insert(arg.key, Val::Strs(got));
-                }
-                Value::Null => {
-                    out.0.remove(arg.key);
+                    out.0.insert(arg.key, Val::Strs(strings(items, &mut fail)));
                 }
                 other => fail(other.kind(), "[]string"),
             },
             Ty::Ints => match value {
                 Value::Array(items) => {
-                    let mut got = Vec::with_capacity(items.len());
-                    for item in items {
-                        match item {
-                            Value::Null => got.push(0),
-                            other => match int(other) {
-                                Ok(n) => got.push(n),
-                                Err(what) => {
-                                    fail(&what, "int");
-                                    got.push(0);
-                                }
-                            },
-                        }
-                    }
-                    out.0.insert(arg.key, Val::Ints(got));
-                }
-                Value::Null => {
-                    out.0.remove(arg.key);
+                    out.0.insert(arg.key, Val::Ints(integers(items, &mut fail)));
                 }
                 other => fail(other.kind(), "[]int"),
             },
         }
     }
     first.map_or(Ok(out), Err)
+}
+
+/// The elements of a `[]string`: `null` is the empty string and a mistyped element is reported
+/// and read as one.
+fn strings(items: &[Value<'_>], fail: &mut dyn FnMut(&str, &str)) -> Vec<String> {
+    items
+        .iter()
+        .map(|item| match item {
+            Value::String(s) => s.clone(),
+            Value::Null => String::new(),
+            other => {
+                fail(other.kind(), "string");
+                String::new()
+            }
+        })
+        .collect()
+}
+
+/// The elements of a `[]int`: `null` is zero and a mistyped element is reported and read as one.
+fn integers(items: &[Value<'_>], fail: &mut dyn FnMut(&str, &str)) -> Vec<i64> {
+    items
+        .iter()
+        .map(|item| match item {
+            Value::Null => 0,
+            other => int(other).unwrap_or_else(|what| {
+                fail(&what, "int");
+                0
+            }),
+        })
+        .collect()
 }
 
 /// A JSON number as Go's `int`: an integer literal that fits, else what `UnmarshalTypeError`
