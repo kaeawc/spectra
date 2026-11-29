@@ -436,14 +436,12 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));
         assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
-        // Which processes moved bytes during the sample depends on the machine's traffic at that
-        // moment, so the rows are not part of the shape being compared.
-        let mut ignore: Vec<String> = if method == "network.current" { vec!["$.process_throughput".into()] } else { Vec::new() };
+        let mut ignore = live_only_paths(method);
         if method == "process.list" {
             // Both daemons set `warning` on the same condition (the classifier errors or outlasts
             // its timeout), and on a loaded runner either may. Its presence is the machine's, so
             // only its text is held to Go's form.
-            ignore.push("$.warning".into());
+            ignore.push("$.warning".to_string());
             for (build, body) in [("Go", &g), ("Rust", &r)] {
                 let warning = serde_json::from_slice::<serde_json::Value>(body)
                     .ok()
@@ -485,6 +483,29 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let _ = rust_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
     assert!(go_daemon.wait_exit(Duration::from_secs(15)) && rust_daemon.wait_exit(Duration::from_secs(15)), "a daemon did not stop");
     assert!(differ.is_empty(), "the Rust daemon differs from the Go one:\n{}", differ.join("\n"));
+}
+
+/// The paths of a method's reply that depend on the live machine, so two daemons asked a moment
+/// apart can differ in whether they are there. They are the paths the CLI shape-diff steps in
+/// `.github/workflows/rust.yml` already skip for the same report (owner decision 2026-11-28).
+fn live_only_paths(method: &str) -> Vec<String> {
+    let paths: &[&str] = match method {
+        // Which processes moved bytes during the sample.
+        "network.current" => &["$.process_throughput"],
+        // Power assertions (omitempty) come and go between two live runs.
+        "power.current" => &["$.assertions"],
+        // What leads the load, and a row's working directory, depend on the live machine; the CLI
+        // shape-diff skips `.cause.runner` for the same reason. A ci-runner cause sets runner and
+        // repo together, and the root and worktree follow whichever process leads at that moment.
+        "load.report" => &["$.cause.runner", "$.cause.repo", "$.cause.root", "$.cause.worktree", "$.top_cpu[].cwd", "$.top_rss[].cwd"],
+        // A holder's executable and chain depend on which processes were seen.
+        "owner.report" => &["$.holders[].executable", "$.holders[].chain"],
+        // What an idle holder waits on and its descendants depend on which processes were seen.
+        // `incomplete` and its hint are set when another user's processes could not be read.
+        "idle.report" => &["$.result.holders[].wait", "$.result.holders[].descendants", "$.incomplete", "$.hint"],
+        _ => &[],
+    };
+    paths.iter().map(|p| (*p).to_string()).collect()
 }
 
 /// The Go CLI's `load` and `idle` ask a Rust daemon first, and take its answers (and its
