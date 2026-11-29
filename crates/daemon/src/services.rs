@@ -9,6 +9,7 @@ use std::time::Duration;
 use spectra_base::logger::Value;
 use spectra_store::store::{self, Db};
 
+use crate::daemonhost;
 use crate::hostwatch::{self, DesktopNotifier, NoopNotifier, Notifier, RateLimitedNotifier, Service, ServiceOptions};
 use crate::metrics;
 use crate::server::{Server, ServiceEnv, Services};
@@ -62,6 +63,13 @@ impl Services for HostServices {
         });
         hostwatch::register_methods(server, &watch);
         start_watch(server, env, watch);
+        let host_facts = daemonhost::Service::new(daemonhost::Options {
+            collectors: env.collectors.clone(),
+            clock: Arc::clone(&env.clock),
+            timeout: Duration::ZERO,
+            answer_within: Duration::ZERO,
+        });
+        Arc::new(host_facts).register(server);
         Ok(())
     }
 }

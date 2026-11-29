@@ -264,58 +264,7 @@ pub fn wait_for(within: Duration, mut cond: impl FnMut() -> bool) -> bool {
     cond()
 }
 
-/// A daemon server running on its own thread, stopped when dropped.
-pub struct RunningServer {
-    pub paths: crate::paths::Paths,
-    cancel: Option<tokio::sync::oneshot::Sender<()>>,
-    done: std::sync::mpsc::Receiver<Result<(), crate::lifecycle::Error>>,
-    _dir: ShortDir,
-}
-
-impl RunningServer {
-    /// Starts `server` (built with [`RunningServer::options`]) and waits for its socket.
-    pub fn start(dir: ShortDir, server: &crate::server::Server) -> RunningServer {
-        let paths = crate::paths::Paths::in_dir(&dir.str());
-        let (cancel, rx) = tokio::sync::oneshot::channel::<()>();
-        let (done_tx, done) = std::sync::mpsc::channel();
-        let s = server.clone();
-        std::thread::spawn(move || {
-            let _ = done_tx.send(s.run_blocking(async {
-                let _ = rx.await;
-            }));
-        });
-        assert!(wait_for(Duration::from_secs(5), || std::fs::symlink_metadata(&paths.socket).is_ok()), "server did not start");
-        RunningServer { paths, cancel: Some(cancel), done, _dir: dir }
-    }
-
-    pub fn options(dir: &ShortDir) -> crate::server::Options {
-        crate::server::Options {
-            paths: crate::paths::Paths::in_dir(&dir.str()),
-            version: "dev".into(),
-            ..crate::server::Options::default()
-        }
-    }
-
-    pub fn client(&self) -> crate::client::Client {
-        crate::client::Client::dial(&self.paths.socket).expect("dial the test daemon")
-    }
-
-    /// Stops the server and returns how `run` ended.
-    pub fn stop(&mut self) -> Result<(), crate::lifecycle::Error> {
-        if let Some(c) = self.cancel.take() {
-            let _ = c.send(());
-        }
-        self.done.recv_timeout(Duration::from_secs(5)).expect("server did not stop in time")
-    }
-}
-
-impl Drop for RunningServer {
-    fn drop(&mut self) {
-        if let Some(c) = self.cancel.take() {
-            let _ = c.send(());
-        }
-    }
-}
+pub use crate::testutil::RunningServer;
 
 /// Blocks every collection until released (Go's `slowCollector`).
 pub struct SlowCollector {
