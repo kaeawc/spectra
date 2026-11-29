@@ -98,10 +98,10 @@ fn cache_triage_errors() {
 }
 
 #[test]
-fn db_check_is_not_ported_yet() {
-    let (code, out, err) = spectra(&Ctx::system("test"), &["storage", "db-check", "/x.db"]);
-    assert_eq!((code, out.as_str()), (crate::dispatch::EXIT_NOT_PORTED, ""));
-    assert!(err.starts_with("spectra storage db-check: not yet ported"), "{err}");
+fn db_check_needs_a_path() {
+    let (code, out, err) = spectra(&Ctx::system("test"), &["storage", "db-check"]);
+    assert_eq!((code, out.as_str()), (2, ""));
+    assert_eq!(err, "usage: spectra storage db-check [--json] <path>...  (a SQLite file, or a directory to scan)\n");
 }
 
 #[test]

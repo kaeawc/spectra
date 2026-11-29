@@ -23,6 +23,19 @@ serde = { workspace = true }
 # Frames are decoded to RawValue, so params and arguments reach handlers byte for byte.
 serde_json = { workspace = true }
 spectra-base = { workspace = true }
+# The command layer: each tool handler calls its `spectra_cli::api` function.
+spectra-cli = { workspace = true }
+# SIGINT and SIGTERM end the session cleanly (the one crate allowed `unsafe`).
+spectra-sys = { workspace = true }
+# `process history` asks the running daemon.
+spectra-daemon = { workspace = true }
+# The state tools read the collectors' own types (network state, launchd, install log).
+spectra-host = { workspace = true }
+spectra-macos = { workspace = true }
+# The jvm tool reads the JDK tools' own types (GC stats, agent client, flamegraph options).
+spectra-jvm = { workspace = true }
+# The snapshot tool saves into and reads the local database.
+spectra-store = { workspace = true }
 
 [dev-dependencies]
 spectra-contract = { workspace = true }

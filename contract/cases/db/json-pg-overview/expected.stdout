@@ -1,0 +1,24 @@
+{
+  "engine": "postgres",
+  "server_version": "16.3 (Debian 16.3-1.pgdg120+1)",
+  "database": "orders",
+  "user": "app_ro",
+  "read_only_session": true,
+  "size_bytes": 52428800,
+  "connections": 7,
+  "max_connections": 100,
+  "schemas": [
+    {
+      "name": "billing",
+      "table_count": 4
+    },
+    {
+      "name": "public",
+      "table_count": 12
+    },
+    {
+      "name": "a_schema_name_that_is_longer_than_thirty",
+      "table_count": 0
+    }
+  ]
+}

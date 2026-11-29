@@ -1,0 +1,6 @@
+Sample of main.orders (limit 10, 3 rows)
+id | customer_id | note | payload | amount
+--------------------------------------------------------------------------------
+1 | 1 | first | \xdead | 12.5
+2 | 2 | NULL | NULL | 1e+21
+3 | 1 | <b>&"quoted"</b> and a long note that runs past sixty chara… | \x | -0.25

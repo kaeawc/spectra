@@ -1,0 +1,35 @@
+{
+  "engine": "redis",
+  "schema": "db0",
+  "table": "session:*",
+  "limit": 10,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "session:1f9acd42",
+      "hash",
+      120,
+      [
+        {
+          "Key": "uid",
+          "Value": "42"
+        },
+        {
+          "Key": "ip",
+          "Value": "\u003c10.0.0.1\u003e"
+        }
+      ]
+    ],
+    [
+      "session:2b8f0c11",
+      "hash",
+      null,
+      "(error: WRONGTYPE Operation against a key holding the wrong kind of value)"
+    ]
+  ]
+}

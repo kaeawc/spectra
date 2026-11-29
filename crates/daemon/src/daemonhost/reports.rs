@@ -100,10 +100,10 @@ fn millis(ms: i64) -> GoDuration {
     GoDuration(ms.wrapping_mul(MS))
 }
 
-/// Non-negative milliseconds as a duration; a negative one is zero, which every check below
-/// rejects as Go's negative duration is.
+/// `time.Duration(ms) * time.Millisecond`, wrapping as Go's does, as a duration: a negative one is
+/// zero, which every check below rejects as Go's negative duration is.
 fn std_millis(ms: i64) -> Duration {
-    Duration::from_millis(u64::try_from(ms).unwrap_or(0))
+    Duration::from_nanos(u64::try_from(millis(ms).0).unwrap_or(0))
 }
 
 impl Reports {
@@ -175,7 +175,7 @@ async fn idle_rpc(idle: &IdleFn, req: Request) -> HandlerResult {
         window: std_millis(p.window_ms),
         timeout: std_millis(p.timeout_ms),
     };
-    if p.min_age_ms < 0 {
+    if millis(p.min_age_ms).0 < 0 {
         // Go's negative min age fails the same check as the other options.
         return Err(HandlerError::invalid_params(
             "invalid idle options: need min_age >= 0, max_cpu > 0, window >= 100ms, timeout > window",

@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "redis://cache/3",
+    "queue:jobs"
+  ],
+  "root": false
+}

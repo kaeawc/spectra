@@ -1,0 +1,14 @@
+[
+  {
+    "method": "helper.launchd.system.prepare",
+    "params": {
+      "action": "disable",
+      "label": "com.example.daemon"
+    },
+    "error": {
+      "kind": "rpc",
+      "code": -32001,
+      "message": "rate limited: try again later"
+    }
+  }
+]

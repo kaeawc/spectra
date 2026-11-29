@@ -1,0 +1,4 @@
+Sample of db3.user:42:name (limit 10, 1 rows)
+key | type | ttl_seconds | value
+--------------------------------------------------------------------------------
+user:42:name | string | NULL | alice & <bob>

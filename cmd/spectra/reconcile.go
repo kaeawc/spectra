@@ -60,8 +60,12 @@ func runReconcileWithIO(args []string, stdout, stderr io.Writer, load reconcileL
 	return 0
 }
 
+// reconcileHostname names this machine when --from is omitted; contract
+// recorders pin it.
+var reconcileHostname = os.Hostname
+
 func defaultReconcileLoader(from, target string) (toolchainPair, error) {
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		return toolchainPair{}, fmt.Errorf("resolve store path: %w", err)
 	}
@@ -76,7 +80,7 @@ func defaultReconcileLoader(from, target string) (toolchainPair, error) {
 		return toolchainPair{}, fmt.Errorf("list hosts: %w", err)
 	}
 	if from == "" {
-		if h, herr := os.Hostname(); herr == nil {
+		if h, herr := reconcileHostname(); herr == nil {
 			from = h
 		}
 	}

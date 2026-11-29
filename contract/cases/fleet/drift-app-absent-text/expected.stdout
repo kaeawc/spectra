@@ -1,0 +1,7 @@
+com.example.nowhere drift across 6 host(s):
+  bad-blob                 unknown
+  build-mac                absent
+  ci-runner                absent
+  dev-mac (AAAAAAAA)       absent
+  dev-mac (BBBBBBBB)       absent
+  offline-mac              unknown

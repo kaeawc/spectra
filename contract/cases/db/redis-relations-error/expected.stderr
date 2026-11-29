@@ -1,0 +1,1 @@
+dbinspect: parse dsn redis://:[redacted]@cache:6379/0: redis: invalid URL

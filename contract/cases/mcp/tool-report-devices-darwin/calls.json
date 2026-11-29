@@ -1,0 +1,223 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Wed Nov 18 12:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Wed Nov 18 13:00:00 2026 -zsh\n  710   700  80.5  1800000  440000000   501 user           Fri Nov 20 10:30:00 2026 /usr/local/go/bin/go test ./...\n  720   710  31.2    52000  407000000   501 user           Fri Nov 20 11:58:00 2026 /usr/bin/clang -c src/main.c -o build/main.o\n  730   700  45.2   401000  421000000   501 user           Thu Nov 19 10:00:00 2026 /opt/homebrew/bin/node /Users/user/wts/lane2/cli.js\n  510     1  28.4   302000  412000000   501 user           Fri Nov 20 11:40:00 2026 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme App\n  600   710   3.3    41000  410000000   501 user           Fri Nov 20 11:57:00 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/sbin/launchd_sim /Library/Developer/CoreSimulator/Devices/0A1B2C3D-1111-2222-3333-444455556666/data/var/run/launchd_bootstrap.plist\n  610   600  18.1   205000  415000000   501 user           Fri Nov 20 11:57:10 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard\n  800   730   1.5     9000  405000000   501 user           Fri Nov 20 10:00:00 2026 /Users/user/Library/Android/sdk/emulator/emulator -avd Pixel_7 -no-window\n  801   800  62.8  2900000  450000000   501 user           Fri Nov 20 10:01:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_7\n  900     1   0.1     5000  404000000   501 user           Thu Nov 19 06:00:00 2026 /usr/bin/ssh-agent\n  820     1   0.5     8000  405000000   501 user           Fri Nov 20 11:56:00 2026 /Users/user/Library/Android/sdk/emulator/emulator @Tablet -ports 5556,5557\n  821   820  40.0  2100000  450000000   501 user           Fri Nov 20 11:56:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Tablet -ports 5556,5557\n  830     1   0.0     9000  405000000   501 user           Fri Nov 20 09:00:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Wear -port=5560\n  850     1   0.1     4000  404000000   501 user           Fri Nov 20 07:00:00 2026 /Users/user/Library/Android/sdk/platform-tools/adb -L tcp:5037 fork-server server --reply-fd 4\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "devices",
+      "-l"
+    ],
+    "stdout": "* daemon not running; starting now at tcp:5037\n* daemon started successfully\nList of devices attached\nemulator-5554          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\nemulator-5556          device product:sdk_tablet model:Tablet device:emu_tab transport_id:2\nemulator-5558          offline transport_id:3\nemulator-5560          device model:Wear transport_id:4\n192.168.1.20:5555      device product:panther model:Pixel_7 device:panther transport_id:5\nadb-28141FDH200ABC-x1y2z3._adb-tls-connect._tcp device product:oriole model:Pixel_6 device:oriole transport_id:6\nR58M123ABC             unauthorized usb:1-1 transport_id:7\nlonely\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    "stdout": "Pixel_7\r\nOK\r\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "-s",
+      "emulator-5558",
+      "emu",
+      "avd",
+      "name"
+    ],
+    "stdout": "KO: unknown command\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/xcrun",
+    "args": [
+      "simctl",
+      "list",
+      "devices",
+      "booted",
+      "--json"
+    ],
+    "stdout": "{\n  \"devices\" : {\n    \"com.apple.CoreSimulator.SimRuntime.iOS-17-2\" : [\n      {\"udid\" : \"0A1B2C3D-1111-2222-3333-444455556666\", \"name\" : \"iPhone 15\", \"state\" : \"Booted\", \"isAvailable\" : true},\n      {\"udid\" : \"0A0B0C0D-9999-8888-7777-666655554444\", \"name\" : \"iPhone SE (3rd generation)\", \"state\" : \"Shutdown\"}\n    ],\n    \"com.apple.CoreSimulator.SimRuntime.watchOS-10-2\" : [\n      {\"udid\" : \"FFFF0000-1111-2222-3333-444455556666\", \"name\" : \"Apple Watch Series 9 (45mm)\", \"state\" : \"Booted\"}\n    ],\n    \"com.apple.CoreSimulator.SimRuntime.tvOS-17-2\" : []\n  }\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-a",
+      "-d",
+      "cwd",
+      "-Fpn"
+    ],
+    "stdout": "p1\nn/\np510\nn/Users/user/other/app\np650\nn/Users/user\np700\nn/Users/user/wts/lane1\np710\nn/Users/user/wts/lane1/pkg\np720\nn/Users/user/wts/lane1/pkg/build\np730\nn/Users/user/wts/lane2\np800\nn/\np801\nn/\np820\nn/Users/user/wts/lane2\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Wed Nov 18 12:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Wed Nov 18 13:00:00 2026 -zsh\n  710   700  80.5  1800000  440000000   501 user           Fri Nov 20 10:30:00 2026 /usr/local/go/bin/go test ./...\n  720   710  31.2    52000  407000000   501 user           Fri Nov 20 11:58:00 2026 /usr/bin/clang -c src/main.c -o build/main.o\n  730   700  45.2   401000  421000000   501 user           Thu Nov 19 10:00:00 2026 /opt/homebrew/bin/node /Users/user/wts/lane2/cli.js\n  510     1  28.4   302000  412000000   501 user           Fri Nov 20 11:40:00 2026 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme App\n  600   710   3.3    41000  410000000   501 user           Fri Nov 20 11:57:00 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/sbin/launchd_sim /Library/Developer/CoreSimulator/Devices/0A1B2C3D-1111-2222-3333-444455556666/data/var/run/launchd_bootstrap.plist\n  610   600  18.1   205000  415000000   501 user           Fri Nov 20 11:57:10 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard\n  800   730   1.5     9000  405000000   501 user           Fri Nov 20 10:00:00 2026 /Users/user/Library/Android/sdk/emulator/emulator -avd Pixel_7 -no-window\n  801   800  62.8  2900000  450000000   501 user           Fri Nov 20 10:01:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_7\n  900     1   0.1     5000  404000000   501 user           Thu Nov 19 06:00:00 2026 /usr/bin/ssh-agent\n  820     1   0.5     8000  405000000   501 user           Fri Nov 20 11:56:00 2026 /Users/user/Library/Android/sdk/emulator/emulator @Tablet -ports 5556,5557\n  821   820  40.0  2100000  450000000   501 user           Fri Nov 20 11:56:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Tablet -ports 5556,5557\n  830     1   0.0     9000  405000000   501 user           Fri Nov 20 09:00:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Wear -port=5560\n  850     1   0.1     4000  404000000   501 user           Fri Nov 20 07:00:00 2026 /Users/user/Library/Android/sdk/platform-tools/adb -L tcp:5037 fork-server server --reply-fd 4\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "devices",
+      "-l"
+    ],
+    "stdout": "* daemon not running; starting now at tcp:5037\n* daemon started successfully\nList of devices attached\nemulator-5554          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\nemulator-5556          device product:sdk_tablet model:Tablet device:emu_tab transport_id:2\nemulator-5558          offline transport_id:3\nemulator-5560          device model:Wear transport_id:4\n192.168.1.20:5555      device product:panther model:Pixel_7 device:panther transport_id:5\nadb-28141FDH200ABC-x1y2z3._adb-tls-connect._tcp device product:oriole model:Pixel_6 device:oriole transport_id:6\nR58M123ABC             unauthorized usb:1-1 transport_id:7\nlonely\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    "stdout": "Pixel_7\r\nOK\r\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "-s",
+      "emulator-5558",
+      "emu",
+      "avd",
+      "name"
+    ],
+    "stdout": "KO: unknown command\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/xcrun",
+    "args": [
+      "simctl",
+      "list",
+      "devices",
+      "booted",
+      "--json"
+    ],
+    "stdout": "{\n  \"devices\" : {\n    \"com.apple.CoreSimulator.SimRuntime.iOS-17-2\" : [\n      {\"udid\" : \"0A1B2C3D-1111-2222-3333-444455556666\", \"name\" : \"iPhone 15\", \"state\" : \"Booted\", \"isAvailable\" : true},\n      {\"udid\" : \"0A0B0C0D-9999-8888-7777-666655554444\", \"name\" : \"iPhone SE (3rd generation)\", \"state\" : \"Shutdown\"}\n    ],\n    \"com.apple.CoreSimulator.SimRuntime.watchOS-10-2\" : [\n      {\"udid\" : \"FFFF0000-1111-2222-3333-444455556666\", \"name\" : \"Apple Watch Series 9 (45mm)\", \"state\" : \"Booted\"}\n    ],\n    \"com.apple.CoreSimulator.SimRuntime.tvOS-17-2\" : []\n  }\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-a",
+      "-d",
+      "cwd",
+      "-Fpn"
+    ],
+    "stdout": "p1\nn/\np510\nn/Users/user/other/app\np650\nn/Users/user\np700\nn/Users/user/wts/lane1\np710\nn/Users/user/wts/lane1/pkg\np720\nn/Users/user/wts/lane1/pkg/build\np730\nn/Users/user/wts/lane2\np800\nn/\np801\nn/\np820\nn/Users/user/wts/lane2\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Wed Nov 18 12:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Wed Nov 18 13:00:00 2026 -zsh\n  710   700  80.5  1800000  440000000   501 user           Fri Nov 20 10:30:00 2026 /usr/local/go/bin/go test ./...\n  720   710  31.2    52000  407000000   501 user           Fri Nov 20 11:58:00 2026 /usr/bin/clang -c src/main.c -o build/main.o\n  730   700  45.2   401000  421000000   501 user           Thu Nov 19 10:00:00 2026 /opt/homebrew/bin/node /Users/user/wts/lane2/cli.js\n  510     1  28.4   302000  412000000   501 user           Fri Nov 20 11:40:00 2026 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme App\n  600   710   3.3    41000  410000000   501 user           Fri Nov 20 11:57:00 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/sbin/launchd_sim /Library/Developer/CoreSimulator/Devices/0A1B2C3D-1111-2222-3333-444455556666/data/var/run/launchd_bootstrap.plist\n  610   600  18.1   205000  415000000   501 user           Fri Nov 20 11:57:10 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard\n  800   730   1.5     9000  405000000   501 user           Fri Nov 20 10:00:00 2026 /Users/user/Library/Android/sdk/emulator/emulator -avd Pixel_7 -no-window\n  801   800  62.8  2900000  450000000   501 user           Fri Nov 20 10:01:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_7\n  900     1   0.1     5000  404000000   501 user           Thu Nov 19 06:00:00 2026 /usr/bin/ssh-agent\n  820     1   0.5     8000  405000000   501 user           Fri Nov 20 11:56:00 2026 /Users/user/Library/Android/sdk/emulator/emulator @Tablet -ports 5556,5557\n  821   820  40.0  2100000  450000000   501 user           Fri Nov 20 11:56:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Tablet -ports 5556,5557\n  830     1   0.0     9000  405000000   501 user           Fri Nov 20 09:00:00 2026 /Users/user/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Wear -port=5560\n  850     1   0.1     4000  404000000   501 user           Fri Nov 20 07:00:00 2026 /Users/user/Library/Android/sdk/platform-tools/adb -L tcp:5037 fork-server server --reply-fd 4\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "devices",
+      "-l"
+    ],
+    "stdout": "* daemon not running; starting now at tcp:5037\n* daemon started successfully\nList of devices attached\nemulator-5554          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\nemulator-5556          device product:sdk_tablet model:Tablet device:emu_tab transport_id:2\nemulator-5558          offline transport_id:3\nemulator-5560          device model:Wear transport_id:4\n192.168.1.20:5555      device product:panther model:Pixel_7 device:panther transport_id:5\nadb-28141FDH200ABC-x1y2z3._adb-tls-connect._tcp device product:oriole model:Pixel_6 device:oriole transport_id:6\nR58M123ABC             unauthorized usb:1-1 transport_id:7\nlonely\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "-s",
+      "emulator-5554",
+      "emu",
+      "avd",
+      "name"
+    ],
+    "stdout": "Pixel_7\r\nOK\r\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/Users/user/Library/Android/sdk/platform-tools/adb",
+    "args": [
+      "-s",
+      "emulator-5558",
+      "emu",
+      "avd",
+      "name"
+    ],
+    "stdout": "KO: unknown command\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/xcrun",
+    "args": [
+      "simctl",
+      "list",
+      "devices",
+      "--json"
+    ],
+    "stdout": "{\n  \"devices\" : {\n    \"com.apple.CoreSimulator.SimRuntime.iOS-17-2\" : [\n      {\"udid\" : \"0A1B2C3D-1111-2222-3333-444455556666\", \"name\" : \"iPhone 15\", \"state\" : \"Booted\", \"isAvailable\" : true},\n      {\"udid\" : \"0A0B0C0D-9999-8888-7777-666655554444\", \"name\" : \"iPhone SE (3rd generation)\", \"state\" : \"Shutdown\"}\n    ],\n    \"com.apple.CoreSimulator.SimRuntime.watchOS-10-2\" : [\n      {\"udid\" : \"FFFF0000-1111-2222-3333-444455556666\", \"name\" : \"Apple Watch Series 9 (45mm)\", \"state\" : \"Booted\"}\n    ],\n    \"com.apple.CoreSimulator.SimRuntime.tvOS-17-2\" : []\n  }\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-a",
+      "-d",
+      "cwd",
+      "-Fpn"
+    ],
+    "stdout": "p1\nn/\np510\nn/Users/user/other/app\np650\nn/Users/user\np700\nn/Users/user/wts/lane1\np710\nn/Users/user/wts/lane1/pkg\np720\nn/Users/user/wts/lane1/pkg/build\np730\nn/Users/user/wts/lane2\np800\nn/\np801\nn/\np820\nn/Users/user/wts/lane2\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,5 @@
+TABLE                                      SIZE       LIVE       DEAD    SEQSCAN    IDXSCAN  LAST VACUUM
+--------------------------------------------------------------------------------------------------------------
+public.very_long_table_name_for_the…     1.5 GB          3          0          1          0  -
+public.orders                              8 MB       1500         90      12000        340  2026-08-29T02:11:00Z
+billing.invoices                            0 B          0          0          0          0  -

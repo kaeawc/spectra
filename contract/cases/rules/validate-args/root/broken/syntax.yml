@@ -1,0 +1,5 @@
+rules:
+  - id: yaml-broken
+    severity: low
+    match: "apps.exists(a,"
+    message: "x"

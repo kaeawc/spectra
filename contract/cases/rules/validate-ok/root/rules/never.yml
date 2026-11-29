@@ -1,0 +1,5 @@
+rules:
+  - id: yaml-never
+    severity: high
+    match: "false"
+    message: "never fires"

@@ -30,7 +30,7 @@ pub struct LogsError {
     pub code: i32,
 }
 
-fn error_text(e: &Error) -> (String, i32) {
+pub(crate) fn error_text(e: &Error) -> (String, i32) {
     match e {
         Error::Unsupported(u) => (u.to_string(), 1),
         Error::UnsafePredicate => (logquery::UNSAFE_PREDICATE.to_string(), 2),

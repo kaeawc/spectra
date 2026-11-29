@@ -1,0 +1,67 @@
+[
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "api.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 api.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;api.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\napi.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stderr": "lsof: not found\n",
+    "exit_code": 127
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stderr": "netstat: not found\n",
+    "exit_code": 127
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tan"
+    ],
+    "stdout": "State  Recv-Q Send-Q Local Address:Port Peer Address:Port\nLISTEN 0 128 0.0.0.0:22 0.0.0.0:*\nESTAB 0 0 10.0.0.5:22 10.0.0.9:51000\nESTAB 0 0 10.0.0.5:51002 140.82.112.3:443\nTIME-WAIT 0 0 10.0.0.5:80 10.0.0.3:40000\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tlnp"
+    ],
+    "stdout": "State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process\nLISTEN 0      128          0.0.0.0:22         0.0.0.0:*     users:((\"sshd\",pid=789,fd=3))\nLISTEN 0      4096       127.0.0.53%lo:53     0.0.0.0:*     users:((\"systemd-resolve\",pid=600,fd=14))\nLISTEN 0      511             [::]:443           [::]:*     users:((\"nginx\",pid=1011,fd=6),(\"nginx\",pid=1012,fd=6))\nLISTEN 0      128                *:9100             *:*\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-ulnp"
+    ],
+    "stdout": "State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process\nUNCONN 0      0      127.0.0.53%lo:53      0.0.0.0:*    users:((\"systemd-resolve\",pid=600,fd=13))\nUNCONN 0      0            0.0.0.0:5353    0.0.0.0:*\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "api.example.test"
+    ],
+    "stdout": "traceroute to api.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  }
+]

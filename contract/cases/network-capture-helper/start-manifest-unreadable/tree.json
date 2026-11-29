@@ -1,0 +1,38 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/.spectra",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/.spectra/artifacts.json",
+      "type": "file",
+      "size": 1,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000,
+      "denied": true
+    }
+  ]
+}

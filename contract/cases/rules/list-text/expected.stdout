@@ -1,0 +1,46 @@
+SEVERITY  RULE                            SOURCE
+--------------------------------------------------------------------------------
+high      app-debuggable-posture          built-in
+high      app-gatekeeper-rejected         built-in
+medium    app-no-hardened-runtime         built-in
+medium    app-unsigned                    built-in
+medium    backup.destinationless_schedu…  built-in
+low       brew-deprecated-formula         built-in
+low       brew-stale-pinned               built-in
+high      build-daemon-jdk-gone           built-in
+medium    build-daemon-jdk-mismatch       built-in
+medium    electron-chromium-eol           built-in
+medium    fd-pressure                     built-in
+medium    java-home-mismatch              built-in
+low       jdk-major-version-drift         built-in
+high      jvm-deadlock                    built-in
+medium    jvm-eol-version                 built-in
+medium    jvm-gc-algorithm                built-in
+medium    jvm-gc-log-pressure             built-in
+low       jvm-gc-logging-disabled         built-in
+medium    jvm-gc-pressure                 built-in
+medium    jvm-heap-dump-found             built-in
+high      jvm-heap-vs-system              built-in
+medium    jvm-metaspace-pressure          built-in
+medium    jvm-native-memory-growth        built-in
+high      jvm-oom-detected                built-in
+low       jvm-oom-dump-disabled           built-in
+low       jvm-rss-exceeds-heap            built-in
+low       library-storage-footprint       built-in
+info      login-item-dangling             built-in
+medium    memory.compressor_excess        built-in
+medium    memory.sustained_pressure       built-in
+medium    memory.swap_excess              built-in
+info      network.hosts_override          built-in
+info      network.proxy_configured        built-in
+low       path-shadows-active-runtime     built-in
+medium    permission-mismatch             built-in
+medium    process-memory-hog              built-in
+info      sparse-file-inflation           built-in
+medium    spotlight.large_resident_inde…  built-in
+medium    storage.data_volume_near_full   built-in
+info      storage.staged_major_update     built-in
+high      storage.system_volume_near_fu…  built-in
+info      updates.stale_major_prepared    built-in
+
+42 rule(s)

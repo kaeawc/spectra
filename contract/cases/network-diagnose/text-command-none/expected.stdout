@@ -1,0 +1,25 @@
+=== Network diagnosis ===
+command:  nosuchapp
+default route: en0 via 192.168.1.1
+connections:   4 established
+vpn:           active (utun3, utun4)
+dns:           192.168.1.1, 1.1.1.1, 2606:4700:4700::1111
+throughput:    11 active processes
+
+top network consumers (5):
+  pid=905 curl                     total=300500 B/s
+  pid=902 zoom.us                  total=170000 B/s
+  pid=400 Google Chrome H          total=56100 B/s
+  pid=906 Spotify Helper           total=8000 B/s
+  pid=901 Slack Helper             total=2148 B/s
+
+endpoint probes (1):
+  api.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=fail(no recorded handshake)
+
+findings (5):
+  [warning] no matching running process: diagnosis may only reflect explicit targets and host network state
+  [info] other process dominates current network throughput: pid=905 curl total=300500 B/s diagnosed_app_total=0 B/s
+  [info] system proxy configured: http=proxy.corp.example:8080 https=secure.corp.example
+  [info] vpn/tunnel interfaces active: utun3, utun4
+  [info] host trust store check was partial: these sources (CA bundles or keychains) exist but could not be read, so an affected root in them would not be reported: /System/Library/Keychains/SystemRootCertificates.keychain

@@ -1,0 +1,4 @@
+{
+  "engine": "redis",
+  "foreign_keys": null
+}

@@ -1,0 +1,1 @@
+dbinspect: collection "users" needs a database: use db.collection or a DSN with a database

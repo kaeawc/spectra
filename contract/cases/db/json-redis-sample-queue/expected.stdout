@@ -1,0 +1,23 @@
+{
+  "engine": "redis",
+  "schema": "db3",
+  "table": "queue:jobs",
+  "limit": 10,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "queue:jobs",
+      "list",
+      null,
+      [
+        "a",
+        "b"
+      ]
+    ]
+  ]
+}

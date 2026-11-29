@@ -1,0 +1,7 @@
+usage: spectra db <discover|overview|schema|relations|stats|sample> [flags]
+  discover   Find database connections and env credentials on this host
+  overview   Server version, database size, schemas (read-only session)
+  schema     Tables with columns and indexes
+  relations  Foreign-key relationships between tables
+  stats      Per-table scan, row, and vacuum health (estimates only)
+  sample     Read up to N rows from one table (row data may contain PII)

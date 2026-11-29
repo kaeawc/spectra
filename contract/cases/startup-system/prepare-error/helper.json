@@ -1,0 +1,13 @@
+[
+  {
+    "method": "helper.launchd.system.prepare",
+    "params": {
+      "action": "disable",
+      "label": "com.example.daemon"
+    },
+    "error": {
+      "kind": "other",
+      "message": "helper: read header: EOF"
+    }
+  }
+]
