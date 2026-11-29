@@ -149,8 +149,10 @@ pub struct Ctx {
     /// The Apple Silicon SoC energy sampler (IOReport) for `spectra power --joules`; recorded
     /// cases replay a [`spectra_host::sysinfo::ioreport::FixedSoc`].
     pub soc: Arc<dyn SocSource>,
-    /// The privileged helper, for `spectra power --deep`; recorded cases replay a
-    /// [`spectra_host::helperclient::FixedHelper`].
+    /// The privileged helper, for `spectra power --deep`, `network firewall`, `network capture
+    /// start|stop` and `startup --scope system`; recorded cases replay a
+    /// [`spectra_host::helperclient::FixedHelper`] or a
+    /// [`spectra_host::helperclient::RecordedHelper`].
     pub helper: Arc<dyn HelperSource>,
     /// The daemon's recorded spawn origins for `spectra orphans`; recorded cases replay a
     /// [`spectra_host::orphans::origin::FixedOrigins`].
@@ -430,6 +432,28 @@ pub fn network_capture_summary(
     opts: &crate::network::capture::SummaryOptions,
 ) -> Result<spectra_host::netcap::PcapSummary, String> {
     crate::network::capture::summarize(ctx, opts)
+}
+
+/// What `spectra network capture start` does: the privileged helper (`ctx.helper`) starts a
+/// bounded tcpdump capture, filed in the artifact manifest through `ctx.artifacts` (Go's
+/// `helperclient.NetCaptureStart` and `recordNetworkCaptureArtifact`).
+pub fn network_capture_start(
+    ctx: &Ctx,
+    opts: &crate::network::capture::StartOptions,
+) -> Result<crate::network::capture::Recorded, spectra_host::helperclient::HelperError> {
+    crate::network::capture::start(ctx, opts)
+}
+
+/// What `spectra network capture stop` does: the privileged helper stops the capture `handle`,
+/// filed in the artifact manifest (Go's `helperclient.NetCaptureStop`).
+pub fn network_capture_stop(ctx: &Ctx, handle: &str) -> Result<crate::network::capture::Recorded, spectra_host::helperclient::HelperError> {
+    crate::network::capture::stop(ctx, handle)
+}
+
+/// What `spectra network firewall` reports: the pf rules, read by the privileged helper
+/// (`ctx.helper`; Go's `helperclient.FirewallRules`).
+pub fn network_firewall(ctx: &Ctx) -> Result<Option<spectra_host::helperclient::ResultMap>, spectra_host::helperclient::HelperError> {
+    crate::network::firewall::collect(ctx)
 }
 
 /// What `spectra owner` reports: who holds a port, a path or a pid, or with `opts.under` who is

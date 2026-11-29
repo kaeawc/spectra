@@ -1,0 +1,8 @@
+capture started
+  handle: cap-2
+  interface: utun3
+  duration_ms: 1.5
+  size_bytes: 100000000
+  wait_error: signal: killed
+  owner_error: true
+  stat_error: <nil>

@@ -455,20 +455,77 @@ fn truncate_by_rune() {
 
 #[test]
 fn capture_usage_and_unported_subcommands() {
-    let ctx = Ctx { env: Arc::new(MapEnv::default()), ..Ctx::system("test") };
+    // No helper answers: a helper call would be an unavailable helper, never a real socket.
+    let ctx = Ctx {
+        env: Arc::new(MapEnv::default()),
+        helper: Arc::new(spectra_host::helperclient::RecordedHelper::new(Vec::new())),
+        ..Ctx::system("test")
+    };
     assert_eq!(
         run_ctx(&ctx, &["network", "capture"]),
         (2, String::new(), "usage: spectra network capture [start|stop|summarize] ...\n".into())
     );
     assert_eq!(run_ctx(&ctx, &["network", "capture", "x"]).2, "unknown network capture command \"x\"\n");
-    for sub in ["start", "stop"] {
-        let (code, out, err) = run_ctx(&ctx, &["network", "capture", sub, "--json"]);
-        assert_eq!((code, out.as_str()), (crate::dispatch::EXIT_NOT_PORTED, ""));
-        assert!(err.starts_with(&format!("spectra network capture {sub}: not yet ported")), "{err}");
+    // Go: TestRunNetworkCaptureRequiresInterface.
+    assert_eq!(
+        run_ctx(&ctx, &["network", "capture", "start", "--json"]),
+        (2, String::new(), "network capture start requires --interface\n".into())
+    );
+    assert_eq!(
+        run_ctx(&ctx, &["network", "capture", "stop"]).2,
+        "usage: spectra network capture stop [--json] [--summarize] [--limit N] <handle>\n"
+    );
+    assert_eq!(run_ctx(&ctx, &["network", "diagnose"]).0, crate::dispatch::EXIT_NOT_PORTED);
+}
+
+fn helper_ctx(exchanges: Vec<spectra_host::helperclient::Exchange>) -> (Ctx, Arc<spectra_host::helperclient::RecordedHelper>) {
+    let helper = Arc::new(spectra_host::helperclient::RecordedHelper::new(exchanges));
+    let writer = Arc::new(spectra_host::artifact::MemWriter::default());
+    let ctx = Ctx { env: Arc::new(MapEnv::default()), helper: Arc::clone(&helper) as _, artifacts: writer, ..Ctx::system("test") };
+    (ctx, helper)
+}
+
+fn answer(method: &str, result: &str) -> spectra_host::helperclient::Exchange {
+    spectra_host::helperclient::Exchange { method: method.into(), result: Some(result.into()), ..Default::default() }
+}
+
+// Go: TestRunNetworkCaptureStartCallsHelper.
+#[test]
+fn capture_start_sends_the_flags_and_prints_the_result() {
+    let (ctx, helper) = helper_ctx(vec![answer(
+        "helper.net_capture.start",
+        r#"{"handle":"h1","interface":"en0","duration_ms":5000,"output_path":"/x.pcap"}"#,
+    )]);
+    let (code, out, err) =
+        run_ctx(&ctx, &["network", "capture", "start", "--interface", "en0", "--duration", "5s", "--proto", "udp", "--port", "53"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, "capture started\n  handle: h1\n  interface: en0\n  duration_ms: 5000\n  output_path: /x.pcap\n");
+    let params = serde_json::json!({"interface": "en0", "duration_ms": 5000, "snap_len": 0, "proto": "udp", "host": "", "port": 53});
+    assert_eq!(helper.sent(), vec![("helper.net_capture.start".to_string(), params)]);
+}
+
+// Go: TestRunNetworkCaptureUnavailableHelper.
+#[test]
+fn an_unavailable_helper_says_how_to_install_it() {
+    let unavailable = spectra_host::helperclient::Exchange {
+        error: Some(spectra_host::helperclient::ExchangeError { kind: "unavailable".into(), ..Default::default() }),
+        ..Default::default()
+    };
+    for args in [&["network", "capture", "stop", "h1"][..], &["network", "firewall"]] {
+        let (ctx, _) = helper_ctx(vec![unavailable.clone()]);
+        assert_eq!(
+            run_ctx(&ctx, args),
+            (1, String::new(), "privileged helper not running; install with: sudo spectra install-helper\n".into())
+        );
     }
-    for sub in ["diagnose", "firewall"] {
-        assert_eq!(run_ctx(&ctx, &["network", sub]).0, crate::dispatch::EXIT_NOT_PORTED, "{sub}");
-    }
+}
+
+#[test]
+fn firewall_prints_the_raw_rules_with_a_final_newline() {
+    let (ctx, _) = helper_ctx(vec![answer("helper.firewall.rules", r#"{"raw_rules":"pass all"}"#)]);
+    assert_eq!(run_ctx(&ctx, &["network", "firewall"]), (0, "pass all\n".into(), String::new()));
+    let (ctx, _) = helper_ctx(vec![answer("helper.firewall.rules", "null")]);
+    assert_eq!(run_ctx(&ctx, &["network", "firewall"]).1, "no firewall rules\n");
 }
 
 // Go: TestRunNetworkCaptureSummarize and ...JSON, on a pcap built in place.

@@ -25,6 +25,10 @@
 //!   `network-capture/`: `spectra network` and its subcommands on recorded macOS tools, Linux
 //!   `/proc`, `/sys` and `/etc` trees, probe responses, scripted `nettop`/`ss` runs (replayed in
 //!   order, advancing the clock) and pcap files.
+//! - `network-firewall/`, `network-capture-helper/` and `startup-system/`: the commands that go
+//!   through the privileged helper, with each helper-client call answered from `helper.json`
+//!   (and the requests checked against it), artifact-manifest writes in `mutations.json`, and
+//!   for `startup-system` the startup cases' launchd world, a terminal and its input.
 //! - `owner/`, `orphans/`, `idle/` and `spawns/`: the worktree-hygiene commands on recorded macOS
 //!   `ps`, `lsof` and `ss` answers and Linux `/proc` trees: pids, ports, paths and `--under`
 //!   (exit 4 included), leftovers by worktree with the daemon's recorded origins, long-idle
@@ -1047,6 +1051,77 @@ fn replay_network_kind(kind: &str, count: usize) {
         })
         .collect();
     assert!(failed.is_empty(), "{} of {} {kind} cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// The recorded helper of a helper-client case (`helper.json`).
+fn recorded_helper(case: &Case) -> Arc<spectra_host::helperclient::RecordedHelper> {
+    let raw = OsFs.read(&case.dir.join("helper.json")).unwrap_or_else(|e| panic!("{}: helper.json: {e}", case.name));
+    let exchanges: Vec<spectra_host::helperclient::Exchange> = serde_json::from_slice(&raw).expect("helper.json");
+    Arc::new(spectra_host::helperclient::RecordedHelper::new(exchanges))
+}
+
+/// The requests the Go build made (`helper.json`) against those `helper` was asked.
+fn check_helper_requests(case: &Case, helper: &spectra_host::helperclient::RecordedHelper) -> Result<(), String> {
+    let raw = OsFs.read(&case.dir.join("helper.json")).map_err(|e| format!("{}: helper.json: {e}", case.name))?;
+    let want: Vec<spectra_host::helperclient::Exchange> = serde_json::from_slice(&raw).expect("helper.json");
+    let want: Vec<(String, serde_json::Value)> = want.into_iter().map(|e| (e.method, e.params)).collect();
+    let got = helper.sent();
+    if want != got {
+        return Err(format!("{}: helper requests differ from the Go build\n  go:   {want:?}\n  rust: {got:?}", case.name));
+    }
+    Ok(())
+}
+
+/// Runs one `network-firewall` or `network-capture-helper` case: `inspect`'s inputs (tree, env,
+/// clock, zone), the recorded helper and the artifact manifest through a `MemWriter`. Stdout,
+/// stderr, the exit code, the helper requests and the manifest writes, in order, match Go's.
+fn run_network_helper_case(case: &Case) -> Result<(), String> {
+    use spectra_macos::nativeprofile::FileOp;
+    let (base, args) = inspect_ctx(case);
+    let helper = recorded_helper(case);
+    let writer = Arc::new(spectra_host::artifact::MemWriter::default());
+    let ctx = Ctx {
+        helper: Arc::clone(&helper) as Arc<dyn spectra_host::helperclient::HelperSource>,
+        artifacts: Arc::clone(&writer) as Arc<dyn spectra_host::artifact::ManifestWriter>,
+        ..base
+    };
+    let (code, out, err) = run(&ctx, &args);
+    std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+        .map_err(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))?;
+    check_helper_requests(case, &helper)?;
+    let got: Vec<FileOp> =
+        writer.writes().into_iter().map(|w| FileOp { op: w.op, path: w.path, mode: w.mode, data: w.data, ..FileOp::default() }).collect();
+    let raw = OsFs.read(&case.dir.join("mutations.json")).map_err(|e| format!("{}: mutations.json: {e}", case.name))?;
+    let want: Option<Vec<FileOp>> = serde_json::from_slice(&raw).map_err(|e| format!("{}: mutations.json: {e}", case.name))?;
+    let want = want.unwrap_or_default();
+    if want != got {
+        return Err(format!("{}: manifest writes differ from the Go build\n  go:   {want:?}\n  rust: {got:?}", case.name));
+    }
+    Ok(())
+}
+
+fn replay_network_helper(kind: &str, count: usize) {
+    let cases = spectra_contract::cases(kind);
+    assert_eq!(cases.len(), count, "{kind}: a case was added or removed");
+    let failed: Vec<String> = cases.iter().filter_map(|c| run_network_helper_case(c).err()).collect();
+    assert!(failed.is_empty(), "{} of {} {kind} cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// `spectra network firewall`, raw and JSON, through the helper client: rules with and without a
+/// trailing newline, none, a null, missing or non-object result, Go's float64 numbers, a
+/// missing, rate-limited and failing helper, and flag errors.
+#[test]
+fn network_firewall_matches_go_through_dispatch() {
+    replay_network_helper("network-firewall", 15);
+}
+
+/// `spectra network capture start|stop` through the helper client: the parameters sent, every
+/// result field the text prints, the artifact manifest (new, appended, sized from the capture,
+/// unreadable, no home), `stop --summarize` over a pcap in the tree, helper failures, usage and
+/// flag errors.
+#[test]
+fn network_capture_start_stop_match_go_through_dispatch() {
+    replay_network_helper("network-capture-helper", 30);
 }
 
 /// `spectra network`: routes, DNS, proxies, hosts overrides, listening ports, VPN tunnels and

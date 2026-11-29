@@ -1,0 +1,5 @@
+capture started
+  handle: cap-1
+  interface: en0
+  duration_ms: 30000
+  output_path: /Users/user/.spectra/netcap/cap-1.pcap

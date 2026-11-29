@@ -1,0 +1,8 @@
+invalid value "x" for flag -limit: parse error
+Usage of spectra network capture stop:
+  -json
+    	Emit JSON instead of a human summary
+  -limit int
+    	Maximum protocol events to include when summarizing (default 100)
+  -summarize
+    	Summarize the completed pcap after stopping
