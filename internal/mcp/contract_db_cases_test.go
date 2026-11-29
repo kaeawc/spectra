@@ -21,8 +21,9 @@ import (
 // netstat answers and connection environment variables, and every inspection on a canned
 // postgres catalog (conn.json, the file the CLI's db cases replay too) or on the SQLite fixture
 // files under contract/cases/db-sqlite-fixture/root (the working directory of the cases that
-// set Root, so paths are relative and record the same bytes anywhere). The MySQL, Redis and
-// MongoDB engines are not recorded: their Go collectors would dial a real server.
+// set Root, so paths are relative and record the same bytes anywhere), on a canned MySQL
+// catalog (conn.json), Redis keyspace (redis.json) and MongoDB deployment (mongo.json). No case
+// dials a server.
 
 // ctMCPDbConn is conn.json: a canned server. Each query answers from the first entry whose
 // match is a substring of the SQL.
@@ -228,8 +229,12 @@ type ctMCPDbHost struct {
 type ctMCPDbCase struct {
 	env  map[string]string
 	conn *ctMCPDbConn
-	cmds map[string]proc.Response
-	root bool
+	// redis and mongo are redis.json and mongo.json: canned servers behind Options.ConnectRedis
+	// and Options.ConnectMongo (contract_db_engines_test.go).
+	redis *ctMCPDbRedis
+	mongo *ctMCPDbMongo
+	cmds  map[string]proc.Response
+	root  bool
 }
 
 func ctMCPDbSpec(requests []string, dc ctMCPDbCase) ctMCPSpec {
@@ -241,12 +246,23 @@ func ctMCPDbSpec(requests []string, dc ctMCPDbCase) ctMCPSpec {
 			rec := &contracttest.Recorder{Inner: fake}
 			t.Cleanup(func() { rec.Save(t, c) })
 			var opts dbinspect.Options
-			if dc.conn != nil {
-				b, err := json.MarshalIndent(dc.conn, "", "  ")
+			fixture := func(name string, v any) {
+				b, err := json.MarshalIndent(v, "", "  ")
 				if err != nil {
 					t.Fatal(err)
 				}
-				ctAppsCaseFile(t, c, "conn.json", append(b, '\n'))
+				ctAppsCaseFile(t, c, name, append(b, '\n'))
+			}
+			if dc.redis != nil {
+				fixture("redis.json", dc.redis)
+				opts.ConnectRedis = ctMCPDbRedisConnector(dc.redis)
+			}
+			if dc.mongo != nil {
+				fixture("mongo.json", dc.mongo)
+				opts.ConnectMongo = ctMCPDbMongoConnector(dc.mongo)
+			}
+			if dc.conn != nil {
+				fixture("conn.json", dc.conn)
 				conn := *dc.conn
 				opts.Connect = func(context.Context, string) (dbinspect.Conn, error) {
 					if conn.ConnectError != "" {
@@ -444,6 +460,133 @@ func init() {
 		ctMCPDbAnswer{Match: "pg_database_size", Rows: [][]map[string]json.RawMessage{{ctMCPDbText(""), ctMCPDbText(""), ctMCPDbText(""), ctMCPDbBool(false), ctMCPDbInt(0), ctMCPDbInt(0), ctMCPDbInt(0)}}},
 		ctMCPDbAnswer{Match: "SELECT * FROM", Columns: []string{"id"}},
 	)}))
+
+	const (
+		my = `"dsn":"mysql://app:pw@db/orders"`
+		rd = `"dsn":"redis://:pw@cache:6379/0"`
+		mg = `"dsn":"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0"`
+	)
+	inspect := func(dsn string, sample string) []string {
+		return ctMCPSession(
+			ctMCPDbCall(1, `{"operation":"overview",`+dsn+`}`),
+			ctMCPDbCall(2, `{"operation":"schema",`+dsn+`}`),
+			ctMCPDbCall(3, `{"operation":"schema",`+dsn+`,"schema":"nothing"}`),
+			ctMCPDbCall(4, `{"operation":"relations",`+dsn+`}`),
+			ctMCPDbCall(5, `{"operation":"stats",`+dsn+`}`),
+			ctMCPDbCall(6, `{"operation":"stats",`+dsn+`,"schema":"analytics"}`),
+			ctMCPDbCall(7, `{"operation":"sample",`+dsn+`,"table":"`+sample+`","confirm_sensitive":true}`),
+			ctMCPDbCall(8, `{"operation":"sample",`+dsn+`,"table":"`+sample+`","confirm_sensitive":true,"limit":1}`),
+			ctMCPDbCall(9, `{"operation":"sample",`+dsn+`,"table":"nope","confirm_sensitive":true}`),
+			ctMCPDbCall(10, `{"operation":"sample",`+dsn+`,"table":"`+sample+`"}`),
+		)
+	}
+	ctMCPAddTool("tool-db-mysql", ctMCPDbSpec(inspect(my, "invoices"), ctMCPDbCase{conn: ctMCPDbMySQLCatalog()}))
+	ctMCPAddTool("tool-db-mysql-sample-schema", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"sample",`+my+`,"table":"billing.we`+"`"+`ird","confirm_sensitive":true,"limit":2}`),
+		ctMCPDbCall(2, `{"operation":"overview","dsn":"app@tcp(db)/orders"}`),
+	), ctMCPDbCase{conn: ctMCPDbMySQLCatalog()}))
+	ctMCPAddTool("tool-db-mysql-empty", ctMCPDbSpec(inspect(my, "invoices"), ctMCPDbCase{conn: &ctMCPDbConn{Queries: []ctMCPDbAnswer{{Match: "SELECT"}}}}))
+	ctMCPAddTool("tool-db-mysql-connect-error", ctMCPDbSpec(inspect(my, "invoices"), ctMCPDbCase{conn: &ctMCPDbConn{
+		ConnectError: "dbinspect: force read-only session: Error 1045 (28000): Access denied for user 'app'@'10.0.0.2' (using password: YES)",
+	}}))
+	ctMCPAddTool("tool-db-mysql-query-errors", ctMCPDbSpec(inspect(my, "invoices"), ctMCPDbCase{conn: ctMCPDbMySQLWith(
+		ctMCPDbAnswer{Match: "PROCESSLIST", Error: "Error 1227 (42000): Access denied; you need (at least one of) the PROCESS privilege(s)"},
+		ctMCPDbAnswer{Match: "CASE table_type", Error: "Error 1146 (42S02): Table 'information_schema.TABLES' doesn't exist"},
+		ctMCPDbAnswer{Match: "REFERENTIAL_CONSTRAINTS", Error: "boom"},
+		ctMCPDbAnswer{Match: "ORDER BY (data_length", RowsError: "Error 3024 (HY000): Query execution was interrupted"},
+		ctMCPDbAnswer{Match: "table_schema = DATABASE()", RowsError: "conn reset"},
+	)}))
+
+	ctMCPAddTool("tool-db-redis", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"overview",`+rd+`}`),
+		ctMCPDbCall(2, `{"operation":"schema",`+rd+`}`),
+		ctMCPDbCall(3, `{"operation":"relations",`+rd+`}`),
+		ctMCPDbCall(4, `{"operation":"stats",`+rd+`}`),
+		ctMCPDbCall(5, `{"operation":"sample",`+rd+`,"table":"session:*","confirm_sensitive":true}`),
+		ctMCPDbCall(6, `{"operation":"sample",`+rd+`,"table":"session:*","confirm_sensitive":true,"limit":1}`),
+		ctMCPDbCall(7, `{"operation":"sample","dsn":"redis://cache/3","table":"board","confirm_sensitive":true}`),
+		ctMCPDbCall(8, `{"operation":"sample","dsn":"redis://cache/3","table":"events","confirm_sensitive":true}`),
+		ctMCPDbCall(9, `{"operation":"sample","dsn":"redis://cache/3","table":"user:42:name","confirm_sensitive":true}`),
+		ctMCPDbCall(10, `{"operation":"sample","dsn":"redis://cache/3","table":"tags","confirm_sensitive":true}`),
+		ctMCPDbCall(11, `{"operation":"sample","dsn":"redis://cache/3","table":"queue:jobs","confirm_sensitive":true}`),
+		ctMCPDbCall(12, `{"operation":"sample","dsn":"redis://cache/3","table":"doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b","confirm_sensitive":true}`),
+		ctMCPDbCall(13, `{"operation":"sample",`+rd+`,"table":"nothing:[0-9]?","confirm_sensitive":true}`),
+		ctMCPDbCall(14, `{"operation":"sample",`+rd+`,"table":"gone","confirm_sensitive":true}`),
+		ctMCPDbCall(15, `{"operation":"sample",`+rd+`,"table":"board"}`),
+	), ctMCPDbCase{redis: ctMCPDbRedisServer()}))
+	ctMCPAddTool("tool-db-redis-valkey", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"overview","dsn":"rediss://replica:6380/10"}`),
+	), ctMCPDbCase{redis: ctMCPDbRedisWith(func(s *ctMCPDbRedis) {
+		s.Info[""] = "valkey_version:8.0.1\r\nredis_version:7.2.4\r\nrole:slave\r\nused_memory:99999999999999999999\r\nconnected_clients:-4\r\n"
+		s.Config = nil
+	})}))
+	redisAll := ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"overview",`+rd+`}`),
+		ctMCPDbCall(2, `{"operation":"schema",`+rd+`}`),
+		ctMCPDbCall(3, `{"operation":"relations",`+rd+`}`),
+		ctMCPDbCall(4, `{"operation":"stats",`+rd+`}`),
+		ctMCPDbCall(5, `{"operation":"sample",`+rd+`,"table":"user:42:name","confirm_sensitive":true}`),
+	)
+	ctMCPAddTool("tool-db-redis-empty", ctMCPDbSpec(redisAll, ctMCPDbCase{redis: &ctMCPDbRedis{}}))
+	ctMCPAddTool("tool-db-redis-connect-error", ctMCPDbSpec(redisAll, ctMCPDbCase{redis: &ctMCPDbRedis{
+		ConnectError: "dbinspect: ping redis://:[redacted]@cache:6379/0: WRONGPASS invalid username-password pair or user is disabled.",
+	}}))
+	ctMCPAddTool("tool-db-redis-info-error", ctMCPDbSpec(redisAll, ctMCPDbCase{redis: &ctMCPDbRedis{
+		InfoError: "NOPERM this user has no permissions to run the 'info' command",
+	}}))
+	ctMCPAddTool("tool-db-redis-key-errors", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"schema",`+rd+`}`),
+		ctMCPDbCall(2, `{"operation":"sample",`+rd+`,"table":"user:42:name","confirm_sensitive":true}`),
+		ctMCPDbCall(3, `{"operation":"sample",`+rd+`,"table":"session:*","confirm_sensitive":true}`),
+	), ctMCPDbCase{redis: ctMCPDbRedisWith(func(s *ctMCPDbRedis) {
+		s.Scans[1].Error = "LOADING Redis is loading the dataset in memory"
+		s.TypeErrors = map[string]string{"user:42:name": "NOPERM no TYPE"}
+	})}))
+
+	ctMCPAddTool("tool-db-mongo", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"overview",`+mg+`}`),
+		ctMCPDbCall(2, `{"operation":"schema",`+mg+`}`),
+		ctMCPDbCall(3, `{"operation":"schema",`+mg+`,"schema":"analytics"}`),
+		ctMCPDbCall(4, `{"operation":"relations",`+mg+`}`),
+		ctMCPDbCall(5, `{"operation":"stats",`+mg+`}`),
+		ctMCPDbCall(6, `{"operation":"stats",`+mg+`,"schema":"analytics"}`),
+		ctMCPDbCall(7, `{"operation":"sample",`+mg+`,"table":"users","confirm_sensitive":true}`),
+		ctMCPDbCall(8, `{"operation":"sample","dsn":"mongodb://mongo1","table":"app.users","confirm_sensitive":true,"limit":1}`),
+		ctMCPDbCall(9, `{"operation":"sample","dsn":"mongodb://mongo1","table":"users","confirm_sensitive":true}`),
+		ctMCPDbCall(10, `{"operation":"sample",`+mg+`,"table":"nope","confirm_sensitive":true}`),
+		ctMCPDbCall(11, `{"operation":"sample",`+mg+`,"table":"orders","confirm_sensitive":true}`),
+		ctMCPDbCall(12, `{"operation":"sample",`+mg+`,"table":"users"}`),
+	), ctMCPDbCase{mongo: ctMCPDbMongoServer()}))
+	ctMCPAddTool("tool-db-mongo-all-dbs", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"overview","dsn":"mongodb://mongo1"}`),
+	), ctMCPDbCase{mongo: ctMCPDbMongoWith(func(s *ctMCPDbMongo) {
+		s.Commands = append(s.Commands, ctMCPDbMongoCmd{DB: "admin", Name: "dbStats", Reply: ctMCPDbRaw(`{"collections":1,"dataSize":0,"indexSize":0}`)})
+	})}))
+	mongoAll := ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"overview",`+mg+`}`),
+		ctMCPDbCall(2, `{"operation":"schema",`+mg+`}`),
+		ctMCPDbCall(3, `{"operation":"relations",`+mg+`}`),
+		ctMCPDbCall(4, `{"operation":"stats",`+mg+`}`),
+		ctMCPDbCall(5, `{"operation":"sample",`+mg+`,"table":"users","confirm_sensitive":true}`),
+	)
+	ctMCPAddTool("tool-db-mongo-connect-error", ctMCPDbSpec(mongoAll, ctMCPDbCase{mongo: &ctMCPDbMongo{
+		ConnectError: "dbinspect: ping mongodb://ops:[redacted]@mongo1:27017,mongo2:27017/app?replicaSet=rs0: server selection error: context deadline exceeded",
+	}}))
+	ctMCPAddTool("tool-db-mongo-errors", ctMCPDbSpec(mongoAll, ctMCPDbCase{mongo: ctMCPDbMongoWith(func(s *ctMCPDbMongo) {
+		s.Commands = s.Commands[:2]
+		s.CollectionErrors = map[string]string{"app": "(Unauthorized) not authorized"}
+		s.FindErrors = map[string]string{"app.users": "(QueryExceededMemoryLimitNoDiskUseAllowed) too big"}
+	})}))
+	ctMCPAddTool("tool-db-mongo-list-dbs-error", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"schema","dsn":"mongodb://mongo1/"}`),
+		ctMCPDbCall(2, `{"operation":"overview",`+mg+`}`),
+	), ctMCPDbCase{mongo: ctMCPDbMongoWith(func(s *ctMCPDbMongo) {
+		s.DatabasesError = "(Unauthorized) command listDatabases requires authentication"
+		s.Commands = s.Commands[2:3]
+	})}))
+	ctMCPAddTool("tool-db-mongo-no-server-facts", ctMCPDbSpec(ctMCPSession(
+		ctMCPDbCall(1, `{"operation":"overview",`+mg+`}`),
+	), ctMCPDbCase{mongo: ctMCPDbMongoWith(func(s *ctMCPDbMongo) { s.Commands = s.Commands[2:3] })}))
 
 	sqlite := ctMCPSession(
 		// Not recorded: an overview of a database file (it names the file by its path on the

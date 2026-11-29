@@ -16,7 +16,7 @@
 //! | [`metrics`] | `metrics` |
 //! | [`issues`] | `issues` |
 //! | [`diagnose`] | `diagnose` |
-//! | [`db`] | `db` (PostgreSQL and SQLite; the other engines answer not yet ported) |
+//! | [`db`] | `db` (PostgreSQL, MySQL, SQLite, MongoDB and Redis) |
 //!
 //! Not registered yet, because their command layer is not ported: `triage` and `playbook`
 //! (the playbook and what's-wrong engines), and `host_health` and `alerts` (daemon RPCs, #809).

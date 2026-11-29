@@ -1,8 +1,9 @@
 //! The `db` tool (Go's `toolDB` and `toolDBSample`): read-only discovery and inspection of the
 //! databases apps connect to, through `spectra_cli::api::db_*`.
 //!
-//! PostgreSQL and SQLite are served; a MySQL, MongoDB or Redis DSN answers a tool error saying
-//! the engine is not yet ported to the Rust build (the Go build serves it).
+//! Every engine the connector reaches is served (PostgreSQL, MySQL, SQLite, MongoDB, Redis). An
+//! engine whose connector has no client (a build without the `db` feature) answers a tool error
+//! saying it is not yet ported to the Rust build.
 
 use serde::Serialize;
 use serde_json::value::RawValue;

@@ -1,0 +1,19 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"overview\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"schema\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"schema\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\",\"schema\":\"analytics\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"relations\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"stats\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"stats\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\",\"schema\":\"analytics\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\",\"table\":\"users\",\"confirm_sensitive\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"mongodb://mongo1\",\"table\":\"app.users\",\"confirm_sensitive\":true,\"limit\":1}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"mongodb://mongo1\",\"table\":\"users\",\"confirm_sensitive\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\",\"table\":\"nope\",\"confirm_sensitive\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\",\"table\":\"orders\",\"confirm_sensitive\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0\",\"table\":\"users\"}}}"
+  ],
+  "host": {}
+}
