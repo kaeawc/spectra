@@ -438,7 +438,24 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
         // Which processes moved bytes during the sample depends on the machine's traffic at that
         // moment, so the rows are not part of the shape being compared.
-        let ignore: Vec<String> = if method == "network.current" { vec!["$.process_throughput".into()] } else { Vec::new() };
+        let mut ignore: Vec<String> = if method == "network.current" { vec!["$.process_throughput".into()] } else { Vec::new() };
+        if method == "process.list" {
+            // Both daemons set `warning` on the same condition (the classifier errors or outlasts
+            // its timeout), and on a loaded runner either may. Its presence is the machine's, so
+            // only its text is held to Go's form.
+            ignore.push("$.warning".into());
+            for (build, body) in [("Go", &g), ("Rust", &r)] {
+                let warning = serde_json::from_slice::<serde_json::Value>(body)
+                    .ok()
+                    .and_then(|v| v.get("warning").and_then(|w| w.as_str().map(String::from)));
+                if let Some(w) = warning {
+                    assert!(
+                        w.starts_with("classify: ") && w.ends_with(" (remaining processes left unknown)"),
+                        "{method}: the {build} daemon's warning is {w:?}"
+                    );
+                }
+            }
+        }
         let report = spectra_contract::shape::compare_json(&g, &r, &ignore).unwrap_or_else(|e| panic!("{method}: {e}"));
         if !report.differences.is_empty() {
             differ.push(format!("{method}: {:?}", report.differences));
