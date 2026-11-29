@@ -3,8 +3,8 @@
 //! `.hprof` dumps diffed and ranked, and an `.hprof` dump's object graph for retained sizes, leak
 //! suspects and paths to GC roots ([`spectra_jvm::heap`]). Files are read through `ctx.fs`.
 //!
-//! `heap-hprof --leak-suspects --file-issues` files its findings in the issues database, which
-//! lands with the store (wave 7); with findings to file, this build takes the not-yet-ported path.
+//! `heap-hprof --leak-suspects --file-issues` files its findings in the issues database
+//! ([`crate::issues::file_leak_issues`]).
 
 use std::io::{self, Read, Write};
 
@@ -20,7 +20,6 @@ use spectra_jvm::jvm::reads::{self, HeapHistogramReport};
 
 use super::{encode, parse_pid};
 use crate::api::{Cli, Ctx};
-use crate::dispatch::not_yet_ported;
 use crate::flags::{FlagSet, Handle, goconv};
 use crate::process::truncate;
 
@@ -600,13 +599,31 @@ fn run_leaks(cli: &mut Cli<'_>, opts: LeaksOptions, file_issues: bool, as_json: 
         Err(e) => return fail(cli, &e),
     };
     note_unresolved(cli, read.unresolved);
-    if file_issues && !read.result.findings.is_empty() {
-        return not_yet_ported(cli, "jvm heap-hprof --file-issues");
+    let mut result = read.result;
+    if file_issues && !result.findings.is_empty() {
+        let inputs: Vec<spectra_store::store::FindingInput> = result
+            .findings
+            .iter()
+            .map(|f| spectra_store::store::FindingInput {
+                rule_id: f.rule_id.clone(),
+                subject: f.subject.clone(),
+                severity: f.severity.clone(),
+                message: f.message.clone(),
+                fix: f.fix.clone(),
+            })
+            .collect();
+        match crate::issues::file_leak_issues(cli.ctx, &inputs) {
+            Ok(ids) => {
+                let _ = writeln!(cli.stderr, "filed {} leak-suspect issue(s); see `spectra issues list`", ids.len());
+                result.issue_ids = ids;
+            }
+            Err(e) => return fail(cli, &e),
+        }
     }
     if as_json {
-        encode(cli.stdout, &read.result);
+        encode(cli.stdout, &result);
     } else {
-        let _ = write_leaks(cli.stdout, &path, &read.result.report);
+        let _ = write_leaks(cli.stdout, &path, &result.report);
     }
     0
 }

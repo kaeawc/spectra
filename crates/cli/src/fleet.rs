@@ -66,9 +66,14 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+/// The built-in rules' seams: the context's filesystem, home and clock.
+pub(crate) fn seams(ctx: &Ctx) -> rules::Seams {
+    rules::Seams { fs: ctx.fs.clone(), home: ctx.env.var("HOME").unwrap_or_default(), clock: ctx.clock.clone() }
+}
+
 /// Go's `rules.V1Catalog()`, reading through the context's filesystem, home and clock.
 pub fn catalog(ctx: &Ctx) -> Vec<Rule> {
-    rules::builtins(&rules::Seams { fs: ctx.fs.clone(), home: ctx.env.var("HOME").unwrap_or_default(), clock: ctx.clock.clone() })
+    rules::builtins(&seams(ctx))
 }
 
 /// Go's `store.DefaultPath` and `store.Open` with the loaders' error texts.
