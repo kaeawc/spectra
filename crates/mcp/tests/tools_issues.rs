@@ -190,7 +190,10 @@ fn run_case(case: &Case) {
     }
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         assert_case(case, spectra_mcp::tools::registry(ctx));
-        if let (Some(path), Ok(want)) = (&db, OsFs.read(&case.dir.join("state.json"))) {
+        // Every case with a home leaves a database (the recorder writes state.json for it), so a
+        // missing state.json is a case that would stop checking what its writes did.
+        if let Some(path) = &db {
+            let want = OsFs.read(&case.dir.join("state.json")).unwrap_or_else(|e| panic!("{}: no state.json: {e}", case.name));
             let want: serde_json::Value = serde_json::from_slice(&want).expect("state.json");
             assert_eq!(db_state(path), want, "{}: database after the transcript", case.name);
         }
