@@ -1,0 +1,375 @@
+{
+  "pid": 730,
+  "network": {
+    "default_route_iface": "en0",
+    "default_route_gw": "192.168.1.1",
+    "dns_servers": [
+      "192.168.1.1",
+      "1.1.1.1",
+      "2606:4700:4700::1111"
+    ],
+    "proxy": {
+      "http": "proxy.corp.example:8080",
+      "https": "secure.corp.example"
+    },
+    "listening_ports": [
+      {
+        "port": 22,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 1,
+        "command": "launchd",
+        "user": "root"
+      },
+      {
+        "port": 7000,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 512,
+        "command": "ControlCe",
+        "user": "user"
+      },
+      {
+        "port": 3000,
+        "proto": "tcp",
+        "local_addr": "127.0.0.1",
+        "pid": 730,
+        "command": "node",
+        "user": "user"
+      },
+      {
+        "port": 3000,
+        "proto": "tcp",
+        "local_addr": "[::1]",
+        "pid": 730,
+        "command": "node",
+        "user": "user"
+      },
+      {
+        "port": 5432,
+        "proto": "tcp",
+        "local_addr": "127.0.0.1",
+        "pid": 810,
+        "command": "postgres",
+        "user": "user"
+      },
+      {
+        "port": 8080,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 900,
+        "command": "com.docke",
+        "user": "user"
+      },
+      {
+        "port": 9229,
+        "proto": "tcp",
+        "local_addr": "[::1]",
+        "pid": 412,
+        "command": "rapportd",
+        "user": "user"
+      }
+    ],
+    "established_connections_count": 4,
+    "process_throughput": [
+      {
+        "pid": 400,
+        "command": "Google Chrome H",
+        "bytes_in_per_sec": 52000,
+        "bytes_out_per_sec": 4100
+      },
+      {
+        "pid": 730,
+        "command": "node",
+        "bytes_in_per_sec": 700,
+        "bytes_out_per_sec": 300
+      },
+      {
+        "pid": 820,
+        "command": "ssh",
+        "bytes_in_per_sec": 1000,
+        "bytes_out_per_sec": 0
+      },
+      {
+        "pid": 300,
+        "command": "mDNSResponder",
+        "bytes_in_per_sec": 0,
+        "bytes_out_per_sec": 1000
+      },
+      {
+        "pid": 901,
+        "command": "Slack Helper",
+        "bytes_in_per_sec": 2048,
+        "bytes_out_per_sec": 100
+      },
+      {
+        "pid": 902,
+        "command": "zoom.us",
+        "bytes_in_per_sec": 80000,
+        "bytes_out_per_sec": 90000
+      },
+      {
+        "pid": 903,
+        "command": "Dropbox",
+        "bytes_in_per_sec": 10,
+        "bytes_out_per_sec": 10
+      },
+      {
+        "pid": 904,
+        "command": "OneDrive",
+        "bytes_in_per_sec": 20,
+        "bytes_out_per_sec": 0
+      },
+      {
+        "pid": 905,
+        "command": "curl",
+        "bytes_in_per_sec": 300000,
+        "bytes_out_per_sec": 500
+      },
+      {
+        "pid": 906,
+        "command": "Spotify Helper",
+        "bytes_in_per_sec": 4000,
+        "bytes_out_per_sec": 4000
+      },
+      {
+        "pid": 907,
+        "command": "Mail",
+        "bytes_in_per_sec": 1,
+        "bytes_out_per_sec": 1
+      }
+    ],
+    "vpn_active": true,
+    "vpn_interfaces": [
+      "utun3",
+      "utun4"
+    ]
+  },
+  "processes": [
+    {
+      "pid": 730,
+      "command": "node"
+    }
+  ],
+  "connections": [
+    {
+      "pid": 730,
+      "command": "node",
+      "proto": "tcp",
+      "local_addr": "[2001:db8:1234:5678::42]:51000",
+      "remote_addr": "[2606:4700:4700::1111]:443",
+      "state": "established"
+    },
+    {
+      "pid": 730,
+      "command": "node",
+      "proto": "tcp",
+      "local_addr": "192.168.1.42:51001",
+      "remote_addr": "104.16.0.1:443",
+      "state": "close_wait"
+    }
+  ],
+  "throughput": [
+    {
+      "pid": 730,
+      "command": "node",
+      "bytes_in_per_sec": 700,
+      "bytes_out_per_sec": 300
+    }
+  ],
+  "top_throughput": [
+    {
+      "pid": 905,
+      "command": "curl",
+      "bytes_in_per_sec": 300000,
+      "bytes_out_per_sec": 500
+    },
+    {
+      "pid": 902,
+      "command": "zoom.us",
+      "bytes_in_per_sec": 80000,
+      "bytes_out_per_sec": 90000
+    },
+    {
+      "pid": 400,
+      "command": "Google Chrome H",
+      "bytes_in_per_sec": 52000,
+      "bytes_out_per_sec": 4100
+    },
+    {
+      "pid": 906,
+      "command": "Spotify Helper",
+      "bytes_in_per_sec": 4000,
+      "bytes_out_per_sec": 4000
+    },
+    {
+      "pid": 901,
+      "command": "Slack Helper",
+      "bytes_in_per_sec": 2048,
+      "bytes_out_per_sec": 100
+    }
+  ],
+  "endpoints": [
+    {
+      "host": "104.16.0.1",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": false,
+            "error": "dial tcp 104.16.0.1:443: i/o timeout"
+          },
+          "tls": {
+            "ok": false,
+            "duration_ms": 2400,
+            "server_name": "104.16.0.1",
+            "error": "EOF",
+            "trust_valid": false
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "104.16.0.1",
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "2606:4700:4700::1111",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 25,
+            "server_name": "2606:4700:4700::1111",
+            "version": "TLS 1.3",
+            "issuer": "CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler Inc.,L=San Jose,ST=California,C=US",
+            "subject": "CN=intercept.example.test",
+            "dns_names": [
+              "intercept.example.test"
+            ],
+            "zscaler_hint": true,
+            "chain": [
+              {
+                "subject": "intercept.example.test",
+                "issuer": "Zscaler Root CA",
+                "not_before": "2026-11-01T12:00:00Z",
+                "not_after": "2026-11-30T12:00:00Z",
+                "days_to_expiry": 7,
+                "spki_pin": "ZJNrSOiPyADcdr41G8Hu8OoU9PSsoGcUU4e2Etz7EFY="
+              },
+              {
+                "subject": "Zscaler Root CA",
+                "issuer": "Zscaler Root CA",
+                "not_before": "2014-12-19T12:00:00Z",
+                "not_after": "2042-05-06T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 5643,
+                "spki_pin": "tcHnyWCBh2GtNH9RuKMmNYv73bTKuY4YofYq0isc3/0="
+              }
+            ],
+            "leaf_spki_pin": "ZJNrSOiPyADcdr41G8Hu8OoU9PSsoGcUU4e2Etz7EFY=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: cannot validate certificate for 2606:4700:4700::1111 because it doesn't contain any IP SANs",
+            "intercepted": true,
+            "interception_reason": "issuer matches known interception vendor: zscaler",
+            "leaf_expires_in_days": 7,
+            "expiring_soon": true
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "2606:4700:4700::1111",
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "title": "other process dominates current network throughput",
+      "detail": "pid=905 curl total=300500 B/s diagnosed_app_total=1000 B/s"
+    },
+    {
+      "severity": "info",
+      "title": "system proxy configured",
+      "detail": "http=proxy.corp.example:8080 https=secure.corp.example"
+    },
+    {
+      "severity": "info",
+      "title": "vpn/tunnel interfaces active",
+      "detail": "utun3, utun4"
+    },
+    {
+      "severity": "warning",
+      "title": "tcp connect failed",
+      "detail": "104.16.0.1:443 dial tcp 104.16.0.1:443: i/o timeout"
+    },
+    {
+      "severity": "info",
+      "title": "zscaler tls issuer/subject observed",
+      "detail": "2606:4700:4700::1111"
+    },
+    {
+      "severity": "info",
+      "title": "host trust store check was partial",
+      "detail": "these sources (CA bundles or keychains) exist but could not be read, so an affected root in them would not be reported: /System/Library/Keychains/SystemRootCertificates.keychain"
+    }
+  ]
+}

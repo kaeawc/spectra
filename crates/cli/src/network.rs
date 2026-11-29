@@ -5,17 +5,18 @@
 //!   per-process throughput ([`spectra_host::netstate`]);
 //! - `network connections`: active sockets, filtered by protocol and state;
 //! - `network captive`: the captive-portal probe, through `ctx.captive`;
+//! - `network diagnose`: one app's sockets and bounded DNS, traceroute, TCP and TLS probes of
+//!   its endpoints, through `ctx.netdiag` ([`spectra_host::netdiag`]);
 //! - `network top`: processes ranked by bytes moved over a window ([`spectra_host::nettop`]);
 //! - `network capture summarize`: DNS, TLS ClientHello and HTTP/1.x metadata from a pcap file
 //!   ([`spectra_host::netcap`]);
 //! - `network capture start|stop`: a bounded tcpdump capture through the privileged helper
 //!   (`ctx.helper`), filed in the artifact manifest;
 //! - `network firewall`: the pf rules, through the privileged helper.
-//!
-//! `network diagnose` is not ported yet and takes the not-yet-ported path.
 
 pub mod captive;
 pub mod capture;
+pub mod diagnose;
 pub mod firewall;
 pub mod top;
 
@@ -27,7 +28,6 @@ use spectra_host::gosort;
 use spectra_host::netstate::{self, Connection, HostsEntry, ListeningPort, ProxyConfig, State, Throughput};
 
 use crate::api::{Cli, Ctx};
-use crate::dispatch::not_yet_ported;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -98,7 +98,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Some("connections") => return run_connections(cli, &args[1..]),
         Some("firewall") => return firewall::run(cli, &args[1..]),
         Some("capture") => return capture::run(cli, &args[1..]),
-        Some("diagnose") => return not_yet_ported(cli, "network diagnose"),
+        Some("diagnose") => return diagnose::run(cli, &args[1..]),
         Some("captive") => return captive::run(cli, &args[1..]),
         Some("top") => return top::run(cli, &args[1..]),
         _ => {}

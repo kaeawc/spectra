@@ -21,10 +21,11 @@
 //! - `power/`, `powerlog/` and `impact/`: `spectra power`, `spectra power log` and
 //!   `spectra impact` on recorded `pmset`, `top` and `ps` answers, Linux `/sys` trees, rusage
 //!   snapshots, an IOReport sample and a helper plist: every mode, fallback and flag error.
-//! - `network/`, `network-connections/`, `network-captive/`, `network-top/` and
-//!   `network-capture/`: `spectra network` and its subcommands on recorded macOS tools, Linux
-//!   `/proc`, `/sys` and `/etc` trees, probe responses, scripted `nettop`/`ss` runs (replayed in
-//!   order, advancing the clock) and pcap files.
+//! - `network/`, `network-connections/`, `network-captive/`, `network-top/`,
+//!   `network-capture/` and `network-diagnose/`: `spectra network` and its subcommands on
+//!   recorded macOS tools, Linux `/proc`, `/sys` and `/etc` trees, probe responses, scripted
+//!   `nettop`/`ss` runs (replayed in order, advancing the clock), pcap files, and recorded TCP
+//!   dials and TLS handshakes verified against recorded roots.
 //! - `network-firewall/`, `network-capture-helper/` and `startup-system/`: the commands that go
 //!   through the privileged helper, with each helper-client call answered from `helper.json`
 //!   (and the requests checked against it), artifact-manifest writes in `mutations.json`, and
@@ -1276,6 +1277,97 @@ impl spectra_cli::api::Interrupt for Interrupted {
     fn raised(&self) -> bool {
         true
     }
+}
+
+#[derive(Deserialize)]
+struct DiagnoseHandshake {
+    #[serde(default)]
+    duration_ms: i64,
+    #[serde(default)]
+    error: String,
+    #[serde(default)]
+    unverified: bool,
+    #[serde(default)]
+    version: u16,
+    #[serde(default)]
+    alpn: String,
+    #[serde(default)]
+    chain: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct DiagnoseInput {
+    /// Go's nil slice is `null`.
+    args: Option<Vec<String>>,
+    os: String,
+    now: String,
+    tz_offset: i32,
+    #[serde(default)]
+    page_size: u64,
+    /// Go's nil slice is `null`.
+    roots: Option<Vec<String>>,
+    #[serde(default)]
+    dials: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    handshakes: std::collections::BTreeMap<String, DiagnoseHandshake>,
+    #[serde(default)]
+    certs: std::collections::BTreeMap<String, String>,
+}
+
+/// `spectra network diagnose`, JSON and text: explicit targets and inferred app endpoints,
+/// recorded dig/traceroute answers, TCP dials and TLS handshakes whose chains are verified
+/// against recorded roots at a pinned clock and zone (valid, expiring, expired, not yet valid,
+/// self-signed, intercepted, hostname and IP mismatches, legacy CN, expired intermediate), the
+/// macOS and Linux trust-store checks, and the usage errors, through `Ctx.netdiag`.
+#[test]
+fn network_diagnose_matches_go_through_dispatch() {
+    use spectra_host::netdiag::{FixedProbes, Handshake, x509::pem_certificates};
+    let cases = spectra_contract::cases("network-diagnose");
+    assert_eq!(cases.len(), 24);
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: DiagnoseInput = case.input();
+            let der = |name: &String| {
+                let pem = input.certs.get(name).unwrap_or_else(|| panic!("{}: no certificate {name}", case.name));
+                pem_certificates(pem.as_bytes()).into_iter().next().expect("a CERTIFICATE block")
+            };
+            let probes = FixedProbes {
+                dials: input.dials.clone(),
+                handshakes: input
+                    .handshakes
+                    .iter()
+                    .map(|(k, h)| {
+                        let hs = Handshake {
+                            duration_ms: h.duration_ms,
+                            error: h.error.clone(),
+                            unverified: h.unverified,
+                            version: h.version,
+                            alpn: h.alpn.clone(),
+                            chain: h.chain.iter().map(der).collect(),
+                        };
+                        (k.clone(), hs)
+                    })
+                    .collect(),
+                roots: input.roots.iter().flatten().map(der).collect(),
+            };
+            let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+            let ctx = Ctx {
+                clock: Arc::new(FakeClock::new(input.now.parse().expect("now"))),
+                tz: jiff::tz::TimeZone::fixed(offset),
+                processes: Arc::new(spectra_host::process::FixedProcesses { page_size: input.page_size, ..Default::default() }),
+                netdiag: Arc::new(probes),
+                ..ctx(case, kind_of(&input.os), "test")
+            };
+            let args: Vec<String> =
+                ["network", "diagnose"].iter().map(|s| (*s).to_string()).chain(input.args.iter().flatten().cloned()).collect();
+            let (code, out, err) = run(&ctx, &args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} network-diagnose cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
 }
 
 #[derive(Deserialize)]

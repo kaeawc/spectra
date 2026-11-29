@@ -476,7 +476,6 @@ fn capture_usage_and_unported_subcommands() {
         run_ctx(&ctx, &["network", "capture", "stop"]).2,
         "usage: spectra network capture stop [--json] [--summarize] [--limit N] <handle>\n"
     );
-    assert_eq!(run_ctx(&ctx, &["network", "diagnose"]).0, crate::dispatch::EXIT_NOT_PORTED);
 }
 
 fn helper_ctx(exchanges: Vec<spectra_host::helperclient::Exchange>) -> (Ctx, Arc<spectra_host::helperclient::RecordedHelper>) {
