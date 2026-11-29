@@ -1,0 +1,90 @@
+{
+  "args": [
+    "whatswrong",
+    "--no-daemon",
+    "--json"
+  ],
+  "host": {
+    "load": {
+      "memory_pressure": "normal",
+      "pressure_level": 0,
+      "swap_used_mb": 2048,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_throttled": false
+    },
+    "procs": [
+      {
+        "pid": 2000,
+        "ppid": 1,
+        "uid": 0,
+        "command": "launchd_sim",
+        "full_command_line": "launchd_sim /Users/user/Library/Developer/CoreSimulator/Devices/BBBBBBBB-1111-2222-3333-444444444444/data/var/run/launchd_bootstrap.plist",
+        "rss_kib": 0,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 0,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z",
+        "elapsed": 93900000000000
+      },
+      {
+        "pid": 2001,
+        "ppid": 2000,
+        "uid": 0,
+        "command": "SpringBoard",
+        "full_command_line": "",
+        "rss_kib": 100000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 21,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z",
+        "elapsed": 10860000000000
+      },
+      {
+        "pid": 2002,
+        "ppid": 2000,
+        "uid": 0,
+        "command": "SpringBoard",
+        "full_command_line": "",
+        "rss_kib": 200000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 22,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z",
+        "elapsed": 10920000000000
+      },
+      {
+        "pid": 2003,
+        "ppid": 2000,
+        "uid": 0,
+        "command": "SpringBoard",
+        "full_command_line": "",
+        "rss_kib": 300000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 23,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z",
+        "elapsed": 10980000000000
+      }
+    ],
+    "cpus": 0,
+    "self_pid": 0
+  },
+  "now": "2026-11-22T09:00:00Z",
+  "os": "darwin"
+}

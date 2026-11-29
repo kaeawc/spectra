@@ -64,7 +64,12 @@
 //!   `snapshot/` cases' `seed`): rollups, drift matrices and toolchain plans.
 //! - `rules/` and `issues/`: `spectra rules` and `spectra issues` (and `jvm heap-hprof
 //!   --file-issues`) over a seeded store with issues and fix history, rule files under `root/` and
-//!   a fixed live snapshot.
+//!   a fixed live snapshot; `crash-state/`: `spectra crash state` over `.ips` reports and the
+//!   same seeded store.
+//! - `playbook/`: `spectra playbook` over the built-in catalog, and the fseventsd-leak analysis
+//!   over recorded snapshots, backupd log answers and stdin.
+//! - `whatswrong/`: `spectra whatswrong --no-daemon` over recorded load, power and process
+//!   signals.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -3755,13 +3760,14 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 
 /// `spectra rules` (live and stored snapshots, YAML rules, globs, overrides) with `list`,
 /// `explain` and `validate`, and `spectra issues` (every subcommand) with
-/// `jvm heap-hprof --file-issues`: over a seeded database (written through the Rust store into a
+/// `jvm heap-hprof --file-issues`, and `spectra crash state` over `.ips` reports: over a seeded
+/// database (written through the Rust store into a
 /// scratch directory `ctx.local` maps `$HOME/.spectra/spectra.db` into), rule files under
 /// `root/` (the working directory), a fixed live snapshot, and the issues database stamped by the
 /// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 39), ("issues", 44)] {
+    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 25)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
@@ -3797,5 +3803,94 @@ fn rules_and_issues_match_go() {
             }
             let _ = std::fs::remove_dir_all(&scratch);
         }
+    }
+}
+
+#[derive(Deserialize)]
+struct PlaybookInput {
+    args: Vec<String>,
+    snapshot: String,
+    logs: String,
+    logs_error: String,
+    stdin: String,
+}
+
+/// `spectra playbook`: the catalog listed, shown, as JSON and as a command plan, and the
+/// fseventsd-leak analysis over a recorded snapshot and backupd log answer (or its error), with
+/// the `--auto-fix` confirmation read from the recorded stdin: stdout, stderr and exit code.
+#[test]
+fn playbook_matches_go() {
+    let cases = spectra_contract::cases("playbook");
+    assert_eq!(cases.len(), 35, "playbook cases");
+    for case in &cases {
+        let input: PlaybookInput = case.input();
+        let snapshot = spectra_store::snapshotquery::decode_snapshot(input.snapshot.as_bytes()).expect("snapshot");
+        let logs =
+            if input.logs_error.is_empty() { Ok(serde_json::from_str(&input.logs).expect("logs")) } else { Err(input.logs_error.clone()) };
+        let ctx = Ctx {
+            playbook: Arc::new(spectra_cli::playbook::FixedSource { snapshot, logs }),
+            stdin: Arc::new(spectra_cli::api::FixedStdin(input.stdin.clone().into_bytes())),
+            ..Ctx::system("test")
+        };
+        let (code, out, err) = run(&ctx, &input.args);
+        assert_case(case, code, &out, &err);
+    }
+}
+
+#[derive(Deserialize)]
+struct WhatswrongLoad {
+    memory_pressure: String,
+    pressure_level: i64,
+    swap_used_mb: f64,
+    swap_total_mb: f64,
+}
+
+#[derive(Deserialize)]
+struct WhatswrongHost {
+    load: WhatswrongLoad,
+    power: spectra_host::sysinfo::power::PowerState,
+    procs: Option<Vec<spectra_host::process::Info>>,
+    cpus: i64,
+    self_pid: i64,
+}
+
+#[derive(Deserialize)]
+struct WhatswrongInput {
+    args: Vec<String>,
+    os: String,
+    now: String,
+    host: WhatswrongHost,
+}
+
+/// `spectra whatswrong --no-daemon`, JSON and text, over recorded load, power and process
+/// signals on Darwin and Linux (no XPC attribution, no daemon), and its flag errors.
+#[test]
+fn whatswrong_matches_go() {
+    let cases = spectra_contract::cases("whatswrong");
+    assert_eq!(cases.len(), 12, "whatswrong cases");
+    for case in &cases {
+        let input: WhatswrongInput = case.input();
+        let h = input.host;
+        let source = spectra_cli::whatswrong::FixedSource {
+            load: spectra_host::sysload::Load {
+                memory_pressure: h.load.memory_pressure,
+                pressure_level: h.load.pressure_level,
+                swap_used_mb: h.load.swap_used_mb,
+                swap_total_mb: h.load.swap_total_mb,
+            },
+            power: h.power,
+            procs: h.procs.unwrap_or_default(),
+            cpus: h.cpus,
+            self_pid: h.self_pid,
+        };
+        let os = if input.os == "darwin" { Kind::Darwin } else { Kind::Linux };
+        let ctx = Ctx {
+            os,
+            clock: Arc::new(FakeClock::new(input.now.parse().expect("now"))),
+            whatswrong: Arc::new(source),
+            ..Ctx::system("test")
+        };
+        let (code, out, err) = run(&ctx, &input.args);
+        assert_case(case, code, &out, &err);
     }
 }

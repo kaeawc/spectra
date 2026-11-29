@@ -109,6 +109,7 @@ fn confirm(cli: &mut Cli<'_>, req: &Request<'_>, prompt_on_stderr: bool) -> bool
     }
     let w: &mut dyn Write = if prompt_on_stderr { &mut *cli.stderr } else { &mut *cli.stdout };
     let _ = write!(w, "{verb} {} for all users? [y/N] ", req.label);
+    let _ = w.flush();
     // Go's bufio.Reader.ReadString('\n'): the line, or what was there before the input ended.
     let mut line = Vec::new();
     let _ = BufReader::new(cli.ctx.stdin.reader()).read_until(b'\n', &mut line);

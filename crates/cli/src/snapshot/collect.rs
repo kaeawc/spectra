@@ -51,23 +51,28 @@ struct Caches {
     policy: FootprintPolicy,
 }
 
-/// What `spectra rules` adds to [`Options`] (Go's `buildLiveRulesSnapshot`).
+/// What `spectra rules` and the playbooks add to [`Options`] (Go's `buildLiveRulesSnapshot`
+/// and `runFSEventsdLeakPlaybook`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct RulesExtras {
+pub struct Extras {
     /// `--thread-dump-pid`: JVMs to take a thread dump of.
     pub thread_dump_pids: Vec<i64>,
     /// A cached `~/Library` footprint of any age is fine (Go's `FootprintAcceptStale`); walk
     /// only on a full miss.
     pub footprint_accept_stale: bool,
+    pub skip_jvms: bool,
+    pub skip_updates: bool,
+    /// List APFS snapshots in the storage state (Go's `StorageOpts.IncludeSnapshots`).
+    pub storage_snapshots: bool,
 }
 
 /// Go's `snapshot.Build` as `runSnapshot` calls it, stamped with `ctx.version`.
 pub fn build(ctx: &Ctx, opts: &Options) -> Snapshot {
-    build_with(ctx, opts, &RulesExtras::default())
+    build_with(ctx, opts, &Extras::default())
 }
 
 /// [`build`] with the extras `spectra rules` asks for.
-pub fn build_with(ctx: &Ctx, opts: &Options, extras: &RulesExtras) -> Snapshot {
+pub fn build_with(ctx: &Ctx, opts: &Options, extras: &Extras) -> Snapshot {
     let caches = open_caches(ctx, opts, extras);
     let snap = run(ctx, opts, extras, caches.as_ref());
     if let Some(w) = caches.as_ref().and_then(|c| c.detect_writer.as_ref()) {
@@ -79,14 +84,14 @@ pub fn build_with(ctx: &Ctx, opts: &Options, extras: &RulesExtras) -> Snapshot {
 /// Go's `collectLiveSnapshot`: the `live` operand of `snapshot diff` (`snapshot.Build` with only
 /// the version set: no caches).
 pub fn live(ctx: &Ctx) -> Snapshot {
-    run(ctx, &Options::default(), &RulesExtras::default(), None)
+    run(ctx, &Options::default(), &Extras::default(), None)
 }
 
 /// Go's `daemonjvm.DefaultSnapshot`: host facts, toolchains, processes and JVMs, without the slow
 /// app, storage, services and update collectors (what the per-JVM rules read).
 pub fn for_jvm_findings(ctx: &Ctx) -> Snapshot {
     let opts = Options::default();
-    let collectors = CtxCollectors { ctx, opts: &opts, caches: None };
+    let collectors = CtxCollectors { ctx, opts: &opts, caches: None, storage_snapshots: false };
     let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());
     b.spectra_version = ctx.version.clone();
     b.os = ctx.os;
@@ -94,19 +99,26 @@ pub fn for_jvm_findings(ctx: &Ctx) -> Snapshot {
     spectra_store::snapshot::build(&b, &collectors)
 }
 
-fn run(ctx: &Ctx, opts: &Options, extras: &RulesExtras, caches: Option<&Caches>) -> Snapshot {
-    let collectors = CtxCollectors { ctx, opts, caches };
+/// [`live`] (no caches) with `opts` and `extras`.
+pub fn live_with(ctx: &Ctx, opts: &Options, extras: &Extras) -> Snapshot {
+    run(ctx, opts, extras, None)
+}
+
+fn run(ctx: &Ctx, opts: &Options, extras: &Extras, caches: Option<&Caches>) -> Snapshot {
+    let collectors = CtxCollectors { ctx, opts, caches, storage_snapshots: extras.storage_snapshots };
     let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());
     b.spectra_version = ctx.version.clone();
     b.os = ctx.os;
     b.skip_apps = opts.skip_apps;
     b.thread_dump_pids = extras.thread_dump_pids.clone();
+    b.skip_jvms = extras.skip_jvms;
+    b.skip_updates = extras.skip_updates;
     spectra_store::snapshot::build(&b, &collectors)
 }
 
 /// Go's `withCLIFootprintCache` and `withCLIDetectCache`: nothing when the cache root cannot be
 /// resolved; the detect cache is bypassed for `--network` and `--fresh`.
-fn open_caches(ctx: &Ctx, opts: &Options, extras: &RulesExtras) -> Option<Caches> {
+fn open_caches(ctx: &Ctx, opts: &Options, extras: &Extras) -> Option<Caches> {
     let (stores, _) = crate::cache::open(ctx).ok()?;
     let detect_writer = (!(opts.scan_network || opts.fresh)).then(|| AsyncWriter::new(Arc::clone(&stores.detect), 64, 2));
     let ttl = TtlStore::new(Arc::clone(&stores.storage), None);
@@ -130,6 +142,7 @@ struct CtxCollectors<'a> {
     ctx: &'a Ctx,
     opts: &'a Options,
     caches: Option<&'a Caches>,
+    storage_snapshots: bool,
 }
 
 impl CtxCollectors<'_> {
@@ -162,7 +175,9 @@ impl CtxCollectors<'_> {
             tz: &ctx.tz,
             mounts: ctx.mounts.as_ref(),
         };
-        storagestate::collect(&seams, &storagestate::Options { skip_user_footprint, ..storagestate::Options::default() })
+        let opts =
+            storagestate::Options { skip_user_footprint, include_snapshots: self.storage_snapshots, ..storagestate::Options::default() };
+        storagestate::collect(&seams, &opts)
     }
 }
 

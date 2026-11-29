@@ -1,0 +1,8 @@
+=> No match: backup.destinationless_scheduler_leak
+   - fseventsd RSS: 14.0 GB
+   - swap used: 14.5% of physical memory
+   - TM destinations: 0
+   - backupd-auto: loaded
+   - MSUPrepareUpdate snapshot: no
+   - backupd error rate: 2 errors / 24h0m0s (= 0.1/h)
+auto-fix skipped: playbook did not match

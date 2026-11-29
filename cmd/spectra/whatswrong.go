@@ -26,8 +26,11 @@ func defaultWhatswrongDeps() whatswrong.Deps {
 	return deps
 }
 
+// whatswrongDeps builds the collection seams; contract recorders replace it.
+var whatswrongDeps = defaultWhatswrongDeps
+
 func runWhatswrong(args []string) int {
-	return runWhatswrongWithIO(args, os.Stdout, os.Stderr, defaultWhatswrongDeps())
+	return runWhatswrongWithIO(args, os.Stdout, os.Stderr, whatswrongDeps())
 }
 
 func runWhatswrongWithIO(args []string, stdout, stderr io.Writer, deps whatswrong.Deps) int {
