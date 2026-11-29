@@ -107,13 +107,15 @@ pub fn build(case: &Case, input: &Input) -> Built {
 }
 
 /// The Go recorder's normalization: the scratch capture directory and the recorder's own uid.
-fn normalize(out: String, base: Option<&str>) -> String {
+/// The uid is renamed only in cases with a self step, as the recorder does.
+fn normalize(out: String, base: Option<&str>, has_self: bool) -> String {
     let Some(base) = base else { return out };
     let uid = spectra_sys::uid().to_string();
-    out.replace(&format!("{base}/{uid}/"), "/var/tmp/spectra-netcap/self/")
-        .replace(base, "/var/tmp/spectra-netcap")
-        .replace(&format!("\"uid\":{uid},"), "\"uid\":\"self\",")
-        .replace(&format!("\"uid\":{uid}}}"), "\"uid\":\"self\"}")
+    let out = out.replace(&format!("{base}/{uid}/"), "/var/tmp/spectra-netcap/self/").replace(base, "/var/tmp/spectra-netcap");
+    if !has_self {
+        return out;
+    }
+    out.replace(&format!("\"uid\":{uid},"), "\"uid\":\"self\",").replace(&format!("\"uid\":{uid}}}"), "\"uid\":\"self\"}")
 }
 
 /// Runs one case's steps and returns what the helper wrote.
@@ -139,7 +141,7 @@ pub fn run_case(case: &Case) -> String {
     }
     out.extend_from_slice(b"--- audit\n");
     out.extend_from_slice(&w.audit.bytes());
-    normalize(String::from_utf8_lossy(&out).into_owned(), w.base.as_ref().map(Scratch::path).as_deref())
+    normalize(String::from_utf8_lossy(&out).into_owned(), w.base.as_ref().map(Scratch::path).as_deref(), input.steps.iter().any(|s| s.own))
 }
 
 /// Every helper case: the dispatcher (framing-level ids, parse and invalid requests, method

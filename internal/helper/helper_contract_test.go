@@ -292,7 +292,12 @@ func ctHelperRecord(t *testing.T, sc ctHelperScenario) {
 		},
 	})
 
-	in := ctHelperInput{OS: osKind.String(), Host: runtime.GOOS, RateLimit: sc.rateLimit, NetCapture: sc.netCapture, FSUsage: sc.fsUsage, TCPDump: sc.tcpdump}
+	// Only the off-Darwin refusal names the host (Go's hostos.Current()), so every case is
+	// recorded as a Darwin host and that one is checked only where it was recorded.
+	if osKind != hostos.Darwin && runtime.GOOS != "darwin" && !*contracttest.Update {
+		t.Skip("the unsupported-OS text names the recording host (darwin)")
+	}
+	in := ctHelperInput{OS: osKind.String(), Host: "darwin", RateLimit: sc.rateLimit, NetCapture: sc.netCapture, FSUsage: sc.fsUsage, TCPDump: sc.tcpdump}
 	launchd := false
 	var tokens []string
 	var out bytes.Buffer
@@ -342,7 +347,11 @@ func ctHelperRecord(t *testing.T, sc ctHelperScenario) {
 	in.Admin = admins
 	out.WriteString("--- audit\n")
 	out.Write(audit.Bytes())
-	got := ctHelperNormalize(out.Bytes(), base)
+	hasSelf := false
+	for _, st := range sc.steps {
+		hasSelf = hasSelf || st.uid == ctHelperSelf
+	}
+	got := ctHelperNormalize(out.Bytes(), base, hasSelf)
 	c.Input(t, in)
 	rec.Save(t, c)
 	c.Expect(t, got, 0)
@@ -350,13 +359,18 @@ func ctHelperRecord(t *testing.T, sc ctHelperScenario) {
 
 // ctHelperNormalize names the temp capture directory and the recorder's own
 // uid the same way on every host.
-func ctHelperNormalize(out []byte, base string) []byte {
+//
+// The uid is renamed only in scenarios with a self step: a literal peer uid that
+// happens to equal the recorder's (501 on a typical Mac) stays as written.
+func ctHelperNormalize(out []byte, base string, hasSelf bool) []byte {
 	s := string(out)
 	uid := strconv.Itoa(os.Getuid())
 	if base != "" {
 		s = strings.ReplaceAll(s, base+"/"+uid+"/", ctHelperNetBase+"/self/")
 		s = strings.ReplaceAll(s, base, ctHelperNetBase)
-		s = regexp.MustCompile(`"uid":`+uid+`([,}])`).ReplaceAllString(s, `"uid":"self"$1`)
+		if hasSelf {
+			s = regexp.MustCompile(`"uid":`+uid+`([,}])`).ReplaceAllString(s, `"uid":"self"$1`)
+		}
 	}
 	return []byte(s)
 }
