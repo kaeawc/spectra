@@ -138,7 +138,8 @@ impl LiveSnapshot for HostLive {
     }
 
     fn capture_for_rules(&self, ctx: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
-        let extras = collect::RulesExtras { thread_dump_pids: opts.thread_dump_pids.clone(), footprint_accept_stale: true };
+        let extras =
+            collect::Extras { thread_dump_pids: opts.thread_dump_pids.clone(), footprint_accept_stale: true, ..collect::Extras::default() };
         collect::build_with(ctx, &collect::Options { assess_gatekeeper: opts.assess_gatekeeper, ..collect::Options::default() }, &extras)
     }
 }
