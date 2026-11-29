@@ -1,0 +1,13 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--json",
+    "--limit",
+    "1",
+    "--dsn",
+    "redis://:pw@cache:6379/0",
+    "session:*"
+  ],
+  "root": false
+}

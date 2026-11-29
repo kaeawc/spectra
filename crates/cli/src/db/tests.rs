@@ -1,5 +1,5 @@
-//! `spectra db` beyond the recorded cases: DSN precedence, engines without a Rust collector,
-//! and the sample's manifest record.
+//! `spectra db` beyond the recorded cases: DSN precedence, engines without a built-in
+//! connector, and the sample's manifest record.
 
 use std::sync::Arc;
 
@@ -30,10 +30,32 @@ fn dsn_comes_from_the_flag_then_the_environment() {
     assert_eq!(resolve_dsn(&with_env(&[]), ""), "");
 }
 
+/// A connector with nothing built in: what a build without the store's `db` feature has for
+/// every engine but SQLite.
+struct NothingBuiltIn;
+
+impl spectra_store::dbinspect::SqlitePaths for NothingBuiltIn {
+    fn host_path(&self, path: &str) -> std::path::PathBuf {
+        std::path::PathBuf::from(path)
+    }
+}
+
+impl spectra_store::dbinspect::Connector for NothingBuiltIn {
+    fn connect(&self, engine: Engine, _: &str, _: std::time::Duration) -> Result<Box<dyn spectra_store::dbinspect::Conn>, Error> {
+        Err(Error::NotPorted(engine))
+    }
+}
+
 #[test]
-fn engines_without_a_rust_collector_take_the_not_ported_path() {
-    let ctx = with_env(&[]);
-    for (dsn, engine) in [("mysql://u@h/db", "mysql"), ("redis://h", "redis"), ("mongodb://h", "mongodb"), ("u@tcp(h)/db", "mysql")] {
+fn engines_without_a_connector_take_the_not_ported_path() {
+    let ctx = Ctx { db: Arc::new(NothingBuiltIn), ..with_env(&[]) };
+    for (dsn, engine) in [
+        ("mysql://u@h/db", "mysql"),
+        ("redis://h", "redis"),
+        ("mongodb://h", "mongodb"),
+        ("u@tcp(h)/db", "mysql"),
+        ("postgres://h/db", "postgres"),
+    ] {
         let (code, out, err) = spectra(&ctx, &["db", "overview", "--dsn", dsn]);
         assert_eq!((code, out.as_str()), (crate::dispatch::EXIT_NOT_PORTED, ""), "{dsn}");
         assert!(err.starts_with(&format!("spectra db overview ({engine}): not yet ported")), "{err}");

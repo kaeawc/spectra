@@ -4,8 +4,8 @@
     "sample",
     "--dsn",
     "postgres://x",
-    "public.weird\"name",
-    "--json"
+    "--json",
+    "public.weird\"name"
   ],
   "root": false
 }

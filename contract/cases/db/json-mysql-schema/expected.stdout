@@ -1,0 +1,65 @@
+{
+  "engine": "mysql",
+  "tables": [
+    {
+      "schema": "orders",
+      "name": "invoices",
+      "kind": "table",
+      "estimated_rows": 1200,
+      "total_bytes": 4096000,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint unsigned",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "customer_email",
+          "type": "varchar(255)",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "enum('open','paid')",
+          "nullable": false,
+          "default": "open"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "definition": "PRIMARY KEY (id)",
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "customer_email",
+          "definition": "UNIQUE INDEX customer_email (customer_email)",
+          "unique": true,
+          "primary": false
+        },
+        {
+          "name": "idx_status_created",
+          "definition": "INDEX idx_status_created (status, created_at)",
+          "unique": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "schema": "orders",
+      "name": "invoice_totals",
+      "kind": "view",
+      "estimated_rows": 0,
+      "total_bytes": 0
+    },
+    {
+      "schema": "orders",
+      "name": "very_long_table_name_for_the_stats_column_width",
+      "kind": "table",
+      "estimated_rows": 3,
+      "total_bytes": 1610612736
+    }
+  ]
+}

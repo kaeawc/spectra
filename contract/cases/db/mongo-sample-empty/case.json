@@ -1,0 +1,11 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--json",
+    "--dsn",
+    "mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0",
+    "orders"
+  ],
+  "root": false
+}

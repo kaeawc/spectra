@@ -65,6 +65,15 @@ saphyr-parser = { version = "0.4", default-features = false }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier = { version = "0.7", default-features = false }
 ring = { version = "0.17", default-features = false }
+# `spectra db`'s own read-only wire clients for MySQL, MongoDB and Redis (crates/store dbwire, `db`
+# feature): SCRAM-SHA-1/256, mysql_native_password, caching_sha2_password and the MongoDB MD5
+# password digest, on the RustCrypto versions postgres-protocol already uses (one family); random
+# nonces from getrandom 0.4, the version rand already brings.
+sha1 = { version = "0.11", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+hmac = { version = "0.13", default-features = false }
+md-5 = { version = "0.11", default-features = false }
+getrandom = { version = "0.4", default-features = false }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.

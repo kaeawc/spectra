@@ -1,0 +1,11 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "redis://cache/3",
+    "--json",
+    "doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b"
+  ],
+  "root": false
+}

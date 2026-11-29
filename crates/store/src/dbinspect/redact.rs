@@ -79,7 +79,7 @@ fn valid_userinfo_char(c: char) -> bool {
 }
 
 /// The port after the host, when there is one, is digits only (Go's `validOptionalPort`).
-fn valid_host(host: &str) -> bool {
+pub(crate) fn valid_host(host: &str) -> bool {
     let port = if let Some(v6) = host.strip_prefix('[') {
         match v6.find(']') {
             Some(i) => &v6[i + 1..],
@@ -97,7 +97,7 @@ fn valid_host(host: &str) -> bool {
     }
 }
 
-fn unescape(s: &str) -> Option<String> {
+pub(crate) fn unescape(s: &str) -> Option<String> {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
