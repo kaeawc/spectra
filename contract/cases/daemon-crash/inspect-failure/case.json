@@ -1,0 +1,10 @@
+{
+  "requests": [
+    {
+      "method": "crash.inspect",
+      "params": {
+        "path": "/r/a.ips"
+      }
+    }
+  ]
+}

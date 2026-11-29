@@ -374,6 +374,14 @@ fn go_and_rust_alerts_against_the_rust_daemon() {
     }
 }
 
+/// The structured data an RPC error carries, if any.
+fn rpc_data(e: &spectra_daemon::client::CallError) -> Option<String> {
+    match e {
+        spectra_daemon::client::CallError::Rpc(e) => e.data.as_ref().map(|d| d.get().to_string()),
+        _ => None,
+    }
+}
+
 /// What a daemon's answer to `method` looks like: the JSON structure, with no values.
 fn answer(c: &Client, method: &str, params: &str) -> Vec<u8> {
     let params = jsonrpc_params(params);
@@ -462,6 +470,12 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("jvm.thread_dump", r#"{"pid":99999999}"#),
         ("jvm.explain", r#"{"pid":99999999}"#),
         ("jvm.findings", r#"{"pid":99999999}"#),
+        ("crash.list", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
+        ("crash.signatures", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
+        ("crash.oom", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
+        ("crash.list", "{}"),
+        ("crash.inspect", r#"{"path":"/tmp/spectra-xw-no-such-report.ips"}"#),
+        ("symbolicate.addresses", r#"{"binary":"/bin/true","load_address":"0x1000","addresses":["0x1010"]}"#),
     ] {
         let p = jsonrpc_params(params);
         let go_out = go_client.call_raw(method, Some(&p), Duration::from_secs(60));
@@ -473,7 +487,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
                     differ.push(format!("{method}: {:?}", report.differences));
                 }
             }
-            (Err(g), Err(r)) if g.to_string() == r.to_string() => {}
+            (Ok(None), Ok(None)) => {}
+            (Err(g), Err(r)) if g.to_string() == r.to_string() && rpc_data(&g) == rpc_data(&r) => {}
             (g, r) => differ.push(format!("{method}: Go {g:?}, Rust {r:?}")),
         }
     }

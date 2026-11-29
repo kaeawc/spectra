@@ -529,7 +529,7 @@ pub fn write_signatures(w: &mut dyn Write, sigs: &[Signature], total: usize) -> 
 }
 
 /// The `--json` value of `crash oom`: Go's nil slice, `null`, when there are no kills.
-struct Kills<'a>(&'a [OomKill]);
+pub(crate) struct Kills<'a>(pub(crate) &'a [OomKill]);
 
 impl Serialize for Kills<'_> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {

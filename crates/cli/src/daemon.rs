@@ -22,6 +22,7 @@ use crate::api::{Cli, Ctx};
 use crate::flags::{FlagSet, goconv};
 
 pub mod collectors;
+pub mod crash;
 pub mod jvm;
 pub mod procinfo;
 mod source;
@@ -180,6 +181,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         processes: collectors::process_collectors(ctx),
         procinfo: procinfo::procinfo_collectors(ctx),
         jvm: jvm::jvm_collectors(ctx),
+        crash: crash::crash_collectors(ctx),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())

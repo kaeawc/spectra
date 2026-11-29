@@ -1,0 +1,24 @@
+{
+  "timeout_ms": 30,
+  "work": "block",
+  "requests": [
+    {
+      "method": "crash.list",
+      "params": {
+        "dir": "/r"
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "dir": "/r"
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "dir": "/r"
+      }
+    }
+  ]
+}

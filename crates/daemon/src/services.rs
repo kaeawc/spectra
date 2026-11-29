@@ -13,7 +13,7 @@ use crate::hostwatch::{self, DesktopNotifier, NoopNotifier, Notifier, RateLimite
 use crate::metrics;
 use crate::server::{Server, ServiceEnv, Services};
 use crate::stop::Stop;
-use crate::{daemonhost, daemonjvm, daemonprocess, daemonprocinfo};
+use crate::{daemoncrash, daemonhost, daemonjvm, daemonprocess, daemonprocinfo};
 
 /// How long shutdown waits for the host-watch loop to finish its tick and its writes.
 const WATCH_STOP_WAIT: Duration = Duration::from_secs(10);
@@ -84,6 +84,8 @@ impl Services for HostServices {
             processes.register(server);
         }
         daemonprocinfo::Service::new(daemonprocinfo::Options { collectors: env.procinfo.clone(), ..daemonprocinfo::Options::default() })
+            .register(server);
+        daemoncrash::Service::new(daemoncrash::Options { collectors: env.crash.clone(), ..daemoncrash::Options::default() })
             .register(server);
         daemonjvm::Service::new(daemonjvm::Options {
             collectors: env.jvm.clone(),

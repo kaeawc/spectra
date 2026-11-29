@@ -1,0 +1,16 @@
+{
+  "timeout_ms": 30,
+  "work": "block",
+  "requests": [
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    }
+  ]
+}
