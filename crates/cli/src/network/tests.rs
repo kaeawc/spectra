@@ -466,9 +466,7 @@ fn capture_usage_and_unported_subcommands() {
         assert_eq!((code, out.as_str()), (crate::dispatch::EXIT_NOT_PORTED, ""));
         assert!(err.starts_with(&format!("spectra network capture {sub}: not yet ported")), "{err}");
     }
-    for sub in ["diagnose", "firewall"] {
-        assert_eq!(run_ctx(&ctx, &["network", sub]).0, crate::dispatch::EXIT_NOT_PORTED, "{sub}");
-    }
+    assert_eq!(run_ctx(&ctx, &["network", "firewall"]).0, crate::dispatch::EXIT_NOT_PORTED);
 }
 
 // Go: TestRunNetworkCaptureSummarize and ...JSON, on a pcap built in place.
