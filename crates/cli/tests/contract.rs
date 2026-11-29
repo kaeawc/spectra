@@ -67,6 +67,8 @@
 //!   same seeded store.
 //! - `playbook/`: `spectra playbook` over the built-in catalog, and the fseventsd-leak analysis
 //!   over recorded snapshots, backupd log answers and stdin.
+//! - `whatswrong/`: `spectra whatswrong --no-daemon` over recorded load, power and process
+//!   signals.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -3635,6 +3637,64 @@ fn playbook_matches_go() {
         let ctx = Ctx {
             playbook: Arc::new(spectra_cli::playbook::FixedSource { snapshot, logs }),
             stdin: Arc::new(spectra_cli::api::FixedStdin(input.stdin.clone().into_bytes())),
+            ..Ctx::system("test")
+        };
+        let (code, out, err) = run(&ctx, &input.args);
+        assert_case(case, code, &out, &err);
+    }
+}
+
+#[derive(Deserialize)]
+struct WhatswrongLoad {
+    memory_pressure: String,
+    pressure_level: i64,
+    swap_used_mb: f64,
+    swap_total_mb: f64,
+}
+
+#[derive(Deserialize)]
+struct WhatswrongHost {
+    load: WhatswrongLoad,
+    power: spectra_host::sysinfo::power::PowerState,
+    procs: Option<Vec<spectra_host::process::Info>>,
+    cpus: i64,
+    self_pid: i64,
+}
+
+#[derive(Deserialize)]
+struct WhatswrongInput {
+    args: Vec<String>,
+    os: String,
+    now: String,
+    host: WhatswrongHost,
+}
+
+/// `spectra whatswrong --no-daemon`, JSON and text, over recorded load, power and process
+/// signals on Darwin and Linux (no XPC attribution, no daemon), and its flag errors.
+#[test]
+fn whatswrong_matches_go() {
+    let cases = spectra_contract::cases("whatswrong");
+    assert_eq!(cases.len(), 12, "whatswrong cases");
+    for case in &cases {
+        let input: WhatswrongInput = case.input();
+        let h = input.host;
+        let source = spectra_cli::whatswrong::FixedSource {
+            load: spectra_host::sysload::Load {
+                memory_pressure: h.load.memory_pressure,
+                pressure_level: h.load.pressure_level,
+                swap_used_mb: h.load.swap_used_mb,
+                swap_total_mb: h.load.swap_total_mb,
+            },
+            power: h.power,
+            procs: h.procs.unwrap_or_default(),
+            cpus: h.cpus,
+            self_pid: h.self_pid,
+        };
+        let os = if input.os == "darwin" { Kind::Darwin } else { Kind::Linux };
+        let ctx = Ctx {
+            os,
+            clock: Arc::new(FakeClock::new(input.now.parse().expect("now"))),
+            whatswrong: Arc::new(source),
             ..Ctx::system("test")
         };
         let (code, out, err) = run(&ctx, &input.args);
