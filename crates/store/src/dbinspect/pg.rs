@@ -11,13 +11,12 @@ use tokio_postgres::{Client, Config, NoTls};
 
 use super::{Conn, Error, Rows, Value, quote_ident, redact_dsn};
 
-/// Forced onto every session so inspection cannot write to or stall the server (Go's
-/// `readOnlyParams`).
-const READ_ONLY_SETTINGS: &str = "SET default_transaction_read_only = on; \
-SET application_name = 'spectra-dbinspect'; \
-SET statement_timeout = 5000; \
-SET lock_timeout = 2000; \
-SET idle_in_transaction_session_timeout = 5000";
+/// Forced onto every session in the startup packet, as Go's `readOnlyParams` are pgx
+/// `RuntimeParams`: scoped to this one connection and never sent as SQL, so a pooler that
+/// rejects them fails closed instead of leaving a pooled server connection read-only.
+const READ_ONLY_OPTIONS: &str = "-c default_transaction_read_only=on -c statement_timeout=5000 -c lock_timeout=2000 \
+-c idle_in_transaction_session_timeout=5000";
+const APPLICATION_NAME: &str = "spectra-dbinspect";
 
 /// Opens a read-only session for a URL or libpq keyword DSN.
 pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
@@ -28,14 +27,13 @@ pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box
         .map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
     let connected = rt.block_on(async {
         let (client, connection) = within(timeout, cfg.connect(NoTls)).await?;
-        tokio::spawn(async move {
+        let task = tokio::spawn(async move {
             let _ = connection.await;
         });
-        within(timeout, client.batch_execute(READ_ONLY_SETTINGS)).await?;
-        Ok::<_, String>(client)
+        Ok::<_, String>((client, task))
     });
-    let client = connected.map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
-    Ok(Box::new(PgConn { rt, client, timeout }))
+    let (client, task) = connected.map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
+    Ok(Box::new(PgConn { rt, client: Some(client), task: Some(task), timeout }))
 }
 
 /// The DSN parsed, with libpq's environment fallbacks for what it leaves unset.
@@ -69,20 +67,44 @@ fn config(dsn: &str, env: &dyn Env) -> Result<Config, Error> {
     {
         cfg.password(pw);
     }
+    // Ours go last, so a DSN's own `options` cannot turn them off.
+    let options = match cfg.get_options().filter(|o| !o.trim().is_empty()) {
+        Some(own) => format!("{own} {READ_ONLY_OPTIONS}"),
+        None => READ_ONLY_OPTIONS.to_string(),
+    };
+    cfg.options(options);
+    cfg.application_name(APPLICATION_NAME);
     Ok(cfg)
 }
 
 struct PgConn {
     rt: Runtime,
-    client: Client,
+    client: Option<Client>,
+    /// The connection task; it sends Terminate once the client is gone.
+    task: Option<tokio::task::JoinHandle<()>>,
     timeout: Duration,
+}
+
+impl Drop for PgConn {
+    /// Go's `conn.Close`: the client goes first, then the connection task runs until it has
+    /// sent Terminate and closed the socket, before the runtime is dropped.
+    fn drop(&mut self) {
+        drop(self.client.take());
+        if let Some(task) = self.task.take() {
+            let timeout = self.timeout;
+            self.rt.block_on(async {
+                let _ = tokio::time::timeout(timeout, task).await;
+            });
+        }
+    }
 }
 
 impl Conn for PgConn {
     fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows, String> {
         let params: Vec<Box<dyn ToSql + Sync + Send>> = args.iter().map(to_sql).collect();
         let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|p| p.as_ref() as &(dyn ToSql + Sync)).collect();
-        let (client, timeout) = (&self.client, self.timeout);
+        let Some(client) = &self.client else { return Err("conn closed".into()) };
+        let timeout = self.timeout;
         self.rt.block_on(async {
             let mut stmt = within(timeout, client.prepare(sql)).await?;
             // numeric is shown as the JSON number pgx's Numeric marshals to.
@@ -231,5 +253,70 @@ impl<'a> FromSql<'a> for PgValue {
 
     fn accepts(_: &Type) -> bool {
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use spectra_base::env::MapEnv;
+
+    use super::*;
+
+    fn env(vars: &[(&str, &str)]) -> MapEnv {
+        MapEnv(vars.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect())
+    }
+
+    #[test]
+    fn read_only_settings_go_in_the_startup_packet() {
+        let cfg = config("postgres://u@h/db", &env(&[])).expect("config");
+        assert_eq!(cfg.get_options(), Some(READ_ONLY_OPTIONS));
+        assert_eq!(cfg.get_application_name(), Some(APPLICATION_NAME));
+        // A DSN's own options are kept, with ours after them so they win.
+        let cfg = config("host=h user=u options='-c search_path=app -c default_transaction_read_only=off'", &env(&[])).expect("config");
+        assert_eq!(
+            cfg.get_options(),
+            Some(format!("-c search_path=app -c default_transaction_read_only=off {READ_ONLY_OPTIONS}").as_str())
+        );
+    }
+
+    #[test]
+    fn unset_fields_fall_back_to_pg_variables() {
+        let vars = env(&[("PGHOST", "db.internal"), ("PGPORT", "6432"), ("PGUSER", "app"), ("PGDATABASE", "orders"), ("PGPASSWORD", "pw")]);
+        let cfg = config("", &vars).expect("config");
+        assert_eq!(cfg.get_hosts(), &[tokio_postgres::config::Host::Tcp("db.internal".into())]);
+        assert_eq!(cfg.get_ports(), &[6432]);
+        assert_eq!((cfg.get_user(), cfg.get_dbname(), cfg.get_password()), (Some("app"), Some("orders"), Some(&b"pw"[..])));
+        // The DSN wins over the environment; USER stands in for PGUSER; localhost by default.
+        let cfg = config("postgres://me@h2:5433/x", &vars).expect("config");
+        assert_eq!((cfg.get_user(), cfg.get_dbname(), cfg.get_ports()), (Some("me"), Some("x"), &[5433][..]));
+        let cfg = config("", &env(&[("USER", "login")])).expect("config");
+        assert_eq!(cfg.get_user(), Some("login"));
+        assert_eq!(cfg.get_hosts(), &[tokio_postgres::config::Host::Tcp("localhost".into())]);
+    }
+
+    #[test]
+    fn a_bad_dsn_is_a_parse_error_without_the_password() {
+        let e = config("host=h password=s3cret bogus_key=1", &env(&[])).expect_err("parse");
+        assert!(e.to_string().starts_with("dbinspect: parse dsn: "), "{e}");
+        assert!(!e.to_string().contains("s3cret"), "{e}");
+    }
+
+    #[test]
+    fn connect_errors_name_the_redacted_dsn() {
+        // Port 1 on loopback: nothing listens there, so the connect is refused.
+        let dsn = "postgres://app:s3cret@127.0.0.1:1/orders";
+        let Err(e) = connect(dsn, &env(&[]), Duration::from_secs(5)) else { panic!("connected to port 1") };
+        let e = e.to_string();
+        assert!(e.starts_with("dbinspect: connect postgres://app:[redacted]@127.0.0.1:1/orders: error connecting to server"), "{e}");
+        assert!(!e.contains("s3cret"), "{e}");
+        // pg_error appends the cause tokio-postgres's own text leaves out.
+        assert!(e.contains("Connection refused"), "{e}");
+    }
+
+    #[test]
+    fn numeric_is_its_json_number() {
+        assert_eq!(numeric_json("12.50".into()), Value::Json("12.50".into()));
+        assert_eq!(numeric_json("NaN".into()), Value::Json("\"NaN\"".into()));
+        assert_eq!(numeric_json("Infinity".into()), Value::Json("\"Infinity\"".into()));
     }
 }
