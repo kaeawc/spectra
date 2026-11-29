@@ -1303,3 +1303,8 @@ pub fn issues_check(
 ) -> Result<crate::issues::CheckReport, (crate::issues::Error, Vec<String>)> {
     crate::issues::check(ctx, req)
 }
+
+/// `spectra crash state`: the stored snapshot nearest a crash report's timestamp.
+pub fn crash_state(ctx: &Ctx, opts: &crate::crash::state::Options) -> Result<crate::crash::state::State, String> {
+    crate::crash::state::collect(ctx, opts)
+}
