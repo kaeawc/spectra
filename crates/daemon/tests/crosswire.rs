@@ -373,3 +373,108 @@ fn go_and_rust_alerts_against_the_rust_daemon() {
         thread.join().expect("server thread").expect("clean stop");
     }
 }
+
+/// What a daemon's answer to `method` looks like: the JSON structure, with no values.
+fn answer(c: &Client, method: &str, params: &str) -> Vec<u8> {
+    let params = jsonrpc_params(params);
+    let raw = c
+        .call_raw(method, Some(&params), Duration::from_secs(60))
+        .unwrap_or_else(|e| panic!("{method}: {e}"))
+        .unwrap_or_else(|| panic!("{method}: no result"));
+    raw.get().as_bytes().to_vec()
+}
+
+/// A real daemon of each build answers the host-facts methods with the same JSON structure. The
+/// values are this machine's, read at different moments, so only keys and types are compared.
+#[test]
+fn the_host_facts_methods_have_the_go_daemons_shape() {
+    let (Some(go), Some(rust)) = (bin("SPECTRA_GO_BIN"), bin("SPECTRA_RUST_BIN")) else {
+        eprintln!("skipped: set SPECTRA_GO_BIN and SPECTRA_RUST_BIN to the two builds of spectra");
+        return;
+    };
+    let (go_tree, rust_tree) = (Tree::new("hg"), Tree::new("hr"));
+    let spawn = |tree: &Tree, exe: &Path| {
+        ChildDaemon(
+            tree.command(exe)
+                .args(["daemon", "run", "--no-notify", "--idle-timeout", "5m"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .expect("spawn a daemon"),
+        )
+    };
+    let (mut go_daemon, mut rust_daemon) = (spawn(&go_tree, &go), spawn(&rust_tree, &rust));
+    let go_client = wait_for_client(&go_tree.paths(), Duration::from_secs(20));
+    let rust_client = wait_for_client(&rust_tree.paths(), Duration::from_secs(20));
+    let calls: [(&str, &str); 6] = [
+        ("memory.current", r#"{"refresh":true}"#),
+        ("thermal.current", r#"{"refresh":true}"#),
+        ("power.current", r#"{"refresh":true}"#),
+        ("network.current", r#"{"refresh":true}"#),
+        (
+            "load.report",
+            r#"{"top":5,"roots":["/tmp"],"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"sample_ms":0,"boot_window_ms":60000}"#,
+        ),
+        ("idle.report", r#"{"roots":["/tmp"],"min_age_ms":600000,"max_cpu":1,"window_ms":200,"timeout_ms":20000,"exclude_pid":1}"#),
+    ];
+    let mut differ = Vec::new();
+    for (method, params) in calls {
+        let (g, r) = (answer(&go_client, method, params), answer(&rust_client, method, params));
+        assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
+        let report = spectra_contract::shape::compare_json(&g, &r, &[]).unwrap_or_else(|e| panic!("{method}: {e}"));
+        if !report.differences.is_empty() {
+            differ.push(format!("{method}: {:?}", report.differences));
+        }
+    }
+    // The error texts of a rejected call are Go's, from either daemon.
+    for (method, params) in [("load.report", r#"{"top":0}"#), ("idle.report", r#"{"roots":["rel"]}"#), ("memory.current", r#""bad""#)] {
+        let p = jsonrpc_params(params);
+        let go_err = go_client.call_raw(method, Some(&p), Duration::from_secs(5)).expect_err("rejected").to_string();
+        let rust_err = rust_client.call_raw(method, Some(&p), Duration::from_secs(5)).expect_err("rejected").to_string();
+        if go_err != rust_err {
+            differ.push(format!("{method} {params}: Go {go_err:?}, Rust {rust_err:?}"));
+        }
+    }
+    let _ = go_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
+    let _ = rust_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
+    assert!(go_daemon.wait_exit(Duration::from_secs(15)) && rust_daemon.wait_exit(Duration::from_secs(15)), "a daemon did not stop");
+    assert!(differ.is_empty(), "the Rust daemon differs from the Go one:\n{}", differ.join("\n"));
+}
+
+/// The Go CLI's `load` and `idle` ask a Rust daemon first, and take its answers (and its
+/// rejections, which the CLI reports before it measures locally).
+#[test]
+fn the_go_load_and_idle_commands_use_the_rust_daemon() {
+    let (Some(go), Some(rust)) = (bin("SPECTRA_GO_BIN"), bin("SPECTRA_RUST_BIN")) else {
+        eprintln!("skipped: set SPECTRA_GO_BIN and SPECTRA_RUST_BIN to the two builds of spectra");
+        return;
+    };
+    let tree = Tree::new("hl");
+    let mut daemon = ChildDaemon(
+        tree.command(&rust)
+            .args(["daemon", "run", "--no-notify", "--idle-timeout", "5m"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn the Rust daemon"),
+    );
+    let client = wait_for_client(&tree.paths(), Duration::from_secs(20));
+    let (code, out, err) = run_go(&tree, &go, &["load", "--json", "--root", "/tmp", "--sample", "0"]);
+    assert!(matches!(code, 0 | 3 | 4), "load exited {code}: {err}");
+    assert!(!err.contains("measuring locally"), "the daemon refused: {err}");
+    let report: serde_json::Value = serde_json::from_str(&out).expect("load JSON");
+    assert!(report["verdict"].is_string() && report["cpus"].is_number(), "{out}");
+    // A call the daemon rejects shows through: the CLI says so before it measures itself.
+    let (_, _, err) = run_go(&tree, &go, &["idle", "--root", "/tmp", "--window", "100ms", "--timeout", "10m", "--json"]);
+    assert!(
+        err.contains("spectra idle: daemon: daemon RPC -32602: timeout must be at most 5m0s; measuring locally"),
+        "the daemon did not answer: {err}"
+    );
+    let (code, out, err) = run_go(&tree, &go, &["idle", "--root", "/tmp", "--window", "100ms", "--timeout", "20s", "--json"]);
+    assert!(matches!(code, 0 | 3), "idle exited {code}: {err}");
+    assert!(!err.contains("measuring locally"), "{err}");
+    let report: serde_json::Value = serde_json::from_str(&out).expect("idle JSON");
+    assert!(report["result"].is_object(), "{out}");
+    let _ = client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
+    assert!(daemon.wait_exit(Duration::from_secs(15)), "the Rust daemon did not stop");
+}

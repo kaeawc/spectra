@@ -1,0 +1,23 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"params are required"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"params are required"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonhost.LoadParams"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonhost.LoadParams"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"root \"work\" must be absolute"}}
+{"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"root \"a b\\\"c\" must be absolute"}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":10,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":11,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":12,"error":{"code":-32602,"message":"params are required"}}
+{"jsonrpc":"2.0","id":13,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonhost.IdleParams"}}
+{"jsonrpc":"2.0","id":14,"error":{"code":-32602,"message":"roots or pids are required"}}
+{"jsonrpc":"2.0","id":15,"error":{"code":-32602,"message":"root \"lane\" must be absolute"}}
+{"jsonrpc":"2.0","id":16,"error":{"code":-32602,"message":"timeout must be at most 5m0s"}}
+{"jsonrpc":"2.0","id":17,"error":{"code":-32602,"message":"timeout must be at most 5m0s"}}
+{"jsonrpc":"2.0","id":18,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
+{"jsonrpc":"2.0","id":19,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
+{"jsonrpc":"2.0","id":20,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
+{"jsonrpc":"2.0","id":21,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}
+{"jsonrpc":"2.0","id":22,"error":{"code":-32602,"message":"invalid idle options: invalid pid 0"}}
+{"jsonrpc":"2.0","id":23,"error":{"code":-32602,"message":"invalid idle options: need min_age \u003e= 0, max_cpu \u003e 0, window \u003e= 100ms, timeout \u003e window"}}

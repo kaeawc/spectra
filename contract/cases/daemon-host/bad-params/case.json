@@ -1,0 +1,82 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "method": "memory.current",
+      "outcomes": [
+        {
+          "json": "{\"n\":1}"
+        },
+        {
+          "json": "{\"n\":2}"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": "bad"
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": 5
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": [
+        1
+      ]
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": true
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": "yes"
+      }
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": 1
+      }
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": [
+          true
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "Refresh": false,
+        "other": 1
+      }
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": null
+      }
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": null
+    }
+  ]
+}

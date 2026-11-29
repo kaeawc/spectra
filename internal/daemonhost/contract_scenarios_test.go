@@ -1,0 +1,191 @@
+package daemonhost
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+func ctHostJSON(s string) ctHostOutcome { return ctHostOutcome{JSON: s} }
+
+func ctHostFail(s string) ctHostOutcome { return ctHostOutcome{Error: s} }
+
+func ctHostCollector(method string, o ...ctHostOutcome) ctHostStep {
+	return ctHostStep{Op: "collector", Method: method, Outcomes: o}
+}
+
+func ctHostAdvance(ms int64) ctHostStep { return ctHostStep{Op: "advance", MS: ms} }
+
+func ctHostCall(method, params string) ctHostStep {
+	s := ctHostStep{Op: "request", Method: method}
+	if params != "" {
+		s.Params = json.RawMessage(params)
+	}
+	return s
+}
+
+func ctHostSettle(method string) ctHostStep { return ctHostStep{Op: "settle", Method: method} }
+
+func ctHostRelease(gate string) ctHostStep { return ctHostStep{Op: "release", Gate: gate} }
+
+// TestContractDaemonHostCases records the host-facts methods' replies: the
+// per-method cache and stale marking, the collection errors, and the report
+// methods' parameter checks.
+func TestContractDaemonHostCases(t *testing.T) {
+	const mem = MethodMemory
+	cases := map[string]ctHostInput{
+		"ttl-hit-and-expiry": {Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostJSON(`{"n":1}`), ctHostJSON(`{"n":2}`), ctHostJSON(`{"n":3}`)),
+			ctHostCall(mem, ""),
+			ctHostAdvance(1999),
+			ctHostCall(mem, ""),
+			ctHostAdvance(1),
+			ctHostCall(mem, ""),
+			ctHostCall(mem, `{"refresh":true}`),
+		}},
+		"separate-caches": {Steps: []ctHostStep{
+			ctHostCollector(MethodThermal, ctHostJSON(`{"verdict":"nominal"}`)),
+			ctHostCollector(MethodNetwork, ctHostJSON(`{"interfaces":[]}`)),
+			ctHostCollector(mem, ctHostJSON(`{"pressure":"Normal"}`)),
+			ctHostCall(MethodThermal, ""),
+			ctHostCall(MethodNetwork, ""),
+			ctHostCall(mem, ""),
+			ctHostCall(MethodThermal, ""),
+			ctHostCall(MethodNetwork, ""),
+			ctHostCall(mem, ""),
+		}},
+		"overrun-answers-stale": {AnswerWithinMS: 20, Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostJSON(`{"n":1}`), ctHostOutcome{Block: "g", JSON: `{"n":2}`}),
+			ctHostCall(mem, ""),
+			ctHostAdvance(60000),
+			ctHostCall(mem, ""),
+			ctHostRelease("g"),
+			ctHostSettle(mem),
+			ctHostCall(mem, ""),
+		}},
+		"failure-answers-stale": {Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostJSON(`{"n":1}`), ctHostFail("vm_stat: exit 1"), ctHostFail("vm_stat: exit 1")),
+			ctHostCall(mem, ""),
+			ctHostAdvance(60000),
+			ctHostCall(mem, ""),
+			ctHostCall(mem, `{"refresh":true}`),
+		}},
+		"no-reading-yet-errors": {Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostFail("boom"), ctHostJSON(`{"n":2}`)),
+			ctHostCall(mem, ""),
+			ctHostCall(mem, ""),
+		}},
+		"stale-while-revalidate": {Steps: []ctHostStep{
+			ctHostCollector(MethodPower, ctHostJSON(`{"n":1}`), ctHostOutcome{Block: "g", JSON: `{"n":2}`}),
+			ctHostCall(MethodPower, ""),
+			ctHostAdvance(4999),
+			ctHostCall(MethodPower, ""),
+			ctHostAdvance(1),
+			ctHostCall(MethodPower, ""),
+			ctHostCall(MethodPower, ""),
+			ctHostRelease("g"),
+			ctHostSettle(MethodPower),
+			ctHostCall(MethodPower, ""),
+		}},
+		"stale-refresh-failure-keeps-the-old-value": {Steps: []ctHostStep{
+			ctHostCollector(MethodPower, ctHostJSON(`{"n":1}`), ctHostFail("top failed"), ctHostJSON(`{"n":3}`)),
+			ctHostCall(MethodPower, ""),
+			ctHostAdvance(5000),
+			ctHostCall(MethodPower, ""),
+			ctHostSettle(MethodPower),
+			ctHostCall(MethodPower, ""),
+			ctHostSettle(MethodPower),
+			ctHostCall(MethodPower, ""),
+		}},
+		"beyond-the-stale-window-waits": {Steps: []ctHostStep{
+			ctHostCollector(MethodPower, ctHostJSON(`{"n":1}`), ctHostJSON(`{"n":2}`)),
+			ctHostCall(MethodPower, ""),
+			ctHostAdvance(5000 + 120000),
+			ctHostCall(MethodPower, ""),
+		}},
+		"timeout": {TimeoutMS: 50, Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostOutcome{Block: "never", JSON: `{"n":1}`}, ctHostJSON(`{"n":2}`)),
+			ctHostCall(mem, ""),
+			ctHostSettle(mem),
+			ctHostCall(mem, ""),
+		}},
+		"timeout-with-an-older-reading": {TimeoutMS: 50, AnswerWithinMS: 5000, Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostJSON(`{"n":1}`), ctHostOutcome{Block: "never", JSON: `{"n":2}`}),
+			ctHostCall(mem, ""),
+			ctHostAdvance(60000),
+			ctHostCall(mem, ""),
+		}},
+		"panic-is-an-error": {Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostOutcome{Panic: "boom"}, ctHostJSON(`"fine"`)),
+			ctHostCall(mem, ""),
+			ctHostCall(mem, ""),
+		}},
+		"stale-shapes": {AnswerWithinMS: 20, Steps: []ctHostStep{
+			// Keys come out sorted, a payload's own sampled_at stays, markup in
+			// the reason is escaped, and a payload that is not an object is
+			// answered as it is.
+			ctHostCollector(mem,
+				ctHostJSON(`{ "z": 1, "a": {"b": [1, 2]}, "sampled_at": "2025-12-31T00:00:00Z" }`),
+				ctHostFail("vm_stat <failed> & \"quoted\""),
+				ctHostJSON(`7`),
+				ctHostFail("no"),
+				ctHostJSON(`null`),
+				ctHostFail("no"),
+				ctHostJSON(`[1,2]`),
+				ctHostFail("no"),
+			),
+			ctHostCall(mem, ""),
+			ctHostAdvance(60000),
+			ctHostCall(mem, ""),
+			ctHostAdvance(60000),
+			ctHostCall(mem, ""),
+			ctHostCall(mem, `{"refresh":true}`),
+			ctHostAdvance(60000),
+			ctHostCall(mem, ""),
+			ctHostCall(mem, `{"refresh":true}`),
+			ctHostAdvance(60000),
+			ctHostCall(mem, ""),
+			ctHostCall(mem, `{"refresh":true}`),
+		}},
+		"bad-params": {Steps: []ctHostStep{
+			ctHostCollector(mem, ctHostJSON(`{"n":1}`), ctHostJSON(`{"n":2}`)),
+			ctHostCall(mem, `"bad"`),
+			ctHostCall(mem, `5`),
+			ctHostCall(mem, `[1]`),
+			ctHostCall(mem, `true`),
+			ctHostCall(mem, `{"refresh":"yes"}`),
+			ctHostCall(mem, `{"refresh":1}`),
+			ctHostCall(mem, `{"refresh":[true]}`),
+			ctHostCall(mem, `{"Refresh":false,"other":1}`),
+			ctHostCall(mem, `{"refresh":null}`),
+			ctHostCall(mem, `null`),
+		}},
+		"report-params-rejected": {Steps: []ctHostStep{
+			ctHostCall(MethodLoad, ""),
+			ctHostCall(MethodLoad, `null`),
+			ctHostCall(MethodLoad, `"x"`),
+			ctHostCall(MethodLoad, `[]`),
+			ctHostCall(MethodLoad, `{"top":5,"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"boot_window_ms":60000,"roots":["work"]}`),
+			ctHostCall(MethodLoad, `{"top":5,"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"boot_window_ms":60000,"roots":["/ok","a b\"c"]}`),
+			ctHostCall(MethodLoad, `{"top":0,"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"boot_window_ms":60000}`),
+			ctHostCall(MethodLoad, `{"top":5,"max_load_per_cpu":0,"min_free_gb":8,"backoff_free_gb":4,"boot_window_ms":60000}`),
+			ctHostCall(MethodLoad, `{"top":5,"max_load_per_cpu":1.5,"min_free_gb":-1,"backoff_free_gb":4,"boot_window_ms":60000}`),
+			ctHostCall(MethodLoad, `{"top":5,"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"sample_ms":-1,"boot_window_ms":60000}`),
+			ctHostCall(MethodLoad, `{"top":5,"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"boot_window_ms":0}`),
+			ctHostCall(MethodIdle, ""),
+			ctHostCall(MethodIdle, `"x"`),
+			ctHostCall(MethodIdle, `{"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
+			ctHostCall(MethodIdle, `{"roots":["lane"],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":3600000}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":300001}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":1,"window_ms":10,"timeout_ms":60000}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":-1,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":0,"window_ms":5000,"timeout_ms":60000}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":5000}`),
+			ctHostCall(MethodIdle, `{"pids":[20,0],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
+			ctHostCall(MethodIdle, `{"pids":[20,-4],"min_age_ms":-1,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
+		}},
+	}
+	for name, in := range cases {
+		t.Run(name, func(t *testing.T) { ctHostRun(t, name, in) })
+	}
+}

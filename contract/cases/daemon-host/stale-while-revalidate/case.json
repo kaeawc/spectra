@@ -1,0 +1,54 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "method": "power.current",
+      "outcomes": [
+        {
+          "json": "{\"n\":1}"
+        },
+        {
+          "json": "{\"n\":2}",
+          "block": "g"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    },
+    {
+      "op": "advance",
+      "ms": 4999
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    },
+    {
+      "op": "advance",
+      "ms": 1
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    },
+    {
+      "op": "release",
+      "gate": "g"
+    },
+    {
+      "op": "settle",
+      "method": "power.current"
+    },
+    {
+      "op": "request",
+      "method": "power.current"
+    }
+  ]
+}
