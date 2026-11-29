@@ -206,6 +206,8 @@ fn auto_fix(cli: &mut Cli<'_>, flags: RunFlags, r: &FseventsdLeakReport) -> i32 
     }
     if !flags.yes {
         let _ = write!(cli.stdout, "Apply remediation through spectra-helper? [y/N] ");
+        // stdout is line-buffered; Go's is not, so the prompt shows before the read.
+        let _ = cli.stdout.flush();
         let mut answer = String::new();
         let _ = io::BufReader::new(cli.ctx.stdin.reader()).read_line(&mut answer);
         let answer = answer.trim();
