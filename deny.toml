@@ -51,6 +51,9 @@ skip = [
     # postgres-protocol 0.6.12 (SCRAM, through tokio-postgres) pins base64 ^0.22; the workspace is on
     # 0.23 through plist. Owner decision on #814, 2026-11-29.
     { crate = "base64@0.22", reason = "postgres-protocol 0.6 pins base64 0.22" },
+    # ring 0.17 (rustls) is on getrandom 0.2; tokio-postgres's rand 0.10 is on 0.4. Owner decision
+    # on #814, 2026-11-28.
+    { crate = "getrandom@0.2", reason = "ring 0.17 depends on getrandom 0.2" },
 ]
 
 # TLS stays on rustls + ring: no aws-lc (CMake + a large C build) and no OpenSSL.
