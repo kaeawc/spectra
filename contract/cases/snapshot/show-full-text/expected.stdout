@@ -1,0 +1,41 @@
+=== Spectra snapshot ===
+id:             snap-20261122T090000Z-0003
+kind:           live
+tag:            auto
+taken-at:       2026-11-22T09:00:00Z
+
+host:           build-mac
+machine-uuid:   00000000-0000-4000-8000-0000000000AA
+os:             macOS 15.6.1 (24G90)
+cpu:            Apple M2 Pro (12 cores, arm64)
+ram:            32.0 GB
+uptime:         1d 2h 3m
+spectra:        0.9.0
+kernel:         Darwin Kernel Version 24.6.0
+boot-time:      2026-11-21T07:00:00Z
+boot-uuid:      11111111-2222-4333-8444-555555555555
+load-average:   2.50 1.25 0.75
+recent-reboots: 1
+memory:         phys=32.0GB  wired=3.0GB  app=11.0GB  compressed=1.0GB(stored=3.0GB ratio=3.0x)  swap=512MB  pressure=Normal  free=41%  pages_free=12%
+time-machine:   destinations=1 local-snapshots=2 scheduler=not loaded
+
+apps:           3 inspected
+by-ui:
+  AppKit                     1
+  Electron                   2
+
+toolchains:
+  jdks:          1 installed
+  brew formulae: 1 installed
+  node:          2 version(s) (active: 22.1.0)
+  go:            1 version(s)
+  build tools:   1 installed
+
+network:
+  vpn:           active
+  connections:   42 established
+  listening:     2 ports
+
+power:
+  source:        battery (81%)
+  thermal:       fair

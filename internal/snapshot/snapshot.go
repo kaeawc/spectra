@@ -229,6 +229,19 @@ type Options struct {
 	// HeapDumpFS is the filesystem used to locate JVM heap dumps.
 	// Zero value uses the live filesystem.
 	HeapDumpFS heapdump.FS
+
+	// ReadAppDir lists the entry names of an app directory for
+	// /Applications discovery. Nil reads the live filesystem.
+	ReadAppDir func(dir string) ([]string, error)
+
+	// PowerCollect, SysctlsCollect, NetworkCollect and UpdatesHistory replace
+	// sysinfo.CollectPower, sysinfo.CollectSysctls, netstate.Collect and
+	// updates.Collect, whose Linux and history backends read the live
+	// machine directly. Nil collects live.
+	PowerCollect   func() sysinfo.PowerState
+	SysctlsCollect func() map[string]string
+	NetworkCollect func() netstate.State
+	UpdatesHistory func(context.Context) (updates.InstallHistory, error)
 }
 
 // Build assembles a Snapshot by running every collector in parallel and
@@ -288,7 +301,7 @@ func Build(ctx context.Context, opts Options) Snapshot {
 	}()
 	go func() {
 		defer wg.Done()
-		s.Power = sysinfo.CollectPower(siRun)
+		s.Power = collectPower(opts, siRun)
 	}()
 	go func() {
 		defer wg.Done()
@@ -296,7 +309,7 @@ func Build(ctx context.Context, opts Options) Snapshot {
 	}()
 	go func() {
 		defer wg.Done()
-		s.Sysctls = sysinfo.CollectSysctls(siRun)
+		s.Sysctls = collectSysctls(opts, siRun)
 	}()
 	go func() {
 		defer wg.Done()
@@ -304,7 +317,7 @@ func Build(ctx context.Context, opts Options) Snapshot {
 	}()
 	go func() {
 		defer wg.Done()
-		s.Network = netstate.Collect(netRun)
+		s.Network = collectNetwork(opts, netRun)
 	}()
 	if !opts.SkipStorage {
 		go func() {
@@ -327,7 +340,7 @@ func Build(ctx context.Context, opts Options) Snapshot {
 	if !opts.SkipUpdates {
 		go func() {
 			defer wg.Done()
-			s.Updates = collectUpdates(ctx, opts.UpdatesOpts)
+			s.Updates = collectUpdates(ctx, opts.UpdatesOpts, opts.UpdatesHistory)
 		}()
 	}
 
@@ -416,15 +429,39 @@ func snapshotCollectorCount(opts Options) int {
 	return collectors
 }
 
-func collectUpdates(ctx context.Context, query updates.Query) updates.Result {
+func collectUpdates(ctx context.Context, query updates.Query, history func(context.Context) (updates.InstallHistory, error)) updates.Result {
 	var result updates.Result
 	if logs, err := updates.QueryInstallLog(query); err == nil {
 		result = logs
 	}
-	if history, err := updates.Collect(ctx); err == nil {
-		result.History = history
+	if history == nil {
+		history = updates.Collect
+	}
+	if h, err := history(ctx); err == nil {
+		result.History = h
 	}
 	return result
+}
+
+func collectPower(opts Options, run sysinfo.CmdRunner) sysinfo.PowerState {
+	if opts.PowerCollect != nil {
+		return opts.PowerCollect()
+	}
+	return sysinfo.CollectPower(run)
+}
+
+func collectSysctls(opts Options, run sysinfo.CmdRunner) map[string]string {
+	if opts.SysctlsCollect != nil {
+		return opts.SysctlsCollect()
+	}
+	return sysinfo.CollectSysctls(run)
+}
+
+func collectNetwork(opts Options, run netstate.CmdRunner) netstate.State {
+	if opts.NetworkCollect != nil {
+		return opts.NetworkCollect()
+	}
+	return netstate.Collect(run)
 }
 
 func hostCollectorFor(opts Options) HostCollector {
@@ -449,7 +486,7 @@ func snapshotAppPaths(opts Options) []string {
 	if hostos.Current() != hostos.Darwin {
 		return nil
 	}
-	paths := append(scanApps("/Applications"), scanApps("/Applications/Utilities")...)
+	paths := append(scanAppsWith(opts.ReadAppDir, "/Applications"), scanAppsWith(opts.ReadAppDir, "/Applications/Utilities")...)
 	sort.Strings(paths)
 	return paths
 }
@@ -462,8 +499,8 @@ func collectApps(_ context.Context, opts Options) []detect.Result {
 		if hostos.Current() != hostos.Darwin {
 			return nil
 		}
-		paths = append(paths, scanApps("/Applications")...)
-		paths = append(paths, scanApps("/Applications/Utilities")...)
+		paths = append(paths, scanAppsWith(opts.ReadAppDir, "/Applications")...)
+		paths = append(paths, scanAppsWith(opts.ReadAppDir, "/Applications/Utilities")...)
 	}
 	if len(paths) == 0 {
 		return nil
@@ -520,8 +557,14 @@ func collectApps(_ context.Context, opts Options) []detect.Result {
 }
 
 // scanApps lists .app bundles directly under dir.
-func scanApps(dir string) []string {
-	entries, err := readDirSafe(dir)
+func scanApps(dir string) []string { return scanAppsWith(nil, dir) }
+
+// scanAppsWith is scanApps listing dir through read (nil: the live filesystem).
+func scanAppsWith(read func(string) ([]string, error), dir string) []string {
+	if read == nil {
+		read = readDirSafe
+	}
+	entries, err := read(dir)
 	if err != nil {
 		return nil
 	}

@@ -1,0 +1,1026 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /bin/launchctl list"
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system/com.apple.backupd-auto"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /bin/launchctl print system/com.apple.backupd-auto"
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "destinationinfo",
+      "-X"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /usr/bin/tmutil destinationinfo -X"
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "listlocalsnapshots",
+      "/",
+      "-X"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /usr/bin/tmutil listlocalsnapshots / -X"
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "status",
+      "-X"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /usr/bin/tmutil status -X"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched bazel version"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew info --json=v2 --installed"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew list --cask --versions"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew tap"
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched cmake --version"
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Ledger.app"
+    ],
+    "stderr": "/Applications/Ledger.app: resource fork, Finder information, or similar detritus not allowed\nIn subcomponent: /Applications/Ledger.app/Contents/Frameworks/X.framework\n",
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Ledger.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.automation.apple-events\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.temporary-exception.apple-events\u003c/key\u003e\u003carray\u003e\u003cstring\u003ecom.apple.mail\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Ledger.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.automation.apple-events\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.temporary-exception.apple-events\u003c/key\u003e\u003carray\u003e\u003cstring\u003ecom.apple.mail\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Ledger.app"
+    ],
+    "stderr": "Executable=/Applications/Ledger.app/Contents/MacOS/main\nIdentifier=com.ledger.books\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20400 size=1234 flags=0x0(none) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Apple Mac OS Application Signing\nAuthority=Apple Worldwide Developer Relations Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem                      1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s1s1                    971350180  12000000 410000000     3%    /\ndevfs                                   205       205         0   100%    /dev\n/dev/disk3s6                      971350180   2097152 410000000     1%    /System/Volumes/VM\n/dev/disk3s2                      971350180    700000 410000000     1%    /System/Volumes/Preboot\n/dev/disk3s5                      971350180 521349168 410000000    56%    /System/Volumes/Data\nmap auto_home                             0         0         0   100%    /System/Volumes/Data/home\n/dev/disk4s1                       488386560 100000000 388386560    21%    /Volumes/Backup Drive\n",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s1s1"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eVolumeRole\u003c/key\u003e\u003cstring\u003eSystem\u003c/string\u003e\u003ckey\u003eSealed\u003c/key\u003e\u003cstring\u003eYes\u003c/string\u003e\u003ckey\u003eTotalSize\u003c/key\u003e\u003cinteger\u003e994662584320\u003c/integer\u003e\u003ckey\u003eCapacityInUse\u003c/key\u003e\u003cinteger\u003e12288000000\u003c/integer\u003e\u003ckey\u003eAPFSContainerFree\u003c/key\u003e\u003cinteger\u003e419840000000\u003c/integer\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s2"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s4"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s5"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eVolumeRole\u003c/key\u003e\u003cstring\u003eData\u003c/string\u003e\u003ckey\u003eSealed\u003c/key\u003e\u003cstring\u003eNo\u003c/string\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk3s6"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  },
+  {
+    "name": "diskutil",
+    "args": [
+      "info",
+      "-plist",
+      "/dev/disk5s1"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eVolumeRole\u003c/key\u003e\u003cstring\u003eData\u003c/string\u003e\u003ckey\u003eSealed\u003c/key\u003e\u003cstring\u003eNo\u003c/string\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched gradle -version"
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ifconfig"
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "stdout": "\n",
+    "exit_code": 0
+  },
+  {
+    "name": "last",
+    "args": [
+      "reboot"
+    ],
+    "stdout": "reboot    ~                         Fri Nov 21 08:00\nreboot time                                Fri Nov 21 08:00\nreboot time                                Mon Nov 10 09:15\n\nwtmp begins Mon Nov  3 07:00\n",
+    "exit_code": 0
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "limit",
+      "maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched launchctl limit maxfiles"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -i -P -n"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -i -P -n -sTCP:LISTEN"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-n",
+      "-P",
+      "-d",
+      "^txt"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -n -P -d ^txt"
+  },
+  {
+    "name": "mount",
+    "args": [],
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\ndevfs on /dev (devfs, local, nobrowse)\n/dev/disk3s6 on /System/Volumes/VM (apfs, local, noexec, journaled, noatime, nobrowse)\n/dev/disk3s2 on /System/Volumes/Preboot (apfs, local, journaled, nobrowse)\n/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect)\nmap auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)\n/dev/disk4s1 on /Volumes/Backup Drive (msdos, local, nodev, nosuid, read-only)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched mvn -version"
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched netstat -an"
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched nettop -P -L 2 -x -d -J bytes_in,bytes_out -t external"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Ledger.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Ledger.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Ledger.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Ledger.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.ledger.books\",\"CFBundleShortVersionString\":\"5.1\",\"CFBundleVersion\":\"510\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Applications/Ledger.app/Contents/Info.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n\t\u003ckey\u003eCFBundleDocumentTypes\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeExtensions\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eldg\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger Book\u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeRole\u003c/key\u003e\n\t\t\t\u003cstring\u003eEditor\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeName\u003c/key\u003e\n\t\t\t\u003cstring\u003e CSV \u0026amp; Text \u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleTypeRole\u003c/key\u003e\n\t\t\t\u003cstring\u003eViewer\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eLSItemContentTypes\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003epublic.data\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\t\u003ckey\u003eCFBundleExecutable\u003c/key\u003e\n\t\u003cstring\u003emain\u003c/string\u003e\n\t\u003ckey\u003eCFBundleURLTypes\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eCFBundleURLName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger\u003c/string\u003e\n\t\t\t\u003ckey\u003eCFBundleURLSchemes\u003c/key\u003e\n\t\t\t\u003carray\u003e\n\t\t\t\t\u003cstring\u003eledger\u003c/string\u003e\n\t\t\t\t\u003cstring\u003eledger-sync\u003c/string\u003e\n\t\t\t\u003c/array\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\t\u003ckey\u003eNSMainNibFile\u003c/key\u003e\n\t\u003cstring\u003eMainMenu\u003c/string\u003e\n\t\u003ckey\u003eNSPrincipalClass\u003c/key\u003e\n\t\u003cstring\u003eNSApplication\u003c/string\u003e\n\t\u003ckey\u003eNSServices\u003c/key\u003e\n\t\u003carray\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eNSMenuItem\u003c/key\u003e\n\t\t\t\u003cdict\u003e\n\t\t\t\t\u003ckey\u003edefault\u003c/key\u003e\n\t\t\t\t\u003cstring\u003eImport to Ledger\u003c/string\u003e\n\t\t\t\u003c/dict\u003e\n\t\t\t\u003ckey\u003eNSMessage\u003c/key\u003e\n\t\t\t\u003cstring\u003eimportText\u003c/string\u003e\n\t\t\t\u003ckey\u003eNSPortName\u003c/key\u003e\n\t\t\t\u003cstring\u003eLedger\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\t\u003cdict\u003e\n\t\t\t\u003ckey\u003eNSMessage\u003c/key\u003e\n\t\t\t\u003cstring\u003equickEntry\u003c/string\u003e\n\t\t\u003c/dict\u003e\n\t\u003c/array\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "assertions"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched pmset -g assertions"
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "batt"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched pmset -g batt"
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "therm"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched pmset -g therm"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-A",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -A -o pid="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  400 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome\n  401 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)\n  700 -zsh\n  730 /opt/homebrew/bin/node\n  750 /usr/local/bin/recycled\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n   88     1  12.3   812000   41000000    88 _windowserver  Fri Nov 20 11:00:00 2026 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon\n  400     1  25.4  1536000  451000000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --restore-last-session\n  401   400  41.7   640000  452000000   501 user           Mon Nov 23 05:30:00 2026 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer) --type=renderer\n  500     1   5.2  2100000  433000000   501 user           Mon Nov 23 07:00:00 2026 /Applications/Xcode.app/Contents/MacOS/Xcode\n  510   500  88.8   302000  412000000   501 user           Mon Nov 23 09:40:00 2026 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme App\n  600     1   3.3    41000  410000000   501 user           Mon Nov 23 08:00:00 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/sbin/launchd_sim /Library/Developer/CoreSimulator/Devices/0A1B2C3D-1111-2222-3333-444455556666/data/var/run/launchd_bootstrap.plist\n  610   600  18.1   205000  415000000   501 user           Mon Nov 23 08:10:00 2026 /Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard\n  650     1   1.1    98000  409000000   501 user           Sat Nov 21 10:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Sat Nov 21 11:00:00 2026 -zsh\n  710   700 150.5  1800000  440000000   501 user           Mon Nov 23 08:30:00 2026 /usr/bin/java -cp gradle-launcher.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10\n  720   710  97.9    52000  407000000   501 user           Mon Nov 23 09:58:00 2026 /usr/bin/clang -c src/main.c -o build/main.o\n  730   700   7.7   401000  421000000   501 user           Sun Nov 22 08:00:00 2026 /opt/homebrew/bin/node /Users/user/.npm-global/lib/node_modules/@anthropic-ai/claude-code/cli.js\n  740   700   0.0        0          0   501 user           Sun Nov 22 09:00:00 2026 \u003cdefunct\u003e\n  750     1   0.4     7300  406000000   501 user           Xyz Nov 23 07:00:00 2026 /usr/local/bin/stale-agent --serve\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-u",
+      "501",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -u 501 -o pid="
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched route -n get default"
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched scutil --dns"
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched scutil --proxy"
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sw_vers",
+    "args": [
+      "-buildVersion"
+    ],
+    "stdout": "25B78\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sw_vers",
+    "args": [
+      "-productName"
+    ],
+    "stdout": "macOS\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sw_vers",
+    "args": [
+      "-productVersion"
+    ],
+    "stdout": "26.1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.memsize"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.memsize"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.ncpu"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.ncpu"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.bootsessionuuid"
+    ],
+    "stdout": "4F2C1D3E-0000-4000-8000-000000000001\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.boottime"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.boottime"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.ipc.maxsockbuf"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.ipc.maxsockbuf"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfiles"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfiles"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfilesperproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfilesperproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxprocperuid"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxprocperuid"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.num_files"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.num_files"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.tty.ptmx_max"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.tty.ptmx_max"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "vm.memory_pressure"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n vm.memory_pressure"
+  },
+  {
+    "name": "system_profiler",
+    "args": [
+      "-xml",
+      "SPHardwareDataType"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003carray\u003e\u003cdict\u003e\u003ckey\u003e_items\u003c/key\u003e\u003carray\u003e\u003cdict\u003e\n\u003ckey\u003emachine_name\u003c/key\u003e\u003cstring\u003eMacBook Pro\u003c/string\u003e\n\u003ckey\u003emachine_model\u003c/key\u003e\u003cstring\u003eMac99,1\u003c/string\u003e\n\u003ckey\u003echip_type\u003c/key\u003e\u003cstring\u003eApple M99 Pro\u003c/string\u003e\n\u003ckey\u003enumber_processors\u003c/key\u003e\u003cstring\u003eproc 12:8:4\u003c/string\u003e\n\u003ckey\u003ephysical_memory\u003c/key\u003e\u003cstring\u003e32 GB\u003c/string\u003e\n\u003ckey\u003eplatform_UUID\u003c/key\u003e\u003cstring\u003e00000000-0000-4000-8000-0000000000AA\u003c/string\u003e\n\u003ckey\u003eserial_number\u003c/key\u003e\u003cstring\u003eSERIAL-PLACEHOLDER\u003c/string\u003e\n\u003c/dict\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/array\u003e\u003c/plist\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "system_profiler",
+    "args": [
+      "-xml",
+      "SPInstallHistoryDataType"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched system_profiler -xml SPInstallHistoryDataType"
+  },
+  {
+    "name": "top",
+    "args": [
+      "-l",
+      "2",
+      "-s",
+      "1",
+      "-n",
+      "10",
+      "-o",
+      "power",
+      "-stats",
+      "pid,power,command"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched top -l 2 -s 1 -n 10 -o power -stats pid,power,command"
+  },
+  {
+    "name": "uname",
+    "args": [
+      "-m"
+    ],
+    "stdout": "arm64\n",
+    "exit_code": 0
+  },
+  {
+    "name": "uname",
+    "args": [
+      "-v"
+    ],
+    "stdout": "Darwin Kernel Version 25.1.0: Mon Nov 3 20:00:00 PST 2026; root:xnu-12377.1.9~2/RELEASE_ARM64_T6041\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which go"
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which java"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which node"
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which python3"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which ruby"
+  },
+  {
+    "name": "xcrun",
+    "args": [
+      "make",
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched xcrun make --version"
+  }
+]

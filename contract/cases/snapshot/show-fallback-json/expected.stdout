@@ -1,0 +1,32 @@
+{
+  "apps": [
+    {
+      "AppName": "A Very Very Very Long Application Name",
+      "AppPath": "/Applications/A Very Very Very Long Application Name.app",
+      "UI": "ComposeDesktopWithAVeryLongName",
+      "Runtime": "JVM",
+      "Packaging": "jpackage",
+      "Confidence": "medium",
+      "AppVersion": ""
+    },
+    {
+      "AppName": "Slack",
+      "AppPath": "/Applications/Slack.app",
+      "UI": "Electron",
+      "Runtime": "Node+Chromium",
+      "Packaging": "Squirrel",
+      "Confidence": "high",
+      "AppVersion": "4.41.105"
+    }
+  ],
+  "snapshot": {
+    "ID": "snap-20261121T090000Z-0002",
+    "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+    "TakenAt": "2026-11-21T09:00:00.5Z",
+    "Kind": "live",
+    "Tag": "",
+    "Name": "",
+    "SpectraVer": "0.9.0",
+    "AppCount": 2
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "args": [
+    "snapshot",
+    "--json=maybe"
+  ],
+  "os": "darwin"
+}

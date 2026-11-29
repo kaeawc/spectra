@@ -58,6 +58,9 @@ pub mod vmregions;
 pub mod native;
 // w8.1: the per-user daemon.
 pub mod daemon;
+// w7.1: the local store, blob cache and snapshots.
+pub mod cache;
+pub mod snapshot;
 
 use std::io::Write;
 

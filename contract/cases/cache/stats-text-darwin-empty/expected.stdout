@@ -1,0 +1,12 @@
+KIND           ENTRIES         BYTES  LAST WRITE
+--------------------------------------------------------
+classify             0           0 B  -
+detect               0           0 B  -
+hprof                0           0 B  -
+jfr                  0           0 B  -
+netcap               0           0 B  -
+samples              0           0 B  -
+seal                 0           0 B  -
+storage              0           0 B  -
+threads              0           0 B  -
+toolchain            0           0 B  -

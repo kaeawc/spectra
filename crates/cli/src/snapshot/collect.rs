@@ -1,0 +1,235 @@
+//! The collectors `spectra snapshot` runs, wired to this context's seams (Go's `snapshot.Build`
+//! with the CLI's options).
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use jiff::Timestamp;
+use spectra_base::gojson::GoTime;
+use spectra_base::hostos::Kind;
+use spectra_host::netstate::State as NetState;
+use spectra_host::process::{self, Info as ProcessInfo};
+use spectra_host::storagestate::{self, State as StorageState};
+use spectra_host::sysinfo::fdlimit::{FdLimit, collect_fd_limit};
+use spectra_host::sysinfo::power::{PowerState, collect_power};
+use spectra_host::sysinfo::sysctls::collect_sysctls;
+use spectra_host::syslimits::{self, SystemLimits};
+use spectra_host::toolchain::Toolchains;
+use spectra_jvm::jvm::Info as JvmInfo;
+use spectra_jvm::telemetry::Process as TelemetryProcess;
+use spectra_jvm::threadinspect::Snapshot as ThreadSnapshot;
+use spectra_macos::detect::{self, Result as DetectResult};
+use spectra_macos::services::{self, LaunchInventory};
+use spectra_macos::updates::{self, LogResult};
+use spectra_store::cache::{AsyncWriter, Stores, TtlStore};
+use spectra_store::snapshot::cached::{StorageKey, collect_storage_cached};
+use spectra_store::snapshot::detect_cache::{DetectCache, detect_with_cache};
+use spectra_store::snapshot::host::{HostSeams, collect_host};
+use spectra_store::snapshot::{BuildOptions, Collectors, FootprintCache, FootprintPolicy, HostInfo, Snapshot};
+
+use crate::api::{Ctx, host_arch};
+
+/// What `spectra snapshot` asks of the collectors (Go's flags mapped onto `snapshot.Options`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Options {
+    /// `--network`: extract embedded URL hosts.
+    pub scan_network: bool,
+    /// `--assess-gatekeeper`: run the real `spctl` assessment.
+    pub assess_gatekeeper: bool,
+    /// `--no-apps`: host facts only.
+    pub skip_apps: bool,
+    /// `--fresh`: re-walk `~/Library` and bypass the detect cache.
+    pub fresh: bool,
+}
+
+/// The on-disk caches `runSnapshot` uses when the cache root is available (Go's `cacheStores`):
+/// the detect cache behind an async writer, and the footprint cache.
+struct Caches {
+    stores: Stores,
+    detect_writer: Option<AsyncWriter>,
+    footprint: Arc<FootprintCache>,
+    policy: FootprintPolicy,
+}
+
+/// Go's `snapshot.Build` as `runSnapshot` calls it, stamped with `ctx.version`.
+pub fn build(ctx: &Ctx, opts: &Options) -> Snapshot {
+    let caches = open_caches(ctx, opts);
+    let snap = run(ctx, opts, caches.as_ref());
+    if let Some(w) = caches.as_ref().and_then(|c| c.detect_writer.as_ref()) {
+        w.close();
+    }
+    snap
+}
+
+/// Go's `collectLiveSnapshot`: the `live` operand of `snapshot diff` (`snapshot.Build` with only
+/// the version set: no caches).
+pub fn live(ctx: &Ctx) -> Snapshot {
+    run(ctx, &Options::default(), None)
+}
+
+fn run(ctx: &Ctx, opts: &Options, caches: Option<&Caches>) -> Snapshot {
+    let collectors = CtxCollectors { ctx, opts, caches };
+    let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());
+    b.spectra_version = ctx.version.clone();
+    b.os = ctx.os;
+    b.skip_apps = opts.skip_apps;
+    spectra_store::snapshot::build(&b, &collectors)
+}
+
+/// Go's `withCLIFootprintCache` and `withCLIDetectCache`: nothing when the cache root cannot be
+/// resolved; the detect cache is bypassed for `--network` and `--fresh`.
+fn open_caches(ctx: &Ctx, opts: &Options) -> Option<Caches> {
+    let (stores, _) = crate::cache::open(ctx).ok()?;
+    let detect_writer = (!(opts.scan_network || opts.fresh)).then(|| AsyncWriter::new(Arc::clone(&stores.detect), 64, 2));
+    let ttl = TtlStore::new(Arc::clone(&stores.storage), None);
+    ttl.set_clock(Arc::clone(&ctx.clock));
+    let (fs, env) = (Arc::clone(&ctx.fs), Arc::clone(&ctx.env));
+    let walk: Arc<spectra_store::snapshot::footprint_cache::CollectFn> =
+        Arc::new(move |os, home, now| storagestate::collect_footprint(fs.as_ref(), env.as_ref(), os, home, now));
+    let footprint = Arc::new(FootprintCache::new(Some(Arc::new(ttl)), Arc::clone(&ctx.clock), Arc::clone(&ctx.env), walk));
+    let policy = if opts.fresh { FootprintPolicy::Refresh } else { FootprintPolicy::FreshOnly };
+    Some(Caches { stores, detect_writer, footprint, policy })
+}
+
+/// Every collector on `ctx`'s seams.
+struct CtxCollectors<'a> {
+    ctx: &'a Ctx,
+    opts: &'a Options,
+    caches: Option<&'a Caches>,
+}
+
+impl CtxCollectors<'_> {
+    fn os(&self) -> Kind {
+        self.ctx.os.resolve()
+    }
+
+    fn arch(&self) -> &str {
+        if self.ctx.arch.is_empty() { host_arch() } else { &self.ctx.arch }
+    }
+
+    /// Go's `time.Now()`: the clock shown in `time.Local`.
+    fn local_now(&self) -> GoTime {
+        let now: Timestamp = self.ctx.clock.now();
+        GoTime { instant: now, offset: self.ctx.tz.to_offset(now) }
+    }
+
+    fn jvm_seams(&self) -> spectra_jvm::jvm::Seams<'_> {
+        spectra_jvm::jvm::Seams { os: self.ctx.os, runner: self.ctx.runner.as_ref(), fs: self.ctx.fs.as_ref() }
+    }
+
+    fn storage_live(&self, skip_user_footprint: bool) -> StorageState {
+        let ctx = self.ctx;
+        let seams = storagestate::Seams {
+            os: ctx.os,
+            runner: ctx.runner.as_ref(),
+            fs: ctx.fs.as_ref(),
+            env: ctx.env.as_ref(),
+            clock: ctx.clock.as_ref(),
+            tz: &ctx.tz,
+            mounts: ctx.mounts.as_ref(),
+        };
+        storagestate::collect(&seams, &storagestate::Options { skip_user_footprint, ..storagestate::Options::default() })
+    }
+}
+
+impl Collectors for CtxCollectors<'_> {
+    fn host(&self, spectra_version: &str) -> HostInfo {
+        let ctx = self.ctx;
+        let memory = || crate::memory::collect(ctx, &crate::memory::Options::default()).map_err(|e| e.to_string());
+        let time_machine = || crate::timemachine::collect(ctx).map_err(|e| format!("{e:?}"));
+        let seams = HostSeams {
+            os: ctx.os,
+            arch: self.arch(),
+            runner: ctx.runner.as_ref(),
+            fs: ctx.fs.as_ref(),
+            clock: ctx.clock.as_ref(),
+            tz: &ctx.tz,
+            host: ctx.snapshot_host.as_ref(),
+            memory: &memory,
+            time_machine: &time_machine,
+        };
+        collect_host(&seams, spectra_version)
+    }
+
+    fn detect(&self, app_path: &str) -> Result<DetectResult, String> {
+        let ctx = self.ctx;
+        let deps =
+            detect::Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), env: ctx.env.as_ref(), tz: &ctx.tz, now: ctx.clock.now() };
+        let dopts = detect::Options { scan_network: self.opts.scan_network, assess_gatekeeper: self.opts.assess_gatekeeper, os: ctx.os };
+        let live = || detect::detect_with(app_path, &dopts, &deps).map_err(|e| e.to_string());
+        let cache = self.caches.and_then(|c| {
+            c.detect_writer.as_ref().map(|w| DetectCache {
+                store: &c.stores.detect,
+                writer: Some(w),
+                fs: ctx.fs.as_ref(),
+                runner: ctx.runner.as_ref(),
+            })
+        });
+        detect_with_cache(app_path, cache.as_ref(), &live)
+    }
+
+    fn toolchains(&self) -> Toolchains {
+        crate::toolchain::collect(self.ctx, &crate::toolchain::Options::default())
+    }
+
+    fn power(&self) -> PowerState {
+        collect_power(self.ctx.os, self.ctx.runner.as_ref(), self.ctx.fs.as_ref())
+    }
+
+    fn system_limits(&self) -> SystemLimits {
+        let ctx = self.ctx;
+        syslimits::collect(&syslimits::Options { runner: ctx.runner.as_ref(), clock: ctx.clock.as_ref(), uid: ctx.system.uid() })
+    }
+
+    fn sysctls(&self) -> BTreeMap<String, String> {
+        collect_sysctls(self.ctx.os, self.ctx.runner.as_ref(), self.ctx.fs.as_ref())
+    }
+
+    fn fd_limit(&self) -> FdLimit {
+        collect_fd_limit(self.ctx.runner.as_ref())
+    }
+
+    fn network(&self) -> NetState {
+        crate::network::collect(self.ctx)
+    }
+
+    fn storage(&self) -> StorageState {
+        let Some(c) = self.caches else { return self.storage_live(false) };
+        let key = StorageKey { os: self.os(), home: self.ctx.env.var("HOME").unwrap_or_default(), ..StorageKey::default() };
+        collect_storage_cached(&key, &|skip| self.storage_live(skip), None, Some(&c.footprint), c.policy)
+    }
+
+    fn services(&self) -> Result<LaunchInventory, String> {
+        let ctx = self.ctx;
+        let deps = services::Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), tz: &ctx.tz, now: ctx.clock.now() };
+        Ok(services::list(&deps, &services::Options::default()))
+    }
+
+    fn updates(&self) -> LogResult {
+        let ctx = self.ctx;
+        let mut result =
+            updates::query_install_log(ctx.fs.as_ref(), &updates::Query { os: ctx.os, ..updates::Query::default() }).unwrap_or_default();
+        if let Ok(history) = updates::collect(ctx.os, ctx.runner.as_ref(), self.local_now()) {
+            result.history = history;
+        }
+        result
+    }
+
+    fn processes(&self, bundle_paths: &[String]) -> Vec<ProcessInfo> {
+        let seams = self.ctx.process_seams(self.os());
+        process::collect_all(&seams, &process::CollectOptions { bundle_paths: bundle_paths.to_vec(), deep: false })
+    }
+
+    fn jvms(&self) -> (Vec<JvmInfo>, bool) {
+        spectra_jvm::jvm::collect_all_status(&self.jvm_seams(), &spectra_jvm::jvm::CollectOptions::default())
+    }
+
+    fn jvm_telemetry(&self, info: &JvmInfo) -> TelemetryProcess {
+        let opts = spectra_jvm::jvm::telemetry::TelemetryOptions::default();
+        spectra_jvm::jvm::telemetry::telemetry_for_info(info, self.ctx.runner.as_ref(), self.ctx.clock.as_ref(), &opts)
+    }
+
+    fn thread_dump(&self, pid: i64) -> Result<ThreadSnapshot, String> {
+        spectra_jvm::jvm::threads::capture_threads(pid, self.ctx.runner.as_ref(), self.local_now())
+    }
+}

@@ -46,7 +46,7 @@ const fn ported(name: &'static str, desc: &'static str, f: fn(&mut Cli<'_>, &[St
 pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("inspect", "Inspect .app bundles (default; runs when no subcommand given)", crate::inspect::run),
     ported("list", "Inspect every .app under /Applications", crate::inspect::run_list),
-    pending("snapshot", "Capture a structured snapshot of host + installed apps"),
+    ported("snapshot", "Capture a structured snapshot of host + installed apps", crate::snapshot::run),
     ported("jvm", "List or inspect running JVM processes", crate::jvm::run),
     pending("db", "Discover and inspect databases apps connect to (read-only; postgres, mysql, sqlite, mongodb, redis)"),
     ported("toolchain", "Show installed language runtimes and package managers", crate::toolchain::run),
@@ -130,7 +130,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("crash", "Audit post-mortem readiness (can this machine produce a debuggable crash?)", crate::crash::run),
     ported("web", "Diff an Electron app's app.asar payload between two versions", crate::web::run),
     pending("whatswrong", "Ranked whole-system triage: why is this Mac slow right now?"),
-    pending("cache", "Manage the local blob cache (stats, clear)"),
+    ported("cache", "Manage the local blob cache (stats, clear)", crate::cache::run),
     ported("version", "Print Spectra version and exit", run_version),
     ported("capabilities", "Describe the machine-readable interfaces this build supports", crate::capabilities::run),
     ported("help", "Show this help text", run_help),
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn not_yet_ported_commands_say_so_and_print_nothing_on_stdout() {
-        for args in [&["snapshot", "-h"][..], &["db", "--json"]] {
+        for args in [&["playbook", "-h"][..], &["db", "--json"]] {
             let (code, out, err) = run_on(Kind::Linux, args);
             assert_eq!(code, EXIT_NOT_PORTED, "{args:?}");
             assert_eq!(out, "", "{args:?}");

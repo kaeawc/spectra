@@ -1,0 +1,51 @@
+host UUID-A|a.local|macOS|26.1|25B78|Apple M4|10|34359738368|arm64|2026-11-20T09:00:00.123456789Z|2026-11-20T09:30:00Z|2
+host UUID-B|b.local|Ubuntu|24.04|||0|0|amd64|2026-11-19T08:00:00Z|2026-11-19T08:00:00Z|1
+snapshot snap-b|UUID-A|2026-11-20T09:30:00Z|baseline||pre-incident|v1|1
+json snap-b <nil>
+app snap-b|Bar|/Applications/Bar.app|AppKit||||
+snapshot snap-a|UUID-A|2026-11-20T09:00:00.123456789Z|live|||v1|1
+json snap-a {"id":"snap-a","taken_at":"2026-11-20T09:00:00.123456789Z","kind":"live","note":"<&>"}
+app snap-a|Foo|/Applications/Foo.app|Electron|Node+Chromium|Squirrel|high|1.2.3
+proc snap-a|412|1|Foo|184320|1.25|/Applications/Foo.app
+proc snap-a|1|0|launchd|4096|0|
+login snap-a|com.example.Foo|/Library/LaunchAgents/com.example.Foo.plist|com.example.Foo|user|false|true|true
+perm snap-a|com.example.Foo|kTCCServiceCamera
+perm snap-a|com.example.Foo|kTCCServiceMicrophone
+snapshot snap-c|UUID-B|2026-11-19T08:00:00Z|live|auto|||0
+json snap-c {"id":"snap-c"}
+machine UUID-B 1
+older snap-a
+issue xdb-1|app-unsigned|UUID-A|Foo|medium|not signed|sign it|acknowledged|snap-a|snap-a|2026-11-20T10:00:00Z|2026-11-20T10:00:00Z
+issue xdb-2|jvm-heap|UUID-A|PID 42|high|old gen 95%||open|snap-a|snap-a|2026-11-20T10:00:00Z|2026-11-20T10:00:00Z
+fix xdb-3|xdb-2|2026-11-20T10:00:00Z|user|kill 42|ok|1
+metric 412|2026-11-20T09:01:00Z|2000|2400|2.5|3|60
+metric 412|2026-11-20T09:00:00Z|1000|1200|1.5|2.25|30
+churn 2026-11-20T09:01:00Z|/Applications/Foo.app|1|2|1
+churn 2026-11-20T09:00:00Z|/Applications/Foo.app|3|1|0
+jvm 42|2026-11-20T08:00:00Z|2026-11-20T09:00:00.5Z|55.5|3|1.25|256|{"Class":1024,"Thread":2048}
+nmtonly 42|2026-11-20T09:01:00Z|{"Internal":10}
+fd 42|2026-11-20T08:00:00Z|2026-11-20T09:00:00.5Z|77
+hostsample 2026-11-20T09:00:00Z|{"cpu":1}
+alert al-2|mem.low|crit|low memory|1 GiB free|firing|2026-11-20T09:06:00Z|<nil>|<nil>
+alert al-1|load.high|warn|high load|load 12|resolved|2026-11-20T09:05:00Z|2026-11-20T09:10:00Z|<nil>
+raw snapshot snap-a|2026-11-20 09:00:00.123456789 +0000 UTC|<null>|{"id":"snap-a","taken_at":"2026-11-20T09:00:00.123456789Z","kind":"live","note":"<&>"}
+raw snapshot snap-b|2026-11-20 09:30:00 +0000 UTC|pre-incident|<null>
+raw snapshot snap-c|2026-11-19 08:00:00 +0000 UTC|<null>|{"id":"snap-c"}
+raw host UUID-A|2026-11-20 09:00:00.123456789 +0000 UTC|2026-11-20 09:30:00 +0000 UTC|34359738368
+raw host UUID-B|2026-11-19 08:00:00 +0000 UTC|2026-11-19 08:00:00 +0000 UTC|0
+raw app snap-a|/Applications/Foo.app|["arm64","x86_64"]|{"Path":"/Applications/Foo.app","UI":"Electron"}
+raw app snap-b|/Applications/Bar.app|null|null
+raw issue xdb-1|2026-11-20T10:00:00Z|2026-11-20T10:00:00Z
+raw issue xdb-2|2026-11-20T10:00:00Z|2026-11-20T10:00:00Z
+raw fix xdb-3|2026-11-20T10:00:00Z
+raw metric 412|2026-11-20T09:00:00Z
+raw metric 412|2026-11-20T09:01:00Z
+raw churn 2026-11-20T09:00:00Z|/Applications/Foo.app
+raw churn 2026-11-20T09:01:00Z|/Applications/Foo.app
+raw jvm 42|1795161600|1795165200500000000
+raw nmt 42|1795161600|1795165200500000000|{"Class":1024,"Thread":2048}
+raw nmt 42|1795161600|1795165260000000000|{"Internal":10}
+raw fd 42|1795161600|1795165200500000000
+raw hostsample 1795165200000000000|blob
+raw alert al-1|1795165500000000000|1795165800000000000|<null>
+raw alert al-2|1795165560000000000|<null>|<null>

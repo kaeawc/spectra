@@ -1,0 +1,18 @@
+invalid boolean value "maybe" for -json: parse error
+Usage of spectra snapshot:
+  -assess-gatekeeper
+    	Run the real spctl Gatekeeper assessment (slow; serialized, 15s timeout per app). Default infers it from the code signature
+  -baseline
+    	Save as a baseline (immutable; never auto-pruned)
+  -fresh
+    	Re-walk ~/Library instead of using a footprint cached within the last 10 minutes
+  -json
+    	Emit JSON instead of a human summary
+  -name string
+    	Human label for the snapshot (most useful with --baseline)
+  -network
+    	Extract embedded URL hosts (slower; scans app.asar)
+  -no-apps
+    	Skip the apps inventory; capture host info only
+  -no-store
+    	Do not persist the snapshot to the local database

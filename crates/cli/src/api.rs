@@ -202,6 +202,13 @@ pub struct Ctx {
     /// What `spectra daemon run` serves beyond the built-in `daemon.*` methods (the services of
     /// the Go daemon register here as they are ported).
     pub daemon_services: Arc<dyn spectra_daemon::server::Services>,
+    /// Where the local database (`~/.spectra/spectra.db`) and blob cache (`~/.cache/spectra/v1`)
+    /// are on disk, for `spectra snapshot` and `spectra cache`; recorded cases replay a
+    /// [`spectra_store::RootedDisk`] over a scratch directory.
+    pub local: Arc<dyn spectra_store::LocalDisk>,
+    /// The hostname, boot time and load averages `spectra snapshot` reads through syscalls;
+    /// recorded cases replay a [`spectra_store::snapshot::host::FixedHost`].
+    pub snapshot_host: Arc<dyn spectra_store::snapshot::host::HostSource>,
 }
 
 impl Ctx {
@@ -244,6 +251,8 @@ impl Ctx {
             native: Arc::new(spectra_macos::nativeprofile::HostFiles { env: Arc::new(SystemEnv) }),
             daemon: Arc::new(crate::daemon::HostDaemon),
             daemon_services: Arc::new(spectra_daemon::server::BuiltinsOnly),
+            local: Arc::new(spectra_store::HostDisk),
+            snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
         }
     }
 
@@ -1009,4 +1018,20 @@ pub fn daemon_service(ctx: &Ctx, assess_gatekeeper: bool) -> Result<(String, Str
         run_args.push("--assess-gatekeeper".into());
     }
     crate::daemon::service_content(ctx, ctx.os.resolve(), &run_args)
+}
+
+/// What `spectra cache stats` and `spectra cache clear` do: every kind's entries, bytes and
+/// newest write under `os.UserCacheDir()/spectra/v1` (opened through `ctx.local`), or removing
+/// one kind's entries or all of them (Go's `cache.Registry`). `Err` is the text Go prints.
+pub fn cache(ctx: &Ctx, opts: crate::cache::Options) -> Result<crate::cache::Report, crate::cache::Error> {
+    crate::cache::collect(ctx, &opts)
+}
+
+/// What `spectra snapshot` does: capture a structured snapshot of the host (and with
+/// `opts.collect` its apps) and store it in `~/.spectra/spectra.db` (through `ctx.local`), or read
+/// stored ones back: the list, one snapshot, a prune, the baselines, a baseline drop, or the two
+/// operands of a diff (Go's `runSnapshot*`). `Err` is the text Go prints; a diff whose operands
+/// resolve ends in [`crate::snapshot::Error::DiffNotPorted`] until `internal/diff` lands (#805).
+pub fn snapshot(ctx: &Ctx, opts: crate::snapshot::Options) -> Result<crate::snapshot::Report, crate::snapshot::Error> {
+    crate::snapshot::collect(ctx, &opts)
 }

@@ -1,0 +1,34 @@
+{
+  "arch": "arm64",
+  "args": [
+    "snapshot",
+    "--json",
+    "--no-apps",
+    "--no-store"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "host": {
+    "boot_time": "",
+    "hostname": "fixture-host",
+    "ok": false
+  },
+  "memory": {
+    "darwin_sample": null,
+    "page_size": 0
+  },
+  "mounts": {
+    "error": "getfsstat: operation not permitted",
+    "mounts": null
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "processes": {
+    "details": {},
+    "memory_bytes": 17179869184,
+    "page_size": 0
+  },
+  "tz_offset": -21600,
+  "uid": 501
+}

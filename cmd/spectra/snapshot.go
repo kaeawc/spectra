@@ -71,6 +71,9 @@ func runSnapshot(args []string) int {
 	}
 	withCLIFootprintCache(&opts, *fresh)
 	defer withCLIDetectCache(&opts, *withNetwork || *fresh)()
+	if snapshotBuildHook != nil {
+		snapshotBuildHook(&opts)
+	}
 	snap := snapshot.Build(context.Background(), opts)
 	if *baseline {
 		snap.Kind = snapshot.KindBaseline
@@ -120,6 +123,14 @@ func withCLIDetectCache(opts *snapshot.Options, bypass bool) func() {
 	return w.Close
 }
 
+// snapshotDBPath locates the snapshot database; contract recorders point it
+// at a scratch directory.
+var snapshotDBPath = store.DefaultPath
+
+// snapshotBuildHook, when set, adjusts the options `spectra snapshot` builds
+// with; contract recorders inject their fixtures through it.
+var snapshotBuildHook func(*snapshot.Options)
+
 func runSnapshotCreate(args []string) int {
 	return runSnapshot(args)
 }
@@ -137,7 +148,7 @@ func snapshotNameFromArgs(baseline bool, explicitName string, args []string) (st
 // saveSnapshotNamed persists snap with an optional human name label and prunes
 // old live snapshots. Baselines are never pruned.
 func saveSnapshotNamed(snap snapshot.Snapshot, name string) error {
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		return err
 	}
@@ -181,7 +192,7 @@ type snapshotReadDeps struct {
 func defaultSnapshotReadDeps() snapshotReadDeps {
 	return snapshotReadDeps{
 		open: func() (snapshotquery.Reader, func(), error) {
-			dbPath, err := store.DefaultPath()
+			dbPath, err := snapshotDBPath()
 			if err != nil {
 				return nil, nil, err
 			}
@@ -269,7 +280,7 @@ func runSnapshotShow(args []string) int {
 	}
 	id := fs.Arg(0)
 
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -589,7 +600,7 @@ func runSnapshotPrune(args []string) int {
 		return 2
 	}
 
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -637,7 +648,7 @@ func runBaselineList(args []string) int {
 		return 2
 	}
 
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -700,7 +711,7 @@ func runBaselineDrop(args []string) int {
 	}
 	id := fs.Arg(0)
 
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

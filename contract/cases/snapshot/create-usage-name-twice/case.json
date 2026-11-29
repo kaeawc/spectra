@@ -1,0 +1,10 @@
+{
+  "args": [
+    "snapshot",
+    "--baseline",
+    "--name",
+    "a",
+    "b"
+  ],
+  "os": "darwin"
+}

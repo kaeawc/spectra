@@ -1,0 +1,62 @@
+[
+  {
+    "Kind": "classify",
+    "Entries": 1,
+    "BytesOnDisk": 64,
+    "LastWrite": "2026-11-23T04:00:00-06:00"
+  },
+  {
+    "Kind": "detect",
+    "Entries": 3,
+    "BytesOnDisk": 1502948,
+    "LastWrite": "2026-11-23T03:30:45-06:00"
+  },
+  {
+    "Kind": "hprof",
+    "Entries": 1,
+    "BytesOnDisk": 3221225472,
+    "LastWrite": "2026-10-31T17:59:59-06:00"
+  },
+  {
+    "Kind": "jfr",
+    "Entries": 0,
+    "BytesOnDisk": 0,
+    "LastWrite": "0001-01-01T00:00:00Z"
+  },
+  {
+    "Kind": "netcap",
+    "Entries": 0,
+    "BytesOnDisk": 0,
+    "LastWrite": "0001-01-01T00:00:00Z"
+  },
+  {
+    "Kind": "samples",
+    "Entries": 0,
+    "BytesOnDisk": 0,
+    "LastWrite": "0001-01-01T00:00:00Z"
+  },
+  {
+    "Kind": "seal",
+    "Entries": 0,
+    "BytesOnDisk": 0,
+    "LastWrite": "0001-01-01T00:00:00Z"
+  },
+  {
+    "Kind": "storage",
+    "Entries": 2,
+    "BytesOnDisk": 710,
+    "LastWrite": "2026-11-23T03:59:30-06:00"
+  },
+  {
+    "Kind": "threads",
+    "Entries": 0,
+    "BytesOnDisk": 0,
+    "LastWrite": "0001-01-01T00:00:00Z"
+  },
+  {
+    "Kind": "toolchain",
+    "Entries": 1,
+    "BytesOnDisk": 12345,
+    "LastWrite": "2026-11-23T03:59:00-06:00"
+  }
+]

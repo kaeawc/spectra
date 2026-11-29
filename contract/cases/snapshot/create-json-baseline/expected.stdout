@@ -1,0 +1,717 @@
+{
+  "id": "snap-20261123T100000Z-0000",
+  "taken_at": "2026-11-23T10:00:00Z",
+  "kind": "baseline",
+  "host": {
+    "hostname": "fixture-host",
+    "machine_uuid": "00000000-0000-4000-8000-0000000000AA",
+    "os_name": "macOS",
+    "os_version": "26.1",
+    "os_build": "25B78",
+    "cpu_brand": "Apple M99 Pro",
+    "cpu_cores": 12,
+    "ram_bytes": 34359738368,
+    "architecture": "arm64",
+    "uptime_seconds": 180000,
+    "spectra_version": "dev",
+    "memory": {
+      "physical_bytes": 17179869184,
+      "page_size_bytes": 16384,
+      "wired": 2457600000,
+      "active": 4915200000,
+      "inactive": 4751360000,
+      "speculative": 81920000,
+      "free": 327680000,
+      "purgeable": 49152000,
+      "file_backed": 4096000000,
+      "anonymous": 5406720000,
+      "compressor_occupied": 983040000,
+      "compressor_stored": 3031040000,
+      "compressor_ratio": 3.0833333333333335,
+      "swap": {
+        "total_bytes": 2147483648,
+        "used_bytes": 1073741824,
+        "free_bytes": 1073741824,
+        "encrypted": true
+      },
+      "pressure_level": "Normal",
+      "pressure_free_percent": 42,
+      "free_pages_percent": 2.384185791015625,
+      "compressions": 123456789,
+      "decompressions": 98765432,
+      "swap_ins": 1024,
+      "swap_outs": 2048,
+      "collected_at": "2026-11-23T10:00:00Z"
+    },
+    "time_machine": {
+      "status": {
+        "running": false,
+        "percent": 0,
+        "first_backup": false
+      },
+      "destinations": [],
+      "local_snapshots": [],
+      "auto_backup_enabled": false,
+      "scheduler_loaded": false,
+      "collected_at": "2026-11-23T10:00:00Z"
+    }
+  },
+  "host_facts": {
+    "hostname": "fixture-host",
+    "kernel_version": "Darwin Kernel Version 25.1.0: Mon Nov 3 20:00:00 PST 2026; root:xnu-12377.1.9~2/RELEASE_ARM64_T6041",
+    "architecture": "arm64",
+    "os_product_name": "macOS",
+    "os_product_version": "26.1",
+    "os_build_version": "25B78",
+    "hardware": {
+      "model_name": "MacBook Pro",
+      "model_identifier": "Mac99,1",
+      "chip": "Apple M99 Pro",
+      "serial_number": "SERIAL-PLACEHOLDER",
+      "hardware_uuid": "00000000-0000-4000-8000-0000000000AA",
+      "cpu_cores": 12,
+      "performance_cores": 8,
+      "efficiency_cores": 4,
+      "memory_bytes": 34359738368
+    },
+    "boot_time": "2026-11-21T02:00:00-06:00",
+    "boot_uuid": "4F2C1D3E-0000-4000-8000-000000000001",
+    "uptime": 180000000000000,
+    "load_averages": {
+      "one_minute": 2.5,
+      "five_minute": 1.75,
+      "fifteen_minute": 1.25,
+      "at": "2026-11-23T04:00:00-06:00"
+    },
+    "recent_reboots": [
+      {
+        "at": "2026-11-21T08:00:00-06:00"
+      },
+      {
+        "at": "2026-11-10T09:15:00-06:00"
+      }
+    ]
+  },
+  "apps": null,
+  "processes": [
+    {
+      "pid": 1,
+      "ppid": 0,
+      "uid": 0,
+      "user": "root",
+      "command": "launchd",
+      "bsd_name": "launchd",
+      "executable_path": "/sbin/launchd",
+      "full_command_line": "/sbin/launchd",
+      "rss_kib": 20480,
+      "vsize_kib": 420000,
+      "vsz_bytes": 430080000,
+      "thread_count": 4,
+      "cpu_pct": 0.6,
+      "cpu_percent": 0.6,
+      "mem_percent": 0.1220703125,
+      "start_time": "2026-11-20T04:00:00-06:00",
+      "started_at": "2026-11-20T04:00:00-06:00",
+      "elapsed": 259200000000000
+    },
+    {
+      "pid": 88,
+      "ppid": 1,
+      "uid": 88,
+      "user": "_windowserver",
+      "command": "WindowServer",
+      "bsd_name": "WindowServer",
+      "executable_path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer",
+      "full_command_line": "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon",
+      "rss_kib": 812000,
+      "vsize_kib": 41000000,
+      "vsz_bytes": 41984000000,
+      "thread_count": 21,
+      "cpu_pct": 12.3,
+      "cpu_percent": 12.3,
+      "mem_percent": 4.839897155761719,
+      "start_time": "2026-11-20T05:00:00-06:00",
+      "started_at": "2026-11-20T05:00:00-06:00",
+      "elapsed": 255600000000000
+    },
+    {
+      "pid": 400,
+      "ppid": 1,
+      "uid": 501,
+      "user": "user",
+      "command": "Google Chrome",
+      "bsd_name": "Google Chrome",
+      "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "full_command_line": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --restore-last-session",
+      "rss_kib": 1536000,
+      "vsize_kib": 451000000,
+      "vsz_bytes": 461824000000,
+      "thread_count": 42,
+      "cpu_pct": 25.4,
+      "cpu_percent": 25.4,
+      "mem_percent": 9.1552734375,
+      "start_time": "2026-11-22T23:00:00-06:00",
+      "started_at": "2026-11-22T23:00:00-06:00",
+      "elapsed": 18000000000000
+    },
+    {
+      "pid": 401,
+      "ppid": 400,
+      "uid": 501,
+      "user": "user",
+      "command": "Google Chrome Helper (Renderer)",
+      "full_command_line": "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer) --type=renderer",
+      "rss_kib": 640000,
+      "vsize_kib": 452000000,
+      "vsz_bytes": 462848000000,
+      "thread_count": 17,
+      "cpu_pct": 41.7,
+      "cpu_percent": 41.7,
+      "mem_percent": 3.814697265625,
+      "start_time": "2026-11-22T23:30:00-06:00",
+      "started_at": "2026-11-22T23:30:00-06:00",
+      "elapsed": 16200000000000
+    },
+    {
+      "pid": 500,
+      "ppid": 1,
+      "uid": 501,
+      "user": "user",
+      "command": "Xcode",
+      "bsd_name": "Xcode",
+      "full_command_line": "/Applications/Xcode.app/Contents/MacOS/Xcode",
+      "rss_kib": 2100000,
+      "vsize_kib": 433000000,
+      "vsz_bytes": 443392000000,
+      "thread_count": 0,
+      "cpu_pct": 5.2,
+      "cpu_percent": 5.2,
+      "mem_percent": 12.516975402832031,
+      "start_time": "2026-11-23T01:00:00-06:00",
+      "started_at": "2026-11-23T01:00:00-06:00",
+      "elapsed": 10800000000000
+    },
+    {
+      "pid": 510,
+      "ppid": 500,
+      "uid": 501,
+      "user": "user",
+      "command": "xcodebuild",
+      "full_command_line": "/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme App",
+      "rss_kib": 302000,
+      "vsize_kib": 412000000,
+      "vsz_bytes": 421888000000,
+      "thread_count": 0,
+      "cpu_pct": 88.8,
+      "cpu_percent": 88.8,
+      "mem_percent": 1.8000602722167969,
+      "start_time": "2026-11-23T03:40:00-06:00",
+      "started_at": "2026-11-23T03:40:00-06:00",
+      "elapsed": 1200000000000
+    },
+    {
+      "pid": 600,
+      "ppid": 1,
+      "uid": 501,
+      "user": "user",
+      "command": "launchd_sim",
+      "full_command_line": "/Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/sbin/launchd_sim /Library/Developer/CoreSimulator/Devices/0A1B2C3D-1111-2222-3333-444455556666/data/var/run/launchd_bootstrap.plist",
+      "rss_kib": 41000,
+      "vsize_kib": 410000000,
+      "vsz_bytes": 419840000000,
+      "thread_count": 0,
+      "cpu_pct": 3.3,
+      "cpu_percent": 3.3,
+      "mem_percent": 0.24437904357910156,
+      "start_time": "2026-11-23T02:00:00-06:00",
+      "started_at": "2026-11-23T02:00:00-06:00",
+      "elapsed": 7200000000000
+    },
+    {
+      "pid": 610,
+      "ppid": 600,
+      "uid": 501,
+      "user": "user",
+      "command": "SpringBoard",
+      "full_command_line": "/Library/Developer/CoreSimulator/Runtimes/iOS.simruntime/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard",
+      "rss_kib": 205000,
+      "vsize_kib": 415000000,
+      "vsz_bytes": 424960000000,
+      "thread_count": 0,
+      "cpu_pct": 18.1,
+      "cpu_percent": 18.1,
+      "mem_percent": 1.2218952178955078,
+      "start_time": "2026-11-23T02:10:00-06:00",
+      "started_at": "2026-11-23T02:10:00-06:00",
+      "elapsed": 6600000000000
+    },
+    {
+      "pid": 650,
+      "ppid": 1,
+      "uid": 501,
+      "user": "user",
+      "command": "Terminal",
+      "full_command_line": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal",
+      "rss_kib": 98000,
+      "vsize_kib": 409000000,
+      "vsz_bytes": 418816000000,
+      "thread_count": 0,
+      "cpu_pct": 1.1,
+      "cpu_percent": 1.1,
+      "mem_percent": 0.5841255187988281,
+      "start_time": "2026-11-21T04:00:00-06:00",
+      "started_at": "2026-11-21T04:00:00-06:00",
+      "elapsed": 172800000000000
+    },
+    {
+      "pid": 700,
+      "ppid": 650,
+      "uid": 501,
+      "user": "user",
+      "command": "-zsh",
+      "full_command_line": "-zsh",
+      "rss_kib": 6100,
+      "vsize_kib": 408000000,
+      "vsz_bytes": 417792000000,
+      "thread_count": 0,
+      "cpu_pct": 0.2,
+      "cpu_percent": 0.2,
+      "mem_percent": 0.03635883331298828,
+      "start_time": "2026-11-21T05:00:00-06:00",
+      "started_at": "2026-11-21T05:00:00-06:00",
+      "elapsed": 169200000000000
+    },
+    {
+      "pid": 710,
+      "ppid": 700,
+      "uid": 501,
+      "user": "user",
+      "command": "java",
+      "full_command_line": "/usr/bin/java -cp gradle-launcher.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10",
+      "rss_kib": 1800000,
+      "vsize_kib": 440000000,
+      "vsz_bytes": 450560000000,
+      "thread_count": 0,
+      "cpu_pct": 150.5,
+      "cpu_percent": 150.5,
+      "mem_percent": 10.728836059570312,
+      "start_time": "2026-11-23T02:30:00-06:00",
+      "started_at": "2026-11-23T02:30:00-06:00",
+      "elapsed": 5400000000000
+    },
+    {
+      "pid": 720,
+      "ppid": 710,
+      "uid": 501,
+      "user": "user",
+      "command": "clang",
+      "full_command_line": "/usr/bin/clang -c src/main.c -o build/main.o",
+      "rss_kib": 52000,
+      "vsize_kib": 407000000,
+      "vsz_bytes": 416768000000,
+      "thread_count": 0,
+      "cpu_pct": 97.9,
+      "cpu_percent": 97.9,
+      "mem_percent": 0.30994415283203125,
+      "start_time": "2026-11-23T03:58:00-06:00",
+      "started_at": "2026-11-23T03:58:00-06:00",
+      "elapsed": 120000000000
+    },
+    {
+      "pid": 730,
+      "ppid": 700,
+      "uid": 501,
+      "user": "user",
+      "command": "node",
+      "bsd_name": "node",
+      "executable_path": "/opt/homebrew/bin/node",
+      "full_command_line": "/opt/homebrew/bin/node /Users/user/.npm-global/lib/node_modules/@anthropic-ai/claude-code/cli.js",
+      "rss_kib": 401000,
+      "vsize_kib": 421000000,
+      "vsz_bytes": 431104000000,
+      "thread_count": 11,
+      "cpu_pct": 7.7,
+      "cpu_percent": 7.7,
+      "mem_percent": 2.390146255493164,
+      "start_time": "2026-11-22T02:00:00-06:00",
+      "started_at": "2026-11-22T02:00:00-06:00",
+      "elapsed": 93600000000000
+    },
+    {
+      "pid": 740,
+      "ppid": 700,
+      "uid": 501,
+      "user": "user",
+      "command": "\u003cdefunct\u003e",
+      "full_command_line": "\u003cdefunct\u003e",
+      "rss_kib": 0,
+      "vsize_kib": 0,
+      "thread_count": 0,
+      "cpu_pct": 0,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "2026-11-22T03:00:00-06:00",
+      "started_at": "2026-11-22T03:00:00-06:00",
+      "elapsed": 90000000000000
+    },
+    {
+      "pid": 750,
+      "ppid": 1,
+      "uid": 501,
+      "user": "user",
+      "command": "stale-agent",
+      "full_command_line": "/usr/local/bin/stale-agent --serve",
+      "rss_kib": 7300,
+      "vsize_kib": 406000000,
+      "vsz_bytes": 415744000000,
+      "thread_count": 0,
+      "cpu_pct": 0.4,
+      "cpu_percent": 0.4,
+      "mem_percent": 0.043511390686035156,
+      "start_time": "0001-01-01T00:00:00Z",
+      "started_at": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "toolchains": {
+    "brew": {},
+    "env": {}
+  },
+  "power": {
+    "on_battery": false,
+    "battery_pct": 0,
+    "thermal_throttled": false
+  },
+  "system_limits": {
+    "pty": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "files": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "max_files_per_proc": 0,
+    "procs": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "procs_per_uid": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "collected_at": "2026-11-23T10:00:00Z",
+    "partial_failures": [
+      "lsof:pty",
+      "ps:procs",
+      "ps:procs_per_uid",
+      "kern.tty.ptmx_max",
+      "kern.num_files",
+      "kern.maxfiles",
+      "kern.maxfilesperproc",
+      "kern.maxproc",
+      "kern.maxprocperuid"
+    ]
+  },
+  "fd_limit": {},
+  "network": {
+    "proxy": {},
+    "vpn_active": false
+  },
+  "storage": {
+    "volumes": [
+      {
+        "device": "/dev/disk3s1s1",
+        "mount_point": "/",
+        "fs_type": "apfs",
+        "read_only": true,
+        "total_bytes": 994662584320,
+        "used_bytes": 12288000000,
+        "avail_bytes": 419840000000
+      },
+      {
+        "device": "/dev/disk3s5",
+        "mount_point": "/System/Volumes/Data",
+        "fs_type": "apfs",
+        "total_bytes": 994662584320,
+        "used_bytes": 533861548032,
+        "avail_bytes": 419840000000
+      },
+      {
+        "device": "/dev/disk4s1",
+        "mount_point": "/Volumes/Backup",
+        "total_bytes": 500107837440,
+        "used_bytes": 102400000000,
+        "avail_bytes": 397707837440
+      }
+    ],
+    "mounts": [
+      {
+        "device": "/dev/disk3s1s1",
+        "mount_point": "/",
+        "fs_type": "apfs",
+        "flags": [
+          "sealed",
+          "ro",
+          "journaled",
+          "local"
+        ],
+        "sealed": true,
+        "read_only": true,
+        "apfs_role": "system",
+        "block_size": 4096,
+        "capacity": {
+          "total": 994662584320,
+          "used": 12288000000,
+          "available": 419840000000,
+          "used_percent": 2.843601895734597
+        }
+      },
+      {
+        "device": "devfs",
+        "mount_point": "/dev",
+        "fs_type": "devfs",
+        "flags": [
+          "nobrowse",
+          "local"
+        ],
+        "block_size": 512,
+        "capacity": {
+          "total": 209920,
+          "used": 209920,
+          "available": 0,
+          "used_percent": 100
+        }
+      },
+      {
+        "device": "/dev/disk3s6",
+        "mount_point": "/System/Volumes/VM",
+        "fs_type": "apfs",
+        "flags": [
+          "noexec",
+          "nobrowse",
+          "journaled",
+          "local"
+        ],
+        "apfs_role": "vm",
+        "block_size": 4096,
+        "capacity": {
+          "total": 994662584320,
+          "used": 2148536320,
+          "available": 419840000000,
+          "used_percent": 0.2160065487402288
+        }
+      },
+      {
+        "device": "/dev/disk3s2",
+        "mount_point": "/System/Volumes/Preboot",
+        "fs_type": "apfs",
+        "flags": [
+          "nobrowse",
+          "journaled",
+          "local"
+        ],
+        "apfs_role": "preboot",
+        "block_size": 4096,
+        "capacity": {
+          "total": 994662584320,
+          "used": 716800000,
+          "available": 419840000000,
+          "used_percent": 0.0720646389338189
+        }
+      },
+      {
+        "device": "/dev/disk3s5",
+        "mount_point": "/System/Volumes/Data",
+        "fs_type": "apfs",
+        "flags": [
+          "nobrowse",
+          "journaled",
+          "local"
+        ],
+        "apfs_role": "data",
+        "block_size": 4096,
+        "capacity": {
+          "total": 994662584320,
+          "used": 533862584320,
+          "available": 419840000000,
+          "used_percent": 53.67273211397357,
+          "inodes": 5000000,
+          "inodes_free": 4000000
+        }
+      },
+      {
+        "device": "map auto_home",
+        "mount_point": "/System/Volumes/Data/home",
+        "fs_type": "autofs",
+        "flags": [
+          "nobrowse"
+        ],
+        "block_size": 1024,
+        "capacity": {
+          "total": 0,
+          "used": 0,
+          "available": 0,
+          "used_percent": 0
+        }
+      },
+      {
+        "device": "/dev/disk4s1",
+        "mount_point": "/Volumes/Backup Drive",
+        "fs_type": "msdos",
+        "flags": [
+          "ro",
+          "local"
+        ],
+        "read_only": true,
+        "block_size": 32768,
+        "capacity": {
+          "total": 488341504,
+          "used": 127893504,
+          "available": 360448000,
+          "used_percent": 26.189357847413277
+        }
+      },
+      {
+        "device": "/dev/disk5s1",
+        "mount_point": "/Library/Developer/CoreSimulator/Volumes/iOS_22A",
+        "fs_type": "apfs",
+        "flags": [
+          "ro",
+          "nobrowse",
+          "local"
+        ],
+        "read_only": true,
+        "apfs_role": "simulator",
+        "block_size": 4096,
+        "capacity": {
+          "total": 4096000000,
+          "used": 2457600000,
+          "available": 1638400000,
+          "used_percent": 60
+        }
+      },
+      {
+        "device": "/dev/disk3s4",
+        "mount_point": "/System/Volumes/Update",
+        "fs_type": "apfs",
+        "flags": [
+          "nobrowse",
+          "local"
+        ],
+        "apfs_role": "update",
+        "block_size": 4096,
+        "capacity": {
+          "total": 994662584320,
+          "used": 153784320,
+          "available": 419840000000,
+          "used_percent": 0.015460953535829889
+        }
+      }
+    ],
+    "user_library_bytes": 442368,
+    "app_caches_bytes": 28672,
+    "user_footprint_as_of": "2026-11-23T10:00:00Z",
+    "user_footprint_skipped_dirs": 1,
+    "user_library_top": [
+      {
+        "name": "Developer",
+        "bytes": 327680
+      },
+      {
+        "name": "Application Support",
+        "bytes": 45056
+      },
+      {
+        "name": "Caches",
+        "bytes": 28672
+      },
+      {
+        "name": "Logs",
+        "bytes": 12288
+      },
+      {
+        "name": "Mail",
+        "bytes": 12288
+      },
+      {
+        "name": "Preferences",
+        "bytes": 12288
+      },
+      {
+        "name": "other",
+        "bytes": 4096
+      }
+    ],
+    "user_library_reclaimable": [
+      {
+        "name": "Developer/CoreSimulator",
+        "bytes": 204800
+      },
+      {
+        "name": "Developer/Xcode/DerivedData",
+        "bytes": 90112
+      },
+      {
+        "name": "Developer/Xcode/Archives",
+        "bytes": 32768
+      }
+    ],
+    "log_files": [
+      {
+        "path": "/var/log/system.log",
+        "size_bytes": 90112,
+        "mtime": "2026-05-28T14:26:45-06:00"
+      },
+      {
+        "path": "/Users/user/Library/Application Support/Slack/Logs/main.log",
+        "owner": "Slack",
+        "size_bytes": 40960,
+        "mtime": "2026-05-28T14:28:40-06:00"
+      },
+      {
+        "path": "/Library/Logs/install.log",
+        "size_bytes": 12288,
+        "mtime": "2026-05-28T13:26:40-06:00"
+      },
+      {
+        "path": "/Users/user/Library/Logs/DiagnosticReports/a.ips",
+        "size_bytes": 8192,
+        "mtime": "2026-05-28T14:27:40-06:00"
+      },
+      {
+        "path": "/Users/user/Library/Logs/app.log",
+        "size_bytes": 4096,
+        "mtime": "2026-05-28T14:26:40.123456789-06:00"
+      },
+      {
+        "path": "/Users/user/Library/Logs/latest",
+        "size_bytes": 0,
+        "mtime": "2026-05-28T14:26:40-06:00"
+      }
+    ]
+  },
+  "services": {
+    "jobs": [],
+    "collected_at": "2026-11-23T10:00:00Z"
+  },
+  "updates": {
+    "entries": null,
+    "history": {
+      "entries": null,
+      "collected_at": "0001-01-01T00:00:00Z"
+    },
+    "files_read": null
+  }
+}

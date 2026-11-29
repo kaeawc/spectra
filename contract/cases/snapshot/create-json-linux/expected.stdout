@@ -1,0 +1,354 @@
+{
+  "id": "snap-20261123T100000Z-0000",
+  "taken_at": "2026-11-23T10:00:00Z",
+  "kind": "live",
+  "host": {
+    "hostname": "fixture-host",
+    "machine_uuid": "0123456789abcdef0123456789abcdef",
+    "os_name": "Fixture Linux",
+    "os_version": "24.04",
+    "cpu_brand": "Fixture CPU @ 3.00GHz",
+    "cpu_cores": 2,
+    "ram_bytes": 4096000000,
+    "architecture": "arm64",
+    "uptime_seconds": 93600,
+    "spectra_version": "dev",
+    "memory": {
+      "physical_bytes": 4096000000,
+      "page_size_bytes": 4096,
+      "wired": 4096,
+      "active": 1126400000,
+      "inactive": 1536000000,
+      "speculative": 0,
+      "free": 1024000000,
+      "purgeable": 0,
+      "file_backed": 2048000000,
+      "anonymous": 409600000,
+      "compressor_occupied": 102400000,
+      "compressor_stored": 307200000,
+      "compressor_ratio": 3,
+      "swap": {
+        "total_bytes": 2048000000,
+        "used_bytes": 512000000,
+        "free_bytes": 1536000000,
+        "encrypted": false
+      },
+      "pressure_level": "Normal",
+      "pressure_free_percent": 75,
+      "compressions": 0,
+      "decompressions": 0,
+      "swap_ins": 0,
+      "swap_outs": 0,
+      "collected_at": "2026-11-23T10:00:00Z",
+      "os": "linux",
+      "available_bytes": 3072000000,
+      "pressure_reason": "75.0% of memory available"
+    },
+    "time_machine": {
+      "status": {
+        "running": false,
+        "percent": 0,
+        "first_backup": false
+      },
+      "destinations": null,
+      "local_snapshots": null,
+      "auto_backup_enabled": false,
+      "scheduler_loaded": false,
+      "collected_at": "0001-01-01T00:00:00Z"
+    }
+  },
+  "host_facts": {
+    "hostname": "fixture-host",
+    "architecture": "arm64",
+    "os_product_name": "Fixture Linux",
+    "os_product_version": "24.04",
+    "hardware": {
+      "chip": "Fixture CPU @ 3.00GHz",
+      "hardware_uuid": "0123456789abcdef0123456789abcdef",
+      "cpu_cores": 2,
+      "memory_bytes": 4096000000
+    },
+    "boot_time": "0001-01-01T00:00:00Z",
+    "uptime": 93600000000000,
+    "load_averages": {
+      "at": "0001-01-01T00:00:00Z"
+    }
+  },
+  "apps": null,
+  "processes": [
+    {
+      "pid": 1,
+      "ppid": 0,
+      "uid": 0,
+      "user": "root",
+      "command": "init",
+      "full_command_line": "/sbin/init splash",
+      "rss_kib": 12400,
+      "vsize_kib": 166015,
+      "vsz_bytes": 169999360,
+      "thread_count": 1,
+      "cpu_pct": 0.004444446913581619,
+      "cpu_percent": 0.004444446913581619,
+      "mem_percent": 0,
+      "start_time": "2026-11-21T02:00:00.1-06:00",
+      "started_at": "2026-11-21T02:00:00.1-06:00",
+      "elapsed": 180000000000000
+    },
+    {
+      "pid": 100,
+      "ppid": 1,
+      "uid": 1000,
+      "user": "user",
+      "command": "bash",
+      "full_command_line": "-bash",
+      "rss_kib": 5208,
+      "vsize_kib": 8886,
+      "vsz_bytes": 9099264,
+      "thread_count": 1,
+      "cpu_pct": 0.0011337868480725624,
+      "cpu_percent": 0.0011337868480725624,
+      "mem_percent": 0,
+      "start_time": "2026-11-21T03:00:00-06:00",
+      "started_at": "2026-11-21T03:00:00-06:00",
+      "elapsed": 176400000000000
+    },
+    {
+      "pid": 101,
+      "ppid": 100,
+      "uid": 1000,
+      "user": "user",
+      "command": "python3",
+      "full_command_line": "python3 /home/user/app.py --port 8000",
+      "rss_kib": 98304,
+      "vsize_kib": 30273,
+      "vsz_bytes": 30999552,
+      "thread_count": 3,
+      "cpu_pct": 0.25,
+      "cpu_percent": 0.25,
+      "mem_percent": 0,
+      "start_time": "2026-11-22T16:53:20-06:00",
+      "started_at": "2026-11-22T16:53:20-06:00",
+      "elapsed": 40000000000000
+    },
+    {
+      "pid": 102,
+      "ppid": 100,
+      "uid": 1000,
+      "user": "user",
+      "command": "node",
+      "full_command_line": "node /home/user/my tools/node_modules/@anthropic-ai/claude-code/cli.js",
+      "rss_kib": 409600,
+      "vsize_kib": 1074218,
+      "vsz_bytes": 1099999232,
+      "thread_count": 11,
+      "cpu_pct": 13.333333333333334,
+      "cpu_percent": 13.333333333333334,
+      "mem_percent": 0,
+      "start_time": "2026-11-22T19:40:00-06:00",
+      "started_at": "2026-11-22T19:40:00-06:00",
+      "elapsed": 30000000000000
+    },
+    {
+      "pid": 103,
+      "ppid": 1,
+      "uid": 0,
+      "user": "root",
+      "command": "cron",
+      "full_command_line": "/usr/sbin/cron -f",
+      "rss_kib": 3248,
+      "vsize_kib": 7812,
+      "vsz_bytes": 7999488,
+      "thread_count": 1,
+      "cpu_pct": 0.0002777839507544612,
+      "cpu_percent": 0.0002777839507544612,
+      "mem_percent": 0,
+      "start_time": "2026-11-21T02:00:04-06:00",
+      "started_at": "2026-11-21T02:00:04-06:00",
+      "elapsed": 179996000000000
+    },
+    {
+      "pid": 105,
+      "ppid": 1,
+      "uid": 1001,
+      "user": "1001",
+      "command": "worker (x) y",
+      "full_command_line": "/opt/app/bin/worker --id 7",
+      "rss_kib": 8192,
+      "vsize_kib": 50781,
+      "vsz_bytes": 51999744,
+      "thread_count": 2,
+      "cpu_pct": 0.001,
+      "cpu_percent": 0.001,
+      "mem_percent": 0,
+      "start_time": "2026-11-22T22:26:40-06:00",
+      "started_at": "2026-11-22T22:26:40-06:00",
+      "elapsed": 20000000000000
+    },
+    {
+      "pid": 106,
+      "ppid": 100,
+      "uid": 1000,
+      "user": "user",
+      "command": "sleep",
+      "full_command_line": "[sleep]",
+      "rss_kib": 8,
+      "vsize_kib": 0,
+      "thread_count": 1,
+      "cpu_pct": 0,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "2026-11-22T23:50:00-06:00",
+      "started_at": "2026-11-22T23:50:00-06:00",
+      "elapsed": 15000000000000
+    },
+    {
+      "pid": 2,
+      "ppid": 0,
+      "uid": 0,
+      "user": "root",
+      "command": "kthreadd",
+      "full_command_line": "[kthreadd]",
+      "rss_kib": 0,
+      "vsize_kib": 0,
+      "thread_count": 1,
+      "cpu_pct": 0.00005555558950619358,
+      "cpu_percent": 0.00005555558950619358,
+      "mem_percent": 0,
+      "start_time": "2026-11-21T02:00:00.11-06:00",
+      "started_at": "2026-11-21T02:00:00.11-06:00",
+      "elapsed": 180000000000000
+    },
+    {
+      "pid": 3,
+      "ppid": 2,
+      "uid": 0,
+      "user": "root",
+      "command": "kworker/0:1-events",
+      "full_command_line": "[kworker/0:1-events]",
+      "rss_kib": 4,
+      "vsize_kib": 0,
+      "thread_count": 1,
+      "cpu_pct": 0.001388889814815432,
+      "cpu_percent": 0.001388889814815432,
+      "mem_percent": 0,
+      "start_time": "2026-11-21T02:00:00.12-06:00",
+      "started_at": "2026-11-21T02:00:00.12-06:00",
+      "elapsed": 180000000000000
+    }
+  ],
+  "toolchains": {
+    "brew": {},
+    "env": {}
+  },
+  "power": {
+    "on_battery": false,
+    "battery_pct": 0,
+    "thermal_throttled": false
+  },
+  "system_limits": {
+    "pty": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "files": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "max_files_per_proc": 0,
+    "procs": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "procs_per_uid": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "collected_at": "2026-11-23T10:00:00Z",
+    "partial_failures": [
+      "lsof:pty",
+      "ps:procs",
+      "ps:procs_per_uid",
+      "kern.tty.ptmx_max",
+      "kern.num_files",
+      "kern.maxfiles",
+      "kern.maxfilesperproc",
+      "kern.maxproc",
+      "kern.maxprocperuid"
+    ]
+  },
+  "fd_limit": {},
+  "network": {
+    "proxy": {},
+    "vpn_active": false
+  },
+  "storage": {
+    "volumes": [
+      {
+        "device": "/dev/nvme0n1p2",
+        "mount_point": "/",
+        "fs_type": "ext4",
+        "total_bytes": 500105248768,
+        "used_bytes": 204800000000,
+        "avail_bytes": 269312000000
+      },
+      {
+        "device": "/dev/nvme0n1p1",
+        "mount_point": "/boot/efi",
+        "fs_type": "vfat",
+        "total_bytes": 535805952,
+        "used_bytes": 12288000,
+        "avail_bytes": 523517952
+      },
+      {
+        "device": "/dev/sdb1",
+        "mount_point": "/mnt/my",
+        "total_bytes": 1024000000,
+        "used_bytes": 256000000,
+        "avail_bytes": 768000000
+      }
+    ],
+    "user_library_bytes": 0,
+    "app_caches_bytes": 45056,
+    "user_footprint_as_of": "2026-11-23T10:00:00Z",
+    "user_footprint_skipped_dirs": 1,
+    "log_files": [
+      {
+        "path": "/var/log/apt/history.log",
+        "size_bytes": 8192,
+        "mtime": "2026-05-28T14:26:40-06:00"
+      },
+      {
+        "path": "/home/user/.local/state/app/run.log",
+        "size_bytes": 4096,
+        "mtime": "2026-05-28T14:26:40-06:00"
+      }
+    ]
+  },
+  "services": {
+    "jobs": [],
+    "collected_at": "2026-11-23T10:00:00Z"
+  },
+  "updates": {
+    "entries": null,
+    "history": {
+      "entries": null,
+      "collected_at": "0001-01-01T00:00:00Z"
+    },
+    "files_read": null
+  },
+  "warnings": [
+    "jvm: jps not found in PATH — JVM discovery unavailable; JVM findings may be incomplete"
+  ]
+}

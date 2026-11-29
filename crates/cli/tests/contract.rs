@@ -2814,3 +2814,395 @@ fn daemon_matches_go_through_dispatch() {
     let failed: Vec<String> = cases.iter().filter_map(|case| run_daemon_case(case).err()).collect();
     assert!(failed.is_empty(), "{} of {} daemon cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
 }
+
+#[derive(Deserialize)]
+struct CacheFile {
+    path: String,
+    size: u64,
+    mtime: String,
+}
+
+#[derive(Deserialize)]
+struct CacheInput {
+    args: Vec<String>,
+    os: String,
+    tz_offset: i32,
+    env: std::collections::BTreeMap<String, String>,
+    files: Vec<CacheFile>,
+}
+
+/// The case's cache files, written (sparse, with their mtimes) under a fresh scratch directory.
+fn cache_scratch(case: &Case, files: &[CacheFile]) -> std::path::PathBuf {
+    let scratch = std::env::temp_dir().join(format!("spectra-contract-cache-{}-{}", std::process::id(), case.name));
+    let _ = std::fs::remove_dir_all(&scratch);
+    for f in files {
+        let p = scratch.join(f.path.trim_start_matches('/'));
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        let file = std::fs::File::create(&p).expect("create");
+        file.set_len(f.size).expect("size");
+        let at: jiff::Timestamp = f.mtime.parse().expect("mtime");
+        let secs = u64::try_from(at.as_second()).expect("after 1970");
+        file.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs)).expect("mtime");
+    }
+    std::fs::create_dir_all(&scratch).expect("scratch");
+    scratch
+}
+
+/// The regular files left under `dir`.
+fn cache_files_left(dir: &std::path::Path) -> Vec<String> {
+    let Ok(entries) = OsFs.read_dir(dir) else { return Vec::new() };
+    entries
+        .into_iter()
+        .flat_map(|e| {
+            let p = dir.join(&e.name);
+            if e.file_type == spectra_base::fs::FileType::Dir { cache_files_left(&p) } else { vec![p.to_string_lossy().into_owned()] }
+        })
+        .collect()
+}
+
+/// `spectra cache stats` (JSON and text) and `spectra cache clear` over a seeded cache on macOS
+/// and Linux (`XDG_CACHE_HOME` included), an empty cache, a host without `HOME`, and the usage
+/// and flag errors, replayed from a scratch copy through `ctx.local`; a clear also leaves the
+/// files Go's leaves.
+#[test]
+fn cache_matches_go_through_dispatch() {
+    let cases = spectra_contract::cases("cache");
+    assert_eq!(cases.len(), 27, "cache cases");
+    for case in &cases {
+        let input: CacheInput = case.input();
+        let scratch = cache_scratch(case, &input.files);
+        let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+        let ctx = Ctx {
+            os: kind_of(&input.os),
+            env: Arc::new(spectra_base::env::MapEnv(input.env.clone())),
+            tz: jiff::tz::TimeZone::fixed(offset),
+            local: Arc::new(spectra_store::RootedDisk(scratch.clone())),
+            ..Ctx::system("test")
+        };
+        let (code, out, err) = run(&ctx, &input.args);
+        assert_case(case, code, &out, &err);
+        let left = cache_files_left(&scratch);
+        let cleared = |kind: &str| left.iter().all(|p| !p.contains(&format!("/spectra/v1/{kind}/")));
+        match case.name.as_str() {
+            "clear-all-darwin" | "clear-all-linux" => assert!(left.is_empty(), "{}: left {left:?}", case.name),
+            "clear-kind-darwin" => {
+                assert!(cleared("detect"), "{}: left {left:?}", case.name);
+                assert_eq!(left.len(), input.files.len() - 3, "{}: only detect is cleared", case.name);
+            }
+            _ => assert_eq!(left.len(), input.files.len(), "{}: files untouched", case.name),
+        }
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+}
+
+#[derive(Deserialize)]
+struct SnapshotSeedApp {
+    bundle_id: String,
+    app_name: String,
+    app_path: String,
+    ui: String,
+    runtime: String,
+    packaging: String,
+    confidence: String,
+    app_version: String,
+    architectures: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+struct SnapshotSeedProc {
+    pid: i64,
+    ppid: i64,
+    command: String,
+    rss_kib: i64,
+    cpu_pct: f64,
+}
+
+#[derive(Deserialize)]
+struct SnapshotSeedRow {
+    id: String,
+    machine_uuid: String,
+    taken_at: String,
+    kind: String,
+    tag: String,
+    name: String,
+    spectra_ver: String,
+    hostname: String,
+    os_name: String,
+    os_version: String,
+    apps: Option<Vec<SnapshotSeedApp>>,
+    processes: Option<Vec<SnapshotSeedProc>>,
+    snapshot_json: String,
+}
+
+#[derive(Deserialize)]
+struct SnapshotSeed {
+    snapshots: Vec<SnapshotSeedRow>,
+}
+
+#[derive(Deserialize)]
+struct SnapshotQueryInput {
+    args: Vec<String>,
+    env: std::collections::BTreeMap<String, String>,
+    now: String,
+    tz_offset: i32,
+    seed: Option<SnapshotSeed>,
+}
+
+/// Writes `seed` through the Rust store at `path` (the Go recorder wrote the same rows through
+/// the Go store).
+fn snapshot_write_seed(path: &std::path::Path, seed: &SnapshotSeed) {
+    use spectra_store::store::{AppInput, Db, ProcessSnapshotRow, SnapshotInput};
+    let db = Db::open(path).expect("open seed db");
+    for r in &seed.snapshots {
+        let apps = r.apps.iter().flatten().map(|a| {
+            let result = spectra_macos::detect::Result {
+                path: a.app_path.clone(),
+                ui: a.ui.clone(),
+                bundle_id: a.bundle_id.clone(),
+                ..Default::default()
+            };
+            AppInput {
+                bundle_id: a.bundle_id.clone(),
+                app_name: a.app_name.clone(),
+                app_path: a.app_path.clone(),
+                ui: a.ui.clone(),
+                runtime: a.runtime.clone(),
+                packaging: a.packaging.clone(),
+                confidence: a.confidence.clone(),
+                app_version: a.app_version.clone(),
+                architectures: a.architectures.clone().unwrap_or_default(),
+                result_json: spectra_base::gojson::to_vec(&result).expect("result json"),
+            }
+        });
+        let input = SnapshotInput {
+            id: r.id.clone(),
+            machine_uuid: r.machine_uuid.clone(),
+            taken_at: spectra_base::gojson::GoTime::parse_rfc3339(&r.taken_at).expect("taken_at"),
+            kind: r.kind.clone(),
+            tag: r.tag.clone(),
+            name: r.name.clone(),
+            spectra_ver: r.spectra_ver.clone(),
+            hostname: r.hostname.clone(),
+            os_name: r.os_name.clone(),
+            os_version: r.os_version.clone(),
+            apps: apps.collect(),
+            snapshot_json: r.snapshot_json.clone().into_bytes(),
+            ..SnapshotInput::default()
+        };
+        db.save_snapshot(&input).expect("save seed snapshot");
+        let procs: Vec<ProcessSnapshotRow> = r
+            .processes
+            .iter()
+            .flatten()
+            .map(|p| ProcessSnapshotRow {
+                pid: p.pid,
+                ppid: p.ppid,
+                command: p.command.clone(),
+                rss_kib: p.rss_kib,
+                cpu_pct: p.cpu_pct,
+                app_path: String::new(),
+            })
+            .collect();
+        db.save_snapshot_processes(&r.id, &procs).expect("save seed processes");
+    }
+}
+
+/// `spectra snapshot list|show|prune|baseline` and the `diff` operand and usage errors over a
+/// seeded database (`seed` in case.json, written through the Rust store into a scratch directory
+/// that `ctx.local` maps `$HOME/.spectra/spectra.db` into), an empty one, and a host without
+/// `HOME`, with every subcommand's flag errors: stdout, stderr and exit code, byte for byte.
+#[test]
+fn snapshot_matches_go() {
+    let cases: Vec<Case> = spectra_contract::cases("snapshot").into_iter().filter(|c| !c.name.starts_with("create-")).collect();
+    assert_eq!(cases.len(), 73, "snapshot cases");
+    for case in &cases {
+        let input: SnapshotQueryInput = case.input();
+        let scratch = std::env::temp_dir().join(format!("spectra-contract-snapshot-{}-{}", std::process::id(), case.name));
+        let _ = std::fs::remove_dir_all(&scratch);
+        std::fs::create_dir_all(&scratch).expect("scratch");
+        if let (Some(seed), Some(home)) = (&input.seed, input.env.get("HOME")) {
+            let db = scratch.join(home.trim_start_matches('/')).join(".spectra/spectra.db");
+            std::fs::create_dir_all(db.parent().expect("parent")).expect("mkdir");
+            snapshot_write_seed(&db, seed);
+        }
+        let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+        let ctx = Ctx {
+            env: Arc::new(spectra_base::env::MapEnv(input.env.clone())),
+            clock: Arc::new(FakeClock::new(input.now.parse().expect("now"))),
+            tz: jiff::tz::TimeZone::fixed(offset),
+            local: Arc::new(spectra_store::RootedDisk(scratch.clone())),
+            ..Ctx::system("test")
+        };
+        let (code, out, err) = run(&ctx, &input.args);
+        assert_case(case, code, &out, &err);
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+}
+
+// ---- snapshot create (w7.1) --------------------------------------------------------------------
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SnapshotCreateMemory {
+    darwin_sample: Option<DarwinSample>,
+    page_size: u64,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SnapshotCreateProcesses {
+    memory_bytes: u64,
+    details: Option<std::collections::BTreeMap<String, spectra_host::process::Details>>,
+    page_size: u64,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SnapshotCreateLoad {
+    one_minute: f64,
+    five_minute: f64,
+    fifteen_minute: f64,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SnapshotCreateHost {
+    ok: bool,
+    hostname: String,
+    boot_time: String,
+    load_averages: Option<SnapshotCreateLoad>,
+}
+
+#[derive(Deserialize)]
+struct SnapshotCreateInput {
+    args: Vec<String>,
+    os: String,
+    #[serde(default)]
+    now: Option<String>,
+    #[serde(default)]
+    tz_offset: i32,
+    #[serde(default)]
+    env: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    arch: String,
+    #[serde(default)]
+    uid: i64,
+    #[serde(default)]
+    memory: SnapshotCreateMemory,
+    #[serde(default)]
+    processes: SnapshotCreateProcesses,
+    #[serde(default)]
+    mounts: Option<spectra_host::storagestate::FixedMounts>,
+    #[serde(default)]
+    host: SnapshotCreateHost,
+}
+
+/// The `snapshot create` seams: the recorded tools, `tree.json` over `root/`, the macOS memory
+/// reading and process facts, the getfsstat table, the syscall host facts, and a scratch
+/// directory for `~/.spectra` (and the blob cache).
+fn snapshot_create_ctx(case: &Case, input: &SnapshotCreateInput, scratch: &std::path::Path) -> Ctx {
+    use spectra_base::gojson::GoTime;
+    use spectra_store::snapshot::LoadAverages;
+    use spectra_store::snapshot::host::FixedHost;
+    let now = input.now.as_deref().map_or(jiff::Timestamp::UNIX_EPOCH, |n| n.parse().expect("now"));
+    let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
+    let h = &input.host;
+    let host = FixedHost {
+        hostname: if h.ok { Ok(h.hostname.clone()) } else { Err("hostname: unavailable".into()) },
+        boot_time: if h.boot_time.is_empty() {
+            Err("sysctl kern.boottime: unavailable".into())
+        } else {
+            Ok(GoTime::parse_rfc3339(&h.boot_time).expect("boot_time"))
+        },
+        load_averages: h
+            .load_averages
+            .as_ref()
+            .map(|l| LoadAverages {
+                one_minute: l.one_minute,
+                five_minute: l.five_minute,
+                fifteen_minute: l.fifteen_minute,
+                at: GoTime::zero(),
+            })
+            .ok_or_else(|| "vm.loadavg: unavailable".to_string()),
+    };
+    let fs: Arc<dyn Fs> = if case.dir.join("tree.json").exists() { Arc::new(case.tree_fs()) } else { Arc::new(case.fs()) };
+    Ctx {
+        arch: input.arch.clone(),
+        env: Arc::new(spectra_base::env::MapEnv(input.env.clone())),
+        clock: Arc::new(FakeClock::new(now)),
+        fs,
+        tz: jiff::tz::TimeZone::fixed(offset),
+        memory: Arc::new(FixedMemory { darwin: input.memory.darwin_sample, page_size: input.memory.page_size }),
+        processes: Arc::new(spectra_host::process::FixedProcesses {
+            details: input.processes.details.iter().flatten().map(|(k, v)| (k.parse().expect("pid"), v.clone())).collect(),
+            memory_bytes: input.processes.memory_bytes,
+            page_size: input.processes.page_size,
+            ..Default::default()
+        }),
+        system: Arc::new(spectra_host::syslimits::FixedSystem { uid: input.uid }),
+        mounts: Arc::new(input.mounts.clone().unwrap_or_default()),
+        snapshot_host: Arc::new(host),
+        local: Arc::new(spectra_store::RootedDisk(scratch.to_path_buf())),
+        ..ctx(case, kind_of(&input.os), "dev")
+    }
+}
+
+fn snapshot_create_scratch(case: &Case) -> std::path::PathBuf {
+    let scratch = std::env::temp_dir().join(format!("spectra-contract-snapshot-create-{}-{}", std::process::id(), case.name));
+    let _ = std::fs::remove_dir_all(&scratch);
+    std::fs::create_dir_all(&scratch).expect("scratch");
+    scratch
+}
+
+/// The collectors alone: `collect::build` on each `--json --no-store` create case's seams, printed
+/// as `snapshot --json` prints it, against the Go build's stdout.
+#[test]
+fn snapshot_create_collectors_match_go() {
+    let cases: Vec<Case> = spectra_contract::cases("snapshot")
+        .into_iter()
+        .filter(|c| c.name.starts_with("create-json-") && !c.name.contains("baseline"))
+        .collect();
+    assert_eq!(cases.len(), 4, "create json cases");
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: SnapshotCreateInput = case.input();
+            let scratch = snapshot_create_scratch(case);
+            let ctx = snapshot_create_ctx(case, &input, &scratch);
+            let opts =
+                spectra_cli::snapshot::collect::Options { skip_apps: input.args.iter().any(|a| a == "--no-apps"), ..Default::default() };
+            let snap = spectra_cli::snapshot::collect::build(&ctx, &opts);
+            let mut out = Vec::new();
+            spectra_base::gojson::Encoder { indent: true, escape_html: true }.encode(&mut out, &snap).expect("encode");
+            let _ = std::fs::remove_dir_all(&scratch);
+            std::panic::catch_unwind(|| case.assert_stdout(&out))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} create cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// `spectra snapshot` and `snapshot create`: JSON and text on a macOS host (host facts, memory,
+/// processes, mounts and df, a `~/Library`), with synthetic bundles, with every tool missing, on a
+/// Linux `/etc` and `/proc` tree, persisted live and as baselines, and the flag and usage errors:
+/// stdout, stderr and exit code, byte for byte.
+#[test]
+fn snapshot_create_matches_go() {
+    let cases: Vec<Case> = spectra_contract::cases("snapshot").into_iter().filter(|c| c.name.starts_with("create-")).collect();
+    assert_eq!(cases.len(), 20, "create cases");
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: SnapshotCreateInput = case.input();
+            let scratch = snapshot_create_scratch(case);
+            let ctx = snapshot_create_ctx(case, &input, &scratch);
+            let (code, out, err) = run(&ctx, &input.args);
+            let _ = std::fs::remove_dir_all(&scratch);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} create cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}

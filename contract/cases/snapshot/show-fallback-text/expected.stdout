@@ -1,0 +1,10 @@
+id:         snap-20261121T090000Z-0002
+kind:       live
+taken-at:   2026-11-21T09:00:00Z
+spectra:    0.9.0
+apps:       2
+
+APP                             UI                RUNTIME         PACKAGING   CONFIDENCE
+----------------------------------------------------------------------------------------
+A Very Very Very Long Applica…  ComposeDesktopW…  JVM             jpackage    medium
+Slack                           Electron          Node+Chromium   Squirrel    high

@@ -1,0 +1,622 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /bin/launchctl list"
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system/com.apple.backupd-auto"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /bin/launchctl print system/com.apple.backupd-auto"
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "destinationinfo",
+      "-X"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /usr/bin/tmutil destinationinfo -X"
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "listlocalsnapshots",
+      "/",
+      "-X"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /usr/bin/tmutil listlocalsnapshots / -X"
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "status",
+      "-X"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched /usr/bin/tmutil status -X"
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched bazel version"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew info --json=v2 --installed"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew list --cask --versions"
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched brew tap"
+  },
+  {
+    "name": "cmake",
+    "args": [
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched cmake --version"
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched df -Pk"
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched gradle -version"
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ifconfig"
+  },
+  {
+    "name": "ioreg",
+    "args": [
+      "-d2",
+      "-c",
+      "IOPlatformExpertDevice"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ioreg -d2 -c IOPlatformExpertDevice"
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jps -l"
+  },
+  {
+    "name": "last",
+    "args": [
+      "reboot"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched last reboot"
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "limit",
+      "maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched launchctl limit maxfiles"
+  },
+  {
+    "name": "log",
+    "args": [
+      "show",
+      "--predicate",
+      "eventMessage CONTAINS \"=== system boot\"",
+      "--last",
+      "7d",
+      "--style",
+      "ndjson"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched log show --predicate eventMessage CONTAINS \"=== system boot\" --last 7d --style ndjson"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -i -P -n"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -i -P -n -sTCP:LISTEN"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-n",
+      "-P",
+      "-d",
+      "^txt"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched lsof -n -P -d ^txt"
+  },
+  {
+    "name": "mvn",
+    "args": [
+      "-version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched mvn -version"
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched netstat -an"
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched nettop -P -L 2 -x -d -J bytes_in,bytes_out -t external"
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "assertions"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched pmset -g assertions"
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "batt"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched pmset -g batt"
+  },
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "therm"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched pmset -g therm"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-A",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -A -o pid="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -axwwo pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-u",
+      "501",
+      "-o",
+      "pid="
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -u 501 -o pid="
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched route -n get default"
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched scutil --dns"
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched scutil --proxy"
+  },
+  {
+    "name": "sw_vers",
+    "args": [
+      "-buildVersion"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sw_vers -buildVersion"
+  },
+  {
+    "name": "sw_vers",
+    "args": [
+      "-productName"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sw_vers -productName"
+  },
+  {
+    "name": "sw_vers",
+    "args": [
+      "-productVersion"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sw_vers -productVersion"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.memsize"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.memsize"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.memsize"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.memsize"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.memsize"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.memsize"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.ncpu"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.ncpu"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.ncpu"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.ncpu"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "hw.ncpu"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n hw.ncpu"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.bootsessionuuid"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.bootsessionuuid"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.boottime"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.boottime"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.boottime"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.boottime"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.boottime"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.boottime"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.ipc.maxsockbuf"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.ipc.maxsockbuf"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfiles"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfiles"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfiles"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxfilesperproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxfilesperproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxproc"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxproc"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.maxprocperuid"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.maxprocperuid"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.num_files"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.num_files"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.tty.ptmx_max"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n kern.tty.ptmx_max"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "machdep.cpu.brand_string"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n machdep.cpu.brand_string"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "vm.memory_pressure"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched sysctl -n vm.memory_pressure"
+  },
+  {
+    "name": "system_profiler",
+    "args": [
+      "-xml",
+      "SPHardwareDataType"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched system_profiler -xml SPHardwareDataType"
+  },
+  {
+    "name": "system_profiler",
+    "args": [
+      "-xml",
+      "SPInstallHistoryDataType"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched system_profiler -xml SPInstallHistoryDataType"
+  },
+  {
+    "name": "top",
+    "args": [
+      "-l",
+      "2",
+      "-s",
+      "1",
+      "-n",
+      "10",
+      "-o",
+      "power",
+      "-stats",
+      "pid,power,command"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched top -l 2 -s 1 -n 10 -o power -stats pid,power,command"
+  },
+  {
+    "name": "uname",
+    "args": [
+      "-m"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched uname -m"
+  },
+  {
+    "name": "uname",
+    "args": [
+      "-v"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched uname -v"
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which go"
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which java"
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which node"
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which python3"
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched which ruby"
+  },
+  {
+    "name": "xcrun",
+    "args": [
+      "make",
+      "--version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched xcrun make --version"
+  }
+]

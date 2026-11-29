@@ -1,0 +1,8 @@
+{
+  "args": [
+    "snapshot",
+    "--no-store",
+    "extra"
+  ],
+  "os": "darwin"
+}

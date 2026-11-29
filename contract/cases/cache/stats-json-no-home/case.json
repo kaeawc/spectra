@@ -1,0 +1,11 @@
+{
+  "args": [
+    "cache",
+    "stats",
+    "--json"
+  ],
+  "env": {},
+  "files": [],
+  "os": "darwin",
+  "tz_offset": -21600
+}

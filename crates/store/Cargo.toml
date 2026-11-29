@@ -1,0 +1,32 @@
+[package]
+name = "kae-spectra-store"
+description = "Spectra's local SQLite store (Go's schema and migrations), the sharded blob cache, and structured snapshots."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_store"
+doctest = false
+
+[dependencies]
+jiff = { workspace = true }
+# The local database (~/.spectra/spectra.db), with SQLite compiled in as the Go build's
+# modernc.org/sqlite is.
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+spectra-base = { workspace = true }
+spectra-host = { workspace = true }
+spectra-jvm = { workspace = true }
+spectra-macos = { workspace = true }
+# kern.hostname, kern.boottime and vm.loadavg for the snapshot host facts (Go's os.Hostname and
+# unix.Sysctl*).
+spectra-sys = { workspace = true }
+
+[lints]
+workspace = true
