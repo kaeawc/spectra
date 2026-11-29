@@ -1,6 +1,7 @@
 package diff
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -492,5 +493,53 @@ func TestDiffActiveRuntimesAdded(t *testing.T) {
 				t.Errorf("expected go Added change, got %+v", s.Changes)
 			}
 		}
+	}
+}
+
+// TestCompareOrdersKeyedChangesByKey pins the order of the changes that come
+// from comparing two keyed sets: by key, removed and changed before added. Map
+// iteration order must not reach the output.
+func TestCompareOrdersKeyedChangesByKey(t *testing.T) {
+	a := base()
+	b := base()
+	a.Apps = []detect.Result{{BundleID: "com.b", AppVersion: "1"}, {BundleID: "com.a", AppVersion: "1"}, {BundleID: "com.c", AppVersion: "1"}}
+	b.Apps = []detect.Result{{BundleID: "com.z", AppVersion: "1"}, {BundleID: "com.a", AppVersion: "2"}, {BundleID: "com.y", AppVersion: "1"}}
+	a.Toolchains.JDKs = []toolchain.JDKInstall{{VersionMajor: 21, Vendor: "B"}, {VersionMajor: 17, Vendor: "Z"}, {VersionMajor: 17, Vendor: "A"}}
+	a.Toolchains.Brew.Formulae = []toolchain.BrewFormula{{Name: "wget", Version: "1"}, {Name: "curl", Version: "1"}, {Name: "bash", Version: "1"}}
+	b.Toolchains.Brew.Formulae = []toolchain.BrewFormula{{Name: "zsh", Version: "1"}, {Name: "curl", Version: "2"}, {Name: "git", Version: "1"}}
+	a.Network.ListeningPorts = []netstate.ListeningPort{{Port: 9000, Proto: "tcp"}, {Port: 53, Proto: "udp"}, {Port: 80, Proto: "tcp"}}
+	a.Sysctls = map[string]string{"z": "1", "a": "1", "m": "1"}
+	b.Sysctls = map[string]string{"y": "1", "a": "2", "b": "1"}
+
+	got := map[string][]string{}
+	for _, s := range Compare(a, b).Sections {
+		for _, c := range s.Changes {
+			got[s.Name] = append(got[s.Name], string(c.Kind)+" "+c.Key)
+		}
+	}
+	want := map[string][]string{
+		"apps":            {"changed com.a", "removed com.b", "removed com.c", "added com.y", "added com.z"},
+		"jdks":            {"removed 17.0.0/A@", "removed 17.0.0/Z@", "removed 21.0.0/B@"},
+		"brew_formulae":   {"removed bash", "changed curl", "removed wget", "added git", "added zsh"},
+		"listening_ports": {"removed tcp:80", "removed tcp:9000", "removed udp:53"},
+		"sysctls":         {"changed a", "removed m", "removed z", "added b", "added y"},
+	}
+	for name, w := range want {
+		if !slices.Equal(got[name], w) {
+			t.Errorf("%s changes = %q, want %q", name, got[name], w)
+		}
+	}
+}
+
+// TestSystemLimitsRoundHalfToEven pins the %.1f text the pct rows compare and
+// print: the exact binary value, half to even.
+func TestSystemLimitsRoundHalfToEven(t *testing.T) {
+	a := base()
+	b := base()
+	a.SystemLimits.Procs = syslimits.ResourceUsage{Pct: 0.25}
+	b.SystemLimits.Procs = syslimits.ResourceUsage{Pct: 0.35}
+	sec := findSection(Compare(a, b), "system_limits")
+	if len(sec.Changes) != 1 || sec.Changes[0].Before != "0.2" || sec.Changes[0].After != "0.3" {
+		t.Fatalf("changes = %+v, want procs:pct 0.2 -> 0.3", sec.Changes)
 	}
 }
