@@ -82,7 +82,7 @@ impl Source for HostSource {
     }
 
     fn connect(&self, ctx: &Ctx) -> Option<Box<dyn WatchClient>> {
-        if disabled(ctx) {
+        if spectra_daemon::watchclient::disabled(ctx.env.as_ref()) {
             return None;
         }
         let paths = crate::daemon::daemon_paths(ctx, ctx.os.resolve()).ok()?;
@@ -92,11 +92,6 @@ impl Source for HostSource {
         let client = spectra_daemon::client::Client::dial(&paths.socket).ok()?;
         Some(Box::new(DaemonWatch(client)))
     }
-}
-
-/// Go's `watchclient.Disabled`: `SPECTRA_NO_DAEMON` is `1` or `true`.
-fn disabled(ctx: &Ctx) -> bool {
-    ctx.env.var("SPECTRA_NO_DAEMON").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
 }
 
 /// The host-watch calls over a daemon connection (Go's `watchclient.Client`).
