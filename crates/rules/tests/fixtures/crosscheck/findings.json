@@ -2309,6 +2309,87 @@
           }
         ]
       }
+    },
+    {
+      "label": "issues/acknowledge-missing:snap-mac",
+      "case": "issues/acknowledge-missing",
+      "id": "snap-mac",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-no-hardened-runtime",
+            "severity": "medium",
+            "message": "Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+            "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+            "subject": "Notes Helper"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Legacy Tool"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.legacy|| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Legacy Tool.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.example.notes|1.0| archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Notes Helper.app"
+          },
+          {
+            "rule_id": "cc-jdks",
+            "severity": "low",
+            "message": "Zulu 17.0.10 at /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home (17.0.10) active=false",
+            "subject": "jdk-17"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=2 node=0 managers=[] active=",
+            "fix": "one false false true true true false"
+          }
+        ]
+      }
     }
   ],
   "fired": [

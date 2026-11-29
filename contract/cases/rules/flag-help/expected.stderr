@@ -1,0 +1,13 @@
+Usage of spectra rules:
+  -assess-gatekeeper
+    	Run the real spctl Gatekeeper assessment so app-gatekeeper-rejected can fire (slow; serialized, 15s timeout per app)
+  -json
+    	Emit JSON instead of a human summary
+  -rules string
+    	Comma-separated YAML rule files or globs to load
+  -rules-config string
+    	Path to spectra.yml rule overrides (default: ./spectra.yml if present)
+  -snapshot string
+    	Evaluate against a stored snapshot by ID (default: take a live snapshot)
+  -thread-dump-pid string
+    	Comma-separated JVM PIDs to capture a thread dump for (enables jvm-deadlock)

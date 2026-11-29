@@ -1,0 +1,12 @@
+rules:
+  - id: yaml-host
+    severity: info
+    match: "true"
+    message: "host {{ .host.hostname }} checked"
+    fix: "nothing to do"
+  - id: yaml-slack
+    severity: medium
+    for_each: apps
+    match: item.bundle_id == "com.tinyspeck.slackmacgap"
+    subject: "{{ .item.path }}"
+    message: "Slack is installed at {{ .item.path }}"

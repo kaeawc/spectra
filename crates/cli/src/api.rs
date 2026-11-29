@@ -248,6 +248,8 @@ pub struct Ctx {
     /// The fresh capture behind the `live` operand of `spectra snapshot diff` (Go's
     /// `collectLiveSnapshot`); recorded cases replay a [`crate::snapshot::FixedLive`].
     pub live_snapshot: Arc<dyn crate::snapshot::LiveSnapshot>,
+    /// Ids for the rows the commands write to the local database (issues, fix records).
+    pub ids: Arc<dyn spectra_base::idgen::IdGen>,
     /// `spectra install-helper`'s host: the executable, stat, codesign checks, sudo commands,
     /// temp files and the helper client; recorded cases replay a
     /// [`crate::install_helper::FixedInstallHelper`].
@@ -302,6 +304,7 @@ impl Ctx {
             local: Arc::new(spectra_store::HostDisk),
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
             live_snapshot: Arc::new(crate::snapshot::HostLive),
+            ids: Arc::new(spectra_base::idgen::default_generator()),
             helper_install: Arc::new(crate::install_helper::HostInstallHelper),
             db: Arc::new(spectra_store::dbinspect::HostConnector { env: Arc::new(SystemEnv) }),
         }
@@ -1248,4 +1251,51 @@ pub fn fleet(ctx: &Ctx, opts: crate::fleet::Options) -> Result<crate::fleet::Rep
 /// another's (Go's `runReconcileWithIO` and `fleet.Reconcile`). `Err` is the line Go prints.
 pub fn reconcile(ctx: &Ctx, opts: crate::reconcile::Options) -> Result<crate::reconcile::Report, String> {
     crate::reconcile::collect(ctx, &opts)
+}
+
+/// `spectra rules`: the catalog's findings for a live or stored snapshot.
+pub fn rules(ctx: &Ctx, opts: crate::rules::Options) -> Result<crate::rules::Report, String> {
+    crate::rules::collect(ctx, &opts)
+}
+
+/// `spectra rules list` (and `explain`): the catalog summary and its override warnings.
+pub fn rules_list(
+    ctx: &Ctx,
+    opts: &crate::rules::CatalogOptions,
+) -> Result<(Vec<spectra_rules::rules::CatalogSummary>, Vec<String>), String> {
+    crate::rules::list(ctx, opts)
+}
+
+/// `spectra rules validate`: the rule files load next to the built-ins.
+pub fn rules_validate(ctx: &Ctx, paths: &[String]) -> Result<(), String> {
+    crate::rules::validate(ctx, paths)
+}
+
+/// `spectra issues list`: this machine's issues; `status` "" for all.
+pub fn issues_list(ctx: &Ctx, status: &str) -> Result<Vec<spectra_store::store::IssueRow>, crate::issues::Error> {
+    crate::issues::list(ctx, status)
+}
+
+/// `spectra issues update|acknowledge|dismiss`.
+pub fn issues_update(ctx: &Ctx, id: &str, status: spectra_store::store::IssueStatus) -> Result<(), crate::issues::Error> {
+    crate::issues::update(ctx, id, status)
+}
+
+/// `spectra issues record-fix`: the fix record's id.
+pub fn issues_record_fix(ctx: &Ctx, fix: &spectra_store::store::AppliedFixInput) -> Result<String, crate::issues::Error> {
+    crate::issues::record_fix(ctx, fix)
+}
+
+/// `spectra issues fix-history`.
+pub fn issues_fix_history(ctx: &Ctx, issue_id: &str) -> Result<Vec<spectra_store::store::AppliedFixRow>, crate::issues::Error> {
+    crate::issues::fix_history(ctx, issue_id)
+}
+
+/// `spectra issues check`: evaluate the catalog and file the findings. The error carries the
+/// override warnings printed before it.
+pub fn issues_check(
+    ctx: &Ctx,
+    req: &crate::issues::CheckRequest,
+) -> Result<crate::issues::CheckReport, (crate::issues::Error, Vec<String>)> {
+    crate::issues::check(ctx, req)
 }
