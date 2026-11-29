@@ -67,11 +67,14 @@ impl ToolResult {
 /// Go's `toolText`: the value indented as `json.MarshalIndent(v, "", "  ")`, with its compact
 /// form as the structured content.
 pub fn tool_text<T: Serialize + ?Sized>(value: &T) -> ToolResult {
-    let indented = match gojson::to_vec_indent(value) {
+    // `MarshalIndent` marshals compact and then indents the whole text, raw JSON a value carries
+    // (a database cell holding an array) included; the formatter's own indentation leaves those
+    // fragments compact.
+    let marshalled = match gojson::to_vec(value) {
         Ok(b) => b,
         Err(e) => return tool_error(format!("marshal tool result: {e}")),
     };
-    let text = String::from_utf8_lossy(&indented).into_owned();
+    let text = String::from_utf8_lossy(&spectra_cli::snapshot::reindent(&marshalled)).into_owned();
     let structured = RawValue::from_string(compact(&text)).ok();
     ToolResult { content: vec![Content::Text(text)], is_error: false, structured }
 }
