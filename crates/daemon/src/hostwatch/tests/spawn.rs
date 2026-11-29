@@ -165,6 +165,23 @@ fn detail_only_changes_are_persisted_at_most_every_thirty_seconds() {
     svc.stop_spawn_persister();
 }
 
+#[test]
+fn a_write_queued_after_shutdown_does_not_restart_the_persister() {
+    let (db, _dir) = test_db();
+    let clk = clock(0);
+    let b = FakeSpawnBackend::new(10, 1000);
+    b.set_argv(10, "parent");
+    let st = TestStore::new(db);
+    let svc = Service::new(spawn_opts(st.clone(), b.clone(), clk.clone()));
+    b.set(parent_rows(10, 7));
+    svc.tick_spawn(&CancelToken::new()).expect("probe");
+    assert!(wait_for(Duration::from_secs(1), || svc.spawn_worker_running_for_test()));
+    svc.stop_spawn_persister();
+    let (current, alerts) = svc.current();
+    svc.enqueue_for_test(current.spawn.clone().expect("spawn"), alerts[0].clone());
+    assert!(!svc.spawn_worker_running_for_test(), "a worker nobody will stop was started");
+}
+
 // Go: TestSpawnRotatingParentPersistenceIsThrottled.
 #[test]
 fn a_rotating_top_parent_is_persisted_at_most_every_thirty_seconds() {

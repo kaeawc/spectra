@@ -43,6 +43,8 @@ struct Queue {
     /// Whether the worker holds an item it has not finished writing.
     busy: bool,
     worker: Option<(Stop, JoinHandle<()>)>,
+    /// Set once the service stops, so a late item cannot start a worker nobody will stop.
+    closed: bool,
     dropped: u64,
     warn_at: Option<GoTime>,
 }
@@ -69,7 +71,7 @@ impl Default for SpawnRuntime {
         SpawnRuntime {
             tracker: Mutex::new(SpawnTracker::default()),
             persisted: Mutex::new(BTreeMap::new()),
-            queue: Mutex::new(Queue { items: VecDeque::new(), busy: false, worker: None, dropped: 0, warn_at: None }),
+            queue: Mutex::new(Queue { items: VecDeque::new(), busy: false, worker: None, closed: false, dropped: 0, warn_at: None }),
             wake: Condvar::new(),
             idle: Condvar::new(),
             run: Mutex::new(Loop { overrun: false, cpu_at: None, cpu: 0 }),
@@ -251,6 +253,9 @@ impl Service {
             return;
         }
         let mut q = lock(&self.spawn.queue);
+        if q.closed {
+            return;
+        }
         if q.worker.is_none() {
             let stop = Stop::new();
             let svc = Arc::clone(self);
@@ -308,7 +313,11 @@ impl Service {
 
     /// Stops the persistence worker, waiting up to two seconds for it (Go's `stopSpawnPersister`).
     pub fn stop_spawn_persister(&self) {
-        let worker = lock(&self.spawn.queue).worker.take();
+        let worker = {
+            let mut q = lock(&self.spawn.queue);
+            q.closed = true;
+            q.worker.take()
+        };
         let Some((stop, thread)) = worker else { return };
         stop.stop();
         self.spawn.wake.notify_all();
@@ -321,6 +330,12 @@ impl Service {
     #[cfg(test)]
     pub(super) fn enqueue_for_test(self: &Arc<Service>, state: SpawnState, alert: Alert) {
         self.enqueue_spawn_persistence(PersistItem { state, events: vec![Event::new("detail", alert)], sample: false });
+    }
+
+    /// Whether a persistence worker is running.
+    #[cfg(test)]
+    pub(super) fn spawn_worker_running_for_test(&self) -> bool {
+        lock(&self.spawn.queue).worker.is_some()
     }
 
     /// How many persistence items were dropped for a full queue.
