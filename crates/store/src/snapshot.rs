@@ -6,11 +6,13 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoDuration, GoTime};
 
 pub mod build;
 pub mod cached;
+#[cfg(test)]
+mod decode_tests;
 pub mod detect_cache;
 pub mod footprint_cache;
 pub mod history;
@@ -34,7 +36,8 @@ pub const KIND_LIVE: &str = "live";
 pub const KIND_BASELINE: &str = "baseline";
 
 /// One host at one point in time (Go's `Snapshot`).
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Snapshot {
     pub id: String,
     pub taken_at: GoTime,
@@ -42,47 +45,57 @@ pub struct Snapshot {
     pub kind: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub tag: String,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub host: HostInfo,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub host_facts: HostFacts,
     /// `None` is Go's nil slice (`null`): no apps were scanned.
     pub apps: Option<Vec<spectra_macos::detect::Result>>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub processes: Vec<spectra_host::process::Info>,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub toolchains: spectra_host::toolchain::Toolchains,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub power: spectra_host::sysinfo::power::PowerState,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub system_limits: spectra_host::syslimits::SystemLimits,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub sysctls: BTreeMap<String, String>,
     /// Go's `omitempty` never drops a struct.
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub fd_limit: spectra_host::sysinfo::fdlimit::FdLimit,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub network: spectra_host::netstate::State,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub storage: spectra_host::storagestate::State,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub services: spectra_macos::services::LaunchInventory,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub updates: spectra_macos::updates::LogResult,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub jvms: Vec<spectra_jvm::jvm::Info>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub runtime_telemetry: Vec<spectra_jvm::telemetry::Process>,
     /// `OutOfMemoryError`s in running JVMs' discovered log files (deep mode only).
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub oom_reports: Vec<OomReport>,
     /// Per-pid GC-pause summaries from GC logs among running JVMs' log files (deep mode only).
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub gc_log_reports: Vec<GcLogReport>,
     /// `.hprof` files attributed to running JVMs.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub heap_dumps: Vec<HeapDump>,
     /// Thread-dump deadlock checks for the JVMs a caller named.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub jvm_deadlocks: Vec<JvmDeadlockReport>,
     /// Recent per-pid JVM samples (oldest first), filled by callers with a store.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub jvm_history: JvmHistory,
     /// Recent per-pid open-fd samples (oldest first), filled by callers with a store.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub fd_history: FdHistory,
     /// Collectors that could not run, so a partial snapshot is not mistaken for a clean machine.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub warnings: Vec<String>,
 }
 
@@ -135,7 +148,8 @@ pub fn zero_system_limits() -> spectra_host::syslimits::SystemLimits {
 
 /// One host's identifying and capacity facts at snapshot time (Go's `HostInfo`). Every field is
 /// best-effort.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct HostInfo {
     pub hostname: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -152,10 +166,11 @@ pub struct HostInfo {
     pub uptime_seconds: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub spectra_version: String,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub memory: spectra_host::memstate::MemoryState,
     /// `None` is Go's zero `TimeMachineState` (not collected: off macOS, or the collector
     /// failed), whose nil slices print `null`.
-    #[serde(serialize_with = "serialize_time_machine")]
+    #[serde(serialize_with = "serialize_time_machine", deserialize_with = "deserialize_time_machine")]
     pub time_machine: Option<spectra_macos::timemachine::TimeMachineState>,
     /// Go's `json:"-"`: the snapshot carries these as `host_facts`.
     #[serde(skip)]
@@ -191,8 +206,48 @@ fn serialize_time_machine<S: serde::Serializer>(
     }
 }
 
+/// What Go's zero [`spectra_macos::timemachine::TimeMachineState`] reads back as: `None`, the
+/// inverse of [`serialize_time_machine`]. A state with a nil list but any other field set is
+/// kept as `Some` with empty lists.
+fn deserialize_time_machine<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<spectra_macos::timemachine::TimeMachineState>, D::Error> {
+    use spectra_macos::timemachine::{TimeMachineState, TmDestination, TmLocalSnapshot, TmStatus};
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Raw {
+        status: TmStatus,
+        destinations: Option<Vec<TmDestination>>,
+        local_snapshots: Option<Vec<TmLocalSnapshot>>,
+        auto_backup_enabled: bool,
+        scheduler_loaded: bool,
+        collected_at: GoTime,
+    }
+    let Some(raw) = Option::<Raw>::deserialize(deserializer)? else {
+        return Ok(None);
+    };
+    let zero = raw.destinations.is_none()
+        && raw.local_snapshots.is_none()
+        && raw.status == TmStatus::default()
+        && !raw.auto_backup_enabled
+        && !raw.scheduler_loaded
+        && raw.collected_at == GoTime::zero();
+    if zero {
+        return Ok(None);
+    }
+    Ok(Some(TimeMachineState {
+        status: raw.status,
+        destinations: raw.destinations.unwrap_or_default(),
+        local_snapshots: raw.local_snapshots.unwrap_or_default(),
+        auto_backup_enabled: raw.auto_backup_enabled,
+        scheduler_loaded: raw.scheduler_loaded,
+        collected_at: raw.collected_at,
+    }))
+}
+
 /// The durable host baseline for each snapshot (Go's `HostFacts`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct HostFacts {
     pub hostname: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -203,6 +258,7 @@ pub struct HostFacts {
     pub os_product_version: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub os_build_version: String,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub hardware: Hardware,
     /// Go's `omitempty` never drops a `time.Time`.
     pub boot_time: GoTime,
@@ -210,13 +266,15 @@ pub struct HostFacts {
     pub boot_uuid: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub uptime: GoDuration,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub load_averages: LoadAverages,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub recent_reboots: Vec<RebootEvent>,
 }
 
 /// Go's `Hardware`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Hardware {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub model_name: String,
@@ -239,7 +297,8 @@ pub struct Hardware {
 }
 
 /// Go's `LoadAverages`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LoadAverages {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub one_minute: f64,
@@ -251,7 +310,8 @@ pub struct LoadAverages {
 }
 
 /// Go's `RebootEvent`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RebootEvent {
     pub at: GoTime,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -259,27 +319,32 @@ pub struct RebootEvent {
 }
 
 /// The `OutOfMemoryError`s found in one log file of one running JVM (Go's `OOMReport`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct OomReport {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub main_class: String,
     pub log_path: String,
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub events: Vec<spectra_jvm::oom::Event>,
 }
 
 /// Every GC log of one running JVM, merged into one summary (Go's `GCLogReport`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct GcLogReport {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub main_class: String,
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub log_paths: Vec<String>,
     pub summary: spectra_jvm::gclog::Summary,
 }
 
 /// An `.hprof` file attributed to a running JVM (Go's `HeapDump`, which embeds `heapdump.Dump`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct HeapDump {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -290,12 +355,13 @@ pub struct HeapDump {
 
 /// The deadlock check for one JVM whose thread dump a caller asked for (Go's
 /// `JVMDeadlockReport`). Empty `cycles`: the dump was taken and no deadlock was present.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct JvmDeadlockReport {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub main_class: String,
     pub captured_at: GoTime,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub cycles: Vec<spectra_jvm::threadinspect::DeadlockCycle>,
 }

@@ -34,7 +34,7 @@ use std::sync::Mutex;
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Serialize, Serializer};
 use spectra_base::env::Env;
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
@@ -56,7 +56,8 @@ fn nil_if_empty<S: Serializer, T: Serialize + gojson::GoEmpty>(v: &T, s: S) -> s
 
 /// The diagnosis of one `.app` bundle. Field names and order are the JSON contract
 /// (docs/reference/result-schema.md).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct Result {
     pub path: String,
@@ -72,8 +73,10 @@ pub struct Result {
     pub confidence: String,
     /// Why this verdict, in words.
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub signals: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub native_modules: Vec<NativeModule>,
     #[serde(rename = "ObjC")]
     pub objc: Option<ObjCInspection>,
@@ -84,8 +87,10 @@ pub struct Result {
     pub build_number: String,
     pub electron_version: String,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub framework_versions: BTreeMap<String, String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub architectures: Vec<String>,
     /// Allocated bytes of the bundle's regular files (sparse-aware: blocks × 512).
     pub bundle_size_bytes: i64,
@@ -100,25 +105,30 @@ pub struct Result {
     pub hardened_runtime: bool,
     pub sandboxed: bool,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub entitlements: Vec<String>,
     pub storage: Option<StorageFootprint>,
     /// Hosts of URL literals in the binary and `app.asar`; `None` unless asked for.
     pub network_endpoints: Option<Vec<String>>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub privacy_descriptions: BTreeMap<String, String>,
     pub dependencies: Option<Dependencies>,
     pub swift: Option<SwiftInspection>,
     pub python_app: Option<PythonApp>,
     pub helpers: Option<Helpers>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub login_items: Vec<LoginItem>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub running_processes: Vec<ProcessInfo>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app_started_at: Option<GoTime>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub app_uptime_seconds: i64,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub granted_permissions: Vec<String>,
     pub gatekeeper_status: String,
     pub gatekeeper_source: String,
@@ -137,19 +147,24 @@ pub struct Result {
 }
 
 /// Sub-bundles found inside the `.app`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct Helpers {
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub helper_apps: Vec<String>,
     #[serde(rename = "XPCServices", serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub xpc_services: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub plugins: Vec<String>,
 }
 
 /// One launchd plist installed for this bundle.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct LoginItem {
     pub path: String,
@@ -162,7 +177,8 @@ pub struct LoginItem {
 }
 
 /// One running process belonging to this bundle.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct ProcessInfo {
     #[serde(rename = "PID")]
@@ -175,34 +191,42 @@ pub struct ProcessInfo {
 }
 
 /// Third-party libraries the app embeds.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct Dependencies {
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub third_party_frameworks: Vec<String>,
     #[serde(rename = "NPMPackages", serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub npm_packages: Vec<String>,
     pub java_jars: i64,
 }
 
 /// Swift runtime, Apple framework and app-group signals.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct SwiftInspection {
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub runtime_libraries: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub apple_frameworks: Vec<String>,
     #[serde(rename = "UsesSwiftUI")]
     pub uses_swift_ui: bool,
     pub uses_app_intents: bool,
     pub uses_screen_capture: bool,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub app_groups: Vec<String>,
 }
 
 /// AppKit/Objective-C bundle structure, once the classifier lands on plain AppKit.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct ObjCInspection {
     pub linked_frameworks: Option<Vec<String>>,
@@ -214,21 +238,25 @@ pub struct ObjCInspection {
     pub url_schemes: Option<Vec<String>>,
     pub services: Option<Vec<String>>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub automation_entitlements: Vec<String>,
     pub update_mechanism: String,
 }
 
 /// One `CFBundleDocumentTypes` entry.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct ObjCDocumentType {
     pub name: String,
     pub role: String,
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub extensions: Vec<String>,
 }
 
 /// A Python runtime embedded in or launched by this bundle.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct PythonApp {
     pub packaging: String,
@@ -236,17 +264,22 @@ pub struct PythonApp {
     pub runtime_path: String,
     pub version: String,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub module_roots: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub packages: Vec<PythonPackage>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub native_extensions: Vec<PythonNativeExtension>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub risk_hints: Vec<String>,
 }
 
 /// One installed Python distribution.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct PythonPackage {
     pub name: String,
@@ -256,21 +289,26 @@ pub struct PythonPackage {
 }
 
 /// A compiled Python extension module.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct PythonNativeExtension {
     pub name: String,
     pub path: String,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub linked_libs: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub hints: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub risk_hints: Vec<String>,
 }
 
 /// Bytes on disk of each well-known user-data location of this bundle.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct StorageFootprint {
     pub application_support: i64,
@@ -286,11 +324,13 @@ pub struct StorageFootprint {
     pub total: i64,
     /// The locations found.
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub paths: Vec<String>,
 }
 
 /// A native add-on inside an Electron bundle's payload.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct NativeModule {
     pub name: String,
@@ -301,13 +341,16 @@ pub struct NativeModule {
     /// Rust, Swift or C++.
     pub language: String,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub hints: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub risk_hints: Vec<String>,
 }
 
 /// Where Rust was found inside a bundle.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 #[serde(rename_all = "PascalCase")]
 pub struct RustInspection {
     /// native, tauri, electron-native-module (or none, which is reported as no inspection).
@@ -315,12 +358,16 @@ pub struct RustInspection {
     pub primary_binary: String,
     pub panic_string_hits: i64,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub linked_frameworks: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub native_modules: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub sidecars: Vec<String>,
     #[serde(serialize_with = "nil_if_empty")]
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub follow_ups: Vec<String>,
 }
 

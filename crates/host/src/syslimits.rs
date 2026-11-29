@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::Clock;
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::proc::Runner;
@@ -107,7 +107,8 @@ pub struct Options<'a> {
 }
 
 /// The kernel resource-limit snapshot (Go's `SystemLimits`).
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SystemLimits {
     pub pty: ResourceUsage,
     pub files: ResourceUsage,
@@ -117,11 +118,13 @@ pub struct SystemLimits {
     pub procs_per_uid: ResourceUsage,
     pub collected_at: GoTime,
     #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub partial_failures: Vec<String>,
 }
 
 /// One current-vs-limit measurement (Go's `ResourceUsage`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ResourceUsage {
     pub limit: i64,
     pub current: i64,
@@ -131,7 +134,8 @@ pub struct ResourceUsage {
 }
 
 /// One process contributing to a saturated resource (Go's `TopHolder`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TopHolder {
     pub pid: i64,
     pub count: i64,

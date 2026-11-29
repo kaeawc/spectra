@@ -92,6 +92,7 @@ pub struct Thread {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DeadlockCycle {
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub threads: Vec<String>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub locks: Vec<String>,

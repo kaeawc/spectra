@@ -14,7 +14,8 @@ use crate::cmdrun::succeeded;
 use crate::goerr::{NumErrorKind, parse_int};
 
 /// Battery and thermal facts (Go's `PowerState`, `docs/design/system-inventory.md#powerstate`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PowerState {
     pub on_battery: bool,
     pub battery_pct: i64,
@@ -43,7 +44,8 @@ pub struct PowerState {
 }
 
 /// One entry from `top -l 1 -o power` (Go's `EnergyUser`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct EnergyUser {
     pub pid: i64,
     pub energy_impact: f64,

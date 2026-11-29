@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 
 use jiff::Timestamp;
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::Fs;
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::hostos::{Kind, Unsupported};
@@ -27,7 +27,8 @@ const INSTALL_LOG: &str = "/var/log/install.log";
 const MAX_LINE: usize = 1024 * 1024;
 
 /// One installed package (Go's `updates.InstallEntry`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct InstallEntry {
     pub name: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -41,7 +42,8 @@ pub struct InstallEntry {
 
 /// `system_profiler`'s install history (Go's `updates.InstallHistory`); `None` entries is Go's
 /// nil slice, `null`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct InstallHistory {
     pub entries: Option<Vec<InstallEntry>>,
     pub collected_at: GoTime,
@@ -58,7 +60,8 @@ pub struct HistoryQuery {
 }
 
 /// One `install.log` line (Go's `updates.InstallLogEntry`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct InstallLogEntry {
     pub timestamp: GoTime,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -86,7 +89,8 @@ pub struct Query {
 }
 
 /// The install-log entries (Go's `updates.Result`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LogResult {
     pub entries: Option<Vec<InstallLogEntry>>,
     /// Go's struct is never omitted: a zero history.
@@ -97,7 +101,8 @@ pub struct LogResult {
 }
 
 /// A prepared major macOS update in the install log (Go's `updates.MajorUpdatePrepared`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct MajorUpdatePrepared {
     pub asset_id: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -110,7 +115,8 @@ pub struct MajorUpdatePrepared {
 }
 
 /// A macOS controller change in the install log (Go's `updates.OSControllerTransition`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct OsControllerTransition {
     pub previous_label: String,
     pub current_label: String,

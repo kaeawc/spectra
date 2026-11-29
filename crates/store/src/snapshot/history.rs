@@ -3,13 +3,14 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 use spectra_host::process::Info as ProcessInfo;
 use spectra_jvm::jvm::Info as JvmInfo;
 
 /// One historical point of JVM observability for one pid (Go's `JVMSample`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct JvmSample {
     pub pid: i64,
     /// Tells apart process lifetimes that share a reused pid; zero when the start was unknown.
@@ -24,7 +25,7 @@ pub struct JvmSample {
     /// jstat OC + EC + survivors in MiB; 0 when unknown.
     pub heap_mb: i64,
     /// Committed KiB per Native Memory Tracking category; empty when NMT is off.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub nmt_committed_kib: BTreeMap<String, i64>,
     /// Taken when the GC counters were unavailable but NMT answered: its GC fields are unknown,
     /// not zero.
@@ -33,7 +34,8 @@ pub struct JvmSample {
 }
 
 /// One historical point of open-descriptor usage for one pid (Go's `FDSample`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct FdSample {
     pub pid: i64,
     #[serde(skip_serializing_if = "GoTime::is_zero")]

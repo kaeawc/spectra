@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::Fs;
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::plist::{self, Value, prefs};
@@ -23,10 +23,13 @@ pub const FULL_DISK_ACCESS_REMEDIATION: &str = plist::FULL_DISK_ACCESS_REMEDIATI
 const TMUTIL: &str = "/usr/bin/tmutil";
 
 /// The read-only Time Machine state (Go's `TimeMachineState`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TimeMachineState {
     pub status: TmStatus,
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub destinations: Vec<TmDestination>,
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub local_snapshots: Vec<TmLocalSnapshot>,
     pub auto_backup_enabled: bool,
     pub scheduler_loaded: bool,
@@ -34,7 +37,8 @@ pub struct TimeMachineState {
 }
 
 /// `tmutil status -X` (Go's `TMStatus`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TmStatus {
     pub running: bool,
     pub percent: f64,
@@ -50,7 +54,8 @@ pub struct TmStatus {
 }
 
 /// One configured backup destination (Go's `TMDestination`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TmDestination {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub id: String,
@@ -72,7 +77,8 @@ pub struct TmDestination {
 }
 
 /// One local APFS Time Machine snapshot (Go's `TMLocalSnapshot`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct TmLocalSnapshot {
     pub name: String,
     pub date: GoTime,

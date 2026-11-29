@@ -9,7 +9,7 @@ mod env;
 mod jdk;
 mod runtime;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::env::Env;
 use spectra_base::fs::Fs;
 use spectra_base::gojson;
@@ -24,7 +24,8 @@ pub use jdk::{parse_jdk_release, sanitize};
 pub use runtime::{rust_channel, version_from_output};
 
 /// The aggregate result of every discoverer (Go's `Toolchains`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Toolchains {
     pub brew: BrewInventory,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -51,7 +52,8 @@ pub struct Toolchains {
 }
 
 /// One build tool installation (Maven, Gradle, Bazel, Make, CMake).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct BuildTool {
     pub name: String,
     pub version: String,
@@ -64,7 +66,8 @@ pub struct BuildTool {
 }
 
 /// Installed Homebrew formulae, casks and taps.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct BrewInventory {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub formulae: Vec<BrewFormula>,
@@ -75,7 +78,8 @@ pub struct BrewInventory {
 }
 
 /// One installed formula.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct BrewFormula {
     pub name: String,
     pub version: String,
@@ -89,7 +93,8 @@ pub struct BrewFormula {
 }
 
 /// One installed cask.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct BrewCask {
     pub name: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -97,13 +102,15 @@ pub struct BrewCask {
 }
 
 /// One configured tap.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct BrewTap {
     pub name: String,
 }
 
 /// One installed JDK (Go's `JDKInstall`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct JdkInstall {
     pub install_id: String,
     pub path: String,
@@ -121,7 +128,8 @@ pub struct JdkInstall {
 }
 
 /// A version of Node, Python, Go or Ruby from a version manager or a system install.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RuntimeInstall {
     pub version: String,
     pub source: String,
@@ -131,7 +139,8 @@ pub struct RuntimeInstall {
 }
 
 /// One rustup toolchain.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RustToolchain {
     pub toolchain: String,
     /// "stable", "beta", "nightly" or "custom".
@@ -141,7 +150,8 @@ pub struct RustToolchain {
 }
 
 /// The named environment variables runtime resolution depends on (never the whole environment).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct EnvSnapshot {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub shell: String,

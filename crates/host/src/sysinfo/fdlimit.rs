@@ -1,6 +1,6 @@
 //! The per-process file-descriptor limit macOS launches processes under (Go's `fdlimit.go`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 use spectra_base::proc::Runner;
 
@@ -9,7 +9,8 @@ use crate::goerr::parse_int;
 
 /// Soft is the current limit, hard the ceiling. It complements the system-wide `kern.maxfiles`
 /// and per-process open FD counts.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct FdLimit {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub soft: i64,

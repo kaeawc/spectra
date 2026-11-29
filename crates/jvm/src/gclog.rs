@@ -10,14 +10,15 @@ use std::io::{BufRead, BufReader, Read};
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::{FileType, Fs};
 use spectra_host::goerr;
 
 use crate::goio::{self, Scanner, go_string};
 
 /// One stop-the-world pause parsed from a log line (Go's `Pause`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Pause {
     pub id: i64,
     /// `Young`, `Full`, `Mixed`, `Remark`, `Cleanup` or `Other`.
@@ -31,7 +32,8 @@ pub struct Pause {
 }
 
 /// Every pause in a log, aggregated (Go's `Summary`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Summary {
     pub pauses: i64,
     pub total_pause_ms: f64,
@@ -42,6 +44,7 @@ pub struct Summary {
     pub system_gc_count: i64,
     pub system_full_gc_count: i64,
     pub evacuation_failures: i64,
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub causes: BTreeMap<String, i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub longest_pause: Option<Pause>,

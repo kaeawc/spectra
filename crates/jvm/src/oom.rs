@@ -4,13 +4,13 @@
 
 use std::io::Read;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::{FileType, Fs};
 
 use crate::goio::{self, Scanner, go_string};
 
 /// A classified OutOfMemoryError kind (Go's `Variant`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Variant {
     #[serde(rename = "java_heap_space")]
     HeapSpace,
@@ -40,7 +40,8 @@ const MARKER: &str = "java.lang.OutOfMemoryError";
 const MAX_LINE: usize = 1 << 20;
 
 /// One occurrence (Go's `Event`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Event {
     pub variant: Variant,
     /// The text after the marker, trimmed.

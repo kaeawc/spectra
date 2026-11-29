@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use jiff::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::{FileInfo, FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
 use spectra_host::pressure::gopath;
@@ -22,7 +22,8 @@ pub const SOURCE_WORKING_DIR: &str = "working_dir";
 const HPROF_EXT: &str = ".hprof";
 
 /// One `.hprof` file on disk (Go's `Dump`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Dump {
     pub path: String,
     pub size_bytes: i64,

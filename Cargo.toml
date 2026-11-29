@@ -39,7 +39,7 @@ libc = { version = "0.2", default-features = false, features = ["std"] }
 plist = { version = "1.10", default-features = false }
 ryu = "1"
 serde = { version = "1", default-features = false, features = ["std", "derive"] }
-serde_json = { version = "1", default-features = false, features = ["std", "raw_value"] }
+serde_json = { version = "1", default-features = false, features = ["std", "raw_value", "float_roundtrip"] }
 # Rotated macOS install logs (install.log.N.gz), decoded in pure Rust.
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 # Go `regexp` filters (`spectra updates --history --grep`, `spectra logs --grep`).

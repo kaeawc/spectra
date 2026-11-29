@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 
 /// The application architecture that produced telemetry (Go's `RuntimeJVM`).
@@ -12,7 +12,8 @@ pub const RUNTIME_JVM: &str = "jvm";
 
 /// One runtime process observed during a snapshot (Go's `Process`). Go's `omitempty` never drops
 /// a `time.Time`, so `collected` always prints.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Process {
     pub runtime: String,
     pub pid: i64,
@@ -34,7 +35,8 @@ pub struct Process {
 }
 
 /// Memory counters meaningful across managed runtimes (Go's `Heap`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Heap {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub used_bytes: i64,
@@ -49,7 +51,8 @@ pub struct Heap {
 }
 
 /// Garbage-collector counters and pools (Go's `GC`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Gc {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub collections: i64,
@@ -62,7 +65,8 @@ pub struct Gc {
 }
 
 /// One memory pool (Go's `GCPool`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct GcPool {
     pub name: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -76,7 +80,8 @@ pub struct GcPool {
 }
 
 /// Thread counts (Go's `Threads`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Threads {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub live: i64,
@@ -91,7 +96,8 @@ pub struct Threads {
 }
 
 /// A profiling artifact's reference (Go's `Profile`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Profile {
     pub kind: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -103,7 +109,8 @@ pub struct Profile {
 }
 
 /// Runtime-specific diagnostic output (Go's `Section`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Section {
     pub name: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -115,7 +122,8 @@ pub struct Section {
 }
 
 /// What a live telemetry point describes (Go's `Subject`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Subject {
     pub kind: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]

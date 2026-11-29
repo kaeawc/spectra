@@ -476,7 +476,10 @@ impl Serialize for GoTime {
 
 impl<'de> Deserialize<'de> for GoTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let s = std::borrow::Cow::<str>::deserialize(deserializer)?;
+        // `Time.UnmarshalJSON` takes `null` as a no-op: the field keeps its zero time.
+        let Some(s) = Option::<std::borrow::Cow<str>>::deserialize(deserializer)? else {
+            return Ok(GoTime::zero());
+        };
         GoTime::parse_rfc3339(&s).map_err(serde::de::Error::custom)
     }
 }
@@ -501,7 +504,7 @@ impl Serialize for GoDuration {
 impl<'de> Deserialize<'de> for GoDuration {
     /// Integer nanoseconds, as Go's `json.Unmarshal` reads a `time.Duration`.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        i64::deserialize(deserializer).map(GoDuration)
+        Ok(GoDuration(Option::<i64>::deserialize(deserializer)?.unwrap_or(0)))
     }
 }
 

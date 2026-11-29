@@ -268,10 +268,12 @@ impl ProcessSource for Skeleton<'_> {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct FixedProcesses {
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub details: BTreeMap<i64, Details>,
     pub memory_bytes: u64,
     pub page_size: u64,
     /// argv per pid; a pid without one fails to read.
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub argv: BTreeMap<i64, Vec<String>>,
 }
 
