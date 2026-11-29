@@ -49,9 +49,19 @@ func (s SpotlightStatus) MarshalJSON() ([]byte, error) {
 	return json.Marshal(s.String())
 }
 
-// UnmarshalJSON reads the name MarshalJSON writes, so a report that carries a
+// UnmarshalJSON reads the name MarshalJSON writes (or the integer older blobs
+// hold), so a report that carries a
 // volume's status (the daemon's load report on macOS) decodes in a client.
 func (s *SpotlightStatus) UnmarshalJSON(b []byte) error {
+	if len(b) > 0 && b[0] != '"' {
+		// The integer form stored blobs and fixtures from before the names.
+		var n int
+		if err := json.Unmarshal(b, &n); err != nil {
+			return err
+		}
+		*s = SpotlightStatus(n)
+		return nil
+	}
 	var name string
 	if err := json.Unmarshal(b, &name); err != nil {
 		return err

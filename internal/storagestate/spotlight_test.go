@@ -125,10 +125,6 @@ func TestSpotlightVolumeRoundTripsThroughJSON(t *testing.T) {
 			t.Fatalf("round trip of %s = %+v, want %+v", b, out, in)
 		}
 	}
-	var v SpotlightVolume
-	if err := json.Unmarshal([]byte(`{"status":5}`), &v); err == nil {
-		t.Fatal("a numeric status decoded")
-	}
 }
 
 func TestAPFSSnapshotKindRoundTripsThroughJSON(t *testing.T) {
@@ -141,5 +137,22 @@ func TestAPFSSnapshotKindRoundTripsThroughJSON(t *testing.T) {
 		if err := json.Unmarshal(b, &out); err != nil || out.Kind != k {
 			t.Fatalf("%s decoded to kind %v, %v; want %v", b, out.Kind, err, k)
 		}
+	}
+}
+
+func TestStatusAndKindDecodeTheOlderIntegerForm(t *testing.T) {
+	var v SpotlightVolume
+	if err := json.Unmarshal([]byte(`{"mount_point":"/","status":1}`), &v); err != nil || v.Status != SpotlightEnabled {
+		t.Fatalf("status 1 decoded to %v, %v", v.Status, err)
+	}
+	var s APFSSnapshot
+	if err := json.Unmarshal([]byte(`{"name":"n","kind":3}`), &s); err != nil || s.Kind != SnapshotTMLocal {
+		t.Fatalf("kind 3 decoded to %v, %v", s.Kind, err)
+	}
+	if err := json.Unmarshal([]byte(`{"kind":"nonsense"}`), &s); err != nil || s.Kind != SnapshotUnknown {
+		t.Fatalf("an unknown name decoded to %v, %v", s.Kind, err)
+	}
+	if err := json.Unmarshal([]byte(`{"kind":1.5}`), &s); err == nil {
+		t.Fatal("a fractional kind decoded")
 	}
 }

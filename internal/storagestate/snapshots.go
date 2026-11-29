@@ -63,9 +63,19 @@ func (k SnapshotKind) MarshalJSON() ([]byte, error) {
 	return json.Marshal(k.String())
 }
 
-// UnmarshalJSON reads the name MarshalJSON writes, so a report that carries
+// UnmarshalJSON reads the name MarshalJSON writes (or the integer older blobs
+// hold), so a report that carries
 // snapshots (the daemon's load report on macOS) decodes in a client.
 func (k *SnapshotKind) UnmarshalJSON(b []byte) error {
+	if len(b) > 0 && b[0] != '"' {
+		// The integer form stored blobs and fixtures from before the names.
+		var n int
+		if err := json.Unmarshal(b, &n); err != nil {
+			return err
+		}
+		*k = SnapshotKind(n)
+		return nil
+	}
 	var name string
 	if err := json.Unmarshal(b, &name); err != nil {
 		return err
