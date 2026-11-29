@@ -14,6 +14,8 @@
     "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"jvm\",\"arguments\":{\"operation\":\"flamegraph\",\"pid\":4012,\"confirm_sensitive\":true,\"duration_seconds\":5,\"event\":\"wall\"}}}}"
   ],
   "host": {
+    "artifacts": "",
+    "captures": {},
     "os": "linux",
     "tz_offset": -21600
   }

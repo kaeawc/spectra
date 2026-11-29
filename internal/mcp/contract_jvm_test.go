@@ -19,6 +19,7 @@ import (
 	"github.com/kaeawc/spectra/internal/contracttest"
 	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
+	"github.com/kaeawc/spectra/internal/idgen"
 	"github.com/kaeawc/spectra/internal/jvm"
 	"github.com/kaeawc/spectra/internal/proc"
 	"github.com/kaeawc/spectra/internal/toolchain"
@@ -55,6 +56,36 @@ type ctJVMHost struct {
 	chdir bool
 	// flame replaces the flamegraph capture; nil runs asprof through the replayed runner.
 	flame func(ctx context.Context, pid int, opts jvm.FlamegraphOptions) error
+	// artifacts is where the artifact store lives: "" a temporary directory the case never
+	// reads, "fixed" ctJVMWork/artifacts, "broken" a directory that cannot be made.
+	artifacts string
+	// work are files under ctJVMWork (written to root/ too); links are symlinks beside them.
+	work  map[string]string
+	links map[string]string
+	// dumps are the heap dumps jcmd writes, by destination path (written when jcmd confirms).
+	dumps map[string]string
+	// captures are the flamegraphs asprof writes, by pid (written when asprof succeeds).
+	captures map[int]string
+	// asprof answers every asprof call that targets a pid: the staged path in its arguments
+	// depends on the artifact ids, so it is matched by pid, not recorded verbatim.
+	asprof map[string]proc.Response
+}
+
+// ctJVMWork is the fixed directory artifact cases work in: the commands, replies and links
+// name paths under it, so it must not depend on the machine.
+const ctJVMWork = "/tmp/spectra-mcp-contract"
+
+// ctJVMIDs is the artifact id source: 00000001..., padded to a 32-character id.
+type ctJVMIDs struct {
+	mu sync.Mutex
+	n  int
+}
+
+func (g *ctJVMIDs) Next() string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.n++
+	return fmt.Sprintf("%08x%s", g.n, strings.Repeat("0", 24))
 }
 
 func ctJVMKey(name string, args ...string) string { return name + "\x00" + strings.Join(args, "\x00") }
@@ -137,10 +168,12 @@ func (c ctJVMToolchains) CollectToolchains(context.Context, toolchain.CollectOpt
 // ctJVMCollector is JVMCollector over the real jvm package functions with the
 // case's replayed runner and fixture tree.
 type ctJVMCollector struct {
-	run   jvm.CmdRunner
-	root  string
-	cache *jvm.StaticCache
-	flame func(ctx context.Context, pid int, opts jvm.FlamegraphOptions) error
+	run      jvm.CmdRunner
+	root     string
+	cache    *jvm.StaticCache
+	flame    func(ctx context.Context, pid int, opts jvm.FlamegraphOptions) error
+	dumps    map[string]string
+	captures map[int]string
 }
 
 func (c ctJVMCollector) options(o jvm.CollectOptions) jvm.CollectOptions {
@@ -185,15 +218,36 @@ func (c ctJVMCollector) HeapHistogram(_ context.Context, pid int) ([]byte, error
 	return jvm.HeapHistogram(pid, c.run)
 }
 
+// HeapDump runs the replayed jcmd and, when it confirms, leaves the dump jcmd would have
+// written at dest.
 func (c ctJVMCollector) HeapDump(_ context.Context, pid int, dest string) error {
-	return jvm.HeapDump(pid, dest, c.run)
+	if err := jvm.HeapDump(pid, dest, c.run); err != nil {
+		return err
+	}
+	if content, ok := c.dumps[dest]; ok {
+		return os.WriteFile(dest, []byte(content), 0o600)
+	}
+	return nil
 }
 
 func (c ctJVMCollector) CaptureFlamegraph(ctx context.Context, pid int, opts jvm.FlamegraphOptions) error {
 	if c.flame != nil {
 		return c.flame(ctx, pid, opts)
 	}
-	opts.CmdRunner = c.run
+	// asprof writes the capture where -f says when it succeeds.
+	opts.CmdRunner = func(name string, args ...string) ([]byte, error) {
+		out, err := c.run(name, args...)
+		content, ok := c.captures[pid]
+		if err != nil || !ok {
+			return out, err
+		}
+		for i, a := range args {
+			if a == "-f" && i+1 < len(args) {
+				return out, os.WriteFile(args[i+1], []byte(content), 0o600)
+			}
+		}
+		return out, err
+	}
 	return jvm.CaptureFlamegraph(pid, opts)
 }
 
@@ -323,22 +377,110 @@ func ctJVMAdd(name string, h ctJVMHost, requests ...string) {
 	ctMCPAddTool("tool-jvm-"+name, ctMCPSpec{
 		Requests: ctMCPSession(requests...),
 		OS:       h.os,
-		Host:     map[string]any{"os": h.os.String(), "tz_offset": ctJVMTZ},
+		Host:     ctJVMHostJSON(h),
 		Setup: func(t *testing.T, c contracttest.Case, cols *Collectors, srv *Server) {
 			t.Helper()
-			srv.SetArtifactDir(t.TempDir())
-			ctJVMSetup(t, c, h, cols)
+			ctJVMSetup(t, c, h, cols, srv)
 		},
 	})
 }
 
+// ctJVMHostJSON is what the Rust replay needs beside root/, calls.json and agent.json.
+func ctJVMHostJSON(h ctJVMHost) map[string]any {
+	captures := map[string]string{}
+	for pid, content := range h.captures {
+		captures[fmt.Sprint(pid)] = content
+	}
+	return map[string]any{"os": h.os.String(), "tz_offset": ctJVMTZ, "artifacts": h.artifacts, "captures": captures}
+}
+
+// ctJVMCaseLink writes (or checks) a symlink of the case directory.
+func ctJVMCaseLink(t testing.TB, c contracttest.Case, name, target string) {
+	t.Helper()
+	p := filepath.Join(c.Dir, filepath.FromSlash(name))
+	if *contracttest.Update {
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.Remove(p)
+		if err := os.Symlink(target, p); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	got, err := os.Readlink(p)
+	if err != nil || got != target {
+		t.Fatalf("%s: points at %q (%v), want %q; rewrite it with -contract-update", p, got, err, target)
+	}
+}
+
+// ctJVMArtifacts prepares the artifact store directory and the real files of an artifact case.
+func ctJVMArtifacts(t *testing.T, c contracttest.Case, h ctJVMHost, srv *Server) {
+	t.Helper()
+	if h.artifacts == "" {
+		srv.SetArtifactDir(t.TempDir())
+		return
+	}
+	_ = os.RemoveAll(ctJVMWork)
+	t.Cleanup(func() { _ = os.RemoveAll(ctJVMWork) })
+	for _, dir := range []string{ctJVMWork, ctJVMWork + "/artifacts"} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names := make([]string, 0, len(h.work))
+	for name := range h.work {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		path := filepath.Join(ctJVMWork, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(h.work[name]), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		ctJVMCaseFile(t, c, "root"+ctJVMWork+"/"+name, []byte(h.work[name]))
+	}
+	for name, target := range h.links {
+		if err := os.Symlink(target, filepath.Join(ctJVMWork, filepath.FromSlash(name))); err != nil {
+			t.Fatal(err)
+		}
+		ctJVMCaseLink(t, c, "root"+ctJVMWork+"/"+name, target)
+	}
+	for path, content := range h.dumps {
+		ctJVMCaseFile(t, c, "root"+path, []byte(content))
+	}
+	switch h.artifacts {
+	case "fixed":
+		srv.SetArtifactDir(ctJVMWork + "/artifacts")
+	case "broken":
+		// A regular file where the directories would have to be made.
+		if err := os.WriteFile(ctJVMWork+"/blocker", []byte("not a directory\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		ctJVMCaseFile(t, c, "root"+ctJVMWork+"/blocker", []byte("not a directory\n"))
+		srv.SetArtifactDir(ctJVMWork + "/blocker/artifacts")
+	default:
+		t.Fatalf("unknown artifacts mode %q", h.artifacts)
+	}
+	origIDs := idgen.Default
+	t.Cleanup(func() { idgen.Default = origIDs })
+	idgen.Default = &ctJVMIDs{}
+}
+
 // ctJVMSetup installs h's replayed seams for one recording and writes the case's inputs.
-func ctJVMSetup(t *testing.T, c contracttest.Case, h ctJVMHost, cols *Collectors) {
+func ctJVMSetup(t *testing.T, c contracttest.Case, h ctJVMHost, cols *Collectors, srv *Server) {
 	t.Helper()
 	root := filepath.Join(c.Dir, "root")
 	if len(h.files) > 0 {
 		ctJVMCaseRoot(t, c, h.files)
 	}
+	ctJVMArtifacts(t, c, h, srv)
 	env := h.env
 	if env == nil {
 		env = map[string]string{}
@@ -348,6 +490,12 @@ func ctJVMSetup(t *testing.T, c contracttest.Case, h ctJVMHost, cols *Collectors
 	for k, r := range h.answers {
 		parts := strings.Split(k, "\x00")
 		fake.OnExact(parts[0], parts[1:], r)
+	}
+	for pid, resp := range h.asprof {
+		pid := pid
+		fake.On(func(cmd proc.Cmd) bool {
+			return cmd.Name == "asprof" && len(cmd.Args) > 0 && cmd.Args[len(cmd.Args)-1] == pid
+		}, resp)
 	}
 	seq := map[string][]proc.Response{}
 	for k, v := range h.seq {
@@ -392,8 +540,8 @@ func ctJVMSetup(t *testing.T, c contracttest.Case, h ctJVMHost, cols *Collectors
 		EnvLookup: func(k string) (string, bool) { v, ok := env[k]; return v, ok },
 	})
 	cols.Toolchain = ctJVMToolchains{jdks: jdks}
-	cols.JVMs = ctJVMCollector{run: run, root: root, cache: jvm.NewStaticCache(), flame: h.flame}
-	if len(h.answers) > 0 || len(h.seq) > 0 {
+	cols.JVMs = ctJVMCollector{run: run, root: root, cache: jvm.NewStaticCache(), flame: h.flame, dumps: h.dumps, captures: h.captures}
+	if len(h.answers) > 0 || len(h.seq) > 0 || len(h.asprof) > 0 {
 		t.Cleanup(func() { rec.SaveSorted(t, c) })
 	}
 	if h.agent != nil {

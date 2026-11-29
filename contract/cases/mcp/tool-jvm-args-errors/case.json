@@ -48,6 +48,8 @@
     "{\"jsonrpc\":\"2.0\",\"id\":44,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"flamegraph\",\"pid\":20,\"confirm_sensitive\":true,\"dest\":\"/tmp/OUT.HTML\",\"event\":\"nope\"}}}"
   ],
   "host": {
+    "artifacts": "",
+    "captures": {},
     "os": "linux",
     "tz_offset": -21600
   }

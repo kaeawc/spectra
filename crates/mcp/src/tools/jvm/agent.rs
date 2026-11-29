@@ -32,7 +32,7 @@ struct Remediation {
 }
 
 /// Go's `agentNotAttachedResult`: the remediation as an indented error result.
-fn agent_not_attached_result(pid: i64, auto_attach_attempted: bool) -> ToolResult {
+pub(super) fn agent_not_attached_result(pid: i64, auto_attach_attempted: bool) -> ToolResult {
     let mut message = format!("spectra agent is not attached to PID {pid}");
     message.push_str(if auto_attach_attempted { "; auto-attach failed" } else { "; auto_attach is disabled" });
     let payload = NotAttached {
@@ -60,7 +60,7 @@ fn attach_to(deps: &Deps, pid: i64, jar: &str) -> Result<spectra_jvm::jvm::agent
 
 /// Go's `withAgentAttached`: runs `op`; when the agent is not attached and auto-attach is on
 /// (the default), attaches once and retries. `Err` is the result the tool answers with.
-fn with_agent_attached<T>(deps: &Deps, p: &Params, mut op: impl FnMut() -> Result<T, String>) -> Result<T, ToolResult> {
+pub(super) fn with_agent_attached<T>(deps: &Deps, p: &Params, mut op: impl FnMut() -> Result<T, String>) -> Result<T, ToolResult> {
     let not_attached = not_attached_error(p.pid);
     let err = match op() {
         Ok(v) => return Ok(v),

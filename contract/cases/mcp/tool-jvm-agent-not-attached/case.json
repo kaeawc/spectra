@@ -13,6 +13,8 @@
     "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"mbeans\",\"pid\":4014,\"auto_attach\":false}}}"
   ],
   "host": {
+    "artifacts": "",
+    "captures": {},
     "os": "darwin",
     "tz_offset": -21600
   }

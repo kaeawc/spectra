@@ -267,6 +267,7 @@ func init() {
 	ctJVMAddRead()
 	ctJVMAddDiagnostics()
 	ctJVMAddAgent()
+	ctJVMAddArtifacts()
 	ctJVMAddValidation()
 }
 

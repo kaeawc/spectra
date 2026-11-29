@@ -14,6 +14,8 @@
     "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"heap_histogram\"}}}"
   ],
   "host": {
+    "artifacts": "",
+    "captures": {},
     "os": "darwin",
     "tz_offset": -21600
   }

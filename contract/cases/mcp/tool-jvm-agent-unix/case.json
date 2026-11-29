@@ -8,6 +8,8 @@
     "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"probe\",\"pid\":4016}}}"
   ],
   "host": {
+    "artifacts": "",
+    "captures": {},
     "os": "darwin",
     "tz_offset": -21600
   }

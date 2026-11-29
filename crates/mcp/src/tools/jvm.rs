@@ -20,6 +20,7 @@ use serde::{Serialize, Serializer};
 use serde_json::value::RawValue;
 
 use crate::args::{Arg, Args, Ty, decode_named_args};
+use crate::artifacts::{FLAMEGRAPH_FORMATS, flamegraph_ext};
 use crate::ctx::CallCtx;
 use crate::registry::Registry;
 use crate::result::{ToolResult, tool_error, tool_text};
@@ -64,9 +65,6 @@ const ASPROF_PATH_REJECTION: &str = "asprof_path is not accepted over MCP: the p
 /// Go's `flamegraphEvents`, sorted as `flamegraphEventNames` returns them.
 const FLAMEGRAPH_EVENTS: [&str; 6] = ["alloc", "cpu", "ctimer", "itimer", "lock", "wall"];
 
-/// Go's `flamegraphFormats`: the `dest` extensions asprof picks an output format from.
-const FLAMEGRAPH_FORMATS: [&str; 6] = [".html", ".svg", ".jfr", ".collapsed", ".folded", ".txt"];
-
 /// Go's `jvmParams`.
 #[derive(Clone, Debug, Default)]
 struct Params {
@@ -85,7 +83,6 @@ struct Params {
     mbean_operation: String,
     include_raw: bool,
     auto_attach: Option<bool>,
-    #[allow(dead_code)] // read by heap_leak_suspects
     limit: i64,
 }
 
@@ -181,22 +178,6 @@ fn check_flamegraph_args(p: &Params) -> Result<(), String> {
         return Err(format!("dest must end in {} (asprof picks the output format from it)", FLAMEGRAPH_FORMATS.join(", ")));
     }
     Ok(())
-}
-
-/// Go's `flamegraphExt`: the capture's extension for `dest`: its own when asprof supports it,
-/// `.html` when `dest` is empty, and `""` (unsupported) otherwise.
-fn flamegraph_ext(dest: &str) -> String {
-    if dest.is_empty() {
-        return ".html".to_string();
-    }
-    let ext = file_ext(dest).to_lowercase();
-    if FLAMEGRAPH_FORMATS.contains(&ext.as_str()) { ext } else { String::new() }
-}
-
-/// Go's `filepath.Ext`: the suffix from the last dot of the final path element.
-fn file_ext(path: &str) -> &str {
-    let name = path.rsplit_once('/').map_or(path, |(_, name)| name);
-    name.rfind('.').map_or("", |i| &name[i..])
 }
 
 /// A tool's envelope with its evidence and next actions: Go's `toolText(toolEnvelope{...})`.

@@ -1,0 +1,19 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"flamegraph\",\"pid\":4012,\"confirm_sensitive\":true,\"dest\":\"/tmp/spectra-mcp-contract/out/direct.html\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"flamegraph\",\"pid\":4016,\"confirm_sensitive\":true,\"event\":\"ctimer\",\"dest\":\"/tmp/spectra-mcp-contract/out/direct.folded\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"jvm\",\"arguments\":{\"operation\":\"flamegraph\",\"pid\":4014,\"confirm_sensitive\":true,\"dest\":\"/tmp/spectra-mcp-contract/out/never.html\"}}}"
+  ],
+  "host": {
+    "artifacts": "broken",
+    "captures": {
+      "4012": "\u003chtml\u003e\u003cbody\u003eflame \u0026amp; \u003cb\u003egraph\u003c/b\u003e\u003c/body\u003e\u003c/html\u003e\n",
+      "4013": "",
+      "4016": "main;com/example/Server.run 12\nmain;com/example/Worker.run 7\n"
+    },
+    "os": "linux",
+    "tz_offset": -21600
+  }
+}
