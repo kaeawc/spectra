@@ -183,7 +183,12 @@ type ctDbCase struct {
 	args []string
 	env  map[string]string
 	conn *ctDbConn
-	cmds map[string]contractOut
+	// redis and mongo are redis.json and mongo.json: canned servers behind
+	// Options.ConnectRedis and Options.ConnectMongo
+	// (contract_db_engines_test.go).
+	redis *ctDbRedis
+	mongo *ctDbMongo
+	cmds  map[string]contractOut
 	// root runs the command in the shared SQLite fixture tree
 	// (contract/cases/db-sqlite-fixture/root), so paths are relative and
 	// record the same bytes on any host.
@@ -218,17 +223,27 @@ func ctDbRun(t *testing.T, kind, name string, tc ctDbCase) {
 	origArtifacts := artifactRecorder
 	defer func() { artifactRecorder = origArtifacts }()
 	artifactRecorder = nil
+	var opts dbinspect.Options
 	if tc.conn != nil {
-		ctDbWriteConn(t, c, tc.conn)
+		ctDbWriteFixture(t, c, "conn.json", tc.conn)
 		conn := *tc.conn
-		dbInspectOptions = func() dbinspect.Options {
-			return dbinspect.Options{Connect: func(context.Context, string) (dbinspect.Conn, error) {
-				if conn.ConnectError != "" {
-					return nil, errors.New(conn.ConnectError)
-				}
-				return ctDbFakeConn{answers: conn.Queries}, nil
-			}}
+		opts.Connect = func(context.Context, string) (dbinspect.Conn, error) {
+			if conn.ConnectError != "" {
+				return nil, errors.New(conn.ConnectError)
+			}
+			return ctDbFakeConn{answers: conn.Queries}, nil
 		}
+	}
+	if tc.redis != nil {
+		ctDbWriteFixture(t, c, "redis.json", tc.redis)
+		opts.ConnectRedis = ctDbRedisConnector(tc.redis)
+	}
+	if tc.mongo != nil {
+		ctDbWriteFixture(t, c, "mongo.json", tc.mongo)
+		opts.ConnectMongo = ctDbMongoConnector(tc.mongo)
+	}
+	if tc.conn != nil || tc.redis != nil || tc.mongo != nil {
+		dbInspectOptions = func() dbinspect.Options { return opts }
 	}
 	fake := proc.NewFake()
 	contractInstall(fake, tc.cmds)
@@ -242,15 +257,15 @@ func ctDbRun(t *testing.T, kind, name string, tc ctDbCase) {
 	rec.Save(t, c)
 }
 
-// ctDbWriteConn writes (or checks) the case's conn.json.
-func ctDbWriteConn(t *testing.T, c contracttest.Case, conn *ctDbConn) {
+// ctDbWriteFixture writes (or checks) one of the case's canned servers.
+func ctDbWriteFixture(t *testing.T, c contracttest.Case, name string, v any) {
 	t.Helper()
-	b, err := json.MarshalIndent(conn, "", "  ")
+	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
 	b = append(b, '\n')
-	path := filepath.Join(c.Dir, "conn.json")
+	path := filepath.Join(c.Dir, name)
 	if *contracttest.Update {
 		if err := fsutil.WriteFileAtomic(path, b, 0o644); err != nil {
 			t.Fatal(err)
@@ -472,7 +487,7 @@ func TestContractDbCases(t *testing.T) {
 		for _, sub := range []string{"overview", "schema", "relations", "stats"} {
 			ctDbRun(t, "db", mode+"-pg-"+sub, ctDbCase{args: with("db", sub, "--dsn", "postgres://app:pw@db/orders"), conn: ctDbCatalog()})
 		}
-		ctDbRun(t, "db", mode+"-pg-sample", ctDbCase{args: with("db", "sample", "--dsn", "postgres://x", `public.weird"name`), conn: ctDbCatalog()})
+		ctDbRun(t, "db", mode+"-pg-sample", ctDbCase{args: append(with("db", "sample", "--dsn", "postgres://x"), `public.weird"name`), conn: ctDbCatalog()})
 		ctDbRun(t, "db", mode+"-pg-empty", ctDbCase{args: with("db", "schema"), env: map[string]string{"SPECTRA_DB_DSN": "host=db"}, conn: &ctDbConn{Queries: []ctDbAnswer{{Match: "SELECT"}}}})
 		ctDbRun(t, "db", mode+"-pg-empty-relations", ctDbCase{args: with("db", "relations"), conn: &ctDbConn{Queries: []ctDbAnswer{{Match: "SELECT"}}}})
 		ctDbRun(t, "db", mode+"-pg-empty-stats", ctDbCase{args: with("db", "stats"), conn: &ctDbConn{Queries: []ctDbAnswer{{Match: "SELECT"}}}})
@@ -481,12 +496,13 @@ func TestContractDbCases(t *testing.T) {
 		for _, sub := range []string{"schema", "relations", "stats", "sample"} {
 			args := with("db", sub, "--dsn", "data/app.db")
 			if sub == "sample" {
+				// Flags stop at the table name, so --json goes before it.
 				args = append(args, "main.orders")
 			}
 			ctDbRun(t, "db", mode+"-sqlite-"+sub, ctDbCase{args: args, root: true})
 		}
 		ctDbRun(t, "db", mode+"-sqlite-other-schema", ctDbCase{args: with("db", "schema", "--schema", "other", "--dsn", "sqlite://data/app.db"), root: true})
-		ctDbRun(t, "db", mode+"-sqlite-view-sample", ctDbCase{args: with("db", "sample", "--limit", "1", "--dsn", "file:data/app.db", "order_emails"), root: true})
+		ctDbRun(t, "db", mode+"-sqlite-view-sample", ctDbCase{args: append(with("db", "sample", "--limit", "1", "--dsn", "file:data/app.db"), "order_emails"), root: true})
 		ctDbRun(t, "db", mode+"-sqlite-env-dsn", ctDbCase{args: with("db", "relations"), env: map[string]string{"DATABASE_URL": "data/app.db"}, root: true})
 	}
 	errs := map[string]ctDbCase{

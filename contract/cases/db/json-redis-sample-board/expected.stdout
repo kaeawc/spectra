@@ -1,0 +1,33 @@
+{
+  "engine": "redis",
+  "schema": "db3",
+  "table": "board",
+  "limit": 10,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "board",
+      "zset",
+      null,
+      [
+        {
+          "Score": 1.5,
+          "Member": "a"
+        },
+        {
+          "Score": 2,
+          "Member": "b"
+        },
+        {
+          "Score": 1e+21,
+          "Member": "c"
+        }
+      ]
+    ]
+  ]
+}

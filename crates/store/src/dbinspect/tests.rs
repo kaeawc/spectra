@@ -107,11 +107,11 @@ fn discover_env_redacts() {
 type BTreeMapEnv = std::collections::BTreeMap<&'static str, &'static str>;
 
 /// Every query a fake connection ran, with its arguments.
-type QueryLog = Arc<Mutex<Vec<(String, Vec<Value>)>>>;
+pub(crate) type QueryLog = Arc<Mutex<Vec<(String, Vec<Value>)>>>;
 
 /// Canned rows for queries matched by substring, with every query and its arguments kept.
 #[derive(Default)]
-struct FakeConn {
+pub(crate) struct FakeConn {
     results: Vec<(&'static str, Rows)>,
     log: QueryLog,
 }
@@ -127,13 +127,13 @@ impl Conn for FakeConn {
     }
 }
 
-struct FakeConnector {
-    results: Vec<(&'static str, Rows)>,
-    log: QueryLog,
+pub(crate) struct FakeConnector {
+    pub(crate) results: Vec<(&'static str, Rows)>,
+    pub(crate) log: QueryLog,
 }
 
 impl FakeConnector {
-    fn new(results: Vec<(&'static str, Rows)>) -> Self {
+    pub(crate) fn new(results: Vec<(&'static str, Rows)>) -> Self {
         FakeConnector { results, log: Arc::default() }
     }
 }
@@ -150,11 +150,11 @@ impl Connector for FakeConnector {
     }
 }
 
-fn t(s: &str) -> Value {
+pub(crate) fn t(s: &str) -> Value {
     Value::Text(s.into())
 }
 
-fn rows(rows: Vec<Vec<Value>>) -> Rows {
+pub(crate) fn rows(rows: Vec<Vec<Value>>) -> Rows {
     Rows { rows, ..Rows::default() }
 }
 
@@ -312,7 +312,9 @@ fn engines_resolve_from_the_dsn() {
     assert_eq!(resolve_engine("", &o), Engine::Postgres);
     assert_eq!(resolve_engine("x", &Options { engine: Engine::Sqlite, ..o }), Engine::Sqlite);
     let c = FakeConnector::new(Vec::new());
-    assert_eq!(collect_overview(&c, "mysql://h/db", &o), Err(Error::NotPorted(Engine::MySql)));
+    // A connector without the document-store seams reports them not built in.
+    assert_eq!(collect_overview(&c, "redis://h", &o), Err(Error::NotPorted(Engine::Redis)));
+    assert_eq!(collect_overview(&c, "mongodb://h", &o), Err(Error::NotPorted(Engine::Mongo)));
 }
 
 #[test]

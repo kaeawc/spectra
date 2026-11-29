@@ -1,0 +1,13 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--limit",
+    "1",
+    "--dsn",
+    "mongodb://mongo1",
+    "--json",
+    "app.users"
+  ],
+  "root": false
+}

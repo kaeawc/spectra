@@ -72,7 +72,7 @@ pub(crate) fn overview(conn: &mut dyn Conn) -> Result<Overview, Error> {
 }
 
 /// Go's `%v` of a nil error.
-fn go_err(e: &Option<String>) -> String {
+pub(crate) fn go_err(e: &Option<String>) -> String {
     e.clone().unwrap_or_else(|| "%!w(<nil>)".into())
 }
 

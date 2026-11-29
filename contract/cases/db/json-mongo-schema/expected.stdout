@@ -1,0 +1,69 @@
+{
+  "engine": "mongodb",
+  "tables": [
+    {
+      "schema": "app",
+      "name": "legacy",
+      "kind": "collection",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "indexes": [
+        {
+          "name": "no_key",
+          "definition": "null",
+          "unique": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "schema": "app",
+      "name": "order_totals",
+      "kind": "view",
+      "estimated_rows": 0,
+      "total_bytes": 0
+    },
+    {
+      "schema": "app",
+      "name": "orders",
+      "kind": "collection",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "indexes": [
+        {
+          "name": "_id_",
+          "definition": "{\"_id\":1}",
+          "unique": false,
+          "primary": true
+        },
+        {
+          "name": "loc_2dsphere",
+          "definition": "{\"loc\":\"2dsphere\"}",
+          "unique": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "schema": "app",
+      "name": "users",
+      "kind": "collection",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "indexes": [
+        {
+          "name": "_id_",
+          "definition": "{\"_id\":1}",
+          "unique": false,
+          "primary": true
+        },
+        {
+          "name": "email_1_created_-1",
+          "definition": "{\"created\":-1,\"email\":1}",
+          "unique": true,
+          "primary": false
+        }
+      ]
+    }
+  ]
+}

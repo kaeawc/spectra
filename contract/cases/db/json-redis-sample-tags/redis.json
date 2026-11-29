@@ -1,0 +1,115 @@
+{
+  "info": {
+    "": "# Server\r\nredis_version:7.2.4\r\nrole:master\r\n# Memory\r\nused_memory:1048576\r\n# Clients\r\nconnected_clients:3\r\n# Keyspace\r\ndb0:keys=6,expires=1,avg_ttl=0\r\ndb10:keys=2,expires=0,avg_ttl=0\r\ndb2:keys=x\r\n",
+    "keyspace": "# Keyspace\r\ndb0:keys=6,expires=1,avg_ttl=0\r\ndb10:keys=2,expires=0,avg_ttl=0\r\n"
+  },
+  "config": {
+    "maxclients": "10000"
+  },
+  "scans": [
+    {
+      "match": "*",
+      "cursor": 0,
+      "keys": [
+        "session:1f9acd42",
+        "queue:jobs",
+        "user:42:name"
+      ],
+      "next": 17
+    },
+    {
+      "match": "*",
+      "cursor": 17,
+      "keys": [
+        "session:2b8f0c11",
+        "board",
+        "events",
+        "tags",
+        "doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b"
+      ],
+      "next": 0
+    },
+    {
+      "match": "session:*",
+      "cursor": 0,
+      "keys": [
+        "session:1f9acd42",
+        "session:2b8f0c11"
+      ],
+      "next": 0
+    }
+  ],
+  "types": {
+    "board": "zset",
+    "doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b": "ReJSON-RL",
+    "events": "stream",
+    "queue:jobs": "list",
+    "session:1f9acd42": "hash",
+    "session:2b8f0c11": "hash",
+    "tags": "set",
+    "user:42:name": "string"
+  },
+  "ttls": {
+    "session:1f9acd42": 120
+  },
+  "values": {
+    "board": {
+      "zset": [
+        {
+          "score": 1.5,
+          "member": "a"
+        },
+        {
+          "score": 2,
+          "member": "b"
+        },
+        {
+          "score": 1e+21,
+          "member": "c"
+        }
+      ]
+    },
+    "events": {
+      "stream": [
+        {
+          "id": "1-0",
+          "values": [
+            [
+              "f",
+              "v"
+            ],
+            [
+              "a",
+              "b"
+            ]
+          ]
+        }
+      ]
+    },
+    "queue:jobs": {
+      "list": [
+        "a",
+        "b"
+      ]
+    },
+    "session:1f9acd42": {
+      "hash": [
+        [
+          "uid",
+          "42"
+        ],
+        [
+          "ip",
+          "\u003c10.0.0.1\u003e"
+        ]
+      ]
+    },
+    "tags": {},
+    "user:42:name": {
+      "text": "alice \u0026 \u003cbob\u003e"
+    }
+  },
+  "value_errors": {
+    "session:2b8f0c11": "WRONGTYPE Operation against a key holding the wrong kind of value"
+  }
+}

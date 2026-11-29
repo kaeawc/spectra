@@ -1,0 +1,11 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "redis://cache/3",
+    "--json",
+    "events"
+  ],
+  "root": false
+}

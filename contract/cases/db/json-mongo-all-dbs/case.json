@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "mongodb://mongo1",
+    "--json"
+  ],
+  "root": false
+}
