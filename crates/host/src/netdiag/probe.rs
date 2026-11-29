@@ -44,8 +44,9 @@ pub struct Handshake {
 
 /// The network probes. Errors are Go's texts.
 pub trait Probes: Send + Sync {
-    /// Connects to `host:port` and closes the connection.
-    fn dial(&self, host: &str, port: i64, timeout: Duration) -> Result<(), String>;
+    /// Connects to `host:port` within `timeout` (resolution included, measured on `clock`) and
+    /// closes the connection.
+    fn dial(&self, host: &str, port: i64, timeout: Duration, clock: &dyn Clock) -> Result<(), String>;
     /// Handshakes with `host:port`, timing the connect with `clock`.
     fn handshake(&self, host: &str, port: i64, timeout: Duration, clock: &dyn Clock) -> Handshake;
     /// Verifies `chain` (leaf first) for `host` at `now` against the trust store, as Go's
@@ -68,7 +69,7 @@ pub struct FixedProbes {
 }
 
 impl Probes for FixedProbes {
-    fn dial(&self, host: &str, port: i64, _timeout: Duration) -> Result<(), String> {
+    fn dial(&self, host: &str, port: i64, _timeout: Duration, _clock: &dyn Clock) -> Result<(), String> {
         match self.dials.get(&join_host_port(host, port)) {
             Some(e) if !e.is_empty() => Err(e.clone()),
             _ => Ok(()),
@@ -92,13 +93,13 @@ impl Probes for FixedProbes {
 pub struct HostProbes;
 
 impl Probes for HostProbes {
-    fn dial(&self, host: &str, port: i64, timeout: Duration) -> Result<(), String> {
-        connect(host, port, timeout).map(drop)
+    fn dial(&self, host: &str, port: i64, timeout: Duration, clock: &dyn Clock) -> Result<(), String> {
+        connect(host, port, timeout, clock).map(drop)
     }
 
     fn handshake(&self, host: &str, port: i64, timeout: Duration, clock: &dyn Clock) -> Handshake {
         let start = clock.now();
-        let conn = connect(host, port, timeout);
+        let conn = connect(host, port, timeout, clock);
         let duration_ms = clock.now().duration_since(start).as_millis() as i64;
         match conn {
             Ok(sock) => Handshake { duration_ms, ..tls_handshake(sock, host, timeout) },
@@ -127,23 +128,49 @@ fn platform_verifier() -> Result<rustls_platform_verifier::Verifier, rustls::Err
     rustls_platform_verifier::Verifier::new(provider())
 }
 
-/// Go's `net.Dialer{Timeout}.DialContext("tcp", host:port)`, with Go's error texts.
-fn connect(host: &str, port: i64, timeout: Duration) -> Result<TcpStream, String> {
+/// Go's `net.Dialer{Timeout}.DialContext("tcp", host:port)`, with Go's error texts. As in Go,
+/// `timeout` bounds the whole dial: name resolution, then the addresses in turn, each given an
+/// equal share of what remains (at least two seconds while that much remains, Go's
+/// `partialDeadline`).
+fn connect(host: &str, port: i64, timeout: Duration, clock: &dyn Clock) -> Result<TcpStream, String> {
     let Ok(port16) = u16::try_from(port) else {
         return Err(format!("dial tcp: address {port}: invalid port"));
     };
-    let addrs: Vec<SocketAddr> = match (host, port16).to_socket_addrs() {
-        Ok(a) => a.collect(),
-        Err(_) => return Err(format!("dial tcp: lookup {host}: no such host")),
-    };
+    let deadline = clock.now() + timeout;
+    let remaining = || deadline.duration_since(clock.now()).try_into().unwrap_or(Duration::ZERO);
+    let addrs = resolve(host, port16, timeout)?;
     let mut last = format!("dial tcp: lookup {host}: no such host");
-    for addr in addrs {
-        match TcpStream::connect_timeout(&addr, timeout) {
+    for (i, addr) in addrs.iter().enumerate() {
+        let left = remaining();
+        if left.is_zero() {
+            return Err(format!("dial tcp {addr}: i/o timeout"));
+        }
+        let share = left / u32::try_from(addrs.len() - i).unwrap_or(u32::MAX);
+        let per_addr = if share >= SANE_MINIMUM { share } else { left.min(SANE_MINIMUM) };
+        match TcpStream::connect_timeout(addr, per_addr) {
             Ok(s) => return Ok(s),
             Err(e) => last = format!("dial tcp {addr}: {}", io_text(&e, "connect")),
         }
     }
     Err(last)
+}
+
+/// Go's `partialDeadline` floor per address.
+const SANE_MINIMUM: Duration = Duration::from_secs(2);
+
+/// Resolves `host` on a helper thread so a hung resolver cannot outlast `timeout` (the thread is
+/// left to finish on its own).
+fn resolve(host: &str, port: u16, timeout: Duration) -> Result<Vec<SocketAddr>, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let name = host.to_string();
+    std::thread::spawn(move || {
+        let _ = tx.send((name.as_str(), port).to_socket_addrs().map(Iterator::collect::<Vec<_>>));
+    });
+    match rx.recv_timeout(timeout) {
+        Ok(Ok(addrs)) => Ok(addrs),
+        Ok(Err(_)) => Err(format!("dial tcp: lookup {host}: no such host")),
+        Err(_) => Err(format!("dial tcp: lookup {host}: i/o timeout")),
+    }
 }
 
 /// Go's wording for a socket error during `op`.

@@ -172,6 +172,14 @@ fn handshake_errors_and_unverified_chains() {
 }
 
 #[test]
+fn pem_skips_blocks_that_are_not_base64() {
+    // Go's pem.Decode resumes after a block whose body does not decode.
+    let root = certs().remove("root").expect("root");
+    let bundle = format!("-----BEGIN CERTIFICATE-----\n!!!not base64!!!\n-----END CERTIFICATE-----\n{root}");
+    assert_eq!(pem_certificates(bundle.as_bytes()), vec![cert("root").raw]);
+}
+
+#[test]
 fn dig_and_traceroute_parsing() {
     let dig = b";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 1\n;; ANSWER SECTION:\nexample.test. 300 IN A 192.0.2.1\nexample.test. 300 IN AAAA 2001:db8::1\n;; Query time: 812 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n";
     let p = parse_dig(dig);
@@ -225,8 +233,8 @@ fn host_probes_dial_and_handshake_on_loopback() {
             }
         }
     });
-    assert_eq!(HostProbes.dial("127.0.0.1", port, Duration::from_secs(2)), Ok(()));
     let clock = FakeClock::new(now());
+    assert_eq!(HostProbes.dial("127.0.0.1", port, Duration::from_secs(2), &clock), Ok(()));
     let h = HostProbes.handshake("127.0.0.1", port, Duration::from_secs(2), &clock);
     assert!(!h.error.is_empty() && h.chain.is_empty(), "{h:?}");
     let _ = server.join();

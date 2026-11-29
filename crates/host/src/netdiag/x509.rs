@@ -589,7 +589,7 @@ pub(crate) fn ip_string(ip: &IpAddr) -> String {
 }
 
 /// The DER of every `CERTIFICATE` block in PEM `data` (Go's `pem.Decode` loop): blocks of other
-/// types are skipped, and decoding stops at the first malformed block.
+/// types and blocks whose body is not base64 are skipped.
 pub fn pem_certificates(data: &[u8]) -> Vec<Vec<u8>> {
     pem_blocks(data).into_iter().filter(|(t, _)| t == "CERTIFICATE").map(|(_, der)| der).collect()
 }
@@ -608,9 +608,11 @@ fn pem_blocks(data: &[u8]) -> Vec<(String, Vec<u8>)> {
         let Some(end) = body_start.find(&end_marker) else { break };
         let body: String =
             body_start[..end].lines().filter(|l| !l.contains(':')).flat_map(|l| l.chars()).filter(|c| !c.is_whitespace()).collect();
-        let Ok(der) = base64::engine::general_purpose::STANDARD.decode(body.as_bytes()) else { break };
-        out.push((kind, der));
         rest = &body_start[end + end_marker.len()..];
+        // Go's `pem.Decode` skips a block whose body is not base64 and goes on with the next.
+        if let Ok(der) = base64::engine::general_purpose::STANDARD.decode(body.as_bytes()) {
+            out.push((kind, der));
+        }
     }
     out
 }

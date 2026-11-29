@@ -542,7 +542,7 @@ fn first_ip_field(line: &str) -> Option<String> {
 
 fn probe_tcp(s: &Seams<'_>, host: &str, port: i64, timeout: Duration) -> TcpProbe {
     let start = s.clock.now();
-    let result = s.probes.dial(host, port, timeout);
+    let result = s.probes.dial(host, port, timeout, s.clock);
     let duration_ms = elapsed_ms(s.clock, start);
     match result {
         Ok(()) => TcpProbe { ok: true, duration_ms, error: String::new() },

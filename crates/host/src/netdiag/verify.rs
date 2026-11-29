@@ -221,7 +221,8 @@ pub fn chain_error(e: &rustls::Error) -> ChainError {
         CertificateError::NotValidYet => ChainError::NotYetValid { not_before: Timestamp::UNIX_EPOCH },
         CertificateError::NotValidForName | CertificateError::NotValidForNameContext { .. } => ChainError::Hostname,
         CertificateError::InvalidPurpose | CertificateError::InvalidPurposeContext { .. } => ChainError::IncompatibleUsage,
-        other => ChainError::Other(format!("{other:?}")),
+        CertificateError::Revoked => ChainError::Other("certificate revoked".into()),
+        other => ChainError::Other(other.to_string()),
     }
 }
 
