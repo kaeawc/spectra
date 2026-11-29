@@ -1,0 +1,26 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "stdout": "PID\tStatus\tLabel\n-\t0\tcom.apple.backupd-auto\n412\t0\tcom.apple.metadata.mds\n-\t-9\tcom.example.helper\n-\t78\tcom.example.calendar\n733\t0\tcom.example.agent\n-\t0\tcom.apple.Finder\n88\t-\tcom.example.orphan\ngarbage line\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "stdout": "PID\tStatus\tLabel\n-\t0\tcom.apple.backupd-auto\n412\t0\tcom.apple.metadata.mds\n-\t-9\tcom.example.helper\n-\t78\tcom.example.calendar\n733\t0\tcom.example.agent\n-\t0\tcom.apple.Finder\n88\t-\tcom.example.orphan\ngarbage line\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "stdout": "PID\tStatus\tLabel\n-\t0\tcom.apple.backupd-auto\n412\t0\tcom.apple.metadata.mds\n-\t-9\tcom.example.helper\n-\t78\tcom.example.calendar\n733\t0\tcom.example.agent\n-\t0\tcom.apple.Finder\n88\t-\tcom.example.orphan\ngarbage line\n",
+    "exit_code": 0
+  }
+]

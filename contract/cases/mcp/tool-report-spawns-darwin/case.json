@@ -1,0 +1,14 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"spawns\",\"arguments\":{\"duration_seconds\":4,\"interval_millis\":1000}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"spawns\",\"arguments\":{\"pid\":4242,\"duration_seconds\":2,\"interval_millis\":1000}}}"
+  ],
+  "host": {
+    "os": "darwin",
+    "page_size": 4096,
+    "self_pid": 4242,
+    "step_ms": 1000
+  }
+}

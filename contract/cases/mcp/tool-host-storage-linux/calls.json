@@ -1,0 +1,18 @@
+[
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/nvme0n1p2   488384032 200000000 263000000      44% /\ntmpfs             16384000         0  16384000       0% /dev/shm\n/dev/loop3           56320     56320         0     100% /snap/core\n/dev/nvme0n1p1      523248     12000    511248       3% /boot/efi\n/dev/sdb1          1000000    250000    750000      25% /mnt/my\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/nvme0n1p2   488384032 200000000 263000000      44% /\ntmpfs             16384000         0  16384000       0% /dev/shm\n/dev/loop3           56320     56320         0     100% /snap/core\n/dev/nvme0n1p1      523248     12000    511248       3% /boot/efi\n/dev/sdb1          1000000    250000    750000      25% /mnt/my\n",
+    "exit_code": 0
+  }
+]

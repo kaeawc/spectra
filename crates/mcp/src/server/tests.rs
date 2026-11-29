@@ -214,6 +214,10 @@ fn cancel_while_queued_never_runs() {
     wait_for("the holder to start", || gate.started.load(Ordering::SeqCst) == 1);
     w.call("queued", "owner", "{}");
     w.cancel("queued");
+    // Requests are read in order: once the ping answers, the cancel has been applied, so the
+    // queued call cannot slip into the slot the holder frees next.
+    w.send(r#"{"jsonrpc":"2.0","id":"sync","method":"ping"}"#);
+    w.reply("sync");
     gate.release.cancel();
     assert!(w.text("holder").contains("released"));
     w.send(r#"{"jsonrpc":"2.0","id":"after","method":"ping"}"#);
