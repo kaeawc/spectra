@@ -33,6 +33,8 @@ serde_json = { workspace = true }
 # `daemon stop`'s signals.
 spectra-sys = { workspace = true }
 spectra-store = { workspace = true }
+# `daemon run`'s `jvm.findings`: the catalog evaluated against a snapshot of the host.
+spectra-rules = { workspace = true }
 # `install-helper`: the default denylist it installs (the helper's own copy).
 spectra-helper = { workspace = true }
 

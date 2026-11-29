@@ -67,6 +67,18 @@ pub fn live(ctx: &Ctx) -> Snapshot {
     run(ctx, &Options::default(), None)
 }
 
+/// Go's `daemonjvm.DefaultSnapshot`: host facts, toolchains, processes and JVMs, without the slow
+/// app, storage, services and update collectors (what the per-JVM rules read).
+pub fn for_jvm_findings(ctx: &Ctx) -> Snapshot {
+    let opts = Options::default();
+    let collectors = CtxCollectors { ctx, opts: &opts, caches: None };
+    let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());
+    b.spectra_version = ctx.version.clone();
+    b.os = ctx.os;
+    (b.skip_apps, b.skip_storage, b.skip_services, b.skip_updates) = (true, true, true, true);
+    spectra_store::snapshot::build(&b, &collectors)
+}
+
 fn run(ctx: &Ctx, opts: &Options, caches: Option<&Caches>) -> Snapshot {
     let collectors = CtxCollectors { ctx, opts, caches };
     let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());

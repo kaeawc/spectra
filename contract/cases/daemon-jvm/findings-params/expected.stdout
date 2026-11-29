@@ -1,0 +1,10 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field .pid of type int"}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field .pid of type int"}}
+{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type struct { PID int \"json:\\\"pid\\\"\" }"}}
+{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type struct { PID int \"json:\\\"pid\\\"\" }"}}
+{"jsonrpc":"2.0","id":10,"result":{"pid":12,"findings":[]}}

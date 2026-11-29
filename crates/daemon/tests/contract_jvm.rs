@@ -47,6 +47,10 @@ struct Input {
     #[serde(default)]
     read_timeout_ms: u64,
     #[serde(default)]
+    findings_timeout_ms: u64,
+    #[serde(default)]
+    snapshot: String,
+    #[serde(default)]
     tool: String,
     steps: Vec<Step>,
 }
@@ -70,6 +74,23 @@ fn tool(kind: &str, token: &CancelToken) -> Result<Box<RawValue>, String> {
         }
         "panic" => panic!("boom"),
         _ => Err("no such process".into()),
+    }
+}
+
+/// What the snapshot behind `jvm.findings` is: two JVMs (12 and 123) and no rules, no JVMs and two
+/// warnings, one that never ends, or one that panics.
+fn findings(mode: &str, pid: i64, token: &CancelToken) -> Result<Box<RawValue>, String> {
+    match mode {
+        "block" => {
+            while !token.is_cancelled() {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Err("context canceled".into())
+        }
+        "panic" => panic!("boom"),
+        "warn" => Err(format!("pid {pid} is not a running JVM (jvm: jps not found in PATH; toolchain: no JDKs)")),
+        _ if pid == 12 || pid == 123 => Ok(raw(&format!("{{\"pid\":{pid},\"findings\":[]}}"))),
+        _ => Err(format!("pid {pid} is not a running JVM")),
     }
 }
 
@@ -111,6 +132,7 @@ fn replay(case: &Case) {
     let queue: Arc<Mutex<Vec<ListOutcome>>> = Arc::default();
     let q = Arc::clone(&queue);
     let kind = input.tool.clone();
+    let snapshot = input.snapshot.clone();
     let (k1, k2, k3, k4, k5, k6) = (kind.clone(), kind.clone(), kind.clone(), kind.clone(), kind.clone(), kind);
     let collectors = Collectors {
         list: Some(Arc::new(move |token| {
@@ -137,6 +159,7 @@ fn replay(case: &Case) {
         thread_dump: Some(Arc::new(move |_, t| tool(&k4, t))),
         vm_memory: Some(Arc::new(move |_, t| tool(&k5, t))),
         nmt: Some(Arc::new(move |_, _, t| tool(&k6, t))),
+        findings: Some(Arc::new(move |pid, t| findings(&snapshot, pid, t))),
     };
     let ms = Duration::from_millis;
     let svc = Service::new(Options {
@@ -145,6 +168,7 @@ fn replay(case: &Case) {
         ttl: Duration::ZERO,
         list_timeout: ms(input.list_timeout_ms),
         read_timeout: ms(input.read_timeout_ms),
+        findings_timeout: ms(input.findings_timeout_ms),
     });
     let paths = Paths::in_dir(&dir);
     let server = Server::new(ServerOptions { paths: paths.clone(), version: "dev".into(), ..ServerOptions::default() });
@@ -195,7 +219,7 @@ fn replay(case: &Case) {
 #[test]
 fn the_jvm_methods_answer_like_go() {
     let cases = spectra_contract::cases("daemon-jvm");
-    assert!(cases.len() >= 9, "{} cases", cases.len());
+    assert!(cases.len() >= 14, "{} cases", cases.len());
     let mut failures = Vec::new();
     for case in &cases {
         if std::env::var("SPECTRA_CONTRACT_CASE").is_ok_and(|c| c != case.name) {
