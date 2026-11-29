@@ -100,6 +100,16 @@ go test ./cmd/spectra/ -run TestContract -contract-update   # rewrite cases from
 cargo t -p spectra-contract                                 # check Rust against them
 ```
 
+Daemon RPC methods have no stdout, so their cases script a service instead: a
+`contract/cases/daemon-watch/<name>/case.json` is a list of steps (the host's `ps` output and
+`/proc` files, probe tables, clock moves, subscriptions and requests), and `expected.stdout` is
+every response and notification line the Go daemon wrote, in order. The Go recorder
+(`internal/hostwatch/contract_test.go`) drives the real service over a real socket;
+`crates/daemon/tests/contract_watch.rs` drives the Rust one over the same steps. The RPC cases
+are recorded from the host-watch service because it runs the same code on every OS; anything
+a case reads from the host is scripted through the same seams the daemon's code takes
+(`Runner`, `Fs`, `Clock`, `hostos::Kind`, `HostSys` for syscalls).
+
 The layers:
 
 1. **Replay fixtures, byte-equal:** recorded subprocess calls, a fake filesystem root, a fixed
@@ -110,3 +120,6 @@ The layers:
 3. **Outside consumers:** waaagh's contract rows, the desktop's fixtures, and MCP
    `initialize` and `tools/list`.
 4. **Cross-wire:** Go client against the Rust daemon and the reverse; the helper VM suite.
+   `crates/daemon/tests/crosswire.rs` runs against Go and Rust builds named by
+   `SPECTRA_GO_BIN` and `SPECTRA_RUST_BIN` (skipped without them), with every daemon on a
+   temporary `HOME`, `TMPDIR` and short socket directory, killed by the pid it was started with.
