@@ -56,6 +56,12 @@ fn collect_options(ctx: &Ctx) -> CollectOptions<'static> {
     CollectOptions { jdks: toolchain::collect_jdks(&s, &toolchain::CollectOptions::default()), ..CollectOptions::default() }
 }
 
+/// Every running JVM, read as `spectra jvm` reads them, and whether `jps` ran, so an empty list
+/// can be told apart from discovery that could not (Go's `jvm.CollectAllStatus`).
+pub(crate) fn collect_status(ctx: &Ctx) -> (Vec<Info>, bool) {
+    jvm::collect_all_status(&seams(ctx), &collect_options(ctx))
+}
+
 /// Every running JVM in pid order (empty when there are none or jps is missing), or the one pid
 /// asked for (Go's `jvm.CollectAll` and `jvm.InspectPID`).
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Vec<Info>, NotInspectable> {

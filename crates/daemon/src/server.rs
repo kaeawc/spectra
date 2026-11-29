@@ -279,6 +279,8 @@ pub struct ServiceEnv {
     pub processes: crate::daemonprocess::Collectors,
     /// What the lineage, owner, services and logs methods collect.
     pub procinfo: crate::daemonprocinfo::Collectors,
+    /// What the JVM methods collect.
+    pub jvm: crate::daemonjvm::Collectors,
 }
 
 /// Only the built-in `daemon.*` methods: the Rust build until the services are ported.

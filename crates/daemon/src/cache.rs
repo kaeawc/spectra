@@ -34,6 +34,9 @@ pub struct Policy {
     /// How long a call waits on a collection before answering with the last good reading, marked
     /// stale, when it has one.
     pub answer_within: Duration,
+    /// Whether a failed or overrunning collection answers with the last good reading marked
+    /// stale. Off, a call waits for the collection and gets its error.
+    pub mark_stale: bool,
 }
 
 type Outcome = Result<Box<RawValue>, String>;
@@ -106,7 +109,7 @@ impl Cached {
             let flight = self.start_locked(&mut st);
             (flight, st.value.as_ref().map(|v| (v.raw.clone(), v.at)))
         };
-        let answer = old.is_some() && !refresh;
+        let answer = self.policy.mark_stale && old.is_some() && !refresh;
         let mut done = flight.done.clone();
         let outcome = tokio::select! {
             r = done.wait_for(Option::is_some) => match r {
@@ -121,7 +124,7 @@ impl Cached {
             () = gone.wait() => return Err(format!("{}: context canceled", self.policy.name)),
         };
         match (outcome, old) {
-            (Err(e), Some((raw, at))) => mark_stale(raw, at, &e),
+            (Err(e), Some((raw, at))) if self.policy.mark_stale => mark_stale(raw, at, &e),
             (outcome, _) => outcome,
         }
     }

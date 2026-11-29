@@ -19,7 +19,14 @@ fn start() -> Timestamp {
 }
 
 fn policy(ttl: Duration, stale: Duration) -> Policy {
-    Policy { name: "memory.current".into(), ttl, stale, timeout: Duration::from_secs(20), answer_within: Duration::from_secs(3) }
+    Policy {
+        name: "memory.current".into(),
+        ttl,
+        stale,
+        timeout: Duration::from_secs(20),
+        answer_within: Duration::from_secs(3),
+        mark_stale: true,
+    }
 }
 
 fn cache(policy: Policy, collect: CollectFn) -> (Arc<Cached>, Arc<FakeClock>) {
@@ -345,4 +352,31 @@ async fn refresh_forces_a_collection_even_while_a_stale_value_could_be_served() 
     let (c, _) = cache(policy(15 * SECOND, 300 * SECOND), counting(&calls));
     c.get(&never(), false).await.expect("cold");
     assert_eq!(c.get(&never(), true).await.expect("forced").get(), "2");
+}
+
+#[tokio::test]
+async fn without_stale_marking_a_failure_is_the_calls_error_and_an_overrun_is_waited_out() {
+    let calls = Arc::new(AtomicU32::new(0));
+    let (release, rx) = mpsc::channel();
+    let mut p = policy(2 * SECOND, Duration::ZERO);
+    p.mark_stale = false;
+    p.answer_within = Duration::from_millis(20);
+    let (c, clock) = cache(p, after_first(&calls, Some(rx), false));
+    c.get(&never(), false).await.expect("cold");
+    clock.advance(Duration::from_secs(60));
+    let waiter = tokio::spawn({
+        let c = Arc::clone(&c);
+        async move { c.get(&never(), false).await }
+    });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(!waiter.is_finished(), "the call answered before the collection finished");
+    release.send(()).expect("release");
+    assert_eq!(waiter.await.expect("join").expect("fresh").get(), "{\"n\":2}");
+    let failing = Arc::new(AtomicU32::new(0));
+    let mut p = policy(2 * SECOND, Duration::ZERO);
+    p.mark_stale = false;
+    let (c, clock) = cache(p, after_first(&failing, None, true));
+    c.get(&never(), false).await.expect("cold");
+    clock.advance(Duration::from_secs(60));
+    assert_eq!(c.get(&never(), false).await.expect_err("fails"), "vm_stat: exit 1");
 }

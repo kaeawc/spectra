@@ -452,6 +452,30 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
             differ.push(format!("{method} {params}: Go {go_err:?}, Rust {rust_err:?}"));
         }
     }
+    // Methods that depend on the JDK tools on the machine: both answer, or both fail the same way.
+    for (method, params) in [
+        ("jvm.list", "{}"),
+        ("jvm.gc_stats", r#"{"pid":99999999}"#),
+        ("jvm.vm_memory", r#"{"pid":99999999}"#),
+        ("jvm.nmt", r#"{"pid":99999999}"#),
+        ("jvm.heap_histogram", r#"{"pid":99999999}"#),
+        ("jvm.thread_dump", r#"{"pid":99999999}"#),
+        ("jvm.explain", r#"{"pid":99999999}"#),
+    ] {
+        let p = jsonrpc_params(params);
+        let go_out = go_client.call_raw(method, Some(&p), Duration::from_secs(60));
+        let rust_out = rust_client.call_raw(method, Some(&p), Duration::from_secs(60));
+        match (go_out, rust_out) {
+            (Ok(Some(g)), Ok(Some(r))) => {
+                let report = spectra_contract::shape::compare_json(g.get().as_bytes(), r.get().as_bytes(), &[]).expect("JSON");
+                if !report.differences.is_empty() {
+                    differ.push(format!("{method}: {:?}", report.differences));
+                }
+            }
+            (Err(g), Err(r)) if g.to_string() == r.to_string() => {}
+            (g, r) => differ.push(format!("{method}: Go {g:?}, Rust {r:?}")),
+        }
+    }
     let _ = go_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
     let _ = rust_client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
     assert!(go_daemon.wait_exit(Duration::from_secs(15)) && rust_daemon.wait_exit(Duration::from_secs(15)), "a daemon did not stop");
