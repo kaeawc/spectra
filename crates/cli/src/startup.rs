@@ -2,7 +2,9 @@
 //! or enabling user launch agents with launchctl. Plists, bundles and the BTM store are read
 //! through `ctx.fs`; `launchctl`, `sfltool`, `dscl` and `codesign` run through `ctx.runner`; who
 //! runs it comes from `ctx.accounts`. `--scope system` changes go through the privileged helper
-//! in Go and are not ported yet. macOS only; the dispatch gate answers elsewhere.
+//! (`ctx.helper`, see [`system`]). macOS only; the dispatch gate answers elsewhere.
+
+pub mod system;
 
 use std::io::{self, Write};
 
@@ -144,7 +146,7 @@ fn run_change(cli: &mut Cli<'_>, verb: &str, args: &[String]) -> i32 {
     let mut fs = flags(verb);
     let as_json = fs.bool("json", false, "Emit JSON");
     let scope = fs.string("scope", "user", "Scope: user, or system through the privileged helper");
-    let _yes = fs.bool("yes", false, "With --scope system: confirm without asking");
+    let yes = fs.bool("yes", false, "With --scope system: confirm without asking");
     if fs.parse(args, cli.stderr).is_err() {
         return EXIT_USAGE;
     }
@@ -160,8 +162,7 @@ fn run_change(cli: &mut Cli<'_>, verb: &str, args: &[String]) -> i32 {
         return EXIT_USAGE;
     }
     if scope.get() == "system" {
-        // Go hands system-scope changes to the privileged helper (wave 8).
-        return crate::dispatch::not_yet_ported(cli, &format!("startup {verb} --scope system"));
+        return system::run(cli, &system::Request { verb, label: &label, as_json: as_json.get(), yes: yes.get() });
     }
     let (res, err) = crate::api::startup_change(cli.ctx, verb == "enable", &label, &scope.get());
     if as_json.get() {
@@ -275,34 +276,4 @@ pub fn write_change(w: &mut dyn Write, res: &ChangeResult) -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use spectra_base::hostos::Kind;
-
-    use crate::api::Ctx;
-    use crate::dispatch::EXIT_NOT_PORTED;
-
-    fn run(args: &[&str]) -> (i32, String, String) {
-        let ctx = Ctx { os: Kind::Darwin, ..Ctx::system("test") };
-        let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
-        let (mut out, mut err) = (Vec::new(), Vec::new());
-        let code = crate::run(&args, &ctx, &mut out, &mut err);
-        (code, String::from_utf8(out).expect("utf8"), String::from_utf8(err).expect("utf8"))
-    }
-
-    // System-scope changes go through Go's privileged helper (wave 8): not ported, and nothing
-    // runs or prints on stdout, after the flags parse as Go's do.
-    #[test]
-    fn system_scope_changes_are_not_ported() {
-        for verb in ["disable", "enable"] {
-            let (code, out, err) = run(&["startup", verb, "com.example.d", "--scope", "system", "--yes"]);
-            assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
-            assert_eq!(
-                err,
-                format!(
-                    "spectra startup {verb} --scope system: not yet ported to the Rust build; use the Go build of spectra for this command\n"
-                )
-            );
-        }
-        assert_eq!(run(&["startup", "disable", "--scope", "system"]).0, 2, "usage errors come first, as in Go");
-    }
-}
+mod tests;

@@ -1,0 +1,1 @@
+network capture summarize: open pcap: open /Users/user/.spectra/netcap/cap-1.pcap: no such file or directory
