@@ -47,10 +47,149 @@ impl Serialize for Cell {
             Cell::Int(i) => s.serialize_i64(*i),
             Cell::Float(f) => s.serialize_f64(*f),
             Cell::Text(t) => s.serialize_str(t),
-            Cell::Raw(r) => match serde_json::value::RawValue::from_string(r.clone()) {
+            Cell::Raw(r) => match parse_raw(r) {
+                Some(tree) => tree.serialize(s),
+                None => Err(serde::ser::Error::custom("invalid raw JSON")),
+            },
+        }
+    }
+}
+
+/// A raw JSON value as a tree whose leaves keep their literal text. Go's indenting encoder
+/// re-lays out a `json.RawMessage` along with everything around it (`json.Indent` over the whole
+/// output), so a raw cell serializes as a structure, with only its scalars written verbatim.
+#[derive(Debug, PartialEq)]
+enum RawNode<'a> {
+    Leaf(&'a str),
+    Array(Vec<RawNode<'a>>),
+    Object(Vec<(String, RawNode<'a>)>),
+}
+
+impl Serialize for RawNode<'_> {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::{SerializeMap, SerializeSeq};
+        match self {
+            RawNode::Leaf(text) => match serde_json::value::RawValue::from_string((*text).to_string()) {
                 Ok(raw) => raw.serialize(s),
                 Err(e) => Err(serde::ser::Error::custom(e)),
             },
+            RawNode::Array(items) => {
+                let mut seq = s.serialize_seq(Some(items.len()))?;
+                for i in items {
+                    seq.serialize_element(i)?;
+                }
+                seq.end()
+            }
+            RawNode::Object(fields) => {
+                let mut map = s.serialize_map(Some(fields.len()))?;
+                for (k, v) in fields {
+                    map.serialize_entry(k, v)?;
+                }
+                map.end()
+            }
+        }
+    }
+}
+
+/// Parses `raw` (valid JSON) into a [`RawNode`] tree; `None` when it is not valid JSON.
+fn parse_raw(raw: &str) -> Option<RawNode<'_>> {
+    serde_json::from_str::<&serde_json::value::RawValue>(raw).ok()?;
+    let mut p = RawParser { s: raw, i: 0 };
+    let node = p.value()?;
+    p.ws();
+    (p.i == raw.len()).then_some(node)
+}
+
+struct RawParser<'a> {
+    s: &'a str,
+    i: usize,
+}
+
+impl<'a> RawParser<'a> {
+    fn ws(&mut self) {
+        while self.s.as_bytes().get(self.i).is_some_and(|b| b" \t\r\n".contains(b)) {
+            self.i += 1;
+        }
+    }
+
+    fn peek(&self) -> Option<u8> {
+        self.s.as_bytes().get(self.i).copied()
+    }
+
+    fn string(&mut self) -> Option<&'a str> {
+        let start = self.i;
+        self.i += 1;
+        while let Some(b) = self.peek() {
+            self.i += 1;
+            match b {
+                b'\\' => self.i += 1,
+                b'"' => return Some(&self.s[start..self.i]),
+                _ => {}
+            }
+        }
+        None
+    }
+
+    fn value(&mut self) -> Option<RawNode<'a>> {
+        self.ws();
+        match self.peek()? {
+            b'[' => {
+                self.i += 1;
+                let mut items = Vec::new();
+                self.ws();
+                if self.peek() == Some(b']') {
+                    self.i += 1;
+                    return Some(RawNode::Array(items));
+                }
+                loop {
+                    items.push(self.value()?);
+                    self.ws();
+                    match self.peek()? {
+                        b',' => self.i += 1,
+                        b']' => {
+                            self.i += 1;
+                            return Some(RawNode::Array(items));
+                        }
+                        _ => return None,
+                    }
+                }
+            }
+            b'{' => {
+                self.i += 1;
+                let mut fields = Vec::new();
+                self.ws();
+                if self.peek() == Some(b'}') {
+                    self.i += 1;
+                    return Some(RawNode::Object(fields));
+                }
+                loop {
+                    self.ws();
+                    let key: String = serde_json::from_str(self.string()?).ok()?;
+                    self.ws();
+                    if self.peek()? != b':' {
+                        return None;
+                    }
+                    self.i += 1;
+                    fields.push((key, self.value()?));
+                    self.ws();
+                    match self.peek()? {
+                        b',' => self.i += 1,
+                        b'}' => {
+                            self.i += 1;
+                            return Some(RawNode::Object(fields));
+                        }
+                        _ => return None,
+                    }
+                }
+            }
+            b'"' => self.string().map(RawNode::Leaf),
+            _ => {
+                let start = self.i;
+                while self.peek().is_some_and(|b| !b",]} \t\r\n".contains(&b)) {
+                    self.i += 1;
+                }
+                Some(RawNode::Leaf(&self.s[start..self.i]))
+            }
         }
     }
 }
