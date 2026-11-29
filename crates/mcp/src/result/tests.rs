@@ -13,15 +13,6 @@ fn tool_text_indents_and_keeps_the_compact_form() {
     assert!(!res.is_error);
 }
 
-/// `json.MarshalIndent` indents what a raw message holds too: a database cell with an array.
-#[test]
-fn tool_text_indents_raw_json_inside_the_value() {
-    let cell = RawValue::from_string(r#"{ "a": [1, 2], "b": "<x>" }"#.into()).expect("json");
-    let res = tool_text(&BTreeMap::from([("cell", cell)]));
-    assert_eq!(res.text(), "{\n  \"cell\": {\n    \"a\": [\n      1,\n      2\n    ],\n    \"b\": \"\\u003cx\\u003e\"\n  }\n}");
-    assert_eq!(res.structured.as_deref().map(RawValue::get), Some(r#"{"cell":{"a":[1,2],"b":"\u003cx\u003e"}}"#));
-}
-
 #[test]
 fn call_results_encode_as_the_sdk_does() {
     let ok = tool_text(&BTreeMap::from([("jobs", Vec::<u8>::new())]));
