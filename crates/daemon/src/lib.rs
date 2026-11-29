@@ -12,12 +12,20 @@
 //! Tokio is used here and nowhere else in the workspace.
 
 pub mod client;
+pub mod goduration;
+pub mod hostwatch;
 pub mod jsonrpc;
 pub mod lifecycle;
+pub mod livehistory;
+pub mod metrics;
 pub mod paths;
 pub mod peercred;
 pub mod protocol;
+pub mod rpc;
 pub mod server;
+pub mod services;
+pub mod stop;
+pub mod watchclient;
 
 #[cfg(test)]
 pub(crate) mod testutil;

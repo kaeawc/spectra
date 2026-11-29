@@ -1,0 +1,13 @@
+{
+  "args": [
+    "alerts",
+    "health"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "current_error": "daemon client: use of closed network connection",
+    "alerts": null
+  }
+}

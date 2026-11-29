@@ -89,7 +89,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("install-helper", "Install the privileged helper daemon (requires sudo)", crate::install_helper::run),
     ported("schedule", "Schedule periodic snapshot capture via a launchd agent", crate::schedule::run),
     ported("daemon", "Manage the local per-user diagnostic daemon", crate::daemon::run),
-    pending("alerts", "List, acknowledge, watch, and summarize daemon alerts"),
+    ported("alerts", "List, acknowledge, watch, and summarize daemon alerts", crate::alerts::run),
     ported("sample", "Collect a user-space CPU sample of a running process", crate::native::run_sample),
     ported("symbolicate", "Resolve raw stack addresses to symbol + file:line via atos", crate::symbolicate::run),
     ported("spindump", "Capture and summarize a per-thread stack report (heaviest stacks)", crate::native::run_spindump),

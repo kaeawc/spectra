@@ -1,0 +1,281 @@
+{
+  "os": "darwin",
+  "ncpu": 8,
+  "nproc_limit": 0,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "steps": [
+    {
+      "op": "tick",
+      "ps": "1 0 4096 0.5 /sbin/launchd\n501 1 204800 33.3 /Applications/Xcode.app/Contents/MacOS/Xcode\n502 501 102400 650.0 /usr/bin/clang\n503 1 51200 5.0 /Library/Spotlight/mds_stores\n",
+      "pmset": "CPU_Speed_Limit \t= 100\n",
+      "load": [
+        2.5,
+        2,
+        1
+      ],
+      "memory": {
+        "pressure": "normal",
+        "swap_mb": 100,
+        "free_pct": 60
+      },
+      "limits": {
+        "files": {
+          "current": 95,
+          "limit": 100,
+          "pct": 95
+        },
+        "procs": {
+          "current": 7,
+          "limit": 10,
+          "pct": 70
+        },
+        "procs_per_uid": {
+          "current": 3,
+          "limit": 10,
+          "pct": 30
+        },
+        "pty": {
+          "current": 0,
+          "limit": 100,
+          "pct": 0
+        }
+      },
+      "disk": 18.5,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "tick",
+      "ms": 15000,
+      "ps": "1 0 4096 0.5 /sbin/launchd\n501 1 204800 33.3 /Applications/Xcode.app/Contents/MacOS/Xcode\n502 501 102400 650.0 /usr/bin/clang\n503 1 51200 5.0 /Library/Spotlight/mds_stores\n",
+      "pmset": "Note: No thermal warning level has been recorded\nCPU_Scheduler_Limit \t= 100\nCPU_Available_CPUs \t= 8\nCPU_Speed_Limit \t= 70\n",
+      "load": [
+        20,
+        10,
+        5
+      ],
+      "memory": {
+        "pressure": "warn",
+        "swap_mb": 100,
+        "free_pct": 14.2
+      },
+      "limits": {
+        "files": {
+          "current": 95,
+          "limit": 100,
+          "pct": 95
+        },
+        "procs": {
+          "current": 7,
+          "limit": 10,
+          "pct": 70
+        },
+        "procs_per_uid": {
+          "current": 3,
+          "limit": 10,
+          "pct": 30
+        },
+        "pty": {
+          "current": 0,
+          "limit": 100,
+          "pct": 0
+        }
+      },
+      "disk": 18.5,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "tick",
+      "ms": 15000,
+      "ps": "1 0 4096 0.5 /sbin/launchd\n501 1 204800 33.3 /Applications/Xcode.app/Contents/MacOS/Xcode\n502 501 102400 650.0 /usr/bin/clang\n503 1 51200 5.0 /Library/Spotlight/mds_stores\n",
+      "pmset": "Note: No thermal warning level has been recorded\nCPU_Scheduler_Limit \t= 100\nCPU_Available_CPUs \t= 8\nCPU_Speed_Limit \t= 70\n",
+      "load": [
+        26,
+        12,
+        6
+      ],
+      "memory": {
+        "pressure": "warn",
+        "swap_mb": 1300,
+        "free_pct": 12.5
+      },
+      "limits": {
+        "files": {
+          "current": 95,
+          "limit": 100,
+          "pct": 95
+        },
+        "procs": {
+          "current": 7,
+          "limit": 10,
+          "pct": 70
+        },
+        "procs_per_uid": {
+          "current": 3,
+          "limit": 10,
+          "pct": 30
+        },
+        "pty": {
+          "current": 0,
+          "limit": 100,
+          "pct": 0
+        }
+      },
+      "disk": 18.5,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "tick",
+      "ms": 15000,
+      "ps": "1 0 4096 0.5 /sbin/launchd\n501 1 204800 33.3 /Applications/Xcode.app/Contents/MacOS/Xcode\n502 501 102400 650.0 /usr/bin/clang\n503 1 51200 5.0 /Library/Spotlight/mds_stores\n",
+      "pmset": "Note: No thermal warning level has been recorded\nCPU_Scheduler_Limit \t= 100\nCPU_Available_CPUs \t= 8\nCPU_Speed_Limit \t= 70\n",
+      "load": [
+        30,
+        14,
+        7
+      ],
+      "memory": {
+        "pressure": "critical",
+        "swap_mb": 1400,
+        "free_pct": 4
+      },
+      "limits": {
+        "files": {
+          "current": 95,
+          "limit": 100,
+          "pct": 95
+        },
+        "procs": {
+          "current": 7,
+          "limit": 10,
+          "pct": 70
+        },
+        "procs_per_uid": {
+          "current": 3,
+          "limit": 10,
+          "pct": 30
+        },
+        "pty": {
+          "current": 0,
+          "limit": 100,
+          "pct": 0
+        }
+      },
+      "disk": 18.5,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "request",
+      "method": "watch.current"
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    },
+    {
+      "op": "tick",
+      "ms": 15000,
+      "ps": "1 0 4096 0.5 /sbin/launchd\n501 1 204800 33.3 /Applications/Xcode.app/Contents/MacOS/Xcode\n502 501 102400 650.0 /usr/bin/clang\n503 1 51200 5.0 /Library/Spotlight/mds_stores\n",
+      "pmset": "CPU_Speed_Limit \t= 100\n",
+      "load": [
+        1,
+        5,
+        6
+      ],
+      "memory": {
+        "pressure": "normal",
+        "swap_mb": 100,
+        "free_pct": 60
+      },
+      "limits": {
+        "files": {
+          "current": 95,
+          "limit": 100,
+          "pct": 95
+        },
+        "procs": {
+          "current": 7,
+          "limit": 10,
+          "pct": 70
+        },
+        "procs_per_uid": {
+          "current": 3,
+          "limit": 10,
+          "pct": 30
+        },
+        "pty": {
+          "current": 0,
+          "limit": 100,
+          "pct": 0
+        }
+      },
+      "disk": 18.5,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "tick",
+      "ms": 15000,
+      "ps": "1 0 4096 0.5 /sbin/launchd\n501 1 204800 33.3 /Applications/Xcode.app/Contents/MacOS/Xcode\n502 501 102400 650.0 /usr/bin/clang\n503 1 51200 5.0 /Library/Spotlight/mds_stores\n",
+      "pmset": "CPU_Speed_Limit \t= 100\n",
+      "load": [
+        1,
+        4,
+        6
+      ],
+      "memory": {
+        "pressure": "normal",
+        "swap_mb": 100,
+        "free_pct": 60
+      },
+      "limits": {
+        "files": {
+          "current": 95,
+          "limit": 100,
+          "pct": 95
+        },
+        "procs": {
+          "current": 7,
+          "limit": 10,
+          "pct": 70
+        },
+        "procs_per_uid": {
+          "current": 3,
+          "limit": 10,
+          "pct": 30
+        },
+        "pty": {
+          "current": 0,
+          "limit": 100,
+          "pct": 0
+        }
+      },
+      "disk": 18.5,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "limit": 3
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.history",
+      "params": {
+        "pid": 502
+      }
+    }
+  ]
+}

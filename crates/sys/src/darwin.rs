@@ -309,6 +309,80 @@ pub fn procargs2(pid: i32) -> io::Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// One process of [`list_processes`]. A process whose BSD info could not be read (`known` is
+/// false) still counts: only its pid is real.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProcRow {
+    pub pid: i32,
+    pub ppid: i32,
+    /// The real uid.
+    pub uid: u32,
+    pub comm: String,
+    pub start_sec: i64,
+    pub start_usec: i64,
+    pub known: bool,
+}
+
+/// Every process on the host with its parent, real uid, short command name and start time: the
+/// pids from `proc_listallpids`, each described by `PROC_PIDTBSDINFO` (what Go's
+/// `kern.proc.all` sysctl returns).
+pub fn list_processes() -> io::Result<Vec<ProcRow>> {
+    // SAFETY: a null buffer with size 0 only asks how many pids the list holds.
+    let count = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) };
+    if count <= 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let slots = pid_slots(count);
+    let mut pids = vec![0 as c_int; slots];
+    let size = pid_buffer_bytes(slots);
+    // SAFETY: `pids` has `slots` writable ints, `size` bytes, as the size passed says.
+    let got = unsafe { libc::proc_listallpids(pids.as_mut_ptr().cast::<c_void>(), size) };
+    if got <= 0 {
+        return Err(io::Error::last_os_error());
+    }
+    pids.truncate(pids_returned(got, slots));
+    Ok(pids.into_iter().filter(|&p| p > 0).map(proc_row).collect())
+}
+
+/// Slots to allocate for a pid list of `count` entries, with room for processes that start
+/// between the two `proc_listallpids` calls. The call reports counts of pids, not bytes
+/// (libproc divides the byte length by `sizeof(int)` before returning it).
+fn pid_slots(count: c_int) -> usize {
+    usize::try_from(count).unwrap_or(0) + 64
+}
+
+/// The byte size of a `slots`-entry pid buffer, the unit the call's size argument takes.
+fn pid_buffer_bytes(slots: usize) -> c_int {
+    c_int::try_from(slots * size_of::<c_int>()).unwrap_or(c_int::MAX)
+}
+
+/// How many entries of a `slots`-entry buffer the call filled when it returned `got`.
+fn pids_returned(got: c_int, slots: usize) -> usize {
+    usize::try_from(got).unwrap_or(0).min(slots)
+}
+
+fn proc_row(pid: c_int) -> ProcRow {
+    let mut info = MaybeUninit::<libc::proc_bsdinfo>::zeroed();
+    let size = size_of::<libc::proc_bsdinfo>() as c_int;
+    // SAFETY: `info` is a zeroed `proc_bsdinfo` of `size` bytes, the struct this flavor fills.
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTBSDINFO, 0, info.as_mut_ptr().cast::<c_void>(), size) };
+    if n != size {
+        return ProcRow { pid, ppid: 0, uid: 0, comm: String::new(), start_sec: 0, start_usec: 0, known: false };
+    }
+    // SAFETY: the call filled the whole struct (n == size), which holds only integers and arrays.
+    let info = unsafe { info.assume_init() };
+    let comm: Vec<u8> = info.pbi_comm.iter().map(|&c| c as u8).take_while(|&b| b != 0).collect();
+    ProcRow {
+        pid,
+        ppid: i32::try_from(info.pbi_ppid).unwrap_or(0),
+        uid: info.pbi_ruid,
+        comm: String::from_utf8_lossy(&comm).into_owned(),
+        start_sec: i64::try_from(info.pbi_start_tvsec).unwrap_or(0),
+        start_usec: i64::try_from(info.pbi_start_tvusec).unwrap_or(0),
+        known: true,
+    }
+}
+
 /// The BSD short name (`pbi_name`, up to 32 bytes) of `pid` from `PROC_PIDTASKALLINFO`.
 pub fn proc_bsd_name(pid: i32) -> io::Result<String> {
     let mut info = MaybeUninit::<libc::proc_taskallinfo>::zeroed();
@@ -331,6 +405,27 @@ mod tests {
 
     fn own_pid() -> i32 {
         std::process::id() as i32
+    }
+
+    #[test]
+    fn pid_list_sizes_are_counts_not_bytes() {
+        // 500 pids: 564 slots, 2256 bytes. Treating the 500 as bytes would size 125 slots.
+        let slots = pid_slots(500);
+        assert_eq!(slots, 564);
+        assert_eq!(pid_buffer_bytes(slots), 564 * 4);
+        // The second call returns the number of pids it wrote, never more than the buffer holds.
+        assert_eq!(pids_returned(500, slots), 500);
+        assert_eq!(pids_returned(900, slots), 564);
+        assert_eq!(pids_returned(-1, slots), 0);
+    }
+
+    #[test]
+    fn list_processes_sees_more_than_a_sixteenth_of_the_table() {
+        let rows = list_processes().expect("list");
+        assert!(rows.iter().any(|r| r.pid == own_pid() && r.known));
+        // SAFETY: a null buffer with size 0 only asks how many pids the list holds.
+        let count = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) } as usize;
+        assert!(rows.len() * 2 >= count, "{} rows of {count} pids", rows.len());
     }
 
     #[test]

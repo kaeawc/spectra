@@ -1,0 +1,382 @@
+{
+  "os": "linux",
+  "ncpu": 4,
+  "nproc_limit": 1000,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "steps": [
+    {
+      "op": "sustained",
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:00:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 360000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 360000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:01:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 365400 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 366000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:02:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 370800 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 372000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:03:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 376200 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 378000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:04:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 381600 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 384000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:05:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 387000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 390000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:06:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 392400 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 396000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:07:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 397800 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 402000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:08:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 403200 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 408000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:09:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 408600 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 414000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:10:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 414000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 420000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:11:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 419400 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 426000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:12:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 424800 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 432000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:13:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 430200 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 438000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:14:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 435600 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 444000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:15:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 441000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 450000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:16:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 446400 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 456000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:17:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 451800 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 462000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:18:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 457200 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:19:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 462600 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 474000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:20:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 480000 0 0 0"
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.current"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:21:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 486000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:22:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 492000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:23:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 498000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:24:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 504000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:25:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 510000 0 0 0"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/init\n  400     1  0.0 1-00:00:00 /usr/bin/Terminal\n  410   400  0.1 01:00:00 -zsh\n  412   410 90.0 0-05:26:00 /usr/libexec/diagnosticd\n  600     1 99.0 01:00:00 /usr/bin/backupd\n",
+      "threads": "412 80.0 worker\n413 1.0 idle\n",
+      "proc": {
+        "/proc/1/stat": "1 (init) S 0 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/400/stat": "400 (Terminal) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/410/stat": "410 (zsh) S 1 0 0 0 0 0 0 0 0 0 5 0 0 0",
+        "/proc/412/stat": "412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 468000 0 0 0",
+        "/proc/600/stat": "600 (backupd) S 1 0 0 0 0 0 0 0 0 0 516000 0 0 0"
+      }
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.current"
+    }
+  ]
+}

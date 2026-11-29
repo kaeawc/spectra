@@ -1,0 +1,13 @@
+{
+  "args": [
+    "alerts",
+    "watch"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "alerts": null,
+    "subscribe_error": "subscribe alerts: daemon did not confirm subscription"
+  }
+}

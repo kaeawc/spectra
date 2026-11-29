@@ -1,0 +1,164 @@
+{
+  "args": [
+    "alerts",
+    "health",
+    "--json"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "current": {
+      "sample": {
+        "at": "2026-09-27T12:00:30Z",
+        "ncpu": 8,
+        "load1": 3.456,
+        "load5": 2.5,
+        "load15": 1.25,
+        "memory_pressure": "warn",
+        "swap_used_mb": 1536.6,
+        "mem_free_pct": 12.34,
+        "limits": {
+          "files": {
+            "current": 100,
+            "limit": 1000,
+            "pct": 10
+          }
+        },
+        "data_free_gb": 99.95,
+        "thermal_throttled": false,
+        "kinds": {
+          "claude": {
+            "count": 2,
+            "cpu_pct": 60,
+            "rss_mb": 400
+          },
+          "codex": {
+            "count": 1,
+            "cpu_pct": 0.5,
+            "rss_mb": 90
+          },
+          "git": {
+            "count": 9,
+            "cpu_pct": 1.25,
+            "rss_mb": 10
+          },
+          "go": {
+            "count": 3,
+            "cpu_pct": 80.04,
+            "rss_mb": 100
+          },
+          "java": {
+            "count": 1,
+            "cpu_pct": 33.3,
+            "rss_mb": 700
+          },
+          "node": {
+            "count": 2,
+            "cpu_pct": 12.5,
+            "rss_mb": 50
+          },
+          "other": {
+            "count": 300,
+            "cpu_pct": 5.5,
+            "rss_mb": 9000
+          }
+        },
+        "top_cpu": [
+          {
+            "pid": 11,
+            "name": "gopls",
+            "cpu_pct": 80.04,
+            "rss_mb": 512.4
+          },
+          {
+            "pid": 12,
+            "name": "claude",
+            "cpu_pct": 60,
+            "rss_mb": 400
+          },
+          {
+            "pid": 13,
+            "name": "java",
+            "cpu_pct": 33.3,
+            "rss_mb": 700.5
+          },
+          {
+            "pid": 14,
+            "name": "node",
+            "cpu_pct": 12.5,
+            "rss_mb": 50
+          },
+          {
+            "pid": 15,
+            "name": "mds",
+            "cpu_pct": 5.5,
+            "rss_mb": 20
+          },
+          {
+            "pid": 16,
+            "name": "ignored",
+            "cpu_pct": 1,
+            "rss_mb": 1
+          }
+        ],
+        "self_cpu_pct": 0,
+        "spawn": {
+          "at": "2026-09-27T12:00:30Z",
+          "procs_total": 912,
+          "procs_uid": 480,
+          "uid": 501,
+          "uid_limit": 10666,
+          "total_limit": 20000,
+          "delta": 15,
+          "new_per_sec": 3.2,
+          "top_parents": [
+            {
+              "pid": 1234,
+              "comm": "go",
+              "child_count": 30,
+              "argv": "go test ./..."
+            },
+            {
+              "pid": 1300,
+              "comm": "zsh",
+              "child_count": 4,
+              "argv": ""
+            }
+          ],
+          "top_commands": [
+            {
+              "comm": "compile",
+              "count": 20
+            },
+            {
+              "comm": "git",
+              "count": 5
+            }
+          ]
+        }
+      },
+      "active_alerts": [
+        {
+          "id": "s1",
+          "key": "spawn.rate",
+          "severity": "warn",
+          "title": "Process spawn rate is high",
+          "detail": "3 new/s",
+          "state": "firing",
+          "fired_at": "2026-09-27T12:00:00Z"
+        },
+        {
+          "id": "s2",
+          "key": "load.high",
+          "severity": "warn",
+          "title": "Host load is high",
+          "detail": "x",
+          "state": "firing",
+          "fired_at": "2026-09-27T11:01:00Z"
+        }
+      ]
+    },
+    "alerts": null
+  }
+}

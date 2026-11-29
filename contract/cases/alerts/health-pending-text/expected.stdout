@@ -1,0 +1,2 @@
+No host sample yet: the daemon has not finished its first collection. 1 active alerts.
+Retry `spectra alerts health` in a few seconds, or run `spectra load` for a direct reading.
