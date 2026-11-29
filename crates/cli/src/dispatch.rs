@@ -310,8 +310,7 @@ mod tests {
         // A subcommand of a ported command that is not ported takes the same path, named in full.
         let (code, out, err) = run_on(Kind::Linux, &["crash", "state"]);
         assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
-        assert_eq!(err, "spectra crash state: not yet ported to the Rust build; use the Go build of spectra for this command
-");
+        assert_eq!(err, "spectra crash state: not yet ported to the Rust build; use the Go build of spectra for this command\n");
         // On macOS a pending command takes the same path; list runs as inspect, as in Go.
         assert_eq!(run_on(Kind::Darwin, &["rules", "--json"]).0, EXIT_NOT_PORTED);
         assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));
