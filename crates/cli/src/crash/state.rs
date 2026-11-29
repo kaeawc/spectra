@@ -122,7 +122,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<State, String> {
 /// Go's `topNByRSS` (a stable sort, as Go's `sort.Slice` is not; ties keep input order).
 fn top_n_by_rss(procs: &[ProcessInfo], n: usize) -> Vec<&ProcessInfo> {
     let mut sorted: Vec<&ProcessInfo> = procs.iter().collect();
-    sorted.sort_by(|a, b| b.rss_kib.cmp(&a.rss_kib));
+    sorted.sort_by_key(|p| std::cmp::Reverse(p.rss_kib));
     sorted.truncate(n);
     sorted
 }

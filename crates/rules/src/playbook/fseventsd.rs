@@ -170,7 +170,7 @@ fn process_name_matches(p: &ProcessInfo, name: &str) -> bool {
 
 fn process_in_top_rss(procs: &[ProcessInfo], name: &str, n: usize) -> bool {
     let mut rows: Vec<&ProcessInfo> = procs.iter().collect();
-    rows.sort_by(|a, b| b.rss_kib.cmp(&a.rss_kib));
+    rows.sort_by_key(|p| std::cmp::Reverse(p.rss_kib));
     rows.iter().take(n).any(|p| process_name_matches(p, name))
 }
 
