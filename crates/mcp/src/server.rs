@@ -8,7 +8,7 @@
 //! input the session waits (up to `eof_wait`) for open calls to reply, then cancels what is left
 //! and closes the job store.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, Write};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -17,6 +17,7 @@ use serde::Serialize;
 use serde_json::value::RawValue;
 use spectra_base::clock::{Clock, SystemClock};
 use spectra_base::gojson::{self, GoFormatter, Layout};
+use spectra_base::logger::{self, Logger};
 
 use crate::ctx::{CallCtx, Cancel, PROGRESS_EVERY, Progress, ProgressUpdate, lock};
 use crate::jobs::{JobConfig, JobStore, Owner};
@@ -24,6 +25,7 @@ use crate::jobtools;
 use crate::reader::FrameReader;
 use crate::registry::Registry;
 use crate::result::{empty_object, encode_call_result, raw};
+use crate::sessionless;
 use crate::surface::{self, CAPABILITIES};
 use crate::wire::{self, CODE_INVALID_PARAMS, CODE_INVALID_REQUEST, CODE_METHOD_NOT_FOUND, Id, Message, Request, RpcError, kind, quote};
 
@@ -42,6 +44,8 @@ pub struct Config {
     pub progress_clock: Arc<dyn Clock>,
     /// The period of elapsed-time progress.
     pub progress_every: Duration,
+    /// Lifecycle records (`--verbose`); discards them by default.
+    pub logger: Arc<dyn Logger>,
 }
 
 impl Config {
@@ -52,6 +56,7 @@ impl Config {
             jobs: JobConfig::default(),
             progress_clock: Arc::new(SystemClock),
             progress_every: PROGRESS_EVERY,
+            logger: logger::discard(),
         }
     }
 }
@@ -60,16 +65,44 @@ impl Config {
 pub struct Server {
     registry: Arc<Registry>,
     cfg: Config,
+    live: Arc<Mutex<Option<Arc<Session>>>>,
+}
+
+/// Ends the session [`Server::run`] is serving from another thread (a termination signal).
+#[derive(Clone)]
+pub struct Stopper {
+    live: Arc<Mutex<Option<Arc<Session>>>>,
+    log: Arc<dyn Logger>,
+}
+
+impl Stopper {
+    /// Go's cancelled run context: the session's calls are cancelled, nothing more is written
+    /// and its jobs are closed. The caller then ends the process.
+    pub fn stop(&self) {
+        self.log.info("server session disconnected", &[("session_id", "".into())]);
+        if let Some(session) = lock(&self.live).take() {
+            session.shutdown();
+        }
+        self.log.error("server run cancelled", &[("error", "context canceled".into())]);
+    }
 }
 
 impl Server {
     pub fn new(registry: Registry, cfg: Config) -> Server {
-        Server { registry: Arc::new(registry), cfg }
+        Server { registry: Arc::new(registry), cfg, live: Arc::new(Mutex::new(None)) }
+    }
+
+    /// A handle that ends [`Server::run`]'s session from another thread.
+    pub fn stopper(&self) -> Stopper {
+        Stopper { live: Arc::clone(&self.live), log: Arc::clone(&self.cfg.logger) }
     }
 
     /// Serves one session until the input ends. An error is what ended the session early
     /// (Go's `mcp session: ...`); `spectra-mcp` exits 1 on it.
     pub fn run<R: BufRead, W: Write + Send + 'static>(&self, input: R, output: W) -> Result<(), String> {
+        let log = Arc::clone(&self.cfg.logger);
+        log.info("server run start", &[]);
+        log.info("server connecting", &[]);
         let session = Arc::new(Session {
             registry: Arc::clone(&self.registry),
             cfg: self.cfg.clone(),
@@ -79,7 +112,13 @@ impl Server {
             slot: Slot::default(),
             jobs: JobStore::new(self.cfg.jobs.clone()),
             owner: 1,
+            batches: Mutex::new(HashMap::new()),
+            log: Arc::clone(&log),
+            subs: Mutex::new(proto::Subs::default()),
         });
+        *lock(&self.live) = Some(Arc::clone(&session));
+        session.attach();
+        log.info("server session connected", &[("session_id", "".into())]);
         let mut reader = FrameReader::new(input);
         let end = loop {
             match reader.next_value() {
@@ -95,7 +134,15 @@ impl Server {
         if end.is_ok() {
             session.out.wait_idle(self.cfg.eof_wait);
         }
-        session.shutdown();
+        // A stopped session was already shut down and logged by its stopper.
+        if lock(&self.live).take().is_some() {
+            session.shutdown();
+            log.info("server session disconnected", &[("session_id", "".into())]);
+            match &end {
+                Ok(()) => log.info("server session ended", &[]),
+                Err(e) => log.error("server session ended with error", &[("error", e.as_str().into())]),
+            }
+        }
         end.map_err(|e| format!("mcp session: {e}"))
     }
 }
@@ -105,6 +152,8 @@ struct SessionState {
     initialized: bool,
     /// The negotiated revision; empty before `initialize`.
     protocol: String,
+    /// The revision the client asked for at `initialize`; empty before it.
+    requested: String,
 }
 
 struct Session {
@@ -117,19 +166,61 @@ struct Session {
     slot: Slot,
     jobs: Arc<JobStore>,
     owner: Owner,
+    /// Go's `ioConn.batches`: the open batches by the id of each request they wait on.
+    batches: Mutex<HashMap<BatchKey, Arc<Batch>>>,
+    log: Arc<dyn Logger>,
+    /// What the client subscribed to (resources and `subscriptions/listen`).
+    subs: Mutex<proto::Subs>,
 }
 
-/// Where a call's reply goes.
-#[derive(Clone)]
-enum Sink {
-    Direct,
-    Batch(Arc<BatchReplies>, usize),
+/// What a batch tracks a request by: its id, or the zero id every notification carries (Go's
+/// `jsonrpc2.ID{}`), which never gets a reply.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum BatchKey {
+    Zero,
+    Id(Id),
 }
 
-/// The replies of one batch, written together once every call in it has answered.
-struct BatchReplies {
-    /// Each call's reply by position, and how many are still owed.
-    slots: Mutex<(Vec<Option<IdReply>>, usize)>,
+impl BatchKey {
+    /// `%q` of the id struct, as Go's "duplicate message ID" prints it.
+    fn quoted(&self) -> String {
+        match self {
+            BatchKey::Zero => "{<nil>}".to_string(),
+            BatchKey::Id(Id::Int(n)) => format!("{{{}}}", wire::quote_rune(*n)),
+            BatchKey::Id(Id::Str(s)) => format!("{{{}}}", quote(s)),
+        }
+    }
+
+    /// `%v` of `id.Raw()`.
+    fn raw(&self) -> String {
+        match self {
+            BatchKey::Zero => "<nil>".to_string(),
+            BatchKey::Id(Id::Int(n)) => n.to_string(),
+            BatchKey::Id(Id::Str(s)) => s.clone(),
+        }
+    }
+}
+
+/// An incoming batch (Go's `msgBatch`): it answers once every request in it has, which a
+/// notification in it never does, so a batch holding one is never answered.
+struct Batch {
+    state: Mutex<BatchState>,
+}
+
+struct BatchState {
+    /// The reply slot of each request still owed a reply.
+    index: HashMap<BatchKey, usize>,
+    replies: Vec<Option<IdReply>>,
+}
+
+impl Batch {
+    /// Records the reply to `id`; the batch's replies once none is owed.
+    fn record(&self, id: &Id, bytes: Vec<u8>) -> Option<Vec<IdReply>> {
+        let mut st = lock(&self.state);
+        let slot = st.index.remove(&BatchKey::Id(id.clone()))?;
+        st.replies[slot] = Some((id.clone(), bytes));
+        st.index.is_empty().then(|| st.replies.iter_mut().filter_map(Option::take).collect())
+    }
 }
 
 /// A written reply and the call it answers.
@@ -167,6 +258,20 @@ fn method_info(method: &str) -> Option<MethodInfo> {
         _ => return None,
     };
     Some(MethodInfo { notification, params_optional, go_type })
+}
+
+/// Methods a sessionless request cannot call: they belong to the session `initialize` opens.
+fn removed_when_sessionless(method: &str) -> bool {
+    matches!(
+        method,
+        "initialize"
+            | "ping"
+            | "logging/setLevel"
+            | "resources/subscribe"
+            | "resources/unsubscribe"
+            | "notifications/initialized"
+            | "notifications/roots/list_changed"
+    )
 }
 
 /// Methods served before `initialize` (go-sdk's `ServerSession.handle`).
@@ -209,7 +314,7 @@ fn string_member(method: &str, go_type: &str, raw: &str, key: &str) -> Result<Op
             format!(
                 "handling '{method}': invalid params: unmarshaling {} into a *mcp.{go_type}: json: cannot unmarshal {} into Go struct field mcp.{go_type}.{key} of type string",
                 quote(raw),
-                quote(&raw[off..])
+                wire::quote_prefix(&raw[off..])
             ),
         )),
     }
@@ -225,7 +330,7 @@ impl Session {
         let (msgs, batch) = wire::split_frame(frame)?;
         if !batch {
             if let Some(Message::Request(req)) = msgs.into_iter().next() {
-                self.request(req, Sink::Direct);
+                self.request(req);
             }
             return Ok(());
         }
@@ -233,46 +338,55 @@ impl Session {
         if protocol.as_str() >= "2025-06-18" {
             return Err(format!("JSON-RPC batching is not supported in 2025-06-18 and later (request version: {protocol})"));
         }
-        let mut seen = HashSet::new();
-        let calls = msgs.iter().filter(|m| matches!(m, Message::Request(r) if r.id.is_some())).count();
-        for m in &msgs {
-            if let Message::Request(Request { id: Some(id), .. }) = m
-                && !seen.insert(id.clone())
-            {
-                let shown = match id {
-                    Id::Int(n) => n.to_string(),
-                    Id::Str(s) => s.clone(),
-                };
-                return Err(format!("duplicate message ID {}", quote(&shown)));
-            }
-        }
-        let replies = Arc::new(BatchReplies { slots: Mutex::new((vec![None; calls], calls)) });
-        let mut index = 0;
+        self.track_batch(&msgs)?;
         for m in msgs {
             if let Message::Request(req) = m {
-                let sink = if req.id.is_some() {
-                    index += 1;
-                    Sink::Batch(Arc::clone(&replies), index - 1)
-                } else {
-                    Sink::Direct
-                };
-                self.request(req, sink);
+                self.request(req);
             }
         }
         Ok(())
     }
 
-    fn request(self: &Arc<Self>, req: Request, sink: Sink) {
+    /// Go's `ioConn.Read` for a batch: each request in it, notifications included, takes a slot
+    /// keyed by its id (a notification by the zero id), so a second notification, or an id an
+    /// open batch already waits on, ends the session.
+    fn track_batch(&self, msgs: &[Message]) -> Result<(), String> {
+        let mut index = HashMap::new();
+        let mut order = Vec::new();
+        for m in msgs {
+            if let Message::Request(req) = m {
+                let key = req.id.clone().map_or(BatchKey::Zero, BatchKey::Id);
+                if index.insert(key.clone(), order.len()).is_some() {
+                    return Err(format!("duplicate message ID {}", key.quoted()));
+                }
+                order.push(key);
+            }
+        }
+        if order.is_empty() {
+            return Ok(());
+        }
+        let mut open = lock(&self.batches);
+        if let Some(seen) = order.iter().find(|k| open.contains_key(k)) {
+            return Err(format!("invalid request: batch contains previously seen request {}", seen.raw()));
+        }
+        let batch = Arc::new(Batch { state: Mutex::new(BatchState { index, replies: vec![None; order.len()] }) });
+        for key in order {
+            open.insert(key, Arc::clone(&batch));
+        }
+        Ok(())
+    }
+
+    fn request(self: &Arc<Self>, req: Request) {
         if let Some(id) = &req.id {
             self.out.request(id);
         }
         if req.method == "notifications/cancelled" {
             self.cancelled(req.params.as_deref());
         }
-        if let Some(reply) = self.handle(&req, &sink)
+        if let Some(reply) = self.handle(&req)
             && let Some(id) = &req.id
         {
-            self.deliver(&sink, id, reply);
+            self.deliver(id, reply);
         }
     }
 
@@ -296,23 +410,18 @@ impl Session {
         }
     }
 
-    fn deliver(&self, sink: &Sink, id: &Id, reply: Reply) {
+    /// Go's `ioConn.Write` of a response: one that an open batch waits on goes to the batch,
+    /// which is written once all its replies are in; any other is written at once.
+    fn deliver(&self, id: &Id, reply: Reply) {
         let bytes = match reply {
             Ok(result) => wire::encode_result(id, &result),
             Err(e) => wire::encode_error(id, &e),
         };
-        match sink {
-            Sink::Direct => self.out.reply(id, &bytes),
-            Sink::Batch(batch, i) => {
-                let done = {
-                    let mut slots = lock(&batch.slots);
-                    if slots.0[*i].is_none() {
-                        slots.0[*i] = Some((id.clone(), bytes));
-                        slots.1 -= 1;
-                    }
-                    if slots.1 == 0 { Some(slots.0.iter_mut().filter_map(Option::take).collect::<Vec<_>>()) } else { None }
-                };
-                if let Some(replies) = done {
+        let batch = lock(&self.batches).remove(&BatchKey::Id(id.clone()));
+        match batch {
+            None => self.out.reply(id, &bytes),
+            Some(batch) => {
+                if let Some(replies) = batch.record(id, bytes) {
                     self.out.reply_batch(&replies);
                 }
             }
@@ -321,11 +430,38 @@ impl Session {
 
     /// Answers a request, or starts a `tools/call` that answers later (`None`). Notifications
     /// never answer.
-    fn handle(self: &Arc<Self>, req: &Request, sink: &Sink) -> Option<Reply> {
+    fn handle(self: &Arc<Self>, req: &Request) -> Option<Reply> {
         let is_call = req.id.is_some();
         let method = req.method.as_str();
-        if !allowed_before_initialize(method) && !lock(&self.state).initialized && is_call {
+        // Go's `ServerSession.handle`: a call carrying the 2026-07-28 `_meta` is served without
+        // `initialize`, and a few methods do not exist for it.
+        let sessionless = if is_call {
+            match sessionless::validate(req.params.as_deref()) {
+                Ok(s) => s,
+                Err(e) => return Some(Err(e)),
+            }
+        } else {
+            false
+        };
+        if sessionless {
+            if removed_when_sessionless(method) {
+                self.log.error("method removed in the new protocol", &[("method", method.into())]);
+                return Some(rpc(CODE_METHOD_NOT_FOUND, format!("method not found: {}", quote(method))));
+            }
+            lock(&self.state).initialized = true;
+        } else if !allowed_before_initialize(method) && !lock(&self.state).initialized && is_call {
+            self.log.error("method invalid during initialization", &[("method", method.into())]);
             return Some(rpc(0, format!("method {} is invalid during session initialization", quote(method))));
+        }
+        let reply = self.dispatch(req, sessionless)?;
+        Some(if sessionless { reply.map(|r| sessionless::annotate(method, &self.cfg.version, &r)) } else { reply })
+    }
+
+    fn dispatch(self: &Arc<Self>, req: &Request, sessionless: bool) -> Option<Reply> {
+        let is_call = req.id.is_some();
+        let method = req.method.as_str();
+        if sessionless && method == "server/discover" {
+            return Some(Ok(sessionless::discover()));
         }
         let Some(info) = method_info(method) else {
             return is_call.then(|| rpc(CODE_METHOD_NOT_FOUND, format!("method not found: {}", quote(method))));
@@ -337,6 +473,9 @@ impl Session {
             return None;
         }
         if info.notification {
+            if method == "notifications/initialized" {
+                self.log.info("session initialized", &[]);
+            }
             return None;
         }
         let params = match self.params(method, &info, req.params.as_deref()) {
@@ -350,8 +489,17 @@ impl Session {
             "tools/list" => Some(tools_list(params)),
             "tools/call" => {
                 let id = req.id.clone()?;
-                self.call_tool(id, params, sink.clone())
+                self.call_tool(id, params, sessionless)
             }
+            "resources/list"
+            | "resources/templates/list"
+            | "resources/read"
+            | "prompts/list"
+            | "prompts/get"
+            | "completion/complete"
+            | "resources/subscribe"
+            | "resources/unsubscribe"
+            | "subscriptions/listen" => self.proto_call(req, params, sessionless),
             _ => Some(rpc(0, format!("method {} is not yet ported to the Rust build of spectra-mcp; use the Go build", quote(method)))),
         }
     }
@@ -374,20 +522,20 @@ impl Session {
                 Err(RpcError::new(CODE_INVALID_REQUEST, format!("handling '{method}': invalid request: missing required \"params\"")))
             }
             _ if initialize => {
-                let q = quote(p.get());
+                let (q, v) = (quote(p.get()), wire::quote_prefix(p.get()));
                 Err(RpcError::new(
                     0,
                     format!(
-                        "handling 'initialize': unmarshaling {q} into a **mcp.initializeParamsV2: json: cannot unmarshal {q} into Go value of type mcp.initializeParamsV2"
+                        "handling 'initialize': unmarshaling {q} into a **mcp.initializeParamsV2: json: cannot unmarshal {v} into Go value of type mcp.initializeParamsV2"
                     ),
                 ))
             }
             _ => {
-                let (q, t) = (quote(p.get()), info.go_type);
+                let (q, v, t) = (quote(p.get()), wire::quote_prefix(p.get()), info.go_type);
                 Err(RpcError::new(
                     CODE_INVALID_PARAMS,
                     format!(
-                        "handling '{method}': invalid params: unmarshaling {q} into a *mcp.{t}: json: cannot unmarshal {q} into Go value of type mcp.{t}"
+                        "handling '{method}': invalid params: unmarshaling {q} into a *mcp.{t}: json: cannot unmarshal {v} into Go value of type mcp.{t}"
                     ),
                 ))
             }
@@ -403,10 +551,12 @@ impl Session {
         };
         let mut st = lock(&self.state);
         if st.initialized {
+            self.log.error("duplicate initialize request", &[]);
             return rpc(0, "duplicate \"initialize\" received");
         }
         st.initialized = true;
         st.protocol = surface::negotiate(&requested).to_string();
+        st.requested = requested;
         let result = format!(
             r#"{{"capabilities":{CAPABILITIES},"protocolVersion":{},"serverInfo":{{"name":"spectra-mcp","version":{}}}}}"#,
             wire::json_string(&st.protocol, false),
@@ -415,7 +565,7 @@ impl Session {
         Ok(raw(result.into_bytes()))
     }
 
-    fn call_tool(self: &Arc<Self>, id: Id, params: Option<&RawValue>, sink: Sink) -> Option<Reply> {
+    fn call_tool(self: &Arc<Self>, id: Id, params: Option<&RawValue>, sessionless: bool) -> Option<Reply> {
         let p = params.map(RawValue::get).unwrap_or("{}");
         let name = match string_member("tools/call", "CallToolParamsRaw", p, "name") {
             Ok(n) => n.unwrap_or_default(),
@@ -435,11 +585,12 @@ impl Session {
             let res = session.run_tool(&ctx, &name, args.as_deref());
             lock(&session.calls).remove(&id);
             let reply = match res {
+                Some(r) if sessionless => Ok(sessionless::annotate("tools/call", &session.cfg.version, &encode_call_result(&r))),
                 Some(r) => Ok(encode_call_result(&r)),
                 // The client cancelled (the reply is dropped) or the session is closing.
                 None => rpc(0, "context canceled"),
             };
-            session.deliver(&sink, &id, reply);
+            session.deliver(&id, reply);
         });
         None
     }
@@ -490,6 +641,7 @@ impl Session {
         for c in lock(&self.calls).values() {
             c.cancel();
         }
+        self.detach();
         self.jobs.close();
     }
 }
@@ -667,6 +819,8 @@ impl Slot {
         self.cv.notify_all();
     }
 }
+
+mod proto;
 
 #[cfg(test)]
 mod tests;

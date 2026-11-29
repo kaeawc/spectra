@@ -120,6 +120,7 @@ pub fn failed(err: impl std::fmt::Display) -> ToolResult {
 
 /// Registers every tool this crate can serve on `reg`.
 pub fn register_all(reg: &mut Registry, deps: &Deps) {
+    crate::protocol::register(reg, deps);
     report::register(reg, deps);
     host::register(reg, deps);
     state::register(reg, deps);

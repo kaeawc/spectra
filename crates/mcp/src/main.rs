@@ -2,7 +2,9 @@
 
 use std::io::Write;
 use std::process::ExitCode;
+use std::sync::Arc;
 
+use spectra_base::logger::{self, Level};
 use spectra_cli::api::Ctx;
 use spectra_mcp::{Config, Server, tools};
 
@@ -16,7 +18,10 @@ const VERSION: &str = match option_env!("SPECTRA_VERSION") {
 /// What the command line asks for.
 #[derive(Debug, PartialEq, Eq)]
 enum Action {
-    Serve,
+    /// One session over stdin and stdout; `-verbose` logs its lifecycle to stderr.
+    Serve {
+        verbose: bool,
+    },
     Version,
     /// Usage on stderr, then this exit code (0 for `-h`, 2 for a bad flag).
     Usage(Option<String>, u8),
@@ -24,7 +29,7 @@ enum Action {
 
 /// Go's `flag.Parse` over `-version`, `-verbose` and its alias `-v` (each also with `--`).
 fn parse(args: &[String]) -> Action {
-    let mut version = false;
+    let (mut version, mut verbose) = (false, false);
     for arg in args {
         if arg == "--" || !arg.starts_with('-') || arg == "-" {
             break;
@@ -46,12 +51,12 @@ fn parse(args: &[String]) -> Action {
         };
         match name {
             "version" => version = on,
-            "verbose" | "v" => {}
+            "verbose" | "v" => verbose = on,
             "h" | "help" => return Action::Usage(None, 0),
             _ => return Action::Usage(Some(format!("flag provided but not defined: -{name}")), 2),
         }
     }
-    if version { Action::Version } else { Action::Serve }
+    if version { Action::Version } else { Action::Serve { verbose } }
 }
 
 /// Go's `strconv.ParseBool`.
@@ -86,15 +91,50 @@ fn main() -> ExitCode {
             let _ = stderr.write_all(usage(&program).as_bytes());
             ExitCode::from(code)
         }
-        Action::Serve => {
-            let server = Server::new(tools::registry(Ctx::system(VERSION)), Config::new(VERSION));
-            match server.run(std::io::stdin().lock(), std::io::stdout()) {
-                Ok(()) => ExitCode::SUCCESS,
-                Err(e) => {
-                    let _ = writeln!(std::io::stderr(), "spectra-mcp: {e}");
-                    ExitCode::from(1)
-                }
+        Action::Serve { verbose } => serve(verbose),
+    }
+}
+
+/// Go's `main` after flag parsing: serves until the input ends or SIGINT or SIGTERM arrives
+/// (both end the session cleanly, exit 0); a session that fails exits 1 after logging why.
+fn serve(verbose: bool) -> ExitCode {
+    // Blocked before any thread starts, so a signal waits for the thread below instead of
+    // ending the process (Go's `signal.NotifyContext`).
+    let signals = spectra_sys::term::TerminationSignals::block();
+    let ctx = Ctx::system(VERSION);
+    let (clock, tz) = (Arc::clone(&ctx.clock), ctx.tz.clone());
+    let mut cfg = Config::new(VERSION);
+    if verbose {
+        // slog's text handler on stderr at its default level, as the SDK server's logger.
+        cfg.logger = logger::new(logger::Config { level: Some(Level::Info), ..logger::Config::default() });
+    }
+    let server = Server::new(tools::registry(ctx), cfg);
+    if let Ok(signals) = signals {
+        let stopper = server.stopper();
+        std::thread::spawn(move || {
+            if signals.wait().is_ok() {
+                stopper.stop();
+                std::process::exit(0);
             }
+        });
+    }
+    match server.run(std::io::stdin().lock(), std::io::stdout()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            // Go's `log.Printf` with the standard flags: local date and time, then the message.
+            let now = clock.now();
+            let at = tz.to_offset(now).to_datetime(now);
+            let _ = writeln!(
+                std::io::stderr(),
+                "{:04}/{:02}/{:02} {:02}:{:02}:{:02} spectra-mcp: {e}",
+                at.year(),
+                at.month(),
+                at.day(),
+                at.hour(),
+                at.minute(),
+                at.second()
+            );
+            ExitCode::from(1)
         }
     }
 }
@@ -109,12 +149,14 @@ mod tests {
 
     #[test]
     fn flags_parse_as_go() {
-        assert_eq!(parse(&args(&[])), Action::Serve);
+        assert_eq!(parse(&args(&[])), Action::Serve { verbose: false });
         assert_eq!(parse(&args(&["--version"])), Action::Version);
         assert_eq!(parse(&args(&["-version=true", "-v"])), Action::Version);
-        assert_eq!(parse(&args(&["-version=0"])), Action::Serve);
-        assert_eq!(parse(&args(&["-verbose", "--", "-version"])), Action::Serve);
-        assert_eq!(parse(&args(&["serve", "-version"])), Action::Serve);
+        assert_eq!(parse(&args(&["-version=0"])), Action::Serve { verbose: false });
+        assert_eq!(parse(&args(&["-v"])), Action::Serve { verbose: true });
+        assert_eq!(parse(&args(&["--verbose=false", "-verbose"])), Action::Serve { verbose: true });
+        assert_eq!(parse(&args(&["-verbose", "--", "-version"])), Action::Serve { verbose: true });
+        assert_eq!(parse(&args(&["serve", "-version"])), Action::Serve { verbose: false });
         assert_eq!(parse(&args(&["-h"])), Action::Usage(None, 0));
         assert_eq!(parse(&args(&["-x"])), Action::Usage(Some("flag provided but not defined: -x".into()), 2));
         assert_eq!(parse(&args(&["---x"])), Action::Usage(Some("bad flag syntax: ---x".into()), 2));

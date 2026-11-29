@@ -13,14 +13,21 @@
 
 pub mod args;
 pub mod artifacts;
+pub mod completion;
 pub mod ctx;
 mod godecode;
 pub mod jobs;
 mod jobtools;
+pub mod live;
+mod params;
+pub mod prompts;
+pub mod protocol;
 mod reader;
 pub mod registry;
+pub mod resources;
 pub mod result;
 pub mod server;
+pub mod sessionless;
 pub mod surface;
 pub mod tools;
 pub mod wire;
@@ -28,4 +35,4 @@ pub mod wire;
 pub use ctx::{CallCtx, Cancel};
 pub use registry::{Registry, RegistryError, ToolHandler};
 pub use result::{ToolResult, tool_error, tool_text};
-pub use server::{Config, Server};
+pub use server::{Config, Server, Stopper};
