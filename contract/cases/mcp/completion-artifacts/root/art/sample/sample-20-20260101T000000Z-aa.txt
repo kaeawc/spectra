@@ -1,0 +1,3 @@
+Call graph:
+    main <init> & more
+    é end

@@ -1,0 +1,20 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"12\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"gradle\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"JAVA\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"nomatch\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"+1\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"-1\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"pid\",\"value\":\"007\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"baseline-diff-review\"},\"argument\":{\"name\":\"pid\",\"value\":\"4\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"unknown\"},\"argument\":{\"name\":\"pid\",\"value\":\"1\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/prompt\",\"name\":\"incident-triage\"},\"argument\":{\"name\":\"no_such_arg\",\"value\":\"1\"}}}"
+  ],
+  "host": {
+    "home": "/home/user"
+  }
+}

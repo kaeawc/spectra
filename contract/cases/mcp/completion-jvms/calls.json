@@ -1,0 +1,189 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "20",
+      "Thread.print"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 20 Thread.print"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "20",
+      "VM.command_line"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 20 VM.command_line"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "20",
+      "VM.system_properties"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 20 VM.system_properties"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "2048",
+      "Thread.print"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 2048 Thread.print"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "2048",
+      "VM.command_line"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 2048 VM.command_line"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "2048",
+      "VM.system_properties"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 2048 VM.system_properties"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "31",
+      "Thread.print"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 31 Thread.print"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "31",
+      "VM.command_line"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 31 VM.command_line"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "31",
+      "VM.system_properties"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 31 VM.system_properties"
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "stdout": "20 svc.App\n2048 org.gradle.launcher.daemon.bootstrap.GradleDaemon\n31 \n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "20"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -class 20"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "2048"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -class 2048"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "31"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -class 31"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "20"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -gc 20"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "2048"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -gc 2048"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "31"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -gc 31"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "20"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -o pid=,lstart= -p 20"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "20,31,2048"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -o pid=,lstart= -p 20,31,2048"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "2048"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -o pid=,lstart= -p 2048"
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "31"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched ps -o pid=,lstart= -p 31"
+  }
+]
