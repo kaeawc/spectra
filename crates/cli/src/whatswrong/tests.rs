@@ -100,3 +100,15 @@ fn renders_causes_and_trend() {
         "Why this Mac may be slow right now:\n1) [high] Memory pressure is critical\n     swap in use: 0 MB of 0 MB \u{2014} the machine is out of RAM headroom\n2) [medium] High load\n     busy\nTrend: load 4.00/0.00/0.00; memory pressure elevated in the last 5 min\n"
     );
 }
+
+// Go puts one DaemonTimeout context over the whole enrichment, not one per call.
+#[test]
+fn the_daemon_calls_share_one_budget() {
+    let clock = std::sync::Arc::new(spectra_base::clock::FakeClock::new(jiff::Timestamp::UNIX_EPOCH));
+    let budget = super::Budget { clock: clock.clone(), deadline: jiff::Timestamp::UNIX_EPOCH + super::DAEMON_TIMEOUT };
+    assert_eq!(budget.left(), Ok(super::DAEMON_TIMEOUT));
+    clock.advance(std::time::Duration::from_millis(600));
+    assert_eq!(budget.left(), Ok(std::time::Duration::from_millis(400)));
+    clock.advance(std::time::Duration::from_millis(400));
+    assert_eq!(budget.left(), Err("context deadline exceeded".to_string()));
+}

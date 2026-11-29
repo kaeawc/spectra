@@ -17,7 +17,7 @@ use spectra_rules::whatswrong::{self as ww, Deps, Report, WatchClient};
 use crate::api::{Cli, Ctx};
 use crate::flags::FlagSet;
 
-/// Go's `whatswrong.DaemonTimeout`: the bound on each daemon call.
+/// Go's `whatswrong.DaemonTimeout`: one budget for connecting and both daemon calls.
 const DAEMON_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// What `spectra whatswrong` reads (Go's `whatswrong.Deps` as `defaultWhatswrongDeps` builds it).
@@ -85,17 +85,31 @@ impl Source for HostSource {
         if spectra_daemon::watchclient::disabled(ctx.env.as_ref()) {
             return None;
         }
+        let budget = Budget { clock: ctx.clock.clone(), deadline: ctx.clock.now() + DAEMON_TIMEOUT };
         let paths = crate::daemon::daemon_paths(ctx, ctx.os.resolve()).ok()?;
         if paths.socket.is_empty() {
             return None;
         }
         let client = spectra_daemon::client::Client::dial(&paths.socket).ok()?;
-        Some(Box::new(DaemonWatch(client)))
+        Some(Box::new(DaemonWatch(client, budget)))
+    }
+}
+
+/// What is left of [`DAEMON_TIMEOUT`] (Go's one context over `enrich`).
+struct Budget {
+    clock: std::sync::Arc<dyn spectra_base::clock::Clock>,
+    deadline: jiff::Timestamp,
+}
+
+impl Budget {
+    fn left(&self) -> Result<Duration, String> {
+        let left = self.deadline.duration_since(self.clock.now());
+        Duration::try_from(left).ok().filter(|d| !d.is_zero()).ok_or_else(|| "context deadline exceeded".to_string())
     }
 }
 
 /// The host-watch calls over a daemon connection (Go's `watchclient.Client`).
-struct DaemonWatch(spectra_daemon::client::Client);
+struct DaemonWatch(spectra_daemon::client::Client, Budget);
 
 impl Drop for DaemonWatch {
     fn drop(&mut self) {
@@ -110,7 +124,7 @@ impl WatchClient for DaemonWatch {
         struct Current {
             active_alerts: Vec<Alert>,
         }
-        self.0.call::<(), Current>("watch.current", None, DAEMON_TIMEOUT).map(|c| c.active_alerts).map_err(|e| e.to_string())
+        self.0.call::<(), Current>("watch.current", None, self.1.left()?).map(|c| c.active_alerts).map_err(|e| e.to_string())
     }
 
     fn samples(&self, since: GoTime, limit: i64) -> Result<Vec<Sample>, String> {
@@ -121,7 +135,7 @@ impl WatchClient for DaemonWatch {
             since: String,
         }
         let since = crate::owner::rfc3339(&GoTime::utc(since.instant));
-        self.0.call::<Params, Vec<Sample>>("watch.samples", Some(&Params { limit, since }), DAEMON_TIMEOUT).map_err(|e| e.to_string())
+        self.0.call::<Params, Vec<Sample>>("watch.samples", Some(&Params { limit, since }), self.1.left()?).map_err(|e| e.to_string())
     }
 }
 
