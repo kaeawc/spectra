@@ -357,8 +357,6 @@ func ctDbCell(kind string, v any) map[string]json.RawMessage {
 	return map[string]json.RawMessage{kind: b}
 }
 
-type ctDbRow = []map[string]json.RawMessage
-
 // ctDbCatalog is a postgres server with two schemas: tables, a view, a
 // partitioned table, columns with defaults, indexes, composite and dangling
 // foreign keys, stats with and without vacuum times, and a sample of every
