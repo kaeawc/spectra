@@ -1,0 +1,7 @@
+[
+  {
+    "method": "helper.firewall.rules",
+    "params": null,
+    "result": "{\"raw_rules\":\"pass all\"}"
+  }
+]

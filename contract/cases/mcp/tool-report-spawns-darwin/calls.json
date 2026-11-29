@@ -1,0 +1,92 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Fri Nov 20 11:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Fri Nov 20 11:30:10 2026 /usr/bin/unrelated\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Fri Nov 20 11:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Fri Nov 20 11:30:10 2026 /usr/bin/unrelated\n  200   100   0.1     1000  400000000   501 user           Fri Nov 20 12:00:01 2026 /usr/bin/make all\n  210   200   0.1     1000  400000000   501 user           Fri Nov 20 12:00:02 2026 /bin/sh -c cc\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Fri Nov 20 11:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Fri Nov 20 11:30:10 2026 /usr/bin/unrelated\n  200   100   0.1     1000  400000000   501 user           Fri Nov 20 12:00:01 2026 /usr/bin/make all\n  211   200   0.1     1000  400000000   501 user           Fri Nov 20 12:00:03 2026 /usr/bin/cc -c a.c\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Fri Nov 20 11:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Fri Nov 20 11:30:10 2026 /usr/bin/unrelated\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Tue Nov 17 12:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Fri Nov 20 11:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Fri Nov 20 11:30:10 2026 /usr/bin/unrelated\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  }
+]

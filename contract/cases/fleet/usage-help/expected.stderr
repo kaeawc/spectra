@@ -1,0 +1,4 @@
+usage:
+  spectra fleet symptom [--json] <rule-id>
+  spectra fleet drift (--jdk | --app <bundleID>) [--json]
+  spectra fleet issues [--json]

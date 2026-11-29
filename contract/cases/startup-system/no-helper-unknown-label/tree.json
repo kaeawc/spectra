@@ -1,0 +1,97 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents/com.example.global.plist",
+      "type": "file",
+      "size": 308,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.daemon.plist",
+      "type": "file",
+      "size": 317,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.vpnd.plist",
+      "type": "file",
+      "size": 347,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.agent.plist",
+      "type": "file",
+      "size": 315,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    }
+  ]
+}

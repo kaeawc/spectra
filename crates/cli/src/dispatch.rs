@@ -78,14 +78,14 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("orphans", "Find leftover processes (parent pid 1) whose working directory is under a worktree root", crate::orphans::run),
     ported("process", "List running processes sorted by memory (RSS)", crate::process::run),
     pending("playbook", "Show diagnostic playbooks and command plans"),
-    pending("diff", "Diff two stored snapshots (alias for snapshot diff)"),
+    ported("diff", "Diff two stored snapshots (alias for snapshot diff)", crate::diff::run),
     pending("rules", "Evaluate recommendations rules against a snapshot"),
     pending("issues", "List, check, or update persisted issues from the recommendations engine"),
-    pending("baseline", "Manage baseline snapshots (list, drop)"),
-    pending("fleet", "Cross-host rollups: which hosts trip a rule, and version-drift matrices"),
-    pending("bisect", "Find the snapshot where a rule started firing, and what changed alongside it"),
-    pending("reconcile", "Print an advisory plan to make one host's toolchain match another's"),
-    pending("anomalies", "Flag processes deviating from their rolling RSS baseline"),
+    ported("baseline", "Manage baseline snapshots (list, drop)", crate::baseline::run),
+    ported("fleet", "Cross-host rollups: which hosts trip a rule, and version-drift matrices", crate::fleet::run),
+    ported("bisect", "Find the snapshot where a rule started firing, and what changed alongside it", crate::bisect::run),
+    ported("reconcile", "Print an advisory plan to make one host's toolchain match another's", crate::reconcile::run),
+    ported("anomalies", "Flag processes deviating from their rolling RSS baseline", crate::anomalies::run),
     ported("install-helper", "Install the privileged helper daemon (requires sudo)", crate::install_helper::run),
     ported("schedule", "Schedule periodic snapshot capture via a launchd agent", crate::schedule::run),
     ported("daemon", "Manage the local per-user diagnostic daemon", crate::daemon::run),
@@ -113,7 +113,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
         crate::procdiag::run,
     ),
     ported("pressure", "Linux: show pressure-stall (PSI) and cgroup v2 memory/CPU/pids accounting", crate::pressure::run),
-    pending("timeline", "Chronological incident timeline: process starts, unified-log errors, and installs"),
+    ported("timeline", "Chronological incident timeline: process starts, unified-log errors, and installs", crate::timeline::run),
     ported(
         "spawns",
         "Trace process starts and exits live to catch short-lived children (polling; misses processes shorter than --interval)",
@@ -311,9 +311,6 @@ mod tests {
         let (code, out, err) = run_on(Kind::Linux, &["storage", "db-check", "/x.db"]);
         assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
         assert_eq!(err, "spectra storage db-check: not yet ported to the Rust build; use the Go build of spectra for this command\n");
-        let (code, _, err) = run_on(Kind::Linux, &["network", "capture", "start"]);
-        assert_eq!(code, EXIT_NOT_PORTED);
-        assert!(err.starts_with("spectra network capture start: not yet ported"), "{err}");
         // On macOS a pending command takes the same path; list runs as inspect, as in Go.
         assert_eq!(run_on(Kind::Darwin, &["db", "--json"]).0, EXIT_NOT_PORTED);
         assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));

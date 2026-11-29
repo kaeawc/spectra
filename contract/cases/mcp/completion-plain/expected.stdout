@@ -1,0 +1,20 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"handling 'completion/complete': invalid params: unmarshaling \"{\\\"ref\\\":{\\\"type\\\":\\\"ref/unknown\\\"},\\\"argument\\\":{\\\"name\\\":\\\"pid\\\",\\\"value\\\":\\\"\\\"}}\" into a *mcp.CompleteParams: unrecognized content type \"ref/unknown\""}}
+{"jsonrpc":"2.0","id":3,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":4,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":5,"result":{"completion":{"values":["sample","flamegraph","heap","snapshot"]}}}
+{"jsonrpc":"2.0","id":6,"result":{"completion":{"values":["sample","snapshot"]}}}
+{"jsonrpc":"2.0","id":7,"result":{"completion":{"values":["flamegraph"]}}}
+{"jsonrpc":"2.0","id":8,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":9,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":10,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":11,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":12,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":13,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":14,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":15,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":16,"error":{"code":-32602,"message":"handling 'completion/complete': invalid params: unmarshaling \"{\\\"ref\\\":{\\\"type\\\":\\\"ref/resource\\\",\\\"uri\\\":\\\"spectra://artifact/{kind}/{id}\\\",\\\"name\\\":\\\"x\\\"},\\\"argument\\\":{\\\"name\\\":\\\"kind\\\",\\\"value\\\":\\\"sa\\\"}}\" into a *mcp.CompleteParams: reference of type \"ref/resource\" must not have a Name set"}}
+{"jsonrpc":"2.0","id":17,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":18,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":19,"result":{"completion":{"values":[]}}}

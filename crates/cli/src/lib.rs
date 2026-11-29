@@ -63,8 +63,17 @@ pub mod daemon;
 // w7.1: the local store, blob cache and snapshots.
 pub mod cache;
 pub mod snapshot;
+// w7.3: the history views over stored snapshots and metrics.
+pub mod anomalies;
+pub mod baseline;
+pub mod bisect;
+pub mod diff;
+pub mod timeline;
 // w8.3: the privileged helper's install, uninstall and status.
 pub mod install_helper;
+// w7.4: cross-host rollups and the toolchain reconcile plan.
+pub mod fleet;
+pub mod reconcile;
 
 use std::io::Write;
 

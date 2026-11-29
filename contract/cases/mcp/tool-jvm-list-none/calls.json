@@ -1,0 +1,18 @@
+[
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "stdout": "4015 jdk.jcmd/sun.tools.jps.Jps\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "stdout": "4015 jdk.jcmd/sun.tools.jps.Jps\n",
+    "exit_code": 0
+  }
+]

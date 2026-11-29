@@ -5,12 +5,16 @@
 //! ([`snapshot`], [`snapshotquery`]); and the runtime-neutral telemetry and diagnostic models
 //! ([`telemetry`], [`diag`]).
 
+pub mod anomaly;
 pub mod cache;
 pub mod diag;
+pub mod diff;
+pub mod metrics;
 pub mod snapshot;
 pub mod snapshotquery;
 pub mod store;
 pub mod telemetry;
+pub mod timeline;
 
 use std::path::{Path, PathBuf};
 

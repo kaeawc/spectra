@@ -1,0 +1,30 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://alerts/firing\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://host/health\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://alerts/firing\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://host/health\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://alerts/firing\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://host/health\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":\"spectra://host/health\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://host/health\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":\"spectra://alerts/firing\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://alerts/firing\"}}"
+  ],
+  "host": {
+    "sample": {
+      "at": "2026-11-20T11:59:45Z",
+      "ncpu": 4,
+      "load1": 7.5,
+      "load5": 6.25,
+      "load15": 3,
+      "memory_pressure": "warn",
+      "swap_used_mb": 2048,
+      "mem_free_pct": 3.14159,
+      "data_free_gb": 0.5,
+      "thermal_throttled": true
+    }
+  }
+}

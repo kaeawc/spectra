@@ -1,0 +1,7 @@
+Usage of fleet drift:
+  -app string
+    	app bundle ID version drift
+  -jdk
+    	JDK version drift
+  -json
+    	output JSON

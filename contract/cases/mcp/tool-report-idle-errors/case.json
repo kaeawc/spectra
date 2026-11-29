@@ -1,0 +1,29 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"roots\":[]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"roots\":[\"rel\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"roots\":[\"/r0\",\"/r1\",\"/r2\",\"/r3\",\"/r4\",\"/r5\",\"/r6\",\"/r7\",\"/r8\",\"/r9\",\"/r10\",\"/r11\",\"/r12\",\"/r13\",\"/r14\",\"/r15\",\"/r16\",\"/r17\",\"/r18\",\"/r19\",\"/r20\",\"/r21\",\"/r22\",\"/r23\",\"/r24\",\"/r25\",\"/r26\",\"/r27\",\"/r28\",\"/r29\",\"/r30\",\"/r31\",\"/r32\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"window\":\"31s\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"window\":\"10ms\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"window\":\"-5s\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"max_cpu\":0}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"max_cpu\":-1}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[0]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1,-2]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"min_age\":\"x\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"min_age\":\"-1s\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"window\":\"1h\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1],\"window\":\"soon\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":\"1\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"pids\":[1.5]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"roots\":\"/w\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"min_age\":5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"max_cpu\":\"1\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":{\"window\":1}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":[1]}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":23,\"method\":\"tools/call\",\"params\":{\"name\":\"idle\",\"arguments\":\"x\"}}"
+  ]
+}

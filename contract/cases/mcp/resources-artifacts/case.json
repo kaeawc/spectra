@@ -1,0 +1,38 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/sample-20-20260101T000000Z-aa.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/sample-21-20260102T000000Z-bb.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/empty.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/data.bin\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/report.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/notes.TXT\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/noext\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/.hidden\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/alias.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/missing.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/..\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/a..b\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/../heap/heap-20-20260101T000000Z-aa.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/flamegraph/flame-20-20260101T000000Z-aa.svg\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/flamegraph/flame-20-20260101T000000Z-bb.html\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/flamegraph/flame-20-20260101T000000Z-cc.jfr\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/flamegraph/flame-20-20260101T000000Z-dd.collapsed\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/heap/heap-20-20260101T000000Z-aa.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/heap/heap-21-20260101T000000Z-bb.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/heap/heap-22-20260101T000000Z-cc.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/heap/heap-23-20260101T000000Z-dd.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/snapshot/snap-missing\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":23,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":24,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":25,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/-leading-dash\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":26,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/Sample/empty.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":27,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/empty.txt?x=1\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":28,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact//empty.txt\"}}"
+  ],
+  "host": {
+    "artifact_dir": "/art",
+    "home": "/home/user"
+  }
+}

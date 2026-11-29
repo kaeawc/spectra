@@ -133,11 +133,18 @@ pub fn split_frame(raw: &RawValue) -> Result<(Vec<Message>, bool), String> {
 pub struct RpcError {
     pub code: i64,
     pub message: String,
+    /// The error's `data` member as JSON text, when it has one.
+    pub data: Option<String>,
 }
 
 impl RpcError {
     pub fn new(code: i64, message: impl Into<String>) -> RpcError {
-        RpcError { code, message: message.into() }
+        RpcError { code, message: message.into(), data: None }
+    }
+
+    /// An error with `data` (already encoded JSON).
+    pub fn with_data(code: i64, message: impl Into<String>, data: String) -> RpcError {
+        RpcError { code, message: message.into(), data: Some(data) }
     }
 }
 
@@ -149,6 +156,8 @@ pub const CODE_INVALID_PARAMS: i64 = -32602;
 struct WireError<'a> {
     code: i64,
     message: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    data: Option<Box<RawValue>>,
 }
 
 #[derive(Serialize)]
@@ -188,7 +197,8 @@ pub fn encode_result(id: &Id, result: &RawValue) -> Vec<u8> {
 
 /// An error reply.
 pub fn encode_error(id: &Id, err: &RpcError) -> Vec<u8> {
-    encode(&WireErrorReply { jsonrpc: "2.0", id, error: WireError { code: err.code, message: &err.message } })
+    let data = err.data.as_ref().and_then(|d| RawValue::from_string(d.clone()).ok());
+    encode(&WireErrorReply { jsonrpc: "2.0", id, error: WireError { code: err.code, message: &err.message, data } })
 }
 
 /// A notification from the server.
@@ -224,6 +234,60 @@ pub fn json_string(s: &str, escape_html: bool) -> String {
     let mut ser = serde_json::Serializer::with_formatter(&mut out, GoFormatter::with_escape_html(Layout::Compact, escape_html));
     let _ = s.serialize(&mut ser);
     String::from_utf8(out).unwrap_or_default()
+}
+
+/// Go's `strconv.Quote(prefix(b))` as the SDK's JSON decoder (segmentio) names the value of a
+/// type error: input under 32 bytes whole, else its first 32 bytes and `...`. The cut can fall
+/// inside a character, whose bytes then print as `\x` escapes.
+pub fn quote_prefix(s: &str) -> String {
+    let b = s.as_bytes();
+    if b.len() < 32 {
+        return quote(s);
+    }
+    let mut out = String::from("\"");
+    let mut rest = &b[..32];
+    loop {
+        match std::str::from_utf8(rest) {
+            Ok(valid) => {
+                out.push_str(&quote(valid)[1..quote(valid).len() - 1]);
+                break;
+            }
+            Err(e) => {
+                let (good, bad) = rest.split_at(e.valid_up_to());
+                let good = std::str::from_utf8(good).unwrap_or_default();
+                out.push_str(&quote(good)[1..quote(good).len() - 1]);
+                let n = e.error_len().unwrap_or(bad.len());
+                for byte in &bad[..n] {
+                    let _ = write!(out, "\\x{byte:02x}");
+                }
+                rest = &bad[n..];
+            }
+        }
+    }
+    out.push_str("...\"");
+    out
+}
+
+/// `strconv.QuoteRune` of `n` read as a rune, as `%q` prints an integer (Go's `%q` of an `int64`);
+/// a value that is not a Unicode scalar prints U+FFFD.
+pub fn quote_rune(n: i64) -> String {
+    let c = u32::try_from(n).ok().and_then(char::from_u32).unwrap_or('\u{fffd}');
+    let body = match c {
+        '\'' => "\\'".to_string(),
+        '\\' => "\\\\".to_string(),
+        c if is_print(c) => c.to_string(),
+        '\x07' => "\\a".to_string(),
+        '\x08' => "\\b".to_string(),
+        '\x0c' => "\\f".to_string(),
+        '\n' => "\\n".to_string(),
+        '\r' => "\\r".to_string(),
+        '\t' => "\\t".to_string(),
+        '\x0b' => "\\v".to_string(),
+        c if (c as u32) < 0x20 || c == '\x7f' => format!("\\x{:02x}", c as u32),
+        c if (c as u32) < 0x10000 => format!("\\u{:04x}", c as u32),
+        c => format!("\\U{:08x}", c as u32),
+    };
+    format!("'{body}'")
 }
 
 /// `strconv.Quote` (Go's `%q` of a string). `unicode.IsPrint` is approximated as in the CLI's

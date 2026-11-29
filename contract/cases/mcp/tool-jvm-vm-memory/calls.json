@@ -1,0 +1,112 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.CodeHeap_Analytics"
+    ],
+    "stdout": "4012:\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.codecache"
+    ],
+    "stdout": "4012:\nCodeCache: size=245760Kb, used=12000Kb, max_used=13000Kb, free=233760Kb\n total_blobs=1000, nmethods=800, adapters=100, full_count=0\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_info"
+    ],
+    "stdout": "4012:\n garbage-first heap   total 262144K, used 30544K [0x0000000780000000, 0x0000000800000000)\n  region size 1024K, 12 young (12288K), 0 survivors (0K)\n Metaspace       used 55523K, committed 56256K, reserved 1114112K\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.classloader_stats"
+    ],
+    "stdout": "4012:\nClassLoader         Parent              CLD*               Classes   ChunkSz   BlockSz  Type\nTotal = 812                                                9876  58720256  57671680  \n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.metaspace"
+    ],
+    "stdout": "4012:\n\nTotal Usage - 812 loaders, 9876 classes:\n       Both:   54.22 MB capacity,    54.94 MB ( \u003e99%) committed,    54.22 MB ( 99%) used\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4012:\nNative memory tracking is not enabled\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "Compiler.CodeHeap_Analytics"
+    ],
+    "stdout": "4013:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "Compiler.codecache"
+    ],
+    "stdout": "4013:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "GC.heap_info"
+    ],
+    "stdout": "4013:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.classloader_stats"
+    ],
+    "stdout": "4013:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.metaspace"
+    ],
+    "stdout": "4013:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4013:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  }
+]
