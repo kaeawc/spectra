@@ -1,0 +1,15 @@
+{
+  "work": {
+    "owner.report": {
+      "panic": "boom"
+    }
+  },
+  "requests": [
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":8080"
+      }
+    }
+  ]
+}

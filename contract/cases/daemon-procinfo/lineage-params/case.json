@@ -1,0 +1,55 @@
+{
+  "requests": [
+    {
+      "method": "lineage.report"
+    },
+    {
+      "method": "lineage.report",
+      "params": null
+    },
+    {
+      "method": "lineage.report",
+      "params": {}
+    },
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": -4
+      }
+    },
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": "1"
+      }
+    },
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": true
+      }
+    },
+    {
+      "method": "lineage.report",
+      "params": "x"
+    },
+    {
+      "method": "lineage.report",
+      "params": [
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"grep: error parsing regexp: missing closing ): `(`"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"grep: error parsing regexp: unexpected ): `)`"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"grep: error parsing regexp: missing closing ]: `[`"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"grep: error parsing regexp: invalid nested repetition operator: `**`"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"grep: error parsing regexp: missing argument to repetition operator: `*`"}}
+{"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"grep: error parsing regexp: invalid named capture: `(?P\u003cn`"}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"grep: error parsing regexp: invalid repeat count: `{2,1}`"}}
+{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"grep: error parsing regexp: trailing backslash at end of expression: ``"}}
+{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"grep: error parsing regexp: invalid character class range: `z-a`"}}
+{"jsonrpc":"2.0","id":10,"error":{"code":-32602,"message":"grep: error parsing regexp: invalid repeat count: `{1001}`"}}

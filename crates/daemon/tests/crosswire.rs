@@ -407,11 +407,14 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let (mut go_daemon, mut rust_daemon) = (spawn(&go_tree, &go), spawn(&rust_tree, &rust));
     let go_client = wait_for_client(&go_tree.paths(), Duration::from_secs(20));
     let rust_client = wait_for_client(&rust_tree.paths(), Duration::from_secs(20));
-    let calls: [(&str, &str); 8] = [
+    let calls: [(&str, &str); 11] = [
         ("memory.current", r#"{"refresh":true}"#),
         ("thermal.current", r#"{"refresh":true}"#),
         ("power.current", r#"{"refresh":true}"#),
         ("network.current", r#"{"refresh":true}"#),
+        ("lineage.report", r#"{"pid":1}"#),
+        ("owner.report", r#"{"target":"1"}"#),
+        ("owner.report", r#"{"under":true,"dirs":["/tmp"],"exclude_pid":1}"#),
         ("process.list", r#"{"refresh":true}"#),
         ("process.list", r#"{"refresh":true,"classify":true}"#),
         (
@@ -430,7 +433,18 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         }
     }
     // The error texts of a rejected call are Go's, from either daemon.
-    for (method, params) in [("load.report", r#"{"top":0}"#), ("idle.report", r#"{"roots":["rel"]}"#), ("memory.current", r#""bad""#)] {
+    for (method, params) in [
+        ("load.report", r#"{"top":0}"#),
+        ("idle.report", r#"{"roots":["rel"]}"#),
+        ("memory.current", r#""bad""#),
+        ("lineage.report", r#"{"pid":0}"#),
+        ("lineage.report", r#"{"pid":99999999}"#),
+        ("owner.report", r#"{"target":"docs/x"}"#),
+        ("owner.report", r#"{"under":true,"dirs":["x"]}"#),
+        ("logs.query", r#"{"grep":"a**"}"#),
+        ("logs.query", r#"{"last_ms":-1}"#),
+        ("services.list", r#"{"domain":"gui"}"#),
+    ] {
         let p = jsonrpc_params(params);
         let go_err = go_client.call_raw(method, Some(&p), Duration::from_secs(5)).expect_err("rejected").to_string();
         let rust_err = rust_client.call_raw(method, Some(&p), Duration::from_secs(5)).expect_err("rejected").to_string();

@@ -112,8 +112,9 @@ a case reads from the host is scripted through the same seams the daemon's code 
 
 The host-facts methods (`memory.current`, `thermal.current`, `power.current`, `network.current`,
 `load.report`, `idle.report`) are recorded the same way as `contract/cases/daemon-host/`
-(`internal/daemonhost/contract_test.go`, replayed by `crates/daemon/tests/contract_host.rs`), and the process methods as `contract/cases/daemon-process/`
-(`contract_process.rs`), but the scripted part is the collector (and the classifier) behind each method: a case says what each collection
+(`internal/daemonhost/contract_test.go`, replayed by `crates/daemon/tests/contract_host.rs`), the process methods as `contract/cases/daemon-process/`
+(`contract_process.rs`), and lineage/owner/services/logs as `contract/cases/daemon-procinfo/` and
+`daemon-procinfo-host/` (`contract_procinfo.rs` in the daemon and cli crates), but the scripted part is the collector (and the classifier) behind each method: a case says what each collection
 returns, fails with, panics with or waits for, and moves the clock by hand, so the cache, the
 stale marking, the timeouts and the parameter checks are compared byte for byte. What a
 collector reads from the host is the CLI's own and is held by the command's cases. The CLI side

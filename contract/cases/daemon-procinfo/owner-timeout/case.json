@@ -1,0 +1,29 @@
+{
+  "work": {
+    "owner.report": {
+      "block": true
+    },
+    "owner.report under": {
+      "block": true
+    }
+  },
+  "requests": [
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":8080",
+        "timeout_ms": 30
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": [
+          "/tmp"
+        ],
+        "timeout_ms": 30
+      }
+    }
+  ]
+}

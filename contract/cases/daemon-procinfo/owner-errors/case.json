@@ -1,0 +1,27 @@
+{
+  "work": {
+    "owner.report": {
+      "error": "lsof exited 1"
+    },
+    "owner.report under": {
+      "error": "ps exited 1"
+    }
+  },
+  "requests": [
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":8080"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": [
+          "/tmp"
+        ]
+      }
+    }
+  ]
+}

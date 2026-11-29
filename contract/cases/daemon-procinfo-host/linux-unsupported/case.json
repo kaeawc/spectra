@@ -1,0 +1,44 @@
+{
+  "os": "linux",
+  "requests": [
+    {
+      "method": "services.list",
+      "params": {}
+    },
+    {
+      "method": "services.list",
+      "params": {
+        "domain": "user"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {}
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "process": "x",
+        "last_ms": 60000
+      }
+    },
+    {
+      "method": "services.list",
+      "params": {
+        "domain": "gui"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "grep": "("
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "last_ms": -1
+      }
+    }
+  ]
+}

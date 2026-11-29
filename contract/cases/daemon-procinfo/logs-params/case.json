@@ -1,0 +1,38 @@
+{
+  "requests": [
+    {
+      "method": "logs.query",
+      "params": "x"
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "last_ms": -1
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "top": -1
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "process": 1
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "top": "5"
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "allow_long_window": 1
+      }
+    }
+  ]
+}
