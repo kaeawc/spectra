@@ -1,0 +1,13 @@
+[
+  {
+    "method": "helper.net_capture.stop",
+    "params": {
+      "handle": "nope"
+    },
+    "error": {
+      "kind": "rpc",
+      "code": -32602,
+      "message": "unknown capture handle \"nope\""
+    }
+  }
+]

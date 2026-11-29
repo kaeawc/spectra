@@ -1,0 +1,15 @@
+{
+  "rule_id": "app-unsigned",
+  "firing": [
+    "build-mac",
+    "dev-mac (AAAAAAAA)",
+    "dev-mac (BBBBBBBB)"
+  ],
+  "clear": [
+    "ci-runner"
+  ],
+  "unknown": [
+    "bad-blob",
+    "offline-mac"
+  ]
+}

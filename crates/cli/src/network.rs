@@ -9,14 +9,15 @@
 //!   its endpoints, through `ctx.netdiag` ([`spectra_host::netdiag`]);
 //! - `network top`: processes ranked by bytes moved over a window ([`spectra_host::nettop`]);
 //! - `network capture summarize`: DNS, TLS ClientHello and HTTP/1.x metadata from a pcap file
-//!   ([`spectra_host::netcap`]).
-//!
-//! `network firewall` and `network capture start|stop` are not ported yet and take the
-//! not-yet-ported path.
+//!   ([`spectra_host::netcap`]);
+//! - `network capture start|stop`: a bounded tcpdump capture through the privileged helper
+//!   (`ctx.helper`), filed in the artifact manifest;
+//! - `network firewall`: the pf rules, through the privileged helper.
 
 pub mod captive;
 pub mod capture;
 pub mod diagnose;
+pub mod firewall;
 pub mod top;
 
 use std::io::Write;
@@ -27,7 +28,6 @@ use spectra_host::gosort;
 use spectra_host::netstate::{self, Connection, HostsEntry, ListeningPort, ProxyConfig, State, Throughput};
 
 use crate::api::{Cli, Ctx};
-use crate::dispatch::not_yet_ported;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -60,6 +60,26 @@ pub fn collect_connections(ctx: &Ctx, opts: &ConnectionsOptions) -> Vec<Connecti
         .collect()
 }
 
+/// The message Go prints when the privileged helper does not answer.
+pub(crate) const HELPER_NOT_RUNNING: &str = "privileged helper not running; install with: sudo spectra install-helper";
+
+/// A helper result as Go decodes it into `map[string]any`: every number a float64, so it
+/// encodes as Go's float64 does.
+pub(crate) fn go_any(v: &serde_json::Value) -> serde_json::Value {
+    use serde_json::Value;
+    match v {
+        Value::Number(n) => n.as_f64().and_then(serde_json::Number::from_f64).map_or(Value::Null, Value::Number),
+        Value::Array(a) => Value::Array(a.iter().map(go_any).collect()),
+        Value::Object(m) => Value::Object(m.iter().map(|(k, v)| (k.clone(), go_any(v))).collect()),
+        other => other.clone(),
+    }
+}
+
+/// [`go_any`] over a decoded result map; Go's nil map stays `None` (`null`).
+pub(crate) fn go_map(m: Option<&spectra_host::helperclient::ResultMap>) -> Option<serde_json::Value> {
+    m.map(|m| go_any(&serde_json::Value::Object(m.clone())))
+}
+
 /// Go's `json.NewEncoder(os.Stdout)` with `SetIndent("", "  ")`; the error is ignored, as Go does.
 pub(crate) fn encode<T: Serialize + ?Sized>(out: &mut dyn Write, v: &T) {
     let _ = Encoder { indent: true, escape_html: true }.encode(out, v);
@@ -76,7 +96,7 @@ const USAGE: &str = "usage: spectra network [--json]
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
         Some("connections") => return run_connections(cli, &args[1..]),
-        Some("firewall") => return not_yet_ported(cli, "network firewall"),
+        Some("firewall") => return firewall::run(cli, &args[1..]),
         Some("capture") => return capture::run(cli, &args[1..]),
         Some("diagnose") => return diagnose::run(cli, &args[1..]),
         Some("captive") => return captive::run(cli, &args[1..]),

@@ -1,0 +1,12 @@
+System launch daemon com.example.daemon
+  plist:   /Library/LaunchDaemons/com.example.daemon.plist (sha256 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08)
+  program: /Applications/Widget.app/Contents/MacOS/daemon
+  bundle:  /Applications/Widget.app (com.example.widget)
+  team id: ABCDE12345
+  now:     enabled,loaded,running (pid 9)
+Will run:
+  /bin/launchctl disable system/com.example.daemon
+  /bin/launchctl bootout system/com.example.daemon
+ran: /bin/launchctl disable system/com.example.daemon (exit 0) via spectra-helper
+ran: /bin/launchctl bootout system/com.example.daemon (exit 0) via spectra-helper
+com.example.daemon is now disabled,loaded,running

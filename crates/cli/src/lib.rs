@@ -63,6 +63,9 @@ pub mod cache;
 pub mod snapshot;
 // w8.3: the privileged helper's install, uninstall and status.
 pub mod install_helper;
+// w7.4: cross-host rollups and the toolchain reconcile plan.
+pub mod fleet;
+pub mod reconcile;
 
 use std::io::Write;
 

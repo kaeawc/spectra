@@ -1,0 +1,7 @@
+jdk drift across 6 host(s):
+  bad-blob                 unknown
+  build-mac                11, 17.0.10 (Zulu)
+  ci-runner                17.0.12 (Zulu), 21.0.6 (Temurin)
+  dev-mac (AAAAAAAA)       21
+  dev-mac (BBBBBBBB)       17
+  offline-mac              unknown

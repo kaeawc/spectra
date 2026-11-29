@@ -397,6 +397,7 @@ dependencies = [
  "kae-spectra-jvm",
  "kae-spectra-macos",
  "kae-spectra-protocol",
+ "kae-spectra-rules",
  "kae-spectra-store",
  "kae-spectra-sys",
  "lexopt",

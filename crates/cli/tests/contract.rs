@@ -26,6 +26,10 @@
 //!   recorded macOS tools, Linux `/proc`, `/sys` and `/etc` trees, probe responses, scripted
 //!   `nettop`/`ss` runs (replayed in order, advancing the clock), pcap files, and recorded TCP
 //!   dials and TLS handshakes verified against recorded roots.
+//! - `network-firewall/`, `network-capture-helper/` and `startup-system/`: the commands that go
+//!   through the privileged helper, with each helper-client call answered from `helper.json`
+//!   (and the requests checked against it), artifact-manifest writes in `mutations.json`, and
+//!   for `startup-system` the startup cases' launchd world, a terminal and its input.
 //! - `owner/`, `orphans/`, `idle/` and `spawns/`: the worktree-hygiene commands on recorded macOS
 //!   `ps`, `lsof` and `ss` answers and Linux `/proc` trees: pids, ports, paths and `--under`
 //!   (exit 4 included), leftovers by worktree with the daemon's recorded origins, long-idle
@@ -55,6 +59,9 @@
 //!   reports and Mach-O fixtures (`tree.json` over `root/`) with recorded `atos`, `mdfind`,
 //!   `sysctl` and `defaults` answers and an RLIMIT_CORE, `spectra core` over synthetic cores
 //!   with recorded `jhsdb` runs, and `spectra symbolicate` over recorded `atos` answers and stdin.
+//!
+//! - `fleet/` and `reconcile/`: `spectra fleet` and `spectra reconcile` over a seeded store (the
+//!   `snapshot/` cases' `seed`): rollups, drift matrices and toolchain plans.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -1048,6 +1055,77 @@ fn replay_network_kind(kind: &str, count: usize) {
         })
         .collect();
     assert!(failed.is_empty(), "{} of {} {kind} cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// The recorded helper of a helper-client case (`helper.json`).
+fn recorded_helper(case: &Case) -> Arc<spectra_host::helperclient::RecordedHelper> {
+    let raw = OsFs.read(&case.dir.join("helper.json")).unwrap_or_else(|e| panic!("{}: helper.json: {e}", case.name));
+    let exchanges: Vec<spectra_host::helperclient::Exchange> = serde_json::from_slice(&raw).expect("helper.json");
+    Arc::new(spectra_host::helperclient::RecordedHelper::new(exchanges))
+}
+
+/// The requests the Go build made (`helper.json`) against those `helper` was asked.
+fn check_helper_requests(case: &Case, helper: &spectra_host::helperclient::RecordedHelper) -> Result<(), String> {
+    let raw = OsFs.read(&case.dir.join("helper.json")).map_err(|e| format!("{}: helper.json: {e}", case.name))?;
+    let want: Vec<spectra_host::helperclient::Exchange> = serde_json::from_slice(&raw).expect("helper.json");
+    let want: Vec<(String, serde_json::Value)> = want.into_iter().map(|e| (e.method, e.params)).collect();
+    let got = helper.sent();
+    if want != got {
+        return Err(format!("{}: helper requests differ from the Go build\n  go:   {want:?}\n  rust: {got:?}", case.name));
+    }
+    Ok(())
+}
+
+/// Runs one `network-firewall` or `network-capture-helper` case: `inspect`'s inputs (tree, env,
+/// clock, zone), the recorded helper and the artifact manifest through a `MemWriter`. Stdout,
+/// stderr, the exit code, the helper requests and the manifest writes, in order, match Go's.
+fn run_network_helper_case(case: &Case) -> Result<(), String> {
+    use spectra_macos::nativeprofile::FileOp;
+    let (base, args) = inspect_ctx(case);
+    let helper = recorded_helper(case);
+    let writer = Arc::new(spectra_host::artifact::MemWriter::default());
+    let ctx = Ctx {
+        helper: Arc::clone(&helper) as Arc<dyn spectra_host::helperclient::HelperSource>,
+        artifacts: Arc::clone(&writer) as Arc<dyn spectra_host::artifact::ManifestWriter>,
+        ..base
+    };
+    let (code, out, err) = run(&ctx, &args);
+    std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+        .map_err(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))?;
+    check_helper_requests(case, &helper)?;
+    let got: Vec<FileOp> =
+        writer.writes().into_iter().map(|w| FileOp { op: w.op, path: w.path, mode: w.mode, data: w.data, ..FileOp::default() }).collect();
+    let raw = OsFs.read(&case.dir.join("mutations.json")).map_err(|e| format!("{}: mutations.json: {e}", case.name))?;
+    let want: Option<Vec<FileOp>> = serde_json::from_slice(&raw).map_err(|e| format!("{}: mutations.json: {e}", case.name))?;
+    let want = want.unwrap_or_default();
+    if want != got {
+        return Err(format!("{}: manifest writes differ from the Go build\n  go:   {want:?}\n  rust: {got:?}", case.name));
+    }
+    Ok(())
+}
+
+fn replay_network_helper(kind: &str, count: usize) {
+    let cases = spectra_contract::cases(kind);
+    assert_eq!(cases.len(), count, "{kind}: a case was added or removed");
+    let failed: Vec<String> = cases.iter().filter_map(|c| run_network_helper_case(c).err()).collect();
+    assert!(failed.is_empty(), "{} of {} {kind} cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+/// `spectra network firewall`, raw and JSON, through the helper client: rules with and without a
+/// trailing newline, none, a null, missing or non-object result, Go's float64 numbers, a
+/// missing, rate-limited and failing helper, and flag errors.
+#[test]
+fn network_firewall_matches_go_through_dispatch() {
+    replay_network_helper("network-firewall", 15);
+}
+
+/// `spectra network capture start|stop` through the helper client: the parameters sent, every
+/// result field the text prints, the artifact manifest (new, appended, sized from the capture,
+/// unreadable, no home), `stop --summarize` over a pcap in the tree, helper failures, usage and
+/// flag errors.
+#[test]
+fn network_capture_start_stop_match_go_through_dispatch() {
+    replay_network_helper("network-capture-helper", 30);
 }
 
 /// `spectra network`: routes, DNS, proxies, hosts overrides, listening ports, VPN tunnels and
@@ -2115,6 +2193,43 @@ fn startup_matches_go_through_dispatch() {
     replay_cases("startup", 56, &startup_ctx);
 }
 
+/// A `startup-system` case's terminal and its input.
+#[derive(Deserialize)]
+struct StartupSystemInput {
+    tty: bool,
+    stdin: String,
+}
+
+/// `spectra startup disable|enable --scope system` through the helper client, over the startup
+/// cases' launchd world: the plan, the prompt (yes, no, end of input), `--yes`, no terminal, JSON
+/// with the plan on stderr, helper refusals and outcomes, rate limits and errors at either step,
+/// and the `sudo launchctl` fallback without a helper or with one too old.
+#[test]
+fn startup_system_matches_go_through_dispatch() {
+    let cases = spectra_contract::cases("startup-system");
+    assert_eq!(cases.len(), 27, "startup-system: a case was added or removed");
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let (base, args) = startup_ctx(case);
+            let input: StartupSystemInput = case.input();
+            let stdin: Arc<dyn spectra_cli::api::Stdin> = if input.tty {
+                Arc::new(spectra_cli::api::TerminalStdin(input.stdin.into_bytes()))
+            } else {
+                Arc::new(spectra_cli::api::FixedStdin(input.stdin.into_bytes()))
+            };
+            let helper = recorded_helper(case);
+            let ctx = Ctx { helper: Arc::clone(&helper) as Arc<dyn spectra_host::helperclient::HelperSource>, stdin, ..base };
+            let (code, out, err) = run(&ctx, &args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .map_err(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+                .and_then(|()| check_helper_requests(case, &helper))
+                .err()
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} startup-system cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
 /// `spectra updates`, JSON and text, over install logs (`tree.json` over `root/`: plain, rotated
 /// `.gz`, corrupt and denied) and a recorded `system_profiler` for `--history`: the window,
 /// filters, truncation, Go's tie order, failures, flag errors and the Linux refusal.
@@ -3157,6 +3272,57 @@ fn snapshot_matches_go() {
         let (code, out, err) = run(&ctx, &input.args);
         assert_case(case, code, &out, &err);
         let _ = std::fs::remove_dir_all(&scratch);
+    }
+}
+
+// ---- fleet and reconcile (w7.4) ----------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct FleetInput {
+    args: Vec<String>,
+    env: std::collections::BTreeMap<String, String>,
+    /// This machine's name; "" when Go's `os.Hostname` failed.
+    hostname: String,
+    seed: Option<SnapshotSeed>,
+}
+
+/// `spectra fleet symptom|drift|issues` and `spectra reconcile`, JSON and text, over a seeded
+/// fleet (written through the Rust store into a scratch directory `ctx.local` maps
+/// `$HOME/.spectra/spectra.db` into): shared hostnames, an older snapshot behind the latest, hosts
+/// without usable JSON, a fleet with no findings, an empty store, no `HOME`, this machine's name
+/// (through `ctx.snapshot_host`), and the usage and flag errors: stdout, stderr and exit code.
+#[test]
+fn fleet_and_reconcile_match_go() {
+    for (kind, want) in [("fleet", 35), ("reconcile", 20)] {
+        let cases = spectra_contract::cases(kind);
+        assert_eq!(cases.len(), want, "{kind} cases");
+        for case in &cases {
+            let input: FleetInput = case.input();
+            let scratch = std::env::temp_dir().join(format!("spectra-contract-{kind}-{}-{}", std::process::id(), case.name));
+            let _ = std::fs::remove_dir_all(&scratch);
+            std::fs::create_dir_all(&scratch).expect("scratch");
+            if let (Some(seed), Some(home)) = (&input.seed, input.env.get("HOME")) {
+                let db = scratch.join(home.trim_start_matches('/')).join(".spectra/spectra.db");
+                std::fs::create_dir_all(db.parent().expect("parent")).expect("mkdir");
+                snapshot_write_seed(&db, seed);
+            }
+            let hostname = if input.hostname.is_empty() { Err("hostname unavailable".to_string()) } else { Ok(input.hostname.clone()) };
+            let ctx = Ctx {
+                env: Arc::new(spectra_base::env::MapEnv(input.env.clone())),
+                // The rules that read the disk see nothing.
+                fs: Arc::new(spectra_base::fs::RootedFs::new(scratch.join("no-root"))),
+                local: Arc::new(spectra_store::RootedDisk(scratch.clone())),
+                snapshot_host: Arc::new(spectra_store::snapshot::host::FixedHost {
+                    hostname,
+                    boot_time: Err("unused".into()),
+                    load_averages: Err("unused".into()),
+                }),
+                ..Ctx::system("test")
+            };
+            let (code, out, err) = run(&ctx, &input.args);
+            assert_case(case, code, &out, &err);
+            let _ = std::fs::remove_dir_all(&scratch);
+        }
     }
 }
 

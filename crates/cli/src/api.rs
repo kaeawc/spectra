@@ -33,6 +33,12 @@ pub trait Stdin: Send + Sync {
     /// A fresh reader over the input; a decoder reading one JSON value stops at its end instead
     /// of waiting for the stream to close, as Go's `json.Decoder` does.
     fn reader(&self) -> Box<dyn Read + Send>;
+
+    /// Whether the input is a terminal a person can answer a prompt on (Go's
+    /// `os.ModeCharDevice` check of `os.Stdin`).
+    fn is_terminal(&self) -> bool {
+        false
+    }
 }
 
 /// The process's standard input.
@@ -42,6 +48,28 @@ pub struct HostStdin;
 impl Stdin for HostStdin {
     fn reader(&self) -> Box<dyn Read + Send> {
         Box::new(io::stdin())
+    }
+
+    /// A character device, as Go checks (so `/dev/null` counts, as it does in Go).
+    #[cfg(unix)]
+    #[allow(clippy::disallowed_methods)] // the host seam itself
+    fn is_terminal(&self) -> bool {
+        use std::os::unix::fs::FileTypeExt;
+        std::fs::metadata("/dev/stdin").is_ok_and(|m| m.file_type().is_char_device())
+    }
+}
+
+/// A fixed input typed at a terminal: [`Stdin::is_terminal`] is true.
+#[derive(Clone, Debug, Default)]
+pub struct TerminalStdin(pub Vec<u8>);
+
+impl Stdin for TerminalStdin {
+    fn reader(&self) -> Box<dyn Read + Send> {
+        Box::new(io::Cursor::new(self.0.clone()))
+    }
+
+    fn is_terminal(&self) -> bool {
+        true
     }
 }
 
@@ -149,8 +177,10 @@ pub struct Ctx {
     /// The Apple Silicon SoC energy sampler (IOReport) for `spectra power --joules`; recorded
     /// cases replay a [`spectra_host::sysinfo::ioreport::FixedSoc`].
     pub soc: Arc<dyn SocSource>,
-    /// The privileged helper, for `spectra power --deep`; recorded cases replay a
-    /// [`spectra_host::helperclient::FixedHelper`].
+    /// The privileged helper, for `spectra power --deep`, `network firewall`, `network capture
+    /// start|stop` and `startup --scope system`; recorded cases replay a
+    /// [`spectra_host::helperclient::FixedHelper`] or a
+    /// [`spectra_host::helperclient::RecordedHelper`].
     pub helper: Arc<dyn HelperSource>,
     /// The daemon's recorded spawn origins for `spectra orphans`; recorded cases replay a
     /// [`spectra_host::orphans::origin::FixedOrigins`].
@@ -441,6 +471,28 @@ pub fn network_capture_summary(
     opts: &crate::network::capture::SummaryOptions,
 ) -> Result<spectra_host::netcap::PcapSummary, String> {
     crate::network::capture::summarize(ctx, opts)
+}
+
+/// What `spectra network capture start` does: the privileged helper (`ctx.helper`) starts a
+/// bounded tcpdump capture, filed in the artifact manifest through `ctx.artifacts` (Go's
+/// `helperclient.NetCaptureStart` and `recordNetworkCaptureArtifact`).
+pub fn network_capture_start(
+    ctx: &Ctx,
+    opts: &crate::network::capture::StartOptions,
+) -> Result<crate::network::capture::Recorded, spectra_host::helperclient::HelperError> {
+    crate::network::capture::start(ctx, opts)
+}
+
+/// What `spectra network capture stop` does: the privileged helper stops the capture `handle`,
+/// filed in the artifact manifest (Go's `helperclient.NetCaptureStop`).
+pub fn network_capture_stop(ctx: &Ctx, handle: &str) -> Result<crate::network::capture::Recorded, spectra_host::helperclient::HelperError> {
+    crate::network::capture::stop(ctx, handle)
+}
+
+/// What `spectra network firewall` reports: the pf rules, read by the privileged helper
+/// (`ctx.helper`; Go's `helperclient.FirewallRules`).
+pub fn network_firewall(ctx: &Ctx) -> Result<Option<spectra_host::helperclient::ResultMap>, spectra_host::helperclient::HelperError> {
+    crate::network::firewall::collect(ctx)
 }
 
 /// What `spectra owner` reports: who holds a port, a path or a pid, or with `opts.under` who is
@@ -1050,4 +1102,17 @@ pub fn cache(ctx: &Ctx, opts: crate::cache::Options) -> Result<crate::cache::Rep
 /// resolve ends in [`crate::snapshot::Error::DiffNotPorted`] until `internal/diff` lands (#805).
 pub fn snapshot(ctx: &Ctx, opts: crate::snapshot::Options) -> Result<crate::snapshot::Report, crate::snapshot::Error> {
     crate::snapshot::collect(ctx, &opts)
+}
+
+/// What `spectra fleet` reports over each stored host's latest snapshot in `~/.spectra/spectra.db`
+/// (through `ctx.local`): which hosts trip a rule, the findings the fleet shares, or JDK or app
+/// version drift (Go's `runFleet*` and `internal/fleet`). `Err` is the text Go prints.
+pub fn fleet(ctx: &Ctx, opts: crate::fleet::Options) -> Result<crate::fleet::Report, crate::fleet::Error> {
+    crate::fleet::collect(ctx, &opts)
+}
+
+/// What `spectra reconcile` prints: an advisory plan to make one stored host's toolchain match
+/// another's (Go's `runReconcileWithIO` and `fleet.Reconcile`). `Err` is the line Go prints.
+pub fn reconcile(ctx: &Ctx, opts: crate::reconcile::Options) -> Result<crate::reconcile::Report, String> {
+    crate::reconcile::collect(ctx, &opts)
 }
