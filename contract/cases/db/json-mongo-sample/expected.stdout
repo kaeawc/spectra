@@ -1,0 +1,62 @@
+{
+  "engine": "mongodb",
+  "schema": "app",
+  "table": "users",
+  "limit": 10,
+  "columns": [
+    "_id",
+    "active",
+    "addr",
+    "age",
+    "avatar",
+    "balance",
+    "big",
+    "created",
+    "email",
+    "n",
+    "nickname",
+    "score",
+    "tags"
+  ],
+  "rows": [
+    [
+      "64b7f0e5c2a4d3f1a2b3c4d5",
+      true,
+      {
+        "city": "Cambridge",
+        "zip": "02139"
+      },
+      41,
+      {
+        "Subtype": 0,
+        "Data": "3q0="
+      },
+      "12.50",
+      null,
+      "2026-08-30T12:00:00.12Z",
+      "a@example.com",
+      null,
+      null,
+      0.5,
+      [
+        "a",
+        "\u003cb\u003e"
+      ]
+    ],
+    [
+      "64b7f0e5c2a4d3f1a2b3c4d6",
+      null,
+      null,
+      null,
+      null,
+      null,
+      1e+21,
+      null,
+      "b@example.com",
+      12345678901,
+      null,
+      null,
+      null
+    ]
+  ]
+}

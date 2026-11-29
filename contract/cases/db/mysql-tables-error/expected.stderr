@@ -1,0 +1,1 @@
+dbinspect: mysql tables query: Error 1146 (42S02): Table 'information_schema.TABLES' doesn't exist

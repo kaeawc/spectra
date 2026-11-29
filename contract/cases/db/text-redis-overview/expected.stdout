@@ -1,0 +1,12 @@
+Engine          redis
+Server version  7.2.4
+Database        db0
+User            -
+Read-only       false
+Size            1 MB
+Connections     3 / 10000
+
+Schemas:
+  db0                             6 tables
+  db10                            2 tables
+  db2                             0 tables

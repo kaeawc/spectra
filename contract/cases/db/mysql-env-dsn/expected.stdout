@@ -1,0 +1,3 @@
+Foreign keys: 2
+  orders.invoice_lines(invoice_id,line) -> orders.invoices(id,line) on delete cascade  [fk_line_invoice]
+  orders.invoices(customer_id) -> crm.customers(id) on delete restrict  [fk_invoice_customer]

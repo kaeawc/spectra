@@ -1,0 +1,1 @@
+dbinspect: ping mongodb://ops:[redacted]@mongo1:27017,mongo2:27017/app?replicaSet=rs0: server selection error: context deadline exceeded

@@ -1,0 +1,52 @@
+{
+  "engine": "postgres",
+  "schema": "public",
+  "table": "weird\"name",
+  "limit": 10,
+  "columns": [
+    "id",
+    "payload",
+    "created_at",
+    "price",
+    "tags",
+    "ok",
+    "note",
+    "ratio",
+    "big",
+    "small"
+  ],
+  "rows": [
+    [
+      1,
+      "\\xdead",
+      "2026-08-30T12:00:00.12Z",
+      12.50,
+      [
+        "a",
+        "\u003cb\u003e"
+      ],
+      true,
+      "\u003ctag\u003e \u0026 \"quotes\" — and a note longer than sixty runes, cut",
+      0.5,
+      1e+21,
+      1e-7
+    ],
+    [
+      2,
+      null,
+      "2026-01-01T21:34:05Z",
+      {
+        "a": [
+          1,
+          2
+        ]
+      },
+      [],
+      false,
+      "",
+      100000,
+      1234567,
+      -0.0001
+    ]
+  ]
+}

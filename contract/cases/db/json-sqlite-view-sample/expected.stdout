@@ -1,0 +1,16 @@
+{
+  "engine": "sqlite",
+  "schema": "main",
+  "table": "order_emails",
+  "limit": 1,
+  "columns": [
+    "id",
+    "email"
+  ],
+  "rows": [
+    [
+      1,
+      "a@example.com"
+    ]
+  ]
+}

@@ -1,0 +1,10 @@
+Engine          mongodb
+Server version  7.0.12
+Database        app
+User            -
+Read-only       false
+Size            6 KB
+Connections     12 / 838860
+
+Schemas:
+  app                             3 tables

@@ -1,0 +1,20 @@
+{
+  "engine": "redis",
+  "schema": "db3",
+  "table": "tags",
+  "limit": 10,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "tags",
+      "set",
+      null,
+      []
+    ]
+  ]
+}

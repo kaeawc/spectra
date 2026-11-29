@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "schema",
+    "--dsn",
+    "mysql://app:pw@db/orders",
+    "--json"
+  ],
+  "root": false
+}
