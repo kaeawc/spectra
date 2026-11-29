@@ -1,0 +1,2 @@
+usage: spectra crash state [--json] [--host <h>] [--window 1h] <report.ips>
+Show what the machine was doing around a crash, from the nearest stored snapshot.

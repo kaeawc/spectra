@@ -1,0 +1,2 @@
+{"app_name":"MyApp","timestamp":"2026-11-22 12:00:00.00 +0000","bug_type":"309","name":"MyApp"}
+{"procName":"MyApp","pid":1,"termination":{"indicator":"x"},"faultingThread":0,"threads":[{"triggered":true,"frames":[]}],"usedImages":[]}

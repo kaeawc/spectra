@@ -1,0 +1,99 @@
+{
+  "ID": "toolchain-drift",
+  "Title": "Toolchain drift",
+  "Symptom": "A build, test, JVM, package manager, or language runtime works on one Mac but fails on another.",
+  "Description": "Collect local inventory and compare locally stored snapshots to interpret version, vendor, manager, and PATH differences.",
+  "Steps": [
+    {
+      "ID": "local",
+      "Title": "Collect local inventory",
+      "Purpose": "Record language runtimes, JDKs, build tools, Homebrew, managers, and environment paths.",
+      "Commands": [
+        {
+          "Args": [
+            "toolchain"
+          ],
+          "Description": "Show full toolchain inventory",
+          "Destructive": false
+        },
+        {
+          "Args": [
+            "toolchain",
+            "--json"
+          ],
+          "Description": "Emit full toolchain inventory as JSON",
+          "Destructive": false
+        },
+        {
+          "Args": [
+            "toolchain",
+            "brew",
+            "--json"
+          ],
+          "Description": "Emit Homebrew inventory as JSON",
+          "Destructive": false
+        },
+        {
+          "Args": [
+            "toolchain",
+            "jdks",
+            "--json"
+          ],
+          "Description": "Emit JDK inventory as JSON",
+          "Destructive": false
+        }
+      ],
+      "Signals": [
+        {
+          "Name": "PATH order differs",
+          "Meaning": "A different binary may be selected even when both machines have the tool."
+        },
+        {
+          "Name": "JDK vendor differs",
+          "Meaning": "Compiler, TLS, GC, and runtime behavior may diverge."
+        }
+      ]
+    },
+    {
+      "ID": "compare",
+      "Title": "Compare stored snapshots",
+      "Purpose": "Compare the local registry's saved snapshots for the two machines.",
+      "Commands": [
+        {
+          "Args": [
+            "reconcile",
+            "--from",
+            "alice-laptop",
+            "bob-laptop"
+          ],
+          "Description": "Create an advisory plan from locally stored snapshots",
+          "Destructive": false
+        },
+        {
+          "Args": [
+            "fleet",
+            "drift",
+            "--jdk"
+          ],
+          "Description": "Summarize JDK drift across locally stored snapshots",
+          "Destructive": false
+        }
+      ],
+      "Signals": null
+    }
+  ],
+  "References": [
+    {
+      "Title": "Toolchains",
+      "Path": "docs/inspection/toolchains.md"
+    },
+    {
+      "Title": "System inventory",
+      "Path": "docs/design/system-inventory.md"
+    },
+    {
+      "Title": "CLI toolchain commands",
+      "Path": "docs/operations/cli.md"
+    }
+  ]
+}

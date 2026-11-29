@@ -1,0 +1,36 @@
+# Storage bloat
+
+id:      storage-bloat
+symptom: Disk is filling up, an app is unexpectedly large, or state is spread across Library locations.
+
+Start with per-app storage, expand to system storage, and compare snapshots when the question is temporal.
+
+1. Inspect one app
+   Attribute app storage across Application Support, Caches, Containers, Group Containers, HTTPStorages, WebKit, Logs, and Preferences.
+   $ spectra -v /Applications/App.app
+     Inspect one app with storage footprint
+   $ spectra --json /Applications/App.app
+     Emit app result as JSON
+   - Containers dominates: The app is likely sandboxed or stores most state inside its sandbox container.
+   - Caches dominates: Data may be disposable, but app-specific cache safety still matters.
+
+2. Check system storage
+   Find volume pressure, user Library totals, and largest app bundles.
+   $ spectra storage
+     Show disk volumes and Library footprint
+   $ spectra storage --json
+     Emit storage state as JSON
+   $ spectra snapshot --baseline pre-incident
+     Save a baseline snapshot
+   $ spectra diff baseline pre-incident live
+     Compare baseline with live state
+
+3. Correlate with runtime
+   Connect growth to currently running processes.
+   $ spectra process
+     List running processes sorted by RSS
+
+References:
+  - Storage footprint: docs/inspection/storage-footprint.md
+  - Storage design: docs/design/storage.md
+  - CLI storage commands: docs/operations/cli.md

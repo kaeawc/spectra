@@ -34,10 +34,6 @@ pub struct Subcommand {
     pub handler: Handler,
 }
 
-const fn pending(name: &'static str, desc: &'static str) -> Subcommand {
-    Subcommand { name, desc, handler: Handler::NotYetPorted }
-}
-
 const fn ported(name: &'static str, desc: &'static str, f: fn(&mut Cli<'_>, &[String]) -> i32) -> Subcommand {
     Subcommand { name, desc, handler: Handler::Run(f) }
 }
@@ -77,7 +73,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ),
     ported("orphans", "Find leftover processes (parent pid 1) whose working directory is under a worktree root", crate::orphans::run),
     ported("process", "List running processes sorted by memory (RSS)", crate::process::run),
-    pending("playbook", "Show diagnostic playbooks and command plans"),
+    ported("playbook", "Show diagnostic playbooks and command plans", crate::playbook::run),
     ported("diff", "Diff two stored snapshots (alias for snapshot diff)", crate::diff::run),
     ported("rules", "Evaluate recommendations rules against a snapshot", crate::rules::run),
     ported("issues", "List, check, or update persisted issues from the recommendations engine", crate::issues::run),
@@ -129,7 +125,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("core", "Inspect crashed-process core files and suggest offline analyzers", crate::core::run),
     ported("crash", "Audit post-mortem readiness (can this machine produce a debuggable crash?)", crate::crash::run),
     ported("web", "Diff an Electron app's app.asar payload between two versions", crate::web::run),
-    pending("whatswrong", "Ranked whole-system triage: why is this Mac slow right now?"),
+    ported("whatswrong", "Ranked whole-system triage: why is this Mac slow right now?", crate::whatswrong::run),
     ported("cache", "Manage the local blob cache (stats, clear)", crate::cache::run),
     ported("version", "Print Spectra version and exit", run_version),
     ported("capabilities", "Describe the machine-readable interfaces this build supports", crate::capabilities::run),
@@ -298,21 +294,18 @@ mod tests {
 
     #[test]
     fn not_yet_ported_commands_say_so_and_print_nothing_on_stdout() {
-        for args in [&["playbook", "-h"][..], &["whatswrong", "--json"]] {
-            let (code, out, err) = run_on(Kind::Linux, args);
-            assert_eq!(code, EXIT_NOT_PORTED, "{args:?}");
-            assert_eq!(out, "", "{args:?}");
-            assert_eq!(
-                err,
-                format!("spectra {}: not yet ported to the Rust build; use the Go build of spectra for this command\n", args[0])
-            );
-        }
-        // A subcommand of a ported command that is not ported takes the same path, named in full.
-        let (code, out, err) = run_on(Kind::Linux, &["crash", "state"]);
-        assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
-        assert_eq!(err, "spectra crash state: not yet ported to the Rust build; use the Go build of spectra for this command\n");
-        // On macOS a pending command takes the same path; list runs as inspect, as in Go.
-        assert_eq!(run_on(Kind::Darwin, &["whatswrong", "--json"]).0, EXIT_NOT_PORTED);
+        // Every top-level command is ported now, so the pin is a synthesized table entry.
+        let sc = Subcommand { name: "example", desc: "", handler: Handler::NotYetPorted };
+        let ctx = Ctx { os: Kind::Linux, env: std::sync::Arc::new(MapEnv::default()), ..Ctx::system("v-test") };
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = run_subcommand(&mut Cli::new(&ctx, false, &mut out, &mut err), &sc, &strs(&["--json"]));
+        assert_eq!((code, out.as_slice()), (EXIT_NOT_PORTED, &b""[..]));
+        assert_eq!(
+            String::from_utf8(err).expect("utf8"),
+            "spectra example: not yet ported to the Rust build; use the Go build of spectra for this command\n"
+        );
+        assert!(SUBCOMMANDS.iter().all(|sc| matches!(sc.handler, Handler::Run(_))), "a pending entry: pin it here");
+        // On macOS list runs as inspect, as in Go.
         assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));
         // inspect -h passes the gate off macOS (Go prints inspect's help there).
         let (code, out, err) = run_on(Kind::Linux, &["inspect", "-h"]);

@@ -1,0 +1,44 @@
+# JVM memory
+
+id:      jvm-memory
+symptom: Java app is slow, memory-heavy, GC-bound, or suspected of leaking heap, metaspace, or classloaders.
+
+Start with process discovery, move to interpreted JVM findings, then collect heap, VM memory, JFR, or flamegraph evidence only when the target can tolerate it.
+
+1. Identify the target JVM
+   Find the PID and basic JVM metadata before collecting heavier diagnostics.
+   $ spectra jvm
+     List running JVMs
+   $ spectra jvm --json
+     List running JVMs as structured data
+   - Missing JVM: The app may not be Java-based, may be running under another user, or may require helper visibility.
+
+2. Interpret memory pressure
+   Join JVM args, GC counters, heap, metaspace, classloader, and code cache sections into findings.
+   $ spectra jvm <pid>
+     Inspect one JVM
+   $ spectra jvm explain <pid>
+     Generate interpreted findings
+   $ spectra jvm explain --samples 5 --interval 10s <pid>
+     Sample repeatedly when growth matters
+   - Heap used near max: Java objects are pressuring -Xmx; compare with heap histogram.
+   - Metaspace or classloader growth: Plugin reloads, dynamic proxies, or classloader leaks are possible.
+   - NMT unavailable: The JVM was not started with Native Memory Tracking; other VM sections still matter.
+
+3. Capture deeper evidence
+   Collect targeted artifacts for throughput, allocation, lock, or object-retention analysis.
+   $ spectra jvm heap-histogram <pid>
+     Summarize live object counts
+   $ spectra jvm vm-memory <pid>
+     Inspect VM-internal memory sections
+   $ spectra jvm jfr start <pid> --name incident
+     Start a JFR recording
+   $ spectra jvm flamegraph --event cpu --duration 30 --out ~/Desktop/cpu.html <pid>
+     Capture an async-profiler flamegraph
+   $ spectra jvm heap-dump --out ~/Desktop/app.hprof <pid>  # capture/pausing action
+     Capture a heap dump
+
+References:
+  - JVM inspection: docs/inspection/jvm.md
+  - Toolchains: docs/inspection/toolchains.md
+  - Privileged helper: docs/design/privileged-helper.md

@@ -1,0 +1,5 @@
+Usage of spectra playbook:
+  -commands
+    	Show only command plan for a playbook
+  -json
+    	Emit JSON instead of human output

@@ -1,0 +1,10 @@
+spectra jvm
+spectra jvm --json
+spectra jvm <pid>
+spectra jvm explain <pid>
+spectra jvm explain --samples 5 --interval 10s <pid>
+spectra jvm heap-histogram <pid>
+spectra jvm vm-memory <pid>
+spectra jvm jfr start <pid> --name incident
+spectra jvm flamegraph --event cpu --duration 30 --out ~/Desktop/cpu.html <pid>
+spectra jvm heap-dump --out ~/Desktop/app.hprof <pid>

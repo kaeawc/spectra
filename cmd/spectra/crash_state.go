@@ -235,7 +235,7 @@ func storeFullSnapshot(id string) (*snapshot.Snapshot, error) {
 }
 
 func openStoreDB() (*store.DB, func(), error) {
-	dbPath, err := store.DefaultPath()
+	dbPath, err := snapshotDBPath()
 	if err != nil {
 		return nil, nil, fmt.Errorf("resolve store path: %w", err)
 	}

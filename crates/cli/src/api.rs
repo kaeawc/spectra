@@ -253,6 +253,10 @@ pub struct Ctx {
     pub live_snapshot: Arc<dyn crate::snapshot::LiveSnapshot>,
     /// Ids for the rows the commands write to the local database (issues, fix records).
     pub ids: Arc<dyn spectra_base::idgen::IdGen>,
+    /// The live snapshot and backupd log `spectra playbook fseventsd-leak` analyzes.
+    pub playbook: Arc<dyn crate::playbook::Source>,
+    /// The signals, XPC attribution and daemon connection `spectra whatswrong` reads.
+    pub whatswrong: Arc<dyn crate::whatswrong::Source>,
     /// `spectra install-helper`'s host: the executable, stat, codesign checks, sudo commands,
     /// temp files and the helper client; recorded cases replay a
     /// [`crate::install_helper::FixedInstallHelper`].
@@ -309,6 +313,8 @@ impl Ctx {
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
             live_snapshot: Arc::new(crate::snapshot::HostLive),
             ids: Arc::new(spectra_base::idgen::default_generator()),
+            playbook: Arc::new(crate::playbook::HostSource),
+            whatswrong: Arc::new(crate::whatswrong::HostSource),
             helper_install: Arc::new(crate::install_helper::HostInstallHelper),
             db: Arc::new(spectra_store::dbinspect::HostConnector { env: Arc::new(SystemEnv) }),
         }
@@ -1302,4 +1308,29 @@ pub fn issues_check(
     req: &crate::issues::CheckRequest,
 ) -> Result<crate::issues::CheckReport, (crate::issues::Error, Vec<String>)> {
     crate::issues::check(ctx, req)
+}
+
+/// `spectra crash state`: the stored snapshot nearest a crash report's timestamp.
+pub fn crash_state(ctx: &Ctx, opts: &crate::crash::state::Options) -> Result<crate::crash::state::State, String> {
+    crate::crash::state::collect(ctx, opts)
+}
+
+/// `spectra playbook list`: the built-in playbooks by ID.
+pub fn playbook_list() -> Vec<spectra_rules::playbook::Playbook> {
+    crate::playbook::list()
+}
+
+/// `spectra playbook <id>`.
+pub fn playbook(id: &str) -> Option<spectra_rules::playbook::Playbook> {
+    crate::playbook::get(id)
+}
+
+/// `spectra playbook fseventsd-leak`: the analysis over a live snapshot and backupd's errors.
+pub fn playbook_fseventsd_leak(ctx: &Ctx) -> crate::playbook::FseventsdRun {
+    crate::playbook::fseventsd_leak(ctx)
+}
+
+/// `spectra whatswrong`: the ranked causes, families, daemon alerts and trend.
+pub fn whatswrong(ctx: &Ctx, opts: crate::whatswrong::Options) -> spectra_rules::whatswrong::Report {
+    crate::whatswrong::collect(ctx, opts)
 }
