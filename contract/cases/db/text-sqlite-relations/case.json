@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "relations",
+    "--dsn",
+    "data/app.db"
+  ],
+  "root": true
+}

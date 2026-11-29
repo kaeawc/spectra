@@ -4,12 +4,13 @@
 //!   ([`spectra_host::storagestate`]);
 //! - `storage growth`: what grew between two snapshot files ([`spectra_host::storagegrowth`]);
 //! - `storage cache-triage`: a cache root's subdirectories classified by how safe they are to
-//!   delete ([`spectra_host::cachetriage`]).
+//!   delete ([`spectra_host::cachetriage`]);
+//! - `storage db-check`: SQLite integrity, WAL and fragmentation ([`spectra_store::dbcheck`]).
 //!
-//! `storage db-check` (SQLite integrity checks) is not ported yet and takes the not-yet-ported
-//! path. The Go build serves the footprint from an on-disk blob cache that lands with the store
+//! The Go build serves the footprint from an on-disk blob cache that lands with the store
 //! (wave 7); this build always measures it, which is what `--fresh` asks for.
 
+pub mod dbcheck;
 pub mod growth;
 pub mod triage;
 
@@ -20,7 +21,6 @@ use spectra_base::gojson::{Encoder, GoTime};
 use spectra_host::storagestate::{self, Mount, SpotlightVolume, State, Volume, footprint};
 
 use crate::api::{Cli, Ctx};
-use crate::dispatch::not_yet_ported;
 use crate::flags::FlagSet;
 use crate::network::top::human_size;
 use crate::process::truncate;
@@ -61,7 +61,7 @@ pub(crate) fn encode<T: serde::Serialize + ?Sized>(out: &mut dyn Write, v: &T) {
 /// Go's `runStorage`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
-        Some("db-check") => return not_yet_ported(cli, "storage db-check"),
+        Some("db-check") => return dbcheck::run(cli, &args[1..]),
         Some("growth") => return growth::run(cli, &args[1..]),
         Some("cache-triage") => return triage::run(cli, &args[1..]),
         _ => {}

@@ -1,0 +1,246 @@
+[
+  {
+    "id": "app-debuggable-posture",
+    "severity": "high",
+    "source": "built-in"
+  },
+  {
+    "id": "app-gatekeeper-rejected",
+    "severity": "high",
+    "source": "built-in"
+  },
+  {
+    "id": "app-no-hardened-runtime",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "backup.destinationless_scheduler_leak",
+    "severity": "medium",
+    "source": "built-in",
+    "message": "backupd-auto is loaded with no Time Machine destination while an MSUPrepare snapshot is present.",
+    "fix": "Configure a Time Machine destination, or run `sudo tmutil disable` and `sudo killall -HUP fseventsd`."
+  },
+  {
+    "id": "brew-deprecated-formula",
+    "severity": "low",
+    "source": "built-in"
+  },
+  {
+    "id": "brew-stale-pinned",
+    "severity": "low",
+    "source": "built-in"
+  },
+  {
+    "id": "build-daemon-jdk-gone",
+    "severity": "high",
+    "source": "built-in"
+  },
+  {
+    "id": "build-daemon-jdk-mismatch",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "electron-chromium-eol",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "fd-pressure",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "java-home-mismatch",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jdk-major-version-drift",
+    "severity": "high",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-deadlock",
+    "severity": "high",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-eol-version",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-gc-algorithm",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-gc-log-pressure",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-gc-logging-disabled",
+    "severity": "low",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-gc-pressure",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-heap-dump-found",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-heap-vs-system",
+    "severity": "high",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-metaspace-pressure",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-native-memory-growth",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-oom-detected",
+    "severity": "high",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-oom-dump-disabled",
+    "severity": "low",
+    "source": "built-in"
+  },
+  {
+    "id": "jvm-rss-exceeds-heap",
+    "severity": "low",
+    "source": "built-in"
+  },
+  {
+    "id": "library-storage-footprint",
+    "severity": "low",
+    "source": "built-in",
+    "message": "Regenerable ~/Library data (DerivedData, CoreSimulator, iOS DeviceSupport, Caches) is over its threshold.",
+    "fix": "Run `spectra storage cache-triage`, then clear the named areas."
+  },
+  {
+    "id": "login-item-dangling",
+    "severity": "info",
+    "source": "built-in"
+  },
+  {
+    "id": "memory.compressor_excess",
+    "severity": "medium",
+    "source": "built-in",
+    "message": "VM compressor holds \u003e25% of physical RAM after 24h+ uptime.",
+    "fix": "Run `spectra memory` and check long-lived daemons."
+  },
+  {
+    "id": "memory.sustained_pressure",
+    "severity": "medium",
+    "source": "built-in",
+    "message": "Pressure is Warning for \u003e1h uptime, or Critical at any uptime.",
+    "fix": "Run `spectra memory` to inspect compressor, swap, and pressure details."
+  },
+  {
+    "id": "memory.swap_excess",
+    "severity": "medium",
+    "source": "built-in",
+    "message": "Swap used exceeds 10% of physical RAM.",
+    "fix": "Run `spectra memory`; expect latency spikes until the leaking or memory-heavy process is stopped."
+  },
+  {
+    "id": "network.hosts_override",
+    "severity": "info",
+    "source": "built-in"
+  },
+  {
+    "id": "network.proxy_configured",
+    "severity": "info",
+    "source": "built-in"
+  },
+  {
+    "id": "path-shadows-active-runtime",
+    "severity": "low",
+    "source": "built-in"
+  },
+  {
+    "id": "permission-mismatch",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "process-memory-hog",
+    "severity": "medium",
+    "source": "built-in"
+  },
+  {
+    "id": "sparse-file-inflation",
+    "severity": "info",
+    "source": "built-in"
+  },
+  {
+    "id": "spotlight.large_resident_indexer",
+    "severity": "medium",
+    "source": "built-in",
+    "message": "Spotlight indexer RSS exceeds 1 GiB after 6h uptime while indexing is enabled.",
+    "fix": "Run `spectra storage --spotlight`; if indexing remains stuck, consider `sudo mdutil -E \u003cvolume\u003e`."
+  },
+  {
+    "id": "storage.data_volume_near_full",
+    "severity": "medium",
+    "source": "built-in",
+    "message": "APFS data volume is more than 90% full.",
+    "fix": "Run `spectra storage` and free space on the Data volume."
+  },
+  {
+    "id": "storage.staged_major_update",
+    "severity": "info",
+    "source": "built-in",
+    "message": "A staged macOS upgrade snapshot has been sitting on disk for more than 7 days.",
+    "fix": "Run `spectra storage --snapshots` and configure or run Time Machine before continuing the macOS upgrade."
+  },
+  {
+    "id": "storage.system_volume_near_full",
+    "severity": "high",
+    "source": "built-in",
+    "message": "APFS system volume is more than 95% full.",
+    "fix": "Run `spectra storage`; verify staged macOS updates and system volume snapshots."
+  },
+  {
+    "id": "updates.stale_major_prepared",
+    "severity": "info",
+    "source": "built-in",
+    "message": "A prepared major macOS update is older than 30 days without a matching OS transition.",
+    "fix": "Run `spectra updates --since 30d`; complete the update or remove the pending update with explicit admin approval."
+  },
+  {
+    "id": "yaml-host",
+    "severity": "info",
+    "source": "rules/host.yml",
+    "message": "host {{ .host.hostname }} checked",
+    "fix": "nothing to do"
+  },
+  {
+    "id": "yaml-never",
+    "severity": "high",
+    "source": "rules/never.yml",
+    "message": "never fires"
+  },
+  {
+    "id": "yaml-slack",
+    "severity": "medium",
+    "source": "rules/host.yml",
+    "message": "Slack is installed at {{ .item.path }}"
+  }
+]

@@ -1,0 +1,5 @@
+ID                    SEVERITY  STATUS      RULE                            MESSAGE
+----------------------------------------------------------------------------------------------------
+seed-2                low       acknowledged  jdk-major-version-drift         Two JDK majors installed with a very long explanation that …
+
+1 issue(s)

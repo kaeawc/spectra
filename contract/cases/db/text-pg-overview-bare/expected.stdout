@@ -1,0 +1,12 @@
+Engine          postgres
+Server version  -
+Database        -
+User            -
+Read-only       false
+Size            0 B
+Connections     0 / 0
+
+Schemas:
+  billing                         4 tables
+  public                          12 tables
+  a_schema_name_that_is_longer_than_thirty  0 tables

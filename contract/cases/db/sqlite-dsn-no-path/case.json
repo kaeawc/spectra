@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "schema",
+    "--dsn",
+    "sqlite://"
+  ],
+  "root": true
+}

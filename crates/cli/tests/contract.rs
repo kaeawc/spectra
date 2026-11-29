@@ -62,6 +62,9 @@
 //!
 //! - `fleet/` and `reconcile/`: `spectra fleet` and `spectra reconcile` over a seeded store (the
 //!   `snapshot/` cases' `seed`): rollups, drift matrices and toolchain plans.
+//! - `rules/` and `issues/`: `spectra rules` and `spectra issues` (and `jvm heap-hprof
+//!   --file-issues`) over a seeded store with issues and fix history, rule files under `root/` and
+//!   a fixed live snapshot.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -75,6 +78,9 @@ use spectra_base::hostos::Kind;
 use spectra_cli::Ctx;
 use spectra_contract::{Case, first_difference};
 use spectra_host::memstate::{DarwinSample, FixedMemory};
+
+#[path = "contract/db.rs"]
+mod db;
 
 /// The seams a case replays: its env, clock, runner and filesystem, on `os`.
 fn ctx(case: &Case, os: Kind, version: &str) -> Ctx {
@@ -3396,6 +3402,29 @@ fn fleet_and_reconcile_match_go() {
     }
 }
 
+/// The recorder's `ctRulesDBState`: every issue and fix by ID and the snapshot IDs newest first.
+fn rules_db_state(path: &std::path::Path) -> serde_json::Value {
+    let db = spectra_store::store::Db::open(path).expect("open state db");
+    let mut issues = Vec::new();
+    for h in db.list_hosts().expect("hosts") {
+        issues.extend(db.list_issues(&h.machine_uuid, "").expect("issues"));
+    }
+    issues.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut fixes = Vec::new();
+    for is in &issues {
+        fixes.extend(db.list_applied_fixes(&is.id).expect("fixes"));
+    }
+    fixes.sort_by(|a, b| a.id.cmp(&b.id));
+    let snapshots: Vec<String> = db.list_snapshots("").expect("snapshots").into_iter().map(|s| s.id).collect();
+    let nil_or = |v: serde_json::Value| if v.as_array().is_some_and(Vec::is_empty) { serde_json::Value::Null } else { v };
+    let raw = |v: Vec<u8>| -> serde_json::Value { serde_json::from_slice(&v).expect("json") };
+    serde_json::json!({
+        "issues": nil_or(raw(spectra_base::gojson::to_vec(&issues).expect("issues json"))),
+        "fixes": nil_or(raw(spectra_base::gojson::to_vec(&fixes).expect("fixes json"))),
+        "snapshots": nil_or(serde_json::json!(snapshots)),
+    })
+}
+
 // ---- snapshot create (w7.1) --------------------------------------------------------------------
 
 #[derive(Deserialize, Default)]
@@ -3639,4 +3668,134 @@ fn install_helper_matches_go_through_dispatch() {
     assert_eq!(cases.len(), 40, "install-helper: a case was added or removed");
     let failed: Vec<String> = cases.iter().filter_map(|case| run_install_helper_case(case).err()).collect();
     assert!(failed.is_empty(), "{} of {} install-helper cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+// ---- rules and issues (w7.2) -------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct RulesInput {
+    args: Vec<String>,
+    env: std::collections::BTreeMap<String, String>,
+    now: String,
+    seed: Option<SnapshotSeed>,
+    /// The snapshot a live capture returns.
+    live: String,
+}
+
+#[derive(Deserialize)]
+struct RulesSeedIssue {
+    machine_uuid: String,
+    snapshot_id: String,
+    rule_id: String,
+    subject: String,
+    severity: String,
+    message: String,
+    fix: String,
+    status: String,
+    at: String,
+}
+
+#[derive(Deserialize)]
+struct RulesSeedFix {
+    issue: usize,
+    applied_by: String,
+    command: String,
+    output: String,
+    exit_code: i64,
+    at: String,
+}
+
+#[derive(Deserialize)]
+struct RulesIssuesSeed {
+    issues: Option<Vec<RulesSeedIssue>>,
+    fixes: Option<Vec<RulesSeedFix>>,
+}
+
+#[derive(Deserialize)]
+struct RulesSeedOnly {
+    seed: Option<RulesIssuesSeed>,
+}
+
+/// Writes the seeded issues and fixes as the Go recorder did: each at its own time, with ids
+/// from `Sequence::new("seed")`.
+fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
+    use spectra_store::store::{AppliedFixInput, Db, FindingInput, Options};
+    let at = |s: &str| -> jiff::Timestamp { s.parse().expect("seed time") };
+    let clock = Arc::new(FakeClock::new(at("2026-11-29T12:00:00Z")));
+    let opts = Options { clock: Some(clock.clone()), ids: Some(Arc::new(spectra_base::idgen::Sequence::new("seed"))) };
+    let db = Db::open_with_options(path, opts).expect("open seed db");
+    let mut ids = Vec::new();
+    for is in seed.issues.iter().flatten() {
+        clock.set(at(&is.at));
+        let finding = FindingInput {
+            rule_id: is.rule_id.clone(),
+            subject: is.subject.clone(),
+            severity: is.severity.clone(),
+            message: is.message.clone(),
+            fix: is.fix.clone(),
+        };
+        let got = db.upsert_issues(&is.machine_uuid, &is.snapshot_id, &[finding]).expect("seed issue");
+        if is.status != "open" {
+            db.update_issue_status(&got[0], &is.status).expect("seed status");
+        }
+        ids.push(got[0].clone());
+    }
+    for f in seed.fixes.iter().flatten() {
+        clock.set(at(&f.at));
+        let fix = AppliedFixInput {
+            issue_id: ids[f.issue].clone(),
+            applied_by: f.applied_by.clone(),
+            command: f.command.clone(),
+            output: f.output.clone(),
+            exit_code: f.exit_code,
+        };
+        db.record_applied_fix(&fix).expect("seed fix");
+    }
+}
+
+/// `spectra rules` (live and stored snapshots, YAML rules, globs, overrides) with `list`,
+/// `explain` and `validate`, and `spectra issues` (every subcommand) with
+/// `jvm heap-hprof --file-issues`: over a seeded database (written through the Rust store into a
+/// scratch directory `ctx.local` maps `$HOME/.spectra/spectra.db` into), rule files under
+/// `root/` (the working directory), a fixed live snapshot, and the issues database stamped by the
+/// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
+#[test]
+fn rules_and_issues_match_go() {
+    for (kind, want) in [("rules", 39), ("issues", 44)] {
+        let cases = spectra_contract::cases(kind);
+        assert_eq!(cases.len(), want, "{kind} cases");
+        for case in &cases {
+            let input: RulesInput = case.input();
+            let issues: RulesSeedOnly = case.input();
+            let scratch = std::env::temp_dir().join(format!("spectra-contract-{kind}-{}-{}", std::process::id(), case.name));
+            let _ = std::fs::remove_dir_all(&scratch);
+            std::fs::create_dir_all(&scratch).expect("scratch");
+            if let (Some(seed), Some(home)) = (&input.seed, input.env.get("HOME")) {
+                let db = scratch.join(home.trim_start_matches('/')).join(".spectra/spectra.db");
+                std::fs::create_dir_all(db.parent().expect("parent")).expect("mkdir");
+                snapshot_write_seed(&db, seed);
+                if let Some(seed) = &issues.seed {
+                    rules_write_issues(&db, seed);
+                }
+            }
+            let live = spectra_store::snapshotquery::decode_snapshot(input.live.as_bytes()).expect("live snapshot");
+            let ctx = Ctx {
+                env: Arc::new(spectra_base::env::MapEnv(input.env.clone())),
+                clock: Arc::new(FakeClock::new(input.now.parse().expect("now"))),
+                fs: Arc::new(case.fs()),
+                local: Arc::new(spectra_store::RootedDisk(scratch.clone())),
+                live_snapshot: Arc::new(spectra_cli::snapshot::FixedLive(live)),
+                ids: Arc::new(spectra_base::idgen::Sequence::new("issue")),
+                ..Ctx::system("test")
+            };
+            let (code, out, err) = run(&ctx, &input.args);
+            assert_case(case, code, &out, &err);
+            if let (Ok(want), Some(home)) = (OsFs.read(&case.dir.join("state.json")), input.env.get("HOME")) {
+                let db = scratch.join(home.trim_start_matches('/')).join(".spectra/spectra.db");
+                let want: serde_json::Value = serde_json::from_slice(&want).expect("state.json");
+                assert_eq!(rules_db_state(&db), want, "{}: database after the command", case.dir.display());
+            }
+            let _ = std::fs::remove_dir_all(&scratch);
+        }
+    }
 }

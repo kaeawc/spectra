@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "relations"
+  ],
+  "env": {
+    "DATABASE_URL": "data/app.db"
+  },
+  "root": true
+}

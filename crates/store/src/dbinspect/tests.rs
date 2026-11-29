@@ -1,0 +1,490 @@
+//! The ported `internal/dbinspect` tests for the engines this build has: `dbinspect_test.go`
+//! (redaction, discovery, the postgres collectors on a fake connection) and `sqlite_test.go`
+//! (the SQLite collectors end to end on a real file).
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+use spectra_base::proc::{FakeRunner, Output, match_exact};
+use spectra_host::netstate::Connection;
+
+use super::*;
+
+/// A fresh directory removed on drop (Go's `t.TempDir`).
+pub(crate) struct TempDir(PathBuf);
+
+impl TempDir {
+    pub(crate) fn new() -> TempDir {
+        static N: AtomicU64 = AtomicU64::new(0);
+        let dir = std::env::temp_dir().join(format!("spectra-db-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        TempDir(dir)
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn redact_dsn_masks_passwords() {
+    let cases = [
+        (
+            "postgres://app:s3cret@db.internal:5432/orders?sslmode=require",
+            "postgres://app:[redacted]@db.internal:5432/orders?sslmode=require",
+        ),
+        ("postgres://app@db.internal/orders", "postgres://app@db.internal/orders"),
+        ("host=db.internal user=app password=s3cret dbname=orders", "host=db.internal user=app password=[redacted] dbname=orders"),
+        ("s3cret", "[redacted]"),
+        ("", ""),
+        // Beyond Go's table: what url.Parse and url.String do at the edges.
+        ("POSTGRES://u:p@h/x", "postgres://u:[redacted]@h/x"),
+        ("redis://:p%40ss@cache:6379/0", "redis://:[redacted]@cache:6379/0"),
+        ("mysql://a%2Fb:pw@h/db", "mysql://a%2Fb:[redacted]@h/db"),
+        ("postgres://u:p@h:port/x", "[redacted]"),
+        ("postgres://u:p%zz@h/x", "[redacted]"),
+        ("sqlite://", "sqlite:"),
+        ("sqlite:///abs/app.db", "sqlite:///abs/app.db"),
+        ("host=a  PASSWORD=x", "host=a PASSWORD=[redacted]"),
+    ];
+    for (input, want) in cases {
+        assert_eq!(redact_dsn(input), want, "{input}");
+    }
+}
+
+#[test]
+fn discover_connections_keeps_database_ports() {
+    let conn = |pid, command: &str, remote: &str| Connection {
+        pid,
+        command: command.into(),
+        proto: "tcp".into(),
+        local_addr: "127.0.0.1:52344".into(),
+        remote_addr: remote.into(),
+        state: "established".into(),
+    };
+    let got = discover_connections(&[
+        conn(101, "orders-api", "10.0.0.5:5432"),
+        conn(102, "reports", "[::1]:3306"),
+        conn(103, "browser", "142.250.1.1:443"),
+        conn(104, "dns", ""),
+        conn(105, "odd", "host:+6379"),
+    ]);
+    assert_eq!(got.len(), 3, "{got:?}");
+    assert_eq!((got[0].engine, got[0].pid, got[0].port), (Engine::Postgres, 101, 5432));
+    assert_eq!((got[1].engine, got[1].port), (Engine::MySql, 3306));
+    // strconv.Atoi takes a sign.
+    assert_eq!((got[2].engine, got[2].port), (Engine::Redis, 6379));
+}
+
+#[test]
+fn discover_env_redacts() {
+    let env: BTreeMapEnv = [
+        ("DATABASE_URL", "postgres://app:s3cret@db.internal/orders"),
+        ("PGPASSWORD", "s3cret"),
+        ("PGHOST", "db.internal"),
+        ("UNRELATED", "x"),
+    ]
+    .into_iter()
+    .collect();
+    let got = discover_env(|k| env.get(k).map(|v| (*v).to_string()).unwrap_or_default());
+    assert_eq!(got.len(), 3, "{got:?}");
+    let by = |n: &str| got.iter().find(|h| h.name == n).expect(n).clone();
+    let url = by("DATABASE_URL");
+    assert_eq!(url.engine, Engine::Postgres);
+    assert!(!url.value.contains("s3cret"), "{url:?}");
+    assert_eq!(by("PGPASSWORD").value, "[redacted]");
+    assert_eq!(by("PGHOST").value, "db.internal");
+}
+
+type BTreeMapEnv = std::collections::BTreeMap<&'static str, &'static str>;
+
+/// Every query a fake connection ran, with its arguments.
+type QueryLog = Arc<Mutex<Vec<(String, Vec<Value>)>>>;
+
+/// Canned rows for queries matched by substring, with every query and its arguments kept.
+#[derive(Default)]
+struct FakeConn {
+    results: Vec<(&'static str, Rows)>,
+    log: QueryLog,
+}
+
+impl Conn for FakeConn {
+    fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows, String> {
+        self.log.lock().expect("log").push((sql.into(), args.to_vec()));
+        self.results
+            .iter()
+            .find(|(k, _)| sql.contains(k))
+            .map(|(_, r)| r.clone())
+            .ok_or_else(|| format!("fakeConn: no canned result for query: {sql}"))
+    }
+}
+
+struct FakeConnector {
+    results: Vec<(&'static str, Rows)>,
+    log: QueryLog,
+}
+
+impl FakeConnector {
+    fn new(results: Vec<(&'static str, Rows)>) -> Self {
+        FakeConnector { results, log: Arc::default() }
+    }
+}
+
+impl SqlitePaths for FakeConnector {
+    fn host_path(&self, path: &str) -> PathBuf {
+        PathBuf::from(path)
+    }
+}
+
+impl Connector for FakeConnector {
+    fn connect(&self, _: Engine, _: &str, _: Duration) -> Result<Box<dyn Conn>, Error> {
+        Ok(Box::new(FakeConn { results: self.results.clone(), log: Arc::clone(&self.log) }))
+    }
+}
+
+fn t(s: &str) -> Value {
+    Value::Text(s.into())
+}
+
+fn rows(rows: Vec<Vec<Value>>) -> Rows {
+    Rows { rows, ..Rows::default() }
+}
+
+#[test]
+fn collect_overview_reads_server_facts() {
+    let c = FakeConnector::new(vec![
+        (
+            "pg_database_size",
+            rows(vec![vec![t("16.3"), t("orders"), t("app"), Value::Bool(true), Value::Int(52_428_800), Value::Int(7), Value::Int(100)]]),
+        ),
+        ("GROUP BY n.nspname", rows(vec![vec![t("billing"), Value::Int(4)], vec![t("public"), Value::Int(12)]])),
+    ]);
+    let got = collect_overview(&c, "postgres://x", &Options::default()).expect("overview");
+    assert_eq!((got.server_version.as_str(), got.database.as_str(), got.read_only_session), ("16.3", "orders", true));
+    assert_eq!((got.connections, got.max_connections, got.size_bytes), (7, 100, 52_428_800));
+    assert_eq!(got.schemas.len(), 2);
+    assert_eq!(got.schemas[1].table_count, 12);
+}
+
+#[test]
+fn collect_schema_attaches_columns_and_indexes() {
+    let c = FakeConnector::new(vec![
+        ("CASE c.relkind", rows(vec![vec![t("public"), t("orders"), t("table"), Value::Int(1500), Value::Int(8_192_000)]])),
+        (
+            "NOT a.attisdropped",
+            rows(vec![
+                vec![t("public"), t("orders"), t("id"), t("bigint"), Value::Bool(false), t("nextval('orders_id_seq')"), Value::Bool(true)],
+                vec![t("public"), t("orders"), t("customer_email"), t("text"), Value::Bool(true), t(""), Value::Bool(false)],
+            ]),
+        ),
+        (
+            "pg_get_indexdef",
+            rows(vec![vec![
+                t("public"),
+                t("orders"),
+                t("orders_pkey"),
+                t("CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"),
+                Value::Bool(true),
+                Value::Bool(true),
+            ]]),
+        ),
+    ]);
+    let got = collect_schema(&c, "postgres://x", "public", &Options::default()).expect("schema");
+    let tables = got.tables.expect("tables");
+    assert_eq!(tables.len(), 1);
+    let tbl = &tables[0];
+    assert_eq!((tbl.estimated_rows, tbl.columns.len(), tbl.indexes.len()), (1500, 2, 1));
+    assert!(tbl.columns[0].primary_key);
+    assert_eq!(tbl.columns[1].name, "customer_email");
+    for (_, args) in c.log.lock().expect("log").iter() {
+        assert_eq!(args, &vec![t("public")], "schema filter not bound");
+    }
+}
+
+#[test]
+fn collect_relations_expands_action_codes() {
+    let c = FakeConnector::new(vec![(
+        "pg_constraint",
+        rows(vec![vec![
+            t("orders_customer_fk"),
+            t("public"),
+            t("orders"),
+            Value::Strings(vec!["customer_id".into()]),
+            t("public"),
+            t("customers"),
+            Value::Strings(vec!["id".into()]),
+            t("c"),
+            t("a"),
+        ]]),
+    )]);
+    let got = collect_relations(&c, "postgres://x", "", &Options::default()).expect("relations");
+    let fks = got.foreign_keys.expect("fks");
+    assert_eq!(fks.len(), 1);
+    assert_eq!((fks[0].on_delete.as_str(), fks[0].on_update.as_str()), ("cascade", "no action"));
+    assert_eq!(fks[0].from_columns.as_deref(), Some(&["customer_id".to_string()][..]));
+    assert_eq!(fks[0].to_table, "customers");
+    assert_eq!(postgres::fk_action("x"), "x");
+}
+
+#[test]
+fn collect_stats_reads_estimates() {
+    let c = FakeConnector::new(vec![(
+        "pg_stat_user_tables",
+        rows(vec![vec![
+            t("public"),
+            t("orders"),
+            Value::Int(12000),
+            Value::Int(340),
+            Value::Int(1500),
+            Value::Int(90),
+            Value::Int(8_192_000),
+            t("2026-08-29T02:11:00Z"),
+            t(""),
+        ]]),
+    )]);
+    let got = collect_stats(&c, "postgres://x", "", &Options::default()).expect("stats");
+    let tables = got.tables.expect("tables");
+    assert_eq!((tables[0].seq_scans, tables[0].last_vacuum.as_str()), (12000, "2026-08-29T02:11:00Z"));
+}
+
+#[test]
+fn sample_table_resolves_quotes_and_shows_values() {
+    let when: jiff::Timestamp = "2026-08-30T12:00:00Z".parse().expect("ts");
+    let c = FakeConnector::new(vec![
+        ("to_regclass", rows(vec![vec![t("public"), t("weird\"name")]])),
+        (
+            "SELECT * FROM",
+            Rows {
+                columns: vec!["id".into(), "payload".into(), "created_at".into()],
+                rows: vec![vec![Value::Int(1), Value::Bytes(vec![0xde, 0xad]), Value::Time(when)]],
+                err: None,
+            },
+        ),
+    ]);
+    let got = sample_table(&c, "postgres://x", "public.weird\"name", 0, &Options::default()).expect("sample");
+    assert_eq!(got.limit, 10);
+    assert_eq!((got.schema.as_str(), got.table.as_str()), ("public", "weird\"name"));
+    let r = got.rows.expect("rows");
+    assert_eq!(r[0][1], Cell::Text("\\xdead".into()));
+    assert_eq!(r[0][2], Cell::Text("2026-08-30T12:00:00Z".into()));
+    let log = c.log.lock().expect("log");
+    let (sql, args) = log.last().expect("sample query");
+    assert!(sql.contains("\"public\".\"weird\"\"name\""), "{sql}");
+    assert!(sql.contains("LIMIT $1"), "{sql}");
+    assert_eq!(args, &vec![Value::Int(10)]);
+}
+
+#[test]
+fn sample_table_caps_the_limit() {
+    let c = FakeConnector::new(vec![
+        ("to_regclass", rows(vec![vec![t("public"), t("orders")]])),
+        ("SELECT * FROM", Rows { columns: vec!["id".into()], ..Rows::default() }),
+    ]);
+    let got = sample_table(&c, "postgres://x", "orders", 99_999, &Options::default()).expect("sample");
+    assert_eq!(got.limit, MAX_SAMPLE_LIMIT);
+    assert_eq!(got.rows, None, "no rows is Go's nil slice");
+}
+
+#[test]
+fn sample_table_not_found() {
+    let c = FakeConnector::new(vec![("to_regclass", Rows::default())]);
+    let e = sample_table(&c, "postgres://x", "nope", 5, &Options::default()).expect_err("not found");
+    assert_eq!(e.to_string(), "dbinspect: table \"nope\" not found");
+}
+
+#[test]
+fn engines_resolve_from_the_dsn() {
+    let o = Options::default();
+    assert_eq!(resolve_engine("postgresql://h/db", &o), Engine::Postgres);
+    assert_eq!(resolve_engine("user:pw@tcp(h:3306)/db", &o), Engine::MySql);
+    assert_eq!(resolve_engine("/var/db/app.sqlite3", &o), Engine::Sqlite);
+    assert_eq!(resolve_engine("REDIS://h", &o), Engine::Redis);
+    assert_eq!(resolve_engine("mongodb+srv://h", &o), Engine::Mongo);
+    assert_eq!(resolve_engine("host=db", &o), Engine::Postgres);
+    assert_eq!(resolve_engine("", &o), Engine::Postgres);
+    assert_eq!(resolve_engine("x", &Options { engine: Engine::Sqlite, ..o }), Engine::Sqlite);
+    let c = FakeConnector::new(Vec::new());
+    assert_eq!(collect_overview(&c, "mysql://h/db", &o), Err(Error::NotPorted(Engine::MySql)));
+}
+
+#[test]
+fn display_values_match_go() {
+    assert_eq!(display_value(&Value::Strings(vec!["a".into(), "<b>".into()])), Cell::Raw("[\"a\",\"\\u003cb\\u003e\"]".into()));
+    assert_eq!(display_value(&Value::Json("{\"a\": [1, 2]}".into())), Cell::Raw("{\"a\":[1,2]}".into()));
+    assert_eq!(Cell::Raw("12".into()).go_v(), "[49 50]");
+    for (f, want) in
+        [(1e21, "1e+21"), (1e-7, "1e-07"), (100000.0, "100000"), (1234567.0, "1.234567e+06"), (-0.0001, "-0.0001"), (0.5, "0.5")]
+    {
+        assert_eq!(Cell::Float(f).go_v(), want, "{f}");
+    }
+    let t: jiff::Timestamp = "2026-01-02T03:04:05.120+05:30".parse().expect("ts");
+    assert_eq!(display_value(&Value::Time(t)), Cell::Text("2026-01-01T21:34:05.12Z".into()));
+}
+
+#[test]
+fn parse_lsof_sqlite_files_folds_sidecars() {
+    let out = "COMMAND   PID  USER   FD   TYPE  DEVICE  SIZE/OFF  NODE NAME
+notes     314  alice  12u  REG   1,4     32768     99   /Users/alice/Library/Group Containers/notes.sqlite
+notes     314  alice  13u  REG   1,4     8192      100  /Users/alice/Library/Group Containers/notes.sqlite-wal
+chrome    512  alice  40u  REG   1,4     4096      101  /Users/alice/Library/Caches/History.db
+chrome    512  alice  41u  IPv4  0xdead  0t0       TCP  1.2.3.4:443 (ESTABLISHED)
+daemon    600  root   5u   REG   1,4     1024      102  /var/log/system.log";
+    let got = parse_lsof_sqlite_files(out);
+    assert_eq!(got.len(), 2, "{got:?}");
+    assert_eq!((got[0].path.as_str(), got[0].pid), ("/Users/alice/Library/Group Containers/notes.sqlite", 314));
+    assert_eq!((got[1].command.as_str(), got[1].path.as_str()), ("chrome", "/Users/alice/Library/Caches/History.db"));
+}
+
+#[test]
+fn discover_sqlite_files_runs_lsof_once() {
+    let fake = FakeRunner::new();
+    let out = "c 1 u 1u REG 1,4 1 1 /x/app.db\n";
+    fake.on(match_exact("lsof", &["-nP"]), Output { stdout: out.into(), ..Output::default() });
+    assert_eq!(discover_sqlite_files(&fake).len(), 1);
+    let failing = FakeRunner::new();
+    failing.on(match_exact("lsof", &["-nP"]), Output { stdout: out.into(), exit_code: 1, ..Output::default() });
+    assert!(discover_sqlite_files(&failing).is_empty(), "a failing lsof finds nothing");
+}
+
+#[test]
+fn sqlite_paths_from_dsns() {
+    let cases = [
+        ("sqlite:///var/db/app.db", Ok("/var/db/app.db")),
+        ("sqlite://app.db", Ok("app.db")),
+        ("sqlite://data/app%20x.db?mode=rw", Ok("data/app x.db")),
+        ("file:/var/db/app.db?mode=rw", Ok("/var/db/app.db")),
+        ("/var/db/app.sqlite3", Ok("/var/db/app.sqlite3")),
+        ("", Err("dbinspect: sqlite dsn  has no file path")),
+        ("sqlite://", Err("dbinspect: sqlite dsn sqlite: has no file path")),
+    ];
+    for (dsn, want) in cases {
+        assert_eq!(sqlite_path(dsn).map_err(|e| e.to_string()), want.map(String::from).map_err(String::from), "{dsn}");
+    }
+}
+
+/// Go's `createSQLiteFixture`: two tables, PK/nullable/default columns, an index, a view, a
+/// foreign key, rows and ANALYZE output.
+fn sqlite_fixture(dir: &TempDir) -> String {
+    let path = dir.path().join("app.db");
+    let db = rusqlite::Connection::open(&path).expect("open fixture");
+    db.execute_batch(
+        "CREATE TABLE customers (id INTEGER PRIMARY KEY, email TEXT NOT NULL);
+         CREATE TABLE orders (
+             id INTEGER PRIMARY KEY,
+             customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+             note TEXT DEFAULT 'pending',
+             payload BLOB
+         );
+         CREATE INDEX idx_orders_customer ON orders(customer_id);
+         CREATE VIEW order_emails AS SELECT o.id, c.email FROM orders o JOIN customers c ON c.id = o.customer_id;
+         INSERT INTO customers (id, email) VALUES (1, 'a@example.com'), (2, 'b@example.com');
+         INSERT INTO orders (id, customer_id, note, payload) VALUES (1, 1, 'first', X'DEAD'), (2, 2, NULL, NULL);
+         ANALYZE;",
+    )
+    .expect("fixture");
+    path.to_string_lossy().into_owned()
+}
+
+fn host() -> HostConnector {
+    HostConnector { env: Arc::new(spectra_base::env::MapEnv::default()) }
+}
+
+#[test]
+fn sqlite_overview_end_to_end() {
+    let dir = TempDir::new();
+    let path = sqlite_fixture(&dir);
+    let got = collect_overview(&host(), &path, &Options::default()).expect("overview");
+    assert_eq!(got.engine, Engine::Sqlite);
+    assert!(!got.server_version.is_empty());
+    assert!(got.read_only_session, "query_only not reported");
+    assert!(got.size_bytes > 0);
+    assert_eq!(got.schemas, vec![SchemaSummary { name: "main".into(), table_count: 2 }]);
+}
+
+#[test]
+fn sqlite_schema_end_to_end() {
+    let dir = TempDir::new();
+    let path = sqlite_fixture(&dir);
+    let got = collect_schema(&host(), &format!("sqlite://{path}"), "", &Options::default()).expect("schema");
+    let tables = got.tables.expect("tables");
+    assert_eq!(tables.len(), 3);
+    let orders = tables.iter().find(|t| t.name == "orders").expect("orders");
+    assert_eq!((orders.kind.as_str(), orders.columns.len()), ("table", 4));
+    assert!(orders.columns[0].primary_key);
+    assert!(!orders.columns[1].nullable && !orders.columns[1].primary_key);
+    assert_eq!((orders.columns[2].default.as_str(), orders.columns[2].nullable), ("'pending'", true));
+    let idx = orders.indexes.iter().find(|i| i.name == "idx_orders_customer").expect("index");
+    assert!(!idx.unique && idx.definition.contains("CREATE INDEX"));
+    assert_eq!(tables.iter().find(|t| t.name == "order_emails").expect("view").kind, "view");
+    let other = collect_schema(&host(), &path, "other", &Options::default()).expect("other");
+    assert_eq!(other.tables, None);
+}
+
+#[test]
+fn sqlite_relations_end_to_end() {
+    let dir = TempDir::new();
+    let path = sqlite_fixture(&dir);
+    let fks = collect_relations(&host(), &path, "", &Options::default()).expect("relations").foreign_keys.expect("fks");
+    assert_eq!(fks.len(), 1);
+    assert_eq!((fks[0].from_table.as_str(), fks[0].to_table.as_str(), fks[0].on_delete.as_str()), ("orders", "customers", "cascade"));
+    assert_eq!(fks[0].from_columns.as_deref(), Some(&["customer_id".to_string()][..]));
+    assert_eq!(fks[0].name, "orders_fk_0");
+}
+
+#[test]
+fn sqlite_stats_end_to_end() {
+    let dir = TempDir::new();
+    let path = sqlite_fixture(&dir);
+    let tables = collect_stats(&host(), &path, "", &Options::default()).expect("stats").tables.expect("tables");
+    assert_eq!(tables.len(), 2);
+    assert_eq!(tables.iter().find(|t| t.name == "orders").expect("orders").live_rows, 2);
+}
+
+#[test]
+fn sqlite_sample_end_to_end() {
+    let dir = TempDir::new();
+    let path = sqlite_fixture(&dir);
+    let got = sample_table(&host(), &path, "main.orders", 0, &Options::default()).expect("sample");
+    assert_eq!((got.schema.as_str(), got.table.as_str(), got.limit), ("main", "orders", 10));
+    let cols = got.columns.expect("columns");
+    assert_eq!((cols.len(), cols[3].as_str()), (4, "payload"));
+    let r = got.rows.expect("rows");
+    assert_eq!(r.len(), 2);
+    assert_eq!(r[0][3], Cell::Text("\\xdead".into()));
+    assert_eq!(r[1][2], Cell::Null);
+    let e = sample_table(&host(), &path, "nope", 5, &Options::default()).expect_err("missing");
+    assert!(e.to_string().contains("not found"), "{e}");
+}
+
+#[test]
+fn sqlite_session_refuses_writes() {
+    let dir = TempDir::new();
+    let path = sqlite_fixture(&dir);
+    let mut conn = connect_sqlite(&path, &host()).expect("connect");
+    let e = conn.query("DELETE FROM orders", &[]).expect_err("write refused");
+    let e = e.to_lowercase();
+    assert!(e.contains("readonly") || e.contains("read-only") || e.contains("read only"), "{e}");
+}
+
+#[test]
+fn sqlite_connect_missing_file() {
+    let dir = TempDir::new();
+    let missing = dir.path().join("missing.db");
+    assert!(connect_sqlite(&missing.to_string_lossy(), &host()).is_err());
+}
+
+#[test]
+fn json_reports_match_go_shapes() {
+    let r = SchemaReport { engine: Engine::Postgres, tables: None };
+    assert_eq!(String::from_utf8(spectra_base::gojson::to_vec(&r).expect("json")).expect("utf8"), r#"{"engine":"postgres","tables":null}"#);
+    let d = Discovery::default();
+    assert_eq!(String::from_utf8(spectra_base::gojson::to_vec(&d).expect("json")).expect("utf8"), "{}");
+}

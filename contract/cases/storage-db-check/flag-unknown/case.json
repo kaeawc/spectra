@@ -1,0 +1,9 @@
+{
+  "args": [
+    "storage",
+    "db-check",
+    "--deep",
+    "x"
+  ],
+  "root": false
+}

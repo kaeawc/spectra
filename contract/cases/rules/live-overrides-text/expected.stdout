@@ -1,0 +1,5 @@
+SEVERITY  RULE                            MESSAGE
+------------------------------------------------------------------------------------------
+medium    app-no-hardened-runtime         [Notes Helper] Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.
+
+1 finding(s)

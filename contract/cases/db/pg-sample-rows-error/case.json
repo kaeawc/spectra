@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--limit",
+    "-3",
+    "orders"
+  ],
+  "root": false
+}

@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "schema"
+  ],
+  "env": {
+    "SPECTRA_DB_DSN": "host=db"
+  },
+  "root": false
+}

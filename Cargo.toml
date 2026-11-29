@@ -29,7 +29,7 @@ spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "
 spectra-macos = { package = "kae-spectra-macos", path = "crates/macos", version = "0.3.0" }
 spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3.0" }
 spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", version = "0.3.0" }
-spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0" }
+spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0", default-features = false }
 spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
 spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", version = "0.3.0" }
 spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0" }
@@ -48,10 +48,13 @@ flate2 = { version = "1.1", default-features = false, features = ["rust_backend"
 # Go `regexp` filters (`spectra updates --history --grep`, `spectra logs --grep`).
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
 # The per-user daemon's socket server (crates/daemon only): Unix listener, per-connection tasks,
-# timers and SIGTERM. Nothing else in the workspace may depend on it.
+# timers and SIGTERM. Elsewhere only crates/store's `db` feature uses it, as the current-thread
+# runtime tokio-postgres needs.
 tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
 # The local SQLite store (crates/store), with SQLite compiled in (no system library).
 rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+# `spectra db` against PostgreSQL (crates/store, `db` feature): a read-only session, no TLS yet.
+tokio-postgres = { version = "0.7.18", default-features = false, features = ["runtime"] }
 # CEL predicates in YAML rule files (crates/rules), without chrono/regex/base64 extensions.
 cel = { version = "=0.16.1", default-features = false }
 # YAML rule and profile files with line numbers (crates/rules): the event parser reports positions.

@@ -7,6 +7,8 @@
 
 pub mod anomaly;
 pub mod cache;
+pub mod dbcheck;
+pub mod dbinspect;
 pub mod diag;
 pub mod diff;
 pub mod metrics;

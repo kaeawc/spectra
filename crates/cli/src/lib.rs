@@ -6,6 +6,7 @@
 pub mod alerts;
 pub mod api;
 pub mod capabilities;
+pub mod db;
 pub mod devices;
 pub mod dispatch;
 pub mod du;
@@ -74,7 +75,9 @@ pub mod timeline;
 pub mod install_helper;
 // w7.4: cross-host rollups and the toolchain reconcile plan.
 pub mod fleet;
+pub mod issues;
 pub mod reconcile;
+pub mod rules;
 
 use std::io::Write;
 

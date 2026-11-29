@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\n  \"summary\": \"process history for pid 42\",\n  \"raw\": [],\n  \"timestamp\": \"2026-11-20T12:00:00Z\"\n}"}],"structuredContent":{"summary":"process history for pid 42","raw":[],"timestamp":"2026-11-20T12:00:00Z"}}}

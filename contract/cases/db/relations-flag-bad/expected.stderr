@@ -1,0 +1,8 @@
+invalid boolean value "maybe" for -json: parse error
+Usage of spectra db relations:
+  -dsn string
+    	Connection string (default: SPECTRA_DB_DSN, DATABASE_URL, then PG* env vars)
+  -json
+    	Emit JSON instead of a human summary
+  -schema string
+    	Limit to one schema (default: all user schemas)

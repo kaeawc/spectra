@@ -1,0 +1,7 @@
+SEVERITY  RULE                            MESSAGE
+------------------------------------------------------------------------------------------
+medium    app-no-hardened-runtime         [Notes Helper] Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.
+medium    yaml-slack                      [/Applications/Slack.app] Slack is installed at /Applications/Slack.app
+info      yaml-host                       host build-mac checked
+
+3 finding(s)
