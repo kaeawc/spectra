@@ -63,7 +63,8 @@
 //!   `snapshot/` cases' `seed`): rollups, drift matrices and toolchain plans.
 //! - `rules/` and `issues/`: `spectra rules` and `spectra issues` (and `jvm heap-hprof
 //!   --file-issues`) over a seeded store with issues and fix history, rule files under `root/` and
-//!   a fixed live snapshot.
+//!   a fixed live snapshot; `crash-state/`: `spectra crash state` over `.ips` reports and the
+//!   same seeded store.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -3567,13 +3568,14 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 
 /// `spectra rules` (live and stored snapshots, YAML rules, globs, overrides) with `list`,
 /// `explain` and `validate`, and `spectra issues` (every subcommand) with
-/// `jvm heap-hprof --file-issues`: over a seeded database (written through the Rust store into a
+/// `jvm heap-hprof --file-issues`, and `spectra crash state` over `.ips` reports: over a seeded
+/// database (written through the Rust store into a
 /// scratch directory `ctx.local` maps `$HOME/.spectra/spectra.db` into), rule files under
 /// `root/` (the working directory), a fixed live snapshot, and the issues database stamped by the
 /// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 39), ("issues", 44)] {
+    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 24)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
