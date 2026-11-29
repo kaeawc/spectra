@@ -163,11 +163,19 @@ func contractIdleLinux(t *testing.T, c contracttest.Case) contractIdleHost {
 	return contractIdleHost{env: env, euid: 1000, phase: &phase, files: beforeDir}
 }
 
+// contractIdleVia lets the daemon cases (contract_report_daemon_test.go) record the same hosts
+// with a scripted daemon.
+var contractIdleVia *ctReportScript
+
 func contractIdleRecord(t *testing.T, name string, h contractIdleHost, c contracttest.Case, args []string) {
 	t.Helper()
 	origDeps, origDaemon := newIdleDeps, idleDaemon
 	defer func() { newIdleDeps, idleDaemon = origDeps, origDaemon }()
 	idleDaemon = nil
+	if contractIdleVia != nil {
+		idleDaemon = contractIdleVia.caller(t)
+		h.env.input["daemon"] = contractIdleVia.input()
+	}
 	env := h.env
 	root := filepath.Join(c.Dir, "root")
 	clock, err := time.Parse(time.RFC3339, contractIdleClock)

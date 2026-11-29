@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::io;
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::FileInfo;
 use spectra_base::gojson::{self, GoTime};
 
@@ -15,11 +15,14 @@ use crate::pressure::gopath;
 use crate::process::Info;
 
 /// The `spectra idle --json` document; the MCP idle tool returns the same value.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub roots: Vec<String>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub pids: Vec<i64>,
     pub min_age_seconds: i64,
     pub max_cpu_pct: f64,
@@ -30,6 +33,7 @@ pub struct Report {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub hint: String,
     pub result: FindResult,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub limitations: Vec<String>,
 }
 

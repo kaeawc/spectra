@@ -1,0 +1,126 @@
+{
+  "verdict": "hold",
+  "reason": "1-minute load 12.00 is at or above the limit 12.00 (1.5 x 8 CPUs)",
+  "exit_code": 3,
+  "load1": 12,
+  "load_limit": 12,
+  "cpus": 8,
+  "available_gb": 24,
+  "min_free_gb": 8,
+  "backoff_free_gb": 4,
+  "cause": {
+    "kind": "other",
+    "detail": "directory /Users/user/wts/lane1 leads the CPU table; top process go (pid 710)",
+    "cpu_pct": 111.9
+  },
+  "top_cpu": [
+    {
+      "pid": 710,
+      "command": "go",
+      "cpu_pct": 80.5,
+      "rss_kib": 1800000,
+      "cwd": "/Users/user/wts/lane1/pkg",
+      "dir": "/Users/user/wts/lane1"
+    },
+    {
+      "pid": 801,
+      "command": "qemu-system-aarch64",
+      "cpu_pct": 62.8,
+      "rss_kib": 2900000,
+      "cwd": "/",
+      "dir": "/"
+    }
+  ],
+  "top_rss": [
+    {
+      "pid": 801,
+      "command": "qemu-system-aarch64",
+      "cpu_pct": 62.8,
+      "rss_kib": 2900000,
+      "cwd": "/",
+      "dir": "/"
+    },
+    {
+      "pid": 710,
+      "command": "go",
+      "cpu_pct": 80.5,
+      "rss_kib": 1800000,
+      "cwd": "/Users/user/wts/lane1/pkg",
+      "dir": "/Users/user/wts/lane1"
+    }
+  ],
+  "families": [
+    {
+      "name": "go",
+      "kind": "other",
+      "members": 1,
+      "cpu_pct": 80.5,
+      "rss_kib": 1800000
+    },
+    {
+      "name": "Emulator (qemu)",
+      "kind": "emulator",
+      "members": 2,
+      "cpu_pct": 64.3,
+      "rss_kib": 2909000
+    }
+  ],
+  "dirs": [
+    {
+      "dir": "/Users/user/wts/lane1",
+      "procs": 3,
+      "cpu_pct": 111.9,
+      "rss_kib": 1858100
+    },
+    {
+      "dir": "/",
+      "procs": 3,
+      "cpu_pct": 64.89999999999999,
+      "rss_kib": 2929480
+    }
+  ],
+  "unknown": {
+    "dir": "unknown",
+    "procs": 3,
+    "cpu_pct": 21.500000000000004,
+    "rss_kib": 251000
+  },
+  "devices": {
+    "simulators": 1,
+    "emulators": 1,
+    "booted": 2,
+    "booted_recently": 1,
+    "boot_window_seconds": 300,
+    "by_root": [],
+    "list": [
+      {
+        "kind": "simulator",
+        "id": "0A1B2C3D-1111-2222-3333-444455556666",
+        "udid": "0A1B2C3D-1111-2222-3333-444455556666",
+        "pid": 600,
+        "members": 2,
+        "cpu_pct": 21.400000000000002,
+        "rss_kib": 246000,
+        "started_at": "2026-11-23T03:57:00-06:00",
+        "age_seconds": 180,
+        "booted_recently": true
+      },
+      {
+        "kind": "emulator",
+        "id": "Pixel_7",
+        "avd": "Pixel_7",
+        "pid": 801,
+        "members": 2,
+        "cpu_pct": 64.3,
+        "rss_kib": 2909000,
+        "started_at": "2026-11-23T02:00:00-06:00",
+        "age_seconds": 7200,
+        "booted_recently": false
+      }
+    ]
+  },
+  "cpu_window_ms": 0,
+  "cpu_basis": "recent",
+  "elapsed_ms": 0,
+  "process_count": 12
+}

@@ -15,7 +15,7 @@ pub mod wait;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 
 use crate::process::{Info, sub_nanos};
@@ -72,25 +72,29 @@ pub struct Sample {
 }
 
 /// One ancestor in a parent chain.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Link {
     pub pid: i64,
     pub command: String,
 }
 
 /// Cheap evidence of what a process is blocked on.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Wait {
     /// Linux kernel wait channel.
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub wchan: String,
     /// Open files named like locks.
     #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub lock_files: Vec<String>,
 }
 
 /// One descendant of an idle holder.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Member {
     pub pid: i64,
     pub ppid: i64,
@@ -103,7 +107,8 @@ pub struct Member {
 }
 
 /// One idle process and its (equally idle) subtree.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Holder {
     pub pid: i64,
     pub ppid: i64,
@@ -120,11 +125,13 @@ pub struct Holder {
     pub age_seconds: i64,
     pub cpu_pct: f64,
     pub tree_cpu_pct: f64,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub descendants: Vec<Member>,
     /// The full count when `descendants` was capped.
     pub descendants_total: i64,
     /// Nearest parent first.
     #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub chain: Vec<Link>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wait: Option<Wait>,
@@ -132,8 +139,10 @@ pub struct Holder {
 
 /// The outcome of [`find`]. The counts are of in-scope processes that were not reported, by
 /// reason.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct FindResult {
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub holders: Vec<Holder>,
     pub checked: i64,
     #[serde(rename = "skipped_young")]
@@ -145,6 +154,7 @@ pub struct FindResult {
     /// Idle processes folded into an idle ancestor's subtree.
     pub nested: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub missing_pids: Vec<i64>,
 }
 

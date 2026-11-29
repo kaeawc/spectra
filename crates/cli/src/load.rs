@@ -1,9 +1,9 @@
 //! `spectra load` (`cmd/spectra/load.go`): can this machine take another job, and if not, who is
 //! using it? An admit/hold/backoff verdict from the 1-minute load and available memory, with
 //! CPU and RSS attributed to processes, families, repo worktrees, CI runners and booted
-//! simulators and emulators. It measures in this process: Go asks the per-user daemon first (its
-//! CPU tracker answers without sleeping through the window), and the daemon is not part of this
-//! build, so `--no-daemon` is accepted and changes nothing.
+//! simulators and emulators. It asks the per-user daemon first (its CPU tracker answers without
+//! sleeping through the window) and measures in this process when none answers or `--no-daemon`
+//! is given.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -170,7 +170,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let backoff = fs.float64("backoff-free-gb", def.backoff_free_gb, "Back off when available memory is below this many GiB");
     let boot_window =
         fs.duration("boot-window", def.boot_window, "Count a simulator or emulator as booted recently when it started within this window");
-    let _no_daemon = fs.bool("no-daemon", false, "Measure in this process instead of asking the running daemon (also SPECTRA_NO_DAEMON=1)");
+    let no_daemon = fs.bool("no-daemon", false, "Measure in this process instead of asking the running daemon (also SPECTRA_NO_DAEMON=1)");
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
@@ -187,12 +187,16 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "spectra load: invalid arguments (see --help)");
         return 2;
     }
-    let rep = match crate::api::load(cli.ctx, opts) {
-        Ok(r) => r,
-        Err(e) => {
-            let _ = writeln!(cli.stderr, "spectra load: {e}");
-            return 1;
-        }
+    let from_daemon = if no_daemon.get() { None } else { crate::reports::load_via_daemon(cli.ctx, &opts, cli.stderr) };
+    let rep = match from_daemon {
+        Some(r) => r,
+        None => match crate::api::load(cli.ctx, opts) {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = writeln!(cli.stderr, "spectra load: {e}");
+                return 1;
+            }
+        },
     };
     if as_json.get() {
         // Go's json.NewEncoder(stdout) with SetIndent("", "  "), which fails on a NaN or

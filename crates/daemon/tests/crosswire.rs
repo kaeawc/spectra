@@ -478,3 +478,43 @@ fn the_go_load_and_idle_commands_use_the_rust_daemon() {
     let _ = client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
     assert!(daemon.wait_exit(Duration::from_secs(15)), "the Rust daemon did not stop");
 }
+
+/// The Rust CLI's `load` and `idle` ask a Go daemon first, as the Go CLI does.
+#[test]
+fn the_rust_load_and_idle_commands_use_the_go_daemon() {
+    let (Some(go), Some(rust)) = (bin("SPECTRA_GO_BIN"), bin("SPECTRA_RUST_BIN")) else {
+        eprintln!("skipped: set SPECTRA_GO_BIN and SPECTRA_RUST_BIN to the two builds of spectra");
+        return;
+    };
+    let tree = Tree::new("hm");
+    let mut daemon = ChildDaemon(
+        tree.command(&go)
+            .args(["daemon", "run", "--no-notify", "--idle-timeout", "5m"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn the Go daemon"),
+    );
+    let client = wait_for_client(&tree.paths(), Duration::from_secs(20));
+    let run_rust = |args: &[&str]| {
+        let o = tree.command(&rust).args(args).output().expect("run the Rust CLI");
+        (o.status.code().unwrap_or(-1), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let (code, out, err) = run_rust(&["load", "--json", "--root", "/tmp", "--sample", "0"]);
+    assert!(matches!(code, 0 | 3 | 4), "load exited {code}: {err}");
+    assert!(!err.contains("measuring locally"), "the daemon refused: {err}");
+    let report: serde_json::Value = serde_json::from_str(&out).expect("load JSON");
+    assert!(report["verdict"].is_string() && report["cpus"].is_number(), "{out}");
+    let (_, _, err) = run_rust(&["idle", "--root", "/tmp", "--window", "100ms", "--timeout", "10m", "--json"]);
+    assert!(
+        err.contains("spectra idle: daemon: daemon RPC -32602: timeout must be at most 5m0s; measuring locally"),
+        "the Go daemon did not answer: {err}"
+    );
+    let (code, out, err) = run_rust(&["idle", "--root", "/tmp", "--window", "100ms", "--timeout", "20s", "--json"]);
+    assert!(matches!(code, 0 | 3), "idle exited {code}: {err}");
+    assert!(!err.contains("measuring locally"), "{err}");
+    let report: serde_json::Value = serde_json::from_str(&out).expect("idle JSON");
+    assert!(report["result"].is_object(), "{out}");
+    let _ = client.call::<(), serde_json::Value>(protocol::METHOD_SHUTDOWN, None, Duration::from_secs(5));
+    assert!(daemon.wait_exit(Duration::from_secs(15)), "the Go daemon did not stop");
+}
