@@ -311,9 +311,6 @@ mod tests {
         let (code, out, err) = run_on(Kind::Linux, &["storage", "db-check", "/x.db"]);
         assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
         assert_eq!(err, "spectra storage db-check: not yet ported to the Rust build; use the Go build of spectra for this command\n");
-        let (code, _, err) = run_on(Kind::Linux, &["network", "diagnose"]);
-        assert_eq!(code, EXIT_NOT_PORTED);
-        assert!(err.starts_with("spectra network diagnose: not yet ported"), "{err}");
         // On macOS a pending command takes the same path; list runs as inspect, as in Go.
         assert_eq!(run_on(Kind::Darwin, &["db", "--json"]).0, EXIT_NOT_PORTED);
         assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));

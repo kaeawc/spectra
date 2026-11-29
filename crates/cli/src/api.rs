@@ -195,6 +195,9 @@ pub struct Ctx {
     /// The captive-portal probe's HTTP GET, for `spectra network captive`; recorded cases replay
     /// a [`spectra_host::captiveportal::FixedFetcher`].
     pub captive: Arc<dyn Fetcher>,
+    /// `spectra network diagnose`'s TCP dials, TLS handshakes and chain verification; recorded
+    /// cases replay a [`spectra_host::netdiag::FixedProbes`].
+    pub netdiag: Arc<dyn spectra_host::netdiag::Probes>,
     /// The zone process start times are shown in (Go's `time.Local`).
     pub tz: TimeZone,
     /// What `spectra version` prints (Go's ldflags-stamped `main.version`).
@@ -276,6 +279,7 @@ impl Ctx {
             stdin: Arc::new(HostStdin),
             interrupt,
             captive: Arc::new(HttpFetcher { env: Arc::new(SystemEnv) }),
+            netdiag: Arc::new(spectra_host::netdiag::HostProbes),
             tz: spectra_host::localtz::local(&SystemEnv, &OsFs),
             version: version.into(),
             debug_logger,
@@ -449,6 +453,13 @@ pub fn network_connections(ctx: &Ctx, opts: crate::network::ConnectionsOptions) 
 /// `ctx.captive` (Go's `captiveportal.Probe`).
 pub fn network_captive(ctx: &Ctx) -> spectra_host::captiveportal::ProbeResult {
     crate::network::captive::collect(ctx)
+}
+
+/// What `spectra network diagnose` reports: the network state, the matching processes and
+/// sockets, and bounded probes of their endpoints through `ctx.netdiag` (Go's
+/// `netdiag.Diagnose`).
+pub fn network_diagnose(ctx: &Ctx, opts: &spectra_host::netdiag::Options) -> spectra_host::netdiag::Report {
+    crate::network::diagnose::collect(ctx, opts)
 }
 
 /// What `spectra network top` reports: processes ranked by the bytes they moved over the window,
