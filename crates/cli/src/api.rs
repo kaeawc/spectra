@@ -190,6 +190,9 @@ pub struct Ctx {
     pub mounts: Arc<dyn MountSource>,
     /// Standard input.
     pub stdin: Arc<dyn Stdin>,
+    /// Ends the work of a daemon call whose deadline passed or whose client went away (Go's
+    /// `ctx.Err()`); `None` for a command that runs to the end.
+    pub cancel: Option<spectra_base::proc::CancelToken>,
     /// Ctrl-C, for the watch modes.
     pub interrupt: Arc<dyn Interrupt>,
     /// The captive-portal probe's HTTP GET, for `spectra network captive`; recorded cases replay
@@ -292,6 +295,7 @@ impl Ctx {
             origins: Arc::new(crate::daemon::DaemonOrigins { env: Arc::new(SystemEnv), os: Kind::current() }),
             mounts: Arc::new(HostMounts),
             stdin: Arc::new(HostStdin),
+            cancel: None,
             interrupt,
             captive: Arc::new(HttpFetcher { env: Arc::new(SystemEnv) }),
             netdiag: Arc::new(spectra_host::netdiag::HostProbes),

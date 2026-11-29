@@ -32,6 +32,10 @@ const EISDIR: i32 = 21;
 pub trait Source {
     fn list(&self) -> Result<Vec<String>, String>;
     fn read(&self, path: &str) -> io::Result<Vec<u8>>;
+    /// Whether the sweep should stop (Go's `ctx.Err()`): checked between files.
+    fn canceled(&self) -> bool {
+        false
+    }
 }
 
 /// The `.ips` files under a directory (Go's `DirSource`).
@@ -62,14 +66,22 @@ pub fn default_dir(k: Kind, home: &str) -> String {
 /// Go's `FindIPSFiles`: `filepath.WalkDir` over `dir` (including `Retired/` and dotfile
 /// reports) collecting `.ips` files, past unreadable entries and a missing directory.
 pub fn find_ips_files(fs: &dyn Fs, dir: &str) -> Vec<String> {
+    find_ips_files_until(fs, dir, &|| false)
+}
+
+/// [`find_ips_files`] that stops walking once `canceled` says so, keeping what it has found.
+pub fn find_ips_files_until(fs: &dyn Fs, dir: &str, canceled: &dyn Fn() -> bool) -> Vec<String> {
     let mut out = Vec::new();
     if let Ok(fi) = fs.symlink_metadata(Path::new(dir)) {
-        walk(fs, dir, fi.file_type, &mut out);
+        walk(fs, dir, fi.file_type, canceled, &mut out);
     }
     out
 }
 
-fn walk(fs: &dyn Fs, path: &str, kind: FileType, out: &mut Vec<String>) {
+fn walk(fs: &dyn Fs, path: &str, kind: FileType, canceled: &dyn Fn() -> bool, out: &mut Vec<String>) {
+    if canceled() {
+        return;
+    }
     if kind != FileType::Dir {
         if crate::crashreport::go_ext(path) == ".ips" {
             out.push(path.to_string());
@@ -78,7 +90,7 @@ fn walk(fs: &dyn Fs, path: &str, kind: FileType, out: &mut Vec<String>) {
     }
     let Ok(entries) = fs.read_dir(Path::new(path)) else { return };
     for e in entries {
-        walk(fs, &gopath::join(&[path, &e.name]), e.file_type, out);
+        walk(fs, &gopath::join(&[path, &e.name]), e.file_type, canceled, out);
     }
 }
 
@@ -92,20 +104,33 @@ pub struct Swept {
 /// Go's `Sweep`: each file parsed, skipping legacy, unreadable and unparseable ones (the count
 /// returned), so one bad report never breaks a sweep.
 pub fn sweep(files: &[String], read: &dyn Fn(&str) -> io::Result<Vec<u8>>) -> (Vec<Swept>, usize) {
+    sweep_until(files, read, &|| false).unwrap_or_default()
+}
+
+fn sweep_source(src: &dyn Source) -> Result<(Vec<Swept>, usize), String> {
+    let files = src.list().map_err(|e| format!("list reports: {e}"))?;
+    sweep_until(&files, &|p| src.read(p), &|| src.canceled())
+}
+
+/// Go's `Sweep` with its context: stops with `context canceled` between files once `canceled`
+/// says so.
+pub fn sweep_until(
+    files: &[String],
+    read: &dyn Fn(&str) -> io::Result<Vec<u8>>,
+    canceled: &dyn Fn() -> bool,
+) -> Result<(Vec<Swept>, usize), String> {
     let mut out = Vec::new();
     let mut skipped = 0;
     for f in files {
+        if canceled() {
+            return Err("context canceled".to_string());
+        }
         match read(f).ok().and_then(|data| crashreport::parse(&data).ok()) {
             Some(report) => out.push(Swept { file: f.clone(), report }),
             None => skipped += 1,
         }
     }
-    (out, skipped)
-}
-
-fn sweep_source(src: &dyn Source) -> Result<(Vec<Swept>, usize), String> {
-    let files = src.list().map_err(|e| format!("list reports: {e}"))?;
-    Ok(sweep(&files, &|p| src.read(p)))
+    Ok((out, skipped))
 }
 
 /// One row of `spectra crash list --json` (Go's `Summary`).
@@ -186,6 +211,8 @@ pub struct InspectOptions<'a> {
     /// Resolve frames to source lines with `source`.
     pub source_lines: bool,
     pub source: SourceLineOptions<'a>,
+    /// Whether the call should stop (Go's `ctx.Err()`): checked before the images are read.
+    pub canceled: &'a dyn Fn() -> bool,
 }
 
 /// Go's `Inspect`: the `spectra crash inspect --json` value for the report at `path`.
@@ -193,6 +220,9 @@ pub fn inspect(path: &str, opts: &InspectOptions<'_>) -> Result<Report, String> 
     let mut report = load(path, &|p| opts.fs.read(Path::new(p)))?;
     if opts.source_lines {
         report.resolve_source_lines(&opts.source);
+    }
+    if (opts.canceled)() {
+        return Err("context canceled".to_string());
     }
     report.check_images_on_disk(opts.fs);
     Ok(report)
