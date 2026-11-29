@@ -23,6 +23,7 @@ use crate::flags::{FlagSet, goconv};
 
 pub mod collectors;
 pub mod crash;
+pub mod gatekeeper;
 pub mod jvm;
 pub mod procinfo;
 pub mod profile;
@@ -162,6 +163,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         idle_timeout: nanos(idle.get()),
         ..server::Options::default()
     });
+    let (gatekeeper_apps, gatekeeper_refresh) = gatekeeper::gatekeeper_collectors(ctx);
     let env = ServiceEnv {
         paths: paths.clone(),
         version: ctx.version.clone(),
@@ -184,6 +186,8 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         jvm: jvm::jvm_collectors(ctx),
         crash: crash::crash_collectors(ctx),
         toolchain: Some(collectors::toolchain_collector(ctx)),
+        gatekeeper_apps: Some(gatekeeper_apps),
+        gatekeeper_refresh: Some(gatekeeper_refresh),
         profile: profile::profile_collectors(ctx),
         profile_create_perm: profile::umask_create_perm(ctx),
     };

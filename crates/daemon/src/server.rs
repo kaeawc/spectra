@@ -285,6 +285,10 @@ pub struct ServiceEnv {
     pub crash: crate::daemoncrash::Collectors,
     /// What `toolchain.current` collects.
     pub toolchain: Option<crate::daemoninventory::ToolchainFn>,
+    /// The installed bundles the Gatekeeper refresher keeps assessed (`--assess-gatekeeper`).
+    pub gatekeeper_apps: Option<crate::gatekeeper_refresh::AppsFn>,
+    /// Assesses one bundle for the Gatekeeper refresher.
+    pub gatekeeper_refresh: Option<crate::gatekeeper_refresh::RefreshFn>,
     /// What the `profile.*` jobs capture.
     pub profile: crate::daemonprofile::Collectors,
     /// The mode of a newly created flamegraph SVG: 0644 less the process umask. Zero is 0644.

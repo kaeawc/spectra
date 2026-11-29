@@ -9,9 +9,12 @@
 //! The Go build also persists seal checks and verdicts in its on-disk cache; this build has no
 //! such cache yet, so every run verifies again (the same answers, more slowly).
 
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use jiff::Timestamp;
+use spectra_base::hostos::Unsupported;
 use spectra_base::proc::{Cmd, RunError};
 
 use super::{Detector, Result};
@@ -327,4 +330,74 @@ pub fn refresh_signature(r: &mut Result, app_path: &str, opts: &super::Options, 
     apply_likely(r, &det.likely_gatekeeper(app_path, &si));
     let v = if opts.assess_gatekeeper { det.assess_gatekeeper(app_path, &r.cd_hash.clone()) } else { Verdict::default() };
     apply_verdict(r, &v);
+}
+
+/// How long a real verdict is remembered (Go's `defaultGatekeeperTTL`).
+const VERDICT_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Real spctl verdicts by bundle path and CDHash, so a background refresher asks again only once a
+/// verdict is stale. Only verdicts with a status are kept: a timeout, a cancellation or an
+/// unassessable bundle is retried on the next pass. Go also keeps them in its on-disk cache across
+/// daemon restarts; this build has none, so a restarted daemon assesses once more.
+#[derive(Debug, Default)]
+pub struct VerdictCache {
+    entries: Mutex<HashMap<String, (Verdict, Timestamp)>>,
+}
+
+impl VerdictCache {
+    pub fn new() -> VerdictCache {
+        VerdictCache::default()
+    }
+
+    fn key(app_path: &str, cd_hash: &str) -> String {
+        format!("{app_path}\0{cd_hash}")
+    }
+
+    fn fresh(&self, key: &str, now: Timestamp) -> bool {
+        let entries = self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        entries.get(key).is_some_and(|(_, at)| {
+            let age = now.as_nanosecond() - at.as_nanosecond();
+            age >= 0 && age < i128::try_from(VERDICT_TTL.as_nanos()).unwrap_or(i128::MAX)
+        })
+    }
+
+    fn store(&self, key: String, v: Verdict, now: Timestamp) {
+        self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(key, (v, now));
+    }
+}
+
+/// What [`refresh_gatekeeper`] did for one bundle (Go's `GatekeeperRefresh`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Refresh {
+    /// spctl ran; false when a fresh verdict was already remembered.
+    pub assessed: bool,
+    /// accepted, rejected, or empty with `err` set.
+    pub status: String,
+    pub err: String,
+}
+
+/// Makes sure a fresh spctl verdict for the bundle at `app_path` is remembered in `cache`, running
+/// spctl (serialized and bounded like any assessment) only when none is fresh. Bundles without a
+/// CDHash are skipped: their verdict could not be remembered, so assessing them in the background
+/// would only repeat the cost (Go's `RefreshGatekeeper`).
+pub fn refresh_gatekeeper(app_path: &str, opts: &super::Options, deps: &super::Deps<'_>, cache: &VerdictCache) -> Refresh {
+    let os = opts.os.resolve();
+    if os != spectra_base::hostos::Kind::Darwin {
+        return Refresh { err: Unsupported::new("Gatekeeper assessment", os).to_string(), ..Refresh::default() };
+    }
+    let det = Detector::new(*deps);
+    let cd_hash = det.read_signing(app_path).cd_hash;
+    if cd_hash.is_empty() {
+        return Refresh { err: "no CDHash".into(), ..Refresh::default() };
+    }
+    let key = VerdictCache::key(app_path, &cd_hash);
+    if cache.fresh(&key, deps.now) {
+        return Refresh::default();
+    }
+    let v = det.assess_gatekeeper(app_path, &cd_hash);
+    let out = Refresh { assessed: true, status: v.status.clone(), err: v.err.clone() };
+    if !v.status.is_empty() {
+        cache.store(key, v, deps.now);
+    }
+    out
 }

@@ -828,3 +828,56 @@ fn json_field_names_and_nil_slices_match_go() {
     assert!(json.starts_with(head), "{json}");
     assert!(json.ends_with(r#""GrantedPermissions":null,"GatekeeperStatus":"","GatekeeperSource":""}"#), "{json}");
 }
+
+// Go: TestRefreshGatekeeper* (detect/gatekeeper_persist_test.go): spctl runs once per bundle and
+// signature while its verdict is fresh, never for a bundle with no CDHash, and a verdict with no
+// status is retried.
+#[test]
+fn a_refresh_assesses_once_while_the_verdict_is_fresh() {
+    let app = "/Applications/Zed.app";
+    let opts = Options { os: Kind::Darwin, ..Options::default() };
+    let h = Host::new();
+    h.runner.on(
+        match_exact("codesign", &["-dv", "--verbose=4", app]),
+        Output { stderr: signing("T1", &[], false).into_bytes(), ..Output::default() },
+    );
+    h.runner.on(
+        match_exact("spctl", &["--assess", "-v", "--type", "exec", app]),
+        Output { stderr: format!("{app}: accepted\nsource=Notarized Developer ID\n").into_bytes(), ..Output::default() },
+    );
+    let cache = gatekeeper::VerdictCache::new();
+    let spctl_runs = |h: &Host| h.runner.calls().iter().filter(|c| c.name == "spctl").count();
+    let first = gatekeeper::refresh_gatekeeper(app, &opts, &h.deps(), &cache);
+    assert_eq!((first.assessed, first.status.as_str(), first.err.as_str()), (true, "accepted", ""));
+    let again = gatekeeper::refresh_gatekeeper(app, &opts, &h.deps(), &cache);
+    assert_eq!(again, gatekeeper::Refresh::default());
+    assert_eq!(spctl_runs(&h), 1);
+    // A day later the verdict is stale.
+    let later = Deps { now: "2026-05-07T12:00:01Z".parse().expect("now"), ..h.deps() };
+    assert!(gatekeeper::refresh_gatekeeper(app, &opts, &later, &cache).assessed);
+    assert_eq!(spctl_runs(&h), 2);
+}
+
+#[test]
+fn a_refresh_skips_what_it_cannot_remember_and_retries_what_has_no_verdict() {
+    let app = "/Applications/Zed.app";
+    let opts = Options { os: Kind::Darwin, ..Options::default() };
+    let cache = gatekeeper::VerdictCache::new();
+    // No signature, so no CDHash: spctl is never run.
+    let h = Host::new();
+    let r = gatekeeper::refresh_gatekeeper(app, &opts, &h.deps(), &cache);
+    assert_eq!((r.assessed, r.err.as_str()), (false, "no CDHash"));
+    assert!(!h.runner.calls().iter().any(|c| c.name == "spctl"));
+    // spctl gives no verdict: reported, and asked again next time.
+    h.runner.on(
+        match_exact("codesign", &["-dv", "--verbose=4", app]),
+        Output { stderr: signing("T1", &[], false).into_bytes(), ..Output::default() },
+    );
+    for _ in 0..2 {
+        let r = gatekeeper::refresh_gatekeeper(app, &opts, &h.deps(), &cache);
+        assert_eq!((r.assessed, r.status.as_str(), r.err.as_str()), (true, "", "spctl unavailable"));
+    }
+    // Off macOS nothing is assessed.
+    let r = gatekeeper::refresh_gatekeeper(app, &Options { os: Kind::Linux, ..Options::default() }, &h.deps(), &cache);
+    assert!(!r.assessed && r.err.contains("unsupported on host OS (linux)"), "{r:?}");
+}
