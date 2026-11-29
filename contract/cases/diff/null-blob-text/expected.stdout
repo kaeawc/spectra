@@ -1,0 +1,63 @@
+diff    →  snap-hist-a
+
+=== host ===
+  ~ hostname                                    →  build-mac
+  ~ os_version                                  →  15.6.1
+  ~ os_build                                    →  24G90
+  ~ cpu_brand                                   →  Apple M2 Pro
+  ~ cpu_cores                                 0  →  12
+  ~ ram_bytes                                 0  →  34359738368
+  ~ memory.compressor_occupied                0  →  1073741824
+  ~ memory.compressor_stored                  0  →  3221225472
+  ~ memory.swap_used                          0  →  536870912
+  ~ memory.pressure_level                       →  Normal
+  ~ time_machine.destinations                   →  /Volumes/Backup,Offsite,dest-1
+  ~ time_machine.local_snapshots                →  a,b
+  ~ arch                                        →  arm64
+  ~ spectra_version                             →  0.9.0
+
+=== apps ===
+  + /Applications/Path Only.app               1.0
+  + com.apple.dt.Xcode                        16.1
+  + com.example.oldtool                       0.9
+  + com.example.unknown                       1.0
+  + com.tinyspeck.slackmacgap                 4.40.0
+
+=== jdks ===
+  + 11.0.22/Zulu@system                       /jdk/11
+  + 17.0.5/Temurin@brew                       /jdk/17-brew
+  + 21.0.1/Temurin@brew                       /jdk/21.0.1
+
+=== brew_formulae ===
+  + curl                                      8.1
+  + git                                       2.46.0
+  + wget                                      1.21
+
+=== active_runtimes ===
+  + node                                      20.11.0
+  + python                                    3.12.1
+
+=== listening_ports ===
+  + tcp:5432                                  
+  + tcp:8080                                  
+  + udp:53                                    
+
+=== path_dirs ===
+  + /usr/local/bin                            pos 0
+  + /usr/bin                                  pos 1
+  + /bin                                      pos 2
+  + /opt/gone                                 pos 3
+
+=== system_limits ===
+  ~ pty:pct                                   0.0  →  40.0
+  ~ files:pct                                 0.0  →  30.0
+  ~ procs:pct                                 0.0  →  0.2
+
+=== sysctls ===
+  + hw.ncpu                                   12
+  + kern.maxfiles                             245760
+  + kern.removed                              1
+
+=== install_history ===
+  + Tool                                      2026-11-18 14:12:01 · version 1.0 · Apple
+

@@ -1,0 +1,22 @@
+[
+  {
+    "ID": "snap-20261122T100000Z-0004",
+    "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+    "TakenAt": "2026-11-22T10:00:00Z",
+    "Kind": "baseline",
+    "Tag": "",
+    "Name": "",
+    "SpectraVer": "0.9.0",
+    "AppCount": 0
+  },
+  {
+    "ID": "snap-20261120T090000Z-0001",
+    "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+    "TakenAt": "2026-11-20T09:00:00Z",
+    "Kind": "baseline",
+    "Tag": "",
+    "Name": "release-1.2 before upgrade",
+    "SpectraVer": "0.9.0",
+    "AppCount": 0
+  }
+]

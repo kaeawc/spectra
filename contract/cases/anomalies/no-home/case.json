@@ -1,0 +1,13 @@
+{
+  "args": [
+    "anomalies"
+  ],
+  "details": null,
+  "env": {},
+  "memory_bytes": 17179869184,
+  "metrics": null,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "seed": null,
+  "tz_offset": -21600
+}

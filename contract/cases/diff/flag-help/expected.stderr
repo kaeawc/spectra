@@ -1,0 +1,5 @@
+Usage of spectra snapshot diff:
+  -json
+    	Emit JSON
+  -since duration
+    	Diff the most recent stored snapshot older than this duration against live

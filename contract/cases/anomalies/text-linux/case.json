@@ -1,0 +1,97 @@
+{
+  "args": [
+    "anomalies",
+    "-z",
+    "1.5"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "metrics": [
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:50:00Z",
+      "avg_rss_kib": 24576
+    },
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:51:00Z",
+      "avg_rss_kib": 24600
+    },
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:52:00Z",
+      "avg_rss_kib": 24550
+    },
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:53:00Z",
+      "avg_rss_kib": 24580
+    },
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:54:00Z",
+      "avg_rss_kib": 24570
+    },
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:55:00Z",
+      "avg_rss_kib": 24590
+    },
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:56:00Z",
+      "avg_rss_kib": 24560
+    },
+    {
+      "pid": 101,
+      "minute_at": "2026-11-23T09:57:00Z",
+      "avg_rss_kib": 900000
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:50:00Z",
+      "avg_rss_kib": 102400
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:51:00Z",
+      "avg_rss_kib": 102000
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:52:00Z",
+      "avg_rss_kib": 102500
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:53:00Z",
+      "avg_rss_kib": 102300
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:54:00Z",
+      "avg_rss_kib": 102100
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:55:00Z",
+      "avg_rss_kib": 102400
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:56:00Z",
+      "avg_rss_kib": 102200
+    },
+    {
+      "pid": 102,
+      "minute_at": "2026-11-23T09:57:00Z",
+      "avg_rss_kib": 1000
+    }
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "seed": null,
+  "tz_offset": -21600
+}
