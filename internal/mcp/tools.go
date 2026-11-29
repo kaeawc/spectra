@@ -1801,12 +1801,16 @@ func scanAppDir(dir string) []string {
 	return out
 }
 
+// storeOptions are the clock and id source the local database opens with: the
+// system's, except where the contract recorder pins them.
+var storeOptions = func() store.Options { return store.Options{} }
+
 func openStore() (*store.DB, error) {
 	dbPath, err := store.DefaultPath()
 	if err != nil {
 		return nil, err
 	}
-	return store.Open(dbPath)
+	return store.OpenWithOptions(dbPath, storeOptions())
 }
 
 func resolveRulesCatalog(path string) ([]rules.Rule, error) {

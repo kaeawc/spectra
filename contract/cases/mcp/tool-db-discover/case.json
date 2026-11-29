@@ -1,0 +1,21 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"discover\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"discover\",\"dsn\":\"ignored\",\"table\":\"ignored\"}}}"
+  ],
+  "host": {
+    "env": {
+      "DATABASE_URL": "postgres://app:s3cret@db.internal:5432/orders?sslmode=require",
+      "MONGODB_URI": "mongodb+srv://ops:pw@cluster0.example.net/admin",
+      "MYSQL_HOST": "mysql.internal",
+      "MYSQL_PWD": "hunter2",
+      "PGHOST": "db.internal",
+      "PGPASSWORD": "s3cret",
+      "POSTGRES_DSN": "host=db user=app password=x dbname=orders",
+      "REDIS_URL": "redis://:p%40ss@cache:6379/0"
+    }
+  }
+}
