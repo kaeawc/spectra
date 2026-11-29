@@ -30,6 +30,7 @@ spectra-macos = { package = "kae-spectra-macos", path = "crates/macos", version 
 spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3.0" }
 spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", version = "0.3.0" }
 spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0" }
+spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }

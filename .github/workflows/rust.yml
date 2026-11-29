@@ -480,12 +480,52 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
 
+  # ci.yml's mcp-stdio-linux against the Rust spectra-mcp (crates/mcp): the Go stdio end-to-end
+  # test spawns the Rust binary the way an agent host's .mcp.json does, on amd64 and arm64, and
+  # mcpcheck checks its live tool schemas. The test's surface checks run (initialize,
+  # tools/list, an unknown tool, exit on stdin EOF); its tool calls join once w9.2 (#813) ports
+  # the handlers. The Go job stays as it is until the cutover.
+  mcp-stdio-linux:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ['ubuntu-24.04', 'ubuntu-24.04-arm']
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: mcp-stdio-${{ matrix.runner }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build --locked --profile ci -p kae-spectra-mcp
+      - name: stdio MCP end-to-end (initialize, tools/list, unknown tool, EOF)
+        # tools/list is a two-level subtest name, so the filter names its first level.
+        run: |
+          SPECTRA_MCP_BIN="$PWD/target/ci/spectra-mcp" go test ./cmd/spectra-mcp/ -count=1 -v \
+            -run 'TestStdioEndToEnd/^(tools|unknown_tool_is_an_error,_not_a_hang|exits_on_stdin_EOF)$'
+      - name: mcpcheck tool schemas (live)
+        run: |
+          go run github.com/kaeawc/mcpcheck/cmd/mcpcheck@71ff641145e02636996a75890ed0691cffa05462 \
+            --live "$PWD/target/ci/spectra-mcp"
+
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, deny, lint-test, shape-diff, package, desktop-macos, desktop-linux]
+    needs: [changes, fmt, fmt-desktop, deny, lint-test, shape-diff, package, desktop-macos, desktop-linux, mcp-stdio-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

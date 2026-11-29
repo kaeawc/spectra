@@ -1,0 +1,31 @@
+[package]
+name = "kae-spectra-mcp"
+description = "Spectra's MCP server: the stdio transport, the tool registry with Go's tools/list surface, and detached jobs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_mcp"
+doctest = false
+
+[[bin]]
+name = "spectra-mcp"
+path = "src/main.rs"
+
+[dependencies]
+jiff = { workspace = true }
+serde = { workspace = true }
+# Frames are decoded to RawValue, so params and arguments reach handlers byte for byte.
+serde_json = { workspace = true }
+spectra-base = { workspace = true }
+
+[dev-dependencies]
+spectra-contract = { workspace = true }
+
+[lints]
+workspace = true

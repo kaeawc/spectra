@@ -1,0 +1,28 @@
+//! Spectra's MCP server (Go's `internal/mcp` and `cmd/spectra-mcp`): the stdio transport,
+//! the tool registry and detached jobs.
+//!
+//! The wire is written by hand rather than with `rmcp`: the Go build's bytes are the contract,
+//! and rmcp's typed results cannot produce them (its `InitializeResult` puts `protocolVersion`
+//! first where go-sdk writes `capabilities` first, its list results lack go-sdk's `ttlMs` and
+//! `cacheScope`, and its raw `CustomResult` is a `serde_json::Value`, whose maps sort keys).
+//! Tool definitions are Go's own `tools/list` bytes ([`surface`]); the contract cases under
+//! `contract/cases/mcp/` are stdio transcripts recorded from the Go server.
+//!
+//! Tool handlers are registered in a [`registry::Registry`]; until w9.2 (#813) fills it, every
+//! tool but the job tools answers [`registry::not_ported`].
+
+pub mod ctx;
+mod godecode;
+pub mod jobs;
+mod jobtools;
+mod reader;
+pub mod registry;
+pub mod result;
+pub mod server;
+pub mod surface;
+pub mod wire;
+
+pub use ctx::{CallCtx, Cancel};
+pub use registry::{Registry, RegistryError, ToolHandler};
+pub use result::{ToolResult, tool_error, tool_text};
+pub use server::{Config, Server};
