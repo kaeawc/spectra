@@ -21,6 +21,7 @@ use spectra_cli::api::Ctx;
 use spectra_contract::Case;
 use spectra_mcp::{Config, Registry, Server};
 
+pub mod apps_host;
 pub mod dbfake;
 
 /// `case.json`: the transcript and whatever the group's recorder put under `host`.

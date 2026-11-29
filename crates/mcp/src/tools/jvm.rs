@@ -30,6 +30,7 @@ use crate::wire::quote;
 mod agent;
 mod artifacts;
 mod read;
+pub(super) use read::summarize_jvm;
 #[cfg(test)]
 mod tests;
 

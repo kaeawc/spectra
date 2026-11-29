@@ -15,7 +15,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use common::{assert_case, fixture_ctx, tool_cases};
+use common::apps_host::{case_ctx, host_of};
+use common::{assert_case, tool_cases};
 use serde::Deserialize;
 use spectra_base::clock::FakeClock;
 use spectra_base::env::MapEnv;
@@ -27,72 +28,9 @@ use spectra_base::idgen::Sequence;
 use spectra_base::proc::{FakeRunner, Output, match_prefix};
 use spectra_cli::api::Ctx;
 use spectra_contract::Case;
-use spectra_host::memstate::{DarwinSample, FixedMemory};
-use spectra_host::process::{Details, FixedProcesses};
-use spectra_host::storagestate::FixedMounts;
-use spectra_host::syslimits::FixedSystem;
 use spectra_mcp::Registry;
 use spectra_mcp::artifacts::{Artifacts, Config as ArtifactConfig, MemArtifactFs};
 use spectra_mcp::tools::{Deps, register_all};
-use spectra_store::snapshot::LoadAverages;
-use spectra_store::snapshot::host::FixedHost;
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Memory {
-    darwin_sample: Option<DarwinSample>,
-    page_size: u64,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Processes {
-    memory_bytes: u64,
-    details: Option<BTreeMap<String, Details>>,
-    page_size: u64,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Load {
-    one_minute: f64,
-    five_minute: f64,
-    fifteen_minute: f64,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct HostFacts {
-    ok: bool,
-    hostname: String,
-    boot_time: String,
-    load_averages: Option<Load>,
-}
-
-/// What the Go recorder's sampling seam answered: the report `sample(1)` wrote, and the pids it
-/// failed on with what it printed.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Sampling {
-    report: String,
-    failures: BTreeMap<String, String>,
-}
-
-/// What the recorder put under `host` in `case.json`.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Host {
-    sample: Option<Sampling>,
-    now: String,
-    tz_offset: i32,
-    env: BTreeMap<String, String>,
-    arch: String,
-    uid: i64,
-    memory: Memory,
-    processes: Processes,
-    mounts: Option<FixedMounts>,
-    host: HostFacts,
-}
 
 #[derive(Deserialize)]
 struct SeedApp {
@@ -195,58 +133,6 @@ fn write_seed(path: &Path, seed: &Seed) {
             })
             .collect();
         db.save_snapshot_processes(&r.id, &procs).expect("save seed processes");
-    }
-}
-
-fn host_of(case: &Case) -> Host {
-    let input: common::Input = case.input();
-    input.host.map(|h| serde_json::from_value(h).expect("host")).unwrap_or_default()
-}
-
-/// The case's `Ctx`: the recorded tools and tree, the host facts the recorder pinned, and a
-/// scratch directory for `~/.spectra` and the blob cache.
-fn case_ctx(case: &Case, os: Kind, scratch: &Path) -> Ctx {
-    let host = host_of(case);
-    let now = if host.now.is_empty() { common::NOW } else { &host.now };
-    let offset = jiff::tz::Offset::from_seconds(host.tz_offset).expect("tz_offset");
-    let fs: Arc<dyn Fs> = if case.dir.join("tree.json").exists() { Arc::new(case.tree_fs()) } else { Arc::new(case.fs()) };
-    let facts = &host.host;
-    let snapshot_host = FixedHost {
-        hostname: if facts.ok { Ok(facts.hostname.clone()) } else { Err("hostname: unavailable".into()) },
-        boot_time: if facts.boot_time.is_empty() {
-            Err("sysctl kern.boottime: unavailable".into())
-        } else {
-            Ok(GoTime::parse_rfc3339(&facts.boot_time).expect("boot_time"))
-        },
-        load_averages: facts
-            .load_averages
-            .as_ref()
-            .map(|l| LoadAverages {
-                one_minute: l.one_minute,
-                five_minute: l.five_minute,
-                fifteen_minute: l.fifteen_minute,
-                at: GoTime::zero(),
-            })
-            .ok_or_else(|| "vm.loadavg: unavailable".to_string()),
-    };
-    Ctx {
-        arch: host.arch,
-        env: Arc::new(MapEnv(host.env)),
-        clock: Arc::new(FakeClock::new(now.parse().expect("now"))),
-        fs,
-        tz: jiff::tz::TimeZone::fixed(offset),
-        memory: Arc::new(FixedMemory { darwin: host.memory.darwin_sample, page_size: host.memory.page_size }),
-        processes: Arc::new(FixedProcesses {
-            details: host.processes.details.iter().flatten().map(|(k, v)| (k.parse().expect("pid"), v.clone())).collect(),
-            memory_bytes: host.processes.memory_bytes,
-            page_size: host.processes.page_size,
-            ..Default::default()
-        }),
-        system: Arc::new(FixedSystem { uid: host.uid }),
-        mounts: Arc::new(host.mounts.unwrap_or_default()),
-        snapshot_host: Arc::new(snapshot_host),
-        local: Arc::new(spectra_store::RootedDisk(scratch.to_path_buf())),
-        ..fixture_ctx(case, os)
     }
 }
 
