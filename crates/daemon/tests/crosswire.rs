@@ -45,22 +45,28 @@ impl Tree {
         p
     }
 
-    /// Stand-ins for the JDK tools, first on the tree's `PATH`: `jps` lists no JVM and every other
-    /// tool fails, so a daemon in this tree never discovers, or attaches to, a JVM the test did
-    /// not start.
-    fn stub_jdk_tools(&self) {
+    /// Stand-ins for the external tools a daemon would run, first on the tree's `PATH`: `jps` lists
+    /// no JVM and `jcmd` and `jstat` fail, so a daemon in this tree never discovers, or attaches
+    /// to, a JVM the test did not start; `atos` answers one fixed frame per call, so no binary on
+    /// the machine is symbolicated.
+    fn stub_external_tools(&self) {
         use std::os::unix::fs::PermissionsExt;
         let bin = self.0.join("bin");
         std::fs::create_dir_all(&bin).expect("stub dir");
-        for (tool, body) in [("jps", "exit 0"), ("jcmd", "echo 'stub: no JVM' >&2; exit 1"), ("jstat", "echo 'stub: no JVM' >&2; exit 1")] {
+        for (tool, body) in [
+            ("jps", "exit 0"),
+            ("jcmd", "echo 'stub: no JVM' >&2; exit 1"),
+            ("jstat", "echo 'stub: no JVM' >&2; exit 1"),
+            ("atos", "echo 'stub_symbol (in stub) (stub.c:1)'"),
+        ] {
             let path = bin.join(tool);
             std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("stub tool");
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("stub mode");
         }
     }
 
-    /// A command with only the temp tree's environment (and `PATH`, led by the stub JDK tools
-    /// when [`Tree::stub_jdk_tools`] made them).
+    /// A command with only the temp tree's environment (and `PATH`, led by the stub external tools
+    /// when [`Tree::stub_external_tools`] made them).
     fn command(&self, exe: &Path) -> Command {
         let mut c = Command::new(exe);
         let mut path = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect::<Vec<_>>();
@@ -421,8 +427,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         return;
     };
     let (go_tree, rust_tree) = (Tree::new("hg"), Tree::new("hr"));
-    go_tree.stub_jdk_tools();
-    rust_tree.stub_jdk_tools();
+    go_tree.stub_external_tools();
+    rust_tree.stub_external_tools();
     let spawn = |tree: &Tree, exe: &Path| {
         ChildDaemon(
             tree.command(exe)
@@ -494,7 +500,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
             differ.push(format!("{method} {params}: Go {go_err:?}, Rust {rust_err:?}"));
         }
     }
-    // The JVM methods, against stub JDK tools: `jps` lists no JVM and `jcmd` fails, so nothing here
+    // The JVM methods, against stub external tools: `jps` lists no JVM and `jcmd` fails, so nothing here
     // reads a JVM the test did not start. Both answer, or both fail the same way.
     for (method, params) in [
         ("jvm.list", "{}"),
