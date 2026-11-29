@@ -39,6 +39,13 @@ fn probe_without_a_holder_cleans_stale_files() {
     let p = Paths::in_dir(&dir.str());
     std::fs::write(&p.pid, "1\n").expect("pid");
     drop(UnixListener::bind(&p.socket).expect("listen"));
+    // A child another test forks in this process holds a copy of the listener until its exec
+    // closes it, and meanwhile it still accepts; wait for the socket to be truly stale.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while answers(&p.socket) {
+        assert!(std::time::Instant::now() < deadline, "stale socket still answers");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
     assert_eq!(probe(&p), Ok((false, 0)));
     assert!(std::fs::symlink_metadata(&p.pid).is_err(), "stale pid remains");
     assert!(std::fs::symlink_metadata(&p.socket).is_err(), "stale socket remains");
