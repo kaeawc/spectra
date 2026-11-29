@@ -1,0 +1,17 @@
+{"jsonrpc":"2.0","id":1,"result":{"duration_ms":30000,"handle":"fsu-1","mode":"network","pid":1}}
+{"jsonrpc":"2.0","id":1,"result":{"duration_ms":30000,"handle":"fsu-2","mode":"filesys","pid":1}}
+{"jsonrpc":"2.0","id":1,"result":{"duration_ms":30000,"handle":"fsu-3","mode":"exec","pid":1}}
+{"jsonrpc":"2.0","id":1,"result":{"duration_ms":30000,"handle":"fsu-4","mode":"diskio","pid":1}}
+{"jsonrpc":"2.0","id":1,"result":{"handle":"fsu-1","raw_output":"open /tmp/example\n","stopped":true}}
+{"jsonrpc":"2.0","id":1,"result":{"handle":"fsu-2","raw_output":"open /tmp/example\n","stopped":true}}
+{"jsonrpc":"2.0","id":1,"result":{"handle":"fsu-3","raw_output":"open /tmp/example\n","stopped":true}}
+{"jsonrpc":"2.0","id":1,"result":{"handle":"fsu-4","raw_output":"open /tmp/example\n","stopped":true}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.start","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.start","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.start","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.start","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.fs_usage.stop","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.fs_usage.stop","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.fs_usage.stop","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.fs_usage.stop","ok":true,"duration_ms":0}

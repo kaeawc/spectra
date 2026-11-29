@@ -1,0 +1,24 @@
+{
+  "args": [
+    "--require-signed"
+  ],
+  "goos": "darwin",
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "env": {
+    "SUDO_USER": "alice",
+    "USER": "root"
+  },
+  "stat_errors": null,
+  "root_errors": null,
+  "check_out": {
+    "codesign -dv --verbose=4 /usr/local/bin/spectra-helper": "Executable=/usr/local/bin/spectra-helper\nAuthority=Developer ID Application: Example, Inc. (ABCDE12345)\nTeamIdentifier=ABCDE12345\n"
+  },
+  "check_errors": null,
+  "temp_error": "",
+  "status": {
+    "available": false,
+    "health": null,
+    "health_error": ""
+  }
+}

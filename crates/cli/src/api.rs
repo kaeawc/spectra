@@ -209,6 +209,10 @@ pub struct Ctx {
     /// The hostname, boot time and load averages `spectra snapshot` reads through syscalls;
     /// recorded cases replay a [`spectra_store::snapshot::host::FixedHost`].
     pub snapshot_host: Arc<dyn spectra_store::snapshot::host::HostSource>,
+    /// `spectra install-helper`'s host: the executable, stat, codesign checks, sudo commands,
+    /// temp files and the helper client; recorded cases replay a
+    /// [`crate::install_helper::FixedInstallHelper`].
+    pub helper_install: Arc<dyn crate::install_helper::Source>,
 }
 
 impl Ctx {
@@ -253,6 +257,7 @@ impl Ctx {
             daemon_services: Arc::new(spectra_daemon::server::BuiltinsOnly),
             local: Arc::new(spectra_store::HostDisk),
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
+            helper_install: Arc::new(crate::install_helper::HostInstallHelper),
         }
     }
 

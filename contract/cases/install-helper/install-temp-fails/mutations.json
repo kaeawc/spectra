@@ -1,0 +1,61 @@
+[
+  {
+    "op": "run",
+    "name": "dseditgroup",
+    "args": [
+      "-o",
+      "read",
+      "_spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "dseditgroup",
+    "args": [
+      "-o",
+      "edit",
+      "-a",
+      "alice",
+      "-t",
+      "user",
+      "_spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "mkdir",
+    "args": [
+      "-p",
+      "/Library/PrivilegedHelperTools"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/usr/local/bin/spectra-helper",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chown",
+    "args": [
+      "root:wheel",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chmod",
+    "args": [
+      "755",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "write",
+    "path": "spectra-helper-*",
+    "error": "open /tmp/spectra-helper-1: permission denied"
+  }
+]

@@ -1,0 +1,458 @@
+{
+  "os": "darwin",
+  "host": "darwin",
+  "rate_limit": 0,
+  "net_capture": false,
+  "fs": [
+    {
+      "path": "/",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 1,
+      "size": 0,
+      "mtime_ns": 1793491201000000000
+    },
+    {
+      "path": "/Applications",
+      "mode": 2147484157,
+      "uid": 0,
+      "gid": 80,
+      "dev": 1,
+      "ino": 14,
+      "size": 0,
+      "mtime_ns": 1793491214000000000
+    },
+    {
+      "path": "/Applications/Example.app",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 15,
+      "size": 0,
+      "mtime_ns": 1793491215000000000
+    },
+    {
+      "path": "/Applications/Example.app/Contents",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 16,
+      "size": 0,
+      "mtime_ns": 1793491216000000000
+    },
+    {
+      "path": "/Applications/Example.app/Contents/Info.plist",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 19,
+      "size": 124,
+      "mtime_ns": 1793491219000000000,
+      "data": "\u003c?xml version=\"1.0\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eCFBundleIdentifier\u003c/key\u003e\u003cstring\u003ecom.example.app\u003c/string\u003e\u003c/dict\u003e\u003c/plist\u003e"
+    },
+    {
+      "path": "/Applications/Example.app/Contents/Library",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 17,
+      "size": 0,
+      "mtime_ns": 1793491217000000000
+    },
+    {
+      "path": "/Applications/Example.app/Contents/Library/LaunchServices",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 18,
+      "size": 0,
+      "mtime_ns": 1793491218000000000
+    },
+    {
+      "path": "/Applications/Example.app/Contents/Library/LaunchServices/agentd",
+      "mode": 493,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 20,
+      "size": 4,
+      "mtime_ns": 1793491220000000000,
+      "data_b64": "z/rt/g=="
+    },
+    {
+      "path": "/Library",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 2,
+      "size": 0,
+      "mtime_ns": 1793491202000000000
+    },
+    {
+      "path": "/Library/LaunchDaemons",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 3,
+      "size": 0,
+      "mtime_ns": 1793491203000000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/.DS_Store",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 6,
+      "size": 20,
+      "mtime_ns": 1793491206000000000,
+      "data": "\u0000\u0000\u0000\u0001Bud1 not a plist"
+    },
+    {
+      "path": "/Library/LaunchDaemons/README",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 7,
+      "size": 11,
+      "mtime_ns": 1793491207000000000,
+      "data": "not a plist"
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.agentd.plist",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 4,
+      "size": 254,
+      "mtime_ns": 1793491204000000000,
+      "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.example.agentd\u003c/string\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Example.app/Contents/Library/LaunchServices/agentd\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e"
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.other.plist",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 5,
+      "size": 199,
+      "mtime_ns": 1793491205000000000,
+      "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.example.other\u003c/string\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/opt/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e"
+    },
+    {
+      "path": "/Library/LaunchDaemons/empty.plist",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 8,
+      "size": 0,
+      "mtime_ns": 1793491208000000000
+    },
+    {
+      "path": "/Library/PrivilegedHelperTools",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 13,
+      "size": 0,
+      "mtime_ns": 1793491213000000000
+    },
+    {
+      "path": "/System",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 9,
+      "size": 0,
+      "mtime_ns": 1793491209000000000
+    },
+    {
+      "path": "/System/Library",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 10,
+      "size": 0,
+      "mtime_ns": 1793491210000000000
+    },
+    {
+      "path": "/System/Library/LaunchDaemons",
+      "mode": 2147484141,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 11,
+      "size": 0,
+      "mtime_ns": 1793491211000000000
+    },
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.fake.plist",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0,
+      "dev": 1,
+      "ino": 12,
+      "size": 203,
+      "mtime_ns": 1793491212000000000,
+      "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.apple.fake\u003c/string\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/libexec/fake\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e"
+    }
+  ],
+  "admin": [
+    {
+      "uid": 501,
+      "ok": true
+    },
+    {
+      "uid": 501,
+      "ok": true
+    }
+  ],
+  "fs_usage": {
+    "output": "",
+    "error": ""
+  },
+  "tcpdump": {
+    "output": "",
+    "error": ""
+  },
+  "steps": [
+    {
+      "uid": 501,
+      "self": false,
+      "now": "2026-11-20T17:00:00Z",
+      "hold": false,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"helper.launchd.system.prepare\",\"params\":{\"label\":\"com.example.agentd\",\"action\":\"disable\"}}"
+    },
+    {
+      "uid": 501,
+      "self": false,
+      "now": "2026-11-20T17:00:00Z",
+      "hold": false,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"helper.launchd.system.disable\",\"params\":{\"token\":\"AQIDBAUGBwgJCgsMDQ4PEA\"}}",
+      "fs": [
+        {
+          "path": "/",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 1,
+          "size": 0,
+          "mtime_ns": 1793491201000000000
+        },
+        {
+          "path": "/Applications",
+          "mode": 2147484157,
+          "uid": 0,
+          "gid": 80,
+          "dev": 1,
+          "ino": 14,
+          "size": 0,
+          "mtime_ns": 1793491214000000000
+        },
+        {
+          "path": "/Applications/Example.app",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 15,
+          "size": 0,
+          "mtime_ns": 1793491215000000000
+        },
+        {
+          "path": "/Applications/Example.app/Contents",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 16,
+          "size": 0,
+          "mtime_ns": 1793491216000000000
+        },
+        {
+          "path": "/Applications/Example.app/Contents/Info.plist",
+          "mode": 420,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 19,
+          "size": 124,
+          "mtime_ns": 1793491219000000000,
+          "data": "\u003c?xml version=\"1.0\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eCFBundleIdentifier\u003c/key\u003e\u003cstring\u003ecom.example.app\u003c/string\u003e\u003c/dict\u003e\u003c/plist\u003e"
+        },
+        {
+          "path": "/Applications/Example.app/Contents/Library",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 17,
+          "size": 0,
+          "mtime_ns": 1793491217000000000
+        },
+        {
+          "path": "/Applications/Example.app/Contents/Library/LaunchServices",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 18,
+          "size": 0,
+          "mtime_ns": 1793491218000000000
+        },
+        {
+          "path": "/Applications/Example.app/Contents/Library/LaunchServices/agentd",
+          "mode": 493,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 20,
+          "size": 4,
+          "mtime_ns": 1793491220000000000,
+          "data_b64": "z/rt/g=="
+        },
+        {
+          "path": "/Library",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 2,
+          "size": 0,
+          "mtime_ns": 1793491202000000000
+        },
+        {
+          "path": "/Library/LaunchDaemons",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 3,
+          "size": 0,
+          "mtime_ns": 1793491203000000000
+        },
+        {
+          "path": "/Library/LaunchDaemons/.DS_Store",
+          "mode": 420,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 6,
+          "size": 20,
+          "mtime_ns": 1793491206000000000,
+          "data": "\u0000\u0000\u0000\u0001Bud1 not a plist"
+        },
+        {
+          "path": "/Library/LaunchDaemons/README",
+          "mode": 420,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 7,
+          "size": 11,
+          "mtime_ns": 1793491207000000000,
+          "data": "not a plist"
+        },
+        {
+          "path": "/Library/LaunchDaemons/com.example.agentd.plist",
+          "mode": 420,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 21,
+          "size": 254,
+          "mtime_ns": 1793491221000000000,
+          "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.example.agentd\u003c/string\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Example.app/Contents/Library/LaunchServices/agentd\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e"
+        },
+        {
+          "path": "/Library/LaunchDaemons/com.example.other.plist",
+          "mode": 420,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 5,
+          "size": 199,
+          "mtime_ns": 1793491205000000000,
+          "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.example.other\u003c/string\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/opt/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e"
+        },
+        {
+          "path": "/Library/LaunchDaemons/empty.plist",
+          "mode": 420,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 8,
+          "size": 0,
+          "mtime_ns": 1793491208000000000
+        },
+        {
+          "path": "/Library/PrivilegedHelperTools",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 13,
+          "size": 0,
+          "mtime_ns": 1793491213000000000
+        },
+        {
+          "path": "/System",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 9,
+          "size": 0,
+          "mtime_ns": 1793491209000000000
+        },
+        {
+          "path": "/System/Library",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 10,
+          "size": 0,
+          "mtime_ns": 1793491210000000000
+        },
+        {
+          "path": "/System/Library/LaunchDaemons",
+          "mode": 2147484141,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 11,
+          "size": 0,
+          "mtime_ns": 1793491211000000000
+        },
+        {
+          "path": "/System/Library/LaunchDaemons/com.apple.fake.plist",
+          "mode": 420,
+          "uid": 0,
+          "gid": 0,
+          "dev": 1,
+          "ino": 12,
+          "size": 203,
+          "mtime_ns": 1793491212000000000,
+          "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.apple.fake\u003c/string\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/libexec/fake\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"result":{"label":"com.example.agentd","action":"disable","refused":true,"reason":"program_not_in_bundle","message":"more than one app matches com.example.app (/Applications/Copy.app, /Applications/Example.app); the owner is ambiguous","suggested_commands":["sudo launchctl disable system/com.example.agentd","sudo launchctl bootout system/com.example.agentd"]}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.denylist","outcome":"warning","message":"/Library/Application Support/Spectra/helper-denylist.plist does not exist; the built-in default denylist applies"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"event":"launchd.system.prepare","action":"disable","label":"com.example.agentd","outcome":"refused","reason":"program_not_in_bundle","message":"more than one app matches com.example.app (/Applications/Copy.app, /Applications/Example.app); the owner is ambiguous"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":true,"duration_ms":0}

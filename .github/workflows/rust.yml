@@ -427,6 +427,12 @@ jobs:
       - run: |
           SPECTRA_GO_BIN="$PWD/spectra-go" SPECTRA_RUST_BIN="$PWD/target/ci/spectra" \
             cargo test --locked --profile ci -p kae-spectra-daemon --test crosswire -- --test-threads=1
+      # Privileged helper cross-wire (#810): the Go client against the Rust helper and the Rust
+      # client against the Go helper, on sockets under /tmp/hxw* as the runner's own user, with
+      # scripted commands and an empty launchd world; nothing runs as root.
+      - run: |
+          cargo build --locked --profile ci -p kae-spectra-helper --example crosswire
+          SPECTRA_HELPER_CROSSWIRE="$PWD/target/ci/examples/crosswire" go test ./internal/helperclient/ -run TestCrossWire -count=1 -v
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop

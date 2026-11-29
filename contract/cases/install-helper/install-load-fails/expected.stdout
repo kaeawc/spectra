@@ -1,0 +1,9 @@
+  • Create _spectra group… done
+  • Add current user to _spectra group… done
+  • Create /Library/PrivilegedHelperTools/… done
+  • Copy spectra-helper binary… done
+  • Set ownership and permissions… done
+  • Install LaunchDaemon plist… done
+  • Install helper log rotation… done
+  • Install helper denylist… done
+  • Load LaunchDaemon… FAILED

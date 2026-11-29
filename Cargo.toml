@@ -31,6 +31,7 @@ spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3
 spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", version = "0.3.0" }
 spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0" }
 spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
+spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }

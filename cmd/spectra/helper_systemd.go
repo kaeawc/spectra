@@ -18,7 +18,7 @@ func runInstallHelperLinux(args []string) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if err := installHelperLinux(defaultHelperInstallDepsLinux(), helperInstallOptions{RequireSigned: *requireSigned}); err != nil {
+	if err := installHelperLinux(newHelperInstallDepsLinux(), helperInstallOptions{RequireSigned: *requireSigned}); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -32,7 +32,7 @@ func runUninstallHelperLinux(args []string) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if err := uninstallHelperLinux(defaultHelperInstallDepsLinux()); err != nil {
+	if err := uninstallHelperLinux(newHelperInstallDepsLinux()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -162,6 +162,10 @@ func uninstallHelperLinux(deps helperInstallDeps) error {
 	fmt.Println("\nspectra-helper uninstalled.")
 	return nil
 }
+
+// newHelperInstallDepsLinux is a var only so the contract recorder can swap
+// the host.
+var newHelperInstallDepsLinux = defaultHelperInstallDepsLinux
 
 func defaultHelperInstallDepsLinux() helperInstallDeps {
 	return helperInstallDeps{

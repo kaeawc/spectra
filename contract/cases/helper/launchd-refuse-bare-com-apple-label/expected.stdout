@@ -1,0 +1,9 @@
+{"jsonrpc":"2.0","id":1,"result":{"label":"com.apple","action":"disable","refused":true,"reason":"apple_label","message":"refusing to change Apple job com.apple: macOS components can break when disabled","suggested_commands":["sudo launchctl disable system/com.apple","sudo launchctl bootout system/com.apple"]}}
+{"jsonrpc":"2.0","id":1,"result":{"label":"com.apple","action":"enable","refused":true,"reason":"apple_label","message":"refusing to change Apple job com.apple: macOS components can break when disabled","suggested_commands":["sudo launchctl enable system/com.apple","sudo launchctl bootstrap system /Library/LaunchDaemons/com.apple.plist"]}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.denylist","outcome":"warning","message":"/Library/Application Support/Spectra/helper-denylist.plist does not exist; the built-in default denylist applies"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.prepare","action":"disable","label":"com.apple","outcome":"refused","reason":"apple_label","message":"refusing to change Apple job com.apple: macOS components can break when disabled"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.prepare","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.denylist","outcome":"warning","message":"/Library/Application Support/Spectra/helper-denylist.plist does not exist; the built-in default denylist applies"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.prepare","action":"enable","label":"com.apple","outcome":"refused","reason":"apple_label","message":"refusing to change Apple job com.apple: macOS components can break when disabled"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.prepare","ok":true,"duration_ms":0}

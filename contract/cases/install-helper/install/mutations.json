@@ -1,0 +1,156 @@
+[
+  {
+    "op": "run",
+    "name": "dseditgroup",
+    "args": [
+      "-o",
+      "read",
+      "_spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "dseditgroup",
+    "args": [
+      "-o",
+      "edit",
+      "-a",
+      "alice",
+      "-t",
+      "user",
+      "_spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "mkdir",
+    "args": [
+      "-p",
+      "/Library/PrivilegedHelperTools"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/usr/local/bin/spectra-helper",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chown",
+    "args": [
+      "root:wheel",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chmod",
+    "args": [
+      "755",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "write",
+    "path": "/tmp/spectra-helper-1",
+    "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n    \u003ckey\u003eLabel\u003c/key\u003e\n    \u003cstring\u003edev.spectra.helper\u003c/string\u003e\n    \u003ckey\u003eProgramArguments\u003c/key\u003e\n    \u003carray\u003e\n        \u003cstring\u003e/Library/PrivilegedHelperTools/spectra-helper\u003c/string\u003e\n    \u003c/array\u003e\n    \u003ckey\u003eRunAtLoad\u003c/key\u003e\n    \u003ctrue/\u003e\n    \u003ckey\u003eKeepAlive\u003c/key\u003e\n    \u003ctrue/\u003e\n    \u003ckey\u003eStandardErrorPath\u003c/key\u003e\n    \u003cstring\u003e/var/log/spectra-helper.log\u003c/string\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n"
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/tmp/spectra-helper-1",
+      "/Library/LaunchDaemons/dev.spectra.helper.plist"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/tmp/spectra-helper-1"
+  },
+  {
+    "op": "write",
+    "path": "/tmp/spectra-helper-2",
+    "data": "/var/log/spectra-helper.log\troot:wheel\t640\t7\t1024\t*\tJ\n"
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/tmp/spectra-helper-2",
+      "/etc/newsyslog.d/spectra-helper.conf"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/tmp/spectra-helper-2"
+  },
+  {
+    "op": "run",
+    "name": "mkdir",
+    "args": [
+      "-p",
+      "/Library/Application Support/Spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chown",
+    "args": [
+      "root:wheel",
+      "/Library/Application Support/Spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chmod",
+    "args": [
+      "755",
+      "/Library/Application Support/Spectra"
+    ]
+  },
+  {
+    "op": "write",
+    "path": "/tmp/spectra-helper-3",
+    "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n  \u003ckey\u003eLabels\u003c/key\u003e\n  \u003carray\u003e\n    \u003c!-- the Spectra helper itself --\u003e\n    \u003cstring\u003edev.spectra.helper\u003c/string\u003e\n    \u003c!-- endpoint detection and response --\u003e\n    \u003cstring\u003ecom.crowdstrike.*\u003c/string\u003e\n    \u003cstring\u003ecom.sentinelone.*\u003c/string\u003e\n    \u003cstring\u003ecom.microsoft.wdav*\u003c/string\u003e\n    \u003cstring\u003ecom.microsoft.fresno*\u003c/string\u003e\n    \u003cstring\u003ecom.carbonblack.*\u003c/string\u003e\n    \u003cstring\u003ecom.vmware.carbonblack.*\u003c/string\u003e\n    \u003cstring\u003ecom.paloaltonetworks.*\u003c/string\u003e\n    \u003cstring\u003ecom.sophos.*\u003c/string\u003e\n    \u003cstring\u003ecom.jamf.protect*\u003c/string\u003e\n    \u003cstring\u003ecom.elastic.*\u003c/string\u003e\n    \u003c!-- mobile device management and enrollment --\u003e\n    \u003cstring\u003ecom.jamf.*\u003c/string\u003e\n    \u003cstring\u003ecom.jamfsoftware.*\u003c/string\u003e\n    \u003cstring\u003eio.kandji.*\u003c/string\u003e\n    \u003cstring\u003ecom.kandji.*\u003c/string\u003e\n    \u003cstring\u003ecom.microsoft.intune*\u003c/string\u003e\n    \u003cstring\u003ecom.mosyle.*\u003c/string\u003e\n    \u003cstring\u003ecom.addigy.*\u003c/string\u003e\n    \u003cstring\u003ecom.airwatch.*\u003c/string\u003e\n    \u003cstring\u003ecom.vmware.hub*\u003c/string\u003e\n    \u003cstring\u003ecom.github.macadmins.*\u003c/string\u003e\n    \u003c!-- backup agents --\u003e\n    \u003cstring\u003ecom.backblaze.*\u003c/string\u003e\n    \u003cstring\u003ecom.code42.*\u003c/string\u003e\n    \u003cstring\u003ecom.carbonite.*\u003c/string\u003e\n    \u003cstring\u003ecom.crashplan.*\u003c/string\u003e\n  \u003c/array\u003e\n  \u003ckey\u003eTeamIDs\u003c/key\u003e\n  \u003carray\u003e\n  \u003c/array\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n"
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/tmp/spectra-helper-3",
+      "/Library/Application Support/Spectra/helper-denylist.plist"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/tmp/spectra-helper-3"
+  },
+  {
+    "op": "run",
+    "name": "chown",
+    "args": [
+      "root:wheel",
+      "/Library/Application Support/Spectra/helper-denylist.plist"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chmod",
+    "args": [
+      "644",
+      "/Library/Application Support/Spectra/helper-denylist.plist"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "load",
+      "-w",
+      "/Library/LaunchDaemons/dev.spectra.helper.plist"
+    ]
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "op": "run",
+    "name": "groupadd",
+    "args": [
+      "-f",
+      "spectra"
+    ],
+    "error": "exit status 10"
+  }
+]

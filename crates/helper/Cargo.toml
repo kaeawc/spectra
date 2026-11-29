@@ -1,0 +1,42 @@
+[package]
+name = "kae-spectra-helper"
+description = "Spectra's privileged helper (spectra-helper): a small root-only JSON-RPC surface over a local Unix socket."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_helper"
+doctest = false
+
+[[bin]]
+name = "spectra-helper"
+path = "src/main.rs"
+
+# No networking, database, MCP or async runtime: the root boundary stays small. Connections are
+# served on std threads, as Go's helper serves them on goroutines.
+[dependencies]
+jiff = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+spectra-base = { workspace = true }
+# The client's framing and the launchd result types; tcpdump's validated argv (netcap); Go's
+# error texts (goerr).
+spectra-host = { workspace = true }
+# startup's launchctl, BTM and plist-label parsers, codesign output rules and bundle ids.
+spectra-macos = { workspace = true }
+# Peer credentials, the socket group, termination signals and open flags.
+spectra-sys = { workspace = true }
+base64 = { workspace = true }
+
+[dev-dependencies]
+spectra-contract = { workspace = true }
+# Large fixture files in the recorded cases are gzipped.
+flate2 = { workspace = true }
+
+[lints]
+workspace = true

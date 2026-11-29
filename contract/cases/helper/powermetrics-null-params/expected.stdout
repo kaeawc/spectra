@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"result":{"raw_plist":"\u003c?xml version=\"1.0\"?\u003e\u003cplist\u003e\u003cdict\u003e\u003ckey\u003etasks\u003c/key\u003e\u003carray/\u003e\u003c/dict\u003e\u003c/plist\u003e"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.powermetrics.sample","ok":true,"duration_ms":0}

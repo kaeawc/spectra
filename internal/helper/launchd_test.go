@@ -120,123 +120,130 @@ func TestLaunchdDisableUnloadedDaemonPlansNoBootout(t *testing.T) {
 	}
 }
 
+// launchdRefusalCase is one refusal: the world's setup, the label (empty:
+// testLabel), the caller and the reason both actions must refuse with. The
+// contract recorder replays the same table.
+type launchdRefusalCase struct {
+	name   string
+	label  string
+	uid    uint32
+	setup  func(w *world)
+	reason string
+}
+
+// launchdRefusalCases is one case per refusal reason.
+var launchdRefusalCases = []launchdRefusalCase{
+	{"non-admin caller", "", 502, nil, ReasonNotAdmin},
+	{"admin lookup fails", "", 503, func(w *world) {
+		w.svc.isAdmin = func(context.Context, uint32) (bool, error) { return false, errors.New("ds down") }
+	}, ReasonNotAdmin},
+	{"denylisted label prefix", "", 0, func(w *world) { writeDenylist(w, "<string>com.example.*</string>", "") }, ReasonDenylisted},
+	{"denylisted exact label", "", 0, func(w *world) { writeDenylist(w, "<string>COM.EXAMPLE.AGENTD</string>", "") }, ReasonDenylisted},
+	{"denylisted team id", "", 0, func(w *world) { writeDenylist(w, "", "<string>"+testTeam+"</string>") }, ReasonDenylisted},
+	{"denylist wrong owner", "", 0, func(w *world) { writeDenylist(w, "", ""); w.fs.chown(DenylistPath, 501, 0) }, ReasonDenylistInvalid},
+	{"denylist mode 0664", "", 0, func(w *world) { writeDenylist(w, "", ""); w.fs.chmod(DenylistPath, 0o664) }, ReasonDenylistInvalid},
+	{"denylist symlink", "", 0, func(w *world) {
+		w.fs.dir(DenylistDir, 0, 0, 0o755)
+		w.fs.file("/tmp/d.plist", "<plist><dict/></plist>", 0, 0, 0o644)
+		w.fs.symlink(DenylistPath, "/tmp/d.plist")
+	}, ReasonDenylistInvalid},
+	{"denylist malformed", "", 0, func(w *world) {
+		w.fs.dir(DenylistDir, 0, 0, 0o755)
+		w.fs.file(DenylistPath, "<plist><dict><key>Labels</key><string>x</string></dict></plist>", 0, 0, 0o644)
+	}, ReasonDenylistInvalid},
+	{"denylist bad entry", "", 0, func(w *world) { writeDenylist(w, "<string>bad label!</string>", "") }, ReasonDenylistInvalid},
+	{"denylist dir writable", "", 0, func(w *world) { writeDenylist(w, "", ""); w.fs.chmod(DenylistDir, 0o777) }, ReasonDenylistInvalid},
+	{"apple label", "com.apple.fake", 0, nil, ReasonAppleLabel},
+	{"bare com.apple label", "com.apple", 0, nil, ReasonAppleLabel},
+	{"bare com.apple label, any case", "COM.Apple", 0, nil, ReasonAppleLabel},
+	{"default denylist applies without a file", "com.crowdstrike.falcon.Agent", 0, nil, ReasonDenylisted},
+	{"BTM record whose Identifier is the label", "", 0, func(w *world) {
+		w.host.btm = strings.Replace(strings.Replace(testBTM, "[ legacy ] (0x1)", "[ legacy, managed ] (0x9)", 1),
+			"Identifier: 16.com.example.agentd\n                  URL: file:///Library/LaunchDaemons/com.example.agentd.plist\n",
+			"Identifier: COM.EXAMPLE.AGENTD\n", 1)
+	}, ReasonManaged},
+	{"helper's own label", HelperLabel, 0, nil, ReasonDenylisted},
+	{"unknown label", "com.example.missing", 0, nil, ReasonUnknownLabel},
+	{"label in another file", "com.example.renamed", 0, func(w *world) {
+		w.fs.file(launchDaemonsDir+"/other-name.plist", daemonPlist("com.example.renamed", testProgram, ""), 0, 0, 0o644)
+	}, ReasonLabelFileMismatch},
+	{"plist label differs", "", 0, func(w *world) { w.fs.rewrite(testPlist, daemonPlist("com.example.else", testProgram, "")) }, ReasonLabelFileMismatch},
+	{"plist symlink", "", 0, func(w *world) {
+		w.fs.file("/tmp/x.plist", daemonPlist(testLabel, testProgram, ""), 0, 0, 0o644)
+		w.fs.symlink(testPlist, "/tmp/x.plist")
+	}, ReasonSymlink},
+	{"plist not root-owned", "", 0, func(w *world) { w.fs.chown(testPlist, 501, 20) }, ReasonPlistPermissions},
+	{"plist group-writable", "", 0, func(w *world) { w.fs.chmod(testPlist, 0o664) }, ReasonPlistPermissions},
+	{"LaunchDaemons writable", "", 0, func(w *world) { w.fs.chmod(launchDaemonsDir, 0o777) }, ReasonPlistPermissions},
+	{"BundleProgram job", "", 0, func(w *world) {
+		w.fs.rewrite(testPlist, daemonPlist(testLabel, testProgram, "<key>BundleProgram</key><string>Contents/MacOS/x</string>"))
+	}, ReasonBundleProgram},
+	{"duplicate in /System", "", 0, func(w *world) {
+		w.fs.file(systemLaunchDaemonsDir+"/dup.plist", daemonPlist(testLabel, "/usr/libexec/x", ""), 0, 0, 0o644)
+	}, ReasonDuplicateLabel},
+	{"duplicate read by partial scan", "", 0, func(w *world) {
+		big := daemonPlist(testLabel, "/opt/x", "<key>Pad</key><string>"+strings.Repeat("a", maxPlistBytes)+"</string>")
+		w.fs.file(launchDaemonsDir+"/big.plist", big, 0, 0, 0o644)
+	}, ReasonDuplicateLabel},
+	{"unreadable candidate plist", "", 0, func(w *world) {
+		w.fs.file(systemLaunchDaemonsDir+"/broken.plist", "<plist><dict><key>", 0, 0, 0o644)
+	}, ReasonUnreadablePlist},
+	{"candidate plist is a directory", "", 0, func(w *world) { w.fs.dir(launchDaemonsDir+"/odd.plist", 0, 0, 0o755) }, ReasonUnreadablePlist},
+	{"program under /usr", "", 0, func(w *world) {
+		w.fs.rewrite(testPlist, daemonPlist(testLabel, "/usr/LOCAL/bin/agentd", ""))
+	}, ReasonSystemPath},
+	{"program path symlink", "", 0, func(w *world) {
+		w.fs.symlink(testBundle+"/Contents/Library/LaunchServices/agentd", "/opt/agentd")
+		w.fs.file("/opt/agentd", "bin", 0, 0, 0o755)
+	}, ReasonSymlink},
+	{"program outside a bundle", "", 0, func(w *world) {
+		w.fs.file("/opt/agentd", "bin", 0, 0, 0o755)
+		w.fs.rewrite(testPlist, daemonPlist(testLabel, "/opt/agentd", ""))
+	}, ReasonProgramNotInBundle},
+	{"helper tool without associated app", "", 0, func(w *world) {
+		w.fs.file(privilegedHelperToolsDir+"/com.example.agentd", "bin", 0, 0, 0o755)
+		w.fs.rewrite(testPlist, daemonPlist(testLabel, privilegedHelperToolsDir+"/com.example.agentd", ""))
+	}, ReasonProgramNotInBundle},
+	{"program owned by a user", "", 0, func(w *world) { w.fs.chown(testProgram, 501, 20) }, ReasonProgramWritable},
+	{"bundle dir owned by a user", "", 0, func(w *world) { w.fs.chown(testBundle, 501, 80) }, ReasonProgramWritable},
+	{"program group-writable", "", 0, func(w *world) { w.fs.chmod(testProgram, 0o775) }, ReasonProgramWritable},
+	{"ancestor world-writable", "", 0, func(w *world) { w.fs.chmod(testBundle+"/Contents", 0o777) }, ReasonProgramWritable},
+	{"bundle not signed", "", 0, func(w *world) { w.host.unsigned[testBundle] = true }, ReasonUnsigned},
+	{"ad hoc signature", "", 0, func(w *world) { w.host.adhoc = true }, ReasonUnsigned},
+	{"program signed by another team", "", 0, func(w *world) { w.host.wrongTeam[testProgram] = true }, ReasonTeamMismatch},
+	{"apple-signed program", "", 0, func(w *world) { w.host.appleSigned[testProgram] = true }, ReasonAppleSigned},
+	{"apple bundle id", "", 0, func(w *world) { w.fs.rewrite(testBundle+"/Contents/Info.plist", infoPlist("com.apple.Example")) }, ReasonAppleLabel},
+	{"launchd runs another plist", "", 0, func(w *world) { w.host.jobPath = "/Library/LaunchDaemons/elsewhere.plist" }, ReasonLaunchdMismatch},
+	{"launchd runs another program", "", 0, func(w *world) { w.host.jobProgram = "/opt/evil" }, ReasonLaunchdMismatch},
+	{"managed by Label rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "Label", testLabel) }, ReasonManaged},
+	{"managed by LabelPrefix rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "LabelPrefix", "com.example.") }, ReasonManaged},
+	{"managed by BundleIdentifier rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir+"/alice", "BundleIdentifier", "com.example.app") }, ReasonManaged},
+	{"managed by BundleIdentifierPrefix rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "BundleIdentifierPrefix", "com.example") }, ReasonManaged},
+	{"managed by TeamIdentifier rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "TeamIdentifier", testTeam) }, ReasonManaged},
+	{"BTM flags managed", "", 0, func(w *world) {
+		w.host.btm = strings.Replace(testBTM, "[ legacy ] (0x1)", "[ legacy, managed ] (0x9)", 1)
+	}, ReasonManaged},
+	{"BTM unknown flag", "", 0, func(w *world) { w.host.btm = strings.Replace(testBTM, "[ legacy ] (0x1)", "[ novel ] (0x100)", 1) }, ReasonManaged},
+	{"symlinked payload", "", 0, func(w *world) {
+		w.fs.dir(managedPrefsDir, 0, 0, 0o755)
+		w.fs.file("/tmp/sm.plist", "<plist><dict/></plist>", 0, 0, 0o644)
+		w.fs.symlink(managedPrefsDir+"/"+serviceManagementPlist, "/tmp/sm.plist")
+	}, ReasonManagementUnknown},
+	{"malformed payload", "", 0, func(w *world) {
+		w.fs.dir(managedPrefsDir, 0, 0, 0o755)
+		w.fs.file(managedPrefsDir+"/"+serviceManagementPlist, "not a plist", 0, 0, 0o644)
+	}, ReasonManagementUnknown},
+	{"unknown RuleType", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "Mystery", "x") }, ReasonManagementUnknown},
+	{"sfltool fails", "", 0, func(w *world) { w.host.btmExit = 1 }, ReasonManagementUnknown},
+	{"sfltool output unparseable", "", 0, func(w *world) { w.host.btm = "garbage" }, ReasonManagementUnknown},
+	{"BTM record without Flags", "", 0, func(w *world) {
+		w.host.btm = strings.Replace(testBTM, "                Flags: [ legacy ] (0x1)\n", "", 1)
+	}, ReasonManagementUnknown},
+}
+
 // One case per refusal reason; none may run a launchctl mutation.
 func TestLaunchdRefusals(t *testing.T) {
-	cases := []struct {
-		name   string
-		label  string
-		uid    uint32
-		setup  func(w *world)
-		reason string
-	}{
-		{"non-admin caller", "", 502, nil, ReasonNotAdmin},
-		{"admin lookup fails", "", 503, func(w *world) {
-			w.svc.isAdmin = func(context.Context, uint32) (bool, error) { return false, errors.New("ds down") }
-		}, ReasonNotAdmin},
-		{"denylisted label prefix", "", 0, func(w *world) { writeDenylist(w, "<string>com.example.*</string>", "") }, ReasonDenylisted},
-		{"denylisted exact label", "", 0, func(w *world) { writeDenylist(w, "<string>COM.EXAMPLE.AGENTD</string>", "") }, ReasonDenylisted},
-		{"denylisted team id", "", 0, func(w *world) { writeDenylist(w, "", "<string>"+testTeam+"</string>") }, ReasonDenylisted},
-		{"denylist wrong owner", "", 0, func(w *world) { writeDenylist(w, "", ""); w.fs.chown(DenylistPath, 501, 0) }, ReasonDenylistInvalid},
-		{"denylist mode 0664", "", 0, func(w *world) { writeDenylist(w, "", ""); w.fs.chmod(DenylistPath, 0o664) }, ReasonDenylistInvalid},
-		{"denylist symlink", "", 0, func(w *world) {
-			w.fs.dir(DenylistDir, 0, 0, 0o755)
-			w.fs.file("/tmp/d.plist", "<plist><dict/></plist>", 0, 0, 0o644)
-			w.fs.symlink(DenylistPath, "/tmp/d.plist")
-		}, ReasonDenylistInvalid},
-		{"denylist malformed", "", 0, func(w *world) {
-			w.fs.dir(DenylistDir, 0, 0, 0o755)
-			w.fs.file(DenylistPath, "<plist><dict><key>Labels</key><string>x</string></dict></plist>", 0, 0, 0o644)
-		}, ReasonDenylistInvalid},
-		{"denylist bad entry", "", 0, func(w *world) { writeDenylist(w, "<string>bad label!</string>", "") }, ReasonDenylistInvalid},
-		{"denylist dir writable", "", 0, func(w *world) { writeDenylist(w, "", ""); w.fs.chmod(DenylistDir, 0o777) }, ReasonDenylistInvalid},
-		{"apple label", "com.apple.fake", 0, nil, ReasonAppleLabel},
-		{"bare com.apple label", "com.apple", 0, nil, ReasonAppleLabel},
-		{"bare com.apple label, any case", "COM.Apple", 0, nil, ReasonAppleLabel},
-		{"default denylist applies without a file", "com.crowdstrike.falcon.Agent", 0, nil, ReasonDenylisted},
-		{"BTM record whose Identifier is the label", "", 0, func(w *world) {
-			w.host.btm = strings.Replace(strings.Replace(testBTM, "[ legacy ] (0x1)", "[ legacy, managed ] (0x9)", 1),
-				"Identifier: 16.com.example.agentd\n                  URL: file:///Library/LaunchDaemons/com.example.agentd.plist\n",
-				"Identifier: COM.EXAMPLE.AGENTD\n", 1)
-		}, ReasonManaged},
-		{"helper's own label", HelperLabel, 0, nil, ReasonDenylisted},
-		{"unknown label", "com.example.missing", 0, nil, ReasonUnknownLabel},
-		{"label in another file", "com.example.renamed", 0, func(w *world) {
-			w.fs.file(launchDaemonsDir+"/other-name.plist", daemonPlist("com.example.renamed", testProgram, ""), 0, 0, 0o644)
-		}, ReasonLabelFileMismatch},
-		{"plist label differs", "", 0, func(w *world) { w.fs.rewrite(testPlist, daemonPlist("com.example.else", testProgram, "")) }, ReasonLabelFileMismatch},
-		{"plist symlink", "", 0, func(w *world) {
-			w.fs.file("/tmp/x.plist", daemonPlist(testLabel, testProgram, ""), 0, 0, 0o644)
-			w.fs.symlink(testPlist, "/tmp/x.plist")
-		}, ReasonSymlink},
-		{"plist not root-owned", "", 0, func(w *world) { w.fs.chown(testPlist, 501, 20) }, ReasonPlistPermissions},
-		{"plist group-writable", "", 0, func(w *world) { w.fs.chmod(testPlist, 0o664) }, ReasonPlistPermissions},
-		{"LaunchDaemons writable", "", 0, func(w *world) { w.fs.chmod(launchDaemonsDir, 0o777) }, ReasonPlistPermissions},
-		{"BundleProgram job", "", 0, func(w *world) {
-			w.fs.rewrite(testPlist, daemonPlist(testLabel, testProgram, "<key>BundleProgram</key><string>Contents/MacOS/x</string>"))
-		}, ReasonBundleProgram},
-		{"duplicate in /System", "", 0, func(w *world) {
-			w.fs.file(systemLaunchDaemonsDir+"/dup.plist", daemonPlist(testLabel, "/usr/libexec/x", ""), 0, 0, 0o644)
-		}, ReasonDuplicateLabel},
-		{"duplicate read by partial scan", "", 0, func(w *world) {
-			big := daemonPlist(testLabel, "/opt/x", "<key>Pad</key><string>"+strings.Repeat("a", maxPlistBytes)+"</string>")
-			w.fs.file(launchDaemonsDir+"/big.plist", big, 0, 0, 0o644)
-		}, ReasonDuplicateLabel},
-		{"unreadable candidate plist", "", 0, func(w *world) {
-			w.fs.file(systemLaunchDaemonsDir+"/broken.plist", "<plist><dict><key>", 0, 0, 0o644)
-		}, ReasonUnreadablePlist},
-		{"candidate plist is a directory", "", 0, func(w *world) { w.fs.dir(launchDaemonsDir+"/odd.plist", 0, 0, 0o755) }, ReasonUnreadablePlist},
-		{"program under /usr", "", 0, func(w *world) {
-			w.fs.rewrite(testPlist, daemonPlist(testLabel, "/usr/LOCAL/bin/agentd", ""))
-		}, ReasonSystemPath},
-		{"program path symlink", "", 0, func(w *world) {
-			w.fs.symlink(testBundle+"/Contents/Library/LaunchServices/agentd", "/opt/agentd")
-			w.fs.file("/opt/agentd", "bin", 0, 0, 0o755)
-		}, ReasonSymlink},
-		{"program outside a bundle", "", 0, func(w *world) {
-			w.fs.file("/opt/agentd", "bin", 0, 0, 0o755)
-			w.fs.rewrite(testPlist, daemonPlist(testLabel, "/opt/agentd", ""))
-		}, ReasonProgramNotInBundle},
-		{"helper tool without associated app", "", 0, func(w *world) {
-			w.fs.file(privilegedHelperToolsDir+"/com.example.agentd", "bin", 0, 0, 0o755)
-			w.fs.rewrite(testPlist, daemonPlist(testLabel, privilegedHelperToolsDir+"/com.example.agentd", ""))
-		}, ReasonProgramNotInBundle},
-		{"program owned by a user", "", 0, func(w *world) { w.fs.chown(testProgram, 501, 20) }, ReasonProgramWritable},
-		{"bundle dir owned by a user", "", 0, func(w *world) { w.fs.chown(testBundle, 501, 80) }, ReasonProgramWritable},
-		{"program group-writable", "", 0, func(w *world) { w.fs.chmod(testProgram, 0o775) }, ReasonProgramWritable},
-		{"ancestor world-writable", "", 0, func(w *world) { w.fs.chmod(testBundle+"/Contents", 0o777) }, ReasonProgramWritable},
-		{"bundle not signed", "", 0, func(w *world) { w.host.unsigned[testBundle] = true }, ReasonUnsigned},
-		{"ad hoc signature", "", 0, func(w *world) { w.host.adhoc = true }, ReasonUnsigned},
-		{"program signed by another team", "", 0, func(w *world) { w.host.wrongTeam[testProgram] = true }, ReasonTeamMismatch},
-		{"apple-signed program", "", 0, func(w *world) { w.host.appleSigned[testProgram] = true }, ReasonAppleSigned},
-		{"apple bundle id", "", 0, func(w *world) { w.fs.rewrite(testBundle+"/Contents/Info.plist", infoPlist("com.apple.Example")) }, ReasonAppleLabel},
-		{"launchd runs another plist", "", 0, func(w *world) { w.host.jobPath = "/Library/LaunchDaemons/elsewhere.plist" }, ReasonLaunchdMismatch},
-		{"launchd runs another program", "", 0, func(w *world) { w.host.jobProgram = "/opt/evil" }, ReasonLaunchdMismatch},
-		{"managed by Label rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "Label", testLabel) }, ReasonManaged},
-		{"managed by LabelPrefix rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "LabelPrefix", "com.example.") }, ReasonManaged},
-		{"managed by BundleIdentifier rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir+"/alice", "BundleIdentifier", "com.example.app") }, ReasonManaged},
-		{"managed by BundleIdentifierPrefix rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "BundleIdentifierPrefix", "com.example") }, ReasonManaged},
-		{"managed by TeamIdentifier rule", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "TeamIdentifier", testTeam) }, ReasonManaged},
-		{"BTM flags managed", "", 0, func(w *world) {
-			w.host.btm = strings.Replace(testBTM, "[ legacy ] (0x1)", "[ legacy, managed ] (0x9)", 1)
-		}, ReasonManaged},
-		{"BTM unknown flag", "", 0, func(w *world) { w.host.btm = strings.Replace(testBTM, "[ legacy ] (0x1)", "[ novel ] (0x100)", 1) }, ReasonManaged},
-		{"symlinked payload", "", 0, func(w *world) {
-			w.fs.dir(managedPrefsDir, 0, 0, 0o755)
-			w.fs.file("/tmp/sm.plist", "<plist><dict/></plist>", 0, 0, 0o644)
-			w.fs.symlink(managedPrefsDir+"/"+serviceManagementPlist, "/tmp/sm.plist")
-		}, ReasonManagementUnknown},
-		{"malformed payload", "", 0, func(w *world) {
-			w.fs.dir(managedPrefsDir, 0, 0, 0o755)
-			w.fs.file(managedPrefsDir+"/"+serviceManagementPlist, "not a plist", 0, 0, 0o644)
-		}, ReasonManagementUnknown},
-		{"unknown RuleType", "", 0, func(w *world) { writeSM(w, managedPrefsDir, "Mystery", "x") }, ReasonManagementUnknown},
-		{"sfltool fails", "", 0, func(w *world) { w.host.btmExit = 1 }, ReasonManagementUnknown},
-		{"sfltool output unparseable", "", 0, func(w *world) { w.host.btm = "garbage" }, ReasonManagementUnknown},
-		{"BTM record without Flags", "", 0, func(w *world) {
-			w.host.btm = strings.Replace(testBTM, "                Flags: [ legacy ] (0x1)\n", "", 1)
-		}, ReasonManagementUnknown},
-	}
-	for _, tc := range cases {
+	for _, tc := range launchdRefusalCases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
 			if tc.setup != nil {

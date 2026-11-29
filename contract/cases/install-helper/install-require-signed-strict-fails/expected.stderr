@@ -1,0 +1,2 @@
+install-helper: /usr/local/bin/spectra-helper failed strict code-signature verification: exit status 1
+/usr/local/bin/spectra-helper: a sealed resource is missing or invalid

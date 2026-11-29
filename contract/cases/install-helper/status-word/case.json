@@ -1,0 +1,31 @@
+{
+  "args": [
+    "status"
+  ],
+  "goos": "darwin",
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "env": null,
+  "stat_errors": null,
+  "root_errors": null,
+  "check_out": null,
+  "check_errors": null,
+  "temp_error": "",
+  "status": {
+    "available": true,
+    "health": {
+      "ok": true,
+      "helper": true,
+      "version": "v1.2.3",
+      "n": 1000000,
+      "nested": {
+        "b": [
+          1,
+          "x",
+          null
+        ]
+      }
+    },
+    "health_error": ""
+  }
+}

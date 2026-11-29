@@ -1,0 +1,4 @@
+flag provided but not defined: -bogus
+Usage of spectra install-helper:
+  -require-signed
+    	require spectra-helper to carry a valid Developer ID signature before installing

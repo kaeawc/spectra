@@ -92,16 +92,30 @@ func defaultRunner(name string, args ...string) ([]byte, error) {
 // The launchd methods use the real host, commands and filesystem; they
 // return hostos.Unsupported off macOS.
 func RegisterAll(d *Dispatcher, run CmdRunner) {
+	RegisterAllWith(d, run, LaunchdOptions{})
+}
+
+// RegisterAllWith is RegisterAll with the launchd methods' host, commands
+// and filesystem injected, for tests that serve a recorded host.
+func RegisterAllWith(d *Dispatcher, run CmdRunner, opts LaunchdOptions) {
 	registerAll(d, run, nil)
-	registerLaunchd(d, LaunchdOptions{})
+	registerLaunchd(d, opts)
 }
 
 func registerAll(d *Dispatcher, run CmdRunner, fsUsageStarter fsUsageStarter) {
+	registerAllWith(d, run, fsUsageStarter, nil)
+}
+
+// registerAllWith takes the capture manager too (nil: real tcpdump under
+// the default directory), so recorders can capture into a temp directory.
+func registerAllWith(d *Dispatcher, run CmdRunner, fsUsageStarter fsUsageStarter, netCapture *netCaptureManager) {
 	if run == nil {
 		run = defaultRunner
 	}
 	fsUsage := newFSUsageManager(fsUsageStarter)
-	netCapture := newNetCaptureManager(nil, "")
+	if netCapture == nil {
+		netCapture = newNetCaptureManager(nil, "")
+	}
 
 	d.Register("helper.health", func(_ uint32, _ json.RawMessage) (any, error) {
 		return map[string]any{"ok": true, "helper": true}, nil

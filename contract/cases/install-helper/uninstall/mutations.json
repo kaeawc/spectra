@@ -1,0 +1,35 @@
+[
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "unload",
+      "-w",
+      "/Library/LaunchDaemons/dev.spectra.helper.plist"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "rm",
+    "args": [
+      "-f",
+      "/Library/LaunchDaemons/dev.spectra.helper.plist"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "rm",
+    "args": [
+      "-f",
+      "/etc/newsyslog.d/spectra-helper.conf"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "rm",
+    "args": [
+      "-f",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  }
+]

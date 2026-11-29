@@ -1,0 +1,115 @@
+[
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Example.app"
+    ],
+    "stderr": "/Applications/Example.app: resource fork, Finder information, or similar detritus not allowed\n",
+    "exit_code": 1
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "/Applications/Example.app"
+    ],
+    "stderr": "Executable=/Applications/Example.app\nCDHash=0123456789abcdef0123456789abcdef01234567\nAuthority=Developer ID Application: Example\nTeamIdentifier=ABCDE12345\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\"",
+      "/Applications/Example.app"
+    ],
+    "stderr": "/Applications/Example.app: resource fork, Finder information, or similar detritus not allowed\n",
+    "exit_code": 1
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "-R=anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\"",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\"",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "-R=anchor apple",
+      "/Applications/Example.app"
+    ],
+    "stderr": "/Applications/Example.app: test-requirement: code failed to satisfy specified code requirement(s)\n",
+    "exit_code": 3
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "-R=anchor apple",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "stderr": "/Applications/Example.app/Contents/Library/LaunchServices/agentd: test-requirement: code failed to satisfy specified code requirement(s)\n",
+    "exit_code": 3
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "stderr": "Executable=/Applications/Example.app/Contents/Library/LaunchServices/agentd\nCDHash=0123456789abcdef0123456789abcdef01234567\nAuthority=Developer ID Application: Example\nTeamIdentifier=ABCDE12345\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system/com.example.agentd"
+    ],
+    "stdout": "system/com.example.agentd = {\n\tactive count = 1\n\tpath = /Library/LaunchDaemons/com.example.agentd.plist\n\ttype = LaunchDaemon\n\tstate = running\n\n\tprogram = /Applications/Example.app/Contents/Library/LaunchServices/agentd\n\targuments = {\n\t\t/Applications/Example.app/Contents/Library/LaunchServices/agentd\n\t}\n\n\tsockets = {\n\t\t\"s\" = {\n\t\t\tpath = /var/run/fake.sock\n\t\t}\n\t}\n\tdomain = system\n\tpid = 412\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print-disabled",
+      "system"
+    ],
+    "stdout": "disabled services = {\n\t\"com.example.agentd\" =\u003e enabled\n\t\"com.apple.other\" =\u003e disabled\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/sfltool",
+    "args": [
+      "dumpbtm"
+    ],
+    "stdout": "========================\n Records for UID -2 : 00000000-0000-0000-0000-000000000000\n========================\n\n Items:\n\n #1:\n                 UUID: 00000000-0000-0000-0000-000000000001\n                 Name: com.example.agentd\n      Team Identifier: ABCDE12345\n                 Type: legacy daemon (0x10010)\n                Flags: [ legacy ] (0x1)\n          Disposition: [enabled, allowed, notified] (0xb)\n           Identifier: 16.com.example.agentd\n                  URL: file:///Library/LaunchDaemons/com.example.agentd.plist\n      Executable Path: /Applications/Example.app/Contents/Library/LaunchServices/agentd\n\n #2:\n                 UUID: 00000000-0000-0000-0000-000000000002\n                 Name: com.example.other\n                 Type: legacy daemon (0x10010)\n                Flags: [ weird ] (0x80)\n          Disposition: [enabled, allowed, notified] (0xb)\n           Identifier: 16.com.example.other\n                  URL: file:///Library/LaunchDaemons/com.example.other.plist\n",
+    "exit_code": 0
+  }
+]

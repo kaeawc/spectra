@@ -1,0 +1,11 @@
+[
+  {
+    "name": "pfctl",
+    "args": [
+      "-s",
+      "rules"
+    ],
+    "stdout": "block drop all\npass out all\n",
+    "exit_code": 0
+  }
+]

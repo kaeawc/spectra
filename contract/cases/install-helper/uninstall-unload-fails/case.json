@@ -1,0 +1,21 @@
+{
+  "args": [
+    "uninstall"
+  ],
+  "goos": "darwin",
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "env": null,
+  "stat_errors": null,
+  "root_errors": {
+    "launchctl unload -w /Library/LaunchDaemons/dev.spectra.helper.plist": "exit status 113"
+  },
+  "check_out": null,
+  "check_errors": null,
+  "temp_error": "",
+  "status": {
+    "available": false,
+    "health": null,
+    "health_error": ""
+  }
+}

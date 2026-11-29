@@ -1,0 +1,3 @@
+install-helper: --require-signed is a macOS (codesign) option and is ignored on Linux.
+This requires administrator privilege. You may be prompted for your password.
+

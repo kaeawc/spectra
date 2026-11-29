@@ -1,0 +1,25 @@
+{
+  "os": "darwin",
+  "host": "darwin",
+  "rate_limit": 0,
+  "net_capture": false,
+  "fs": null,
+  "admin": null,
+  "fs_usage": {
+    "output": "",
+    "error": ""
+  },
+  "tcpdump": {
+    "output": "",
+    "error": ""
+  },
+  "steps": [
+    {
+      "uid": 501,
+      "self": false,
+      "now": "2026-11-20T17:00:00Z",
+      "hold": false,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"helper.powermetrics.sample\",\"params\":null}"
+    }
+  ]
+}

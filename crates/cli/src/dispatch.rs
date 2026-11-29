@@ -86,7 +86,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     pending("bisect", "Find the snapshot where a rule started firing, and what changed alongside it"),
     pending("reconcile", "Print an advisory plan to make one host's toolchain match another's"),
     pending("anomalies", "Flag processes deviating from their rolling RSS baseline"),
-    pending("install-helper", "Install the privileged helper daemon (requires sudo)"),
+    ported("install-helper", "Install the privileged helper daemon (requires sudo)", crate::install_helper::run),
     ported("schedule", "Schedule periodic snapshot capture via a launchd agent", crate::schedule::run),
     ported("daemon", "Manage the local per-user diagnostic daemon", crate::daemon::run),
     pending("alerts", "List, acknowledge, watch, and summarize daemon alerts"),

@@ -61,6 +61,8 @@ pub mod daemon;
 // w7.1: the local store, blob cache and snapshots.
 pub mod cache;
 pub mod snapshot;
+// w8.3: the privileged helper's install, uninstall and status.
+pub mod install_helper;
 
 use std::io::Write;
 

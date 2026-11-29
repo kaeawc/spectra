@@ -1,0 +1,22 @@
+{
+  "args": [
+    "--require-signed"
+  ],
+  "goos": "linux",
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "env": {
+    "SUDO_USER": "alice",
+    "USER": "root"
+  },
+  "stat_errors": null,
+  "root_errors": null,
+  "check_out": null,
+  "check_errors": null,
+  "temp_error": "",
+  "status": {
+    "available": false,
+    "health": null,
+    "health_error": ""
+  }
+}

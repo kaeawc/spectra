@@ -1,0 +1,11 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,rss=,vsz=,uid=,user=,command="
+    ],
+    "stdout": "    1     0  1000  2000     0 root             /sbin/launchd\n  412     1  3000  4000     0 root             /usr/libexec/agentd --flag\n",
+    "exit_code": 0
+  }
+]
