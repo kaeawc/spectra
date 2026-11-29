@@ -1,0 +1,14 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "findings_timeout_ms": 30,
+  "snapshot": "block",
+  "steps": [
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": 12
+      }
+    }
+  ]
+}

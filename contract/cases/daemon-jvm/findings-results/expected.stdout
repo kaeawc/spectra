@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"result":{"pid":12,"findings":[]}}
+{"jsonrpc":"2.0","id":2,"result":{"pid":123,"findings":[]}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32603,"message":"pid 99 is not a running JVM"}}

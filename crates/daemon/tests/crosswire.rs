@@ -496,6 +496,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("jvm.heap_histogram", r#"{"pid":99999999}"#),
         ("jvm.thread_dump", r#"{"pid":99999999}"#),
         ("jvm.explain", r#"{"pid":99999999}"#),
+        ("jvm.findings", r#"{"pid":99999999}"#),
     ] {
         let p = jsonrpc_params(params);
         let go_out = go_client.call_raw(method, Some(&p), Duration::from_secs(60));

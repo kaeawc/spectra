@@ -1,0 +1,27 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "snapshot": "two",
+  "steps": [
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": 12
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": 123
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": 99
+      }
+    }
+  ]
+}

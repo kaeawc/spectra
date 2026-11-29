@@ -91,6 +91,7 @@ impl Services for HostServices {
             ttl: Duration::ZERO,
             list_timeout: Duration::ZERO,
             read_timeout: Duration::ZERO,
+            findings_timeout: Duration::ZERO,
         })
         .register(server);
         Ok(())

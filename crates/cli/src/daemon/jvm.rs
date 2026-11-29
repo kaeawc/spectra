@@ -19,6 +19,44 @@ fn encode<T: Serialize>(v: &T) -> Result<Box<RawValue>, String> {
     to_raw(v).map_err(|e| format!("json: {e}"))
 }
 
+/// What `jvm.findings` answers (Go's `FindingsResult`).
+#[derive(Serialize)]
+struct FindingsResult {
+    pid: i64,
+    findings: Vec<spectra_rules::rules::Finding>,
+    /// The snapshot's degraded-collection notes, if any.
+    #[serde(skip_serializing_if = "spectra_base::gojson::is_empty")]
+    warnings: Vec<String>,
+}
+
+/// Builds a snapshot, evaluates the built-in catalog against it and keeps the findings about
+/// `pid` (Go's `Service.Findings`).
+fn findings_fn(ctx: &Ctx) -> daemonjvm::FindingsFn {
+    let c = ctx.clone();
+    let seams = spectra_rules::rules::Seams {
+        fs: Arc::clone(&ctx.fs),
+        home: ctx.env.var("HOME").unwrap_or_default(),
+        clock: Arc::clone(&ctx.clock),
+    };
+    let catalog = Arc::new(spectra_rules::rules::builtins(&seams));
+    Arc::new(move |pid, token| {
+        let ctx = bound(&c, token);
+        let snap = crate::snapshot::collect::for_jvm_findings(&ctx);
+        if !snap.jvms.iter().any(|j| j.pid == pid) {
+            return Err(if snap.warnings.is_empty() {
+                format!("pid {pid} is not a running JVM")
+            } else {
+                format!("pid {pid} is not a running JVM ({})", snap.warnings.join("; "))
+            });
+        }
+        let findings = spectra_rules::rules::evaluate(&snap, &catalog)
+            .into_iter()
+            .filter(|f| daemonjvm::finding_is_pid(&f.rule_id, &f.subject, pid))
+            .collect();
+        encode(&FindingsResult { pid, findings, warnings: snap.warnings })
+    })
+}
+
 pub fn jvm_collectors(ctx: &Ctx) -> Collectors {
     jvm_collectors_with(ctx, Arc::new(Resolver::new()))
 }
@@ -77,6 +115,7 @@ pub fn jvm_collectors_with(ctx: &Ctx, resolver: Arc<Resolver>) -> Collectors {
         thread_dump: Some(thread_dump),
         vm_memory: Some(vm_memory),
         nmt: Some(nmt),
+        findings: Some(findings_fn(ctx)),
     }
 }
 
@@ -165,5 +204,56 @@ mod tests {
         assert_eq!(Arc::strong_count(&resolver), 2, "the thread dump collector does not hold the resolver it was given");
         drop(collectors);
         assert_eq!(Arc::strong_count(&resolver), 1);
+    }
+
+    // Go: TestFindingsUnknownPIDCarriesJPSWarning.
+    #[test]
+    fn findings_for_a_pid_that_is_not_a_jvm_says_why_discovery_failed() {
+        let runner = Arc::new(FakeRunner::new());
+        runner.on(match_prefix("jps", &[]), Output { exit_code: 127, ..Output::default() });
+        let err = findings_fn(&ctx_with(&runner))(12, &CancelToken::new()).expect_err("no JVMs without jps");
+        assert!(err.starts_with("pid 12 is not a running JVM ("), "{err}");
+        assert!(err.contains("jps not found"), "{err}");
+    }
+
+    /// Two JVMs as the JDK tools print them: only the one asked about, and only the findings whose
+    /// subject is that pid, come back.
+    fn two_jvms() -> Arc<FakeRunner> {
+        let runner = Arc::new(FakeRunner::new());
+        runner.on(
+            match_prefix("jps", &[]),
+            Output { stdout: b"4242 com.example.Main\n4343 com.example.Other\n".to_vec(), ..Output::default() },
+        );
+        runner.on(
+            match_prefix("jcmd", &["4242", "VM.system_properties"]),
+            Output { stdout: b"java.version=1.7.0_80\njava.vendor=Oracle Corporation\n".to_vec(), ..Output::default() },
+        );
+        runner.on(
+            match_prefix("jcmd", &["4343", "VM.system_properties"]),
+            Output { stdout: b"java.version=9.0.4\njava.vendor=Oracle Corporation\n".to_vec(), ..Output::default() },
+        );
+        runner
+    }
+
+    #[test]
+    fn findings_for_a_pid_are_the_findings_about_that_pid() {
+        let runner = two_jvms();
+        let ctx = ctx_with(&runner);
+        let answer = findings_fn(&ctx)(4242, &CancelToken::new()).expect("findings");
+        let v: serde_json::Value = serde_json::from_str(answer.get()).expect("json");
+        assert_eq!(v["pid"], 4242);
+        let subjects: Vec<&str> =
+            v["findings"].as_array().expect("findings").iter().map(|f| f["subject"].as_str().expect("subject")).collect();
+        assert!(!subjects.is_empty(), "no finding for the JDK 7 JVM: {v}");
+        assert!(subjects.iter().all(|s| s.starts_with("PID 4242 ")), "{subjects:?}");
+        let other: serde_json::Value =
+            serde_json::from_str(findings_fn(&ctx)(4343, &CancelToken::new()).expect("findings").get()).expect("json");
+        assert!(
+            other["findings"]
+                .as_array()
+                .expect("findings")
+                .iter()
+                .all(|f| f["subject"].as_str().is_some_and(|s| s.starts_with("PID 4343 ")))
+        );
     }
 }

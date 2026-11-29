@@ -90,6 +90,32 @@ func TestContractDaemonJVMCases(t *testing.T) {
 			ctJVMCall(MethodList, `null`),
 			ctJVMCall(MethodList, `{"refresh":null}`),
 		}},
+		"findings-params": {Snapshot: "two", Steps: []ctJVMStep{
+			ctJVMCall(MethodFindings, ""),
+			ctJVMCall(MethodFindings, `null`),
+			ctJVMCall(MethodFindings, `{}`),
+			ctJVMCall(MethodFindings, `{"pid":0}`),
+			ctJVMCall(MethodFindings, `{"pid":-1}`),
+			ctJVMCall(MethodFindings, `{"pid":"12"}`),
+			ctJVMCall(MethodFindings, `{"pid":1.5}`),
+			ctJVMCall(MethodFindings, `[12]`),
+			ctJVMCall(MethodFindings, `"x"`),
+			ctJVMCall(MethodFindings, `{"PID":12}`),
+		}},
+		"findings-results": {Snapshot: "two", Steps: []ctJVMStep{
+			ctJVMCall(MethodFindings, `{"pid":12}`),
+			ctJVMCall(MethodFindings, `{"pid":123}`),
+			ctJVMCall(MethodFindings, `{"pid":99}`),
+		}},
+		"findings-warnings": {Snapshot: "warn", Steps: []ctJVMStep{
+			ctJVMCall(MethodFindings, `{"pid":12}`),
+		}},
+		"findings-timeout": {Snapshot: "block", FindingsTimeoutMS: 30, Steps: []ctJVMStep{
+			ctJVMCall(MethodFindings, `{"pid":12}`),
+		}},
+		"findings-panic": {Snapshot: "panic", Steps: []ctJVMStep{
+			ctJVMCall(MethodFindings, `{"pid":12}`),
+		}},
 		"read-params": {Steps: readParams},
 		"read-timeout": {ReadTimeoutMS: 30, Tool: "block", Steps: func() []ctJVMStep {
 			var s []ctJVMStep
