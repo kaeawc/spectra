@@ -1,9 +1,8 @@
 //! The `process, inspect_app, snapshot` tool handlers (Go's `toolProcess`, `toolInspectApp` and
 //! `toolSnapshot` in `internal/mcp/tools.go`).
 //!
-//! Not ported, and answering [`crate::registry::not_ported`] once their arguments check out:
-//! `process operation=history` (the daemon's process history, #809) and `snapshot operation=diff`
-//! (the comparison itself is #805).
+//! `process operation=history` asks the running daemon (`history.rs`); the Rust daemon does not
+//! serve `process.history` yet (#809), so against it the call fails like any daemon error.
 //!
 //! `process` collects through `spectra_host::process::collect_all` rather than `api::process`:
 //! the tool filters by bundle paths and sorts as Go's handler does, which the CLI's options do
@@ -17,6 +16,7 @@ use crate::registry::Registry;
 use crate::result::{ToolResult, tool_text};
 use crate::tools::{Deps, Envelope};
 
+mod history;
 mod inspect;
 mod process;
 mod snapshot;

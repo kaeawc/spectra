@@ -27,6 +27,8 @@ spectra-base = { workspace = true }
 spectra-cli = { workspace = true }
 # SIGINT and SIGTERM end the session cleanly (the one crate allowed `unsafe`).
 spectra-sys = { workspace = true }
+# `process history` asks the running daemon.
+spectra-daemon = { workspace = true }
 # The state tools read the collectors' own types (network state, launchd, install log).
 spectra-host = { workspace = true }
 spectra-macos = { workspace = true }

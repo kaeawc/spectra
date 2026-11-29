@@ -11,7 +11,6 @@ use super::{envelope, nil_if_empty};
 use crate::args::{Arg, Args, Ty, decode_named_args};
 use crate::artifacts::{self, KIND_SNAPSHOT, Link};
 use crate::ctx::CallCtx;
-use crate::registry::not_ported;
 use crate::result::{ToolResult, tool_error};
 use crate::tools::Deps;
 use crate::wire::quote;
@@ -42,7 +41,7 @@ pub(super) fn tool(deps: &Deps, ctx: &CallCtx, raw: Option<&RawValue>) -> ToolRe
         op @ ("create" | "baseline") => create(deps, ctx, &a, op == "baseline"),
         "list" => list(deps, &a),
         "get" => get(deps, &a),
-        "diff" => diff(&a),
+        "diff" => diff(deps, &a),
         other => tool_error(format!("unknown snapshot operation: {other}")),
     }
 }
@@ -121,12 +120,22 @@ fn get(deps: &Deps, a: &Args) -> ToolResult {
     with_link(res, &id)
 }
 
-/// `snapshot diff`: the arguments Go checks first; the comparison itself is #805.
-fn diff(a: &Args) -> ToolResult {
-    if a.string("id_a").is_empty() || a.string("id_b").is_empty() {
+/// Go's `toolSnapshotDiff`: both stored snapshots, compared.
+fn diff(deps: &Deps, a: &Args) -> ToolResult {
+    let (id_a, id_b) = (a.string("id_a"), a.string("id_b"));
+    if id_a.is_empty() || id_b.is_empty() {
         return tool_error("snapshot diff requires id_a and id_b");
     }
-    not_ported("snapshot")
+    let left = match load_stored(deps, &id_a) {
+        Ok(s) => s,
+        Err(e) => return tool_error(e),
+    };
+    let right = match load_stored(deps, &id_b) {
+        Ok(s) => s,
+        Err(e) => return tool_error(e),
+    };
+    let result = spectra_store::diff::compare(&left, &right);
+    envelope(deps, format!("diffed {id_a} against {id_b}"), Vec::new(), Vec::new(), Some(result))
 }
 
 /// Go's `loadStoredSnapshot`.

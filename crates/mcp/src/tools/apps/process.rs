@@ -15,7 +15,6 @@ use super::{envelope, nil_if_empty, sort_processes, summarize_processes};
 use crate::args::{Arg, Ty, decode_args};
 use crate::artifacts::{self, KIND_SAMPLE};
 use crate::ctx::CallCtx;
-use crate::registry::not_ported;
 use crate::result::{ToolResult, tool_error};
 use crate::tools::{Deps, unsupported};
 use crate::wire::go_duration;
@@ -60,13 +59,7 @@ pub(super) fn tool(deps: &Deps, ctx: &CallCtx, raw: Option<&RawValue>) -> ToolRe
         }
         "by_app" => by_app(deps, bundles, deep, include_raw),
         "sample" => sample(deps, ctx, a.int("pid"), a.int("duration_seconds"), a.int("interval_millis")),
-        "history" => {
-            if a.int("pid") <= 0 {
-                return tool_error("process history requires pid");
-            }
-            // The daemon's process history (#809).
-            not_ported("process")
-        }
+        "history" => super::history::tool(deps, a.int("pid"), a.int("limit")),
         other => tool_error(format!("unknown process operation: {other}")),
     }
 }
