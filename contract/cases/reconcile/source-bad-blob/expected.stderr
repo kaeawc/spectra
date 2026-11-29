@@ -1,0 +1,1 @@
+parse snapshot for bad-blob: json: cannot unmarshal array into Go value of type snapshot.Snapshot
