@@ -194,7 +194,7 @@ func ctProtoDirCases() {
 		"work/.hid/":          "",
 		"work/.hidden-dir/x/": "",
 		"work/alfile":         "x",
-		"work/Alpha/":         "",
+		"work/Alder/":         "",
 		"work/a b/":           "",
 		"work/ünï/":           "",
 		"work/ünï2/":          "",

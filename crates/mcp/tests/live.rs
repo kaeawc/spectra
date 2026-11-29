@@ -281,10 +281,14 @@ fn live_and_artifact_reads_take_turns_with_tool_calls() {
     assert!(s.call(14, "prompts/list", "{}").contains(r#""id":14,"result""#));
     assert!(s.silent(60), "the reads wait for the running tool");
     release.store(1, Ordering::SeqCst);
+    // The slot is free once the tool returns, so the queued reads may answer before its own reply
+    // is written: match the replies by id, not by order.
     let replies: Vec<String> = (0..3).map(|_| s.line()).collect();
-    assert!(replies[0].starts_with(r#"{"jsonrpc":"2.0","id":10,"result""#), "{}", replies[0]);
-    assert!(replies[1].contains(r#""id":11,"result""#), "{}", replies[1]);
-    assert!(replies[2].contains(r#""id":12,"error":{"code":-32602,"message":"Resource not found""#), "{}", replies[2]);
+    let reply =
+        |id: u32| replies.iter().find(|r| r.contains(&format!(r#""id":{id},"#))).unwrap_or_else(|| panic!("no reply to {id}: {replies:?}"));
+    assert!(reply(10).starts_with(r#"{"jsonrpc":"2.0","id":10,"result""#), "{}", reply(10));
+    assert!(reply(11).contains(r#""id":11,"result""#), "{}", reply(11));
+    assert!(reply(12).contains(r#""id":12,"error":{"code":-32602,"message":"Resource not found""#), "{}", reply(12));
     assert_eq!(s.close(), Ok(()));
 }
 

@@ -23,6 +23,8 @@ fn deps(os: Kind, env: &[(&str, &str)]) -> Deps {
     cli.fs = Arc::new(spectra_base::fs::RootedFs::new("/nonexistent/spectra-mcp-host-tests"));
     cli.sleeper = Arc::new(FakeSleeper::new());
     cli.rusage = Arc::new(FixedRusage::new(Default::default(), false));
+    // No recorded macOS reading, whatever the machine running the tests is.
+    cli.memory = Arc::new(spectra_host::memstate::FixedMemory::default());
     Deps::new(cli)
 }
 
