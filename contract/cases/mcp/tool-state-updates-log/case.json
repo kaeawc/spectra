@@ -1,0 +1,15 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"updates\",\"arguments\":{\"operation\":\"log\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"updates\",\"arguments\":{\"operation\":\"log\",\"process\":\"softwareupdated\",\"grep\":\"tie\",\"max_lines\":4}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"updates\",\"arguments\":{\"operation\":\"log\",\"grep\":\"Install\",\"max_lines\":0}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"updates\",\"arguments\":{\"operation\":\"log\",\"process\":\"Software Update Notification Manager\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"updates\",\"arguments\":{\"operation\":\"log\",\"grep\":\"no such message\"}}}"
+  ],
+  "host": {
+    "os": "darwin",
+    "tz_offset": -21600
+  }
+}

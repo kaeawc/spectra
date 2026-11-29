@@ -1,0 +1,11 @@
+[
+  {
+    "name": "system_profiler",
+    "args": [
+      "-xml",
+      "SPInstallHistoryDataType"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict/\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  }
+]
