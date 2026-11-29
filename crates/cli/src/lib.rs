@@ -3,6 +3,7 @@
 //! over [`run`]; the desktop and tests call [`run`] or the [`api`] functions with their own
 //! [`Ctx`].
 
+pub mod alerts;
 pub mod api;
 pub mod capabilities;
 pub mod devices;
@@ -31,6 +32,7 @@ pub mod spawns;
 pub mod startup;
 pub mod storage;
 pub mod system;
+pub mod tabwriter;
 pub mod thermal;
 pub mod timemachine;
 pub mod toolchain;

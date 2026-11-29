@@ -18,7 +18,7 @@ use spectra_host::captiveportal::{Fetcher, HttpFetcher};
 use spectra_host::helperclient::{HelperSource, HostHelper};
 use spectra_host::hostload::{HostLoad, LoadSource};
 use spectra_host::memstate::{self, HostMemory, MemorySource};
-use spectra_host::orphans::origin::{HostOrigins, OriginsSource};
+use spectra_host::orphans::origin::OriginsSource;
 use spectra_host::process::{self, HostProcesses, ProcessSource};
 use spectra_host::storagestate::{HostMounts, MountSource};
 use spectra_host::sysinfo::ioreport::{HostSoc, SocSource};
@@ -202,6 +202,9 @@ pub struct Ctx {
     /// What `spectra daemon run` serves beyond the built-in `daemon.*` methods (the services of
     /// the Go daemon register here as they are ported).
     pub daemon_services: Arc<dyn spectra_daemon::server::Services>,
+    /// The running daemon's host-watch methods, for `spectra alerts`; recorded cases replay a
+    /// scripted client.
+    pub alerts: Arc<dyn crate::alerts::Source>,
     /// Where the local database (`~/.spectra/spectra.db`) and blob cache (`~/.cache/spectra/v1`)
     /// are on disk, for `spectra snapshot` and `spectra cache`; recorded cases replay a
     /// [`spectra_store::RootedDisk`] over a scratch directory.
@@ -238,7 +241,7 @@ impl Ctx {
             rusage: Arc::new(HostRusage),
             soc: Arc::new(HostSoc),
             helper: Arc::new(HostHelper::default()),
-            origins: Arc::new(HostOrigins),
+            origins: Arc::new(crate::daemon::DaemonOrigins { env: Arc::new(SystemEnv), os: Kind::current() }),
             mounts: Arc::new(HostMounts),
             stdin: Arc::new(HostStdin),
             interrupt,
@@ -254,7 +257,8 @@ impl Ctx {
             jvm_agent: Arc::new(spectra_jvm::jvm::agent::HostAgent),
             native: Arc::new(spectra_macos::nativeprofile::HostFiles { env: Arc::new(SystemEnv) }),
             daemon: Arc::new(crate::daemon::HostDaemon),
-            daemon_services: Arc::new(spectra_daemon::server::BuiltinsOnly),
+            daemon_services: Arc::new(spectra_daemon::services::HostServices),
+            alerts: Arc::new(crate::alerts::HostAlerts),
             local: Arc::new(spectra_store::HostDisk),
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
             helper_install: Arc::new(crate::install_helper::HostInstallHelper),
@@ -1012,6 +1016,26 @@ pub fn spindump(ctx: &Ctx, opts: spectra_macos::nativeprofile::SpindumpOptions) 
 pub fn daemon_status(ctx: &Ctx) -> Result<spectra_daemon::protocol::StatusResult, String> {
     let paths = crate::daemon::daemon_paths(ctx, ctx.os.resolve())?;
     crate::daemon::query_status(ctx, &paths)
+}
+
+/// What `spectra alerts`, `spectra alerts ack` and `spectra alerts health` answer: the running
+/// daemon's alerts, the one acknowledged, or its host health (Go's `runAlertMode`). It never
+/// starts a daemon; `Err` is the text Go prints (not running, access disabled, the daemon's own
+/// error). `warn` receives the version-mismatch warning, which Go prints and goes on.
+pub fn alerts(ctx: &Ctx, opts: crate::alerts::Options, warn: &mut dyn FnMut(&str)) -> Result<crate::alerts::Report, crate::alerts::Error> {
+    crate::alerts::collect(ctx, &opts, warn)
+}
+
+/// What `spectra alerts watch` streams: alert events, and with `opts.samples` host samples, until
+/// Ctrl-C or the connection fails.
+pub fn alerts_watch(
+    ctx: &Ctx,
+    opts: crate::alerts::Options,
+    warn: &mut dyn FnMut(&str),
+    on_event: &mut dyn FnMut(spectra_daemon::hostwatch::Event),
+    on_sample: &mut dyn FnMut(spectra_daemon::hostwatch::Sample),
+) -> Result<(), crate::alerts::Error> {
+    crate::alerts::watch(ctx, &opts, warn, on_event, on_sample)
 }
 
 /// What `spectra daemon install` writes and `print-plist` prints: the launchd agent (macOS) or

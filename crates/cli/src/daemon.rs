@@ -164,6 +164,15 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         watch_interval: nanos(watch.get()),
         no_notify: no_notify.get(),
         assess_gatekeeper: assess.get(),
+        host: spectra_daemon::hostwatch::Host {
+            os: cli.os,
+            runner: Arc::clone(&ctx.runner),
+            fs: Arc::clone(&ctx.fs),
+            env: Arc::clone(&ctx.env),
+            sys: Arc::new(spectra_daemon::hostwatch::RealSys),
+            processes: Arc::clone(&ctx.processes),
+        },
+        clock: Arc::clone(&ctx.clock),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())
@@ -510,3 +519,50 @@ pub fn unit(exe: &str, run_args: &[String]) -> String {
 
 #[cfg(test)]
 mod tests;
+
+/// The daemon's recorded spawn origins for `spectra orphans` (Go's `orphans.QueryDaemonOrigins`):
+/// asks an already-running daemon and never starts one.
+pub struct DaemonOrigins {
+    pub env: Arc<dyn spectra_base::env::Env>,
+    pub os: Kind,
+}
+
+impl spectra_host::orphans::OriginsSource for DaemonOrigins {
+    fn origins(&self, queries: &[spectra_host::spawnorigin::Query]) -> spectra_host::orphans::origin::OriginSource {
+        use spectra_host::orphans::origin::{ORIGIN_NO_DAEMON, OriginSource, origin_lookup_error};
+        use spectra_host::spawnorigin::{MAX_QUERIES, Response};
+        let unavailable = |why: String| OriginSource { unavailable: why, ..OriginSource::default() };
+        if spectra_daemon::watchclient::disabled(self.env.as_ref()) {
+            return unavailable("daemon access is disabled (SPECTRA_NO_DAEMON)".to_string());
+        }
+        let home = match self.env.var("HOME") {
+            Some(h) if !h.is_empty() => Ok(h),
+            _ => Err("$HOME is not defined".to_string()),
+        };
+        let Ok(paths) = paths::default_paths(self.env.as_ref(), &|| home.clone(), self.os.resolve()) else {
+            return unavailable(ORIGIN_NO_DAEMON.to_string());
+        };
+        let Some(c) = spectra_daemon::watchclient::WatchClient::connect(Some(self.env.as_ref()), &paths) else {
+            return unavailable(ORIGIN_NO_DAEMON.to_string());
+        };
+        let c = c.with_timeout(Duration::from_secs(3));
+        let mut all = Response::default();
+        for chunk in queries.chunks(MAX_QUERIES) {
+            match c.origins(chunk) {
+                Ok(resp) => {
+                    let mut answers = std::mem::take(&mut all.answers);
+                    answers.extend(resp.answers.iter().cloned());
+                    all = Response { answers, ..resp };
+                }
+                Err(e) => {
+                    let code = match &e {
+                        CallError::Rpc(r) => Some(r.code),
+                        _ => None,
+                    };
+                    return unavailable(origin_lookup_error(code, &e.to_string()));
+                }
+            }
+        }
+        OriginSource { response: all, unavailable: String::new() }
+    }
+}
