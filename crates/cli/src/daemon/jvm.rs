@@ -215,4 +215,45 @@ mod tests {
         assert!(err.starts_with("pid 12 is not a running JVM ("), "{err}");
         assert!(err.contains("jps not found"), "{err}");
     }
+
+    /// Two JVMs as the JDK tools print them: only the one asked about, and only the findings whose
+    /// subject is that pid, come back.
+    fn two_jvms() -> Arc<FakeRunner> {
+        let runner = Arc::new(FakeRunner::new());
+        runner.on(
+            match_prefix("jps", &[]),
+            Output { stdout: b"4242 com.example.Main\n4343 com.example.Other\n".to_vec(), ..Output::default() },
+        );
+        runner.on(
+            match_prefix("jcmd", &["4242", "VM.system_properties"]),
+            Output { stdout: b"java.version=1.7.0_80\njava.vendor=Oracle Corporation\n".to_vec(), ..Output::default() },
+        );
+        runner.on(
+            match_prefix("jcmd", &["4343", "VM.system_properties"]),
+            Output { stdout: b"java.version=9.0.4\njava.vendor=Oracle Corporation\n".to_vec(), ..Output::default() },
+        );
+        runner
+    }
+
+    #[test]
+    fn findings_for_a_pid_are_the_findings_about_that_pid() {
+        let runner = two_jvms();
+        let ctx = ctx_with(&runner);
+        let answer = findings_fn(&ctx)(4242, &CancelToken::new()).expect("findings");
+        let v: serde_json::Value = serde_json::from_str(answer.get()).expect("json");
+        assert_eq!(v["pid"], 4242);
+        let subjects: Vec<&str> =
+            v["findings"].as_array().expect("findings").iter().map(|f| f["subject"].as_str().expect("subject")).collect();
+        assert!(!subjects.is_empty(), "no finding for the JDK 7 JVM: {v}");
+        assert!(subjects.iter().all(|s| s.starts_with("PID 4242 ")), "{subjects:?}");
+        let other: serde_json::Value =
+            serde_json::from_str(findings_fn(&ctx)(4343, &CancelToken::new()).expect("findings").get()).expect("json");
+        assert!(
+            other["findings"]
+                .as_array()
+                .expect("findings")
+                .iter()
+                .all(|f| f["subject"].as_str().is_some_and(|s| s.starts_with("PID 4343 ")))
+        );
+    }
 }
