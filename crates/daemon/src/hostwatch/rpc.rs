@@ -148,8 +148,8 @@ impl Service {
                     n = rx.recv() => {
                         let Some(n) = n else { break };
                         let sent = match &n {
-                            Notification::Sample(s) => notifier.notify("watch.sample", s),
-                            Notification::Event(e) => notifier.notify("alerts.event", e),
+                            Notification::Sample(s) => notifier.notify_wait("watch.sample", s).await,
+                            Notification::Event(e) => notifier.notify_wait("alerts.event", e).await,
                         };
                         if let Err(e) = sent {
                             svc.logger.warn("watch subscriber notify failed", &[("error", Value::from(e.to_string()))]);

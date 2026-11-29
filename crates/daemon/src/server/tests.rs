@@ -309,6 +309,29 @@ fn on_shutdown_runs_before_drain() {
     assert!(ran.load(Ordering::SeqCst), "shutdown hook never ran");
 }
 
+#[tokio::test]
+async fn a_stream_waits_for_the_client_once_its_queue_is_full() {
+    let (tx, mut rx) = mpsc::unbounded_channel::<Outgoing>();
+    let (_trigger, done) = signal();
+    let n = Notifier { tx, done, budget: Arc::new(Semaphore::new(NOTIFY_QUEUE)) };
+    for i in 0..NOTIFY_QUEUE {
+        n.notify_wait("test.event", &i).await.expect("room");
+    }
+    let blocked = tokio::time::timeout(Duration::from_millis(100), n.notify_wait("test.event", &"late")).await;
+    assert!(blocked.is_err(), "a full queue must hold the sender");
+    drop(rx.recv().await.expect("queued line"));
+    tokio::time::timeout(Duration::from_secs(1), n.notify_wait("test.event", &"late")).await.expect("room again").expect("sent");
+}
+
+#[tokio::test]
+async fn a_waiting_stream_gives_up_when_the_connection_closes() {
+    let (tx, _rx) = mpsc::unbounded_channel::<Outgoing>();
+    let (trigger, done) = signal();
+    let n = Notifier { tx, done, budget: Arc::new(Semaphore::new(0)) };
+    trigger.fire();
+    assert_eq!(n.notify_wait("test.event", &1).await, Err(NotifyError::Closed));
+}
+
 #[test]
 fn notifications_reach_the_caller_before_the_reply() {
     let dir = ShortDir::new();

@@ -31,7 +31,7 @@ use spectra_base::logger::{self, Logger, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::net::unix::OwnedWriteHalf;
-use tokio::sync::{Notify, Semaphore, mpsc, watch};
+use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore, mpsc, watch};
 
 use crate::jsonrpc;
 use crate::lifecycle::{self, Error};
@@ -135,21 +135,56 @@ impl std::fmt::Display for NotifyError {
 
 impl std::error::Error for NotifyError {}
 
+/// Notifications one connection may have queued before its client has read them. Go's notify
+/// blocks in the socket write instead; this bounds the memory a client that stops reading holds.
+const NOTIFY_QUEUE: usize = 256;
+
+/// One queued line. A notification holds its slot in the connection's budget until it is written.
+struct Outgoing {
+    line: Vec<u8>,
+    _slot: Option<OwnedSemaphorePermit>,
+}
+
+impl From<Vec<u8>> for Outgoing {
+    fn from(line: Vec<u8>) -> Self {
+        Outgoing { line, _slot: None }
+    }
+}
+
 /// Sends notifications to the client a request came from, in order with its replies (Go's
-/// `Request.Notify`). It never blocks, so blocking handlers may call it too.
+/// `Request.Notify`). [`Notifier::notify`] never blocks, so blocking handlers may call it for a
+/// bounded burst. A stream that runs as long as the connection must use
+/// [`Notifier::notify_wait`], which waits for the client to read once [`NOTIFY_QUEUE`]
+/// notifications are queued, as Go's blocking write does.
 #[derive(Clone, Debug)]
 pub struct Notifier {
-    tx: mpsc::UnboundedSender<Vec<u8>>,
+    tx: mpsc::UnboundedSender<Outgoing>,
     done: Signal,
+    budget: Arc<Semaphore>,
 }
 
 impl Notifier {
     pub fn notify<T: Serialize + ?Sized>(&self, method: &str, params: &T) -> Result<(), NotifyError> {
+        self.tx.send(self.line(method, params)?.into()).map_err(|_| NotifyError::Closed)
+    }
+
+    /// Like [`Notifier::notify`], but waits for the client to read when its queue is full, and
+    /// gives up when the connection closes.
+    pub async fn notify_wait<T: Serialize + ?Sized>(&self, method: &str, params: &T) -> Result<(), NotifyError> {
+        let line = self.line(method, params)?;
+        let slot = tokio::select! {
+            () = self.done.wait() => return Err(NotifyError::Closed),
+            slot = self.budget.clone().acquire_owned() => slot.map_err(|_| NotifyError::Closed)?,
+        };
+        self.tx.send(Outgoing { line, _slot: Some(slot) }).map_err(|_| NotifyError::Closed)
+    }
+
+    fn line<T: Serialize + ?Sized>(&self, method: &str, params: &T) -> Result<Vec<u8>, NotifyError> {
         if self.done.is_set() {
             return Err(NotifyError::Closed);
         }
         let params = jsonrpc::to_raw(params).map_err(|e| NotifyError::Encode(e.to_string()))?;
-        self.tx.send(jsonrpc::notification_line(method, Some(&params))).map_err(|_| NotifyError::Closed)
+        Ok(jsonrpc::notification_line(method, Some(&params)))
     }
 }
 
@@ -486,7 +521,8 @@ impl Server {
         closing_trigger.fire();
         let hooks = lock(&inner.on_shutdown).clone();
         for f in hooks {
-            f();
+            // A hook may wait on a thread for seconds; keep it off the runtime's workers.
+            let _ = tokio::task::spawn_blocking(move || f()).await;
         }
         let _ = accept.await;
         let drained = tokio::time::timeout(DRAIN_TIMEOUT, async {
@@ -563,10 +599,11 @@ impl Server {
 
     async fn serve_conn(&self, stream: UnixStream, uid: u32, closing: Signal, handlers: WaitGroup) {
         let (rd, wr) = stream.into_split();
-        let (tx, rx) = mpsc::unbounded_channel::<Vec<u8>>();
+        let (tx, rx) = mpsc::unbounded_channel::<Outgoing>();
         let (done_trigger, done) = signal();
         let writer = tokio::spawn(write_loop(wr, rx, done.clone()));
         let sem = Arc::new(Semaphore::new(MAX_IN_FLIGHT));
+        let budget = Arc::new(Semaphore::new(NOTIFY_QUEUE));
         let mut reader = BufReader::new(rd);
         let mut line = Vec::new();
         loop {
@@ -591,11 +628,11 @@ impl Server {
             };
             let guard = handlers.add();
             let server = self.clone();
-            let notifier = Notifier { tx: tx.clone(), done: done.clone() };
+            let notifier = Notifier { tx: tx.clone(), done: done.clone(), budget: Arc::clone(&budget) };
             let (tx, done, closing) = (tx.clone(), done.clone(), closing.clone());
             tokio::spawn(async move {
                 if let Some(line) = server.handle(call, uid, notifier, done, closing, &tx).await {
-                    let _ = tx.send(line);
+                    let _ = tx.send(line.into());
                 }
                 drop(permit);
                 drop(guard);
@@ -610,14 +647,14 @@ impl Server {
 
     /// Decodes one request line; protocol errors are answered here and yield `None`, as do
     /// notifications (no `id`), which get no reply.
-    fn parse_call(&self, raw: &[u8], tx: &mpsc::UnboundedSender<Vec<u8>>) -> Option<Call> {
+    fn parse_call(&self, raw: &[u8], tx: &mpsc::UnboundedSender<Outgoing>) -> Option<Call> {
         let Ok(msg) = serde_json::from_slice::<Incoming>(raw) else {
-            let _ = tx.send(jsonrpc::error_line(None, &jsonrpc::Error::new(protocol::CODE_PARSE_ERROR, "parse error")));
+            let _ = tx.send(jsonrpc::error_line(None, &jsonrpc::Error::new(protocol::CODE_PARSE_ERROR, "parse error")).into());
             return None;
         };
         if msg.jsonrpc != "2.0" || msg.method.is_empty() {
             let err = jsonrpc::Error::new(protocol::CODE_INVALID_REQUEST, "invalid request");
-            let _ = tx.send(jsonrpc::error_line(msg.id.as_deref(), &err));
+            let _ = tx.send(jsonrpc::error_line(msg.id.as_deref(), &err).into());
             return None;
         }
         let id = msg.id?;
@@ -632,7 +669,7 @@ impl Server {
         notifier: Notifier,
         done: Signal,
         closing: Signal,
-        tx: &mpsc::UnboundedSender<Vec<u8>>,
+        tx: &mpsc::UnboundedSender<Outgoing>,
     ) -> Option<Vec<u8>> {
         let inner = &self.inner;
         lock(&inner.state).last_activity = inner.opts.clock.now();
@@ -642,7 +679,7 @@ impl Server {
             protocol::METHOD_SHUTDOWN => {
                 // The reply is queued before the stop, so it reaches the caller first.
                 let ok = RawValue::from_string(r#"{"ok":true}"#.into()).unwrap_or_else(|_| RawValue::NULL.to_owned());
-                let _ = tx.send(jsonrpc::success_line(Some(&id), &ok));
+                let _ = tx.send(jsonrpc::success_line(Some(&id), &ok).into());
                 self.stop();
                 return None;
             }
@@ -722,19 +759,19 @@ fn present<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Box<RawValue>>, D::
 
 /// Writes queued lines in order until the connection is done, then flushes what is still
 /// queued and closes the write side.
-async fn write_loop(mut wr: OwnedWriteHalf, mut rx: mpsc::UnboundedReceiver<Vec<u8>>, done: Signal) {
+async fn write_loop(mut wr: OwnedWriteHalf, mut rx: mpsc::UnboundedReceiver<Outgoing>, done: Signal) {
     loop {
         tokio::select! {
             biased;
             msg = rx.recv() => match msg {
-                Some(line) => if wr.write_all(&line).await.is_err() { return },
+                Some(out) => if wr.write_all(&out.line).await.is_err() { return },
                 None => break,
             },
             () = done.wait() => break,
         }
     }
-    while let Ok(line) = rx.try_recv() {
-        if wr.write_all(&line).await.is_err() {
+    while let Ok(out) = rx.try_recv() {
+        if wr.write_all(&out.line).await.is_err() {
             return;
         }
     }
