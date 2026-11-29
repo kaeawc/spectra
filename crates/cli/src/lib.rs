@@ -5,6 +5,7 @@
 
 pub mod api;
 pub mod capabilities;
+pub mod db;
 pub mod devices;
 pub mod dispatch;
 pub mod du;
