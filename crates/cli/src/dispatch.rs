@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn not_yet_ported_commands_say_so_and_print_nothing_on_stdout() {
-        for args in [&["playbook", "-h"][..], &["rules", "--json"]] {
+        for args in [&["playbook", "-h"][..], &["whatswrong", "--json"]] {
             let (code, out, err) = run_on(Kind::Linux, args);
             assert_eq!(code, EXIT_NOT_PORTED, "{args:?}");
             assert_eq!(out, "", "{args:?}");
@@ -312,7 +312,7 @@ mod tests {
         assert_eq!((code, out.as_str()), (EXIT_NOT_PORTED, ""));
         assert_eq!(err, "spectra crash state: not yet ported to the Rust build; use the Go build of spectra for this command\n");
         // On macOS a pending command takes the same path; list runs as inspect, as in Go.
-        assert_eq!(run_on(Kind::Darwin, &["rules", "--json"]).0, EXIT_NOT_PORTED);
+        assert_eq!(run_on(Kind::Darwin, &["whatswrong", "--json"]).0, EXIT_NOT_PORTED);
         assert!(run_on(Kind::Darwin, &["list", "--nope"]).2.starts_with("flag provided but not defined: -nope\nUsage of spectra inspect:"));
         // inspect -h passes the gate off macOS (Go prints inspect's help there).
         let (code, out, err) = run_on(Kind::Linux, &["inspect", "-h"]);
