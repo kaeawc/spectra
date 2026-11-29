@@ -517,14 +517,18 @@ func TestContractAnomaliesCases(t *testing.T) {
 
 // linuxMetrics is a spike for pid 101 and a drop for pid 102 of the Linux fixture tree.
 func linuxMetrics() []ctHistoryMetric {
+	series := []struct {
+		pid  int
+		vals []int64
+	}{
+		{101, []int64{24_576, 24_600, 24_550, 24_580, 24_570, 24_590, 24_560, 900_000}},
+		{102, []int64{102_400, 102_000, 102_500, 102_300, 102_100, 102_400, 102_200, 1_000}},
+	}
 	var out []ctHistoryMetric
-	for pid, vals := range map[int][]int64{
-		101: {24_576, 24_600, 24_550, 24_580, 24_570, 24_590, 24_560, 900_000},
-		102: {102_400, 102_000, 102_500, 102_300, 102_100, 102_400, 102_200, 1_000},
-	} {
-		for i, v := range vals {
+	for _, s := range series {
+		for i, v := range s.vals {
 			at := time.Date(2026, 11, 23, 9, 50+i, 0, 0, time.UTC).Format(time.RFC3339)
-			out = append(out, ctHistoryMetric{PID: pid, MinuteAt: at, AvgRSSKiB: v})
+			out = append(out, ctHistoryMetric{PID: s.pid, MinuteAt: at, AvgRSSKiB: v})
 		}
 	}
 	return out
