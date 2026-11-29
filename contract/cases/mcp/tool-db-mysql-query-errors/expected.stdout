@@ -1,0 +1,11 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"dbinspect: mysql overview query: Error 1227 (42000): Access denied; you need (at least one of) the PROCESS privilege(s)"}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"dbinspect: mysql tables query: Error 1146 (42S02): Table 'information_schema.TABLES' doesn't exist"}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"dbinspect: mysql tables query: Error 1146 (42S02): Table 'information_schema.TABLES' doesn't exist"}],"isError":true}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"dbinspect: mysql foreign keys query: boom"}],"isError":true}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"Error 3024 (HY000): Query execution was interrupted"}],"isError":true}}
+{"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"Error 3024 (HY000): Query execution was interrupted"}],"isError":true}}
+{"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"dbinspect: resolve table \"invoices\": conn reset"}],"isError":true}}
+{"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"dbinspect: resolve table \"invoices\": conn reset"}],"isError":true}}
+{"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"dbinspect: resolve table \"nope\": conn reset"}],"isError":true}}
+{"jsonrpc":"2.0","id":10,"result":{"content":[{"type":"text","text":"db sample requires {\"confirm_sensitive\": true} because row data may contain secrets and PII"}],"isError":true}}

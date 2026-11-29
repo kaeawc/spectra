@@ -1,0 +1,11 @@
+{
+  "args": [
+    "storage",
+    "db-check",
+    "--json",
+    "data/frag.db",
+    "data/sub/inner.sqlite",
+    "data/app.db"
+  ],
+  "root": true
+}

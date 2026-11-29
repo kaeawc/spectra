@@ -14,12 +14,19 @@ name = "spectra_host"
 doctest = false
 
 [dependencies]
+# PEM bodies and SPKI pins (netdiag).
+base64 = { workspace = true }
 jiff = { workspace = true }
 serde = { workspace = true }
 # The classify disk cache entries are JSON (Go's exeEntry).
 serde_json = { workspace = true }
 spectra-base = { workspace = true }
 spectra-sys = { workspace = true }
+# `network diagnose` (netdiag): TLS handshakes, OS trust-store verification, and the
+# signature and digest primitives of the hand-written certificate reader.
+ring = { workspace = true }
+rustls = { workspace = true }
+rustls-platform-verifier = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

@@ -1,0 +1,26 @@
+=== Network diagnosis ===
+scope:    explicit targets / current network state
+default route: eth0 via 192.168.2.1
+connections:   2 established
+vpn:           active (ppp0, tailscale0, wg0)
+dns:           127.0.0.53, 1.1.1.1
+
+matched processes (9):
+  pid=1 init                     /opt/spectra-fixture-missing/init
+  pid=100 bash                     /usr/bin/bash
+  pid=101 python3                  /usr/bin/python3.12
+  pid=102 node                     /usr/bin/node
+  pid=103 cron                     
+  pid=105 worker (x) y             /opt/spectra-fixture-missing/worker
+  pid=106 sleep                    
+  pid=2 kthreadd                 
+  pid=3 kworker/0:1-events       
+
+endpoint probes (1):
+  api.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority intercepted=chain does not validate to a trusted root
+
+findings (3):
+  [info] matched app has no active network sockets
+  [info] vpn/tunnel interfaces active: ppp0, tailscale0, wg0
+  [info] host trust store check skipped: no CA bundle found among /etc/ssl/certs/ca-certificates.crt, /etc/pki/tls/certs/ca-bundle.crt, /etc/ssl/cert.pem

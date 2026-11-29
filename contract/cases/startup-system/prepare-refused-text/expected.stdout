@@ -1,0 +1,2 @@
+Not changed: com.example.daemon is installed by a configuration profile; change it in the profile instead
+  sudo launchctl disable system/com.example.daemon

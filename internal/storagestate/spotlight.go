@@ -49,6 +49,38 @@ func (s SpotlightStatus) MarshalJSON() ([]byte, error) {
 	return json.Marshal(s.String())
 }
 
+// UnmarshalJSON reads the name MarshalJSON writes (or the integer older blobs
+// hold), so a report that carries a
+// volume's status (the daemon's load report on macOS) decodes in a client.
+func (s *SpotlightStatus) UnmarshalJSON(b []byte) error {
+	if len(b) > 0 && b[0] != '"' {
+		// The integer form stored blobs and fixtures from before the names.
+		var n int
+		if err := json.Unmarshal(b, &n); err != nil {
+			return err
+		}
+		*s = SpotlightStatus(n)
+		return nil
+	}
+	var name string
+	if err := json.Unmarshal(b, &name); err != nil {
+		return err
+	}
+	switch name {
+	case "enabled":
+		*s = SpotlightEnabled
+	case "disabled":
+		*s = SpotlightDisabled
+	case "error":
+		*s = SpotlightError
+	case "no_index":
+		*s = SpotlightNoIndex
+	default:
+		*s = SpotlightUnknown
+	}
+	return nil
+}
+
 // collectSpotlight reads Spotlight status with `mdutil -sa` and, per mount,
 // `mdutil -s`. It never runs `mdutil -p`, which flushes network caches, so the
 // command stays a read; Progress is therefore left unset.

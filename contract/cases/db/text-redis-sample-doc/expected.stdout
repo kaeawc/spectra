@@ -1,0 +1,4 @@
+Sample of db3.doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b (limit 10, 1 rows)
+key | type | ttl_seconds | value
+--------------------------------------------------------------------------------
+doc:9b2e4c71-5d1a-4e8f-9c3b-2a1d0e9f8c7b | ReJSON-RL | NULL | (ReJSON-RL value not sampled)

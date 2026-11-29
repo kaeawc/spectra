@@ -1,0 +1,7 @@
+Usage of spectra db sample:
+  -dsn string
+    	Connection string (default: SPECTRA_DB_DSN, DATABASE_URL, then PG* env vars)
+  -json
+    	Emit JSON instead of a human summary
+  -limit int
+    	Maximum rows to read (capped at 500) (default 10)

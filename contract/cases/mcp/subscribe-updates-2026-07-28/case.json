@@ -1,0 +1,65 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2026-07-28\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://alerts/firing\"}}",
+    "#event",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://host/health\"}}",
+    "#sample calm",
+    "#sample busy",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":\"spectra://alerts/firing\"}}",
+    "#event quiet",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"ping\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":\"spectra://host/health\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://capabilities\"}}"
+  ],
+  "host": {
+    "daemon": {
+      "sample": {
+        "at": "2026-11-20T11:59:30.5Z",
+        "ncpu": 8,
+        "load1": 1.234,
+        "load5": 1.1,
+        "load15": 0.987,
+        "memory_pressure": "normal",
+        "swap_used_mb": 12.3456,
+        "mem_free_pct": 41.999,
+        "data_free_gb": 120.005,
+        "thermal_throttled": false
+      },
+      "alerts": [
+        "{\"id\":\"a1\",\"key\":\"cpu.high\",\"severity\":\"warn\",\"title\":\"High load\",\"detail\":\"load 7.5\",\"state\":\"firing\",\"fired_at\":\"2026-11-20T11:30:00.123Z\"}"
+      ]
+    },
+    "samples": {
+      "busy": {
+        "at": "2026-11-20T11:59:45Z",
+        "ncpu": 4,
+        "load1": 7.5,
+        "load5": 6.25,
+        "load15": 3,
+        "memory_pressure": "warn",
+        "swap_used_mb": 2048,
+        "mem_free_pct": 3.14159,
+        "data_free_gb": 0.5,
+        "thermal_throttled": true
+      },
+      "calm": {
+        "at": "2026-11-20T11:59:30.5Z",
+        "ncpu": 8,
+        "load1": 1.234,
+        "load5": 1.1,
+        "load15": 0.987,
+        "memory_pressure": "normal",
+        "swap_used_mb": 12.3456,
+        "mem_free_pct": 41.999,
+        "data_free_gb": 120.005,
+        "thermal_throttled": false
+      }
+    },
+    "extra": {
+      "#event": 1,
+      "#sample busy": 1
+    }
+  }
+}

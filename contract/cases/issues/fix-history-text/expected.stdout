@@ -1,0 +1,6 @@
+ID                    APPLIED_AT            APPLIED_BY    EXIT      COMMAND
+------------------------------------------------------------------------------------------
+seed-8                2026-11-22T11:00:00Z  an-actor-na…  1         codesign --verify --deep --strict --verbose=2 '/Application…
+seed-7                2026-11-22T10:00:00Z  ops           0         codesign --force --sign - '/Applications/Legacy Tool.app'
+
+2 fix attempt(s)

@@ -1,0 +1,114 @@
+[
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "alloc",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4012-20261120T120000Z-00000003.jfr",
+      "4012"
+    ],
+    "stdout": "Profiling for 5 seconds\nDone\n",
+    "exit_code": 0
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "cpu",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4013-20261120T120000Z-00000006.html",
+      "4013"
+    ],
+    "stdout": "Done\n",
+    "exit_code": 0
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "cpu",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4015-20261120T120000Z-00000008.html",
+      "4015"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"asprof\": executable file not found in $PATH"
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "cpu",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4016-20261120T120000Z-00000004.collapsed",
+      "4016"
+    ],
+    "stdout": "Done\n",
+    "exit_code": 0
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "itimer",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4014-20261120T120000Z-00000007.html",
+      "4014"
+    ],
+    "stdout": "Target JVM failed to load libasyncProfiler\n",
+    "exit_code": 1
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "5",
+      "-e",
+      "cpu",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4012-20261120T120000Z-00000001.html",
+      "4012"
+    ],
+    "stdout": "Profiling for 5 seconds\nDone\n",
+    "exit_code": 0
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "60",
+      "-e",
+      "lock",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4016-20261120T120000Z-00000005.html",
+      "4016"
+    ],
+    "stdout": "Done\n",
+    "exit_code": 0
+  },
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "7",
+      "-e",
+      "wall",
+      "-f",
+      "/tmp/spectra-mcp-contract/artifacts/.staging/flamegraph-4012-20261120T120000Z-00000002.svg",
+      "4012"
+    ],
+    "stdout": "Profiling for 5 seconds\nDone\n",
+    "exit_code": 0
+  }
+]

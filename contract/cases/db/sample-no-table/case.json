@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "x"
+  ],
+  "root": false
+}

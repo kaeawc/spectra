@@ -1,0 +1,89 @@
+{
+  "engine": "postgres",
+  "tables": [
+    {
+      "schema": "billing",
+      "name": "invoices",
+      "kind": "partitioned table",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "primary_key": true
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "order_emails",
+      "kind": "view",
+      "estimated_rows": 0,
+      "total_bytes": 0,
+      "columns": [
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "orders",
+      "kind": "table",
+      "estimated_rows": 1500,
+      "total_bytes": 8192000,
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": "nextval('orders_id_seq'::regclass)",
+          "primary_key": true
+        },
+        {
+          "name": "customer_email",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "character varying(32)",
+          "nullable": false,
+          "default": "'pending'::character varying -- a default longer than forty characters"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "orders_customer_email_key",
+          "definition": "CREATE UNIQUE INDEX orders_customer_email_key ON public.orders USING btree (customer_email)",
+          "unique": true,
+          "primary": false
+        },
+        {
+          "name": "orders_pkey",
+          "definition": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)",
+          "unique": true,
+          "primary": true
+        },
+        {
+          "name": "orders_status_idx",
+          "definition": "CREATE INDEX orders_status_idx ON public.orders USING btree (status)",
+          "unique": false,
+          "primary": false
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "very_long_table_name_for_the_stats_column_width",
+      "kind": "table",
+      "estimated_rows": 3,
+      "total_bytes": 1610612736
+    }
+  ]
+}

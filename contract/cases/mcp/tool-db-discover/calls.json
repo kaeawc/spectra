@@ -1,0 +1,56 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME\norders-api  101 user   12u  IPv4 0x01      0t0  TCP 127.0.0.1:52344-\u003e10.0.0.5:5432 (ESTABLISHED)\nreports     102 user   13u  IPv6 0x02      0t0  TCP [::1]:52345-\u003e[::1]:3306 (ESTABLISHED)\nbrowser     103 user   14u  IPv4 0x03      0t0  TCP 127.0.0.1:52346-\u003e142.250.1.1:443 (ESTABLISHED)\nworker-with-a-long-name 104 user 15u IPv4 0x04 0t0 TCP 127.0.0.1:52347-\u003ecache.internal.example.com:6379 (CLOSE_WAIT)\nmongo-shell 105 user   16u  IPv4 0x05      0t0  TCP 127.0.0.1:52348-\u003e10.0.0.9:27018 (ESTABLISHED)\npgbouncer   106 user   17u  IPv4 0x06      0t0  TCP *:6432 (LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP"
+    ],
+    "stdout": "COMMAND   PID  USER   FD   TYPE  DEVICE  SIZE/OFF  NODE NAME\nnotes     314  user   12u  REG   1,4     32768     99   /Users/user/Library/Group Containers/notes.sqlite\nnotes     314  user   13u  REG   1,4     8192      100  /Users/user/Library/Group Containers/notes.sqlite-wal\nchrome    512  user   40u  REG   1,4     4096      101  /Users/user/Library/Caches/History.db\nchrome    512  user   41u  IPv4  0xdead  0t0       TCP  1.2.3.4:443 (ESTABLISHED)\ndaemon    600  root   5u   REG   1,4     1024      102  /var/log/system.log\napp       700  user   6u   REG   1,4     1024      103  /srv/data/app.db3-journal\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME\norders-api  101 user   12u  IPv4 0x01      0t0  TCP 127.0.0.1:52344-\u003e10.0.0.5:5432 (ESTABLISHED)\nreports     102 user   13u  IPv6 0x02      0t0  TCP [::1]:52345-\u003e[::1]:3306 (ESTABLISHED)\nbrowser     103 user   14u  IPv4 0x03      0t0  TCP 127.0.0.1:52346-\u003e142.250.1.1:443 (ESTABLISHED)\nworker-with-a-long-name 104 user 15u IPv4 0x04 0t0 TCP 127.0.0.1:52347-\u003ecache.internal.example.com:6379 (CLOSE_WAIT)\nmongo-shell 105 user   16u  IPv4 0x05      0t0  TCP 127.0.0.1:52348-\u003e10.0.0.9:27018 (ESTABLISHED)\npgbouncer   106 user   17u  IPv4 0x06      0t0  TCP *:6432 (LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP"
+    ],
+    "stdout": "COMMAND   PID  USER   FD   TYPE  DEVICE  SIZE/OFF  NODE NAME\nnotes     314  user   12u  REG   1,4     32768     99   /Users/user/Library/Group Containers/notes.sqlite\nnotes     314  user   13u  REG   1,4     8192      100  /Users/user/Library/Group Containers/notes.sqlite-wal\nchrome    512  user   40u  REG   1,4     4096      101  /Users/user/Library/Caches/History.db\nchrome    512  user   41u  IPv4  0xdead  0t0       TCP  1.2.3.4:443 (ESTABLISHED)\ndaemon    600  root   5u   REG   1,4     1024      102  /var/log/system.log\napp       700  user   6u   REG   1,4     1024      103  /srv/data/app.db3-journal\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout": "COMMAND     PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME\norders-api  101 user   12u  IPv4 0x01      0t0  TCP 127.0.0.1:52344-\u003e10.0.0.5:5432 (ESTABLISHED)\nreports     102 user   13u  IPv6 0x02      0t0  TCP [::1]:52345-\u003e[::1]:3306 (ESTABLISHED)\nbrowser     103 user   14u  IPv4 0x03      0t0  TCP 127.0.0.1:52346-\u003e142.250.1.1:443 (ESTABLISHED)\nworker-with-a-long-name 104 user 15u IPv4 0x04 0t0 TCP 127.0.0.1:52347-\u003ecache.internal.example.com:6379 (CLOSE_WAIT)\nmongo-shell 105 user   16u  IPv4 0x05      0t0  TCP 127.0.0.1:52348-\u003e10.0.0.9:27018 (ESTABLISHED)\npgbouncer   106 user   17u  IPv4 0x06      0t0  TCP *:6432 (LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP"
+    ],
+    "stdout": "COMMAND   PID  USER   FD   TYPE  DEVICE  SIZE/OFF  NODE NAME\nnotes     314  user   12u  REG   1,4     32768     99   /Users/user/Library/Group Containers/notes.sqlite\nnotes     314  user   13u  REG   1,4     8192      100  /Users/user/Library/Group Containers/notes.sqlite-wal\nchrome    512  user   40u  REG   1,4     4096      101  /Users/user/Library/Caches/History.db\nchrome    512  user   41u  IPv4  0xdead  0t0       TCP  1.2.3.4:443 (ESTABLISHED)\ndaemon    600  root   5u   REG   1,4     1024      102  /var/log/system.log\napp       700  user   6u   REG   1,4     1024      103  /srv/data/app.db3-journal\n",
+    "exit_code": 0
+  }
+]

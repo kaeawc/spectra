@@ -1,0 +1,6 @@
+SEVERITY  RULE                            MESSAGE
+------------------------------------------------------------------------------------------
+medium    app-no-hardened-runtime         [Notes Helper] Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.
+medium    app-unsigned                    [Legacy Tool] Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.
+
+2 finding(s)

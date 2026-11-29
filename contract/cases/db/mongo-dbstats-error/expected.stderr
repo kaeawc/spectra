@@ -1,0 +1,1 @@
+dbinspect: mongo dbStats app: (CommandNotFound) no such command: 'dbStats'

@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "relations",
+    "--dsn",
+    "mysql://app:pw@db/orders"
+  ],
+  "root": false
+}

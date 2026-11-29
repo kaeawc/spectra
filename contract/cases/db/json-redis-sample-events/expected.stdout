@@ -1,0 +1,30 @@
+{
+  "engine": "redis",
+  "schema": "db3",
+  "table": "events",
+  "limit": 10,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "events",
+      "stream",
+      null,
+      [
+        {
+          "ID": "1-0",
+          "Values": {
+            "a": "b",
+            "f": "v"
+          },
+          "MillisElapsedFromDelivery": 0,
+          "DeliveredCount": 0
+        }
+      ]
+    ]
+  ]
+}

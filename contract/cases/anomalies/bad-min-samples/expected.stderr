@@ -1,0 +1,1 @@
+--min-samples must be >= 2 (a baseline needs at least two points for variance)

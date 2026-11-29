@@ -1,0 +1,24 @@
+{
+  "engine": "mongodb",
+  "server_version": "7.0.12",
+  "database": "",
+  "user": "",
+  "read_only_session": false,
+  "size_bytes": 6656,
+  "connections": 12,
+  "max_connections": 838860,
+  "schemas": [
+    {
+      "name": "admin",
+      "table_count": 1
+    },
+    {
+      "name": "analytics",
+      "table_count": 1
+    },
+    {
+      "name": "app",
+      "table_count": 3
+    }
+  ]
+}

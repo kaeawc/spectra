@@ -1,0 +1,33 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"lineage\",\"arguments\":{\"pid\":710}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"lineage\",\"arguments\":{\"pid\":1}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"lineage\",\"arguments\":{\"pid\":801}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"lineage\",\"arguments\":{\"pid\":950}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"lineage\",\"arguments\":{\"pid\":99999}}}"
+  ],
+  "host": {
+    "os": "darwin",
+    "page_size": 4096,
+    "memory_bytes": 17179869184,
+    "details": {
+      "1": {
+        "thread_count": 4,
+        "bsd_name": "launchd",
+        "executable_path": "/sbin/launchd"
+      },
+      "710": {
+        "thread_count": 17,
+        "bsd_name": "go",
+        "executable_path": "/usr/local/go/bin/go"
+      },
+      "730": {
+        "thread_count": 11,
+        "bsd_name": "node",
+        "executable_path": "/opt/homebrew/bin/node"
+      }
+    }
+  }
+}

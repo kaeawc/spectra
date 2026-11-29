@@ -1,0 +1,36 @@
+{
+  "issues": [
+    {
+      "ID": "issue-1",
+      "RuleID": "app-no-hardened-runtime",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "Notes Helper",
+      "Severity": "medium",
+      "Message": "Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+      "Fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+      "Status": "open",
+      "FirstSeenSnapshotID": "snap-live",
+      "LastSeenSnapshotID": "snap-live",
+      "CreatedAt": "2026-11-29T12:00:00Z",
+      "UpdatedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "ID": "issue-2",
+      "RuleID": "app-unsigned",
+      "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+      "Subject": "Legacy Tool",
+      "Severity": "medium",
+      "Message": "Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+      "Fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+      "Status": "open",
+      "FirstSeenSnapshotID": "snap-live",
+      "LastSeenSnapshotID": "snap-live",
+      "CreatedAt": "2026-11-29T12:00:00Z",
+      "UpdatedAt": "2026-11-29T12:00:00Z"
+    }
+  ],
+  "fixes": null,
+  "snapshots": [
+    "snap-live"
+  ]
+}

@@ -1,0 +1,2 @@
+usage: spectra bisect [--json] [--host <hostname>] <rule-id>
+Find the snapshot where a rule started firing, and what changed alongside it.

@@ -1,0 +1,32 @@
+{
+  "engine": "mongodb",
+  "tables": [
+    {
+      "schema": "app",
+      "name": "orders",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 1500,
+      "dead_rows": 0,
+      "total_bytes": 8196096
+    },
+    {
+      "schema": "app",
+      "name": "users",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 3,
+      "dead_rows": 0,
+      "total_bytes": 16384
+    },
+    {
+      "schema": "app",
+      "name": "legacy",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 0,
+      "dead_rows": 0,
+      "total_bytes": 0
+    }
+  ]
+}

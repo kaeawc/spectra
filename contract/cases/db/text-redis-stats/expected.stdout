@@ -1,0 +1,4 @@
+TABLE                                      SIZE       LIVE       DEAD    SEQSCAN    IDXSCAN  LAST VACUUM
+--------------------------------------------------------------------------------------------------------------
+keyspace.db0                                0 B          6          0          0          0  -
+keyspace.db10                               0 B          2          0          0          0  -

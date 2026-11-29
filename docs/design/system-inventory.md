@@ -377,6 +377,12 @@ equality rule is category-specific:
 | `toolchains.env.path_dirs` | sequence-compared (order matters for shadowing) |
 | `sysctls` | exact match per key |
 
+Within a section, the changes of a keyed comparison (apps, JDKs, brew formulae, listening
+ports, sysctls) come out ordered by key, removed and changed before added, so the same two
+snapshots always print the same bytes; `path_dirs` follows the order of the two `PATH`s, and
+`install_history` the order of the newer snapshot. The Rust port (`kae-spectra-store`'s `diff`)
+produces the same order, and its contract cases (`contract/cases/diff/`) pin it.
+
 ## Baseline lifecycle
 
 ```
