@@ -32,7 +32,7 @@ pub mod vm_memory;
 use std::collections::BTreeMap;
 use std::io;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 use spectra_base::proc::{Cmd, RunError, Runner};
 
@@ -44,7 +44,8 @@ pub use static_cache::StaticCache;
 use crate::diag::Matrix;
 
 /// One running JVM (Go's `Info`); field order and `omitempty` match its JSON.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Info {
     pub pid: i64,
     /// From `jps -l`.

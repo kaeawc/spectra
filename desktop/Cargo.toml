@@ -18,8 +18,11 @@ rune-kit = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5
 kae-spectra = { path = "../crates/cli" }
 kae-spectra-host = { path = "../crates/host" }
 # The macOS inspection types (bundles, startup items, launchd jobs, the unified log, Time
-# Machine) the command layer answers in.
+# Machine, crash reports, samples and memory maps) the command layer answers in.
 kae-spectra-macos = { path = "../crates/macos" }
+# The JVM inspection types (running JVMs, thread dumps, heap histograms and dumps, GC, NMT,
+# flight recordings) the command layer answers in.
+kae-spectra-jvm = { path = "../crates/jvm" }
 # The seams a command-layer call runs on (its subprocess runner, sleeper and environment), which
 # the desktop wraps so a reading stops at its deadline or when the app quits.
 kae-spectra-base = { path = "../crates/base" }

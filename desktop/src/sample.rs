@@ -31,7 +31,6 @@ fn sample_now() -> i64 {
 /// live reading or bundle read starts on its own.
 fn inert(s: &mut App) {
     s.inspect.auto = false;
-    s.inspect.spectra = std::sync::Arc::new(inspect::Inert);
     s.inspect.host = std::sync::Arc::new(inspect::Inert);
 }
 
@@ -39,7 +38,7 @@ fn sample_jvms(s: &mut App) {
     inert(s);
     // `young` is the leaking JVM's young collections so far: (count, seconds), so its GC and
     // thread lanes have something to show without changing what the findings say.
-    let jvm = |pid, main: &str, args: &str, ou: f64, fgc, fgct, young: (u64, f64), threads| Jvm {
+    let jvm = |pid, main: &str, args: &str, ou: f64, fgc, fgct, young: (i64, f64), threads| Jvm {
         pid,
         main_class: main.into(),
         jdk_vendor: "Temurin".into(),
@@ -56,10 +55,14 @@ fn sample_jvms(s: &mut App) {
             gct: fgct + 0.4 + young.1,
             ..data::Gc::default()
         }),
-        classes: Some(data::Classes { loaded: 15_000 }),
+        classes: Some(data::Classes {
+            loaded: 15_000,
+            ..data::Classes::default()
+        }),
+        ..Jvm::default()
     };
     const YOUNG_SECONDS: [f64; 8] = [0.0, 0.05, 0.17, 0.2, 0.4, 0.48, 0.63, 0.73];
-    const THREADS: [u64; 8] = [46, 48, 48, 51, 49, 52, 55, 54];
+    const THREADS: [i64; 8] = [46, 48, 48, 51, 49, 52, 55, 54];
     s.baseline.clear();
     for i in 0..8 {
         let step = i as f64;
@@ -71,7 +74,7 @@ fn sample_jvms(s: &mut App) {
                 900_000.0 + 110_000.0 * step,
                 6,
                 4.2,
-                (3 * i as u64, YOUNG_SECONDS[i]),
+                (3 * i as i64, YOUNG_SECONDS[i]),
                 THREADS[i],
             ),
             jvm(

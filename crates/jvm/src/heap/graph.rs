@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::sync::OnceLock;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::Fs;
 use spectra_base::gojson;
 use spectra_host::gosort;
@@ -38,7 +38,7 @@ impl Default for Limits {
 }
 
 /// Why the JVM treats an object as a GC root (Go's `RootKind`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RootKind {
     #[default]
     #[serde(rename = "unknown")]
@@ -111,7 +111,8 @@ impl RootKind {
 
 /// One GC-root record (Go's `GCRoot`). `thread_id` is the thread object owning a thread-scoped
 /// root when the dump names it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct GcRoot {
     #[serde(skip)]
     pub object: u32,

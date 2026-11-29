@@ -1,6 +1,6 @@
 //! One-shot `jstat` counters (Go's `jstat.go`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::proc::Runner;
 use spectra_host::goerr;
 
@@ -8,7 +8,8 @@ use super::{output, pid_arg};
 
 /// `jstat -gc <pid>` (Go's `GCStats`): capacities and utilizations in KiB, GC times in seconds.
 /// A column the collector does not print reads as 0.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct GcStats {
     pub s0c: f64,
     pub s1c: f64,
@@ -30,7 +31,8 @@ pub struct GcStats {
 }
 
 /// `jstat -class <pid>` (Go's `ClassStats`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ClassStats {
     pub loaded: i64,
     pub loaded_kib: f64,

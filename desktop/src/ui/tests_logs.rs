@@ -56,7 +56,6 @@ fn faked(reply: Result<&'static str, &'static str>) -> (App, std::sync::Arc<Fake
     sample_scene(&mut s);
     s.expanded = None;
     let fake = std::sync::Arc::new(Fake::logs(reply));
-    s.inspect.spectra = fake.clone();
     s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     (s, fake)

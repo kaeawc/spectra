@@ -11,7 +11,7 @@ use rune_kit::shell::PaneState;
 use rune_kit::{SortDir, TableState};
 use spectra_base::gojson::GoTime;
 
-use crate::data::{Jvm, Sample};
+use crate::data::{Jvm, JvmFigures, Sample};
 use crate::findings::{Finding, Link, Severity, diagnose};
 use crate::groups::{self, Category, Group, Nav, Row, Sort, SortKey};
 use crate::inspect::Inspector;
@@ -503,17 +503,17 @@ impl App {
         match feed {
             Ok(jvms) => {
                 self.error = None;
-                let live = |pid: &u32| jvms.iter().any(|j| j.pid == *pid);
+                let live = |pid: &u32| jvms.iter().any(|j| j.pid32() == *pid);
                 self.history.retain(|pid, _| live(pid));
                 self.readings.retain(|pid, _| live(pid));
                 self.baseline.retain(|pid, _| live(pid));
                 for j in &jvms {
-                    let h = self.history.entry(j.pid).or_default();
+                    let h = self.history.entry(j.pid32()).or_default();
                     h.push_back(j.sample());
                     if h.len() > HISTORY {
                         h.pop_front();
                     }
-                    *self.readings.entry(j.pid).or_default() += 1;
+                    *self.readings.entry(j.pid32()).or_default() += 1;
                 }
                 self.jvms = jvms;
                 self.drop_gone_selection();
@@ -642,7 +642,7 @@ impl App {
         let mut all: Vec<Finding> = self
             .jvms
             .iter()
-            .flat_map(|j| diagnose(j, &self.history(j.pid)))
+            .flat_map(|j| diagnose(j, &self.history(j.pid32())))
             .chain(self.proc_findings.iter().cloned())
             .chain(crate::system_findings::diagnose(&self.system, self.now))
             .chain(self.activity.findings((self.wall)() as f64))
@@ -1007,7 +1007,7 @@ impl App {
     }
 
     pub fn jvm(&self, pid: u32) -> Option<&Jvm> {
-        self.jvms.iter().find(|j| j.pid == pid)
+        self.jvms.iter().find(|j| j.pid32() == pid)
     }
 
     /// Findings that need a look (worse than information).
@@ -1054,10 +1054,10 @@ impl App {
             .iter()
             .map(|j| {
                 (
-                    j.pid,
+                    j.pid32(),
                     Baseline {
                         sample: j.sample(),
-                        reading: self.readings.get(&j.pid).copied().unwrap_or(0),
+                        reading: self.readings.get(&j.pid32()).copied().unwrap_or(0),
                     },
                 )
             })

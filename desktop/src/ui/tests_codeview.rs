@@ -22,7 +22,7 @@ const JAVAP: &str = include_str!("../../tests/fixtures/codeview/javap.txt");
 
 fn scene(f: fn(&mut App), r: FakeRunner, files: &[&str], tools: Tools) -> Runtime<App> {
     let mut s = init();
-    s.crashes.spectra = Arc::new(Fake::ok());
+    s.crashes.source = Arc::new(Fake::ok());
     s.crashes.threaded = false;
     f(&mut s);
     s.codeview.runner = Arc::new(r);

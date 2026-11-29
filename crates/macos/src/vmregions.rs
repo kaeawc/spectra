@@ -6,13 +6,14 @@
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 
 pub use crate::vmmap::parse_size;
 
 /// One parsed vmmap region (Go's `Region`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Region {
     #[serde(rename = "type")]
     pub kind: String,
@@ -28,7 +29,8 @@ pub struct Region {
 }
 
 /// The aggregated memory picture of a process (Go's `Composition`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Composition {
     pub total_resident_bytes: i64,
     pub total_dirty_bytes: i64,

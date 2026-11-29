@@ -8,7 +8,7 @@
 
 use std::io::{self, Read, Write};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 use spectra_jvm::goio;
 use spectra_jvm::heap::leaks::{DEFAULT_LEAK_THRESHOLD_PERCENT, LEAK_SUSPECT_CLASS};
@@ -83,7 +83,8 @@ pub struct LeaksOptions {
 }
 
 /// One finding to file (Go's `rules.Finding`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Finding {
     pub rule_id: String,
     pub severity: String,
@@ -95,7 +96,8 @@ pub struct Finding {
 }
 
 /// `heap-hprof --leak-suspects --json` (Go's `heapLeakReport`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LeakJson {
     pub report: LeakReport,
     pub findings: Vec<Finding>,

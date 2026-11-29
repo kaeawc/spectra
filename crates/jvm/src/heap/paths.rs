@@ -2,12 +2,13 @@
 
 use std::collections::HashSet;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::graph::{GcRoot, ObjectGraph};
 
 /// One object on a reference path (Go's `PathStep`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PathStep {
     pub id: u64,
     pub class_name: String,
@@ -15,7 +16,8 @@ pub struct PathStep {
 
 /// A reference chain from a GC root to a target (Go's `RootPath`): `steps[0]` is the rooted
 /// object (`roots` says why it is one) and the last step the target.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RootPath {
     pub roots: Vec<GcRoot>,
     pub steps: Vec<PathStep>,

@@ -19,6 +19,13 @@ pub struct IpsTime {
 /// Unix seconds of Go's zero time, 0001-01-01 00:00:00 UTC.
 const ZERO_SECS: i64 = -62_135_596_800;
 
+/// Go's zero `time.Time`, as a field skipped when deserializing reads.
+impl Default for IpsTime {
+    fn default() -> Self {
+        IpsTime::ZERO
+    }
+}
+
 impl IpsTime {
     /// Go's zero `time.Time`.
     pub const ZERO: IpsTime = IpsTime { secs: ZERO_SECS, nsec: 0, year: 1, month: 1, day: 1, hour: 0, min: 0, sec: 0 };

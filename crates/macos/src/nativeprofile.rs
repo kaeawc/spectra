@@ -303,7 +303,8 @@ pub fn host_sample_capture(s: &Seams<'_>, pid: i64, duration_sec: i64) -> Result
 }
 
 /// One self-time stack of a sample report (Go's `SampleStack`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SampleStack {
     pub frames: Vec<String>,
     pub count: i64,
@@ -313,7 +314,8 @@ pub struct SampleStack {
 }
 
 /// The `spectra sample --json` value (Go's `SampleReport`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SampleReport {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]

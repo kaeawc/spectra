@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 use spectra_base::proc::Runner;
 use spectra_host::goerr;
@@ -23,7 +23,8 @@ pub const VIEW_FILE_IO: &str = "file-io";
 pub const VIEW_SOCKET_IO: &str = "socket-io";
 
 /// `jfr summary <recording>`, parsed (Go's `JFRSummary`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Summary {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub path: String,
@@ -42,7 +43,8 @@ pub struct Summary {
 }
 
 /// One event row of a summary (Go's `JFREventSummary`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct EventSummary {
     #[serde(rename = "type")]
     pub event_type: String,

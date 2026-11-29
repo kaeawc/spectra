@@ -1,82 +1,37 @@
-//! A JVM's tools: Spectra's `jvm` commands parsed into what a JVM's process page shows (threads,
-//! heap, GC, native memory, Spectra's diagnosis, heap dumps and flight recordings), and the
-//! sums the page works out from them, such as a histogram's growth since the last one.
+//! A JVM's tools: the command layer's `jvm` reads (threads, heap, GC, native memory, Spectra's
+//! diagnosis, heap dumps and flight recordings) as the page shows them, and the sums the page
+//! works out from them, such as a histogram's growth since the last one.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use spectra_jvm::heap;
+use spectra_jvm::jvm::{explain, jfr, nmt, reads, vm_memory};
+use spectra_jvm::threadinspect;
 
-use crate::bundle::nullable;
 use crate::findings::Severity;
 
 /// The name the page's flight recording goes by, so stopping it touches no one else's.
 pub const RECORDING: &str = "spectra-desktop";
 
-// Thread dump: `spectra jvm thread-dump --json <pid>`.
+// Thread dump: `api::jvm_thread_dump`.
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct ThreadDumpReport {
-    #[serde(deserialize_with = "nullable")]
-    pub summary: ThreadSummary,
-    #[serde(deserialize_with = "nullable")]
-    pub dump: Dump,
-}
+pub type ThreadDumpReport = reads::ThreadDumpReport;
+pub type JavaThread = threadinspect::Thread;
+pub type Deadlock = threadinspect::DeadlockCycle;
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct ThreadSummary {
-    pub total: u64,
-    pub daemon: u64,
-    #[serde(rename = "virtual")]
-    pub virtual_threads: u64,
-    /// `RUNNABLE`, `BLOCKED`, `WAITING`, `TIMED_WAITING`, …
-    #[serde(deserialize_with = "nullable")]
-    pub by_state: BTreeMap<String, u64>,
-    pub deadlocks: u64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Dump {
-    #[serde(deserialize_with = "nullable")]
-    pub captured_at: String,
-    #[serde(deserialize_with = "nullable")]
-    pub threads: Vec<JavaThread>,
-    #[serde(deserialize_with = "nullable")]
-    pub deadlocks: Vec<Deadlock>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct JavaThread {
-    #[serde(deserialize_with = "nullable")]
-    pub name: String,
-    #[serde(deserialize_with = "nullable")]
-    pub state: String,
-    #[serde(deserialize_with = "nullable")]
-    pub category: String,
-    #[serde(deserialize_with = "nullable")]
-    pub detail: String,
-    /// The monitor it waits for, when it's blocked.
-    #[serde(deserialize_with = "nullable")]
-    pub lock: String,
-    #[serde(deserialize_with = "nullable")]
-    pub top_frame: String,
-    /// Innermost first, each `at …`.
-    #[serde(deserialize_with = "nullable")]
-    pub stack: Vec<String>,
-    #[serde(deserialize_with = "nullable")]
-    pub raw_block: String,
-    pub daemon: bool,
-}
-
-impl JavaThread {
+/// A Java thread as the page shows it.
+pub trait ThreadFigures {
     /// Its frames, innermost first, without the `at `. Spectra's parsed stack can stop short of
     /// the raw block; the longer of the two wins.
-    pub fn frames(&self) -> Vec<String> {
+    fn frames(&self) -> Vec<String>;
+    fn bucket(&self) -> ThreadState;
+}
+
+impl ThreadFigures for JavaThread {
+    fn frames(&self) -> Vec<String> {
         let clean = |l: &str| l.trim().strip_prefix("at ").map(str::to_owned);
         let parsed: Vec<String> = self
             .stack
@@ -91,7 +46,7 @@ impl JavaThread {
         }
     }
 
-    pub fn bucket(&self) -> ThreadState {
+    fn bucket(&self) -> ThreadState {
         ThreadState::of(&self.state)
     }
 }
@@ -135,31 +90,14 @@ impl ThreadState {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Deadlock {
-    #[serde(deserialize_with = "nullable")]
-    pub threads: Vec<String>,
-    #[serde(deserialize_with = "nullable")]
-    pub locks: Vec<String>,
-    #[serde(deserialize_with = "nullable")]
-    pub waits: Vec<Wait>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Wait {
-    #[serde(deserialize_with = "nullable")]
-    pub thread: String,
-    #[serde(deserialize_with = "nullable")]
-    pub lock: String,
-    #[serde(deserialize_with = "nullable")]
-    pub held_by: String,
-}
-
-impl Deadlock {
+/// A deadlock as the page says it.
+pub trait DeadlockFigures {
     /// Who waits for what, a line each: `a waits for <lock>, held by b`.
-    pub fn lines(&self) -> Vec<String> {
+    fn lines(&self) -> Vec<String>;
+}
+
+impl DeadlockFigures for Deadlock {
+    fn lines(&self) -> Vec<String> {
         if self.waits.is_empty() {
             return vec![format!(
                 "{} wait on {}",
@@ -201,13 +139,28 @@ impl ThreadGroup {
     }
 }
 
-impl ThreadDumpReport {
+/// What the page works out from a thread dump.
+pub trait ThreadDumpFigures {
     /// How many threads are in each state, counted from the dump when the summary has none.
-    pub fn count(&self, state: ThreadState) -> u64 {
+    fn count(&self, state: ThreadState) -> u64;
+    fn total(&self) -> u64;
+    fn deadlocked(&self) -> Vec<&str>;
+    /// The threads whose name holds `query` (any case) and, when given, in `state`, grouped by
+    /// identical stack: deadlocked groups first, then the biggest.
+    fn groups(&self, query: &str, state: Option<ThreadState>) -> Vec<ThreadGroup>;
+}
+
+/// A count the command layer gives as `i64`, as the page counts.
+pub fn count(n: i64) -> u64 {
+    u64::try_from(n).unwrap_or(0)
+}
+
+impl ThreadDumpFigures for ThreadDumpReport {
+    fn count(&self, state: ThreadState) -> u64 {
         if self.summary.by_state.is_empty() {
             return self
                 .dump
-                .threads
+                .threads()
                 .iter()
                 .filter(|t| t.bucket() == state)
                 .count() as u64;
@@ -216,19 +169,19 @@ impl ThreadDumpReport {
             .by_state
             .iter()
             .filter(|(k, _)| ThreadState::of(k) == state)
-            .map(|(_, v)| *v)
+            .map(|(_, v)| count(*v))
             .sum()
     }
 
-    pub fn total(&self) -> u64 {
+    fn total(&self) -> u64 {
         if self.summary.total > 0 {
-            self.summary.total
+            count(self.summary.total)
         } else {
-            self.dump.threads.len() as u64
+            self.dump.threads().len() as u64
         }
     }
 
-    pub fn deadlocked(&self) -> Vec<&str> {
+    fn deadlocked(&self) -> Vec<&str> {
         self.dump
             .deadlocks
             .iter()
@@ -236,14 +189,12 @@ impl ThreadDumpReport {
             .collect()
     }
 
-    /// The threads whose name holds `query` (any case) and, when given, in `state`, grouped by
-    /// identical stack: deadlocked groups first, then the biggest.
-    pub fn groups(&self, query: &str, state: Option<ThreadState>) -> Vec<ThreadGroup> {
+    fn groups(&self, query: &str, state: Option<ThreadState>) -> Vec<ThreadGroup> {
         let q = query.trim().to_lowercase();
         let dead = self.deadlocked();
         let mut by_stack: HashMap<Vec<String>, usize> = HashMap::new();
         let mut out: Vec<ThreadGroup> = Vec::new();
-        for t in &self.dump.threads {
+        for t in self.dump.threads() {
             if (!q.is_empty() && !t.name.to_lowercase().contains(&q))
                 || state.is_some_and(|s| t.bucket() != s)
             {
@@ -276,48 +227,10 @@ impl ThreadDumpReport {
     }
 }
 
-// Heap histogram: `spectra jvm heap-histogram --json <pid>`.
+// Heap histogram: `api::jvm_heap_histogram`.
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct HistogramReport {
-    #[serde(deserialize_with = "nullable")]
-    pub histogram: Histogram,
-    #[serde(deserialize_with = "nullable")]
-    pub suspects: Vec<HistogramSuspect>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Histogram {
-    #[serde(deserialize_with = "nullable")]
-    pub entries: Vec<ClassCount>,
-    #[serde(deserialize_with = "nullable")]
-    pub total: ClassCount,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct ClassCount {
-    pub rank: u64,
-    pub instances: u64,
-    pub bytes: u64,
-    #[serde(deserialize_with = "nullable")]
-    pub class_name: String,
-    #[serde(deserialize_with = "nullable")]
-    pub module: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct HistogramSuspect {
-    #[serde(deserialize_with = "nullable")]
-    pub class_name: String,
-    #[serde(deserialize_with = "nullable")]
-    pub reason: String,
-    pub instances: u64,
-    pub bytes: u64,
-}
+pub type HistogramReport = reads::HeapHistogramReport;
+pub type ClassCount = heap::ClassEntry;
 
 /// How one class changed between two histograms.
 #[derive(Clone, Debug, PartialEq)]
@@ -325,11 +238,20 @@ pub struct Growth {
     pub class_name: String,
     pub bytes: i64,
     pub instances: i64,
-    pub bytes_now: u64,
+    pub bytes_now: i64,
 }
 
-impl HistogramReport {
-    pub fn total_bytes(&self) -> u64 {
+/// What the page works out from a histogram.
+pub trait HistogramFigures {
+    fn total_bytes(&self) -> i64;
+    fn total_instances(&self) -> i64;
+    /// The classes with the most bytes, then with the most instances.
+    fn by_bytes(&self) -> Vec<&ClassCount>;
+    fn by_instances(&self) -> Vec<&ClassCount>;
+}
+
+impl HistogramFigures for HistogramReport {
+    fn total_bytes(&self) -> i64 {
         if self.histogram.total.bytes > 0 {
             self.histogram.total.bytes
         } else {
@@ -337,7 +259,7 @@ impl HistogramReport {
         }
     }
 
-    pub fn total_instances(&self) -> u64 {
+    fn total_instances(&self) -> i64 {
         if self.histogram.total.instances > 0 {
             self.histogram.total.instances
         } else {
@@ -345,14 +267,13 @@ impl HistogramReport {
         }
     }
 
-    /// The classes with the most bytes, then with the most instances.
-    pub fn by_bytes(&self) -> Vec<&ClassCount> {
+    fn by_bytes(&self) -> Vec<&ClassCount> {
         let mut v: Vec<&ClassCount> = self.histogram.entries.iter().collect();
         v.sort_by(|a, b| b.bytes.cmp(&a.bytes).then(a.class_name.cmp(&b.class_name)));
         v
     }
 
-    pub fn by_instances(&self) -> Vec<&ClassCount> {
+    fn by_instances(&self) -> Vec<&ClassCount> {
         let mut v: Vec<&ClassCount> = self.histogram.entries.iter().collect();
         v.sort_by(|a, b| {
             b.instances
@@ -382,8 +303,8 @@ pub fn growth(before: &HistogramReport, now: &HistogramReport) -> Vec<Growth> {
                 .map_or((0, 0), |o| (o.bytes, o.instances));
             Growth {
                 class_name: e.class_name.clone(),
-                bytes: e.bytes as i64 - b as i64,
-                instances: e.instances as i64 - i as i64,
+                bytes: e.bytes - b,
+                instances: e.instances - i,
                 bytes_now: e.bytes,
             }
         })
@@ -398,8 +319,8 @@ pub fn growth(before: &HistogramReport, now: &HistogramReport) -> Vec<Growth> {
         if !here.contains(e.class_name.as_str()) {
             out.push(Growth {
                 class_name: e.class_name.clone(),
-                bytes: -(e.bytes as i64),
-                instances: -(e.instances as i64),
+                bytes: -e.bytes,
+                instances: -e.instances,
                 bytes_now: 0,
             });
         }
@@ -439,32 +360,9 @@ pub fn class_label(name: &str) -> String {
     format!("{base}{}", "[]".repeat(dims))
 }
 
-// GC stats: `spectra jvm gc-stats --json <pid>`, jstat's `-gc` columns, sizes in KiB.
+// GC stats: `api::jvm_gc_stats`, jstat's `-gc` columns, sizes in KiB.
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct GcReport {
-    pub s0c: f64,
-    pub s1c: f64,
-    pub s0u: f64,
-    pub s1u: f64,
-    pub ec: f64,
-    pub eu: f64,
-    pub oc: f64,
-    pub ou: f64,
-    pub mc: f64,
-    pub mu: f64,
-    pub ccsc: f64,
-    pub ccsu: f64,
-    pub ygc: u64,
-    pub ygct: f64,
-    pub fgc: u64,
-    pub fgct: f64,
-    /// Concurrent cycles, where the collector reports them.
-    pub cgc: u64,
-    pub cgct: f64,
-    pub gct: f64,
-}
+pub type GcReport = spectra_jvm::jvm::GcStats;
 
 /// One kind of collection: how many and how long they paused.
 #[derive(Clone, Debug, PartialEq)]
@@ -495,39 +393,38 @@ impl Area {
     }
 }
 
-impl GcReport {
-    pub fn collectors(&self) -> Vec<Collector> {
-        let mut v = vec![
+/// What the page works out from GC stats.
+pub trait GcFigures {
+    fn collectors(&self) -> Vec<Collector>;
+    fn total_seconds(&self) -> f64;
+    fn areas(&self) -> Vec<Area>;
+}
+
+impl GcFigures for GcReport {
+    fn collectors(&self) -> Vec<Collector> {
+        vec![
             Collector {
                 name: "Young",
-                count: self.ygc,
+                count: count(self.ygc),
                 seconds: self.ygct,
             },
             Collector {
                 name: "Full",
-                count: self.fgc,
+                count: count(self.fgc),
                 seconds: self.fgct,
             },
-        ];
-        if self.cgc > 0 || self.cgct > 0.0 {
-            v.push(Collector {
-                name: "Concurrent",
-                count: self.cgc,
-                seconds: self.cgct,
-            });
-        }
-        v
+        ]
     }
 
-    pub fn total_seconds(&self) -> f64 {
+    fn total_seconds(&self) -> f64 {
         if self.gct > 0.0 {
             self.gct
         } else {
-            self.ygct + self.fgct + self.cgct
+            self.ygct + self.fgct
         }
     }
 
-    pub fn areas(&self) -> Vec<Area> {
+    fn areas(&self) -> Vec<Area> {
         vec![
             Area {
                 name: "Eden",
@@ -573,39 +470,21 @@ pub fn collector_flag(vm_args: &str) -> Option<&'static str> {
     .map(|(_, name)| name)
 }
 
-// Native memory: `spectra jvm nmt --json <pid>` and `spectra jvm vm-memory --json <pid>`.
+// Native memory: `api::jvm_nmt` (its summary) and `api::jvm_vm_memory`.
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Nmt {
-    pub enabled: bool,
-    pub total_reserved_kib: f64,
-    pub total_committed_kib: f64,
-    #[serde(deserialize_with = "nullable")]
-    pub categories: Vec<NmtCategory>,
-}
+pub type Nmt = nmt::Breakdown;
+pub type NmtCategory = nmt::Category;
+pub type Section = vm_memory::DiagnosticSection;
+pub type VmMemory = vm_memory::VmMemoryDiagnostics;
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct NmtCategory {
-    #[serde(deserialize_with = "nullable")]
-    pub name: String,
-    pub reserved_kib: f64,
-    pub committed_kib: f64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Section {
-    #[serde(deserialize_with = "nullable")]
-    pub output: String,
-    #[serde(deserialize_with = "nullable")]
-    pub error: String,
-}
-
-impl Section {
+/// A diagnostic command's output as lines.
+pub trait SectionFigures {
     /// Its lines without jcmd's leading `<pid>:` and blanks.
-    pub fn lines(&self) -> Vec<String> {
+    fn lines(&self) -> Vec<String>;
+}
+
+impl SectionFigures for Section {
+    fn lines(&self) -> Vec<String> {
         self.output
             .lines()
             .map(str::trim_end)
@@ -616,20 +495,16 @@ impl Section {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct VmMemory {
-    #[serde(deserialize_with = "nullable")]
-    pub heap_info: Section,
-    #[serde(deserialize_with = "nullable")]
-    pub metaspace: Section,
-    #[serde(deserialize_with = "nullable")]
-    pub code_cache: Section,
+/// What the page reads from the VM's own memory sections.
+pub trait VmMemoryFigures {
+    /// The heap as the JVM describes it: collector, size, regions, metaspace.
+    fn heap(&self) -> Vec<String>;
+    /// The code cache's summary line.
+    fn code_cache_line(&self) -> Option<String>;
 }
 
-impl VmMemory {
-    /// The heap as the JVM describes it: collector, size, regions, metaspace.
-    pub fn heap(&self) -> Vec<String> {
+impl VmMemoryFigures for VmMemory {
+    fn heap(&self) -> Vec<String> {
         self.heap_info
             .lines()
             .into_iter()
@@ -637,8 +512,7 @@ impl VmMemory {
             .collect()
     }
 
-    /// The code cache's summary line.
-    pub fn code_cache(&self) -> Option<String> {
+    fn code_cache_line(&self) -> Option<String> {
         self.code_cache
             .lines()
             .into_iter()
@@ -672,7 +546,7 @@ impl NativeMemoryReport {
             .as_ref()
             .map(|n| n.categories.iter().collect())
             .unwrap_or_default();
-        v.sort_by(|a, b| b.committed_kib.total_cmp(&a.committed_kib));
+        v.sort_by_key(|c| std::cmp::Reverse(c.committed_kib));
         v
     }
 }
@@ -681,51 +555,22 @@ impl NativeMemoryReport {
 pub const NMT_OFF: &str =
     "Native memory tracking is not enabled; restart the JVM with -XX:NativeMemoryTracking=summary";
 
-/// Puts NMT's answer and vm-memory's together. Fails only when both did, with NMT's reason.
+/// Puts NMT's answer and the VM's sections together. Fails only when both did, with NMT's
+/// reason.
 pub fn native_memory(
-    nmt: Result<String, String>,
-    vm: Result<String, String>,
+    nmt: Result<Nmt, String>,
+    vm: Result<VmMemory, String>,
 ) -> Result<NativeMemoryReport, String> {
-    let nmt = nmt.and_then(|o| read::<Nmt>(&o));
-    let vm = vm.and_then(|o| read::<VmMemory>(&o));
     match (nmt, vm) {
         (Err(why), Err(_)) if !why.to_lowercase().contains("not enabled") => Err(why),
         (nmt, vm) => Ok(NativeMemoryReport { nmt, vm: vm.ok() }),
     }
 }
 
-// Explain: `spectra jvm explain --json <pid>`.
+// Explain: `api::jvm_explain`.
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct ExplainReport {
-    pub pid: u32,
-    #[serde(deserialize_with = "nullable")]
-    pub jdk_vendor: String,
-    #[serde(deserialize_with = "nullable")]
-    pub jdk_version: String,
-    #[serde(deserialize_with = "nullable")]
-    pub java_home: String,
-    #[serde(deserialize_with = "nullable")]
-    pub vm_args: String,
-    #[serde(deserialize_with = "nullable")]
-    pub observations: Vec<Observation>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Observation {
-    #[serde(deserialize_with = "nullable")]
-    pub id: String,
-    #[serde(deserialize_with = "nullable")]
-    pub severity: String,
-    #[serde(deserialize_with = "nullable")]
-    pub summary: String,
-    #[serde(deserialize_with = "nullable")]
-    pub evidence: String,
-    #[serde(deserialize_with = "nullable")]
-    pub recommendation: String,
-}
+pub type ExplainReport = explain::Explanation;
+pub type Observation = explain::Observation;
 
 /// Spectra's severity words, as the app's.
 pub fn severity(word: &str) -> Severity {
@@ -737,23 +582,29 @@ pub fn severity(word: &str) -> Severity {
     }
 }
 
-impl ExplainReport {
+/// Spectra's read of a JVM as the page lists it.
+pub trait ExplainFigures {
     /// Its observations, the worst first; equal ones keep Spectra's order.
-    pub fn findings(&self) -> Vec<&Observation> {
+    fn findings(&self) -> Vec<&Observation>;
+}
+
+impl ExplainFigures for ExplainReport {
+    fn findings(&self) -> Vec<&Observation> {
         let mut v: Vec<&Observation> = self.observations.iter().collect();
         v.sort_by_key(|o| severity(&o.severity));
         v
     }
 }
 
-// Heap dump: `spectra jvm heap-dump --out <path> <pid>`, then analyses of the file.
+// Heap dump: `api::jvm_heap_dump`, then `api::jvm_heap_leaks` and `api::jvm_dominators` of the
+// file.
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HeapDumpReport {
     pub path: String,
 }
 
-/// Spectra prints the file it wrote as its last line.
+/// The file `spectra jvm heap-dump` printed as its last line: the sample scenes' fixture.
 pub fn heap_dump(out: &str) -> Result<HeapDumpReport, String> {
     match out.lines().map(str::trim).rfind(|l| !l.is_empty()) {
         Some(path) => Ok(HeapDumpReport {
@@ -763,76 +614,18 @@ pub fn heap_dump(out: &str) -> Result<HeapDumpReport, String> {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct LeakReport {
-    #[serde(deserialize_with = "nullable")]
-    pub report: Leaks,
-}
+/// A heap dump's leak suspects.
+pub type LeakReport = heap::LeakReport;
+pub type RootPath = heap::RootPath;
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Leaks {
-    pub total_shallow_bytes: u64,
-    pub reachable_objects: u64,
-    pub reachable_bytes: u64,
-    pub threshold_percent: f64,
-    #[serde(deserialize_with = "nullable")]
-    pub suspects: Vec<LeakSuspect>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct LeakSuspect {
-    #[serde(deserialize_with = "nullable")]
-    pub kind: String,
-    #[serde(deserialize_with = "nullable")]
-    pub class_name: String,
-    pub instances: u64,
-    pub retained_bytes: u64,
-    pub percent_of_heap: f64,
-    pub accumulation_point: Option<Accumulation>,
-    pub path_to_root: Option<RootPath>,
-    #[serde(deserialize_with = "nullable")]
-    pub description: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Accumulation {
-    #[serde(deserialize_with = "nullable")]
-    pub class_name: String,
-    pub retained_bytes: u64,
-    pub percent_of_heap: f64,
-    pub direct_children: u64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct RootPath {
-    #[serde(deserialize_with = "nullable")]
-    pub roots: Vec<Root>,
-    #[serde(deserialize_with = "nullable")]
-    pub steps: Vec<Step>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Root {
-    #[serde(deserialize_with = "nullable")]
-    pub kind: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Step {
-    #[serde(deserialize_with = "nullable")]
-    pub class_name: String,
-}
-
-impl RootPath {
+/// A path to a GC root as the page writes it.
+pub trait RootPathFigures {
     /// `[root] A → B → C`.
-    pub fn line(&self) -> String {
+    fn line(&self) -> String;
+}
+
+impl RootPathFigures for RootPath {
+    fn line(&self) -> String {
         let roots = self
             .roots
             .iter()
@@ -854,55 +647,13 @@ impl RootPath {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct DominatorReport {
-    pub total_shallow_bytes: u64,
-    pub reachable_objects: u64,
-    pub reachable_bytes: u64,
-    #[serde(deserialize_with = "nullable")]
-    pub suspects: Vec<Retained>,
-    #[serde(deserialize_with = "nullable")]
-    pub classes: Vec<Retained>,
-}
+/// A heap dump's objects and classes by the memory they keep alive.
+pub type DominatorReport = heap::DominatorResult;
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Retained {
-    #[serde(deserialize_with = "nullable")]
-    pub class_name: String,
-    pub instances: u64,
-    pub shallow_bytes: u64,
-    pub retained_bytes: u64,
-    pub percent_of_heap: f64,
-}
+// Flight recording: `api::jvm_jfr_control` (start, dump, stop), then `api::jvm_jfr_summary`.
 
-// Flight recording: `spectra jvm jfr start|dump|stop`, then `jfr summary --json <file>`.
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct JfrSummary {
-    #[serde(deserialize_with = "nullable")]
-    pub path: String,
-    #[serde(deserialize_with = "nullable")]
-    pub version: String,
-    pub chunks: u64,
-    #[serde(deserialize_with = "nullable")]
-    pub start: String,
-    #[serde(deserialize_with = "nullable")]
-    pub duration: String,
-    #[serde(deserialize_with = "nullable")]
-    pub events: Vec<JfrEvent>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct JfrEvent {
-    #[serde(rename = "type", deserialize_with = "nullable")]
-    pub kind: String,
-    pub count: u64,
-    pub size_bytes: u64,
-}
+pub type JfrSummary = jfr::Summary;
+pub type JfrEvent = jfr::EventSummary;
 
 /// Events worth a figure of their own, with what they mean.
 pub const HIGHLIGHTS: [(&str, &str); 6] = [
@@ -935,27 +686,34 @@ fn setup_event(kind: &str) -> bool {
         )
 }
 
-impl JfrSummary {
-    pub fn total(&self) -> u64 {
-        self.events.iter().map(|e| e.count).sum()
+/// What the page works out from a recording's summary.
+pub trait JfrFigures {
+    fn total(&self) -> u64;
+    fn count(&self, kind: &str) -> u64;
+    /// What happened most during the recording, setup events left out.
+    fn busiest(&self) -> Vec<&JfrEvent>;
+}
+
+impl JfrFigures for JfrSummary {
+    fn total(&self) -> u64 {
+        self.events.iter().map(|e| count(e.count)).sum()
     }
 
-    pub fn count(&self, kind: &str) -> u64 {
+    fn count(&self, kind: &str) -> u64 {
         self.events
             .iter()
-            .filter(|e| e.kind == kind)
-            .map(|e| e.count)
+            .filter(|e| e.event_type == kind)
+            .map(|e| count(e.count))
             .sum()
     }
 
-    /// What happened most during the recording, setup events left out.
-    pub fn busiest(&self) -> Vec<&JfrEvent> {
+    fn busiest(&self) -> Vec<&JfrEvent> {
         let mut v: Vec<&JfrEvent> = self
             .events
             .iter()
-            .filter(|e| e.count > 0 && !setup_event(&e.kind))
+            .filter(|e| e.count > 0 && !setup_event(&e.event_type))
             .collect();
-        v.sort_by(|a, b| b.count.cmp(&a.count).then(a.kind.cmp(&b.kind)));
+        v.sort_by(|a, b| b.count.cmp(&a.count).then(a.event_type.cmp(&b.event_type)));
         v
     }
 }
@@ -973,13 +731,6 @@ pub struct Recording {
     pub pid: u32,
     /// The window clock when it started.
     pub since: f64,
-}
-
-/// `spectra jvm jfr stop`, which ends the page's recording and keeps nothing.
-pub fn stop_args(pid: u32) -> Vec<String> {
-    ["jvm", "jfr", "stop", "--name", RECORDING, &pid.to_string()]
-        .map(str::to_owned)
-        .to_vec()
 }
 
 /// Where a heap dump or recording goes: Downloads when there is one, else the temp folder.
@@ -1049,8 +800,37 @@ pub fn stamp(unix: i64) -> String {
     )
 }
 
-pub fn read<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, String> {
-    serde_json::from_str(json).map_err(|e| format!("Couldn't read Spectra's output: {e}"))
+/// `json` as `T`, the way a typed reading of Go's output goes: a `null` reads as the field's
+/// empty value (Go prints a nil slice or map as `null`).
+/// A `null` at the top reads as an empty object, or else an empty list.
+pub fn read<T: DeserializeOwned>(json: &str) -> Result<T, String> {
+    use serde_json::{Map, Value};
+    let why = |e: serde_json::Error| format!("Couldn't read Spectra's output: {e}");
+    let mut v: Value = serde_json::from_str(json).map_err(why)?;
+    if v.is_null() {
+        return serde_json::from_value(Value::Object(Map::new()))
+            .or_else(|_| serde_json::from_value(Value::Array(Vec::new())))
+            .map_err(why);
+    }
+    drop_nulls(&mut v);
+    serde_json::from_value(v).map_err(why)
+}
+
+/// Removes every `null` member and list item, so a field Go printed as `null` takes its
+/// default.
+fn drop_nulls(v: &mut serde_json::Value) {
+    use serde_json::Value;
+    match v {
+        Value::Object(m) => {
+            m.retain(|_, x| !x.is_null());
+            m.values_mut().for_each(drop_nulls);
+        }
+        Value::Array(a) => {
+            a.retain(|x| !x.is_null());
+            a.iter_mut().for_each(drop_nulls);
+        }
+        _ => {}
+    }
 }
 
 #[cfg(test)]
@@ -1070,6 +850,13 @@ pub(crate) mod tests {
     pub const JFR: &str = include_str!("../tests/fixtures/jvm/jfr-summary.json");
     pub const HEAP_DUMP_OUT: &str = "/Users/user/Downloads/Lab-96728-20261121T221200Z.hprof\n";
     pub const JFR_STARTED: &str = "JFR recording \"spectra-desktop\" started on PID 96728\n";
+
+    /// `spectra jvm heap-hprof --leak-suspects --json`'s report.
+    pub fn leaks(json: &str) -> LeakReport {
+        read::<spectra_cli::jvm::heap::LeakJson>(json)
+            .expect("the leak suspects read")
+            .report
+    }
 
     #[test]
     fn a_thread_dump_counts_states_and_puts_the_deadlock_first() {
@@ -1122,7 +909,7 @@ pub(crate) mod tests {
         let r: ThreadDumpReport = read(THREADS).unwrap();
         let mut main = r
             .dump
-            .threads
+            .threads()
             .iter()
             .find(|t| t.name == "main")
             .unwrap()
@@ -1176,7 +963,7 @@ pub(crate) mod tests {
             (gone.class_name.as_str(), gone.bytes),
             (
                 before.histogram.entries[1].class_name.as_str(),
-                -(before.histogram.entries[1].bytes as i64)
+                -before.histogram.entries[1].bytes
             )
         );
         assert_eq!(g.len(), 3, "unchanged classes are left out");
@@ -1208,7 +995,7 @@ pub(crate) mod tests {
 
     #[test]
     fn native_memory_with_nmt_on_lists_categories_by_committed() {
-        let r = native_memory(Ok(NMT.into()), Ok(VM_MEMORY.into())).unwrap();
+        let r = native_memory(read(NMT), read(VM_MEMORY)).unwrap();
         assert_eq!(r.off(), None);
         let cats = r.categories();
         assert_eq!(cats[0].name, "Java Heap");
@@ -1223,7 +1010,7 @@ pub(crate) mod tests {
             vm.heap()
         );
         assert!(
-            vm.code_cache()
+            vm.code_cache_line()
                 .unwrap()
                 .starts_with("CodeCache: size=245760Kb")
         );
@@ -1231,7 +1018,7 @@ pub(crate) mod tests {
 
     #[test]
     fn native_memory_with_nmt_off_says_so_with_spectras_reason() {
-        let r = native_memory(Err(NMT_OFF_ERR.trim().into()), Ok(VM_MEMORY.into())).unwrap();
+        let r = native_memory(Err(NMT_OFF_ERR.trim().into()), read(VM_MEMORY)).unwrap();
         let off = r.off().expect("off");
         assert!(off.contains("-XX:NativeMemoryTracking=summary"), "{off}");
         assert!(r.categories().is_empty());
@@ -1242,7 +1029,7 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert!(still.off().is_some(), "off is an answer, not a failure");
-        let disabled = native_memory(Ok(r#"{"enabled":false}"#.into()), Err("x".into())).unwrap();
+        let disabled = native_memory(read(r#"{"enabled":false}"#), Err("x".into())).unwrap();
         assert_eq!(disabled.off().as_deref(), Some(NMT_OFF));
         assert_eq!(
             native_memory(Err("attach failed".into()), Err("x".into())),
@@ -1274,10 +1061,10 @@ pub(crate) mod tests {
             "/Users/user/Downloads/Lab-96728-20261121T221200Z.hprof"
         );
         assert!(heap_dump("\n").is_err());
-        let l: LeakReport = read(HPROF).unwrap();
-        let s = &l.report.suspects[0];
+        let l = leaks(HPROF);
+        let s = &l.suspects[0];
         assert_eq!(s.class_name, "class Lab");
-        assert_eq!(s.accumulation_point.as_ref().unwrap().direct_children, 332);
+        assert_eq!(s.accumulation.as_ref().unwrap().direct_children, 332);
         assert_eq!(
             s.path_to_root.as_ref().unwrap().line(),
             "[sticky_class] class sun.launcher.LauncherHelper → class Lab → java.util.ArrayList → java.lang.Object[]"
@@ -1292,7 +1079,7 @@ pub(crate) mod tests {
         let j: JfrSummary = read(JFR).unwrap();
         assert!(j.total() > 0);
         assert_eq!(j.count("jdk.GarbageCollection"), 1);
-        let busiest: Vec<&str> = j.busiest().iter().map(|e| e.kind.as_str()).collect();
+        let busiest: Vec<&str> = j.busiest().iter().map(|e| e.event_type.as_str()).collect();
         assert!(
             !busiest.contains(&"jdk.SystemProcess") && !busiest.contains(&"jdk.BooleanFlag"),
             "{busiest:?}"
@@ -1316,29 +1103,19 @@ pub(crate) mod tests {
             out_path(Path::new("/d"), "///", 7, 0, "jfr"),
             "/d/jvm-7-19700101T000000Z.jfr"
         );
-        assert_eq!(
-            stop_args(7),
-            ["jvm", "jfr", "stop", "--name", "spectra-desktop", "7"]
-        );
     }
 
     #[test]
     fn nulls_from_spectra_read_as_empty() {
-        let l: LeakReport =
-            read(r#"{"report": {"suspects": null, "reachable_bytes": 9}}"#).unwrap();
-        assert!(l.report.suspects.is_empty());
-        assert_eq!(l.report.reachable_bytes, 9);
-        let l: LeakReport = read(
+        let l = leaks(r#"{"report": {"suspects": null, "reachable_bytes": 9}}"#);
+        assert!(l.suspects.is_empty());
+        assert_eq!(l.reachable_bytes, 9);
+        let l = leaks(
             r#"{"report": {"suspects": [{"class_name": null, "description": null,
                 "path_to_root": {"roots": null, "steps": null}}]}}"#,
-        )
-        .unwrap();
-        assert_eq!(
-            l.report.suspects[0].path_to_root.as_ref().unwrap().line(),
-            ""
         );
-        let l: LeakReport = read(r#"{"report": null}"#).unwrap();
-        assert!(l.report.suspects.is_empty());
+        assert_eq!(l.suspects[0].path_to_root.as_ref().unwrap().line(), "");
+        assert!(leaks(r#"{"report": null}"#).suspects.is_empty());
         let d: DominatorReport =
             read(r#"{"suspects": null, "classes": null, "reachable_bytes": 5}"#).unwrap();
         assert!(d.suspects.is_empty() && d.classes.is_empty());
@@ -1353,7 +1130,7 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert!(t.dump.deadlocks.is_empty() && t.summary.by_state.is_empty());
-        assert!(t.dump.threads[0].stack.is_empty());
+        assert!(t.dump.threads()[0].stack.is_empty());
         let h: HistogramReport =
             read(r#"{"histogram": {"entries": null}, "suspects": null}"#).unwrap();
         assert!(h.histogram.entries.is_empty() && h.suspects.is_empty());

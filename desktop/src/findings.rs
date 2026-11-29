@@ -2,7 +2,7 @@
 //! `spectra rules -json` (rule id, severity, message, fix, subject) so Spectra's own rule output
 //! can replace these once it has a JVM-scoped, fast path.
 
-use crate::data::{Jvm, Sample, flag_size_kib, fmt_kib};
+use crate::data::{Jvm, JvmFigures, Sample, flag_size_kib, fmt_kib};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
@@ -60,14 +60,14 @@ pub fn diagnose(jvm: &Jvm, history: &[Sample]) -> Vec<Finding> {
         added.set(added.get() + 1);
         out.push(Finding {
             rule,
-            pid: jvm.pid,
+            pid: jvm.pid32(),
             subject: jvm.name(),
             severity,
             title,
             detail,
             fix: fix.into(),
             chart,
-            link: Link::Process(jvm.pid),
+            link: Link::Process(jvm.pid32()),
         });
     };
     let Some(gc) = &jvm.gc else {

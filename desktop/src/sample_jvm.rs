@@ -217,11 +217,11 @@ pub fn tool_gc_scene(s: &mut App) {
 /// Native memory with NMT on, and the JVM's own view of its heap.
 pub fn tool_nmt_scene(s: &mut App) {
     jvm_tools_scene(s);
-    let r = crate::jvm_tools::native_memory(Ok(NMT.into()), Ok(VM_MEMORY.into()))
+    let r = crate::jvm_tools::native_memory(read(NMT), read(VM_MEMORY))
         .expect("the sample native memory");
     s.inspect.put(
         Tool::NativeMemory,
-        RunState::Done(Box::new(Report::NativeMemory(r))),
+        RunState::Done(Box::new(Report::NativeMemory(Box::new(r)))),
     );
 }
 
@@ -229,11 +229,11 @@ pub fn tool_nmt_scene(s: &mut App) {
 pub fn tool_nmt_off_scene(s: &mut App) {
     jvm_tools_scene(s);
     let off = "native memory tracking is not enabled; restart the JVM with -XX:NativeMemoryTracking=summary (or =detail for call sites)";
-    let r = crate::jvm_tools::native_memory(Err(off.into()), Ok(VM_MEMORY.into()))
+    let r = crate::jvm_tools::native_memory(Err(off.into()), read(VM_MEMORY))
         .expect("the sample native memory");
     s.inspect.put(
         Tool::NativeMemory,
-        RunState::Done(Box::new(Report::NativeMemory(r))),
+        RunState::Done(Box::new(Report::NativeMemory(Box::new(r)))),
     );
 }
 

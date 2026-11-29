@@ -5,13 +5,13 @@
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 
 use crate::flamegraph::sanitize;
 
 /// The classification of a main thread's state (Go's `Verdict`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Verdict {
     #[serde(rename = "idle")]
     Idle,
@@ -45,7 +45,8 @@ impl Verdict {
 }
 
 /// The analysis of a process's main thread (Go's `MainThread`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct MainThread {
     pub found: bool,
     pub verdict: Verdict,
@@ -57,7 +58,8 @@ pub struct MainThread {
 }
 
 /// The whole hang analysis of a sample (Go's `Analysis`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Analysis {
     pub main_thread: MainThread,
 }

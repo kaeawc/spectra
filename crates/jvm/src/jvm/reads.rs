@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::proc::Runner;
 
@@ -12,12 +12,13 @@ use super::threads::{parse_thread_dump, summarize_threads};
 use crate::threadinspect::{Snapshot, Summary};
 
 /// `spectra jvm thread-dump --json` (Go's `ThreadDumpReport`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ThreadDumpReport {
     pub summary: Summary,
     pub dump: Snapshot,
     /// A frame's class → its jar or class file, for the classes found cheaply.
-    #[serde(skip_serializing_if = "gojson::nil_or_empty")]
+    #[serde(skip_serializing_if = "gojson::nil_or_empty", skip_deserializing)]
     pub code_sources: Option<BTreeMap<String, CodeSource>>,
 }
 
@@ -42,7 +43,8 @@ pub fn read_gc_stats(pid: i64, runner: &dyn Runner) -> Result<super::GcStats, St
 pub const DEFAULT_HISTOGRAM_SUSPECTS: i64 = 20;
 
 /// `spectra jvm heap-histogram --json` and `heap-hprof --json` (Go's `HeapHistogramReport`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct HeapHistogramReport {
     pub histogram: crate::heap::Histogram,
     #[serde(skip_serializing_if = "Vec::is_empty")]

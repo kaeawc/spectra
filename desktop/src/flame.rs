@@ -115,7 +115,8 @@ pub fn unnamed(name: &str) -> bool {
 impl Flame {
     /// Folds `stacks` (outermost frame first, counted at the leaf) into a tree. Samples
     /// `total_samples` counts beyond the listed stacks become one "not listed" block.
-    pub fn build(stacks: &[Stack], total_samples: u64) -> Flame {
+    pub fn build(stacks: &[Stack], total_samples: i64) -> Flame {
+        let count = |n: i64| u64::try_from(n).unwrap_or(0);
         let mut nodes = vec![Node {
             name: "Whole process".into(),
             kind: Kind::Root,
@@ -127,8 +128,9 @@ impl Flame {
         let mut index: HashMap<(usize, String), usize> = HashMap::new();
         let mut listed = 0u64;
         for st in stacks.iter().filter(|s| s.count > 0) {
-            listed = listed.saturating_add(st.count);
-            nodes[0].total = nodes[0].total.saturating_add(st.count);
+            let n = count(st.count);
+            listed = listed.saturating_add(n);
+            nodes[0].total = nodes[0].total.saturating_add(n);
             let mut at = 0;
             for (depth, frame) in st.frames.iter().take(MAX_FRAMES).enumerate() {
                 let name = match frame.trim() {
@@ -160,12 +162,12 @@ impl Flame {
                         i
                     }
                 };
-                nodes[next].total = nodes[next].total.saturating_add(st.count);
+                nodes[next].total = nodes[next].total.saturating_add(n);
                 at = next;
             }
-            nodes[at].self_samples = nodes[at].self_samples.saturating_add(st.count);
+            nodes[at].self_samples = nodes[at].self_samples.saturating_add(n);
         }
-        let unlisted = total_samples.saturating_sub(listed);
+        let unlisted = count(total_samples).saturating_sub(listed);
         if unlisted > 0 {
             let i = nodes.len();
             nodes.push(Node {
@@ -379,24 +381,24 @@ pub fn heaviest(nodes: &[Node], root: usize) -> Vec<Heavy> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::{Report, SampleReport, Tool};
+    use crate::tools::{Report, Sampled, Tool};
 
     /// Invented, shaped like `spectra sample --json`: a made-up app, 24 of 53 stacks listed.
     pub const APP: &str = include_str!("../tests/fixtures/flame/app-busy.json");
     pub const UNNAMED: &str = include_str!("../tests/fixtures/flame/unnamed.json");
 
-    fn report(json: &str) -> SampleReport {
+    fn report(json: &str) -> Sampled {
         match Tool::Sample.parse(json).unwrap() {
             Report::Sample(r) => r,
             _ => unreachable!(),
         }
     }
 
-    fn stack(frames: &[&str], count: u64) -> Stack {
+    fn stack(frames: &[&str], count: i64) -> Stack {
         Stack {
             frames: frames.iter().map(|f| f.to_string()).collect(),
             count,
-            percent: 0.0,
+            ..Stack::default()
         }
     }
 
@@ -428,8 +430,9 @@ mod tests {
     #[test]
     fn samples_spectra_didnt_list_are_one_block_so_shares_stay_true() {
         let r = report(APP);
-        let listed: u64 = r.stacks.iter().map(|s| s.count).sum();
-        assert!(listed < r.total_samples);
+        let listed: i64 = r.report.stacks.iter().map(|s| s.count).sum();
+        assert!(listed < r.report.total_samples);
+        let listed = u64::try_from(listed).unwrap();
         let f = &r.flame;
         assert_eq!(f.total(), 181);
         assert_eq!(f.unlisted, 181 - listed);

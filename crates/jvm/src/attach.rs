@@ -32,14 +32,16 @@ pub struct Process {
 }
 
 /// One diagnostic action available for a runtime (Go's `Capability`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Capability {
     pub name: String,
     pub how: String,
 }
 
 /// The classification and routing for one process (Go's `Result`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Classification {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]

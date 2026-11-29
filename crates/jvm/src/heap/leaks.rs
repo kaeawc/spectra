@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 
 use super::dominators::RetainedSnapshot;
@@ -30,7 +30,8 @@ pub struct LeakOptions {
 }
 
 /// Where retained memory stops flowing through a single child (Go's `AccumulationPoint`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct AccumulationPoint {
     pub id: u64,
     pub class_name: String,
@@ -43,7 +44,8 @@ pub struct AccumulationPoint {
 
 /// One leak suspect (Go's `LeakSuspect`): a single dominator subtree (`object`) or many
 /// top-level instances of one class that only together reach the threshold (`class`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LeakSuspect {
     pub kind: String,
     pub class_name: String,
@@ -60,7 +62,8 @@ pub struct LeakSuspect {
 }
 
 /// The leak-suspects report for one dump (Go's `LeakReport`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LeakReport {
     pub total_shallow_bytes: i64,
     pub reachable_objects: i64,

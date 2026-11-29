@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 use spectra_host::goerr;
 
@@ -11,7 +11,8 @@ use super::analysis::{self, RUNTIME_JVM, Record, Snapshot};
 use crate::goio::null_if_empty;
 
 /// One histogram row (Go's `ClassEntry`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ClassEntry {
     pub rank: i64,
     pub instances: i64,
@@ -40,7 +41,8 @@ impl Record for ClassEntry {
 }
 
 /// A parsed class histogram (Go's `Histogram`). `entries` is Go's nil (`null`) when empty.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Histogram {
     #[serde(serialize_with = "null_if_empty")]
     pub entries: Vec<ClassEntry>,
@@ -174,7 +176,8 @@ fn entries_by_id(h: &Histogram) -> HashMap<String, &ClassEntry> {
 }
 
 /// A class worth inspecting (Go's `Suspect`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Suspect {
     pub class_name: String,
     pub reason: String,

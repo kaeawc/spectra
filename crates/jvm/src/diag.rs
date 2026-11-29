@@ -1,6 +1,6 @@
 //! Runtime-neutral diagnostic capability metadata (Go's `internal/diag`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 
 /// Whether a diagnostic capability is available for a target (Go's `CapabilityStatus`).
@@ -10,7 +10,8 @@ pub const CAPABILITY_LIMITED: &str = "limited";
 pub const CAPABILITY_UNKNOWN: &str = "unknown";
 
 /// One diagnostic action or signal Spectra can collect (Go's `Capability`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Capability {
     pub id: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -27,7 +28,8 @@ pub struct Capability {
 }
 
 /// The capabilities of one runtime family and version (Go's `Matrix`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Matrix {
     pub architecture: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]

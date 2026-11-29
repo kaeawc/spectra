@@ -1464,7 +1464,6 @@ fn inspecting(fake: Fake) -> (Runtime<App>, std::sync::Arc<Fake>) {
     sample_scene(&mut s);
     s.expanded = None;
     let fake = std::sync::Arc::new(fake);
-    s.inspect.spectra = fake.clone();
     s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     s.inspect.auto = true;
@@ -1495,7 +1494,7 @@ fn a_tool_runs_from_its_button_and_shows_its_result() {
         text_of(&rt, "sample-verdict").as_deref(),
         Some("Idle: waiting for work")
     );
-    assert_eq!(fake.calls(), [vec!["sample", "-json", "1300"]]);
+    assert_eq!(fake.steps(), [crate::tools::Step::Sample(1300)]);
 }
 
 #[test]
@@ -1564,7 +1563,7 @@ fn root_tools_are_off_with_the_reason_and_pressing_runs_nothing() {
     press(&mut rt, "tool-spindump-run");
     press(&mut rt, "tool-lsmp-run");
     run_held(&mut rt);
-    assert!(fake.calls().is_empty() && fake.asked().is_empty());
+    assert!(fake.steps().is_empty() && fake.asked().is_empty());
     // A root process: the tools that read its threads or memory are off too.
     rt.update(|s, _| s.open(301));
     settle(&mut rt);

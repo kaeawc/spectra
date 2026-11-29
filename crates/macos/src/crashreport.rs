@@ -16,7 +16,7 @@ use std::fmt;
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Serialize, Serializer};
 use spectra_base::gojson;
 use spectra_base::hostos::UnsupportedReport;
 
@@ -52,7 +52,8 @@ pub fn null_if_empty<S: Serializer, T: Serialize>(v: &[T], s: S) -> Result<S::Ok
 }
 
 /// A decoded crash report (Go's `Report`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
     pub process: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -90,13 +91,14 @@ pub struct Report {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub images: Vec<Image>,
     /// Set by [`Report::resolve_source_lines`] off macOS.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", skip_deserializing)]
     pub source_lines_unsupported: Option<UnsupportedReport>,
 }
 
 /// One binary of the report's `usedImages` (Go's `Image`). `base` is hex; `on_disk` is set by
 /// [`Report::check_images_on_disk`].
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Image {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub name: String,
@@ -118,7 +120,8 @@ pub struct Image {
 
 /// The structured form of one entry of [`Thread::frames`] (Go's `FrameDetail`). Addresses and
 /// offsets are hex.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct FrameDetail {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub image: String,
@@ -150,7 +153,8 @@ pub struct FrameDetail {
 
 /// An `EXC_RESOURCE` / watchdog termination: the OS killed the process for going over a CPU-time,
 /// wakeups, memory or I/O ledger limit, not for a fault (Go's `ResourceKill`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ResourceKill {
     pub flavor: String,
     pub explanation: String,
@@ -165,7 +169,8 @@ pub struct ResourceKill {
 }
 
 /// One thread's decoded frames (Go's `Thread`). `frame_details[i]` describes `frames[i]`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Thread {
     pub index: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]

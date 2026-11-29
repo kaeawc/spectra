@@ -7,11 +7,12 @@
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 
 /// One row of the region-type summary (Go's `Region`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Region {
     #[serde(rename = "type")]
     pub kind: String,
@@ -23,7 +24,8 @@ pub struct Region {
 
 /// The parsed memory composition of a process (Go's `Summary`). No regions is Go's nil slice,
 /// `null`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Summary {
     pub footprint_bytes: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]

@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::clock::Sleeper;
 use spectra_base::gojson;
 use spectra_host::goerr;
@@ -29,7 +29,8 @@ pub struct ExplainOptions {
 }
 
 /// `spectra jvm explain --json` (Go's `Explanation`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Explanation {
     pub pid: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -51,7 +52,8 @@ pub struct Explanation {
 }
 
 /// One interpreted signal (Go's `Observation`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Observation {
     pub id: String,
     pub severity: String,
@@ -73,7 +75,8 @@ fn obs(id: &str, severity: &str, summary: impl Into<String>, evidence: impl Into
 }
 
 /// The counters compared across samples (Go's `ResourceTrend`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ResourceTrend {
     pub samples: i64,
     pub interval_millis: i64,
@@ -105,7 +108,8 @@ pub struct ResourceTrend {
 
 /// Live `SoftReference` instances in a class histogram (Go's `SoftReferenceUse`): a point in time,
 /// not proof of retention across GC.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SoftReferenceUse {
     pub instances: i64,
     pub bytes: i64,

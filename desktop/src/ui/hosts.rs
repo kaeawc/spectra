@@ -6,7 +6,7 @@ use rune_kit::{Button, ButtonVariant, Kit, SidebarRow, TextInput};
 
 use super::home::callout;
 use crate::app::{App, fmt_ago};
-use crate::data::{Jvm, fmt_kib};
+use crate::data::{Jvm, JvmFigures, fmt_kib};
 use crate::groups::{Group, Nav, Sort, SortKey, group, matches_query};
 use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
 use crate::remote::{HostState, Kind, OP_JVMS, OP_PROCESSES};
@@ -610,7 +610,7 @@ fn jvm_row(j: &Jvm, k: &Kit) -> El {
     } else {
         format!("heap {}", fmt_kib(used))
     };
-    let g = j.gc.clone().unwrap_or_default();
+    let g = j.gc.unwrap_or_default();
     let detail = format!(
         "pid {} · JDK {} {} · {} threads · {} young and {} full GCs, {:.1} s in GC",
         j.pid, j.jdk_vendor, j.jdk_version, j.thread_count, g.ygc, g.fgc, g.gct

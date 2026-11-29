@@ -1,7 +1,7 @@
 //! VM-internal memory views deeper than process RSS, and the management agent's state, read
 //! with HotSpot diagnostic commands (Go's `vm_memory.go`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 use spectra_base::proc::Runner;
 
@@ -9,7 +9,8 @@ use super::{output, pid_arg, run};
 
 /// One diagnostic command's result (Go's `DiagnosticSection`). Failures are kept per section, so
 /// an older JVM or NMT being off does not hide the sections that worked.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DiagnosticSection {
     pub command: Vec<String>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -21,7 +22,8 @@ pub struct DiagnosticSection {
 /// `spectra jvm vm-memory --json` (Go's `VMMemoryDiagnostics`): heap layout, metaspace, native
 /// memory tracking, class-loader metadata and the code cache. Go's `omitempty` on `code_heap`
 /// never omits a struct, so it always prints.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct VmMemoryDiagnostics {
     pub pid: i64,
     pub heap_info: DiagnosticSection,

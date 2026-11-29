@@ -63,6 +63,7 @@ use rune_kit::shell::{self, Sidebar, SidebarRow, SidebarSection, SplitView, Tool
 use rune_kit::{Button, ButtonVariant, Kit, root};
 
 use crate::app::App;
+use crate::data::JvmFigures;
 use crate::groups::{Category, Nav};
 use crate::procs::{ProcRow, Runtime, fmt_count};
 use card::dot;
@@ -172,7 +173,7 @@ fn sidebar(s: &App, k: &Kit) -> El {
     } else if !s.jvms.is_empty() {
         // Without the process feed, the JVMs are listed as before.
         let jvms = s.jvms.iter().map(|j| {
-            let pid = j.pid;
+            let pid = j.pid32();
             SidebarRow::new(j.name())
                 .height(44.0)
                 .avatar(dot(s.worst(pid), k))

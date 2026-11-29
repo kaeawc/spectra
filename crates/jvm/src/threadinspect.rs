@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 
 /// The runtime that produced a snapshot (Go's `Runtime`).
@@ -32,7 +32,8 @@ pub const WAIT_UNKNOWN: &str = "unknown";
 
 /// One thread capture (Go's `Snapshot`). `threads` is `None` (Go's nil slice, `null`) when the
 /// capture parsed no threads.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Snapshot {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub runtime: String,
@@ -53,7 +54,8 @@ impl Snapshot {
 }
 
 /// One thread from any runtime (Go's `Thread`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Thread {
     pub name: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -87,7 +89,8 @@ pub struct Thread {
 }
 
 /// One detected lock cycle (Go's `DeadlockCycle`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DeadlockCycle {
     pub threads: Vec<String>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -97,7 +100,8 @@ pub struct DeadlockCycle {
 }
 
 /// One edge of a cycle: `thread` is blocked on `lock`, which `held_by` owns.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DeadlockWait {
     pub thread: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -108,7 +112,8 @@ pub struct DeadlockWait {
 
 /// Aggregates of one snapshot (Go's `Summary`). Go's maps are always made, so `omitempty` drops
 /// them only when empty.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Summary {
     pub total: i64,
     pub daemon: i64,

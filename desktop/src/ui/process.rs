@@ -9,6 +9,7 @@ use super::chart::{Lane, Mark, count, lanes};
 use super::detail::{jvm_part, section};
 use super::list::sign_badge;
 use crate::app::App;
+use crate::data::JvmFigures;
 use crate::findings::{Finding, Severity};
 use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
 

@@ -197,3 +197,26 @@ fn a_first_look_that_fails_says_why() {
         Some("Couldn't check what's slowing this Mac: spectra: unknown command \"whatswrong\"")
     );
 }
+
+/// The neighbour that must not change: "Right now" is still Spectra's CLI (`whatswrong`, wave 7)
+/// while a page's tools beside it go to the command layer in-process.
+#[test]
+fn right_now_still_asks_the_cli_while_a_pages_tools_run_in_process() {
+    let mut s = init();
+    sample_scene(&mut s);
+    let mut fake = Fake::all();
+    fake.replies.insert("whatswrong", Ok(SAMPLE.to_owned()));
+    let fake = Arc::new(fake);
+    s.inspect.host = fake.clone();
+    s.inspect.exec = crate::inspect::Exec::Held(Default::default());
+    s.whatswrong.spectra = fake.clone();
+    s.whatswrong.held = Some(Arc::new(Mutex::new(Vec::new())));
+    s.show(Nav::All);
+    s.open(1300);
+    s.run_tool(crate::tools::Tool::Sample);
+    s.run_held_inspect();
+    s.start_whatswrong();
+    s.run_held_whatswrong();
+    assert_eq!(fake.steps(), [crate::tools::Step::Sample(1300)]);
+    assert_eq!(fake.calls(), [vec!["whatswrong", "--json"]]);
+}

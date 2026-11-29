@@ -13,8 +13,9 @@ use crate::findings::Severity;
 use crate::inspect::RunState;
 use crate::procs::{fmt_cpu, fmt_mem, fmt_time, pid32};
 use crate::tools::{
-    HangReport, Kind, LineageFigures, LineageReport, MainThread, MemtraceFigures, MemtraceReport,
-    OwnerReport, RegionsReport, Report, RuntimeReport, SampleReport, Tool, VmmapReport, fmt_bytes,
+    HangReport, Kind, LineageFigures, LineageReport, MainThread, MainThreadFigures,
+    MemtraceFigures, MemtraceReport, OwnerReport, RegionsReport, Report, RuntimeReport, Sampled,
+    StackFigures, Tool, VmmapReport, fmt_size,
 };
 
 #[path = "flame.rs"]
@@ -95,8 +96,10 @@ fn press_help(s: &App, tool: Tool, pid: u32) -> String {
             "Writes the recording to {} and stops it",
             crate::jvm_tools::out_dir().display()
         ),
-        t if t.kind() == Kind::Jvm => format!("Runs spectra {}", t.args(pid).join(" ")),
-        t => format!("Run spectra {} on pid {pid}", t.id()),
+        t if t.kind() == Kind::Jvm => {
+            format!("Reads pid {pid} with the JDK's tools: {}", t.label())
+        }
+        t => format!("Runs Spectra's {} on pid {pid}", t.id()),
     }
 }
 
@@ -402,13 +405,14 @@ fn name(v: String, k: &Kit) -> El {
         .help_when_truncated(v)
 }
 
-fn sample(r: &SampleReport, k: &Kit) -> El {
+fn sample(sampled: &Sampled, k: &Kit) -> El {
     let c = &k.c;
+    let r = &sampled.report;
     let secs = r.duration_ms as f64 / 1000.0;
-    let mut body = col().w_full().gap(10.0);
-    if let Some(m) = &r.main_thread {
-        body = body.child(main_thread("sample-verdict", m, k));
-    }
+    let body = col()
+        .w_full()
+        .gap(10.0)
+        .child(main_thread("sample-verdict", &r.main_thread, k));
     let rows: Vec<Vec<El>> = r
         .stacks
         .iter()
@@ -447,7 +451,7 @@ fn sample(r: &SampleReport, k: &Kit) -> El {
         ),
         k,
     ))
-    .child(flame::chart(r, k))
+    .child(flame::chart(sampled, k))
     .child(grid(
         "sample-stacks",
         &[
@@ -520,10 +524,10 @@ fn vmmap(r: &VmmapReport, k: &Kit) -> El {
         .map(|g| {
             vec![
                 name(g.kind.clone(), k),
-                figure(fmt_bytes(g.dirty_bytes), k),
-                figure(fmt_bytes(g.resident_bytes), k),
-                figure(fmt_bytes(g.virtual_bytes), k),
-                figure(fmt_bytes(g.swapped_bytes), k),
+                figure(fmt_size(g.dirty_bytes), k),
+                figure(fmt_size(g.resident_bytes), k),
+                figure(fmt_size(g.virtual_bytes), k),
+                figure(fmt_size(g.swapped_bytes), k),
             ]
         })
         .collect();
@@ -533,10 +537,10 @@ fn vmmap(r: &VmmapReport, k: &Kit) -> El {
         .child(figures(
             "vmmap-totals",
             &[
-                ("Footprint", fmt_bytes(r.footprint_bytes)),
-                ("Peak", fmt_bytes(r.footprint_peak_bytes)),
-                ("Dirty", fmt_bytes(r.total_dirty_bytes)),
-                ("Swapped", fmt_bytes(r.total_swapped_bytes)),
+                ("Footprint", fmt_size(r.footprint_bytes)),
+                ("Peak", fmt_size(r.footprint_peak_bytes)),
+                ("Dirty", fmt_size(r.total_dirty_bytes)),
+                ("Swapped", fmt_size(r.total_swapped_bytes)),
             ],
             k,
         ))
@@ -581,8 +585,8 @@ fn regions(r: &RegionsReport, k: &Kit) -> El {
                 text(format!("{} {}", g.prot, g.share))
                     .font(k.ty.mono)
                     .color(c.text_muted),
-                figure(fmt_bytes(g.dirty_bytes), k),
-                figure(fmt_bytes(g.resident_bytes), k),
+                figure(fmt_size(g.dirty_bytes), k),
+                figure(fmt_size(g.resident_bytes), k),
             ]
         })
         .collect();
@@ -592,10 +596,10 @@ fn regions(r: &RegionsReport, k: &Kit) -> El {
         .child(figures(
             "vmregions-totals",
             &[
-                ("Dirty", fmt_bytes(r.total_dirty_bytes)),
-                ("Anonymous", fmt_bytes(r.anonymous_dirty_bytes)),
-                ("File-backed", fmt_bytes(r.file_backed_dirty_bytes)),
-                ("Shared, resident", fmt_bytes(r.shared_resident_bytes)),
+                ("Dirty", fmt_size(r.total_dirty_bytes)),
+                ("Anonymous", fmt_size(r.anonymous_dirty_bytes)),
+                ("File-backed", fmt_size(r.file_backed_dirty_bytes)),
+                ("Shared, resident", fmt_size(r.shared_resident_bytes)),
             ],
             k,
         ))

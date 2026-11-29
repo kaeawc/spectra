@@ -33,9 +33,11 @@ thread, so nothing needs setting up:
   (`spectra_cli::api::process_with`), with one classifier kept for the app's lifetime: only the
   first reading classifies every executable cold (`codesign` on each), later ones only the new
   ones.
-- `spectra jvm -json` for JVMs in depth: heap, GC, classes and threads. It is slow (about 17 s a
-  reading, and about as many CPU-seconds with a dozen JVMs), so it rests 30 s between readings,
-  2 s while a JVM's page is open, and doesn't run at all while the process list shows no JVM.
+- JVMs in depth: heap, GC, classes and threads (what `spectra jvm -json` prints), from the
+  daemon's `jvm.list` when it answers it, else read in-process through the command layer
+  (`spectra_cli::api::jvm`). A reading is slow (about 17 s, and about as many CPU-seconds with a
+  dozen JVMs), so it rests 30 s between readings, 2 s while a JVM's page is open, and doesn't run
+  at all while the process list shows no JVM.
 
 The window asks for each reading after the last one landed and rested. While the window is
 hidden, minimised or covered, nothing is read: the feeds, the Machine readings, an open page's
@@ -52,7 +54,7 @@ Kill), JVMs from `jvm.list`, the load average from the host sample
 `alerts.subscribe` pushes (else `watch.current`), and the Machine page's memory, thermal, power
 and network readings from `memory.current`, `thermal.current`, `power.current` and
 `network.current`. A daemon without a method, or none at all,
-leaves that call to the CLI as before. A daemon that has the method but fails a call (on a busy
+leaves that call to the command layer in-process (the CLI, for the pages still on it). A daemon that has the method but fails a call (on a busy
 Mac its own collection can time out) gives a failed reading: the page keeps its last numbers,
 says so, and asks the daemon again next time; no `spectra` process is started for it. The
 connection is made on a thread of its own: a call never waits on another's reconnect, and waits
@@ -161,12 +163,13 @@ What it shows:
     so. Spectra keeps the first 5,000 error lines of a window; at that cap the page says later
     errors may be missing.
 - **Crashes**, under Timeline: what has been crashing on this Mac, and why, from the reports
-  macOS keeps. Repeated crashes first (`spectra crash signatures`: one process, one exception,
-  one top frame), most often then most recent, each with the process, what happened in plain
-  words ("killed", "bad memory access", "stopped on a check", "aborted itself"), how many times
-  and when last seen. Then each recent crash or hang report (`spectra crash list`), and the
+  macOS keeps, read in-process through the command layer. Repeated crashes first (its crash
+  signatures, what `spectra crash signatures` reports: one process, one exception, one top
+  frame), most often then most recent, each with the process, what happened in plain words
+  ("killed", "bad memory access", "stopped on a check", "aborted itself"), how many times and
+  when last seen. Then each recent crash or hang report (`spectra crash list`), and the
   processes ended for using too much memory (`spectra crash oom`).
-  - Pick a row and press Open report: `spectra crash inspect` decodes that one report and the
+  - Pick a row and press Open report: the command layer's crash inspect decodes that one report and the
     page shows, under the row, the exception, the reason it ended and the crashed thread's top
     frames. It runs only on that press.
   - A frame in an open-source system library (libdispatch, xnu's libsystem_kernel, libpthread,
@@ -393,8 +396,10 @@ What it shows:
   thread, each call with a deadline (15 s and 10 s), then a 2 s rest. A series that fails says why and
   isn't asked for again until the page is opened again; leaving the page stops its round.
 - **Tools** on a process page, run only when you press Run, one at a time, each with a deadline,
-  Cancel (Spectra is stopped; the row says "Cancelled" once it has), and a result or the reason it
-  failed. Leaving the page stops what it was running.
+  Cancel (the capture's commands are killed and its waits end; the row says "Cancelled" once they
+  have), and a result or the reason it failed. Leaving the page stops what it was running. Every
+  tool is a command-layer call in-process on the pid the page picked; the commands named below
+  are what each one reports.
   - CPU: Sample stacks (`spectra sample -json <pid>`): the main thread's verdict, a flame graph
     of where the time went, the heaviest functions and the busiest stacks with their share.
     The flame graph is drawn in the window from the sample's stacks: the whole process on top,
@@ -424,9 +429,8 @@ What it shows:
     - Heap histogram (`spectra jvm heap-histogram --json <pid>`): classes by bytes and by
       objects, and Spectra's leak suspects. The page keeps the last histogram; the next one shows
       how much each class grew or shrank since.
-    - GC stats (`spectra jvm gc-stats --json <pid>`): young, full and concurrent collections
-      with count, total and average pause, and how full eden, survivors, old, metaspace and
-      class space are.
+    - GC stats (`spectra jvm gc-stats --json <pid>`): young and full collections with count,
+      total and average pause, and how full eden, survivors, old, metaspace and class space are.
     - Native memory (`spectra jvm nmt --json <pid>` and `spectra jvm vm-memory --json <pid>`):
       categories by committed memory, and the heap as the JVM describes it. When native memory
       tracking is off it says so, with Spectra's reason and the flag to restart with.
@@ -437,11 +441,11 @@ What it shows:
       and the page shows where. Then Leak suspects (`spectra jvm heap-hprof --json
       --leak-suspects <file>`) and Dominators (`spectra jvm dominators --json <file>`), each on
       press.
-    - Flight recording: Start recording runs `spectra jvm jfr start --name spectra-desktop
-      <pid>`; Stop and analyze runs `jfr dump --out ~/Downloads/<name>-<pid>-<UTC time>.jfr`,
-      `jfr stop` and `jfr summary --json <file>`, and shows what happened most. Stop runs even
-      when the dump fails. Leaving the page, or quitting the app, stops the recording and keeps
-      nothing.
+    - Flight recording: Start recording starts a recording named `spectra-desktop` (what
+      `spectra jvm jfr start --name spectra-desktop <pid>` does); Stop and analyze dumps it to
+      `~/Downloads/<name>-<pid>-<UTC time>.jfr`, stops it and summarises the file (`jfr dump`,
+      `jfr stop`, `jfr summary --json`), and shows what happened most. Stop runs even when the
+      dump fails. Leaving the page, or quitting the app, stops the recording and keeps nothing.
 - **Logs** on a process page and an app page (its main process): recent entries it wrote to the
   unified log, from the command layer's `logs` for the process's name over the window at the
   level and up, at most 2000 entries (what `spectra logs --json --process <name> --last <window>
@@ -524,16 +528,19 @@ SPECTRA_REMOTE_TARGET=work-mac:7878 cargo test -- --ignored remote_live --nocapt
   remote host's rows; `src/run.rs`: running Spectra with a deadline and an output cap.
 - `src/groups.rs`: filtering, grouping and sorting the process list.
 - `src/proc_findings.rs`: the rules that turn a process's readings into findings.
-- `src/data.rs` and `src/findings.rs`: the JVM feed and its rules.
+- `src/data.rs` and `src/findings.rs`: the JVM feed (daemon first, else in-process, behind a
+  `Source` trait) on the command layer's typed JVMs, and its rules.
 - `src/signal.rs`: Quit and Force quit: what may be signalled, the `ps` identity check, and
   `/bin/kill`, behind a `Signals` trait that tests replace with a recorder. Sample scenes use
   one that sends nothing, since their pids are made up.
 - `src/inspect.rs`: what an open page runs (tools, live rounds, the bundle read): one job per
-  thread, numbered so an answer lands only on the page it was for, behind a `Spectra` trait (the
-  runs) and a `Host` trait (lineage, owner, the memory trend, the live readings, the bundle and
-  the Logs query, in-process) that tests replace with a fake. `src/tools.rs`, `src/live.rs` and `src/bundle.rs`: those
-  commands and their reports; `src/jvm_tools.rs`: a JVM's tools' JSON and the sums made from it (histogram
-  growth, thread groups), with fixtures captured from a real JVM in `tests/fixtures/jvm`.
+  thread, numbered so an answer lands only on the page it was for, behind a `Host` trait (each
+  tool's typed steps, lineage, owner, the memory trend, the live readings, the bundle and the
+  Logs query, all in-process) that tests replace with a fake; its `Spectra` trait runs the CLI
+  for the pages still on it. `src/tools.rs`, `src/live.rs` and `src/bundle.rs`: those calls and
+  their typed reports; `src/jvm_tools.rs`: the figures a JVM's tools' typed reports give
+  (histogram growth, thread groups), with fixtures captured from a real JVM in
+  `tests/fixtures/jvm`.
 - `src/logs.rs`: a page's Logs: the query it asks the command layer (or the daemon) for, the
   typed entries (a fixture captured from Finder in `tests/fixtures/logs`), the level and name
   filters, and Follow;
@@ -564,8 +571,9 @@ SPECTRA_REMOTE_TARGET=work-mac:7878 cargo test -- --ignored remote_live --nocapt
 - `src/timeline.rs`: the Timeline page's `spectra timeline` and `spectra updates --history`
   runs, their JSON, bursts, the merge and the load-climb marker; `src/sample_timeline.rs`: its
   sample data, from invented fixtures in `tests/fixtures/timeline`.
-- `src/crashes.rs`: the Crashes page's `spectra crash` runs, their JSON, the sort and the plain
-  words for exceptions; `src/sample_crashes.rs`: its sample data, from invented fixtures in
+- `src/crashes.rs`: the Crashes page's in-process reads (behind a `Source` trait that tests
+  replace with a fake), the rows made from the command layer's typed reports, the sort and the
+  plain words for exceptions; `src/sample_crashes.rs`: its sample data, from invented fixtures in
   `tests/fixtures/crashes`.
 - `src/crash_source.rs`: which system libraries a frame can link to and the search it opens;
   `src/crash_live.rs`: matching crashed processes to running ones, Sample now and the way to the

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 use spectra_base::proc::Runner;
 use spectra_host::goerr;
@@ -15,7 +15,8 @@ use super::{output, pid_arg};
 use crate::goio::null_if_empty;
 
 /// One NMT category (Java Heap, Class, Thread, Code, GC, Internal, …) (Go's `NMTCategory`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Category {
     pub name: String,
     pub reserved_kib: i64,
@@ -24,7 +25,8 @@ pub struct Category {
 
 /// `VM.native_memory summary`, parsed (Go's `NMTBreakdown`); categories by committed size,
 /// largest first.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Breakdown {
     pub enabled: bool,
     pub total_reserved_kib: i64,

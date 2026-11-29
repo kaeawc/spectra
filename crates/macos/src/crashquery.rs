@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::Path;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson;
 use spectra_base::hostos::Kind;
@@ -109,7 +109,8 @@ fn sweep_source(src: &dyn Source) -> Result<(Vec<Swept>, usize), String> {
 }
 
 /// One row of `spectra crash list --json` (Go's `Summary`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Summary {
     pub time: String,
     pub process: String,
@@ -199,7 +200,8 @@ pub fn inspect(path: &str, opts: &InspectOptions<'_>) -> Result<Report, String> 
 
 /// A group of reports sharing process, exception and top faulting frame: one row of
 /// `spectra crash signatures --json` (Go's `Signature`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Signature {
     pub process: String,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -308,7 +310,8 @@ pub fn signatures(src: &dyn Source, limit: i64) -> Result<SignaturesResult, Stri
 }
 
 /// One row of `spectra crash oom --json` (Go's `OOMKill`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct OomKill {
     pub time: String,
     pub process: String,

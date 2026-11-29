@@ -3,7 +3,7 @@
 //! children are the GC roots. Nodes are numbered by DFS preorder from the super-root (0), which
 //! guarantees `idom(v) < v`; all working state is flat `i32` arrays in that numbering.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::fs::Fs;
 use spectra_host::gosort;
 
@@ -11,7 +11,8 @@ use super::graph::{Limits, ObjectGraph};
 use crate::goio::null_if_empty;
 
 /// One object ranked by retained size: what collecting it would free (Go's `RetainedSuspect`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RetainedSuspect {
     pub id: u64,
     pub class_name: String,
@@ -22,7 +23,8 @@ pub struct RetainedSuspect {
 
 /// A class's reachable instances (Go's `ClassRetained`). `retained_bytes` counts only instances
 /// not dominated by another instance of the class, so nested ones are not counted twice.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ClassRetained {
     pub class_name: String,
     pub instances: i64,
@@ -32,7 +34,8 @@ pub struct ClassRetained {
 }
 
 /// The ranked retained-size analysis (Go's `DominatorResult`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DominatorResult {
     pub total_shallow_bytes: i64,
     pub reachable_objects: i64,

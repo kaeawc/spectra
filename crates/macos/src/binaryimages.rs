@@ -5,7 +5,7 @@
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
 
 use crate::detect::gopath;
@@ -24,7 +24,8 @@ pub struct Image {
 
 /// The code a frame address points at. Addresses and offsets are hex; the names match
 /// `crash inspect`'s `frame_details`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Location {
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub image: String,
