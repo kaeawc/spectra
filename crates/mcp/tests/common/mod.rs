@@ -75,20 +75,37 @@ pub fn fixture_ctx(case: &Case, os: Kind) -> Ctx {
 
 /// Replays one case's transcript against `registry` and asserts stdout and the exit.
 pub fn assert_case(case: &Case, registry: Registry) {
+    assert_case_with(case, registry, config());
+}
+
+/// [`assert_case`] with the session settings `cfg`.
+pub fn assert_case_with(case: &Case, registry: Registry, cfg: Config) {
     let input: Input = case.input();
-    let (stdout, exit) = replay(Server::new(registry, config()), &input.requests);
+    let (stdout, exit) = replay(Server::new(registry, cfg), &input.requests);
     case.assert_stdout(&stdout);
     assert_eq!(exit, case.expected_exit(), "{}: exit", case.name);
 }
 
-/// Whether the server answers `line`: a call, or a batch holding one.
+/// Whether the server answers `line`: a call, or a batch of calls and responses. A batch holding
+/// a notification is never written (the SDK waits on every request of a batch, and a
+/// notification never answers).
 pub fn expects_reply(line: &str) -> bool {
-    let msgs: Vec<serde_json::Value> = match serde_json::from_str::<serde_json::Value>(line) {
-        Ok(serde_json::Value::Array(items)) => items,
-        Ok(v) => vec![v],
+    let (msgs, batch): (Vec<serde_json::Value>, bool) = match serde_json::from_str::<serde_json::Value>(line) {
+        Ok(serde_json::Value::Array(items)) => (items, true),
+        Ok(v) => (vec![v], false),
         Err(_) => return false,
     };
-    msgs.iter().any(|m| m.get("method").is_some() && m.get("id").is_some_and(|id| !id.is_null()))
+    let mut calls = false;
+    for m in msgs.iter().filter(|m| m.get("method").is_some()) {
+        if m.get("id").is_none_or(serde_json::Value::is_null) {
+            if batch {
+                return false;
+            }
+        } else {
+            calls = true;
+        }
+    }
+    calls
 }
 
 struct Lines(mpsc::Sender<Vec<u8>>, Vec<u8>);
@@ -107,6 +124,11 @@ impl Write for Lines {
 }
 
 pub fn replay(srv: Server, requests: &[String]) -> (Vec<u8>, i32) {
+    replay_silent(srv, requests, &[])
+}
+
+/// [`replay`] where the lines in `silent` get no reply although they are calls.
+pub fn replay_silent(srv: Server, requests: &[String], silent: &[String]) -> (Vec<u8>, i32) {
     let (r, mut w) = std::io::pipe().expect("pipe");
     let (tx, rx) = mpsc::channel();
     let done = std::thread::spawn(move || srv.run(BufReader::new(r), Lines(tx, Vec::new())));
@@ -115,7 +137,7 @@ pub fn replay(srv: Server, requests: &[String]) -> (Vec<u8>, i32) {
         if w.write_all(format!("{line}\n").as_bytes()).is_err() {
             break; // an earlier line ended the session
         }
-        if !expects_reply(line) {
+        if !expects_reply(line) || silent.contains(line) {
             continue;
         }
         match rx.recv_timeout(Duration::from_secs(10)) {

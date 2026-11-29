@@ -2,7 +2,8 @@
 //! server (`internal/mcp/mcp_contract_test.go`). Each request line goes to a running server and,
 //! when it is a call, its reply is read before the next line goes out; every byte the server
 //! wrote must match Go's, newline framing included, and so must the exit (1 when the session
-//! ended on a transport error). Cases named `tool-*` belong to `tests/tools_*.rs`.
+//! ended on a transport error). Cases named `tool-*` belong to `tests/tools_*.rs` and `session-*` to `tests/session.rs`; the resource, prompt, completion and
+//! subscription cases to `tests/proto.rs`.
 
 mod common;
 
@@ -24,11 +25,16 @@ fn server() -> Server {
     Server::new(reg, config())
 }
 
+/// The cases of resources, prompts, completions and subscriptions replay in `tests/proto.rs`.
+fn is_proto(name: &str) -> bool {
+    ["resources-", "prompts-", "completion-", "subscribe-", "listen-"].iter().any(|p| name.starts_with(p))
+}
+
 #[test]
 fn mcp_cases_match_go() {
     let cases = spectra_contract::cases("mcp");
     assert!(cases.len() >= 20, "expected the recorded MCP transcripts, found {}", cases.len());
-    for case in cases.into_iter().filter(|c| !c.name.starts_with("tool-")) {
+    for case in cases.into_iter().filter(|c| !c.name.starts_with("tool-") && !c.name.starts_with("session-") && !is_proto(&c.name)) {
         let input: Input = case.input();
         let (stdout, exit) = replay(server(), &input.requests);
         case.assert_stdout(&stdout);

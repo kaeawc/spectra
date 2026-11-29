@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -41,7 +42,21 @@ type ctMCPCase struct {
 // machine it runs on.
 type ctMCPSpec struct {
 	Requests []string
-	Host     any
+	// Silent lists request lines the server is known not to answer although they
+	// are calls (a reply an open batch holds back); the recorder does not wait for
+	// them. The Rust replay reads the same list from Host["silent"].
+	Silent []string
+	// Extra is how many more lines a request writes after its reply (a
+	// subscriptions/listen that answers at once writes its acknowledgement
+	// first); the recorder reads them with it, and the Rust replay takes the same
+	// map from Host["extra"].
+	Extra map[string]int
+	// Hooks runs a directive: a request line starting with "#" is not sent to the
+	// server; the hook acts on the host (a daemon's event, say) and the recorder
+	// then reads Extra[line] lines the server wrote because of it. The Rust replay
+	// takes the directives' meaning from Host.
+	Hooks map[string]func(t *testing.T)
+	Host  any
 	// OS pins hostos for the recording; Unknown (the zero value) pins Linux, so
 	// a case records the same bytes on every host.
 	OS hostos.Kind
@@ -182,26 +197,35 @@ func ctMCPCases() map[string][]string {
 	cases["fatal-id-type"] = []string{`{"jsonrpc":"2.0","id":true,"method":"ping"}`}
 	cases["fatal-trailing-data"] = []string{`{"jsonrpc":"2.0","id":1,"method":"ping"} x`}
 	cases["fatal-no-method-no-id"] = []string{`{"jsonrpc":"2.0"}`}
+	ctProtoPlainCases(cases)
 	return cases
 }
 
 // ctMCPExpectsReply reports whether the server answers line: a call (a
-// request with an id) or a batch holding one.
+// request with an id) or a batch of calls and responses only.
 func ctMCPExpectsReply(line string) bool {
 	var msgs []json.RawMessage
-	if json.Unmarshal([]byte(line), &msgs) != nil {
+	batch := json.Unmarshal([]byte(line), &msgs) == nil
+	if !batch {
 		msgs = []json.RawMessage{json.RawMessage(line)}
 	}
+	calls := false
 	for _, raw := range msgs {
 		var m struct {
 			ID     any     `json:"id"`
 			Method *string `json:"method"`
 		}
-		if json.Unmarshal(raw, &m) == nil && m.Method != nil && m.ID != nil {
-			return true
+		if json.Unmarshal(raw, &m) != nil || m.Method == nil {
+			continue
 		}
+		if m.ID == nil && batch {
+			// The SDK waits on every request of a batch, notifications included,
+			// and a notification never answers: such a batch is never written.
+			return false
+		}
+		calls = calls || m.ID != nil
 	}
-	return false
+	return calls
 }
 
 // ctMCPRecord runs one transcript through an in-process server.
@@ -240,20 +264,37 @@ func ctMCPRecord(t *testing.T, c contracttest.Case, spec ctMCPSpec) ([]byte, int
 	var out bytes.Buffer
 send:
 	for _, line := range requests {
+		if hook, ok := spec.Hooks[line]; ok {
+			hook(t)
+			for i := 0; i < spec.Extra[line]; i++ {
+				select {
+				case reply, ok := <-lines:
+					if !ok {
+						break send
+					}
+					out.WriteString(reply + "\n")
+				case <-time.After(10 * time.Second):
+					t.Fatalf("no output after %s", line)
+				}
+			}
+			continue
+		}
 		if _, err := io.WriteString(clientOut, line+"\n"); err != nil {
 			break send // the session ended on an earlier line
 		}
-		if !ctMCPExpectsReply(line) {
+		if !ctMCPExpectsReply(line) || slices.Contains(spec.Silent, line) {
 			continue
 		}
-		select {
-		case reply, ok := <-lines:
-			if !ok {
-				break send // the line ended the session
+		for i := 0; i <= spec.Extra[line]; i++ {
+			select {
+			case reply, ok := <-lines:
+				if !ok {
+					break send // the line ended the session
+				}
+				out.WriteString(reply + "\n")
+			case <-time.After(10 * time.Second):
+				t.Fatalf("no reply to %s", line)
 			}
-			out.WriteString(reply + "\n")
-		case <-time.After(10 * time.Second):
-			t.Fatalf("no reply to %s", line)
 		}
 	}
 	_ = clientOut.Close()
@@ -342,10 +383,11 @@ func ctMCPToolsFile(t *testing.T, stdout []byte) {
 
 func TestMCPContractExpectsReply(t *testing.T) {
 	for line, want := range map[string]bool{
-		`{"jsonrpc":"2.0","id":1,"method":"ping"}`:                                  true,
-		`{"jsonrpc":"2.0","method":"notifications/initialized"}`:                    false,
-		`{"jsonrpc":"2.0","id":1,"result":{}}`:                                      false,
-		`[{"jsonrpc":"2.0","method":"x"},{"jsonrpc":"2.0","id":1,"method":"ping"}]`: true,
+		`{"jsonrpc":"2.0","id":1,"method":"ping"}`:                                        true,
+		`{"jsonrpc":"2.0","method":"notifications/initialized"}`:                          false,
+		`{"jsonrpc":"2.0","id":1,"result":{}}`:                                            false,
+		`[{"jsonrpc":"2.0","method":"x"},{"jsonrpc":"2.0","id":1,"method":"ping"}]`:       false,
+		`[{"jsonrpc":"2.0","id":1,"method":"ping"},{"jsonrpc":"2.0","id":2,"result":{}}]`: true,
 		`not json`: false,
 	} {
 		if got := ctMCPExpectsReply(line); got != want {
