@@ -279,30 +279,45 @@ fn not_found() -> HandlerError {
 
 /// Runs `job` under `timeout` on a blocking thread, cancelling it when the client goes away (Go's
 /// `call`). A job that ignores its token still releases the caller at the deadline, and a panic
-/// becomes an error; a result that arrives after the deadline is not waited for.
+/// becomes an error; a result that arrives after the deadline is not waited for. Like Go, a result
+/// that arrives once the deadline has passed or the client is gone is dropped for the context's
+/// error, so a finder's own timeout text never races the daemon's.
 async fn bounded<F>(gone: &Signal, name: &str, timeout: Duration, job: F) -> HandlerResult
 where
     F: FnOnce(&CancelToken) -> HandlerResult + Send + 'static,
 {
+    let deadline = tokio::time::Instant::now() + timeout;
     let token = CancelToken::new();
     let t = token.clone();
     let mut handle = tokio::task::spawn_blocking(move || catch_unwind(AssertUnwindSafe(|| job(&t))));
+    let timed_out = || {
+        HandlerError::internal(format!(
+            "{name}: timed out after {}: context deadline exceeded",
+            format_duration(GoDuration::from_std(timeout))
+        ))
+    };
+    let canceled = || HandlerError::internal(format!("{name}: context canceled"));
     tokio::select! {
-        r = &mut handle => match r {
-            Ok(Ok(result)) => result,
-            Ok(Err(panic)) => Err(HandlerError::internal(format!("{name}: panicked: {}", panic_text(&panic)))),
-            Err(e) => Err(HandlerError::internal(format!("{name}: panicked: {e}"))),
-        },
-        () = tokio::time::sleep(timeout) => {
+        r = &mut handle => {
+            if gone.is_set() {
+                return Err(canceled());
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(timed_out());
+            }
+            match r {
+                Ok(Ok(result)) => result,
+                Ok(Err(panic)) => Err(HandlerError::internal(format!("{name}: panicked: {}", panic_text(&panic)))),
+                Err(e) => Err(HandlerError::internal(format!("{name}: panicked: {e}"))),
+            }
+        }
+        () = tokio::time::sleep_until(deadline) => {
             token.cancel();
-            Err(HandlerError::internal(format!(
-                "{name}: timed out after {}: context deadline exceeded",
-                format_duration(GoDuration::from_std(timeout))
-            )))
+            Err(timed_out())
         }
         () = gone.wait() => {
             token.cancel();
-            Err(HandlerError::internal(format!("{name}: context canceled")))
+            Err(canceled())
         }
     }
 }
