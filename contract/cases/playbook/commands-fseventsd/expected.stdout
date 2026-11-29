@@ -1,0 +1,7 @@
+spectra memory --json
+spectra process --min-rss=1GB --sort=rss --json
+spectra timemachine --json
+spectra services --label com.apple.backupd-auto --json
+spectra storage --snapshots --json
+spectra logs --process backupd --level Error --last 24h --top 50 --json
+spectra playbook fseventsd-leak --auto-fix
