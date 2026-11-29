@@ -1,0 +1,1 @@
+startup disable: not changed: confirmation needs a terminal; pass --yes to confirm without one

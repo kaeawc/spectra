@@ -2098,6 +2098,43 @@ fn startup_matches_go_through_dispatch() {
     replay_cases("startup", 56, &startup_ctx);
 }
 
+/// A `startup-system` case's terminal and its input.
+#[derive(Deserialize)]
+struct StartupSystemInput {
+    tty: bool,
+    stdin: String,
+}
+
+/// `spectra startup disable|enable --scope system` through the helper client, over the startup
+/// cases' launchd world: the plan, the prompt (yes, no, end of input), `--yes`, no terminal, JSON
+/// with the plan on stderr, helper refusals and outcomes, rate limits and errors at either step,
+/// and the `sudo launchctl` fallback without a helper or with one too old.
+#[test]
+fn startup_system_matches_go_through_dispatch() {
+    let cases = spectra_contract::cases("startup-system");
+    assert_eq!(cases.len(), 27, "startup-system: a case was added or removed");
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let (base, args) = startup_ctx(case);
+            let input: StartupSystemInput = case.input();
+            let stdin: Arc<dyn spectra_cli::api::Stdin> = if input.tty {
+                Arc::new(spectra_cli::api::TerminalStdin(input.stdin.into_bytes()))
+            } else {
+                Arc::new(spectra_cli::api::FixedStdin(input.stdin.into_bytes()))
+            };
+            let helper = recorded_helper(case);
+            let ctx = Ctx { helper: Arc::clone(&helper) as Arc<dyn spectra_host::helperclient::HelperSource>, stdin, ..base };
+            let (code, out, err) = run(&ctx, &args);
+            std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
+                .map_err(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+                .and_then(|()| check_helper_requests(case, &helper))
+                .err()
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} startup-system cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
 /// `spectra updates`, JSON and text, over install logs (`tree.json` over `root/`: plain, rotated
 /// `.gz`, corrupt and denied) and a recorded `system_profiler` for `--history`: the window,
 /// filters, truncation, Go's tie order, failures, flag errors and the Linux refusal.

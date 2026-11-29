@@ -33,6 +33,12 @@ pub trait Stdin: Send + Sync {
     /// A fresh reader over the input; a decoder reading one JSON value stops at its end instead
     /// of waiting for the stream to close, as Go's `json.Decoder` does.
     fn reader(&self) -> Box<dyn Read + Send>;
+
+    /// Whether the input is a terminal a person can answer a prompt on (Go's
+    /// `os.ModeCharDevice` check of `os.Stdin`).
+    fn is_terminal(&self) -> bool {
+        false
+    }
 }
 
 /// The process's standard input.
@@ -42,6 +48,28 @@ pub struct HostStdin;
 impl Stdin for HostStdin {
     fn reader(&self) -> Box<dyn Read + Send> {
         Box::new(io::stdin())
+    }
+
+    /// A character device, as Go checks (so `/dev/null` counts, as it does in Go).
+    #[cfg(unix)]
+    #[allow(clippy::disallowed_methods)] // the host seam itself
+    fn is_terminal(&self) -> bool {
+        use std::os::unix::fs::FileTypeExt;
+        std::fs::metadata("/dev/stdin").is_ok_and(|m| m.file_type().is_char_device())
+    }
+}
+
+/// A fixed input typed at a terminal: [`Stdin::is_terminal`] is true.
+#[derive(Clone, Debug, Default)]
+pub struct TerminalStdin(pub Vec<u8>);
+
+impl Stdin for TerminalStdin {
+    fn reader(&self) -> Box<dyn Read + Send> {
+        Box::new(io::Cursor::new(self.0.clone()))
+    }
+
+    fn is_terminal(&self) -> bool {
+        true
     }
 }
 
