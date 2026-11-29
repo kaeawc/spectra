@@ -75,6 +75,7 @@ pub mod issues;
 pub mod playbook;
 pub mod reconcile;
 pub mod rules;
+pub mod whatswrong;
 
 use std::io::Write;
 

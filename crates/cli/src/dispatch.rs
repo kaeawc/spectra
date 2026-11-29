@@ -129,7 +129,7 @@ pub const SUBCOMMANDS: &[Subcommand] = &[
     ported("core", "Inspect crashed-process core files and suggest offline analyzers", crate::core::run),
     ported("crash", "Audit post-mortem readiness (can this machine produce a debuggable crash?)", crate::crash::run),
     ported("web", "Diff an Electron app's app.asar payload between two versions", crate::web::run),
-    pending("whatswrong", "Ranked whole-system triage: why is this Mac slow right now?"),
+    ported("whatswrong", "Ranked whole-system triage: why is this Mac slow right now?", crate::whatswrong::run),
     ported("cache", "Manage the local blob cache (stats, clear)", crate::cache::run),
     ported("version", "Print Spectra version and exit", run_version),
     ported("capabilities", "Describe the machine-readable interfaces this build supports", crate::capabilities::run),
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn not_yet_ported_commands_say_so_and_print_nothing_on_stdout() {
-        for args in [&["playbook", "-h"][..], &["db", "--json"]] {
+        for args in [&["alerts", "-h"][..], &["db", "--json"]] {
             let (code, out, err) = run_on(Kind::Linux, args);
             assert_eq!(code, EXIT_NOT_PORTED, "{args:?}");
             assert_eq!(out, "", "{args:?}");
