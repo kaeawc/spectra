@@ -1988,7 +1988,8 @@ type ctAppsDarwinWorld struct {
 	opts process.CollectOptions
 }
 
-func ctAppsNewDarwinWorld(t *testing.T, apps []string, rows []ctAppsProcRow, details map[string]ctAppsProcDetail) *ctAppsDarwinWorld {
+// extra registers more answers on the host's tools (a JVM's jcmd, say).
+func ctAppsNewDarwinWorld(t *testing.T, apps []string, rows []ctAppsProcRow, details map[string]ctAppsProcDetail, extra ...func(*proc.Fake)) *ctAppsDarwinWorld {
 	t.Helper()
 	now := ctAppsProcTime(t)
 	tree := newCtAppsTree("/")
@@ -2012,6 +2013,9 @@ func ctAppsNewDarwinWorld(t *testing.T, apps []string, rows []ctAppsProcRow, det
 	fake.OnExact("ps", strings.Fields(ctAppsProcCommArgs), proc.Response{Result: proc.Result{Stdout: []byte(comm)}})
 	fake.On(proc.MatchPrefix("lsof", "-p"), proc.Response{Result: proc.Result{Stdout: []byte(ctAppsChatterLsof)}})
 	ctAppsInstall(fake, ctAppsNetworkAnswers())
+	for _, add := range extra {
+		add(fake)
+	}
 	rec := &contracttest.Recorder{Inner: fake}
 	dm := ctAppsProcDetailMap(details)
 	return &ctAppsDarwinWorld{tree: tree, rec: rec, opts: process.CollectOptions{

@@ -245,6 +245,7 @@ fn check_portable_tools(c: &mut Client) {
         ("system", json!({})),
         ("memory", json!({})),
         ("toolchain", json!({})),
+        ("playbook", json!({"operation": "get", "id": "fseventsd-leak"})),
         ("devices", json!({"roots": [root]})),
     ];
     for (name, args) in &calls {

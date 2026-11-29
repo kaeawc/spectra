@@ -1,0 +1,69 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"symptom\":\"slow startup\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":\"/Applications/Chatter.app\",\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":\"/Applications/Notes Pro.app\",\"symptom\":\"crashes on launch\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":\"/Applications/Chatter.app\",\"network\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":\"/Applications/Missing.app\",\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":\"/Applications/Chatter.app\",\"scope\":\"global\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":\"/Applications/Chatter.app\",\"scope\":\"  Global \"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":\"/Applications/Chatter.app\",\"scope\":\"bogus\",\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"pid\":501,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"pid\":4012,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"pid\":4012,\"scope\":\"global\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"pid\":4099}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"pid\":-5,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"pid\":501,\"app_path\":\"/Applications/Notes Pro.app\",\"symptom\":\"both\",\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"pid\":\"x\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"app_path\":5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":{\"include_raw\":\"yes\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":[1]}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":null}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"triage\",\"arguments\":\"x\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":23,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"triage\",\"arguments\":{\"pid\":\"x\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":24,\"method\":\"tools/call\",\"params\":{\"name\":\"job_start\",\"arguments\":{\"tool\":\"triage\",\"arguments\":[1]}}}"
+  ],
+  "host": {
+    "arch": "arm64",
+    "env": {
+      "HOME": "/Users/user"
+    },
+    "live": "{\"id\":\"snap-live\",\"taken_at\":\"2026-11-29T11:30:00Z\",\"kind\":\"live\",\"host\":{\"hostname\":\"build-mac\",\"machine_uuid\":\"00000000-0000-4000-8000-0000000000AA\",\"os_name\":\"macOS\",\"os_version\":\"15.6.1\",\"cpu_cores\":0,\"ram_bytes\":0,\"architecture\":\"\",\"uptime_seconds\":0,\"memory\":{\"physical_bytes\":0,\"page_size_bytes\":0,\"wired\":0,\"active\":0,\"inactive\":0,\"speculative\":0,\"free\":0,\"purgeable\":0,\"file_backed\":0,\"anonymous\":0,\"compressor_occupied\":0,\"compressor_stored\":0,\"compressor_ratio\":0,\"swap\":{\"total_bytes\":0,\"used_bytes\":0,\"free_bytes\":0,\"encrypted\":false},\"pressure_level\":\"\",\"pressure_free_percent\":0,\"compressions\":0,\"decompressions\":0,\"swap_ins\":0,\"swap_outs\":0,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"time_machine\":{\"status\":{\"running\":false,\"percent\":0,\"first_backup\":false},\"destinations\":null,\"local_snapshots\":null,\"auto_backup_enabled\":false,\"scheduler_loaded\":false,\"collected_at\":\"0001-01-01T00:00:00Z\"}},\"host_facts\":{\"hostname\":\"\",\"architecture\":\"\",\"os_product_name\":\"\",\"hardware\":{},\"boot_time\":\"0001-01-01T00:00:00Z\",\"load_averages\":{\"at\":\"0001-01-01T00:00:00Z\"}},\"apps\":[{\"Path\":\"/Applications/Slack.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.tinyspeck.slackmacgap\",\"AppVersion\":\"4.41.105\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"BQR82RBBHL\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Chatter.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.example.legacy\",\"AppVersion\":\"\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":true,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"},{\"Path\":\"/Applications/Notes Pro.app\",\"UI\":\"\",\"Runtime\":\"\",\"Language\":\"\",\"Packaging\":\"\",\"Confidence\":\"\",\"Signals\":null,\"NativeModules\":null,\"ObjC\":null,\"Rust\":null,\"BundleID\":\"com.example.notes\",\"AppVersion\":\"1.0\",\"BuildNumber\":\"\",\"ElectronVersion\":\"\",\"FrameworkVersions\":null,\"Architectures\":null,\"BundleSizeBytes\":0,\"ApparentSizeBytes\":0,\"TeamID\":\"TEAM123456\",\"SparkleFeedURL\":\"\",\"MASReceipt\":false,\"HardenedRuntime\":false,\"Sandboxed\":false,\"Entitlements\":null,\"Storage\":null,\"NetworkEndpoints\":null,\"PrivacyDescriptions\":null,\"Dependencies\":null,\"Swift\":null,\"PythonApp\":null,\"Helpers\":null,\"LoginItems\":null,\"RunningProcesses\":null,\"GrantedPermissions\":null,\"GatekeeperStatus\":\"\",\"GatekeeperSource\":\"\"}],\"toolchains\":{\"brew\":{},\"jdks\":[{\"install_id\":\"jdk-17\",\"path\":\"/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home\",\"source\":\"system\",\"version_major\":17,\"version_minor\":0,\"version_patch\":10,\"vendor\":\"Zulu\",\"release_string\":\"17.0.10\"},{\"install_id\":\"jdk-11\",\"path\":\"/Library/Java/JavaVirtualMachines/jdk-11.jdk/Contents/Home\",\"source\":\"manual\",\"version_major\":11,\"version_minor\":0,\"version_patch\":2}],\"env\":{\"java_home\":\"/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home\"}},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_throttled\":false},\"system_limits\":{\"pty\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"files\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"max_files_per_proc\":0,\"procs\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"procs_per_uid\":{\"limit\":0,\"current\":0,\"pct\":0,\"warn\":false,\"critical\":false},\"collected_at\":\"0001-01-01T00:00:00Z\"},\"fd_limit\":{},\"network\":{\"proxy\":{},\"vpn_active\":false},\"storage\":{\"user_library_bytes\":0,\"app_caches_bytes\":0},\"services\":{\"jobs\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"updates\":{\"entries\":null,\"history\":{\"entries\":null,\"collected_at\":\"0001-01-01T00:00:00Z\"},\"files_read\":null},\"jvms\":[{\"pid\":4012,\"main_class\":\"com.example.Server\",\"jdk_version\":\"19.0.2\",\"diagnostics\":{\"architecture\":\"\"}},{\"pid\":4013,\"main_class\":\"org.gradle.launcher.daemon.bootstrap.GradleDaemon\",\"jdk_version\":\"19.0.2\",\"diagnostics\":{\"architecture\":\"\"}}],\"warnings\":[\"jvm: jps not found in PATH\"]}",
+    "now": "2026-11-23T10:00:00Z",
+    "processes": {
+      "details": {
+        "1": {
+          "thread_count": 4,
+          "bsd_name": "launchd",
+          "executable_path": "/sbin/launchd"
+        },
+        "4012": {
+          "thread_count": 31,
+          "bsd_name": "java",
+          "executable_path": "/usr/bin/java"
+        },
+        "501": {
+          "thread_count": 24,
+          "bsd_name": "Chatter",
+          "executable_path": "/Applications/Chatter.app/Contents/MacOS/Chatter"
+        },
+        "502": {
+          "thread_count": 11,
+          "bsd_name": "",
+          "executable_path": ""
+        },
+        "503": {
+          "thread_count": 6,
+          "bsd_name": "",
+          "executable_path": ""
+        }
+      },
+      "memory_bytes": 17179869184
+    },
+    "tz_offset": -21600
+  }
+}

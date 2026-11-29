@@ -9,17 +9,17 @@
 //! | Module | Tools |
 //! | --- | --- |
 //! | [`report`] | `load`, `orphans`, `lineage`, `devices`, `owner`, `spawns`, `idle` |
-//! | [`host`] | `power`, `memory`, `system`, `storage`, `cache`, `core`, `toolchain` |
+//! | [`host`] | `power`, `memory`, `system`, `storage`, `cache`, `core`, `toolchain`, `playbook` |
 //! | [`state`] | `services`, `logs`, `updates`, `timemachine`, `network` |
-//! | [`apps`] | `process`, `inspect_app`, `snapshot` |
+//! | [`apps`] | `process`, `inspect_app`, `snapshot`, `triage` |
 //! | [`jvm`] | `jvm` |
 //! | [`metrics`] | `metrics` |
 //! | [`issues`] | `issues` |
 //! | [`diagnose`] | `diagnose` |
 //! | [`db`] | `db` (PostgreSQL, MySQL, SQLite, MongoDB and Redis) |
 //!
-//! Not registered yet, because their command layer is not ported: `triage` and `playbook`
-//! (the playbook and what's-wrong engines), and `host_health` and `alerts` (daemon RPCs, #809).
+//! Not registered yet, because they read the running daemon, whose RPCs are not all ported
+//! (#809): `host_health` and `alerts`.
 
 use std::sync::Arc;
 

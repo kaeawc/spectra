@@ -1,6 +1,6 @@
-//! The `power`, `memory`, `system`, `storage`, `cache`, `core` and `toolchain` tool handlers
-//! (Go's `toolPower`, `toolMemory`, `toolSystem`, `toolStorage`, `toolCache` and `toolCore` in
-//! `host_tools.go` and `toolToolchain` in `tools.go`).
+//! The `power`, `memory`, `system`, `storage`, `cache`, `core`, `toolchain` and `playbook` tool
+//! handlers (Go's `toolPower`, `toolMemory`, `toolSystem`, `toolStorage`, `toolCache`, `toolCore`
+//! and `toolPlaybook` in `host_tools.go` and `toolToolchain` in `tools.go`).
 //!
 //! Each handler wraps the collector's own value in a `toolEnvelope` (`summary`, `raw`,
 //! `timestamp`), not the CLI's document: the raw value is what Go's `Collectors` seam returns
@@ -28,6 +28,7 @@ use crate::tools::Deps;
 mod cache;
 mod corefile;
 mod memory;
+mod playbook;
 mod power;
 mod storage;
 mod system;
@@ -52,6 +53,8 @@ pub fn register(reg: &mut Registry, deps: &Deps) {
     let _ = reg.register("core", move |_: &CallCtx, raw| corefile::core(&d, raw));
     let d = deps.clone();
     let _ = reg.register("toolchain", move |_: &CallCtx, raw| toolchain::toolchain(&d, raw));
+    let d = deps.clone();
+    let _ = reg.register("playbook", move |_: &CallCtx, raw| playbook::playbook(&d, raw));
 }
 
 /// Go's `decodeArgs` as a tool result: `Err` is the `invalid params` error to return.
