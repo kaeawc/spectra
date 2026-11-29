@@ -66,6 +66,8 @@
 //!   --file-issues`) over a seeded store with issues and fix history, rule files under `root/` and
 //!   a fixed live snapshot; `crash-state/`: `spectra crash state` over `.ips` reports and the
 //!   same seeded store.
+//! - `playbook/`: `spectra playbook` over the built-in catalog, and the fseventsd-leak analysis
+//!   over recorded snapshots, backupd log answers and stdin.
 //!
 //! Each compares stdout and the exit code with the Go build's, and stderr with
 //! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
@@ -3799,5 +3801,36 @@ fn rules_and_issues_match_go() {
             }
             let _ = std::fs::remove_dir_all(&scratch);
         }
+    }
+}
+
+#[derive(Deserialize)]
+struct PlaybookInput {
+    args: Vec<String>,
+    snapshot: String,
+    logs: String,
+    logs_error: String,
+    stdin: String,
+}
+
+/// `spectra playbook`: the catalog listed, shown, as JSON and as a command plan, and the
+/// fseventsd-leak analysis over a recorded snapshot and backupd log answer (or its error), with
+/// the `--auto-fix` confirmation read from the recorded stdin: stdout, stderr and exit code.
+#[test]
+fn playbook_matches_go() {
+    let cases = spectra_contract::cases("playbook");
+    assert_eq!(cases.len(), 35, "playbook cases");
+    for case in &cases {
+        let input: PlaybookInput = case.input();
+        let snapshot = spectra_store::snapshotquery::decode_snapshot(input.snapshot.as_bytes()).expect("snapshot");
+        let logs =
+            if input.logs_error.is_empty() { Ok(serde_json::from_str(&input.logs).expect("logs")) } else { Err(input.logs_error.clone()) };
+        let ctx = Ctx {
+            playbook: Arc::new(spectra_cli::playbook::FixedSource { snapshot, logs }),
+            stdin: Arc::new(spectra_cli::api::FixedStdin(input.stdin.clone().into_bytes())),
+            ..Ctx::system("test")
+        };
+        let (code, out, err) = run(&ctx, &input.args);
+        assert_case(case, code, &out, &err);
     }
 }
