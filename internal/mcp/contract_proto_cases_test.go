@@ -14,9 +14,6 @@ import (
 	"github.com/kaeawc/spectra/internal/store"
 )
 
-// ctProtoNow is the clock of every recording.
-const ctProtoNow = "2026-11-20T12:00:00Z"
-
 const (
 	ctProtoSVG   = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4"><rect width="1" height="1"/><text>a&amp;b</text></svg>`
 	ctProtoSamp  = "Call graph:\n    main <init> & more\n    é end\n"

@@ -128,21 +128,6 @@ func (t *ctAppsTree) sparse(p string, size, blocks int64) *ctAppsNode {
 	return t.add(ctAppsNode{Path: p, Type: "file", Size: size, Blocks: blocks})
 }
 
-func (t *ctAppsTree) link(p, target string) *ctAppsNode {
-	return t.add(ctAppsNode{Path: p, Type: "symlink", Size: int64(len(target)), Target: target})
-}
-
-// hardlink adds a second name for the file at orig.
-func (t *ctAppsTree) hardlink(p, orig string) *ctAppsNode {
-	o := t.nodes[orig]
-	o.Nlink = 2
-	n := *o
-	n.Path = p
-	t.ensureParents(n.Path)
-	t.nodes[n.Path] = &n
-	return &n
-}
-
 // text adds a file whose content is read.
 func (t *ctAppsTree) text(p, content string) *ctAppsNode {
 	t.content[path.Clean(p)] = content
@@ -1185,11 +1170,10 @@ func ctAppsProcFake(listing, comm string) *proc.Fake {
 // ctAppsProcEnv is one recording environment: the OS, the collect and
 // classify seams, and what case.json records about them.
 type ctAppsProcEnv struct {
-	os       hostos.Kind
-	opts     process.CollectOptions
-	rec      *contracttest.Recorder
-	classify func(ctx context.Context, procs []process.Info) error
-	input    map[string]any
+	os    hostos.Kind
+	opts  process.CollectOptions
+	rec   *contracttest.Recorder
+	input map[string]any
 }
 
 func ctAppsProcDarwinEnv(t *testing.T, rows []ctAppsProcRow, details map[string]ctAppsProcDetail) *ctAppsProcEnv {
@@ -1335,27 +1319,6 @@ func ctAppsProcPasswd(path string) func(int) (string, error) {
 	}
 }
 
-func ctAppsProcSplitCmdline(data []byte) []string {
-	s := strings.TrimRight(string(data), "\x00")
-	if s == "" {
-		return nil
-	}
-	args := strings.Split(s, "\x00")
-	if len(args) > 4096 {
-		return nil
-	}
-	return args
-}
-
-// ctAppsProcArgv is process.argvFor's check: argv only when it still
-// matches the listed command line.
-func ctAppsProcArgv(argv []string, full string) []string {
-	if len(argv) == 0 || strings.Join(strings.Fields(strings.Join(argv, " ")), " ") != strings.Join(strings.Fields(full), " ") {
-		return nil
-	}
-	return argv
-}
-
 // ---- copied from contract_snapshot_create_test.go
 const (
 	ctAppsSnapshotCreateHostname = "fixture-host"
@@ -1374,7 +1337,6 @@ type ctAppsSnapshotCreateHost struct {
 	fake      *proc.Fake
 	procOpts  process.CollectOptions
 	details   map[string]ctAppsProcDetail
-	memBytes  uint64
 	pageSize  uint64
 	darwin    *memstate.DarwinSample
 	mounts    []storagestate.DarwinMount
@@ -1570,25 +1532,6 @@ func (h *ctAppsSnapshotCreateHost) hook(c contracttest.Case, now time.Time) func
 			}
 			o.SysctlsCollect = func() map[string]string { return sysinfo.CollectSysctlsLinux(filepath.Join(root, "proc", "sys")) }
 		}
-	}
-}
-
-// input is what case.json records for the Rust replay.
-func (h *ctAppsSnapshotCreateHost) input(args []string) map[string]any {
-	host := map[string]any{"ok": h.hostOK, "hostname": ctAppsSnapshotCreateHostname, "boot_time": ""}
-	if h.bootTime {
-		host["boot_time"] = time.Unix(ctAppsSnapshotCreateBoot, 0).UTC().Format(time.RFC3339)
-	}
-	if h.hostOK {
-		host["load_averages"] = map[string]any{"one_minute": 2.5, "five_minute": 1.75, "fifteen_minute": 1.25}
-	}
-	return map[string]any{
-		"args": args, "os": h.os.String(), "now": ctAppsProcNow, "tz_offset": ctAppsProcTZ,
-		"env": map[string]string{"HOME": h.home}, "arch": ctAppsSnapshotCreateArch, "uid": ctAppsSnapshotCreateUID,
-		"memory":    map[string]any{"darwin_sample": h.darwin, "page_size": h.pageSize},
-		"processes": map[string]any{"memory_bytes": h.memBytes, "details": h.details, "page_size": h.pageSize},
-		"mounts":    map[string]any{"mounts": h.mounts, "error": h.mountsErr},
-		"host":      host,
 	}
 }
 
@@ -1789,16 +1732,6 @@ func ctAppsSnapshotStore(t *testing.T) *ctAppsSnapshotSeed {
 	}}
 }
 
-// ctAppsSnapshotLiveOnly is a database with live snapshots only.
-func ctAppsSnapshotLiveOnly() *ctAppsSnapshotSeed {
-	row := func(id, at string) ctAppsSnapshotSeedRow {
-		return ctAppsSnapshotSeedRow{ID: id, MachineUUID: "m-1", TakenAt: at, Kind: "live", SpectraVer: "0.9.0", Hostname: "h", OSName: "macOS", OSVersion: "15.6.1"}
-	}
-	return &ctAppsSnapshotSeed{Snapshots: []ctAppsSnapshotSeedRow{
-		row("snap-a", "2026-11-21T09:00:00Z"), row("snap-b", "2026-11-22T09:00:00Z"), row("snap-c", "2026-11-23T09:00:00Z"),
-	}}
-}
-
 // ---- copied from contract_storage_test.go
 const (
 	ctAppsStorageLinuxDF = "Filesystem     1024-blocks      Used Available Capacity Mounted on\n" +
@@ -1833,7 +1766,6 @@ type ctAppsStorageCall struct {
 	name string
 	args []string
 	out  string
-	err  string
 }
 
 func ctAppsStorageLinuxCalls() []ctAppsStorageCall {
@@ -2148,9 +2080,6 @@ func ctAppsInstallHooks(t *testing.T, c contracttest.Case, cols *Collectors) {
 	cols.Snapshots = ctAppsSnapshots{hook: h.hook(c, ctAppsProcTime(t))}
 	ctAppsSaveCalls(t, c, h.rec)
 }
-
-// ctAppsStoreSeed is the database of the snapshot list and get cases.
-func ctAppsStoreSeed(t *testing.T) *ctAppsSnapshotSeed { return ctAppsSnapshotStore(t) }
 
 // ctAppsStoreHost is the seed the Rust replay writes into its own database.
 func ctAppsStoreHost() map[string]any {
