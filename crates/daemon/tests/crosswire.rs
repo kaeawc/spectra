@@ -384,7 +384,8 @@ fn answer(c: &Client, method: &str, params: &str) -> Vec<u8> {
     raw.get().as_bytes().to_vec()
 }
 
-/// A real daemon of each build answers the host-facts methods with the same JSON structure. The
+/// A real daemon of each build answers the host-facts and process methods with the same JSON
+/// structure. The
 /// values are this machine's, read at different moments, so only keys and types are compared.
 #[test]
 fn the_host_facts_methods_have_the_go_daemons_shape() {
@@ -406,11 +407,13 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let (mut go_daemon, mut rust_daemon) = (spawn(&go_tree, &go), spawn(&rust_tree, &rust));
     let go_client = wait_for_client(&go_tree.paths(), Duration::from_secs(20));
     let rust_client = wait_for_client(&rust_tree.paths(), Duration::from_secs(20));
-    let calls: [(&str, &str); 6] = [
+    let calls: [(&str, &str); 8] = [
         ("memory.current", r#"{"refresh":true}"#),
         ("thermal.current", r#"{"refresh":true}"#),
         ("power.current", r#"{"refresh":true}"#),
         ("network.current", r#"{"refresh":true}"#),
+        ("process.list", r#"{"refresh":true}"#),
+        ("process.list", r#"{"refresh":true,"classify":true}"#),
         (
             "load.report",
             r#"{"top":5,"roots":["/tmp"],"max_load_per_cpu":1.5,"min_free_gb":8,"backoff_free_gb":4,"sample_ms":0,"boot_window_ms":60000}"#,

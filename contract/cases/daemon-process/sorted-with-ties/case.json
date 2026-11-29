@@ -1,0 +1,198 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 200
+            },
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 300
+            },
+            {
+              "pid": 3,
+              "command": "p3",
+              "full_command_line": "p3",
+              "rss_kib": 400
+            },
+            {
+              "pid": 4,
+              "command": "p4",
+              "full_command_line": "p4",
+              "rss_kib": 100
+            },
+            {
+              "pid": 5,
+              "command": "p5",
+              "full_command_line": "p5",
+              "rss_kib": 200
+            },
+            {
+              "pid": 6,
+              "command": "p6",
+              "full_command_line": "p6",
+              "rss_kib": 300
+            },
+            {
+              "pid": 7,
+              "command": "p7",
+              "full_command_line": "p7",
+              "rss_kib": 400
+            },
+            {
+              "pid": 8,
+              "command": "p8",
+              "full_command_line": "p8",
+              "rss_kib": 100
+            },
+            {
+              "pid": 9,
+              "command": "p9",
+              "full_command_line": "p9",
+              "rss_kib": 200
+            },
+            {
+              "pid": 10,
+              "command": "p10",
+              "full_command_line": "p10",
+              "rss_kib": 300
+            },
+            {
+              "pid": 11,
+              "command": "p11",
+              "full_command_line": "p11",
+              "rss_kib": 400
+            },
+            {
+              "pid": 12,
+              "command": "p12",
+              "full_command_line": "p12",
+              "rss_kib": 100
+            },
+            {
+              "pid": 13,
+              "command": "p13",
+              "full_command_line": "p13",
+              "rss_kib": 200
+            },
+            {
+              "pid": 14,
+              "command": "p14",
+              "full_command_line": "p14",
+              "rss_kib": 300
+            },
+            {
+              "pid": 15,
+              "command": "p15",
+              "full_command_line": "p15",
+              "rss_kib": 400
+            },
+            {
+              "pid": 16,
+              "command": "p16",
+              "full_command_line": "p16",
+              "rss_kib": 100
+            },
+            {
+              "pid": 17,
+              "command": "p17",
+              "full_command_line": "p17",
+              "rss_kib": 200
+            },
+            {
+              "pid": 18,
+              "command": "p18",
+              "full_command_line": "p18",
+              "rss_kib": 300
+            },
+            {
+              "pid": 19,
+              "command": "p19",
+              "full_command_line": "p19",
+              "rss_kib": 400
+            },
+            {
+              "pid": 20,
+              "command": "p20",
+              "full_command_line": "p20",
+              "rss_kib": 100
+            },
+            {
+              "pid": 21,
+              "command": "p21",
+              "full_command_line": "p21",
+              "rss_kib": 200
+            },
+            {
+              "pid": 22,
+              "command": "p22",
+              "full_command_line": "p22",
+              "rss_kib": 300
+            },
+            {
+              "pid": 23,
+              "command": "p23",
+              "full_command_line": "p23",
+              "rss_kib": 400
+            },
+            {
+              "pid": 24,
+              "command": "p24",
+              "full_command_line": "p24",
+              "rss_kib": 100
+            },
+            {
+              "pid": 25,
+              "command": "p25",
+              "full_command_line": "p25",
+              "rss_kib": 200
+            },
+            {
+              "pid": 26,
+              "command": "p26",
+              "full_command_line": "p26",
+              "rss_kib": 300
+            },
+            {
+              "pid": 27,
+              "command": "p27",
+              "full_command_line": "p27",
+              "rss_kib": 400
+            },
+            {
+              "pid": 28,
+              "command": "p28",
+              "full_command_line": "p28",
+              "rss_kib": 100
+            },
+            {
+              "pid": 29,
+              "command": "p29",
+              "full_command_line": "p29",
+              "rss_kib": 200
+            },
+            {
+              "pid": 30,
+              "command": "p30",
+              "full_command_line": "p30",
+              "rss_kib": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    }
+  ]
+}

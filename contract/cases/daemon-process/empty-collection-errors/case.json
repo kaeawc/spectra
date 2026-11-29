@@ -1,0 +1,35 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "error": "process list: collection returned no processes"
+        },
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    },
+    {
+      "op": "advance",
+      "ms": 1
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    }
+  ]
+}
