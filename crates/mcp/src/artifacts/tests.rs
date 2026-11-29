@@ -225,3 +225,19 @@ fn os_fs_round_trip() {
     assert_eq!(a.read("spectra://artifact/sample/alias.txt", &NoSnapshots), Err(NotFound));
     std::fs::remove_dir_all(&dir).expect("cleanup");
 }
+
+#[test]
+fn a_relative_heap_path_is_made_absolute() {
+    let (a, fs) = store();
+    let a = a.with_dir("/art").with_cwd(|| Some("/work/app".to_string()));
+    fs.file(p("/work/app/dumps/app.hprof"), &[0u8; 10], 0o600);
+    fs.file(p("/abs/x.hprof"), &[0u8; 10], 0o600);
+    let rel = a.register_heap_dump(20, "dumps/app.hprof").expect("link");
+    assert!(a.read(&rel.uri, &NoSnapshots).expect("read").text.is_some_and(|t| t.contains(r#""path":"/work/app/dumps/app.hprof""#)));
+    let abs = a.register_heap_dump(21, "/abs/../abs/x.hprof").expect("link");
+    assert!(a.read(&abs.uri, &NoSnapshots).expect("read").text.is_some_and(|t| t.contains(r#""path":"/abs/x.hprof""#)));
+    // No working directory: a relative path cannot be linked.
+    let (b, fs2) = store();
+    fs2.file(p("/dumps/x.hprof"), b"x", 0o600);
+    assert!(b.with_dir("/art").register_heap_dump(22, "dumps/x.hprof").is_none());
+}

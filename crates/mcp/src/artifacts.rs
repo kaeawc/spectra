@@ -37,6 +37,7 @@ use spectra_base::clock::Clock;
 use spectra_base::env::Env;
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::idgen::IdGen;
+use spectra_host::pressure::gopath;
 
 use crate::ctx::lock;
 use crate::result::{Content, ToolResult};
@@ -552,6 +553,8 @@ pub struct Artifacts {
     home: Option<PathBuf>,
     kind_bytes: i64,
     copy_bytes: i64,
+    /// The working directory, for the relative path of a heap dump (Go's `os.Getwd`).
+    cwd: Option<Arc<dyn Fn() -> Option<String> + Send + Sync>>,
 }
 
 /// Why an artifact could not be served.
@@ -643,11 +646,13 @@ impl Artifacts {
             home: None,
             kind_bytes: 0,
             copy_bytes: 0,
+            cwd: None,
         }
     }
 
     /// The real filesystem under the command layer's environment, clock and user.
     pub fn host(ctx: &spectra_cli::api::Ctx) -> Artifacts {
+        let load = Arc::clone(&ctx.load);
         Artifacts::new(Config {
             fs: Arc::new(OsArtifactFs),
             env: Arc::clone(&ctx.env),
@@ -655,6 +660,15 @@ impl Artifacts {
             ids: Arc::new(spectra_base::idgen::default_generator()),
             uid: u32::try_from(ctx.system.uid()).unwrap_or(u32::MAX),
         })
+        .with_cwd(move || load.cwd())
+    }
+
+    /// Where a relative heap-dump path is resolved (Go's `filepath.Abs`); without it only
+    /// absolute paths are linked.
+    #[must_use]
+    pub fn with_cwd(mut self, cwd: impl Fn() -> Option<String> + Send + Sync + 'static) -> Artifacts {
+        self.cwd = Some(Arc::new(cwd));
+        self
     }
 
     /// Go's `SetArtifactDir`.
@@ -855,13 +869,16 @@ impl Artifacts {
     /// Go's `registerHeapDump`: links a heap dump through a sidecar record of its metadata and
     /// local path. The dump itself is never served.
     pub fn register_heap_dump(&self, pid: i64, path: &str) -> Option<Link> {
-        let info = self.fs.lstat(Path::new(path)).ok()?;
+        // Go stats the path as given, which the process resolves against its working directory.
+        let abs =
+            if path.starts_with('/') { gopath::clean(path) } else { gopath::join(&[&self.cwd.as_ref().and_then(|cwd| cwd())?, path]) };
+        let info = self.fs.lstat(Path::new(&abs)).ok()?;
         if info.kind != NodeKind::File {
             return None;
         }
         let rec = HeapRecord {
             pid,
-            path: path.to_string(),
+            path: abs,
             size_bytes: i64::try_from(info.size).unwrap_or(i64::MAX),
             created: Some(GoTimeText(GoTime::utc(self.clock.now()))),
         };
