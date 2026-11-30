@@ -81,8 +81,8 @@ fn a_live_diagnose_asks_for_the_thread_dumps_named_and_the_servers_capture_polic
     assert!(!res.is_error, "{}", res.text());
     let asked = f.asked.0.lock().expect("asked").clone();
     // No Gatekeeper assessment, no detect cache, a stale footprint served while one walk refreshes it.
-    let extras = Extras { thread_dump_pids: vec![7, 9], ..Extras::served(FootprintPolicy::ServeStale) };
-    assert!(extras.no_detect_cache);
+    let extras = Extras { thread_dump_pids: vec![7, 9], sample_nmt: true, ..Extras::served(FootprintPolicy::ServeStale) };
+    assert!(extras.no_detect_cache && extras.sample_nmt);
     assert_eq!(asked, [(CollectOptions::default(), extras)]);
     let _ = std::fs::remove_dir_all(&f.home);
 }
@@ -93,7 +93,8 @@ fn an_issues_check_takes_one_live_snapshot_without_thread_dumps() {
     let res = call(f.ctx, &CallCtx::default(), "issues", r#"{"operation":"check"}"#);
     assert!(!res.is_error, "{}", res.text());
     let asked = f.asked.0.lock().expect("asked").clone();
-    assert_eq!(asked, [(CollectOptions::default(), Extras::served(FootprintPolicy::ServeStale))]);
+    let extras = Extras { sample_nmt: true, ..Extras::served(FootprintPolicy::ServeStale) };
+    assert_eq!(asked, [(CollectOptions::default(), extras)]);
     let _ = std::fs::remove_dir_all(&f.home);
 }
 

@@ -428,7 +428,8 @@ func (c ctStateTimeMachine) Collect(ctx context.Context) (timemachine.TimeMachin
 			data, err := c.fsys.ReadFile(ctStateTMPrefs)
 			if err != nil {
 				if errors.Is(err, fs.ErrPermission) {
-					return plistread.TMPrefs{}, fmt.Errorf("%s: %w", ctStateTMPrefs, plistread.ErrNeedsFullDiskAccess)
+					// What plistread.ReadTimeMachinePrefs returns: the path, the marker and the read's own error.
+					return plistread.TMPrefs{}, fmt.Errorf("%s: %w: %w", ctStateTMPrefs, plistread.ErrNeedsFullDiskAccess, err)
 				}
 				return plistread.TMPrefs{}, err
 			}
@@ -826,6 +827,7 @@ var (
 // ctStateTM answers the four commands Time Machine collection runs.
 type ctStateTM struct {
 	dest, status, snaps, launchctl proc.Response
+	prefsDenied                    bool
 }
 
 func ctStateTMBase() ctStateTM {
@@ -838,7 +840,7 @@ func ctStateTMBase() ctStateTM {
 func (f ctStateTM) fixture() ctStateFixture {
 	tree := newCtStateTree()
 	tree.dir("/Library/Preferences")
-	tree.text(ctStateTMPrefs, ctStateXMLPlist(`<dict><key>AutoBackup</key><true/></dict>`))
+	tree.text(ctStateTMPrefs, ctStateXMLPlist(`<dict><key>AutoBackup</key><true/></dict>`)).Denied = f.prefsDenied
 	return ctStateFixture{Tree: tree, Fake: proc.NewFake().
 		OnExact("/usr/bin/tmutil", []string{"destinationinfo", "-X"}, f.dest).
 		OnExact("/usr/bin/tmutil", []string{"status", "-X"}, f.status).
@@ -867,6 +869,7 @@ func ctStateTimeMachineCases() []ctStateCase {
 		ctStateTMCase("timemachine-denied-destinations", func(f *ctStateTM) { f.dest = ctStateExit(1, "", "Operation not permitted\n") }, `{}`),
 		ctStateTMCase("timemachine-denied-status", func(f *ctStateTM) { f.status = ctStateExit(1, "Full Disk Access is required\n", "") }, `{}`),
 		ctStateTMCase("timemachine-denied-snapshots", func(f *ctStateTM) { f.snaps = ctStateExit(1, "", "Permission denied\n") }, `{}`),
+		ctStateTMCase("timemachine-denied-prefs", func(f *ctStateTM) { f.prefsDenied = true }, `{}`),
 		ctStateTMCase("timemachine-denied-scheduler", func(f *ctStateTM) { f.launchctl = ctStateExit(1, "", "Operation not permitted\n") }, `{}`),
 		{name: "timemachine-linux", os: hostos.Linux, tool: "timemachine", args: []string{`{}`, `[1]`}},
 	}

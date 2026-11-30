@@ -92,7 +92,7 @@ fn fseventsd_signals(s: &Snapshot, logs: &LogResult) -> FseventsdLeakSignals {
         fseventsd_top3: process_in_top_rss(&s.processes, "fseventsd", 3),
         fseventsd_rss_bytes: fseventsd.map_or(0, process_rss_bytes),
         tm_destination_count: i64::try_from(destinations).unwrap_or(i64::MAX),
-        backupd_auto_loaded: backupd_auto_loaded(&s.services.jobs),
+        backupd_auto_loaded: backupd_auto_loaded(s.services.jobs()),
         msu_prepare_snapshot: has_msu_prepare_snapshot(&s.storage.volumes),
         backupd_error_count: errors,
         fs_snapshot_list_failed: snapshot_failures,

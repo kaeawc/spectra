@@ -1,0 +1,28 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Library",
+      "type": "dir",
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Preferences",
+      "type": "dir",
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Preferences/com.apple.TimeMachine.plist",
+      "type": "file",
+      "size": 215,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000,
+      "denied": true
+    }
+  ]
+}

@@ -2,13 +2,14 @@
 //! VM.native_memory summary|detail|summary.diff|baseline` output parsed into categories, call
 //! sites and virtual-memory regions, and the diff of two captures.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
+use std::time::Duration;
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use spectra_base::gojson;
-use spectra_base::proc::Runner;
+use spectra_base::proc::{Cmd, Runner};
 use spectra_host::goerr;
 
 use super::{output, pid_arg};
@@ -483,6 +484,44 @@ pub fn check_capture_totals(text: &str) -> Result<(), &'static str> {
         return Err("no `Total: reserved=..., committed=...` line found; save a complete `VM.native_memory summary` or `detail` capture");
     }
     Ok(())
+}
+
+/// Go's `DefaultNMTSampleTimeout`: a hung attach must not stall the whole collection.
+pub const DEFAULT_SAMPLE_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Go's `NMTEnabledInArgs`: whether the JVM was started with
+/// `-XX:NativeMemoryTracking=summary|detail`. The last occurrence wins, as HotSpot reads its
+/// flags, so sampling never probes (or enables) NMT on a JVM that did not opt in.
+pub fn enabled_in_args(vm_args: &str) -> bool {
+    const PREFIX: &str = "-XX:NativeMemoryTracking=";
+    let mut enabled = false;
+    for tok in vm_args.split_whitespace() {
+        if let Some(v) = tok.strip_prefix(PREFIX) {
+            enabled = v == "summary" || v == "detail";
+        }
+    }
+    enabled
+}
+
+/// Go's `CollectNMTCommitted`: one bounded `jcmd <pid> VM.native_memory summary`, as committed KiB
+/// per category. `Ok(None)` is NMT answering with no categories; an error is a failed or timed out
+/// call, or NMT reported off.
+pub fn collect_committed(pid: i64, runner: &dyn Runner, timeout: Option<Duration>) -> Result<Option<BTreeMap<String, i64>>, String> {
+    let timeout = timeout.filter(|d| !d.is_zero()).unwrap_or(DEFAULT_SAMPLE_TIMEOUT);
+    let cmd = Cmd::new("jcmd", [pid_arg(pid), "VM.native_memory".to_string(), "summary".to_string()]).timeout(timeout);
+    let out = match runner.run(&cmd) {
+        Ok(out) if out.exit_code == 0 => out.stdout,
+        Ok(out) => return Err(format!("jcmd VM.native_memory summary: exit status {}", out.exit_code)),
+        Err(e) => return Err(format!("jcmd VM.native_memory summary: {e}")),
+    };
+    let b = parse_summary(&String::from_utf8_lossy(&out));
+    if !b.enabled {
+        return Err(ERR_DISABLED.to_string());
+    }
+    if b.categories.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(b.categories.into_iter().map(|c| (c.name, c.committed_kib)).collect()))
 }
 
 /// Whether `VM.native_memory` output says NMT is off (the baseline check `nmt baseline` makes).

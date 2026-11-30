@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"sort"
 	"testing"
+	"time"
 
 	"github.com/kaeawc/spectra/internal/clock"
 	"github.com/kaeawc/spectra/internal/contracttest"
 	"github.com/kaeawc/spectra/internal/detect"
 	"github.com/kaeawc/spectra/internal/idgen"
+	"github.com/kaeawc/spectra/internal/jvm"
 	"github.com/kaeawc/spectra/internal/rules"
 	"github.com/kaeawc/spectra/internal/snapshot"
 	"github.com/kaeawc/spectra/internal/store"
@@ -54,6 +56,9 @@ type ctRulesSeed struct {
 	ctSnapshotSeed
 	Issues []ctRulesIssue `json:"issues"`
 	Fixes  []ctRulesFix   `json:"fixes"`
+	// JVMSamples is the JVM and NMT history (jvm_samples and jvm_nmt_samples)
+	// the trend rules read.
+	JVMSamples []snapshot.JVMSample `json:"jvm_samples,omitempty"`
 }
 
 func ctRulesWriteSeed(t *testing.T, path string, seed *ctRulesSeed) {
@@ -81,6 +86,9 @@ func ctRulesWriteSeed(t *testing.T, path string, seed *ctRulesSeed) {
 				t.Fatal(err)
 			}
 		}
+	}
+	if err := db.SaveJVMSamples(ctx, seed.JVMSamples); err != nil {
+		t.Fatal(err)
 	}
 	for _, f := range seed.Fixes {
 		clk.Set(ctSnapshotTime(t, f.At))
@@ -166,6 +174,16 @@ type ctRulesCase struct {
 // with live.
 func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	t.Helper()
+	ctRulesRunDB(t, kind, rc, live, false)
+}
+
+// ctRulesRunDB is ctRulesRun; with goDB the seeded database is also stored
+// beside the case as seed.db, the file the Go build wrote, and the replay
+// starts from that file (case.json then carries no seed rows). Without
+// -contract-update the case starts from the checked-in seed.db, so the file
+// stays one the Go build reads.
+func ctRulesRunDB(t *testing.T, kind string, rc ctRulesCase, live string, goDB bool) {
+	t.Helper()
 	c := contracttest.New(t, kind, rc.name)
 	defer withContractLocal(t)()
 	t.Setenv("SPECTRA_DEBUG", "")
@@ -196,14 +214,21 @@ func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	}
 	rulesLiveSnapshot = func([]int, bool) snapshot.Snapshot { return liveSnap }
 	issuesLiveSnapshot = func(context.Context, string) snapshot.Snapshot { return liveSnap }
+	input := rc.seed
 	if rc.seed != nil {
-		ctRulesWriteSeed(t, filepath.Join(scratch, rc.home, ".spectra", "spectra.db"), rc.seed)
+		dbPath := filepath.Join(scratch, rc.home, ".spectra", "spectra.db")
+		if goDB {
+			ctRulesGoDB(t, c, dbPath, rc.seed)
+			input = nil
+		} else {
+			ctRulesWriteSeed(t, dbPath, rc.seed)
+		}
 	}
 	env := map[string]string{}
 	if rc.home != "" {
 		env["HOME"] = rc.home
 	}
-	c.Input(t, map[string]any{"args": rc.args, "env": env, "now": ctRulesNow, "seed": rc.seed, "live": live})
+	c.Input(t, map[string]any{"args": rc.args, "env": env, "now": ctRulesNow, "seed": input, "live": live})
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -220,6 +245,42 @@ func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	expectStderr(t, c, stderr)
 	if rc.home != "" {
 		ctRulesState(t, c, filepath.Join(scratch, rc.home, ".spectra", "spectra.db"))
+	}
+}
+
+// ctRulesGoDB puts the database a case starts from at dbPath. Under
+// -contract-update it writes seed through the Go store and keeps the closed,
+// checkpointed file (one file, no -wal) as c.Dir/seed.db; otherwise it copies
+// the checked-in seed.db.
+func ctRulesGoDB(t *testing.T, c contracttest.Case, dbPath string, seed *ctRulesSeed) {
+	t.Helper()
+	saved := filepath.Join(c.Dir, "seed.db")
+	if !*contracttest.Update {
+		b, err := os.ReadFile(saved) // #nosec G304 -- checked-in fixture
+		if err != nil {
+			t.Fatalf("%v (write it with -contract-update)", err)
+		}
+		if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dbPath, b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	ctRulesWriteSeed(t, dbPath, seed)
+	if fi, err := os.Stat(dbPath + "-wal"); err == nil && fi.Size() > 0 {
+		t.Fatalf("%s-wal is not checkpointed", dbPath)
+	}
+	b, err := os.ReadFile(dbPath) // #nosec G304 -- scratch file
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(c.Dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(saved, b, 0o644); err != nil { // #nosec G306 -- checked-in fixture
+		t.Fatal(err)
 	}
 }
 
@@ -392,6 +453,54 @@ func TestContractRulesCases(t *testing.T) {
 	for _, rc := range cases {
 		ctRulesRun(t, "rules", rc, live)
 	}
+	// A live JVM started with NativeMemoryTracking, whose committed Thread
+	// memory the live capture sampled (jcmd VM.native_memory summary), over
+	// five stored samples: attachCLIHistory saves the current sample, loads
+	// the history and the growth rule fires.
+	nmtLive := ctRulesNMTLiveBlob(t)
+	ctRulesRun(t, "rules", ctRulesCase{"live-nmt-growth", home, ctRulesNMTSeed(), nil, []string{"rules"}}, nmtLive)
+	ctRulesRun(t, "rules", ctRulesCase{"live-nmt-growth-json", home, ctRulesNMTSeed(), nil, []string{"rules", "--json"}}, nmtLive)
+	// No stored history: one sample is not a trend.
+	ctRulesRun(t, "rules", ctRulesCase{"live-nmt-no-history", home, nil, nil, []string{"rules", "--json"}}, nmtLive)
+}
+
+// ctRulesNMTLiveBlob is the live snapshot with one JVM that runs with
+// -XX:NativeMemoryTracking=summary and was sampled at capture time.
+func ctRulesNMTLiveBlob(t *testing.T) string {
+	t.Helper()
+	var s snapshot.Snapshot
+	if err := json.Unmarshal([]byte(ctRulesLiveBlob(t)), &s); err != nil {
+		t.Fatal(err)
+	}
+	s.JVMs = []jvm.Info{{
+		PID: 4101, MainClass: "com.example.Server", JavaHome: "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home",
+		JDKVersion: "17.0.10", VMArgs: "-Xmx2g -XX:NativeMemoryTracking=summary", ThreadCount: 120,
+		GC: &jvm.GCStats{EC: 49152, EU: 12288, OC: 212992, OU: 30544.5, FGC: 2, FGCT: 0.5},
+		NMTCommittedKiB: map[string]int64{
+			"Java Heap": 262144, "Thread": 300000, "Class": 82000, "Code": 45000, "GC": 30000,
+		},
+	}}
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// ctRulesNMTSeed stores four samples of pid 4101 that carry NMT categories,
+// 15 minutes apart, with Thread growing from 100 MiB to 250 MiB. The live
+// capture adds a fifth at 300000 KiB.
+func ctRulesNMTSeed() *ctRulesSeed {
+	at := func(m int) time.Time { return time.Date(2026, 11, 29, 10, 30+m, 0, 0, time.UTC) }
+	thread := []int64{102400, 153600, 204800, 256000}
+	seed := &ctRulesSeed{}
+	for i, kib := range thread {
+		seed.JVMSamples = append(seed.JVMSamples, snapshot.JVMSample{
+			PID: 4101, At: at(15 * i), OldGenPct: 14.3, FGC: 2, FGCT: 0.5, HeapMB: 256,
+			NMTCommittedKiB: map[string]int64{"Java Heap": 262144, "Thread": kib, "Class": 82000, "Code": 45000, "GC": 30000},
+		})
+	}
+	return seed
 }
 
 // TestContractIssuesCases records `spectra issues` list, update, acknowledge,
@@ -451,6 +560,15 @@ func TestContractIssuesCases(t *testing.T) {
 	}
 	for _, rc := range cases {
 		ctRulesRun(t, "issues", rc, live)
+	}
+	// The same commands over a database file the Go build wrote: the Rust
+	// replay reads seed.db instead of seeding through its own store.
+	for _, rc := range []ctRulesCase{
+		{"go-db-list-json", home, seed, nil, []string{"issues", "list", "--json"}},
+		{"go-db-update", home, seed, nil, []string{"issues", "update", "--status", "fixed", "seed-1"}},
+		{"go-db-record-fix", home, seed, nil, []string{"issues", "record-fix", "--applied-by", "ops", "--command", "brew upgrade", "--output", "ok", "--exit-code", "2", "seed-1"}},
+	} {
+		ctRulesRunDB(t, "issues", rc, live, true)
 	}
 }
 

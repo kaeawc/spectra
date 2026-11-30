@@ -139,10 +139,49 @@ fn the_cli_capture_keeps_its_detect_cache_and_footprint_policy() {
 fn the_rules_extras_are_the_cli_ones() {
     assert_eq!(
         Extras::rules(vec![7, 9]),
-        Extras { thread_dump_pids: vec![7, 9], footprint: FootprintPolicy::AcceptStale, ..Extras::default() }
+        Extras { thread_dump_pids: vec![7, 9], footprint: FootprintPolicy::AcceptStale, sample_nmt: true, ..Extras::default() }
     );
     assert!(!Extras::default().no_detect_cache);
     assert_eq!(Extras::default().footprint, FootprintPolicy::FreshOnly);
+}
+
+/// `jps` finds pid 4101, whose `VM.command_line` says `vm_args`; its `VM.native_memory summary`
+/// reports a 40 MiB Thread category.
+fn nmt_runner(vm_args: &str) -> Arc<spectra_base::proc::FakeRunner> {
+    use spectra_base::proc::{Output, match_exact};
+    let r = spectra_base::proc::FakeRunner::new();
+    let out = |s: String| Output { stdout: s.into_bytes(), ..Output::default() };
+    r.on(match_exact("jps", &["-l"]), out("4101 com.example.Main\n".into()));
+    r.on(match_exact("jcmd", &["4101", "VM.command_line"]), out(format!("4101:\nVM Arguments:\njvm_args: {vm_args}\n")));
+    r.on(
+        match_exact("jcmd", &["4101", "VM.native_memory", "summary"]),
+        out("4101:\n\nNative Memory Tracking:\n\nTotal: reserved=1KB, committed=40960KB\n\n-                    Thread (reserved=40960KB, committed=40960KB)\n".into()),
+    );
+    Arc::new(r)
+}
+
+fn jvms_with(runner: Arc<spectra_base::proc::FakeRunner>, sample_nmt: bool) -> Vec<spectra_jvm::jvm::Info> {
+    let s = scratch("nmt");
+    let ctx = Ctx { runner, ..s.ctx.clone() };
+    let opts = Options::default();
+    CtxCollectors { ctx: &ctx, opts: &opts, caches: None, storage_snapshots: false, sample_nmt }.jvms().0
+}
+
+#[test]
+fn a_capture_that_samples_nmt_probes_only_the_jvms_that_run_with_it() {
+    let on = jvms_with(nmt_runner("-Xmx1g -XX:NativeMemoryTracking=summary"), true);
+    assert_eq!(on.len(), 1);
+    assert_eq!(on[0].nmt_committed_kib, std::collections::BTreeMap::from([("Thread".to_string(), 40960)]));
+    let off_flag = nmt_runner("-Xmx1g");
+    assert!(jvms_with(off_flag.clone(), true)[0].nmt_committed_kib.is_empty());
+    assert!(!off_flag.calls().iter().any(|c| c.args.get(1).is_some_and(|a| a == "VM.native_memory")), "NMT probed a JVM without it");
+}
+
+#[test]
+fn an_ordinary_capture_never_attaches_for_nmt() {
+    let r = nmt_runner("-XX:NativeMemoryTracking=summary");
+    assert!(jvms_with(r.clone(), false)[0].nmt_committed_kib.is_empty());
+    assert!(!r.calls().iter().any(|c| c.args.get(1).is_some_and(|a| a == "VM.native_memory")));
 }
 
 #[test]
