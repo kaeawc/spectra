@@ -50,14 +50,16 @@ pub fn detect(series: &[Series], min_samples: i64, z_threshold: f64) -> Vec<Find
 fn detect_one(s: &Series, min_samples: i64, z_threshold: f64) -> Option<Finding> {
     let mut pts = s.points.clone();
     pts.sort_by_key(|p| p.at.instant);
-    // A cold start: not enough baseline yet.
-    if i64::try_from(pts.len()).is_ok_and(|n| n < min_samples.saturating_add(1)) {
+    // A cold start: not enough baseline yet. Go's `minSamples+1` wraps, so `i64::MAX` lets every
+    // series through.
+    if i64::try_from(pts.len()).is_ok_and(|n| n < min_samples.wrapping_add(1)) {
         return None;
     }
-    // The EWMA mean and variance over every point but the latest: the baseline.
+    // The EWMA mean and variance over every point but the latest: the baseline. Go panics on an
+    // empty series past the guard (only a negative `min_samples` lets one through); this skips it.
     let mut mean = pts.first()?.value;
     let mut variance = 0.0_f64;
-    for p in &pts[1..pts.len() - 1] {
+    for p in pts.get(1..pts.len() - 1).unwrap_or_default() {
         let diff = p.value - mean;
         mean += DEFAULT_ALPHA * diff;
         variance = (1.0 - DEFAULT_ALPHA) * (variance + DEFAULT_ALPHA * diff * diff);
