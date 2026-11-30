@@ -2312,7 +2312,7 @@ fn startup_system_matches_go_through_dispatch() {
 /// filters, truncation, Go's tie order, failures, flag errors and the Linux refusal.
 #[test]
 fn updates_matches_go_through_dispatch() {
-    replay_cases("updates", 29, &inspect_ctx);
+    replay_cases("updates", 31, &inspect_ctx);
 }
 
 /// `spectra timemachine`, JSON and text, over recorded `tmutil` and `launchctl` answers and the
@@ -2328,7 +2328,7 @@ fn timemachine_matches_go_through_dispatch() {
 /// failures, the stream mode, flag errors and the Linux refusal.
 #[test]
 fn logs_matches_go_through_dispatch() {
-    replay_cases("logs", 34, &inspect_ctx);
+    replay_cases("logs", 44, &inspect_ctx);
 }
 
 // ---- uninstall and schedule (w5.4) ---------------------------------------------------------------
