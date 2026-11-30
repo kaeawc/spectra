@@ -1,0 +1,132 @@
+{
+  "rows": [
+    {
+      "id": "snap-b",
+      "taken_at": "2026-11-28T09:00:00Z",
+      "kind": "live"
+    },
+    {
+      "id": "snap-a",
+      "taken_at": "2026-11-27T10:00:00Z",
+      "kind": "live"
+    }
+  ],
+  "snapshots": {
+    "bad-json": [
+      1
+    ],
+    "base-1": {
+      "id": "base-1",
+      "taken_at": "2026-11-20T08:00:00Z",
+      "kind": "live",
+      "host": {
+        "hostname": "mac-1",
+        "os_name": "macOS",
+        "os_version": "15.4",
+        "os_build": "24E248",
+        "cpu_cores": 8,
+        "ram_bytes": 17179869184,
+        "architecture": "arm64",
+        "uptime_seconds": 100
+      },
+      "sysctls": {}
+    },
+    "base-2": {
+      "id": "base-2",
+      "taken_at": "2026-11-25T08:00:00Z",
+      "kind": "live",
+      "host": {
+        "hostname": "mac-1",
+        "os_name": "macOS",
+        "os_version": "15.5",
+        "os_build": "24F74",
+        "cpu_cores": 8,
+        "ram_bytes": 17179869184,
+        "architecture": "arm64",
+        "uptime_seconds": 100
+      },
+      "sysctls": {
+        "kern.maxfiles": "245760",
+        "kern.maxproc": "6000"
+      }
+    },
+    "snap-a": {
+      "id": "snap-a",
+      "taken_at": "2026-11-27T10:00:00Z",
+      "kind": "live",
+      "host": {
+        "hostname": "mac-1",
+        "os_name": "macOS",
+        "os_version": "15.6",
+        "os_build": "24G84",
+        "cpu_cores": 8,
+        "ram_bytes": 17179869184,
+        "architecture": "arm64",
+        "uptime_seconds": 100
+      },
+      "sysctls": {
+        "kern.maxfiles": "245760",
+        "kern.maxproc": "6000"
+      }
+    },
+    "snap-b": {
+      "id": "snap-b",
+      "taken_at": "2026-11-28T09:00:00Z",
+      "kind": "live",
+      "host": {
+        "hostname": "mac-1",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "os_build": "24G90",
+        "cpu_cores": 8,
+        "ram_bytes": 17179869184,
+        "architecture": "arm64",
+        "uptime_seconds": 100
+      },
+      "sysctls": {
+        "kern.maxfiles": "122880",
+        "kern.maxprocperuid": "4000"
+      }
+    }
+  },
+  "live": {
+    "id": "live-now",
+    "taken_at": "2026-11-28T12:00:00Z",
+    "kind": "live",
+    "host": {
+      "hostname": "mac-1",
+      "os_name": "macOS",
+      "os_version": "15.6.1",
+      "os_build": "24G90",
+      "cpu_cores": 8,
+      "ram_bytes": 17179869184,
+      "architecture": "arm64",
+      "uptime_seconds": 100
+    },
+    "sysctls": {
+      "kern.maxfiles": "122880",
+      "kern.maxprocperuid": "4000"
+    }
+  },
+  "requests": [
+    {
+      "method": "snapshot.diff",
+      "params": {
+        "baseline": true
+      }
+    },
+    {
+      "method": "snapshot.diff",
+      "params": {
+        "baseline": true,
+        "a": "clean"
+      }
+    },
+    {
+      "method": "snapshot.diff",
+      "params": {
+        "since_ms": 3600000000
+      }
+    }
+  ]
+}

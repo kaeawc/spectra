@@ -137,6 +137,27 @@ pub fn toolchain_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::Toolch
     Arc::new(move |token| encode(&crate::api::toolchain(&bound(&c, token), crate::toolchain::Options::default())))
 }
 
+/// `spectra timeline --json` over the last `since`, with its commands tied to the call's cancel
+/// token; a source that fails is in the answer's errors, not fatal.
+pub fn timeline_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::TimelineFn {
+    let c = ctx.clone();
+    Arc::new(move |since, token| {
+        let opts = crate::timeline::Options { since };
+        let report = crate::api::timeline(&bound(&c, token), opts);
+        Ok(spectra_daemon::daemoninventory::TimelineAnswer { timeline: encode(&report.timeline)?, errors: report.errors })
+    })
+}
+
+/// `spectra snapshot diff --json` over the daemon's own store, a `live` operand captured with its
+/// commands tied to the call's cancel token.
+pub fn snapshot_diff_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::SnapshotDiffFn {
+    let c = ctx.clone();
+    Arc::new(move |reader, opts, token| match crate::snapshot::diff_with(&bound(&c, token), reader, opts).map_err(|e| e.to_string())? {
+        crate::snapshot::Report::Diff(r) => encode(&r),
+        _ => Err("diff: unexpected report".into()),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use spectra_base::clock::FakeClock;
@@ -173,5 +194,81 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(raw.get()).expect("JSON");
         std::fs::remove_dir_all(&dir).expect("remove temp dir");
         assert!(v.is_object(), "{v}");
+    }
+
+    /// A store that holds one snapshot, `a`, and nothing else.
+    struct OneSnapshot;
+
+    impl spectra_store::snapshotquery::Reader for OneSnapshot {
+        fn list_snapshots(&self, _: &str) -> Result<Vec<spectra_store::store::SnapshotRow>, spectra_store::store::Error> {
+            Ok(Vec::new())
+        }
+        fn get_snapshot(&self, _: &str) -> Result<spectra_store::store::SnapshotRow, spectra_store::store::Error> {
+            Err(spectra_store::store::Error::NotFound)
+        }
+        fn get_snapshot_json(&self, id: &str) -> Result<Option<Vec<u8>>, spectra_store::store::Error> {
+            match id {
+                "a" => Ok(Some(br#"{"id":"a","host":{"os_version":"15.6"}}"#.to_vec())),
+                _ => Err(spectra_store::store::Error::NotFound),
+            }
+        }
+        fn most_recent_snapshot_older_than(&self, _: spectra_base::gojson::GoTime) -> Result<Vec<u8>, spectra_store::store::Error> {
+            Err(spectra_store::store::Error::NotFound)
+        }
+    }
+
+    /// Captures a snapshot named `live-now` and records whether its commands were cancellable.
+    struct FakeLive(std::sync::atomic::AtomicBool);
+
+    impl crate::snapshot::LiveSnapshot for FakeLive {
+        fn capture(&self, ctx: &Ctx) -> spectra_store::snapshot::Snapshot {
+            self.0.store(ctx.cancel.is_some(), std::sync::atomic::Ordering::SeqCst);
+            let mut snap = spectra_store::snapshot::Snapshot { id: "live-now".into(), ..Default::default() };
+            snap.host.os_version = "15.6.1".into();
+            snap
+        }
+    }
+
+    fn diff_ctx(live: &Arc<FakeLive>) -> Ctx {
+        Ctx {
+            runner: Arc::new(spectra_base::proc::FakeRunner::new()),
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            reports: Arc::new(crate::reports::NoDaemon),
+            live_snapshot: live.clone(),
+            ..Ctx::system("test")
+        }
+    }
+
+    #[test]
+    fn the_diff_collector_compares_the_daemons_store_with_a_cancellable_live_capture() {
+        let live = Arc::new(FakeLive(std::sync::atomic::AtomicBool::new(false)));
+        let diff = snapshot_diff_collector(&diff_ctx(&live));
+        let opts = spectra_store::snapshotquery::DiffOptions { a: "a".into(), b: "live".into(), ..Default::default() };
+        let raw = diff(&OneSnapshot, &opts, &CancelToken::new()).expect("a diff");
+        let v: serde_json::Value = serde_json::from_str(raw.get()).expect("JSON");
+        assert_eq!((v["AID"].as_str(), v["BID"].as_str()), (Some("a"), Some("live-now")), "{v}");
+        assert!(live.0.load(std::sync::atomic::Ordering::SeqCst), "the live capture ran without the call's cancel token");
+        let changed = &v["Sections"][0]["Changes"][0];
+        assert_eq!(
+            (changed["Key"].as_str(), changed["Before"].as_str(), changed["After"].as_str()),
+            (Some("os_version"), Some("15.6"), Some("15.6.1"))
+        );
+        let missing = spectra_store::snapshotquery::DiffOptions { a: "nope".into(), b: "a".into(), ..Default::default() };
+        assert_eq!(diff(&OneSnapshot, &missing, &CancelToken::new()).expect_err("unknown id"), "snapshot \"nope\": not found");
+    }
+
+    #[test]
+    fn the_timeline_collector_answers_the_timeline_through_the_contexts_seams() {
+        let ctx = Ctx {
+            os: spectra_base::hostos::Kind::Linux,
+            runner: Arc::new(spectra_base::proc::FakeRunner::new()),
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            reports: Arc::new(crate::reports::NoDaemon),
+            ..Ctx::system("test")
+        };
+        let answer = timeline_collector(&ctx)(spectra_base::gojson::GoDuration::from_std(Duration::from_secs(3600)), &CancelToken::new())
+            .expect("a timeline");
+        let v: serde_json::Value = serde_json::from_str(answer.timeline.get()).expect("JSON");
+        assert!(v["events"].is_array(), "{v}");
     }
 }

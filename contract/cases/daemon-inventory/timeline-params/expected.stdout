@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemoninventory.TimelineParams"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemoninventory.TimelineParams"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"since_ms must be positive"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field TimelineParams.since_ms of type int64"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field TimelineParams.since_ms of type int64"}}
+{"jsonrpc":"2.0","id":6,"result":{"events":[{"time":"2026-11-28T11:15:00Z","source":"process","severity":"info","summary":"started /bin/zsh -c \"echo \u003chi\u003e \u0026 bye\""},{"time":"2026-11-28T11:59:00Z","source":"process","severity":"info","summary":"started /usr/bin/ssh (pid 4242)"}]}}

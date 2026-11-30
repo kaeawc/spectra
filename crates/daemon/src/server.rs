@@ -289,6 +289,10 @@ pub struct ServiceEnv {
     pub gatekeeper_apps: Option<crate::gatekeeper_refresh::AppsFn>,
     /// Assesses one bundle for the Gatekeeper refresher.
     pub gatekeeper_refresh: Option<crate::gatekeeper_refresh::RefreshFn>,
+    /// What `timeline.report` collects.
+    pub timeline: Option<crate::daemoninventory::TimelineFn>,
+    /// What `snapshot.diff` compares.
+    pub snapshot_diff: Option<crate::daemoninventory::SnapshotDiffFn>,
     /// What the `profile.*` jobs capture.
     pub profile: crate::daemonprofile::Collectors,
     /// The mode of a newly created flamegraph SVG: 0644 less the process umask. Zero is 0644.

@@ -32,6 +32,9 @@ kae-spectra-rules = { path = "../crates/rules" }
 # The seams a command-layer call runs on (its subprocess runner, sleeper and environment), which
 # the desktop wraps so a reading stops at its deadline or when the app quits.
 kae-spectra-base = { path = "../crates/base" }
+# The daemon's typed client: the persistent connection the desktop's daemon calls go through,
+# the host-watch subscription, the daemon's paths, and its status and host-watch types.
+kae-spectra-daemon = { path = "../crates/daemon" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

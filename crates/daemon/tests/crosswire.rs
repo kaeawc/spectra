@@ -456,12 +456,14 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     // reaches for pid 1, whose lineage and owner depend on how the host was booted.
     let sleeper = ChildDaemon(Command::new("sleep").arg("300").stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn sleep"));
     let me = sleeper.0.id();
-    let calls: [(&str, String); 14] = [
+    let calls: [(&str, String); 16] = [
         ("memory.current", r#"{"refresh":true}"#.to_string()),
         ("thermal.current", r#"{"refresh":true}"#.to_string()),
         ("power.current", r#"{"refresh":true}"#.to_string()),
         ("network.current", r#"{"refresh":true}"#.to_string()),
         ("toolchain.current", "{}".to_string()),
+        ("timeline.report", "{}".to_string()),
+        ("timeline.report", r#"{"since_ms":7200000}"#.to_string()),
         ("snapshot.list", "{}".to_string()),
         ("snapshot.list", r#"{"kind":"baseline"}"#.to_string()),
         ("lineage.report", format!(r#"{{"pid":{me}}}"#)),
@@ -533,6 +535,15 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("snapshot.list", r#"{"kind":"weird"}"#),
         ("profile.list", "{}"),
         ("profile.start", r#"{"kind":"sample","pid":99999999}"#),
+        ("timeline.report", r#"{"since_ms":-1}"#),
+        ("timeline.report", r#"{"since_ms":"1"}"#),
+        ("snapshot.diff", "{}"),
+        ("snapshot.diff", r#"{"a":"x"}"#),
+        ("snapshot.diff", r#"{"since_ms":-5}"#),
+        ("snapshot.diff", r#"{"since_ms":1000,"a":"x"}"#),
+        ("snapshot.diff", r#"{"a":"nope","b":"nope"}"#),
+        ("snapshot.diff", r#"{"baseline":true}"#),
+        ("snapshot.diff", r#"{"since_ms":1000}"#),
         ("crash.list", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.signatures", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.oom", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),

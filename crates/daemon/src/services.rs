@@ -93,9 +93,14 @@ impl Services for HostServices {
             .register(server);
         daemoninventory::Service::new(daemoninventory::Options {
             toolchain: env.toolchain.clone(),
+            timeline: env.timeline.clone(),
             snapshots: Some(snapshots),
+            snapshot_diff: env.snapshot_diff.clone(),
+            logger: Some(Arc::clone(&env.logger)),
             toolchain_timeout: Duration::ZERO,
+            timeline_timeout: Duration::ZERO,
             snapshot_list_timeout: Duration::ZERO,
+            snapshot_diff_timeout: Duration::ZERO,
         })
         .register(server);
         daemoncrash::Service::new(daemoncrash::Options { collectors: env.crash.clone(), ..daemoncrash::Options::default() })

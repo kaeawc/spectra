@@ -189,6 +189,8 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         // (#932): the refresher's verdicts would reach no one, and its scans would be wasted.
         gatekeeper_apps: None,
         gatekeeper_refresh: None,
+        timeline: Some(collectors::timeline_collector(ctx)),
+        snapshot_diff: Some(collectors::snapshot_diff_collector(ctx)),
         profile: profile::profile_collectors(ctx),
         profile_create_perm: profile::umask_create_perm(ctx),
     };
