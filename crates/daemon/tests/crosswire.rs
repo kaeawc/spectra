@@ -48,8 +48,7 @@ impl Tree {
     /// Stand-ins for the external tools a daemon would run, first on the tree's `PATH`: `jps` lists
     /// no JVM and `jcmd` and `jstat` fail, so a daemon in this tree never discovers, or attaches
     /// to, a JVM the test did not start; `atos` answers one fixed frame per call, so no binary on
-    /// the machine is symbolicated; `sample` and `lsmp` fail, so whatswrong's XPC attribution
-    /// never samples a busy service of this machine.
+    /// the machine is symbolicated.
     fn stub_external_tools(&self) {
         use std::os::unix::fs::PermissionsExt;
         let bin = self.0.join("bin");
@@ -60,7 +59,6 @@ impl Tree {
             ("jstat", "echo 'stub: no JVM' >&2; exit 1"),
             ("atos", "echo 'stub_symbol (in stub) (stub.c:1)'"),
             ("sample", "echo 'stub: no such process' >&2; exit 1"),
-            ("lsmp", "echo 'stub: no such process' >&2; exit 1"),
             ("spindump", "echo 'stub: no such process' >&2; exit 1"),
         ] {
             let path = bin.join(tool);
@@ -458,9 +456,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     // reaches for pid 1, whose lineage and owner depend on how the host was booted.
     let sleeper = ChildDaemon(Command::new("sleep").arg("300").stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn sleep"));
     let me = sleeper.0.id();
-    let calls: [(&str, String); 17] = [
+    let mut calls: Vec<(&str, String)> = vec![
         ("memory.current", r#"{"refresh":true}"#.to_string()),
-        ("whatswrong.current", r#"{"refresh":true}"#.to_string()),
         ("thermal.current", r#"{"refresh":true}"#.to_string()),
         ("power.current", r#"{"refresh":true}"#.to_string()),
         ("network.current", r#"{"refresh":true}"#.to_string()),
@@ -484,6 +481,12 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
             format!(r#"{{"roots":["/tmp"],"min_age_ms":600000,"max_cpu":1,"window_ms":200,"timeout_ms":20000,"exclude_pid":{me}}}"#),
         ),
     ];
+    // On macOS whatswrong attributes a busy XPC service by running `/usr/bin/sample` (and
+    // `/usr/bin/lsmp`) on it. Both builds use those absolute paths, so no stub on `PATH` stands in,
+    // and the call would sample a live system process. Elsewhere the attribution never runs.
+    if !cfg!(target_os = "macos") {
+        calls.push(("whatswrong.current", r#"{"refresh":true}"#.to_string()));
+    }
     let mut differ = Vec::new();
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));
