@@ -469,6 +469,15 @@ jobs:
         run: ./scripts/test-helper-vm-test.sh
       - name: Test the Rust CI scope script
         run: ./scripts/test-rust-ci-scope.sh
+      # The desktop is its own cargo workspace and states its own version: a bump of the
+      # workspace version without it would ship a desktop archive stamped with the old one.
+      - name: The desktop version equals the workspace version
+        run: ./scripts/release-desktop-version.sh
+      - name: Test the release scripts
+        run: |
+          ./scripts/test-release-checksums.sh
+          ./scripts/test-release-macos-sign.sh
+          ./scripts/test-release-desktop.sh
       - name: Validate workflows + shell scripts
         run: ./scripts/validate-workflows.sh
 

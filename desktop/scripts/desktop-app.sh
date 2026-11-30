@@ -4,17 +4,25 @@
 #
 #   scripts/desktop-app.sh          # build the bundle and print its path
 #   scripts/desktop-app.sh --open   # and open it
+#
+# The release workflow (scripts/dist-desktop.sh at the repository root) bundles a binary it built
+# itself, with its own profile and target:
+#   SPECTRA_DESKTOP_BIN=<built spectra-desktop>  use this binary, build nothing
+#   SPECTRA_DESKTOP_OUT=<dir>                    put Spectra.app in this directory
+#   SPECTRA_DESKTOP_VERSION=<x.y.z>              the bundle's version (default: Cargo.toml's)
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-cargo build --release --manifest-path "$root/Cargo.toml" --bin spectra-desktop
+if [[ -z ${SPECTRA_DESKTOP_BIN:-} ]]; then
+  cargo build --release --manifest-path "$root/Cargo.toml" --bin spectra-desktop
+fi
 
-release=$root/target/release
-app=$release/Spectra.app
-version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)
+bin=${SPECTRA_DESKTOP_BIN:-$root/target/release/spectra-desktop}
+app=${SPECTRA_DESKTOP_OUT:-$root/target/release}/Spectra.app
+version=${SPECTRA_DESKTOP_VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)}
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$release/spectra-desktop" "$app/Contents/MacOS/spectra-desktop"
+cp "$bin" "$app/Contents/MacOS/spectra-desktop"
 cp "$root/assets/brand/macos/spectra.icns" "$app/Contents/Resources/spectra.icns"
 cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

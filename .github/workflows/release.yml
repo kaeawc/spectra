@@ -133,12 +133,79 @@ jobs:
             dist/spectra_*.cdx.json
           if-no-files-found: error
 
-  # Collects the four archives, writes SHA256SUMS, and checks what does not
-  # need a tag: the Homebrew formula, the signing and tap scripts, and a signed
-  # manifest over the real native archive with a throwaway key. Runs on macOS
-  # for brew; a manual dispatch dry run ends here.
+  # The desktop app (desktop/, its own cargo workspace and lockfile) for the two
+  # darwin targets, each on its native runner like the CLI builds: Spectra.app in
+  # spectra-desktop_<tag>_darwin_<arch>.tar.gz, with its SBOM. It is unsigned
+  # (ad-hoc) here; the codesign job signs and notarizes it with the CLI's
+  # identity. The build job's smoke test of the archive has its counterpart
+  # here: the version stamp, then a launch to Rune's ready receipt.
+  desktop:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            platform: darwin_arm64
+            runner: macos-26
+          - target: x86_64-apple-darwin
+            platform: darwin_amd64
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No build cache, as in the build job. desktop/ pins its own toolchain.
+      - name: Install the pinned Rust toolchain and target
+        working-directory: desktop
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add "$TARGET"
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-cyclonedx@0.5.10
+      - name: Build the archive and its SBOM
+        env:
+          TARGETS: ${{ matrix.target }}
+        run: bash scripts/dist-desktop.sh
+      - name: Smoke-test the archive
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          name="spectra-desktop_${VERSION}_${PLATFORM}"
+          tar -xzf "dist/$name.tar.gz" -C "$tmp"
+          app="$tmp/$name/Spectra.app"
+          got="$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")"
+          if [[ "$got" != "${VERSION#v}" ]]; then
+            echo "Spectra.app is version '$got', expected '${VERSION#v}'" >&2
+            exit 1
+          fi
+          codesign --verify --strict "$app"
+          python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["bomFormat"]=="CycloneDX" and d["components"], "empty SBOM"; assert d["metadata"]["component"]["name"]=="spectra-desktop", "wrong SBOM root"' "dist/$name.cdx.json"
+          bash scripts/release-desktop-launch.sh "$app" 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-desktop_${{ matrix.platform }}
+          path: |
+            dist/spectra-desktop_*.tar.gz
+            dist/spectra-desktop_*.cdx.json
+          if-no-files-found: error
+
+  # Collects the four CLI archives and the two desktop ones, writes SHA256SUMS,
+  # and checks what does not need a tag: the Homebrew formula, the signing and
+  # tap scripts, and a signed manifest over the real native archive with a
+  # throwaway key. Runs on macOS for brew; a manual dispatch dry run ends here.
   package:
-    needs: [version, build]
+    needs: [version, build, desktop]
     runs-on: macos-26
     timeout-minutes: 30
     env:
@@ -156,12 +223,21 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist
-      - name: Check the four archives and write the checksums
+      - name: Check the archives and write the checksums
         run: |
           set -euo pipefail
           for platform in darwin_arm64 darwin_amd64 linux_amd64 linux_arm64; do
             for ext in tar.gz cdx.json; do
               f="dist/spectra_${VERSION}_${platform}.${ext}"
+              if [[ ! -s "$f" ]]; then
+                echo "missing $f" >&2
+                exit 1
+              fi
+            done
+          done
+          for platform in darwin_arm64 darwin_amd64; do
+            for ext in tar.gz cdx.json; do
+              f="dist/spectra-desktop_${VERSION}_${platform}.${ext}"
               if [[ ! -s "$f" ]]; then
                 echo "missing $f" >&2
                 exit 1
@@ -188,6 +264,7 @@ jobs:
           bash scripts/test-release-checksums.sh
           bash scripts/test-release-tap.sh
           bash scripts/test-release-macos-sign.sh
+          bash scripts/test-release-desktop.sh --repo
           bash scripts/test-release-manifest.sh
       # Signs a copy of dist/ with a throwaway key and checks the native
       # (darwin arm64) archive's capabilities report the tag.
@@ -286,7 +363,7 @@ jobs:
           export NOTARY_KEY_PATH="$RUNNER_TEMP/notary-api-key.p8"
           (umask 077 && printf '%s\n' "$APPSTORE_CONNECT_API_KEY_P8" > "$NOTARY_KEY_PATH")
           trap 'rm -f "$NOTARY_KEY_PATH"' EXIT
-          bash scripts/notarize-archives.sh dist/spectra_"$VERSION"_darwin_*.tar.gz
+          bash scripts/notarize-archives.sh dist/spectra_"$VERSION"_darwin_*.tar.gz dist/spectra-desktop_"$VERSION"_darwin_*.tar.gz
       # Bare binaries cannot be stapled, so Gatekeeper looks the ticket up
       # online, and the lookup can lag the notary's verdict. Using spctl on a
       # bare binary is established practice rather than documented by Apple,
@@ -298,9 +375,11 @@ jobs:
           set -euo pipefail
           tmp="$(mktemp -d)"
           tar -xzf "dist/spectra_${VERSION}_darwin_arm64.tar.gz" -C "$tmp"
+          tar -xzf "dist/spectra-desktop_${VERSION}_darwin_arm64.tar.gz" -C "$tmp"
           bin="$tmp/spectra_${VERSION}_darwin_arm64/bin"
+          app="$tmp/spectra-desktop_${VERSION}_darwin_arm64/Spectra.app"
           for attempt in 1 2 3 4 5 6; do
-            if bash scripts/verify-darwin-signature.sh --notarized "$bin/spectra" "$bin/spectra-mcp" "$bin/spectra-helper"; then
+            if bash scripts/verify-darwin-signature.sh --notarized "$bin/spectra" "$bin/spectra-mcp" "$bin/spectra-helper" "$app"; then
               exit 0
             fi
             echo "Gatekeeper has no notarization ticket yet (attempt $attempt); retrying in 20s"
@@ -323,6 +402,14 @@ jobs:
               exit 1
             fi
           done
+      # The signed (or, without secrets, unsigned) desktop bundle has to get
+      # to Rune's ready receipt under the hardened runtime it was signed with.
+      - name: Launch the desktop app
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          tar -xzf "dist/spectra-desktop_${VERSION}_darwin_arm64.tar.gz" -C "$tmp"
+          bash scripts/release-desktop-launch.sh "$tmp/spectra-desktop_${VERSION}_darwin_arm64/Spectra.app" 90
       - name: Render Homebrew formula
         run: |
           set -euo pipefail
@@ -374,7 +461,8 @@ jobs:
           if-no-files-found: error
 
   # Attests the final archives (after codesign repacked the darwin ones), each
-  # with SLSA build provenance and with its CycloneDX SBOM. Verify with
+  # with SLSA build provenance and with its CycloneDX SBOM: the four CLI
+  # archives and the two desktop ones. Verify with
   # `gh attestation verify <archive> --repo kaeawc/spectra`. No secrets and no
   # environment: the attestation is signed with the workflow's OIDC identity.
   attest:
@@ -389,7 +477,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [darwin_arm64, darwin_amd64, linux_amd64, linux_arm64]
+        include:
+          - { product: spectra, platform: darwin_arm64 }
+          - { product: spectra, platform: darwin_amd64 }
+          - { product: spectra, platform: linux_amd64 }
+          - { product: spectra, platform: linux_arm64 }
+          - { product: spectra-desktop, platform: darwin_arm64 }
+          - { product: spectra-desktop, platform: darwin_amd64 }
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -397,19 +491,20 @@ jobs:
           path: dist
       - name: Check the archive against SHA256SUMS
         env:
+          PRODUCT: ${{ matrix.product }}
           PLATFORM: ${{ matrix.platform }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           cd dist
-          grep -F " spectra_${TAG}_${PLATFORM}.tar.gz" SHA256SUMS | sha256sum -c -
+          grep -F " ${PRODUCT}_${TAG}_${PLATFORM}.tar.gz" SHA256SUMS | sha256sum -c -
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/spectra_${{ github.ref_name }}_${{ matrix.platform }}.tar.gz
+          subject-path: dist/${{ matrix.product }}_${{ github.ref_name }}_${{ matrix.platform }}.tar.gz
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/spectra_${{ github.ref_name }}_${{ matrix.platform }}.tar.gz
-          sbom-path: dist/spectra_${{ github.ref_name }}_${{ matrix.platform }}.cdx.json
+          subject-path: dist/${{ matrix.product }}_${{ github.ref_name }}_${{ matrix.platform }}.tar.gz
+          sbom-path: dist/${{ matrix.product }}_${{ github.ref_name }}_${{ matrix.platform }}.cdx.json
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
@@ -434,7 +529,7 @@ jobs:
         run: |
           set -euo pipefail
           (cd dist && sha256sum -c SHA256SUMS)
-          args=("$TAG" dist/spectra_*.tar.gz dist/spectra_*.cdx.json dist/SHA256SUMS dist/checksums.txt dist/spectra-release.json dist/spectra-release.json.sig formula/spectra.rb --verify-tag --title "Spectra $TAG" --generate-notes)
+          args=("$TAG" dist/spectra_*.tar.gz dist/spectra_*.cdx.json dist/spectra-desktop_*.tar.gz dist/spectra-desktop_*.cdx.json dist/SHA256SUMS dist/checksums.txt dist/spectra-release.json dist/spectra-release.json.sig formula/spectra.rb --verify-tag --title "Spectra $TAG" --generate-notes)
           if [[ "$TAG" == *-* ]]; then
             args+=(--prerelease)
           fi
