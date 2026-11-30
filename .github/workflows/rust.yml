@@ -108,7 +108,7 @@ jobs:
   # crate in the shipped binaries' cargo tree, and a dependency-free protocol crate. Resolves
   # Cargo.lock only — no compilation; desktop/Cargo.lock is grepped. The Rust side of ci.yml's
   # core-boundary job.
-  core-boundary:
+  core-boundary-rust:
     needs: changes
     if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
@@ -550,7 +550,7 @@ jobs:
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, deny, core-boundary, lint-test, shape-diff, package, desktop-macos, desktop-linux, mcp-stdio-linux]
+    needs: [changes, fmt, fmt-desktop, deny, core-boundary-rust, lint-test, shape-diff, package, desktop-macos, desktop-linux, mcp-stdio-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
