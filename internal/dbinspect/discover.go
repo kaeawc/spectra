@@ -128,6 +128,9 @@ func DiscoverEnv(getenv func(string) string) []EnvHint {
 		case strings.Contains(value, "://"):
 			hint.Value = RedactDSN(value)
 			hint.Engine = engineFromScheme(value)
+		case strings.Contains(value, "="):
+			// libpq keyword form: "host=x password=y".
+			hint.Value = RedactDSN(value)
 		default:
 			hint.Value = value
 		}

@@ -3,6 +3,7 @@ package dbinspect
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +24,18 @@ func TestRedactDSN(t *testing.T) {
 			"postgres://app@db.internal/orders"},
 		{"keyword form", "host=db.internal user=app password=s3cret dbname=orders",
 			"host=db.internal user=app password=[redacted] dbname=orders"},
+		{"keyword form quoted", "host=db user=app password='s3 cret' dbname=orders",
+			"host=db user=app password=[redacted] dbname=orders"},
+		{"keyword form quoted escape", `password='it\'s a secret' host=db`,
+			"password=[redacted] host=db"},
+		{"keyword form spaced equals", "host=db password = s3cret dbname=orders",
+			"host=db password=[redacted] dbname=orders"},
+		{"keyword form unterminated quote", "host=db password='s3 cret",
+			"host=db password=[redacted]"},
+		{"keyword form quoted other value kept whole", "host=db application_name='a b' password=x",
+			"host=db application_name='a b' password=[redacted]"},
+		{"keyword form ssl key passphrase", "host=db sslpassword=k3y", "host=db sslpassword=[redacted]"},
+		{"keyword form no password", "host=db dbname=orders", "host=db dbname=orders"},
 		{"bare string", "s3cret", "[redacted]"},
 		{"empty", "", ""},
 	}
@@ -76,6 +89,22 @@ func TestDiscoverEnv(t *testing.T) {
 	}
 	if h := byName["PGHOST"]; h.Value != "db.internal" {
 		t.Errorf("PGHOST should keep its value: %+v", h)
+	}
+}
+
+func TestDiscoverEnvRedactsKeywordDSN(t *testing.T) {
+	t.Parallel()
+	env := map[string]string{
+		"POSTGRES_DSN": "host=db user=app password='s3 cret' dbname=orders",
+		"POSTGRES_URL": "host=db password=s3cret",
+	}
+	got := DiscoverEnv(func(k string) string { return env[k] })
+	want := []EnvHint{
+		{Name: "POSTGRES_URL", Engine: EnginePostgres, Value: "host=db password=[redacted]"},
+		{Name: "POSTGRES_DSN", Engine: EnginePostgres, Value: "host=db user=app password=[redacted] dbname=orders"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("DiscoverEnv = %+v, want %+v", got, want)
 	}
 }
 

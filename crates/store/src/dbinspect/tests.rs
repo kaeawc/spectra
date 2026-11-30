@@ -54,6 +54,15 @@ fn redact_dsn_masks_passwords() {
         ("sqlite://", "sqlite:"),
         ("sqlite:///abs/app.db", "sqlite:///abs/app.db"),
         ("host=a  PASSWORD=x", "host=a PASSWORD=[redacted]"),
+        // Keyword values follow libpq: quoted values keep their spaces, a backslash escapes, and
+        // whitespace may surround `=`.
+        ("host=db user=app password='s3 cret' dbname=orders", "host=db user=app password=[redacted] dbname=orders"),
+        (r"password='it\'s a secret' host=db", "password=[redacted] host=db"),
+        ("host=db password = s3cret dbname=orders", "host=db password=[redacted] dbname=orders"),
+        ("host=db password='s3 cret", "host=db password=[redacted]"),
+        ("host=db application_name='a b' password=x", "host=db application_name='a b' password=[redacted]"),
+        ("host=db sslpassword=k3y", "host=db sslpassword=[redacted]"),
+        ("host=db dbname=orders", "host=db dbname=orders"),
     ];
     for (input, want) in cases {
         assert_eq!(redact_dsn(input), want, "{input}");
@@ -102,6 +111,23 @@ fn discover_env_redacts() {
     assert!(!url.value.contains("s3cret"), "{url:?}");
     assert_eq!(by("PGPASSWORD").value, "[redacted]");
     assert_eq!(by("PGHOST").value, "db.internal");
+}
+
+#[test]
+fn discover_env_redacts_keyword_dsns() {
+    let env: BTreeMapEnv =
+        [("POSTGRES_DSN", "host=db user=app password='s3 cret' dbname=orders"), ("POSTGRES_URL", "host=db password=s3cret")]
+            .into_iter()
+            .collect();
+    let got = discover_env(|k| env.get(k).map(|v| (*v).to_string()).unwrap_or_default());
+    let pairs: Vec<(&str, &str, Engine)> = got.iter().map(|h| (h.name.as_str(), h.value.as_str(), h.engine)).collect();
+    assert_eq!(
+        pairs,
+        [
+            ("POSTGRES_URL", "host=db password=[redacted]", Engine::Postgres),
+            ("POSTGRES_DSN", "host=db user=app password=[redacted] dbname=orders", Engine::Postgres),
+        ]
+    );
 }
 
 type BTreeMapEnv = std::collections::BTreeMap<&'static str, &'static str>;

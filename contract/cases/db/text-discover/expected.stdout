@@ -7,9 +7,10 @@ live connections (4):
   redis       104      worker-with-a-long-…  cache.internal.example.co…  close_wait
   mongodb     105      mongo-shell           10.0.0.9:27018              established
 
-connection env vars (8):
+connection env vars (9):
   DATABASE_URL     postgres://app:[redacted]@db.internal:5432/orders?sslmode=require (postgres)
-  POSTGRES_DSN     host=db user=app password=x dbname=orders (postgres)
+  POSTGRES_URL     host=db user=app password=[redacted] dbname=orders (postgres)
+  POSTGRES_DSN     host=db user=app password=[redacted] dbname=orders (postgres)
   PGHOST           db.internal (postgres)
   PGPASSWORD       [redacted] (postgres)
   MYSQL_HOST       mysql.internal (mysql)

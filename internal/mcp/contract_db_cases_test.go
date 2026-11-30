@@ -384,7 +384,8 @@ func init() {
 		"MYSQL_PWD":    "hunter2",
 		"MONGODB_URI":  "mongodb+srv://ops:pw@cluster0.example.net/admin",
 		"REDIS_URL":    "redis://:p%40ss@cache:6379/0",
-		"POSTGRES_DSN": "host=db user=app password=x dbname=orders",
+		"POSTGRES_DSN": "host=db user=app password='p w' dbname=orders",
+		"POSTGRES_URL": "host=db user=app password=x dbname=orders",
 		"MYSQL_HOST":   "mysql.internal",
 	}
 	fail := proc.Response{Result: proc.Result{ExitCode: 1}}

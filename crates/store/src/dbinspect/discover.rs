@@ -136,6 +136,9 @@ pub fn discover_env(getenv: impl Fn(&str) -> String) -> Vec<EnvHint> {
         } else if value.contains("://") {
             hint.value = redact_dsn(&value);
             hint.engine = engine_from_scheme(&value);
+        } else if value.contains('=') {
+            // libpq keyword form: "host=x password=y".
+            hint.value = redact_dsn(&value);
         } else {
             hint.value = value;
         }

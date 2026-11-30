@@ -40,8 +40,13 @@
       "engine": "postgres"
     },
     {
+      "name": "POSTGRES_URL",
+      "value": "host=db user=app password=[redacted] dbname=orders",
+      "engine": "postgres"
+    },
+    {
       "name": "POSTGRES_DSN",
-      "value": "host=db user=app password=x dbname=orders",
+      "value": "host=db user=app password=[redacted] dbname=orders",
       "engine": "postgres"
     },
     {
