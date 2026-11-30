@@ -519,7 +519,7 @@ impl Service {
     }
 
     /// Sends `n` to every subscriber that wants it. A subscriber whose queue is full loses its
-    /// oldest queued sample instead, so it always ends up with the newest one.
+    /// oldest queued sample instead, or `n` when only events are queued (see [`subqueue`]).
     pub(super) fn fanout(&self, core: &mut Core, n: &Notification, samples: bool) {
         for sub in &core.subscribers {
             if samples && !sub.samples {

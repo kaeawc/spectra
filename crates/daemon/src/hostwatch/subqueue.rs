@@ -1,7 +1,13 @@
-//! A watch subscriber's bounded queue. A subscriber that falls behind must still see the newest
-//! sample: when the queue is full, the oldest queued sample makes room (or, when only events are
-//! queued, the oldest message), so the message just pushed is always kept and the queue never
-//! grows past its capacity.
+//! A watch subscriber's bounded queue. Each sample supersedes the last one, but alert events are
+//! edge-triggered and never re-sent. So when the queue is full, the oldest queued sample makes
+//! room for the new message (a sample, or an event). A queued event is never evicted: with no
+//! sample left to evict, the incoming message is dropped. The queue never grows past its
+//! capacity.
+//!
+//! This departs from Go on purpose (#948). Go's `fanoutLocked` (internal/hostwatch/service.go)
+//! always drops the incoming message on a full queue, so a stalled subscriber can lose the newest
+//! sample. Here the newest sample wins over older ones. An event is dropped only when the queue is
+//! full of events, which is the only case where Go would also drop it.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
@@ -49,26 +55,27 @@ pub(super) fn with_capacity(capacity: usize) -> (Sender, Receiver) {
 }
 
 impl Sender {
-    /// Queues `n`. On a full queue it evicts and returns the oldest queued sample, or the oldest
-    /// message when none is a sample, so `n` itself is never the one lost.
+    /// Queues `n` and returns what a full queue lost: the oldest queued sample it evicted for
+    /// `n`, or `n` itself when every queued message is an event.
     pub(super) fn push(&self, n: Notification) -> Option<Notification> {
-        let evicted = {
+        let lost = {
             let mut st = lock(&self.0.state);
             if st.receiver_gone {
                 return None;
             }
-            let evicted = if st.items.len() >= st.capacity {
-                let i = st.items.iter().position(|m| matches!(m, Notification::Sample(_))).unwrap_or(0);
-                st.items.remove(i)
-            } else {
-                None
-            };
+            let mut lost = None;
+            if st.items.len() >= st.capacity {
+                match st.items.iter().position(|m| matches!(m, Notification::Sample(_))) {
+                    Some(i) => lost = st.items.remove(i),
+                    None => return Some(n),
+                }
+            }
             st.items.push_back(n);
-            evicted
+            lost
         };
         self.0.ready.notify_one();
         self.0.cv.notify_all();
-        evicted
+        lost
     }
 }
 

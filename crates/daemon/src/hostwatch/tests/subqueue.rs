@@ -55,16 +55,51 @@ fn queued_events_outlive_the_samples_around_them() {
     assert_eq!(got[1..].iter().map(load).collect::<Vec<_>>(), [3.0, 4.0]);
 }
 
+fn ids(got: &[Notification]) -> Vec<String> {
+    got.iter()
+        .map(|m| match m {
+            Notification::Event(e) => e.alert.id.clone(),
+            Notification::Sample(s) => format!("s{}", s.load1),
+        })
+        .collect()
+}
+
 #[test]
-fn a_queue_of_only_events_drops_the_oldest_and_still_takes_the_new_sample() {
+fn a_queue_of_only_events_drops_the_incoming_sample_and_keeps_every_event() {
     let (tx, mut rx) = subqueue::with_capacity(2);
     tx.push(event("a"));
     tx.push(event("b"));
-    let evicted = tx.push(sample(9.0)).expect("evicts");
-    assert!(matches!(&evicted, Notification::Event(e) if e.alert.id == "a"), "{evicted:?}");
-    let got = drain(&mut rx);
-    assert!(matches!(&got[0], Notification::Event(e) if e.alert.id == "b"), "{got:?}");
-    assert_eq!(load(&got[1]), 9.0);
+    let lost = tx.push(sample(9.0)).expect("a full queue loses something");
+    assert_eq!(load(&lost), 9.0, "the incoming sample, not an event");
+    assert_eq!(ids(&drain(&mut rx)), ["a", "b"]);
+}
+
+#[test]
+fn an_incoming_event_evicts_a_queued_sample_never_an_event() {
+    let (tx, mut rx) = subqueue::with_capacity(3);
+    tx.push(event("a"));
+    tx.push(sample(1.0));
+    tx.push(event("b"));
+    assert_eq!(tx.push(event("c")).as_ref().map(load), Some(1.0), "the sample makes room");
+    let lost = tx.push(event("d")).expect("full of events");
+    assert!(matches!(&lost, Notification::Event(e) if e.alert.id == "d"), "the incoming event is dropped: {lost:?}");
+    assert_eq!(ids(&drain(&mut rx)), ["a", "b", "c"]);
+}
+
+// The review's case: one tick sends a sample and then a queue's worth of alert transitions, and
+// the next tick's sample must not cost the first of them.
+#[test]
+fn a_tick_of_events_then_a_new_sample_keeps_the_first_event() {
+    let (tx, mut rx) = subqueue::channel();
+    tx.push(sample(1.0));
+    for i in 1..=CAPACITY {
+        tx.push(event(&format!("e{i}")));
+    }
+    let lost = tx.push(sample(2.0)).expect("full of events");
+    assert_eq!(load(&lost), 2.0, "the new sample is dropped, not an event");
+    let got = ids(&drain(&mut rx));
+    let want: Vec<String> = (1..=CAPACITY).map(|i| format!("e{i}")).collect();
+    assert_eq!(got, want, "every event survives, e1 first");
 }
 
 #[test]
