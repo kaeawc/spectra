@@ -92,8 +92,11 @@ echo "=== Release Checklist ==="
 echo ""
 
 echo "Build:"
-check "spectra binary" go build -ldflags "-s -w" -o spectra ./cmd/spectra/
-check "spectra-helper binary" go build -ldflags "-s -w" -o spectra-helper ./cmd/spectra-helper/
+# The dist profile is what the release archives are built with (scripts/dist.sh);
+# the binaries are copied to the repository root, where the steps below sign them.
+check "release binaries (dist profile)" cargo build --locked --profile dist -p kae-spectra -p kae-spectra-mcp -p kae-spectra-helper
+check "spectra binary" cp target/dist/spectra spectra
+check "spectra-helper binary" cp target/dist/spectra-helper spectra-helper
 
 echo ""
 echo "Signing:"

@@ -64,8 +64,12 @@ VERSION=vX.Y.Z make dist
 ```
 
 This writes `dist/spectra_<version>_{darwin,linux}_{arm64,amd64}.tar.gz` and
-`dist/checksums.txt`. Darwin builds need Xcode's command-line tools for cgo;
-Linux builds are static and cross-compile from macOS.
+`dist/SHA256SUMS` (also written as `dist/checksums.txt`), plus a CycloneDX
+SBOM per archive. `scripts/dist.sh` builds the machine's own target with
+`cargo build --profile dist` (set `TARGETS` for another target of the same OS
+and architecture family); the release workflow builds each target on a native
+runner, and the Linux archives are static musl builds. Without `cargo
+cyclonedx` installed, set `SKIP_SBOM=1`.
 To sign the darwin binaries inside the archives:
 
 ```bash
