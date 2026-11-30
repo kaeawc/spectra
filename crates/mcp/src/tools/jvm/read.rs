@@ -15,7 +15,7 @@ use crate::result::{ToolResult, tool_error};
 use crate::tools::Deps;
 
 /// Go's `summarizeJVM`.
-pub(super) fn summarize_jvm(info: &Info) -> String {
+pub(in crate::tools) fn summarize_jvm(info: &Info) -> String {
     format!(
         "jvm pid={} main={} java={} vendor={} threads={} jdk={}",
         info.pid, info.main_class, info.jdk_version, info.jdk_vendor, info.thread_count, info.jdk_path

@@ -1,5 +1,5 @@
-//! The `process, inspect_app, snapshot` tool handlers (Go's `toolProcess`, `toolInspectApp` and
-//! `toolSnapshot` in `internal/mcp/tools.go`).
+//! The `process, inspect_app, snapshot, triage` tool handlers (Go's `toolProcess`,
+//! `toolInspectApp`, `toolSnapshot` and `toolTriage` in `internal/mcp/tools.go`).
 //!
 //! `process operation=history` asks the running daemon (`history.rs`); the Rust daemon does not
 //! serve `process.history` yet (#809), so against it the call fails like any daemon error.
@@ -22,6 +22,7 @@ mod process;
 mod snapshot;
 #[cfg(test)]
 mod tests;
+mod triage;
 
 /// Registers this module's tools.
 pub fn register(reg: &mut Registry, deps: &Deps) {
@@ -31,6 +32,8 @@ pub fn register(reg: &mut Registry, deps: &Deps) {
     let _ = reg.register("inspect_app", move |ctx, raw| inspect::tool(&d, ctx, raw));
     let d = deps.clone();
     let _ = reg.register_job("snapshot", move |ctx, raw| snapshot::tool(&d, ctx, raw), snapshot::validate);
+    let d = deps.clone();
+    let _ = reg.register_job("triage", move |ctx, raw| triage::tool(&d, ctx, raw), triage::validate);
 }
 
 /// A tool's envelope with its evidence and next actions: Go's `toolText(toolEnvelope{...})`.

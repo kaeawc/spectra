@@ -154,7 +154,7 @@ pub(super) fn tool(deps: &Deps, ctx: &CallCtx, raw: Option<&RawValue>) -> ToolRe
 }
 
 /// One bundle through the command layer: its result, or the text of the error.
-fn inspect_one(deps: &Deps, path: &str, opts: &Options) -> Result<Inspection, String> {
+pub(super) fn inspect_one(deps: &Deps, path: &str, opts: &Options) -> Result<Inspection, String> {
     let report = api::inspect(&deps.cli, Options { paths: vec![path.to_string()], ..opts.clone() }).map_err(|e| e.to_string())?;
     match report.results.into_iter().next() {
         Some(r) => Ok(r),
@@ -243,7 +243,7 @@ fn group_connections_by_pid(conns: &[AttributedConnection]) -> BTreeMap<String, 
 }
 
 /// Go's `summarizeApp`.
-fn summarize_app(r: &Inspection) -> Vec<String> {
+pub(super) fn summarize_app(r: &Inspection) -> Vec<String> {
     let mut out = vec![format!("{}: UI={} runtime={} language={} confidence={}", r.path, r.ui, r.runtime, r.language, r.confidence)];
     if !r.bundle_id.is_empty() || !r.app_version.is_empty() {
         out.push(format!("bundle={} version={} build={}", r.bundle_id, r.app_version, r.build_number));

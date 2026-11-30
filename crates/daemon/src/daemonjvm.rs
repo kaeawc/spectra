@@ -15,7 +15,7 @@ use spectra_base::clock::Clock;
 use spectra_base::gojson::GoDuration;
 use spectra_base::proc::CancelToken;
 
-use crate::bounded::bounded;
+use crate::bounded::{Messages, bounded, bounded_with};
 use crate::cache::{Cached, CollectFn, Policy};
 use crate::daemonhost::cached_rpc;
 use crate::goduration::format_duration;
@@ -29,11 +29,15 @@ pub const METHOD_HEAP_HISTOGRAM: &str = "jvm.heap_histogram";
 pub const METHOD_THREAD_DUMP: &str = "jvm.thread_dump";
 pub const METHOD_VM_MEMORY: &str = "jvm.vm_memory";
 pub const METHOD_NMT: &str = "jvm.nmt";
+/// The rule findings about one JVM.
+pub const METHOD_FINDINGS: &str = "jvm.findings";
 
 /// How stale a cached `jvm.list` answer may be.
 pub const DEFAULT_TTL: Duration = Duration::from_secs(5);
 /// Bounds one shared `jvm.list` collection.
 pub const DEFAULT_LIST_TIMEOUT: Duration = Duration::from_secs(30);
+/// Bounds the snapshot behind one `jvm.findings` call.
+pub const DEFAULT_FINDINGS_TIMEOUT: Duration = Duration::from_secs(60);
 /// Bounds one per-pid read; `jvm.explain` adds its trend window on top.
 pub const DEFAULT_READ_TIMEOUT: Duration = Duration::from_secs(60);
 /// Caps `jvm.explain`'s samples.
@@ -56,6 +60,25 @@ pub type NmtFn = Arc<dyn Fn(i64, &str, &CancelToken) -> Result<Box<RawValue>, St
 /// Explains a JVM from `request`.
 pub type ExplainFn = Arc<dyn Fn(&ExplainRequest, &CancelToken) -> Result<Box<RawValue>, String> + Send + Sync>;
 
+/// Builds a snapshot of the host, evaluates the rule catalog against it and keeps the findings
+/// about `pid`, encoded as [`FindingsResult`]'s JSON. `Err` is the call's message, such as `pid 9
+/// is not a running JVM`.
+pub type FindingsFn = Arc<dyn Fn(i64, &CancelToken) -> Result<Box<RawValue>, String> + Send + Sync>;
+
+/// The only process rule whose subject is `<command> pid <n>`: its command is arbitrary, so only
+/// the suffix is trustworthy there (Go's `processMemoryHogRule`).
+pub const PROCESS_MEMORY_HOG_RULE: &str = "process-memory-hog";
+
+/// Whether a finding is about `pid`. Every other process rule (per-JVM rules, fd-pressure) uses
+/// `PID <n>` optionally followed by a space and detail (Go's `findingIsPID`).
+pub fn finding_is_pid(rule_id: &str, subject: &str, pid: i64) -> bool {
+    if rule_id == PROCESS_MEMORY_HOG_RULE {
+        return subject.ends_with(&format!(" pid {pid}"));
+    }
+    let prefix = format!("PID {pid}");
+    subject == prefix || subject.starts_with(&format!("{prefix} "))
+}
+
 /// `spectra jvm explain`'s flags, defaults filled in.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExplainRequest {
@@ -77,6 +100,7 @@ pub struct Collectors {
     pub thread_dump: Option<PidFn>,
     pub vm_memory: Option<PidFn>,
     pub nmt: Option<NmtFn>,
+    pub findings: Option<FindingsFn>,
 }
 
 /// How a [`Service`] runs. Zero durations select the defaults.
@@ -87,6 +111,7 @@ pub struct Options {
     pub ttl: Duration,
     pub list_timeout: Duration,
     pub read_timeout: Duration,
+    pub findings_timeout: Duration,
 }
 
 /// Serves the JVM methods.
@@ -94,6 +119,7 @@ pub struct Service {
     collectors: Collectors,
     list: Option<Arc<Cached>>,
     read_timeout: Duration,
+    findings_timeout: Duration,
 }
 
 impl Service {
@@ -110,7 +136,12 @@ impl Service {
             };
             Cached::new(policy, collect, opts.clock.clone())
         });
-        Arc::new(Service { collectors: opts.collectors, list, read_timeout: or(opts.read_timeout, DEFAULT_READ_TIMEOUT) })
+        Arc::new(Service {
+            collectors: opts.collectors,
+            list,
+            read_timeout: or(opts.read_timeout, DEFAULT_READ_TIMEOUT),
+            findings_timeout: or(opts.findings_timeout, DEFAULT_FINDINGS_TIMEOUT),
+        })
     }
 
     /// The `jvm.list` cache.
@@ -144,6 +175,7 @@ impl Service {
         read!(thread_dump, METHOD_THREAD_DUMP, thread_dump_rpc);
         read!(vm_memory, METHOD_VM_MEMORY, vm_memory_rpc);
         read!(nmt, METHOD_NMT, nmt_rpc);
+        read!(findings, METHOD_FINDINGS, findings_rpc);
     }
 
     async fn pid_read(self: Arc<Self>, req: Request, method: &'static str, read: Option<PidFn>) -> HandlerResult {
@@ -190,6 +222,18 @@ impl Service {
         }
         let Some(read) = self.collectors.nmt.clone() else { return Err(not_found()) };
         bounded(&req.done, METHOD_NMT, self.read_timeout, move |t| read(pid, &mode, t).map_err(HandlerError::internal)).await
+    }
+
+    async fn findings_rpc(self: Arc<Self>, req: Request) -> HandlerResult {
+        const SPEC: Spec = Spec { go_type: "struct { PID int \"json:\\\"pid\\\"\" }", fields: &[("pid", Kind::Int)] };
+        let pid = valid_pid(Scalar::int(&decode_scalars(&req, &SPEC)?, "pid"))?;
+        let Some(findings) = self.collectors.findings.clone() else { return Err(not_found()) };
+        let msg = Messages {
+            timed_out: "jvm findings: snapshot: context deadline exceeded".into(),
+            canceled: "jvm findings: snapshot: context canceled".into(),
+            panicked: "jvm findings: snapshot panicked:".into(),
+        };
+        bounded_with(&req.done, self.findings_timeout, msg, move |t| findings(pid, t).map_err(HandlerError::internal)).await
     }
 
     async fn explain_rpc(self: Arc<Self>, req: Request) -> HandlerResult {

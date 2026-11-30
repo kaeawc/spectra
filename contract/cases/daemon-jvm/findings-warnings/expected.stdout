@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"pid 12 is not a running JVM (jvm: jps not found in PATH; toolchain: no JDKs)"}}

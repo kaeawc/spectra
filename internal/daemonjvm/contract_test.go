@@ -19,6 +19,8 @@ import (
 	"github.com/kaeawc/spectra/internal/daemon"
 	"github.com/kaeawc/spectra/internal/jsonrpc"
 	"github.com/kaeawc/spectra/internal/jvm"
+	"github.com/kaeawc/spectra/internal/rules"
+	"github.com/kaeawc/spectra/internal/snapshot"
 )
 
 // A daemon-jvm case scripts the JVM list and the JDK tools behind the daemon's
@@ -52,9 +54,14 @@ type ctJVMStep struct {
 }
 
 type ctJVMInput struct {
-	Start         string `json:"start"`
-	ListTimeoutMS int64  `json:"list_timeout_ms,omitempty"`
-	ReadTimeoutMS int64  `json:"read_timeout_ms,omitempty"`
+	Start             string `json:"start"`
+	ListTimeoutMS     int64  `json:"list_timeout_ms,omitempty"`
+	ReadTimeoutMS     int64  `json:"read_timeout_ms,omitempty"`
+	FindingsTimeoutMS int64  `json:"findings_timeout_ms,omitempty"`
+	// Snapshot is what the snapshot behind jvm.findings does: "two" has two
+	// JVMs (12 and 123) and an empty rule catalog, "warn" has none and two
+	// warnings, "block" waits for its context to end, "panic" panics.
+	Snapshot string `json:"snapshot,omitempty"`
 	// Tool is how the JDK tool behind a read behaves: "block" waits for its
 	// context to end, "panic" panics; empty fails at once.
 	Tool  string      `json:"tool,omitempty"`
@@ -121,7 +128,21 @@ func ctJVMRun(t *testing.T, name string, in ctJVMInput) {
 		}
 	}
 	ms := func(v int64) time.Duration { return time.Duration(v) * time.Millisecond }
-	svc := NewService(Options{List: list, Runner: runner, Clock: clk, ListTimeout: ms(in.ListTimeoutMS), ReadTimeout: ms(in.ReadTimeoutMS)})
+	snap := func(ctx context.Context) snapshot.Snapshot {
+		switch in.Snapshot {
+		case "block":
+			<-ctx.Done()
+		case "panic":
+			panic("boom")
+		case "warn":
+			return snapshot.Snapshot{Warnings: []string{"jvm: jps not found in PATH", "toolchain: no JDKs"}}
+		}
+		return snapshot.Snapshot{JVMs: []jvm.Info{{PID: 12}, {PID: 123}}}
+	}
+	svc := NewService(Options{
+		List: list, Runner: runner, Clock: clk, ListTimeout: ms(in.ListTimeoutMS), ReadTimeout: ms(in.ReadTimeoutMS),
+		Snapshot: snap, Catalog: []rules.Rule{}, FindingsTimeout: ms(in.FindingsTimeoutMS),
+	})
 
 	dir, err := os.MkdirTemp("/tmp", "spdj-")
 	if err != nil {
@@ -131,6 +152,7 @@ func ctJVMRun(t *testing.T, name string, in ctJVMInput) {
 	paths := daemon.Paths{Dir: dir, Socket: filepath.Join(dir, "daemon.sock"), Lock: filepath.Join(dir, "daemon.lock"), PID: filepath.Join(dir, "daemon.pid")}
 	server := daemon.New(daemon.Options{Paths: paths, Version: "dev"})
 	server.Register(MethodList, svc.listRPC)
+	server.Register(MethodFindings, svc.findingsRPC)
 	RegisterReadMethods(server, svc)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)

@@ -24,8 +24,14 @@ fn clock() -> Arc<FakeClock> {
 
 fn serve(collectors: Collectors, tweak: impl FnOnce(&mut Options)) -> (RunningServer, Client, Arc<FakeClock>, Arc<Service>) {
     let clock = clock();
-    let mut opts =
-        Options { collectors, clock: clock.clone(), ttl: Duration::ZERO, list_timeout: Duration::ZERO, read_timeout: Duration::ZERO };
+    let mut opts = Options {
+        collectors,
+        clock: clock.clone(),
+        ttl: Duration::ZERO,
+        list_timeout: Duration::ZERO,
+        read_timeout: Duration::ZERO,
+        findings_timeout: Duration::ZERO,
+    };
     tweak(&mut opts);
     let svc = Service::new(opts);
     let dir = ShortDir::new();
@@ -75,6 +81,7 @@ fn reads(ran: &Arc<AtomicU32>) -> Collectors {
             c.fetch_add(1, Ordering::SeqCst);
             Ok(raw("{\"ok\":true}"))
         })),
+        findings: None,
     }
 }
 
@@ -177,6 +184,7 @@ fn blocking(started: &mpsc::Sender<()>, stopped: &mpsc::Sender<()>) -> Collector
         thread_dump: Some(Arc::new(move |_, t| w4(t))),
         vm_memory: Some(Arc::new(move |_, t| w5(t))),
         nmt: Some(Arc::new(move |_, _, t| w6(t))),
+        findings: None,
     }
 }
 
@@ -331,6 +339,112 @@ fn a_hung_or_panicking_list_collection_is_an_error_and_the_next_call_collects_ag
     );
     assert_eq!(rpc_error(call(&c, METHOD_LIST, None).expect_err("panic")).1, "jvm list: collector panicked: boom");
     assert_eq!(call(&c, METHOD_LIST, None).expect("recollects"), serde_json::json!([{"pid": 2}]));
+}
+
+// ---- jvm.findings ----
+
+fn findings_only(f: FindingsFn) -> Collectors {
+    Collectors { findings: Some(f), ..Collectors::default() }
+}
+
+// Go: TestFindingsFiltersToPID (the subject rules).
+#[test]
+fn a_finding_is_about_a_pid_by_its_subject() {
+    let about_12 = [
+        ("test-rule", "PID 12"),
+        ("test-rule", "PID 12 (com.example.Main)"),
+        ("test-rule", "PID 12 NMT Internal"),
+        ("test-rule", "PID 12 (com.example.Main) deadlock: a, b"),
+        (PROCESS_MEMORY_HOG_RULE, "java pid 12"),
+        (PROCESS_MEMORY_HOG_RULE, "PID 99 helper pid 12"),
+    ];
+    for (rule, subject) in about_12 {
+        assert!(finding_is_pid(rule, subject, 12), "{rule} {subject}");
+    }
+    let not_12 = [
+        ("test-rule", "PID 123 (com.example.Other)"),
+        ("test-rule", "PID 123"),
+        ("test-rule", "PID 12x"),
+        // The suffix form belongs to process-memory-hog only.
+        ("test-rule", "java pid 12"),
+        ("test-rule", "host memory"),
+        ("test-rule", ""),
+        (PROCESS_MEMORY_HOG_RULE, "java pid 123"),
+        // A command named "PID 12 helper" running as pid 123.
+        (PROCESS_MEMORY_HOG_RULE, "PID 12 helper pid 123"),
+    ];
+    for (rule, subject) in not_12 {
+        assert!(!finding_is_pid(rule, subject, 12), "{rule} {subject}");
+    }
+}
+
+// Go: TestFindingsInvalidAndUnknownPID and the socket test's findings calls.
+#[test]
+fn findings_checks_the_pid_and_passes_the_collectors_answer_or_error() {
+    let calls = Arc::new(AtomicU32::new(0));
+    let n = Arc::clone(&calls);
+    let (_running, c, _, _) = serve(
+        findings_only(Arc::new(move |pid, _| {
+            n.fetch_add(1, Ordering::SeqCst);
+            if pid == 99 { Err("pid 99 is not a running JVM".into()) } else { Ok(raw(&format!("{{\"pid\":{pid},\"findings\":[]}}"))) }
+        })),
+        |_| {},
+    );
+    for pid in ["0", "-1"] {
+        let (code, message) = rpc_error(call(&c, METHOD_FINDINGS, Some(&format!("{{\"pid\":{pid}}}"))).expect_err(pid));
+        assert_eq!((code, message.as_str()), (CODE_INVALID_PARAMS, "positive pid required"));
+    }
+    assert_eq!(calls.load(Ordering::SeqCst), 0, "an invalid pid built a snapshot");
+    assert_eq!(call(&c, METHOD_FINDINGS, Some(r#"{"pid":12}"#)).expect("findings"), serde_json::json!({"pid": 12, "findings": []}));
+    let (code, message) = rpc_error(call(&c, METHOD_FINDINGS, Some(r#"{"pid":99}"#)).expect_err("unknown"));
+    assert_eq!((code, message.as_str()), (CODE_INTERNAL_ERROR, "pid 99 is not a running JVM"));
+    let (code, _) = rpc_error(call(&c, METHOD_FINDINGS, Some(r#""bad""#)).expect_err("bad params"));
+    assert_eq!(code, CODE_INVALID_PARAMS);
+}
+
+// Go: TestFindingsSnapshotTimeoutAndPanic.
+#[test]
+fn findings_timeout_cancel_and_panic_read_like_a_snapshot_failure() {
+    let (_running, c, _, _) = serve(
+        findings_only(Arc::new(|_, t| {
+            while !t.is_cancelled() {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Err("context canceled".into())
+        })),
+        |o| o.findings_timeout = Duration::from_millis(20),
+    );
+    assert_eq!(
+        rpc_error(call(&c, METHOD_FINDINGS, Some(r#"{"pid":12}"#)).expect_err("timeout")),
+        (CODE_INTERNAL_ERROR, "jvm findings: snapshot: context deadline exceeded".to_string())
+    );
+    let (_running, c, _, _) = serve(findings_only(Arc::new(|_, _| panic!("boom"))), |_| {});
+    assert_eq!(
+        rpc_error(call(&c, METHOD_FINDINGS, Some(r#"{"pid":12}"#)).expect_err("panic")),
+        (CODE_INTERNAL_ERROR, "jvm findings: snapshot panicked: boom".to_string())
+    );
+    // Closing the connection releases a findings waiter too.
+    let (stopped_tx, stopped) = mpsc::channel();
+    let (_running, c, _, _) = serve(
+        findings_only(Arc::new(move |_, t| {
+            while !t.is_cancelled() {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let _ = stopped_tx.send(());
+            Err("context canceled".into())
+        })),
+        |_| {},
+    );
+    let c = Arc::new(c);
+    let p = raw(r#"{"pid":12}"#);
+    let caller = {
+        let c = Arc::clone(&c);
+        std::thread::spawn(move || c.call_raw(METHOD_FINDINGS, Some(&p), Duration::from_secs(60)))
+    };
+    std::thread::sleep(Duration::from_millis(50));
+    c.close();
+    assert!(caller.join().expect("caller").is_err());
+    stopped.recv_timeout(T).expect("the work saw the cancel");
 }
 
 // Go's `call` checks the context after the result, so a JDK tool that gives up at the same moment

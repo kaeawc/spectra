@@ -1,0 +1,67 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "snapshot": "two",
+  "steps": [
+    {
+      "op": "request",
+      "method": "jvm.findings"
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": -1
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": "12"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": [
+        12
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "jvm.findings",
+      "params": {
+        "PID": 12
+      }
+    }
+  ]
+}
