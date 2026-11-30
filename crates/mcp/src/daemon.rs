@@ -351,3 +351,28 @@ impl Stream for DaemonStream {
         if cancel.is_cancelled() { Ok(()) } else { result }
     }
 }
+
+#[cfg(test)]
+mod mailbox_tests {
+    use super::*;
+
+    fn sample(load1: f64) -> DaemonSample {
+        DaemonSample { load1, ..DaemonSample::default() }
+    }
+
+    // A consumer that falls behind is handed only the newest sample, never the ones it missed.
+    #[test]
+    fn a_stalled_consumer_takes_only_the_newest_sample() {
+        let mail = Mailbox::default();
+        for i in 0..60 {
+            mail.put(|p| p.sample = Some(sample(100.0 + f64::from(i))));
+        }
+        mail.put(|p| p.event = true);
+        mail.put(|p| p.event = true);
+        let got = mail.take(Duration::ZERO);
+        assert_eq!(got.sample.map(|s| s.load1), Some(159.0));
+        assert!(got.event, "the events coalesce into one");
+        let next = mail.take(Duration::ZERO);
+        assert!(next.sample.is_none() && !next.event && next.end.is_none(), "nothing is left queued behind it");
+    }
+}

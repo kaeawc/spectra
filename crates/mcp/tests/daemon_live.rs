@@ -446,8 +446,9 @@ fn a_slow_consumer_sees_the_newest_sample_not_a_backlog() {
     assert!(last >= 159.0, "the newest sample never arrived: {seen:?}");
     // A stream that queued for the stalled consumer would hand it every sample of the burst;
     // one that coalesces skips those that arrived while it stalled. How many still trickle in
-    // after the release depends on how far the daemon's write to this stream trails the other,
-    // so only the whole burst is a backlog.
+    // after the release depends on how far the daemon's writes to this stream trail the other
+    // stream's (its connection buffers up to 256 notifications), so no tighter count is stable
+    // here. `daemon::mailbox_tests` pins the coalescing itself.
     assert!(seen.len() <= 60, "the stalled consumer was handed a backlog: {seen:?}");
     daemon.stop();
 }
