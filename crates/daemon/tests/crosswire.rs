@@ -567,8 +567,11 @@ fn live_only_paths(method: &str) -> Vec<String> {
         "power.current" => &["$.assertions"],
         // What leads the load, and a row's working directory, depend on the live machine; the CLI
         // shape-diff skips `.cause.runner` for the same reason. A ci-runner cause sets runner and
-        // repo together, and the root and worktree follow whichever process leads at that moment.
-        "load.report" => &["$.cause.runner", "$.cause.repo", "$.cause.root", "$.cause.worktree", "$.top_cpu[].cwd", "$.top_rss[].cwd"],
+        // repo together, and the root and worktree follow whichever process leads at that moment;
+        // `spotlight` is filled only while indexing is the cause (Go's report.go).
+        "load.report" => {
+            &["$.cause.runner", "$.cause.repo", "$.cause.root", "$.cause.worktree", "$.top_cpu[].cwd", "$.top_rss[].cwd", "$.spotlight"]
+        }
         // Both daemons set `warning` on the same condition (the classifier errors or outlasts its
         // timeout), and on a loaded runner either may: its presence is the machine's.
         "process.list" => &["$.warning"],
