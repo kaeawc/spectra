@@ -236,3 +236,40 @@ fn nmt_json_keeps_go_nils() {
     let json = String::from_utf8(spectra_base::gojson::to_vec(&diff).expect("json")).expect("utf8");
     assert!(json.ends_with(r#""categories":null}"#), "{json}");
 }
+
+// Go's `nmt_sample_test.go`.
+
+#[test]
+fn nmt_enabled_in_args_last_occurrence_wins() {
+    for (args, want) in [
+        ("", false),
+        ("-Xmx1g", false),
+        ("-XX:NativeMemoryTracking=summary", true),
+        ("-Xmx1g -XX:NativeMemoryTracking=detail", true),
+        ("-XX:NativeMemoryTracking=off", false),
+        ("-XX:NativeMemoryTracking=summary -XX:NativeMemoryTracking=off", false),
+    ] {
+        assert_eq!(enabled_in_args(args), want, "{args:?}");
+    }
+}
+
+#[test]
+fn collect_committed_reads_categories_with_a_bounded_summary_call() {
+    let r = FakeRunner::new();
+    r.on_stdout(spectra_base::proc::match_exact("jcmd", &["42", "VM.native_memory", "summary"]), SAMPLE);
+    let cats = collect_committed(42, &r, None).expect("sampled").expect("categories");
+    assert_eq!((cats["Thread"], cats["Java Heap"]), (52428, 262144));
+}
+
+#[test]
+fn collect_committed_reports_a_disabled_target_and_a_failed_call() {
+    let r = FakeRunner::new();
+    r.on_stdout(
+        spectra_base::proc::match_exact("jcmd", &["42", "VM.native_memory", "summary"]),
+        "42:\nNative memory tracking is not enabled\n",
+    );
+    assert_eq!(collect_committed(42, &r, None), Err(ERR_DISABLED.to_string()));
+    let r = FakeRunner::new();
+    r.on_error(spectra_base::proc::match_exact("jcmd", &["42", "VM.native_memory", "summary"]), "attach failed");
+    assert!(collect_committed(42, &r, None).expect_err("failed").starts_with("jcmd VM.native_memory summary: "));
+}

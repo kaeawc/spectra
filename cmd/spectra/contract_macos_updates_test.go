@@ -124,6 +124,15 @@ func TestContractUpdatesCases(t *testing.T) {
 		fake *proc.Fake
 	}
 	ok := history(contractInstallHistory, 0)
+	// Go's \d is ASCII: an Arabic-Indic digit is no digit to the --grep regexp
+	// or to the install.log line pattern.
+	unicodeHistory := history(strings.Replace(contractInstallHistory, "      <string>not a dict</string>",
+		"      <dict>\n        <key>_name</key><string>Unicode ٣ Tool</string>\n        <key>install_date</key><date>2026-11-22T10:00:00Z</date>\n      </dict>\n      <string>not a dict</string>", 1), 0)
+	unicodeLog := func(tree *ctTree) {
+		full(tree)
+		tree.text("/var/log/install.log", log+"2026-11-2١ 12:00:00-06 mac installd[88]: unicode digit in the date\n"+
+			"2026-11-21 12:00:00-06 mac installd[٣]: unicode digit in the pid\n")
+	}
 	scenarios := []scenario{
 		{name: "json-default", args: []string{"updates", "--json"}, tree: full},
 		{name: "text-default", args: []string{"updates"}, tree: full},
@@ -150,6 +159,8 @@ func TestContractUpdatesCases(t *testing.T) {
 		{name: "history-grep-none", args: []string{"updates", "--history", "--json", "--grep", "^nothing$"}, fake: ok},
 		{name: "history-grep-bracket", args: []string{"updates", "--history", "--grep", "["}, fake: ok},
 		{name: "history-grep-paren", args: []string{"updates", "--history", "--grep", "a(b"}, fake: ok},
+		{name: "history-grep-ascii", args: []string{"updates", "--history", "--json", "--grep", `\d Tool|Example`}, fake: unicodeHistory},
+		{name: "json-grep-quote", args: []string{"updates", "--json", "--grep", "unicode digit"}, tree: unicodeLog},
 		{name: "history-fails", args: []string{"updates", "--history", "--json"}, fake: history("", 1)},
 		{name: "history-empty", args: []string{"updates", "--history", "--json"}, fake: history("", 0)},
 		{name: "history-dict-root", args: []string{"updates", "--history"}, fake: history(`<?xml version="1.0"?><plist version="1.0"><dict/></plist>`, 0)},

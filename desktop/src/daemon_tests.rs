@@ -1183,7 +1183,7 @@ fn the_services_list_comes_from_the_daemon_for_the_domain_asked() {
         .unwrap();
     let inv: spectra_macos::services::LaunchInventory = serde_json::from_str(&out).unwrap();
     assert_eq!(
-        (inv.jobs[0].label.as_str(), inv.jobs[0].pid),
+        (inv.jobs()[0].label.as_str(), inv.jobs()[0].pid),
         ("com.example.agent", 42)
     );
     assert_eq!(f.calls("services.list"), vec![json!({"domain": "all"})]);

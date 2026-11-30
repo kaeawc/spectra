@@ -29,7 +29,10 @@
     "{\"jsonrpc\":\"2.0\",\"id\":25,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/-leading-dash\"}}",
     "{\"jsonrpc\":\"2.0\",\"id\":26,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/Sample/empty.txt\"}}",
     "{\"jsonrpc\":\"2.0\",\"id\":27,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/sample/empty.txt?x=1\"}}",
-    "{\"jsonrpc\":\"2.0\",\"id\":28,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact//empty.txt\"}}"
+    "{\"jsonrpc\":\"2.0\",\"id\":28,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact//empty.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":29,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/heap/heap-24-20260101T000000Z-ee.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":30,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/heap/heap-25-20260101T000000Z-ff.json\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":31,\"method\":\"resources/read\",\"params\":{\"uri\":\"spectra://artifact/heap/heap-26-20260101T000000Z-gg.json\"}}"
   ],
   "host": {
     "artifact_dir": "/art",

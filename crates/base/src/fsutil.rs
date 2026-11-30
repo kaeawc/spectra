@@ -92,6 +92,15 @@ pub fn cause(e: &io::Error) -> &io::Error {
     }
 }
 
+/// The errno text Go prints for `err` (`permission denied`), not Rust's `Permission denied (os
+/// error 13)`.
+pub fn go_errno_text(err: &io::Error) -> String {
+    let text = err.to_string();
+    let text = text.split(" (os error").next().unwrap_or(&text);
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |c| c.to_lowercase().chain(chars).collect())
+}
+
 /// A fresh, empty directory under the system temp dir for a test.
 #[cfg(test)]
 pub(crate) fn test_dir(name: &str) -> PathBuf {

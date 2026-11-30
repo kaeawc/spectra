@@ -17,7 +17,7 @@ use spectra_base::plist::Value;
 use spectra_base::proc::{Cmd, Runner};
 use spectra_host::gosort;
 
-use crate::goregexp;
+use spectra_base::goregexp;
 
 /// Go's `updates.FullDiskAccessRemediation`.
 pub const FULL_DISK_ACCESS_REMEDIATION: &str = "Grant Full Disk Access to the terminal running Spectra, then retry.";
@@ -345,8 +345,9 @@ fn read_install_log_file(fs: &dyn Fs, path: &str) -> std::io::Result<Vec<String>
     Ok(lines)
 }
 
+// Go's regexps, so `\d` and `\s` are ASCII.
 static INSTALL_LINE: LazyLock<Option<Regex>> =
-    LazyLock::new(|| Regex::new(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})([-+]\d{2}) ([^ ]+) ([^\[]+)\[(\d+)\]: (.*)$").ok());
+    LazyLock::new(|| goregexp::compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})([-+]\d{2}) ([^ ]+) ([^\[]+)\[(\d+)\]: (.*)$").ok());
 
 /// One `install.log` line (Go's `ParseInstallLogLine`), its time shown in its own offset.
 pub fn parse_install_log_line(line: &str) -> Option<InstallLogEntry> {
@@ -383,10 +384,10 @@ fn matches_query(e: &InstallLogEntry, q: &Query) -> bool {
 }
 
 static MAJOR_PREPARED: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    Regex::new(r"<SUOSUMajorProduct:\s*([^>]+)>\(Title:([^ ]+(?: [^ ]+)*) Version:([^,\)]+).*?\)\s+is already prepared").ok()
+    goregexp::compile(r"<SUOSUMajorProduct:\s*([^>]+)>\(Title:([^ ]+(?: [^ ]+)*) Version:([^,\)]+).*?\)\s+is already prepared").ok()
 });
-static MAJOR_SIZE: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"(?:^|[ ,])Size:(\d+)").ok());
-static CONTROLLER_LABEL: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"SFR:([^)]*) \((?:Customer|Development)\)").ok());
+static MAJOR_SIZE: LazyLock<Option<Regex>> = LazyLock::new(|| goregexp::compile(r"(?:^|[ ,])Size:(\d+)").ok());
+static CONTROLLER_LABEL: LazyLock<Option<Regex>> = LazyLock::new(|| goregexp::compile(r"SFR:([^)]*) \((?:Customer|Development)\)").ok());
 
 /// A `<SUOSUMajorProduct: ...> is already prepared` line (Go's `ParseMajorUpdatePrepared`).
 pub fn parse_major_update_prepared(line: &str) -> Option<MajorUpdatePrepared> {

@@ -77,12 +77,16 @@ pub struct Extras {
     pub skip_updates: bool,
     /// List APFS snapshots in the storage state (Go's `StorageOpts.IncludeSnapshots`).
     pub storage_snapshots: bool,
+    /// Take one `jcmd VM.native_memory summary` per JVM that runs with NMT on (Go's
+    /// `JVMOpts.SampleNMT`): only the captures whose JVMs are saved as history samples set it, so
+    /// the native-memory growth rule has a series to read.
+    pub sample_nmt: bool,
 }
 
 impl Extras {
     /// What `spectra rules` adds to a live capture (Go's `buildLiveRulesSnapshot`).
     pub fn rules(thread_dump_pids: Vec<i64>) -> Extras {
-        Extras { thread_dump_pids, footprint: FootprintPolicy::AcceptStale, ..Extras::default() }
+        Extras { thread_dump_pids, footprint: FootprintPolicy::AcceptStale, sample_nmt: true, ..Extras::default() }
     }
 
     /// The capture of a long-lived server (Go's MCP `defaultSnapshotCollector`): no detect cache,
@@ -127,7 +131,7 @@ pub fn live(ctx: &Ctx) -> Snapshot {
 /// app, storage, services and update collectors (what the per-JVM rules read).
 pub fn for_jvm_findings(ctx: &Ctx) -> Snapshot {
     let opts = Options::default();
-    let collectors = CtxCollectors { ctx, opts: &opts, caches: None, storage_snapshots: false };
+    let collectors = CtxCollectors { ctx, opts: &opts, caches: None, storage_snapshots: false, sample_nmt: false };
     let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());
     b.spectra_version = ctx.version.clone();
     b.os = ctx.os;
@@ -141,7 +145,7 @@ pub fn live_with(ctx: &Ctx, opts: &Options, extras: &Extras) -> Snapshot {
 }
 
 fn run(ctx: &Ctx, opts: &Options, extras: &Extras, caches: Option<&Caches>) -> Snapshot {
-    let collectors = CtxCollectors { ctx, opts, caches, storage_snapshots: extras.storage_snapshots };
+    let collectors = CtxCollectors { ctx, opts, caches, storage_snapshots: extras.storage_snapshots, sample_nmt: extras.sample_nmt };
     let mut b = BuildOptions::new(ctx.fs.as_ref(), &ctx.tz, ctx.clock.as_ref());
     b.spectra_version = ctx.version.clone();
     b.os = ctx.os;
@@ -195,6 +199,7 @@ struct CtxCollectors<'a> {
     opts: &'a Options,
     caches: Option<&'a Caches>,
     storage_snapshots: bool,
+    sample_nmt: bool,
 }
 
 impl CtxCollectors<'_> {
@@ -322,7 +327,10 @@ impl Collectors for CtxCollectors<'_> {
     }
 
     fn jvms(&self) -> (Vec<JvmInfo>, bool) {
-        spectra_jvm::jvm::collect_all_status(&self.jvm_seams(), &spectra_jvm::jvm::CollectOptions::default())
+        spectra_jvm::jvm::collect_all_status(
+            &self.jvm_seams(),
+            &spectra_jvm::jvm::CollectOptions { sample_nmt: self.sample_nmt, ..spectra_jvm::jvm::CollectOptions::default() },
+        )
     }
 
     fn jvm_telemetry(&self, info: &JvmInfo) -> TelemetryProcess {

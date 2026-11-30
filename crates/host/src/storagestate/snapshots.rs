@@ -268,7 +268,11 @@ fn parse_date_string(s: &str) -> Option<GoTime> {
     if let Some(t) = parse_with_offset(s) {
         return Some(t);
     }
-    let dt: DateTime = s.replace(' ', "T").parse().ok().filter(|_| s.len() == 19)?;
+    // The layout's separator is a space; jiff would also take a `T` or a `t`.
+    if s.len() != 19 || s.as_bytes()[10] != b' ' {
+        return None;
+    }
+    let dt: DateTime = s.replace(' ', "T").parse().ok()?;
     Some(GoTime::utc(Offset::UTC.to_timestamp(dt).ok()?))
 }
 

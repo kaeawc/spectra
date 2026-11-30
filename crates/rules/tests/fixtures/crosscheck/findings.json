@@ -2624,6 +2624,238 @@
           }
         ]
       }
+    },
+    {
+      "label": "snapshot/diff-odd-times-json:snap-odd-hour",
+      "case": "snapshot/diff-odd-times-json",
+      "id": "snap-odd-hour",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Slack has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Slack"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Xcode has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Xcode"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Zed has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Zed"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.tinyspeck.slackmacgap||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Slack.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||AppKit archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Xcode.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Zed.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-sysctls",
+            "severity": "medium",
+            "message": "maxfiles=245760 ostype= missing=|<no value>|<nil>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=1 node=2 managers=[] active=",
+            "fix": "one false false true true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 32768 MiB / 34359738368 B, 12 cores, up 93784s on macOS 15.6.1",
+            "fix": "snapshot snap-odd-hour live at 2026-11-24T09:30:00Z; fd soft=0 hard=0",
+            "subject": "build-mac"
+          }
+        ]
+      }
+    },
+    {
+      "label": "snapshot/diff-odd-times-json:snap-odd-frac",
+      "case": "snapshot/diff-odd-times-json",
+      "id": "snap-odd-frac",
+      "findings": {
+        "built-in": [
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Slack has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Slack"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Xcode has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Xcode"
+          },
+          {
+            "rule_id": "app-unsigned",
+            "severity": "medium",
+            "message": "Zed has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+            "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+            "subject": "Zed"
+          }
+        ],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          },
+          {
+            "rule_id": "cc-int-uint",
+            "severity": "info",
+            "message": "heterogeneous numeric comparisons"
+          },
+          {
+            "rule_id": "cc-opaque-lists",
+            "severity": "info",
+            "message": "node 2"
+          }
+        ],
+        "rules/collections.yaml": [
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app com.tinyspeck.slackmacgap||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Slack.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||AppKit archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Xcode.app"
+          },
+          {
+            "rule_id": "cc-apps-unsigned",
+            "severity": "low",
+            "message": "app ||Electron archs=[] ents=[] size=0",
+            "fix": "no entitlements; logins=0",
+            "subject": "/Applications/Zed.app"
+          }
+        ],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-sysctls",
+            "severity": "medium",
+            "message": "maxfiles=245760 ostype= missing=|<no value>|<nil>"
+          },
+          {
+            "rule_id": "cc-helpers",
+            "severity": "low",
+            "message": "helpers ok 12.500 0.1 1.234567e+06 1.234500e+03"
+          },
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=3 procs=0 jvms=0 jdks=1 node=2 managers=[] active=",
+            "fix": "one false false true true true true"
+          },
+          {
+            "rule_id": "cc-host-ram",
+            "severity": "info",
+            "message": "RAM 32768 MiB / 34359738368 B, 12 cores, up 93784s on macOS 15.6.1",
+            "fix": "snapshot snap-odd-frac live at 2026-11-25T09:30:00Z; fd soft=0 hard=0",
+            "subject": "build-mac"
+          }
+        ]
+      }
     }
   ],
   "fired": [

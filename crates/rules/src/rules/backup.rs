@@ -25,7 +25,7 @@ const FSEVENTSD_CRITICAL_RSS_BYTES: i64 = 2 * 1024 * 1024 * 1024;
 pub fn backup_facts_for(s: &Snapshot) -> BackupFacts {
     BackupFacts {
         tm_destination_count: s.host.time_machine.as_ref().map_or(0, |tm| tm.destinations.len()),
-        backupd_auto_loaded: backupd_auto_loaded(&s.services.jobs),
+        backupd_auto_loaded: backupd_auto_loaded(s.services.jobs()),
         has_msu_prepare_snapshot: has_msu_prepare_snapshot(&s.storage.volumes),
         fseventsd_rss_bytes: largest_process_by_name(&s.processes, "fseventsd").map_or(0, process_rss_bytes),
         uptime_hours: s.host.uptime_seconds as f64 / 3600.0,

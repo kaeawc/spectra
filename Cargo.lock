@@ -553,6 +553,7 @@ version = "0.3.0"
 dependencies = [
  "jiff",
  "plist",
+ "regex",
  "ryu",
  "serde",
  "serde_json",
@@ -660,8 +661,10 @@ dependencies = [
 name = "kae-spectra-protocol"
 version = "0.3.0"
 dependencies = [
+ "kae-spectra-base",
  "serde",
  "serde_json",
+ "spectra-contract",
 ]
 
 [[package]]

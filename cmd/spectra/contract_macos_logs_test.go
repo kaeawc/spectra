@@ -63,6 +63,10 @@ func TestContractLogsCases(t *testing.T) {
 			On(proc.MatchPrefix("/usr/bin/log", "stream"), ctExit(code, stdout, stderr))
 	}
 	ok := show(all, "", 0)
+	// Go's \d, \w, \s and \b are ASCII: an Arabic-Indic digit, an accented
+	// letter and a no-break space are none of them.
+	unicodeLine := `{"timestamp":"2026-11-23 09:27:30-0600","messageType":"Default","processImagePath":"/usr/bin/demo","processID":5,"eventMessage":"digit ٣ and café"}`
+	unicode := show(contractLogOutput(append(append([]string{}, contractLogLines[:5]...), unicodeLine, contractLogLines[5])...), "", 0)
 	scenarios := []struct {
 		name string
 		os   hostos.Kind
@@ -80,6 +84,16 @@ func TestContractLogsCases(t *testing.T) {
 		{"json-top-zero", hostos.Darwin, []string{"logs", "--json", "--top", "0"}, ok},
 		{"json-grep", hostos.Darwin, []string{"logs", "--json", "--grep", "^Snap|fault %d"}, ok},
 		{"json-grep-none", hostos.Darwin, []string{"logs", "--json", "--grep", "nothing-matches"}, ok},
+		{"json-grep-ascii-digit", hostos.Darwin, []string{"logs", "--json", "--grep", `\d`}, unicode},
+		{"json-grep-ascii-word", hostos.Darwin, []string{"logs", "--json", "--grep", `caf\w`}, unicode},
+		{"json-grep-ascii-space", hostos.Darwin, []string{"logs", "--json", "--grep", `and\scaf`}, unicode},
+		{"json-grep-ascii-boundary", hostos.Darwin, []string{"logs", "--json", "--grep", `\bcaf\b`}, unicode},
+		{"json-grep-quote", hostos.Darwin, []string{"logs", "--json", "--grep", `\Qfault %d\E`}, unicode},
+		{"json-grep-quote-dot", hostos.Darwin, []string{"logs", "--json", "--grep", `\Q.\E`}, unicode},
+		{"json-grep-brace-no-min", hostos.Darwin, []string{"logs", "--json", "--grep", `{,5}`}, ok},
+		{"json-grep-brace-open", hostos.Darwin, []string{"logs", "--json", "--grep", `a{`}, ok},
+		{"json-grep-brace-word", hostos.Darwin, []string{"logs", "--json", "--grep", `a{x}`}, ok},
+		{"json-grep-duplicate-name", hostos.Darwin, []string{"logs", "--json", "--grep", `(?P<n>Snap)(?P<n>shot)`}, ok},
 		{"grep-invalid", hostos.Darwin, []string{"logs", "--grep", "(oops"}, ok},
 		{"json-last-zero", hostos.Darwin, []string{"logs", "--json", "--last", "0s"}, ok},
 		{"json-last-negative", hostos.Darwin, []string{"logs", "--json", "--last", "-5m"}, ok},

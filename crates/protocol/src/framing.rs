@@ -7,6 +7,7 @@ use serde::Serialize;
 use serde_json::ser::Formatter;
 
 use crate::errors::ProtocolError;
+use crate::godecode;
 use crate::message::{Request, Response};
 
 /// Why a frame could not be read or written.
@@ -58,14 +59,14 @@ pub fn read_message<R: BufRead>(r: &mut R, limit: usize) -> Result<Option<Vec<u8
 
 /// Decodes and validates a request line.
 pub fn decode_request(line: &[u8]) -> Result<Request, ProtocolError> {
-    let req: Request = serde_json::from_slice(line).map_err(|e| ProtocolError::plain(format!("decode request: {e}")))?;
+    let req: Request = godecode::from_slice(line).map_err(|e| ProtocolError::plain(format!("decode request: {e}")))?;
     req.validate().map_err(|e| e.context("validate request"))?;
     Ok(req)
 }
 
 /// Decodes and validates a response line.
 pub fn decode_response(line: &[u8]) -> Result<Response, ProtocolError> {
-    let resp: Response = serde_json::from_slice(line).map_err(|e| ProtocolError::plain(format!("decode response: {e}")))?;
+    let resp: Response = godecode::from_slice(line).map_err(|e| ProtocolError::plain(format!("decode response: {e}")))?;
     resp.validate().map_err(|e| e.context("validate response"))?;
     Ok(resp)
 }

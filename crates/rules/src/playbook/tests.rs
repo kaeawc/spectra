@@ -104,12 +104,12 @@ fn incident_snapshot() -> Snapshot {
             ..StorageState::default()
         },
         services: LaunchInventory {
-            jobs: vec![LaunchJob {
+            jobs: Some(vec![LaunchJob {
                 label: "com.apple.backupd-auto".into(),
                 domain: "system".into(),
                 plist_path: "/System/Library/LaunchDaemons/com.apple.backupd-auto.plist".into(),
                 ..LaunchJob::default()
-            }],
+            }]),
             ..LaunchInventory::default()
         },
         ..Snapshot::default()

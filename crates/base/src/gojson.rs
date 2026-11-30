@@ -105,6 +105,9 @@ pub enum Layout {
 pub struct GoFormatter {
     inner: Inner,
     escape_html: bool,
+    /// How many objects and arrays are open, which a raw value re-indented under
+    /// [`Layout::Indent`] starts from.
+    depth: usize,
 }
 
 enum Inner {
@@ -124,7 +127,7 @@ impl GoFormatter {
             Layout::Compact => Inner::Compact(CompactFormatter),
             Layout::Indent => Inner::Pretty(PrettyFormatter::with_indent(b"  ")),
         };
-        GoFormatter { inner, escape_html }
+        GoFormatter { inner, escape_html, depth: 0 }
     }
 }
 
@@ -143,16 +146,38 @@ macro_rules! delegate {
 
 impl Formatter for GoFormatter {
     delegate! {
-        begin_array();
-        end_array();
         begin_array_value(first: bool);
         end_array_value();
-        begin_object();
-        end_object();
         begin_object_key(first: bool);
         end_object_key();
         begin_object_value();
         end_object_value();
+    }
+
+    fn begin_array<W: ?Sized + io::Write>(&mut self, writer: &mut W) -> io::Result<()> {
+        self.depth += 1;
+        self.delegate_open(writer, b'[')
+    }
+
+    fn end_array<W: ?Sized + io::Write>(&mut self, writer: &mut W) -> io::Result<()> {
+        self.depth = self.depth.saturating_sub(1);
+        match &mut self.inner {
+            Inner::Compact(f) => f.end_array(writer),
+            Inner::Pretty(f) => f.end_array(writer),
+        }
+    }
+
+    fn begin_object<W: ?Sized + io::Write>(&mut self, writer: &mut W) -> io::Result<()> {
+        self.depth += 1;
+        self.delegate_open(writer, b'{')
+    }
+
+    fn end_object<W: ?Sized + io::Write>(&mut self, writer: &mut W) -> io::Result<()> {
+        self.depth = self.depth.saturating_sub(1);
+        match &mut self.inner {
+            Inner::Compact(f) => f.end_object(writer),
+            Inner::Pretty(f) => f.end_object(writer),
+        }
     }
 
     fn write_f64<W: ?Sized + io::Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
@@ -190,7 +215,7 @@ impl Formatter for GoFormatter {
     /// Go writes a `json.RawMessage` through `appendCompact` with HTML escaping: whitespace
     /// between tokens dropped, and `<`, `>`, `&`, U+2028 and U+2029 (which valid JSON holds only
     /// inside strings) escaped as in [`write_string_fragment`](Self::write_string_fragment).
-    /// Under [`Layout::Indent`] Go would also re-indent the value; it stays compact here.
+    /// Under [`Layout::Indent`] `MarshalIndent` then indents it with the rest of the output.
     fn write_raw_fragment<W: ?Sized + io::Write>(&mut self, writer: &mut W, fragment: &str) -> io::Result<()> {
         let mut compact = String::with_capacity(fragment.len());
         let (mut in_string, mut escaped) = (false, false);
@@ -205,8 +230,75 @@ impl Formatter for GoFormatter {
             }
             compact.push(c);
         }
+        if matches!(self.inner, Inner::Pretty(_)) {
+            compact = indent_compact(&compact, self.depth);
+        }
         self.write_string_fragment(writer, &compact)
     }
+}
+
+impl GoFormatter {
+    fn delegate_open<W: ?Sized + io::Write>(&mut self, writer: &mut W, open: u8) -> io::Result<()> {
+        match (&mut self.inner, open) {
+            (Inner::Compact(f), b'[') => f.begin_array(writer),
+            (Inner::Compact(f), _) => f.begin_object(writer),
+            (Inner::Pretty(f), b'[') => f.begin_array(writer),
+            (Inner::Pretty(f), _) => f.begin_object(writer),
+        }
+    }
+}
+
+/// Go's `json.Indent(dst, compact, "", "  ")` of a value that starts `depth` levels in: a newline
+/// and indent after each opening bracket and comma and before each closing one, `": "` after a
+/// key, and an empty object or array kept as `{}` or `[]`.
+fn indent_compact(compact: &str, depth: usize) -> String {
+    let mut out = String::with_capacity(compact.len() * 2);
+    let newline = |out: &mut String, depth: usize| {
+        out.push('\n');
+        out.extend(std::iter::repeat_n("  ", depth));
+    };
+    let mut depth = depth;
+    let (mut in_string, mut escaped, mut need_indent) = (false, false, false);
+    for c in compact.chars() {
+        if in_string {
+            in_string = escaped || c != '"';
+            escaped = !escaped && c == '\\';
+            out.push(c);
+            continue;
+        }
+        if need_indent && c != ']' && c != '}' {
+            need_indent = false;
+            depth += 1;
+            newline(&mut out, depth);
+        }
+        match c {
+            '"' => {
+                in_string = true;
+                out.push(c);
+            }
+            '{' | '[' => {
+                need_indent = true;
+                out.push(c);
+            }
+            ',' => {
+                out.push(c);
+                newline(&mut out, depth);
+            }
+            ':' => out.push_str(": "),
+            '}' | ']' => {
+                if need_indent {
+                    // An empty object or array stays on one line.
+                    need_indent = false;
+                } else {
+                    depth = depth.saturating_sub(1);
+                    newline(&mut out, depth);
+                }
+                out.push(c);
+            }
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 /// Lays out the shortest round-trip digits of a finite float the way Go's
@@ -410,8 +502,16 @@ impl GoTime {
         self.instant == GoTime::zero().instant
     }
 
-    /// Go's `Time.UnmarshalJSON` text: RFC 3339, kept in the UTC offset it was written in.
+    /// Go's `time.Parse(time.RFC3339, s)`, kept in the UTC offset it was written in. Go's layout
+    /// takes a one-digit hour, a `,` before the fraction and more than nine fraction digits, and
+    /// wants an upper-case `T` and `Z`; the error is Go's text.
     pub fn parse_rfc3339(s: &str) -> Result<GoTime, String> {
+        crate::gojsondecode::go_parse_rfc3339(s)?;
+        GoTime::parse_strict_rfc3339(&crate::gojsondecode::canonical_rfc3339(s))
+    }
+
+    /// A time already in the strict form jiff reads.
+    fn parse_strict_rfc3339(s: &str) -> Result<GoTime, String> {
         let instant: jiff::Timestamp = s.parse().map_err(|e| format!("parsing time {s:?}: {e}"))?;
         let offset = rfc3339_offset(s).ok_or_else(|| format!("parsing time {s:?}: no UTC offset"))?;
         Ok(GoTime { instant, offset })
@@ -477,7 +577,9 @@ impl Serialize for GoTime {
 
 impl<'de> Deserialize<'de> for GoTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        // `Time.UnmarshalJSON` takes `null` as a no-op: the field keeps its zero time.
+        // `Time.UnmarshalJSON` takes `null` as a no-op: the field keeps its zero time. serde hands
+        // over the unescaped text, where Go reads the raw bytes; decoders that must reject an
+        // escape go through `gojsondecode::time` instead.
         let Some(s) = Option::<std::borrow::Cow<str>>::deserialize(deserializer)? else {
             return Ok(GoTime::zero());
         };
@@ -558,6 +660,20 @@ mod tests {
     }
 
     #[test]
+    fn raw_values_are_reindented_under_indent() {
+        #[derive(Serialize)]
+        struct Wrap {
+            params: Box<serde_json::value::RawValue>,
+        }
+        let raw = serde_json::value::RawValue::from_string(r#"{"a": [1, "x,:{"], "e": {}, "z": []}"#.into()).expect("raw");
+        let out = to_vec_indent(&Wrap { params: raw }).expect("raw");
+        let want = "{\n  \"params\": {\n    \"a\": [\n      1,\n      \"x,:{\"\n    ],\n    \"e\": {},\n    \"z\": []\n  }\n}";
+        assert_eq!(String::from_utf8(out).expect("utf8"), want);
+        let scalar = serde_json::value::RawValue::from_string("1.50".into()).expect("raw");
+        assert_eq!(to_vec_indent(&vec![scalar]).expect("raw"), b"[\n  1.50\n]");
+    }
+
+    #[test]
     fn go_zero_time() {
         assert_eq!(GoTime::zero().to_string(), "0001-01-01T00:00:00Z");
         assert!(GoTime::default().is_zero());
@@ -575,6 +691,28 @@ mod tests {
         assert!(GoTime::parse_rfc3339("2026-11-21").is_err(), "a date alone has no instant");
         assert!(GoTime::parse_rfc3339("2026-11-21T00:00:00z").is_err(), "Go's Z07:00 wants an upper-case Z");
         assert!(serde_json::from_str::<GoTime>("12").is_err());
+    }
+
+    #[test]
+    fn go_time_parses_as_go_time_parse_does() {
+        // Go's layout wants an upper-case T; jiff alone would take a `t` or a space.
+        for text in ["2026-11-20t09:00:00Z", "2026-11-20 09:00:00Z"] {
+            let err = GoTime::parse_rfc3339(text).expect_err(text);
+            assert!(err.ends_with(r#"as "T""#), "{err}");
+        }
+        // Forms Go takes and jiff does not, through serde too.
+        let cases =
+            [("2026-11-24T9:30:00,5Z", "2026-11-24T09:30:00.5Z"), ("2026-11-25T09:30:00.1234567891Z", "2026-11-25T09:30:00.123456789Z")];
+        for (text, want) in cases {
+            assert_eq!(GoTime::parse_rfc3339(text).expect(text).to_string(), want);
+            let t: GoTime = serde_json::from_str(&format!("{text:?}")).expect(text);
+            assert_eq!(t.to_string(), want);
+        }
+        let err = serde_json::from_str::<GoTime>(r#""2026-01-01T00:00:00z""#).expect_err("lower z").to_string();
+        assert!(
+            err.starts_with(r#"parsing time "2026-01-01T00:00:00z" as "2006-01-02T15:04:05Z07:00": cannot parse "z" as "Z07:00""#),
+            "{err}"
+        );
     }
 
     #[test]

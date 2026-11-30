@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::errors::{ErrorCode, ProtocolError};
 use crate::limits::{MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, MAX_TIMEOUT_MS};
@@ -10,46 +10,35 @@ use crate::message::{Operation, VERSION};
 use crate::result::check_result_schema;
 
 /// A named, versioned result schema.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Default)]
 pub struct SchemaRef {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub name: String,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub version: i64,
 }
 
 /// One operation a peer offers.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Default)]
 pub struct OperationCapability {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub name: Operation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub result_schema: Option<SchemaRef>,
 }
 
 /// The limits a peer enforces.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Default)]
 pub struct Limits {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub max_request_bytes: i64,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub max_response_bytes: i64,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub max_timeout_ms: i64,
 }
 
 /// What a peer advertises.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Default)]
 pub struct CapabilityManifest {
-    #[serde(default)]
     pub protocol_versions: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub spectra_version: String,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub agent_version: String,
-    #[serde(default)]
     pub operations: Option<Vec<OperationCapability>>,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub limits: Limits,
 }
 

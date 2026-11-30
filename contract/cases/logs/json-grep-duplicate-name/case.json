@@ -1,0 +1,14 @@
+{
+  "args": [
+    "logs",
+    "--json",
+    "--grep",
+    "(?P\u003cn\u003eSnap)(?P\u003cn\u003eshot)"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

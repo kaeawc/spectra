@@ -1,6 +1,7 @@
 //! Discovering every running JVM, or inspecting one pid (Go's `collect.go`).
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use spectra_base::fs::Fs;
 use spectra_base::hostos::Kind;
@@ -9,7 +10,7 @@ use spectra_host::pressure::gopath;
 use spectra_host::toolchain::JdkInstall;
 
 use super::static_cache::{DEFAULT_STATIC_CACHE, StaticCache, collect_static, process_start_times};
-use super::{Info, capability, jcmd, jdk_gone, jps, jstat, pid_arg};
+use super::{Info, capability, jcmd, jdk_gone, jps, jstat, nmt, pid_arg};
 
 /// What collection reads the host through.
 #[derive(Clone, Copy)]
@@ -32,6 +33,13 @@ pub struct CollectOptions<'a> {
     /// pid → process start time; `None` is resolved with one `ps` call. A pid without a start
     /// time is never cached.
     pub start_times: Option<BTreeMap<i64, String>>,
+    /// Opts in to one `jcmd VM.native_memory summary` per JVM that runs with
+    /// `-XX:NativeMemoryTracking` on. Off by default: ordinary collection (inspect, snapshot,
+    /// MCP) must not attach to JVMs for it; only the history samplers set it (`spectra rules`,
+    /// the live rules of MCP, the daemon's JVM history).
+    pub sample_nmt: bool,
+    /// Bounds each NMT sample; `None` means [`nmt::DEFAULT_SAMPLE_TIMEOUT`].
+    pub nmt_timeout: Option<Duration>,
 }
 
 impl CollectOptions<'_> {
@@ -89,7 +97,8 @@ pub fn attribute_jdks(infos: &mut [Info], jdks: &[JdkInstall]) {
     }
 }
 
-/// Go's `collectOne`. NMT is never sampled here: only the opt-in history samplers attach for it.
+/// Go's `collectOne`. NMT is sampled only when the caller opted in and the JVM runs with it on;
+/// it is never enabled.
 fn collect_one(s: &Seams<'_>, pid: i64, main: &str, opts: &CollectOptions<'_>) -> Info {
     let mut info = Info { pid, main_class: main.to_string(), ..Info::default() };
     let start = opts.start_times.as_ref().and_then(|m| m.get(&pid)).map_or("", String::as_str);
@@ -107,6 +116,12 @@ fn collect_one(s: &Seams<'_>, pid: i64, main: &str, opts: &CollectOptions<'_>) -
     info.thread_count = jcmd::collect_thread_count(pid, s.runner);
     info.gc = jstat::collect_gc_stats(pid, s.runner).ok();
     info.classes = jstat::collect_class_stats(pid, s.runner).ok();
+    if opts.sample_nmt
+        && nmt::enabled_in_args(&info.vm_args)
+        && let Ok(Some(cats)) = nmt::collect_committed(pid, s.runner, opts.nmt_timeout)
+    {
+        info.nmt_committed_kib = cats;
+    }
     attribute_jdk(&mut info, &opts.jdks);
     jdk_gone::detect_jdk_gone(&mut info, s.os, s.fs);
     info

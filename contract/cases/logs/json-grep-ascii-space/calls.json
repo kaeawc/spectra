@@ -1,0 +1,15 @@
+[
+  {
+    "name": "/usr/bin/log",
+    "args": [
+      "show",
+      "--style",
+      "ndjson",
+      "--info",
+      "--last",
+      "1h"
+    ],
+    "stdout": "{\"timestamp\":\"2026-11-23 09:27:26.997252-0600\",\"messageType\":\"Info\",\"eventType\":\"logEvent\",\"processImagePath\":\"/usr/libexec/backupd\",\"senderImagePath\":\"/usr/lib/libSystem.B.dylib\",\"processID\":123,\"threadID\":7,\"subsystem\":\"com.apple.TimeMachine\",\"category\":\"snapshots\",\"eventMessage\":\"fs_snapshot_list failed \u003cdisk3\u003e \u0026 more\",\"formatString\":\"%{public}s\",\"activityIdentifier\":9,\"parentActivityIdentifier\":8,\"traceID\":6}\n{\"timestamp\":\"2026-11-23 09:27:27-0600\",\"messageType\":\"Error\",\"eventType\":\"logEvent\",\"processImagePath\":\"/System/Library/PrivateFrameworks/Some Very Long Framework Name.framework/longprocessname\",\"PROCESSID\":77,\"eventMessage\":\"Snapshot deletion not completed\"}\n{\"timestamp\":\"2026-11-23T15:27:28.5Z\",\"messageType\":\"Fault\",\"processImagePath\":\"/usr/sbin/kernel_task_helper\",\"processID\":0,\"eventMessage\":null,\"formatString\":\"fault %d\"}\n{\"timestamp\":\"not a time\",\"messageType\":\"Default\",\"processImagePath\":\"/bin/sh\",\"processID\":4,\"eventMessage\":\"bad timestamp, zero time\"}\n{\"timestamp\":\"2026-11-23 09:27:29.1234567891-0600\",\"processImagePath\":\"\",\"eventMessage\":\"ünïcödé ✓ line\"}\n{\"timestamp\":\"2026-11-23 09:27:30-0600\",\"messageType\":\"Default\",\"processImagePath\":\"/usr/bin/demo\",\"processID\":5,\"eventMessage\":\"digit ٣ and café\"}\n{\"count\":5,\"finished\":1}\n",
+    "exit_code": 0
+  }
+]

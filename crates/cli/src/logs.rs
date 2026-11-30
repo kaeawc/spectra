@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use spectra_base::gojson::{Encoder, GoDuration};
+use spectra_base::goregexp::{self, Regex};
 use spectra_base::proc::CancelToken;
-use spectra_macos::goregexp::{self, Regex};
 use spectra_macos::logquery::{self, Error, LogEntry, LogResult, Query};
 
 use crate::api::{Cli, Ctx};

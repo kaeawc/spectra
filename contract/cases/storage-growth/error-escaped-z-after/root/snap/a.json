@@ -1,0 +1,1 @@
+{"taken_at":"2026-01-01T00:00:00Z","storage":{"volumes":[{"mount_point":"/","used_bytes":1000},{"mount_point":"/data","used_bytes":5000}],"user_library_bytes":500,"app_caches_bytes":200,"user_footprint_as_of":"2026-01-01T00:00:00Z","largest_apps":[{"path":"/Applications/Foo.app","on_disk_bytes":100}]}}

@@ -27,3 +27,5 @@
 {"jsonrpc":"2.0","id":27,"result":[]}
 {"jsonrpc":"2.0","id":28,"result":[]}
 {"jsonrpc":"2.0","id":29,"result":[]}
+{"jsonrpc":"2.0","id":30,"error":{"code":-32602,"message":"since must be RFC3339"}}
+{"jsonrpc":"2.0","id":31,"error":{"code":-32602,"message":"since must be RFC3339"}}

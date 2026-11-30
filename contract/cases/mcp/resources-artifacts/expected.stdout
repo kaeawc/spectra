@@ -27,3 +27,6 @@
 {"jsonrpc":"2.0","id":26,"error":{"code":-32602,"message":"Resource not found","data":{"uri":"spectra://artifact/Sample/empty.txt"}}}
 {"jsonrpc":"2.0","id":27,"error":{"code":-32602,"message":"Resource not found","data":{"uri":"spectra://artifact/sample/empty.txt?x=1"}}}
 {"jsonrpc":"2.0","id":28,"error":{"code":-32602,"message":"Resource not found","data":{"uri":"spectra://artifact//empty.txt"}}}
+{"jsonrpc":"2.0","id":29,"error":{"code":-32602,"message":"Resource not found","data":{"uri":"spectra://artifact/heap/heap-24-20260101T000000Z-ee.json"}}}
+{"jsonrpc":"2.0","id":30,"result":{"ttlMs":0,"cacheScope":"public","contents":[{"uri":"spectra://artifact/heap/heap-25-20260101T000000Z-ff.json","mimeType":"application/json","text":"{\"created\":\"2026-11-19T08:30:00.5Z\",\"exists\":false,\"kind\":\"heap\",\"message\":\"heap dumps can hold secrets and are large; the dump is not served. Analyze it with jvm heap_leak_suspects using dest=path and confirm_sensitive=true.\",\"path\":\"/dumps/b.hprof\",\"pid\":25,\"served\":false,\"size_bytes\":0}"}]}}
+{"jsonrpc":"2.0","id":31,"error":{"code":-32602,"message":"Resource not found","data":{"uri":"spectra://artifact/heap/heap-26-20260101T000000Z-gg.json"}}}

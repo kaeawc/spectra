@@ -152,11 +152,11 @@ fn regex_cache() -> &'static std::sync::Mutex<HashMap<String, Option<regex::Rege
     CACHE.get_or_init(Default::default)
 }
 
-/// cel-go's `matches` (RE2 `regexp.Compile`, unanchored), on the workspace `regex` crate.
+/// cel-go's `matches` (RE2 `regexp.Compile`, unanchored).
 fn matches(This(subject): This<Arc<String>>, pattern: Arc<String>) -> Result<bool, ExecutionError> {
     let re = {
         let mut cache = regex_cache().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        cache.entry(pattern.to_string()).or_insert_with(|| regex::Regex::new(&pattern).ok()).clone()
+        cache.entry(pattern.to_string()).or_insert_with(|| spectra_base::goregexp::compile(&pattern).ok()).clone()
     };
     match re {
         Some(re) => Ok(re.is_match(&subject)),

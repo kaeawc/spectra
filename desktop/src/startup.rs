@@ -447,6 +447,7 @@ pub fn from_report(r: Report) -> (Vec<Item>, Vec<String>) {
 /// (`application.…`) are left out: they're the apps themselves, not services.
 pub fn from_inventory(inv: Inventory) -> Vec<Item> {
     inv.jobs
+        .unwrap_or_default()
         .into_iter()
         .filter(|j| !j.label.is_empty() && !j.label.starts_with("application."))
         .map(|j| {
@@ -1310,11 +1311,11 @@ pub(crate) mod tests {
         assert!(items[0].owner.is_none(), "an owner with no app isn't one");
         assert!(notes.is_empty());
         let job = Inventory {
-            jobs: vec![spectra_macos::services::LaunchJob {
+            jobs: Some(vec![spectra_macos::services::LaunchJob {
                 label: "y".into(),
                 pid: -1,
                 ..Default::default()
-            }],
+            }]),
             ..Inventory::default()
         };
         assert!(from_inventory(job)[0].pid.is_none());

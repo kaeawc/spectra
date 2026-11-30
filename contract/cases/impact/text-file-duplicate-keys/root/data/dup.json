@@ -1,0 +1,1 @@
+[{"pid":4,"command":"dup","interrupt_wakeups":5,"interrupt_wakeups":7},{"pid":5,"command":"dup-rate","interval_ns":2000000000,"interrupt_wakeups_per_sec":3,"Interrupt_Wakeups_Per_Sec":4}]

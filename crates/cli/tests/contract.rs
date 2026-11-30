@@ -1034,7 +1034,7 @@ fn power_log_matches_go_through_dispatch() {
 /// live rusage sample, the formula, and its input errors.
 #[test]
 fn impact_matches_go_through_dispatch() {
-    replay_power_kind("impact", &["impact"], 43);
+    replay_power_kind("impact", &["impact"], 49);
 }
 
 /// What a `network`, `network-connections` or `network-capture` case injected
@@ -1877,7 +1877,7 @@ struct StorageInput {
 #[test]
 fn storage_matches_go_through_dispatch() {
     let cases = spectra_contract::cases("storage");
-    assert_eq!(cases.len(), 23, "the recorded storage cases");
+    assert_eq!(cases.len(), 25, "the recorded storage cases");
     for case in &cases {
         let input: StorageInput = case.input();
         let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
@@ -2313,7 +2313,7 @@ fn startup_system_matches_go_through_dispatch() {
 /// filters, truncation, Go's tie order, failures, flag errors and the Linux refusal.
 #[test]
 fn updates_matches_go_through_dispatch() {
-    replay_cases("updates", 29, &inspect_ctx);
+    replay_cases("updates", 31, &inspect_ctx);
 }
 
 /// `spectra timemachine`, JSON and text, over recorded `tmutil` and `launchctl` answers and the
@@ -2329,7 +2329,7 @@ fn timemachine_matches_go_through_dispatch() {
 /// failures, the stream mode, flag errors and the Linux refusal.
 #[test]
 fn logs_matches_go_through_dispatch() {
-    replay_cases("logs", 34, &inspect_ctx);
+    replay_cases("logs", 44, &inspect_ctx);
 }
 
 // ---- uninstall and schedule (w5.4) ---------------------------------------------------------------
@@ -3250,6 +3250,8 @@ struct SnapshotSeedRow {
 
 #[derive(Deserialize)]
 struct SnapshotSeed {
+    /// Go's nil slice is `null`: a seed that only carries history.
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     snapshots: Vec<SnapshotSeedRow>,
 }
 
@@ -3328,7 +3330,7 @@ fn snapshot_write_seed(path: &std::path::Path, seed: &SnapshotSeed) {
 #[test]
 fn snapshot_matches_go() {
     let cases: Vec<Case> = spectra_contract::cases("snapshot").into_iter().filter(|c| !c.name.starts_with("create-")).collect();
-    assert_eq!(cases.len(), 73, "snapshot cases");
+    assert_eq!(cases.len(), 78, "snapshot cases");
     for case in &cases {
         let input: SnapshotQueryInput = case.input();
         let scratch = std::env::temp_dir().join(format!("spectra-contract-snapshot-{}-{}", std::process::id(), case.name));
@@ -3711,6 +3713,8 @@ struct RulesSeedFix {
 struct RulesIssuesSeed {
     issues: Option<Vec<RulesSeedIssue>>,
     fixes: Option<Vec<RulesSeedFix>>,
+    /// The JVM and NMT history the trend rules read.
+    jvm_samples: Option<Vec<spectra_store::snapshot::JvmSample>>,
 }
 
 #[derive(Deserialize)]
@@ -3753,6 +3757,7 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
         };
         db.record_applied_fix(&fix).expect("seed fix");
     }
+    db.save_jvm_samples(seed.jvm_samples.as_deref().unwrap_or_default()).expect("seed jvm samples");
 }
 
 /// `spectra rules` (live and stored snapshots, YAML rules, globs, overrides) with `list`,
@@ -3761,10 +3766,12 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 /// database (written through the Rust store into a
 /// scratch directory `ctx.local` maps `$HOME/.spectra/spectra.db` into), rule files under
 /// `root/` (the working directory), a fixed live snapshot, and the issues database stamped by the
-/// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
+/// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte. The
+/// `issues/go-db-*` cases start from `seed.db`, the database file the Go build wrote, so they
+/// cover Rust reading and updating Go's issues store.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 41), ("issues", 44), ("crash-state", 27)] {
+    for (kind, want) in [("rules", 44), ("issues", 47), ("crash-state", 27)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
@@ -3780,6 +3787,12 @@ fn rules_and_issues_match_go() {
                 if let Some(seed) = &issues.seed {
                     rules_write_issues(&db, seed);
                 }
+            }
+            // `seed.db` is the database file the Go build wrote: the case starts from it as is.
+            if let (Ok(go_db), Some(home)) = (OsFs.read(&case.dir.join("seed.db")), input.env.get("HOME")) {
+                let db = scratch.join(home.trim_start_matches('/')).join(".spectra/spectra.db");
+                std::fs::create_dir_all(db.parent().expect("parent")).expect("mkdir");
+                spectra_base::fsutil::write_file_atomic(&db, &go_db, 0o600).expect("copy seed.db");
             }
             let live = spectra_store::snapshotquery::decode_snapshot(input.live.as_bytes()).expect("live snapshot");
             let ctx = Ctx {

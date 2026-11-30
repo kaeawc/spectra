@@ -2,8 +2,18 @@ package daemonprocinfo
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
+
+// ctInfoGrep is a logs request for grep, JSON-encoded.
+func ctInfoGrep(grep string) ctInfoRequest {
+	b, err := json.Marshal(map[string]string{"grep": grep})
+	if err != nil {
+		panic(err)
+	}
+	return ctInfoReq(MethodLogs, string(b))
+}
 
 func ctInfoReq(method, params string) ctInfoRequest {
 	r := ctInfoRequest{Method: method}
@@ -130,6 +140,22 @@ func TestContractDaemonProcinfoHostCases(t *testing.T) {
 			ctInfoReq(MethodLogs, `{"grep":"\\"}`),
 			ctInfoReq(MethodLogs, `{"grep":"[z-a]"}`),
 			ctInfoReq(MethodLogs, `{"grep":"x{1001}"}`),
+			// One per remaining Go regexp/syntax error code, worded as Go words it.
+			ctInfoGrep(`[[:foo:]]`),
+			ctInfoGrep(`\8`),
+			ctInfoGrep(`\C`),
+			ctInfoGrep(`\Z`),
+			ctInfoGrep(`\xZ`),
+			ctInfoGrep(`\p{Foo}`),
+			ctInfoGrep(`[a-\d]`),
+			ctInfoGrep(`(?i`),
+			ctInfoGrep(`(?z)`),
+			ctInfoGrep(`(?=a)`),
+			ctInfoGrep(`(?<=a)`),
+			ctInfoGrep(`(?!a)`),
+			ctInfoGrep(strings.Repeat("(", 1001) + "a" + strings.Repeat(")", 1001)),
+			ctInfoGrep(`((a{100}){100}){100}`),
+			ctInfoGrep("a{1000}b{1000}(?:" + strings.Repeat("x", 3356) + "){1000}"),
 		}},
 		"logs-window": {OS: "darwin", Requests: []ctInfoRequest{
 			ctInfoReq(MethodLogs, `{"last_ms":90000000}`),

@@ -18,7 +18,6 @@ pub mod detect;
 pub mod asar;
 pub mod electronfuse;
 pub use spectra_base::gojsondecode;
-pub mod goregexp;
 pub mod gostrings;
 pub mod leveldbcheck;
 pub mod logquery;

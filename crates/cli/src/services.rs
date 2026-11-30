@@ -51,10 +51,10 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 /// Go's `printServices`.
 pub fn write_services(w: &mut dyn Write, inv: &LaunchInventory) -> io::Result<()> {
     writeln!(w, "=== Services ===")?;
-    writeln!(w, "jobs: {}", inv.jobs.len())?;
+    writeln!(w, "jobs: {}", inv.jobs().len())?;
     writeln!(w, "  {:<48}  {:<8}  {:>7}  PLIST", "LABEL", "DOMAIN", "PID")?;
     writeln!(w, "  {}", "-".repeat(88))?;
-    for job in &inv.jobs {
+    for job in inv.jobs() {
         let pid = if job.pid > 0 { job.pid.to_string() } else { "-".to_string() };
         writeln!(w, "  {:<48}  {:<8}  {pid:>7}  {}", truncate(&job.label, 48), job.domain, job.plist_path)?;
     }

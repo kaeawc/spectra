@@ -31,9 +31,10 @@ pub(super) fn evaluate(deps: &Deps, ctx: &CallCtx, snapshot_id: &str, config: &s
     let mut snap = if snapshot_id.is_empty() {
         ctx.step("building snapshot");
         // The snapshot itself is not persisted, so an aging footprint is fine: it is served stale
-        // while one background walk refreshes it, and no detect cache is read. Go's capture also
-        // takes JVM native-memory samples, which this one does not yet (#911).
-        let extras = Extras { thread_dump_pids: thread_dump_pids.to_vec(), ..Extras::served(FootprintPolicy::ServeStale) };
+        // while one background walk refreshes it, and no detect cache is read. `attach_history` below
+        // records these JVMs as history samples, so they carry a native-memory sample.
+        let extras =
+            Extras { thread_dump_pids: thread_dump_pids.to_vec(), sample_nmt: true, ..Extras::served(FootprintPolicy::ServeStale) };
         deps.cli.live_snapshot.capture_served(&deps.cli, &CollectOptions::default(), &extras)
     } else {
         load_stored(deps, snapshot_id)?
