@@ -212,6 +212,7 @@ fn log_source_severity_is_an_exact_match() {
     let src = LogSource {
         run: |q: &Query| {
             assert_eq!(q.start, Some(at("2026-01-01T09:00:00Z")));
+            assert_eq!(q.end, Some(at("2026-01-01T10:00:00Z")), "a zero end becomes --end 0001-01-01");
             assert_eq!(q.min_level, "error");
             assert!(q.allow_long_window);
             Ok(vec![
@@ -221,6 +222,7 @@ fn log_source_severity_is_an_exact_match() {
                 entry("app", "", "fault", "from log type"),
             ])
         },
+        now: || at("2026-01-01T10:00:00Z"),
     };
     let evs = src.events(at("2026-01-01T09:00:00Z")).expect("test value");
     let got: Vec<_> = evs.iter().map(|e| (e.severity, e.summary.as_str())).collect();
@@ -238,7 +240,7 @@ fn log_source_severity_is_an_exact_match() {
 
 #[test]
 fn log_source_passes_the_error_through() {
-    let src = LogSource { run: |_: &Query| Err("exit status 1".to_string()) };
+    let src = LogSource { run: |_: &Query| Err("exit status 1".to_string()), now: || at("2026-01-01T10:00:00Z") };
     assert_eq!(src.events(at("2026-01-01T09:00:00Z")).expect_err("test error"), "exit status 1");
 }
 
