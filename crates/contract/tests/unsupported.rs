@@ -22,6 +22,6 @@ fn unsupported_reports_match_go() {
         // The Go CLI writes this with SetIndent("", "  ") and SetEscapeHTML(false), and exits 1.
         let out = Encoder { indent: true, escape_html: false }.encode_to_vec(&report).expect("encode");
         case.assert_stdout(&out);
-        assert_eq!(case.expected_exit(), 1, "{}", case.name);
+        case.assert_exit(1);
     }
 }
