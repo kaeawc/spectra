@@ -40,7 +40,9 @@ use spectra_base::gojson;
 use spectra_base::hostos::Kind;
 use spectra_daemon::client::{CallError, Client, check_version, is_unavailable};
 use spectra_daemon::hostwatch::{Alert, Sample};
-use spectra_daemon::protocol::{CODE_INVALID_PARAMS, CODE_METHOD_NOT_FOUND};
+use spectra_daemon::protocol::{
+    CODE_INVALID_PARAMS, CODE_METHOD_NOT_FOUND, METHOD_STATUS, StatusResult,
+};
 use spectra_daemon::stop::Stop;
 use spectra_daemon::watchclient::{self, WatchClient};
 use spectra_host::classify::Role;
@@ -113,6 +115,8 @@ pub enum Error {
     },
     /// The connection dropped before the answer came.
     Disconnected,
+    /// The connection had gone before the call was sent: nothing reached the daemon.
+    Gone,
     Timeout,
     Cancelled,
     /// The answer wasn't the shape the call expects.
@@ -128,7 +132,7 @@ impl Error {
         match self {
             Error::Unavailable(why) | Error::Shape(why) | Error::Warned(why) => why.clone(),
             Error::Rpc { code, message } => format!("{message} ({code})"),
-            Error::Disconnected => "the connection dropped".into(),
+            Error::Disconnected | Error::Gone => "the connection dropped".into(),
             Error::Timeout => "it didn't answer in time".into(),
             Error::Cancelled => "stopped".into(),
         }
@@ -478,6 +482,8 @@ fn settle(method: &str, r: Result<String, Error>, retried: bool) -> Settled {
         // A daemon that restarted since the last call: a read is asked again on the new
         // connection. A write the daemon may have taken is never sent twice.
         Err(Error::Disconnected) if !retried && method != ALERTS_ACK => Settled::Retry,
+        // Nothing was sent, so even a write is asked again on the new connection.
+        Err(Error::Gone) if !retried => Settled::Retry,
         Err(e) if method == ALERTS_ACK && !matches!(e, Error::Unavailable(_)) => {
             Settled::Answer(Err(e))
         }
@@ -952,7 +958,17 @@ fn alert_ack(
     let params = Params {
         id: (*id).to_owned(),
     };
-    let acked: Option<Alert> = d.call(ALERTS_ACK, Some(params), deadline, cancel)?;
+    // A write goes only on a connection known to be there. The typed client doesn't say when
+    // its connection has closed (after the daemon restarted, say), so a read asks first: one
+    // that finds it gone is retried on a new connection, before anything was sent.
+    let start = Instant::now();
+    d.call::<(), StatusResult>(METHOD_STATUS, None, deadline / 2, cancel)
+        .map_err(|e| match e {
+            Error::Disconnected => Error::Gone,
+            e => e,
+        })?;
+    let left = deadline.saturating_sub(start.elapsed());
+    let acked: Option<Alert> = d.call(ALERTS_ACK, Some(params), left, cancel)?;
     encode(&acked.ok_or_else(|| Error::Shape("alerts.ack had no alert".into()))?)
 }
 

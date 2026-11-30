@@ -389,6 +389,12 @@ fn what_an_answer_settles() {
         settle(ALERTS_ACK, Err(Error::Unavailable("u".into())), false),
         Settled::Cli
     );
+    // Gone before anything was sent: a write is asked again too, once.
+    assert_eq!(settle(ALERTS_ACK, Err(Error::Gone), false), Settled::Retry);
+    assert_eq!(
+        settle(ALERTS_ACK, Err(Error::Gone), true),
+        Settled::Answer(Err(Error::Gone))
+    );
 }
 
 #[test]
@@ -1237,6 +1243,29 @@ fn the_subscription_closes_with_its_connection() {
     assert!(eventually(|| lock(&f.subscribers)
         .iter()
         .all(|n| n.notify("watch.sample", &json!({})).is_err())));
+}
+
+/// A daemon that acknowledges any alert, answering it with its id.
+fn acking(dir: Arc<Dir>) -> Fake {
+    Fake::serve_in(
+        dir,
+        &["alerts.ack"],
+        h(|m, p| (m == "alerts.ack").then(|| Ok(json!({"id": p["id"], "state": "firing"})))),
+    )
+}
+
+#[test]
+fn an_acknowledgement_after_the_daemon_restarts_goes_to_the_new_daemon_once() {
+    let mut f = acking(Arc::new(Dir::new()));
+    let d = f.daemon();
+    let ack = |id| d.answer(&["alerts", "ack", id, "--json"], SEC, &never());
+    assert!(ack("a").unwrap().unwrap().contains("\"a\""));
+    f.stop();
+    let g = acking(Arc::clone(&f.dir));
+    let out = ack("b").expect("the daemon answered").unwrap();
+    assert!(out.contains("\"b\""), "{out}");
+    assert_eq!(g.calls("alerts.ack"), vec![json!({"id": "b"})]);
+    assert_eq!(f.calls("alerts.ack"), vec![json!({"id": "a"})]);
 }
 
 #[test]
