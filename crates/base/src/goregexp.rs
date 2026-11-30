@@ -5,7 +5,7 @@
 //! - Go reads `\Q...\E`, `\x{...}` past the crate's escapes, `{,5}`, `a{` and `a{x}` (literal
 //!   braces), and `^*` the way RE2 does; the crate refuses or reads some of them otherwise.
 //! - Go refuses `a**`, `x{1001}`, `((a{100}){100}){100}`, `\8`, `(?x)` and more that the crate
-//!   takes, and words every error as `error parsing regexp: <code>: `<expr>``.
+//!   takes, and words every error as ``error parsing regexp: <code>: `<expr>` ``.
 //!
 //! [`translate`] is a port of Go's `regexp/syntax` parser (Perl flags, as `regexp.Compile` uses):
 //! it raises Go's errors with Go's expressions, including the nesting, repeat and size limits, and
@@ -14,6 +14,14 @@
 //! literal runs merge and alternations of single characters fold into classes as Go does, but
 //! alternations are not prefix-factored and class rune counts are not tracked, so the size limit
 //! can trip at a slightly different point than Go's, and the 32M-rune class limit is not checked.
+//!
+//! Two more gaps, both from leaning on the crate after Go's checks pass:
+//!
+//! - Class and case-fold membership comes from the crate's Unicode tables (16.0), not Go 1.26's
+//!   (15.0): `\p{Han}`, `\P{Assigned}` and `(?i)` differ on code points assigned since 15.0.
+//! - Each Go group is a crate group, and the crate refuses more than 4000 of them
+//!   nested. Go builds no node for a non-capturing group, so it takes, say, 4001 nested `(?:`
+//!   that the crate refuses (reported as `invalid regexp`).
 
 pub use regex::Regex;
 use regex::RegexBuilder;
@@ -92,9 +100,22 @@ pub fn translate(pattern: &str) -> Result<String, Error> {
         pending_flags: None,
         last_atom: 0,
         group_starts: Vec::new(),
+        wraps: Vec::new(),
     };
     p.parse(pattern)?;
-    Ok(p.out)
+    if p.wraps.is_empty() {
+        return Ok(p.out);
+    }
+    p.wraps.sort_unstable();
+    let mut out = String::with_capacity(p.out.len() + 3 * p.wraps.len());
+    let mut from = 0;
+    for at in p.wraps {
+        out.push_str(&p.out[from..at]);
+        out.push_str("(?:");
+        from = at;
+    }
+    out.push_str(&p.out[from..]);
+    Ok(out)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -189,6 +210,9 @@ struct Parser<'a> {
     last_atom: usize,
     /// Where each open group starts.
     group_starts: Vec<usize>,
+    /// Where a `(?:` goes in `out`, spliced in once at the end so each wrap costs no copy of
+    /// what follows it.
+    wraps: Vec<usize>,
 }
 
 impl<'a> Parser<'a> {
@@ -496,7 +520,7 @@ impl<'a> Parser<'a> {
     /// to the repetition before them (`a*(?i)*`); the crate needs that one wrapped.
     fn emit_repeat(&mut self, operator: &str, lazy: bool, wrap: bool) {
         if wrap {
-            self.out.insert_str(self.last_atom, "(?:");
+            self.wraps.push(self.last_atom);
             self.out.push(')');
         }
         self.out.push_str(operator);
@@ -1346,6 +1370,7 @@ mod tests {
             ("^a+(?i)?$", "", "b"),
             ("^a*(?i)*b$", "aab", "ba"),
             ("^a\\Q\\E*$", "", "b"),
+            ("^(ab)*(?i)*(?s)+c$", "ababc", "abac"),
             ("(?i)a|b", "B", "c"),
         ] {
             let re = compile(pattern).unwrap_or_else(|e| panic!("{pattern}: {e}"));
