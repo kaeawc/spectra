@@ -300,6 +300,36 @@ func TestContractDaemonWatchCases(t *testing.T) {
 		{Op: "drain"},
 	}}
 
+	// Malformed origin queries fail with json.Unmarshal's text: the first
+	// type error inside the nested queries, or time.Time's own error, which
+	// ends the decode and wins over a type error saved before it.
+	cases["origins-invalid-params"] = ctWInput{OS: "linux", NCPU: 1, Steps: []ctWStep{
+		ctReq("process.origins", `5`),
+		ctReq("process.origins", `"x"`),
+		ctReq("process.origins", `{"processes":"x"}`),
+		ctReq("process.origins", `{"processes":{}}`),
+		ctReq("process.origins", `{"processes":[5]}`),
+		ctReq("process.origins", `{"processes":[[]]}`),
+		ctReq("process.origins", `{"processes":[{"pid":"5"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1.5}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1e3}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":99999999999999999999}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":true}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":"x"},{"pid":[]}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":5}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":{}}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"x"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"2026-13-01T00:00:00Z"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"2026-01-01T00:00:00"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"2026-01-01 00:00:00Z"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":"x"},{"pid":1,"start_time":"bad"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":"x","start_time":"bad"}],"processes":[]}`),
+		ctReq("process.origins", `{"processes":[null,{"pid":2,"start_time":null}]}`),
+		ctReq("process.origins", `{"processes":null}`),
+		ctReq("process.origins", `{"PROCESSES":[{"PID":3,"Start_Time":"2026-01-01T00:00:00.5+01:00"}],"extra":[1]}`),
+		ctReq("process.origins", `{"processes":[{"pid":4,"start_time":"2026-01-01T00:00:00Z","x":1}]}`),
+	}}
+
 	// Too many origin queries.
 	var q []string
 	for i := 0; i < 4097; i++ {
