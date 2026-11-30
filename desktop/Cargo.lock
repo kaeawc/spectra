@@ -1609,6 +1609,7 @@ version = "0.3.0"
 dependencies = [
  "jiff",
  "plist",
+ "regex",
  "ryu",
  "serde",
  "serde_json",

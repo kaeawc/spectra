@@ -16,6 +16,8 @@ doctest = false
 [dependencies]
 jiff = { workspace = true }
 plist = { workspace = true }
+# Go regexp filters (`goregexp`): RE2 syntax with Go's ASCII classes and errors.
+regex = { workspace = true }
 ryu = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
