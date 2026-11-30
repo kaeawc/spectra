@@ -268,7 +268,7 @@ pub struct Ctx {
 
 impl Ctx {
     /// The real host: process environment, wall clock, real subprocesses and filesystem, the
-    /// local time zone, and debug records as text on stderr (Go's `enableVerbose`).
+    /// local time zone; `--verbose` records go to the command's stderr as text (Go's `enableVerbose`).
     pub fn system(version: impl Into<String>) -> Ctx {
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let interrupt: Arc<dyn Interrupt> = Arc::new(HostInterrupt);

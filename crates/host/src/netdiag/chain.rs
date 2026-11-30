@@ -60,9 +60,12 @@ pub fn probe_from_handshake(host: &str, h: &Handshake, verify: Verify<'_>, now: 
         probe.error = h.error.clone();
         return probe;
     }
-    let Some(certs) = h.chain.iter().map(|d| Certificate::parse(d)).collect::<Option<Vec<_>>>() else {
-        probe.error = "tls: failed to parse certificate from server: x509: malformed certificate".into();
-        return probe;
+    let certs = match h.chain.iter().map(|d| Certificate::parse(d)).collect::<Result<Vec<_>, _>>() {
+        Ok(certs) => certs,
+        Err(e) => {
+            probe.error = format!("tls: failed to parse certificate from server: {e}");
+            return probe;
+        }
     };
     probe.ok = true;
     if !h.unverified {
@@ -99,8 +102,8 @@ fn analyze_chain(probe: &mut TlsProbe, certs: &[Certificate], verify: Verify<'_>
         probe.chain.push(CertInfo {
             subject: cert_name(&c.subject),
             issuer: cert_name(&c.issuer),
-            not_before: super::verify::rfc3339(c.not_before, &jiff::tz::TimeZone::UTC),
-            not_after: super::verify::rfc3339(c.not_after, &jiff::tz::TimeZone::UTC),
+            not_before: c.not_before_written.utc_rfc3339(),
+            not_after: c.not_after_written.utc_rfc3339(),
             is_ca: c.is_ca,
             days_to_expiry: days_until(c.not_after, now),
             spki_pin: spki_pin(c),

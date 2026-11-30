@@ -25,7 +25,8 @@
 //!   `network-capture/` and `network-diagnose/`: `spectra network` and its subcommands on
 //!   recorded macOS tools, Linux `/proc`, `/sys` and `/etc` trees, probe responses, scripted
 //!   `nettop`/`ss` runs (replayed in order, advancing the clock), pcap files, and recorded TCP
-//!   dials and TLS handshakes verified against recorded roots.
+//!   dials and TLS handshakes verified against recorded roots (the certificate reader's own
+//!   accept and reject set, `x509-parse/`, replays in `crates/host/tests/x509_parse.rs`).
 //! - `network-firewall/`, `network-capture-helper/` and `startup-system/`: the commands that go
 //!   through the privileged helper, with each helper-client call answered from `helper.json`
 //!   (and the requests checked against it), artifact-manifest writes in `mutations.json`, and

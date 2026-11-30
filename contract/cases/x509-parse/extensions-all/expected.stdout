@@ -1,0 +1,23 @@
+version: 3
+serial: 1
+signature_algorithm: ECDSA-SHA256
+issuer: CN=Spectra Parse Issuer
+subject: CN=parse.example.test
+not_before: 2026-01-01T00:00:00Z
+not_after: 2027-01-01T00:00:00Z
+public_key: ECDSA 256
+basic_constraints: valid=true ca=true max_path_len=2
+key_usage: 97
+ext_key_usage: 1,2
+unknown_ext_key_usage: 1
+subject_key_id: 010203
+authority_key_id: 040506
+dns_names: a.example.test
+ip_addresses: 192.0.2.1,::
+has_san: true
+has_name_constraints: false
+unhandled_critical: false
+permitted_dns: 
+excluded_dns: 
+permitted_ips: 
+excluded_ips: 
