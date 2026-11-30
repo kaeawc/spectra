@@ -105,6 +105,15 @@ func TestContractDUCases(t *testing.T) {
 			}
 			contractDURun(t, mode+"-"+sc.name, contractDUTree(), args, sc.int)
 		}
+		// The directory lists orig.bin before link.bin, so the walk meets the
+		// inode first as orig.bin and reports that name (#863).
+		order := contractDUTree()
+		order.nodes["/work/proj/data/link.bin"].Order = 1
+		args := []string{"/work/proj"}
+		if mode == "json" {
+			args = append([]string{"--json"}, args...)
+		}
+		contractDURun(t, mode+"-hardlink-dir-order", order, args, false)
 	}
 	errors := []struct {
 		name string

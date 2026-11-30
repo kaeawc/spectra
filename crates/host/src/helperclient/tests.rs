@@ -168,9 +168,9 @@ fn launchd_results_round_trip_in_go_order() {
     let res = LaunchdChangeResult { action: "disable".into(), label: "a.b".into(), domain: "system".into(), ..Default::default() };
     assert_eq!(
         String::from_utf8(gojson::to_vec(&res).expect("json")).expect("utf8"),
-        r#"{"action":"disable","label":"a.b","domain":"system","via":"","refused":false,"commands":[],"pending":false,"mismatch":"","outcome":""}"#
+        r#"{"action":"disable","label":"a.b","domain":"system","via":"","refused":false,"commands":null,"pending":false,"mismatch":"","outcome":""}"#
     );
     let back: LaunchdChangeResult = serde_json::from_str(r#"{"commands":null,"after":{"loaded":true,"pid":3}}"#).expect("decode");
-    assert!(back.commands.is_empty());
+    assert_eq!(back.commands, None);
     assert_eq!(back.after, Some(LaunchdState { loaded: true, pid: 3, ..Default::default() }));
 }

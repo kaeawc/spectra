@@ -142,7 +142,9 @@ impl Finder<'_> {
     /// lsof failed part-way, so any partial output is discarded rather than read as "these are
     /// all the working directories".
     fn lsof_cwds(&self) -> Result<BTreeMap<i64, CwdEntry>, Error> {
-        let res = self.run(Cmd::new("lsof", ["-w", "-nP", "-a", "-d", "cwd", "-FpRcn"])).map_err(|e| Error(format!("lsof: {e}")))?;
+        let res = self
+            .run(Cmd::new("lsof", ["-w", "-nP", "-a", "-d", "cwd", "-FpRcn"]))
+            .map_err(|e| Error(format!("lsof: {}", crate::goerr::run_error("lsof", &e))))?;
         if res.exit_code != 0 {
             return Err(Error(format!("lsof -d cwd exited {}: {}", res.exit_code, String::from_utf8_lossy(&res.stderr).trim())));
         }

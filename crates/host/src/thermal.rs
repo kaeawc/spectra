@@ -374,10 +374,25 @@ fn leading_digits(s: &str) -> Option<i64> {
     (end > 0).then(|| parse_int(&s[..end]).unwrap_or(0))
 }
 
+/// Go's text for a runner error: `os/exec`'s own when the program could not start (a recorded
+/// failure replays its text as is), `proc.Output`'s for a non-zero exit.
+fn go_run_error(name: &str, e: &proc::RunError) -> String {
+    match e {
+        proc::RunError::Spawn { source, .. } if source.kind() == std::io::ErrorKind::NotFound && !name.contains('/') => {
+            format!("exec: {}: executable file not found in $PATH", crate::goerr::quote(name))
+        }
+        proc::RunError::Spawn { source, .. } if source.raw_os_error().is_some() => {
+            format!("fork/exec {name}: {}", crate::goerr::errno_text(source))
+        }
+        proc::RunError::Spawn { source, .. } => source.to_string(),
+        other => other.to_string(),
+    }
+}
+
 impl Collector<'_> {
     fn collect_darwin(&self) -> Result<Report, Error> {
-        let out =
-            proc::output(self.runner, &Cmd::new("pmset", ["-g", "therm"])).map_err(|e| Error::Message(format!("pmset -g therm: {e}")))?;
+        let out = proc::output(self.runner, &Cmd::new("pmset", ["-g", "therm"]))
+            .map_err(|e| Error::Message(format!("pmset -g therm: {}", go_run_error("pmset", &e))))?;
         let l = parse_pmset_therm(&String::from_utf8_lossy(&out));
         let mut r = Report { os: "darwin".to_string(), limits: Some(l), findings: Vec::new(), ..Report::default() };
         if let Some(v) = l.speed_limit.filter(|v| *v < FULL_SPEED_PCT) {

@@ -1,0 +1,10 @@
+[
+  {
+    "pid": 440,
+    "command": "caf\ufffd\ufffdd",
+    "proto": "tcp",
+    "local_addr": "192.168.1.42:50100",
+    "remote_addr": "142.250.80.46:443",
+    "state": "established"
+  }
+]

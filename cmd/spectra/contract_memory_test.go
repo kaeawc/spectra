@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -131,6 +132,14 @@ var linuxMemoryTrees = map[string]struct {
 		"proc/pressure/io":     psiFile("avg10=0.12 avg60=0.30 avg300=0.15 total=793942", "avg10=0.10 avg60=0.18 avg300=0.08 total=496093"),
 		"proc/pressure/memory": psiFile("avg10=12.50 avg60=3.00 avg300=1.00 total=100", "avg10=2.25 avg60=0.50 avg300=0.10 total=50"),
 	}},
+	// PSI the kernel never writes but strconv.ParseFloat takes (#863): JSON
+	// cannot encode +Inf, and the text prints it as Go's %.1f does.
+	"linux-inf-psi": {4096, map[string]string{
+		"proc/meminfo":         linuxMeminfo,
+		"proc/pressure/cpu":    psiFile("avg10=0.00 avg60=0.00 avg300=0.00 total=0", ""),
+		"proc/pressure/io":     psiFile("avg10=0.00 avg60=0.00 avg300=0.00 total=0", ""),
+		"proc/pressure/memory": psiFile("avg10=inf avg60=0.00 avg300=0.00 total=0", "avg10=Infinity avg60=0.00 avg300=0.00 total=0"),
+	}},
 	"linux-nopsi": {65536, map[string]string{
 		"proc/meminfo": linuxMeminfoOld,
 	}},
@@ -182,6 +191,38 @@ func TestContractMemoryCases(t *testing.T) {
 		return memstate.CollectLinux(memstate.Options{ProcRoot: filepath.Join(root, "proc"), PageSize: 4096, Now: func() time.Time { return at }})
 	}
 	record("linux-no-memtotal", map[string]any{"os": "linux", "now": contractNow, "page_size": 4096}, []string{"memory"})
+
+	// A /proc without meminfo: the error names the fixture's path, which is
+	// rewritten to the host's before recording so the case keeps its stderr (#863).
+	{
+		c := contracttest.New(t, "memory", "linux-no-meminfo")
+		root := caseRoot(t, c, map[string]string{"proc/vmstat": "pswpin 1\n"})
+		collectMemory = func() (memstate.MemoryState, error) {
+			return memstate.CollectLinux(memstate.Options{ProcRoot: filepath.Join(root, "proc"), PageSize: 4096, Now: func() time.Time { return at }})
+		}
+		args := []string{"memory"}
+		c.Input(t, map[string]any{"os": "linux", "now": contractNow, "page_size": 4096, "args": args})
+		var code int
+		stdout, stderr := captureStdio(t, func() { code = dispatch(args) })
+		c.Expect(t, stdout, code)
+		expectStderr(t, c, bytes.ReplaceAll(stderr, []byte(root), nil))
+	}
+
+	// Go's bufio.Scanner stops at a line over 64 KiB without an error, so the
+	// keys after it are never read (#863).
+	long := "MemTotal: 32000000 kB\nMemFree: 1000000 kB\nHugePages_Note: " + strings.Repeat("x", 70000) + "\nMemAvailable: 16000000 kB\nSwapTotal: 4000000 kB\nSwapFree: 1000000 kB\n"
+	for _, mode := range []string{"json", "text"} {
+		args := []string{"memory"}
+		if mode == "json" {
+			args = append(args, "--json")
+		}
+		c := contracttest.New(t, "memory", mode+"-linux-long-line")
+		root := caseRoot(t, c, map[string]string{"proc/meminfo": long})
+		collectMemory = func() (memstate.MemoryState, error) {
+			return memstate.CollectLinux(memstate.Options{ProcRoot: filepath.Join(root, "proc"), PageSize: 4096, Now: func() time.Time { return at }})
+		}
+		record(mode+"-linux-long-line", map[string]any{"os": "linux", "now": contractNow, "page_size": 4096}, args)
+	}
 
 	collectMemory = func() (memstate.MemoryState, error) {
 		t.Fatal("a flag error must not collect")
@@ -276,5 +317,21 @@ func TestContractPressureCases(t *testing.T) {
 		"proc/pressure/io":     psiFile("avg10=0.00 avg60=0.00 avg300=0.00 total=0", ""),
 	})
 	record("linux-bad-psi", "linux", nil, filepath.Join(root, "proc"), filepath.Join(root, "sys", "fs", "cgroup"))
+
+	// strconv.ParseFloat takes hex floats, inf and nan (#863).
+	for _, mode := range []string{"json", "text"} {
+		name := mode + "-linux-hex-psi"
+		c := contracttest.New(t, "pressure", name)
+		root := caseRoot(t, c, map[string]string{
+			"proc/pressure/cpu":    psiFile("avg10=0x1p-2 avg60=0X1.8P1 avg300=0x0p0 total=0", ""),
+			"proc/pressure/memory": psiFile("avg10=inf avg60=+Inf avg300=0.00 total=0", "avg10=Infinity avg60=0.00 avg300=0.00 total=0"),
+			"proc/pressure/io":     psiFile("avg10=nan avg60=NaN avg300=0.00 total=0", ""),
+		})
+		var args []string
+		if mode == "json" {
+			args = []string{"--json"}
+		}
+		record(name, "linux", args, filepath.Join(root, "proc"), filepath.Join(root, "sys", "fs", "cgroup"))
+	}
 	record("flag-invalid-pid", "linux", []string{"--pid", "x"}, "/nonexistent", "/nonexistent")
 }

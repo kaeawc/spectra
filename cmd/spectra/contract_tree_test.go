@@ -37,6 +37,10 @@ type ctNode struct {
 	Target    string `json:"target,omitempty"`
 	// Denied is a directory that cannot be listed or a file that cannot be read.
 	Denied bool `json:"denied,omitempty"`
+	// Order places the entry in its directory's listing: entries come in
+	// ascending order, then by name, so a case can list a directory out of
+	// name order as a real readdir does.
+	Order int64 `json:"order,omitempty"`
 }
 
 const ctMTime = 1_780_000_000
@@ -241,14 +245,23 @@ func (f ctFS) entries(p string) ([]os.DirEntry, error) {
 	if n.Path == "/" {
 		prefix = "/"
 	}
-	var out []os.DirEntry
+	var kids []*ctNode
 	for name, c := range f.t.nodes {
 		rest, ok := strings.CutPrefix(name, prefix)
 		if ok && rest != "" && !strings.Contains(rest, "/") {
-			out = append(out, fs.FileInfoToDirEntry(ctInfo{c}))
+			kids = append(kids, c)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name() < out[j].Name() })
+	sort.Slice(kids, func(i, j int) bool {
+		if kids[i].Order != kids[j].Order {
+			return kids[i].Order < kids[j].Order
+		}
+		return kids[i].Path < kids[j].Path
+	})
+	out := make([]os.DirEntry, 0, len(kids))
+	for _, c := range kids {
+		out = append(out, fs.FileInfoToDirEntry(ctInfo{c}))
+	}
 	return out, nil
 }
 

@@ -11,10 +11,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use spectra_base::env::Env;
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
+use spectra_base::gojsondecode::{self, Value};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_base::proc::{Cmd, RunError, Runner};
 
@@ -379,40 +380,115 @@ fn booted_only(sims: &[Simulator]) -> Vec<Simulator> {
     sims.iter().filter(|s| s.state == "Booted").cloned().collect()
 }
 
-#[derive(Deserialize)]
-struct SimctlDoc {
-    #[serde(default)]
-    devices: Option<BTreeMap<String, Option<Vec<SimctlDevice>>>>,
+/// Go's anonymous `struct { UDID, Name, State string }` that `ParseSimctl` decodes a device into.
+#[derive(Default)]
+struct SimctlDevice {
+    udid: String,
+    name: String,
+    state: String,
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct SimctlDevice {
-    udid: Option<String>,
-    name: Option<String>,
-    state: Option<String>,
+/// `reflect.Type.String()` of `ParseSimctl`'s device struct, as Go's type errors print it.
+const SIMCTL_DEVICE_TYPE: &str = r#"struct { UDID string "json:\"udid\""; Name string "json:\"name\""; State string "json:\"state\"" }"#;
+
+/// Go's `json.Unmarshal` into `ParseSimctl`'s anonymous document struct: the first type error,
+/// in Go's text (an anonymous struct has no name, so a field reads `.devices.udid`).
+#[derive(Default)]
+struct SimctlDecoder {
+    first_error: Option<String>,
+}
+
+impl SimctlDecoder {
+    fn type_error(&mut self, value: &str, field: Option<&str>, go_type: &str) {
+        if self.first_error.is_none() {
+            self.first_error = Some(gojsondecode::unmarshal_type_error(value, go_type, field.map(|f| ("", f))));
+        }
+    }
+
+    fn doc(&mut self, v: &Value<'_>) -> Option<BTreeMap<String, Vec<SimctlDevice>>> {
+        let mut devices = None;
+        match v {
+            Value::Object(kv) => {
+                for (k, val) in kv {
+                    if gojsondecode::match_field(k, &["devices"]).is_some() {
+                        self.devices(val, &mut devices);
+                    }
+                }
+            }
+            Value::Null => {}
+            other => self.type_error(
+                other.kind(),
+                None,
+                &format!(r#"struct {{ Devices map[string][]{SIMCTL_DEVICE_TYPE} "json:\"devices\"" }}"#),
+            ),
+        }
+        devices
+    }
+
+    /// A Go map field: an object adds its keys to the map (each value decoded from zero), `null`
+    /// sets it to nil.
+    fn devices(&mut self, v: &Value<'_>, dst: &mut Option<BTreeMap<String, Vec<SimctlDevice>>>) {
+        match v {
+            Value::Object(kv) => {
+                let map = dst.get_or_insert_with(BTreeMap::new);
+                for (runtime, list) in kv {
+                    map.insert(runtime.clone(), self.list(list));
+                }
+            }
+            Value::Null => *dst = None,
+            other => self.type_error(other.kind(), Some("devices"), &format!("map[string][]{SIMCTL_DEVICE_TYPE}")),
+        }
+    }
+
+    fn list(&mut self, v: &Value<'_>) -> Vec<SimctlDevice> {
+        match v {
+            Value::Array(items) => items.iter().map(|item| self.device(item)).collect(),
+            Value::Null => Vec::new(),
+            other => {
+                self.type_error(other.kind(), Some("devices"), &format!("[]{SIMCTL_DEVICE_TYPE}"));
+                Vec::new()
+            }
+        }
+    }
+
+    fn device(&mut self, v: &Value<'_>) -> SimctlDevice {
+        let mut d = SimctlDevice::default();
+        match v {
+            Value::Object(kv) => {
+                for (k, val) in kv {
+                    let Some(name) = gojsondecode::match_field(k, &["udid", "name", "state"]) else { continue };
+                    let dst = match name {
+                        "udid" => &mut d.udid,
+                        "name" => &mut d.name,
+                        _ => &mut d.state,
+                    };
+                    match val {
+                        Value::String(s) => dst.clone_from(s),
+                        Value::Null => {}
+                        other => self.type_error(other.kind(), Some(&format!("devices.{name}")), "string"),
+                    }
+                }
+            }
+            Value::Null => {}
+            other => self.type_error(other.kind(), Some("devices"), SIMCTL_DEVICE_TYPE),
+        }
+        d
+    }
 }
 
 /// Go's `ParseSimctl`: `xcrun simctl list devices [booted] --json` into every simulator listed,
 /// in any state, sorted by UDID. Errors carry Go's `encoding/json` text.
 pub fn parse_simctl(data: &[u8]) -> Result<Vec<Simulator>, String> {
-    let doc: SimctlDoc = serde_json::from_slice(data).map_err(|e| {
-        let text = if e.classify() == serde_json::error::Category::Eof {
-            "unexpected end of JSON input".to_string()
-        } else {
-            crate::sysinfo::energy_impact::go_syntax_error(&e, data)
-        };
-        format!("parse simctl JSON: {text}")
-    })?;
+    let devices = gojsondecode::decode(data, |v| {
+        let mut d = SimctlDecoder::default();
+        let devices = d.doc(&v);
+        d.first_error.map_or(Ok(devices), Err)
+    })
+    .map_err(|e| format!("parse simctl JSON: {e}"))?;
     let mut sims = Vec::new();
-    for (runtime, list) in doc.devices.unwrap_or_default() {
-        for d in list.unwrap_or_default() {
-            sims.push(Simulator {
-                udid: d.udid.unwrap_or_default(),
-                name: d.name.unwrap_or_default(),
-                runtime: runtime_name(&runtime),
-                state: d.state.unwrap_or_default(),
-            });
+    for (runtime, list) in devices.unwrap_or_default() {
+        for d in list {
+            sims.push(Simulator { udid: d.udid, name: d.name, runtime: runtime_name(&runtime), state: d.state });
         }
     }
     sims.sort_by(|a, b| a.udid.cmp(&b.udid));

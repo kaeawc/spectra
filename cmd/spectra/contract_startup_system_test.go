@@ -103,6 +103,10 @@ func TestContractStartupSystemCases(t *testing.T) {
 		{name: "prepare-error", args: with(disable, "--yes"), helper: []ctHelperExchange{ctHelperFail("other", 0, "helper: read header: EOF")}},
 		{name: "prepare-no-result", args: with(disable, "--yes"), helper: []ctHelperExchange{{}}},
 		{name: "prepare-null", args: with(disable, "--yes"), helper: []ctHelperExchange{ctHelperRaw(`null`), ctHelperOK(t, helper.LaunchdChangeResult{Commands: []startup.Command{}})}},
+		{name: "prepare-bad-type", args: with(disable, "--yes"), helper: []ctHelperExchange{ctHelperRaw(`{"label":7}`)}},
+		{name: "change-bad-type", args: with(disable, "--yes"), helper: []ctHelperExchange{plan, ctHelperRaw(`{"commands":"x"}`)}},
+		{name: "change-commands-null", args: with(disable, "--yes"), helper: []ctHelperExchange{plan, change(func(r *helper.LaunchdChangeResult) { r.Commands = nil })}},
+		{name: "change-commands-null-json", args: with(disable, "--yes", "--json"), helper: []ctHelperExchange{plan, change(func(r *helper.LaunchdChangeResult) { r.Commands = nil })}},
 		{name: "change-refused", args: with(disable, "--yes"), helper: []ctHelperExchange{plan, ctHelperOK(t, helper.LaunchdChangeResult{
 			Action: "disable", Label: "com.example.daemon", Domain: "system", Via: "spectra-helper", Refused: true, Reason: helper.ReasonTokenExpired,
 			Message: "the confirmation token expired; run the command again", Commands: []startup.Command{}, Outcome: helper.OutcomeRefused,

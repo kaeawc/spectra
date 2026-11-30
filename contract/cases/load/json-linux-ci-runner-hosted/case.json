@@ -1,0 +1,20 @@
+{
+  "args": [
+    "load",
+    "--json",
+    "--sample",
+    "0",
+    "--root",
+    "/home/runner/work"
+  ],
+  "cpus": 4,
+  "cwd": "/home/runner",
+  "exists": [
+    "/home/runner/work/app/app/.git"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "tz_offset": -21600,
+  "window": false
+}

@@ -237,7 +237,7 @@ fn execute_reruns_every_check() {
     w.fs.chown("/Applications/Example.app/Contents/Library/LaunchServices/agentd", 501, 20);
     let r = w.svc.execute(501, "enable", &p.token).expect("execute");
     assert_eq!((r.refused, r.reason.as_str(), r.outcome.as_str()), (true, reason::PROGRAM_WRITABLE, outcome::REFUSED));
-    assert!(r.commands.is_empty());
+    assert_eq!(r.commands, Some(Vec::new()));
 }
 
 #[test]

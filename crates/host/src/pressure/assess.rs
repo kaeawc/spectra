@@ -59,7 +59,11 @@ fn assess_resource(scope: &str, name: &str, r: &Resource) -> Vec<Finding> {
         out.push(finding(
             format!("{name}-pressure"),
             sev,
-            format!("{scope} {name}: tasks stalled on {name} {:.1}% of the last 10s (60s avg {:.1}%)", r.some.avg10, r.some.avg60),
+            format!(
+                "{scope} {name}: tasks stalled on {name} {}% of the last 10s (60s avg {}%)",
+                super::go_fixed(r.some.avg10, 0, 1),
+                super::go_fixed(r.some.avg60, 0, 1)
+            ),
         ));
     }
     // CPU "full" is not meaningful for the host; only memory and I/O.
@@ -69,7 +73,10 @@ fn assess_resource(scope: &str, name: &str, r: &Resource) -> Vec<Finding> {
         out.push(finding(
             format!("{name}-stall"),
             sev,
-            format!("{scope} {name}: ALL non-idle tasks stalled on {name} {:.1}% of the last 10s — it is the bottleneck", full.avg10),
+            format!(
+                "{scope} {name}: ALL non-idle tasks stalled on {name} {}% of the last 10s — it is the bottleneck",
+                super::go_fixed(full.avg10, 0, 1)
+            ),
         ));
     }
     out

@@ -418,6 +418,7 @@ impl Service {
             action: action.into(),
             domain: "system".into(),
             via: "spectra-helper".into(),
+            commands: Some(Vec::new()),
             ..LaunchdChangeResult::default()
         };
         let mut line = AuditLine {
@@ -472,7 +473,7 @@ impl Service {
         res.before = Some(v.state.clone());
         line.set_target(&v.target);
         self.run(&mut res, &v);
-        line.commands.clone_from(&res.commands);
+        line.commands = res.commands.clone().unwrap_or_default();
         line.outcome.clone_from(&res.outcome);
         line.reason.clone_from(&res.reason);
         line.mismatch.clone_from(&res.mismatch);

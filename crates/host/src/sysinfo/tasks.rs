@@ -11,7 +11,7 @@ use std::fmt;
 
 use serde::{Serialize, Serializer};
 
-use crate::goerr::parse_int;
+use crate::goerr::{parse_float, parse_int};
 use crate::gosort;
 
 /// One pid's row from the tasks sampler (Go's `TaskPowerSample`).
@@ -58,7 +58,6 @@ impl std::error::Error for ParseError {}
 /// Go's `ParseTasksPlist`: the per-pid task rows of `powermetrics --samplers tasks -f plist`,
 /// tolerating the Sonoma to Sequoia key rename. The first `<dict>` is the root.
 ///
-/// Error text differs from Go's, which quotes `encoding/xml`'s syntax errors.
 pub fn parse_tasks_plist(data: &[u8]) -> Result<PowermetricsTasks, ParseError> {
     let text = String::from_utf8_lossy(data);
     let mut toks = Tokens::new(&text);
@@ -184,7 +183,11 @@ fn decode_value(toks: &mut Tokens<'_>, name: &str) -> Result<Value, ParseError> 
         }
         "real" => {
             let s = toks.element_text()?;
-            Ok(Value::Real(s.trim().parse().unwrap_or(0.0)))
+            // `f, _ := strconv.ParseFloat(...)`: a failure is 0, a range error the infinity.
+            Ok(Value::Real(match parse_float(s.trim()) {
+                Ok(f) => f,
+                Err(e) => e.value,
+            }))
         }
         "true" => toks.skip().map(|()| Value::Bool(true)),
         "false" => toks.skip().map(|()| Value::Bool(false)),
@@ -219,7 +222,7 @@ fn float_from_any(vs: &[Option<&Value>]) -> f64 {
             Value::Real(f) => return *f,
             Value::Int(n) => return *n as f64,
             Value::Str(s) => {
-                if let Ok(x) = s.trim().parse::<f64>() {
+                if let Ok(x) = parse_float(s.trim()) {
                     return x;
                 }
             }
@@ -243,53 +246,105 @@ enum Token {
 }
 
 /// A forgiving XML token stream: start and end tags (a self-closing tag is both), text with
-/// entities decoded, and everything else (`<?...?>`, `<!...>`, comments) skipped.
+/// entities decoded, and everything else (`<?...?>`, `<!...>`, comments) skipped. Like Go's
+/// non-strict decoder it keeps the stack of open elements: an end tag that does not match the
+/// innermost element closes it and is replayed for the next one, one with nothing open is an
+/// error, and the input ending inside an element, a tag or a comment is `unexpected EOF`.
+/// Syntax errors name the line, as Go's do.
 struct Tokens<'a> {
-    rest: &'a str,
+    src: &'a str,
+    pos: usize,
+    /// The open elements, innermost last.
+    stack: Vec<String>,
     /// The end tag a self-closing tag still owes.
     pending_end: Option<String>,
+    /// An end tag that closed a different element, replayed next (Go's `needClose`).
+    need_close: Option<String>,
 }
 
 impl<'a> Tokens<'a> {
     fn new(s: &'a str) -> Self {
-        Tokens { rest: s, pending_end: None }
+        Tokens { src: s, pos: 0, stack: Vec::new(), pending_end: None, need_close: None }
+    }
+
+    /// Go's `SyntaxError` text at byte `at`: the line is one more than the newlines read.
+    fn syntax(&self, at: usize, msg: &str) -> ParseError {
+        let line = 1 + self.src.as_bytes()[..at.min(self.src.len())].iter().filter(|&&b| b == b'\n').count();
+        ParseError(format!("XML syntax error on line {line}: {msg}"))
+    }
+
+    fn eof(&self) -> ParseError {
+        self.syntax(self.src.len(), "unexpected EOF")
+    }
+
+    /// Go's `popElement` in non-strict mode.
+    fn pop(&mut self, name: String, at: usize) -> Result<Token, ParseError> {
+        match self.stack.pop() {
+            None => Err(self.syntax(at, &format!("unexpected end element </{name}>"))),
+            Some(open) if open != name => {
+                self.need_close = Some(name);
+                Ok(Token::End(open))
+            }
+            Some(open) => Ok(Token::End(open)),
+        }
     }
 
     fn next_token(&mut self) -> Result<Option<Token>, ParseError> {
-        if let Some(name) = self.pending_end.take() {
-            return Ok(Some(Token::End(name)));
+        if let Some(name) = self.pending_end.take().or_else(|| self.need_close.take()) {
+            let at = self.pos;
+            return self.pop(name, at).map(Some);
         }
         loop {
-            if self.rest.is_empty() {
-                return Ok(None);
+            let rest = &self.src[self.pos..];
+            if rest.is_empty() {
+                return if self.stack.is_empty() { Ok(None) } else { Err(self.eof()) };
             }
-            let Some(rest) = self.rest.strip_prefix('<') else {
-                let end = self.rest.find('<').unwrap_or(self.rest.len());
-                let (text, rest) = self.rest.split_at(end);
-                self.rest = rest;
-                return Ok(Some(Token::Text(unescape(text))));
+            let Some(after_lt) = rest.strip_prefix('<') else {
+                let end = rest.find('<').unwrap_or(rest.len());
+                self.pos += end;
+                return Ok(Some(Token::Text(unescape(&rest[..end]))));
             };
-            if let Some(body) = rest.strip_prefix("!--") {
-                let end = body.find("-->").ok_or_else(|| ParseError("unterminated comment".into()))?;
-                self.rest = &body[end + 3..];
+            let start = self.pos + 1;
+            if let Some(body) = after_lt.strip_prefix("!--") {
+                let end = body.find("-->").ok_or_else(|| self.eof())?;
+                self.pos = start + 3 + end + 3;
                 continue;
             }
-            let end = rest.find('>').ok_or_else(|| ParseError("unexpected EOF inside a tag".into()))?;
-            let (tag, after) = (&rest[..end], &rest[end + 1..]);
-            self.rest = after;
+            let end = after_lt.find('>').ok_or_else(|| self.eof())?;
+            let tag = &after_lt[..end];
+            self.pos = start + end + 1;
             if tag.starts_with('?') || tag.starts_with('!') {
                 continue;
             }
-            if let Some(name) = tag.strip_prefix('/') {
-                return Ok(Some(Token::End(local_name(name))));
+            if let Some(body) = tag.strip_prefix('/') {
+                let name = self.tag_name(body, start + 1, "expected element name after </")?;
+                return self.pop(name, self.pos).map(Some);
             }
-            let (tag, self_closing) = tag.strip_suffix('/').map_or((tag, false), |t| (t, true));
-            let name = local_name(tag);
+            let (body, self_closing) = tag.strip_suffix('/').map_or((tag, false), |t| (t, true));
+            let name = self.tag_name(body, start, "expected element name after <")?;
+            self.stack.push(name.clone());
             if self_closing {
                 self.pending_end = Some(name.clone());
             }
             return Ok(Some(Token::Start(name)));
         }
+    }
+
+    /// Go's `nsname` for the tag text `body` starting at byte `at`: the name's bytes must form a
+    /// valid XML name, and the local part is what follows a namespace prefix.
+    fn tag_name(&self, body: &str, at: usize, missing: &str) -> Result<String, ParseError> {
+        let len = body.bytes().position(|b| b < 0x80 && !is_name_byte(b)).unwrap_or(body.len());
+        let raw = &body[..len];
+        if raw.is_empty() {
+            return Err(self.syntax(at, missing));
+        }
+        if !is_name(raw) {
+            return Err(self.syntax(at + len, &format!("invalid XML name: {raw}")));
+        }
+        if raw.matches(':').count() > 1 {
+            return Err(self.syntax(at + len, missing));
+        }
+        Ok(local_name(raw))
     }
 
     /// Go's `DecodeElement` into a string: the element's character data, nested elements
@@ -324,10 +379,28 @@ impl<'a> Tokens<'a> {
     }
 }
 
-/// The element name without a namespace prefix or attributes (Go's `Name.Local`).
-fn local_name(tag: &str) -> String {
-    let name = tag.split(|c: char| c.is_whitespace()).next().unwrap_or("");
-    name.rsplit(':').next().unwrap_or(name).to_string()
+/// Go's `nsname`: the local part after the first `:`, unless the prefix or the local part
+/// would be empty.
+fn local_name(name: &str) -> String {
+    match name.split_once(':') {
+        Some((space, local)) if !space.is_empty() && !local.is_empty() => local.to_string(),
+        _ => name.to_string(),
+    }
+}
+
+/// Go's `isNameByte` for ASCII.
+fn is_name_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || matches!(b, b'_' | b':' | b'.' | b'-')
+}
+
+/// Go's `isName`: a letter, `_` or `:` first, then name characters.
+fn is_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else { return false };
+    if !(first.is_alphabetic() || first == '_' || first == ':') {
+        return false;
+    }
+    chars.all(|c| c.is_alphanumeric() || matches!(c, '_' | ':' | '.' | '-' | '\u{b7}'))
 }
 
 /// The predefined and numeric entities; an unknown one stays as written, as non-strict Go does.

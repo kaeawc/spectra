@@ -8,6 +8,7 @@ use std::time::Duration;
 use spectra_base::gojson::{Encoder, GoDuration, GoTime};
 use spectra_host::goerr::parse_int;
 use spectra_host::memstate::{self, MemoryState};
+use spectra_host::pressure::go_fixed;
 
 use crate::api::{Cli, Ctx};
 use crate::flags::{FlagSet, goconv};
@@ -171,9 +172,9 @@ fn write_linux_state(out: &mut dyn Write, s: &MemoryState, prev: &MemoryState) {
     }
     parts.push(format!("swap={}/{}", memory_bytes(s.swap.used_bytes), memory_bytes(s.swap.total_bytes)));
     if let Some(psi) = &s.psi {
-        let mut text = format!("psi_some10={:.1}%", psi.some.avg10);
+        let mut text = format!("psi_some10={}%", go_fixed(psi.some.avg10, 0, 1));
         if let Some(full) = &psi.full {
-            text.push_str(&format!(" psi_full10={:.1}%", full.avg10));
+            text.push_str(&format!(" psi_full10={}%", go_fixed(full.avg10, 0, 1)));
         }
         parts.push(text);
     }

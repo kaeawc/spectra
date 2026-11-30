@@ -32,6 +32,9 @@ pub struct Node {
     pub target: String,
     /// A directory that cannot be opened, or a file that cannot be read (`EACCES`).
     pub denied: bool,
+    /// Where the entry comes in its directory's listing: ascending, then by name, so a case can
+    /// list a directory out of name order as a real readdir does.
+    pub order: i64,
 }
 
 #[derive(Default, Deserialize)]
@@ -134,6 +137,13 @@ impl Fs for TreeFs {
     }
 
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        let mut out = self.read_dir_unsorted(path)?;
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(out)
+    }
+
+    /// The listing in each node's `order`, then by name.
+    fn read_dir_unsorted(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         let key = self.key(path);
         let Some(n) = self.nodes.get(&key) else { return self.root.read_dir(path) };
         // A symlink to a directory opens as that directory.
@@ -144,13 +154,12 @@ impl Fs for TreeFs {
         if n.denied {
             return Err(errno(EACCES));
         }
-        let mut out: Vec<DirEntry> = self
-            .children(&n.path)
+        let mut kids = self.children(&n.path);
+        kids.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.path.cmp(&b.path)));
+        Ok(kids
             .into_iter()
             .map(|c| DirEntry { name: c.path.rsplit('/').next().unwrap_or_default().to_string(), file_type: Self::info(c).file_type })
-            .collect();
-        out.sort_by(|a, b| a.name.cmp(&b.name));
-        Ok(out)
+            .collect())
     }
 
     fn metadata(&self, path: &Path) -> io::Result<FileInfo> {

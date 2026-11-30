@@ -4,7 +4,7 @@ use spectra_base::fs::OsFs;
 
 /// The most entries the list may hold. The list may shrink freely; growing it means raising
 /// this number, a line a reviewer sees, and the owner accepts the growth by approving it.
-const CEILING: usize = 0;
+const CEILING: usize = 4;
 
 #[test]
 fn the_list_parses_and_names_real_cases() {

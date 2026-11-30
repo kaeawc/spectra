@@ -282,7 +282,9 @@ impl Walker<'_, '_> {
         if self.cancelled() {
             return Some(Vec::new());
         }
-        match self.env.fs.read_dir(Path::new(real)) {
+        // Go walks the directory in listing order (File.ReadDir), which decides which name of a
+        // hard-linked file it meets first.
+        match self.env.fs.read_dir_unsorted(Path::new(real)) {
             Ok(entries) => Some(entries.into_iter().map(|e| e.name).collect()),
             Err(e) => {
                 let error = goerr::path_error("open", real, &e);

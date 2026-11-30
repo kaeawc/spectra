@@ -69,6 +69,10 @@ impl Fs for StepFs {
         self.inner.read_dir(path)
     }
 
+    fn read_dir_unsorted(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        self.inner.read_dir_unsorted(path)
+    }
+
     fn metadata(&self, path: &Path) -> io::Result<FileInfo> {
         self.inner.metadata(path)
     }

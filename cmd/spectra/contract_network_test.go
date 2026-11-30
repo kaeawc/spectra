@@ -232,6 +232,9 @@ func TestContractNetworkConnectionsCases(t *testing.T) {
 		contractNetNetstatCmd: {out: contractNetNetstat},
 	}}
 	none := netStateCase{os: "linux"}
+	// A process name with bytes that are not UTF-8 (#863).
+	nonUTF8 := netStateCase{os: "darwin", cmds: map[string]contractOut{contractNetConnCmd: {out: "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\n" +
+		"caf\xe9\xffd     440   user   13u  IPv4 0x1234567890abcdf9      0t0  TCP 192.168.1.42:50100->142.250.80.46:443 (ESTABLISHED)\n"}}}
 	scenarios := []struct {
 		name string
 		tc   netStateCase
@@ -245,6 +248,7 @@ func TestContractNetworkConnectionsCases(t *testing.T) {
 		{"none-match", lsof, []string{"--state", "fin_wait_2"}},
 		{"netstat", netstat, nil},
 		{"no-source", none, nil},
+		{"non-utf8-name", nonUTF8, nil},
 	}
 	for _, s := range scenarios {
 		for _, mode := range []string{"json", "text"} {

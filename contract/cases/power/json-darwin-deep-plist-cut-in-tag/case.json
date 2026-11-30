@@ -1,0 +1,23 @@
+{
+  "args": [
+    "--json",
+    "--deep"
+  ],
+  "helper": {
+    "plist": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n\t\u003ckey\u003eelapsed_ns\u003c/key\u003e\n\t\u003cint"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "soc": {
+    "power": {
+      "interval_ns": 1004410000,
+      "cpu_p_joules": 32.6843,
+      "cpu_e_joules": 1.2349,
+      "gpu_joules": 0.0612,
+      "ane_joules": 0,
+      "dram_joules": 4.2287,
+      "package_joules": 38.2091
+    }
+  },
+  "tz_offset": -21600
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stdout_b64": "Q09NTUFORCAgICAgUElEICAgVVNFUiAgIEZEICAgVFlQRSAgICAgICAgICAgICBERVZJQ0UgU0laRS9PRkYgTk9ERSBOQU1FCmNhZun/ZCAgICAgNDQwICAgdXNlciAgIDEzdSAgSVB2NCAweDEyMzQ1Njc4OTBhYmNkZjkgICAgICAwdDAgIFRDUCAxOTIuMTY4LjEuNDI6NTAxMDAtPjE0Mi4yNTAuODAuNDY6NDQzIChFU1RBQkxJU0hFRCkK",
+    "exit_code": 0
+  }
+]

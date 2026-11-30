@@ -1,0 +1,25 @@
+verdict  ADMIT  1-minute load 3.25 is below the limit 6.00 and available memory 16.0 GiB is at least 8.0 GiB
+load     3.25  4 CPUs, limit 6.00
+memory   16.0 GiB available  min 8.0, backoff 4.0
+cpu      lifetime average (no recent window)
+cause    roots  worktree app under /home/runner/work leads the CPU table
+top-cpu    1710  600.7% cpu       96 MB  cargo  /home/runner/work/app/app
+top-cpu    1720  500.6% cpu       96 MB  rustc  unknown
+top-cpu    1500    0.2% cpu       96 MB  Runner.Worker  /home/runner/actions-runner/cached
+top-cpu    1600    0.1% cpu       96 MB  Runner.Worker  /home/runner/actions-runner/cached
+top-cpu    1700    0.0% cpu       96 MB  bash  /home/runner/work/app/app
+top-rss       1    0.0% cpu       96 MB  systemd  /
+top-rss    1500    0.2% cpu       96 MB  Runner.Worker  /home/runner/actions-runner/cached
+top-rss    1600    0.1% cpu       96 MB  Runner.Worker  /home/runner/actions-runner/cached
+top-rss    1700    0.0% cpu       96 MB  bash  /home/runner/work/app/app
+top-rss    1710  600.7% cpu       96 MB  cargo  /home/runner/work/app/app
+family   600.7% cpu       96 MB    1 procs  Build tools (build)
+family   500.9% cpu      288 MB    3 procs  GitHub Actions runner (ci-runner)
+family     0.0% cpu       96 MB    1 procs  bash (other)
+family     0.0% cpu       96 MB    1 procs  systemd (other)
+dir      600.7% cpu      192 MB    2 procs  /home/runner/work/app/app
+dir        0.3% cpu      192 MB    2 procs  /home/runner/actions-runner/cached
+dir        0.0% cpu       96 MB    1 procs  /
+dir      500.6% cpu       96 MB    1 procs  unknown (cwd unreadable)
+devices  0 booted (0 simulators, 0 emulators), 0 in the last 5m0s
+elapsed  0 ms

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "therm"
+    ],
+    "exit_code": 0,
+    "error": "exec: \"pmset\": executable file not found in $PATH"
+  }
+]

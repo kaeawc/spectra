@@ -1,0 +1,31 @@
+{
+  "physical_bytes": 32768000000,
+  "page_size_bytes": 4096,
+  "wired": 0,
+  "active": 0,
+  "inactive": 0,
+  "speculative": 0,
+  "free": 1024000000,
+  "purgeable": 0,
+  "file_backed": 0,
+  "anonymous": 0,
+  "compressor_occupied": 0,
+  "compressor_stored": 0,
+  "compressor_ratio": 0,
+  "swap": {
+    "total_bytes": 0,
+    "used_bytes": 0,
+    "free_bytes": 0,
+    "encrypted": false
+  },
+  "pressure_level": "Critical",
+  "pressure_free_percent": 3.125,
+  "compressions": 0,
+  "decompressions": 0,
+  "swap_ins": 0,
+  "swap_outs": 0,
+  "collected_at": "2026-11-23T10:00:00.123456789Z",
+  "os": "linux",
+  "available_bytes": 1024000000,
+  "pressure_reason": "3.1% of memory available"
+}

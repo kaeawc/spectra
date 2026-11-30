@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "case": "network-connections/json-non-utf8-name",
+    "layers": ["stdout"],
+    "issue": 863,
+    "reason": "process names are lossy UTF-8 Strings in Rust; Go keeps the raw bytes and its JSON encoder writes one \\ufffd escape per invalid byte"
+  },
+  {
+    "case": "network-connections/text-non-utf8-name",
+    "layers": ["stdout"],
+    "issue": 863,
+    "reason": "process names are lossy UTF-8 Strings in Rust; Go prints the raw bytes"
+  },
+  {
+    "case": "process/json-linux-comm-non-utf8",
+    "layers": ["stdout"],
+    "issue": 863,
+    "reason": "process::Info.command is a lossy UTF-8 String in Rust; Go keeps the raw comm bytes and its JSON encoder writes one \\ufffd escape per invalid byte"
+  },
+  {
+    "case": "process/text-linux-comm-non-utf8",
+    "layers": ["stdout"],
+    "issue": 863,
+    "reason": "process::Info.command is a lossy UTF-8 String in Rust; Go prints the raw comm bytes"
+  }
+]
