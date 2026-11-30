@@ -62,7 +62,9 @@ impl Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::NeedsFullDiskAccess { path, source } => write!(f, "{path}: needs full disk access: {source}"),
+            Error::NeedsFullDiskAccess { path, source } => {
+                write!(f, "{path}: needs full disk access: open {path}: {}", crate::fsutil::go_errno_text(source))
+            }
             Error::Io { path, source } => write!(f, "{path}: {source}"),
             Error::Decode { path, message } if path.is_empty() => write!(f, "decode plist: {message}"),
             Error::Decode { path, message } => write!(f, "decode plist {path}: {message}"),

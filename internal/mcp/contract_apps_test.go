@@ -1732,6 +1732,44 @@ func ctAppsSnapshotStore(t *testing.T) *ctAppsSnapshotSeed {
 	}}
 }
 
+// ctAppsSnapshotNilJobsStore is a database whose blobs predate the services
+// section: one has no "services" key, one has "jobs": null, so a raw get
+// re-marshals a nil job list (every other recorded blob sets []).
+func ctAppsSnapshotNilJobsStore(t *testing.T) *ctAppsSnapshotSeed {
+	t.Helper()
+	mac := "00000000-0000-4000-8000-0000000000AA"
+	blob := func(id, takenAt string, drop bool) string {
+		var s snapshot.Snapshot
+		if err := json.Unmarshal([]byte(ctAppsSnapshotDarwinBlob(t, id, "live", "", takenAt)), &s); err != nil {
+			t.Fatal(err)
+		}
+		s.Services = services.LaunchInventory{}
+		b, err := json.Marshal(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !drop {
+			return string(b)
+		}
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		delete(m, "services")
+		out, err := json.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out)
+	}
+	return &ctAppsSnapshotSeed{Snapshots: []ctAppsSnapshotSeedRow{
+		{ID: "snap-20261121T090000Z-0001", MachineUUID: mac, TakenAt: "2026-11-21T09:00:00Z", Kind: "live", SpectraVer: "0.9.0", Hostname: "build-mac", OSName: "macOS", OSVersion: "15.6.1",
+			SnapshotJSON: blob("snap-20261121T090000Z-0001", "2026-11-21T09:00:00Z", true)},
+		{ID: "snap-20261122T090000Z-0002", MachineUUID: mac, TakenAt: "2026-11-22T09:00:00Z", Kind: "live", SpectraVer: "0.9.0", Hostname: "build-mac", OSName: "macOS", OSVersion: "15.6.1",
+			SnapshotJSON: blob("snap-20261122T090000Z-0002", "2026-11-22T09:00:00Z", false)},
+	}}
+}
+
 // ---- copied from contract_storage_test.go
 const (
 	ctAppsStorageLinuxDF = "Filesystem     1024-blocks      Used Available Capacity Mounted on\n" +
@@ -2235,6 +2273,20 @@ func init() {
 		Host: ctAppsStoreHost(),
 		Setup: func(t *testing.T, c contracttest.Case, cols *Collectors, srv *Server) {
 			seed := ctAppsSnapshotStore(t)
+			ctAppsStoreSeedJSON(t, c, seed)
+			ctAppsStoreSetup(func(*testing.T) *ctAppsSnapshotSeed { return seed }, "x")(t, c, cols, srv)
+		},
+	})
+
+	ctMCPAddTool("tool-apps-snapshot-nil-jobs", ctMCPSpec{
+		Requests: ctMCPSession(
+			ctMCPCall(1, "snapshot", `{"operation":"get","id":"snap-20261121T090000Z-0001","include_raw":true}`),
+			ctMCPCall(2, "snapshot", `{"operation":"get","id":"snap-20261122T090000Z-0002","include_raw":true}`),
+			ctMCPCall(3, "snapshot", `{"operation":"get","id":"snap-20261121T090000Z-0001"}`),
+		),
+		Host: ctAppsStoreHost(),
+		Setup: func(t *testing.T, c contracttest.Case, cols *Collectors, srv *Server) {
+			seed := ctAppsSnapshotNilJobsStore(t)
 			ctAppsStoreSeedJSON(t, c, seed)
 			ctAppsStoreSetup(func(*testing.T) *ctAppsSnapshotSeed { return seed }, "x")(t, c, cols, srv)
 		},

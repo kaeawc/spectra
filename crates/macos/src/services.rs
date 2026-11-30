@@ -66,9 +66,17 @@ pub struct LaunchJob {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LaunchInventory {
-    #[serde(deserialize_with = "gojson::null_as_zero")]
-    pub jobs: Vec<LaunchJob>,
+    /// `None` is Go's nil slice (`"jobs": null`): a snapshot that skipped services, or a stored
+    /// blob that predates the section. A collected inventory is always `Some`.
+    pub jobs: Option<Vec<LaunchJob>>,
     pub collected_at: GoTime,
+}
+
+impl LaunchInventory {
+    /// The jobs; a nil list reads as empty.
+    pub fn jobs(&self) -> &[LaunchJob] {
+        self.jobs.as_deref().unwrap_or_default()
+    }
 }
 
 /// What [`list`] reads (Go's `services.Options` without its seams).
@@ -131,7 +139,7 @@ pub fn valid_domain(domain: &str) -> bool {
 /// prints.
 pub fn report(deps: &Deps<'_>, opts: &Options, filter: &Filter) -> LaunchInventory {
     let mut inv = list(deps, opts);
-    inv.jobs = filter.apply(inv.jobs);
+    inv.jobs = inv.jobs.map(|jobs| filter.apply(jobs));
     inv
 }
 
@@ -161,7 +169,7 @@ pub fn list(deps: &Deps<'_>, opts: &Options) -> LaunchInventory {
             j
         })
         .collect();
-    LaunchInventory { jobs, collected_at: GoTime::utc(deps.now) }
+    LaunchInventory { jobs: Some(jobs), collected_at: GoTime::utc(deps.now) }
 }
 
 /// Whether `launchctl print <domain>/<label>` succeeds (Go's `services.IsLoadedWithRunner`); a

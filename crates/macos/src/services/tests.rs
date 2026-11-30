@@ -52,8 +52,8 @@ fn list_merges_launchctl_and_plists() {
     let tz = TimeZone::UTC;
     let deps = Deps { fs: &fs, runner: &runner, tz: &tz, now: now() };
     let inv = list(&deps, &Options { domain: "system".into(), plist_dirs: vec!["/d".into()], ..Options::default() });
-    assert_eq!(inv.jobs.len(), 1, "{:?}", inv.jobs);
-    let job = &inv.jobs[0];
+    assert_eq!(inv.jobs().len(), 1, "{:?}", inv.jobs);
+    let job = &inv.jobs()[0];
     assert_eq!(job.label, "com.apple.backupd-auto");
     assert!(!job.plist_path.is_empty() && !job.plist_mtime.is_zero(), "{job:?}");
     assert!(job.run_at_load && job.start_interval == 3600 && job.watch_paths.len() == 1, "{job:?}");
@@ -104,7 +104,7 @@ fn walk_stops_at_the_first_unreadable_directory_and_skips_symlinks() {
     let deps = Deps { fs: &fs, runner: &runner, tz: &tz, now: now() };
     let inv =
         list(&deps, &Options { domain: "all".into(), plist_dirs: vec!["/d".into(), "/missing".into(), "/e".into()], ..Options::default() });
-    let labels: Vec<&str> = inv.jobs.iter().map(|j| j.label.as_str()).collect();
+    let labels: Vec<&str> = inv.jobs().iter().map(|j| j.label.as_str()).collect();
     // /d/b fails to list, so /d/c is never reached; the symlinked plist is still read.
     assert_eq!(labels, vec!["one", "z"]);
 }
