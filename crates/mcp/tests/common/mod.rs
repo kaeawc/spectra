@@ -86,7 +86,7 @@ pub fn assert_case_with(case: &Case, registry: Registry, cfg: Config) {
     let input: Input = case.input();
     let (stdout, exit) = replay(Server::new(registry, cfg), &input.requests);
     case.assert_stdout(&stdout);
-    assert_eq!(exit, case.expected_exit(), "{}: exit", case.name);
+    case.assert_exit(exit);
 }
 
 /// Whether the server answers `line`: a call, or a batch of calls and responses. A batch holding

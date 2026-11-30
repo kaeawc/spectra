@@ -9,11 +9,10 @@ use std::sync::Arc;
 use serde::Deserialize;
 use spectra_base::clock::FakeClock;
 use spectra_base::env::MapEnv;
-use spectra_base::fs::{Fs, OsFs};
 use spectra_base::hostos::Kind;
 use spectra_cli::Ctx;
 use spectra_cli::alerts::{FixedAlerts, FixedDaemon};
-use spectra_contract::{Case, first_difference};
+use spectra_contract::Case;
 
 #[derive(Deserialize)]
 struct Input {
@@ -52,8 +51,8 @@ fn alerts_cases_match_go() {
 }
 
 fn assert_case(case: &Case, code: i32, stdout: &[u8], stderr: &[u8], os: Kind) {
+    assert!(case.expected_stderr().is_some(), "{} on {os}: no expected.stderr", case.dir.display());
     case.assert_stdout(stdout);
-    assert_eq!(code, case.expected_exit(), "{} on {os}: exit code", case.dir.display());
-    let want = OsFs.read(&case.dir.join("expected.stderr")).expect("expected.stderr");
-    assert!(want == stderr, "{} on {os}: stderr differs from the Go build\n{}", case.dir.display(), first_difference(&want, stderr));
+    case.assert_exit(code);
+    case.assert_stderr(stderr);
 }

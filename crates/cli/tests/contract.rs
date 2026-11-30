@@ -82,7 +82,7 @@ use spectra_base::clock::FakeClock;
 use spectra_base::fs::{Fs, OsFs};
 use spectra_base::hostos::Kind;
 use spectra_cli::Ctx;
-use spectra_contract::{Case, first_difference};
+use spectra_contract::Case;
 use spectra_host::memstate::{DarwinSample, FixedMemory};
 
 #[path = "contract/db.rs"]
@@ -108,18 +108,12 @@ fn run(ctx: &Ctx, args: &[String]) -> (i32, Vec<u8>, Vec<u8>) {
     (code, out, err)
 }
 
-/// `expected.stderr`, when the case recorded one.
-fn expected_stderr(case: &Case) -> Option<Vec<u8>> {
-    OsFs.read(&case.dir.join("expected.stderr")).ok()
-}
-
 /// Stdout, exit code and stderr against the Go build's. A case with no `expected.stderr` is one
 /// whose Go run wrote nothing on stderr, so the Rust run must write nothing either.
 fn assert_case(case: &Case, code: i32, stdout: &[u8], stderr: &[u8]) {
     case.assert_stdout(stdout);
-    assert_eq!(code, case.expected_exit(), "{}: exit code", case.dir.display());
-    let want = expected_stderr(case).unwrap_or_default();
-    assert!(want == stderr, "{}: stderr differs from the Go build\n{}", case.dir.display(), first_difference(&want, stderr));
+    case.assert_exit(code);
+    case.assert_stderr(stderr);
 }
 
 #[derive(Deserialize)]
@@ -191,7 +185,7 @@ fn unsupported_text_matches_go_through_dispatch() {
     for case in &cases {
         let input: TextInput = case.input();
         assert_eq!(input.os, "linux");
-        assert!(expected_stderr(case).is_some_and(|e| !e.is_empty()), "{}: no expected.stderr", case.name);
+        assert!(case.expected_stderr().is_some_and(|e| !e.is_empty()), "{}: no expected.stderr", case.name);
         let (code, out, err) = run(&ctx(case, Kind::Linux, "test"), &input.args);
         assert_case(case, code, &out, &err);
     }
@@ -292,7 +286,7 @@ fn memory_matches_go_through_dispatch() {
     );
     for case in &cases {
         let input: MemoryInput = case.input();
-        assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+        assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
         let (code, out, err) = run(&memory_ctx(case, &input), &input.args);
         assert_case(case, code, &out, &err);
     }
@@ -348,7 +342,7 @@ fn pressure_matches_go_through_dispatch() {
     );
     for case in &cases {
         let input: PressureInput = case.input();
-        assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+        assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
         let (code, out, err) = run(&ctx(case, kind_of(&input.os), "test"), &input.args);
         assert_case(case, code, &out, &err);
     }
@@ -449,7 +443,7 @@ fn procdiag_matches_go_through_dispatch() {
     assert_eq!(names, want);
     for case in &cases {
         let input: ProcdiagInput = case.input();
-        assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+        assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
         let slept = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let clock = Arc::new(FakeClock::new(input.now.parse().expect("now")));
         let fs = ProcdiagFs {
@@ -523,7 +517,7 @@ fn replay_process_kind(kind: &str, want: &[&str]) {
         .iter()
         .filter_map(|case| {
             let input: ProcessInput = case.input();
-            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
             let (code, out, err) = run(&process_ctx(case, &input), &input.args);
             std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
                 .err()
@@ -812,7 +806,7 @@ fn load_matches_go_through_dispatch() {
         .iter()
         .filter_map(|case| {
             let input: LoadInput = case.input();
-            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
             let (code, out, err) = run(&load_ctx(case, &input), &input.args);
             std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
                 .err()
@@ -1002,7 +996,7 @@ fn replay_power_kind(kind: &str, subcommand: &[&str], count: usize) {
         .iter()
         .filter_map(|case| {
             let input: PowerInput = case.input();
-            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
             let args: Vec<String> = subcommand.iter().map(|s| (*s).to_string()).chain(input.args.iter().cloned()).collect();
             let (code, out, err) = run(&power_ctx(case, &input), &args);
             std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
@@ -1060,7 +1054,7 @@ fn replay_network_kind(kind: &str, count: usize) {
         .iter()
         .filter_map(|case| {
             let input: NetworkInput = case.input();
-            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
             let env = spectra_base::env::MapEnv::new(input.env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
             let ctx = Ctx { env: Arc::new(env), ..ctx(case, kind_of(&input.os), "test") };
             let (code, out, err) = run(&ctx, &input.args);
@@ -1438,7 +1432,7 @@ fn replay_cases(kind: &str, count: usize, make: &dyn Fn(&Case) -> (Ctx, Vec<Stri
     let failed: Vec<String> = cases
         .iter()
         .filter_map(|case| {
-            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
             let (ctx, args) = make(case);
             let (code, out, err) = run(&ctx, &args);
             std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
@@ -1613,7 +1607,7 @@ fn idle_asks_the_daemon_first_like_go() {
     let failed: Vec<String> = cases
         .iter()
         .filter_map(|case| {
-            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
             let (base, args) = idle_ctx(case);
             let ctx = Ctx { reports: scripted_reports(case), ..base };
             let (code, out, err) = run(&ctx, &args);
@@ -1838,7 +1832,7 @@ fn replay_storage_sub(kind: &str, tree: bool) {
         .iter()
         .filter_map(|case| {
             let input: StorageSubInput = case.input();
-            assert!(expected_stderr(case).is_some(), "{}: no expected.stderr", case.name);
+            assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
             let (code, out, err) = run(&storage_sub_ctx(case, &input, tree), &input.args);
             std::panic::catch_unwind(|| assert_case(case, code, &out, &err))
                 .err()

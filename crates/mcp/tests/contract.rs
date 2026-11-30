@@ -38,7 +38,7 @@ fn mcp_cases_match_go() {
         let input: Input = case.input();
         let (stdout, exit) = replay(server(), &input.requests);
         case.assert_stdout(&stdout);
-        assert_eq!(exit, case.expected_exit(), "{}: exit", case.name);
+        case.assert_exit(exit);
     }
 }
 

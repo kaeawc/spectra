@@ -28,6 +28,6 @@ fn session_cases_match_go() {
             .unwrap_or_default();
         let (stdout, exit) = common::replay_silent(Server::new(Registry::new(), cfg), &input.requests, &silent);
         case.assert_stdout(&stdout);
-        assert_eq!(exit, case.expected_exit(), "{}: exit", case.name);
+        case.assert_exit(exit);
     }
 }
