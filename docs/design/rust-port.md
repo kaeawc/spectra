@@ -147,3 +147,14 @@ The layers:
 
 Where each layer stands before the cutover, and what still needs a recording from the Go build:
 [Cutover gate audit](cutover-gate.md).
+
+**Known divergences.** Once Go is deleted its recordings are frozen, and a Rust replay that
+still differs from one must be listed in `contract/known-divergences.json` with its issue
+(`{"case": "<kind>/<name>", "layers": ["stdout"|"stderr"|"exit"], "issue": N, "reason": "…"}`).
+Every replay compares through `spectra_contract::Case::check`, which applies the list: an
+unlisted difference fails as before, a listed one passes with a note, and a listed case that now
+matches Go fails until its entry is removed. `crates/contract/tests/known_divergences.rs` fails an
+entry that names no existing case, lacks an issue or a one-line reason, is a duplicate or out of
+order, and a list longer than its checked-in `CEILING`. The list is empty today: every case
+passes. Rules and examples: [Testing](../development/testing.md#contract-cases-and-known-divergences);
+the design: [Cutover gate audit](cutover-gate.md#3-proposal-the-known-divergence-mechanism-step-3).

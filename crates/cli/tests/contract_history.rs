@@ -20,12 +20,11 @@ use std::sync::Arc;
 use serde::Deserialize;
 use spectra_base::clock::FakeClock;
 use spectra_base::env::MapEnv;
-use spectra_base::fs::{Fs, OsFs};
 use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
 use spectra_cli::Ctx;
 use spectra_cli::snapshot::FixedLive;
-use spectra_contract::{Case, first_difference};
+use spectra_contract::Case;
 use spectra_store::snapshot::Snapshot;
 use spectra_store::store::{AppInput, Db, ProcessMetricRow, ProcessSnapshotRow, SnapshotInput};
 
@@ -36,10 +35,10 @@ fn run(ctx: &Ctx, args: &[String]) -> (i32, Vec<u8>, Vec<u8>) {
 }
 
 fn assert_case(case: &Case, code: i32, stdout: &[u8], stderr: &[u8]) {
+    assert!(case.expected_stderr().is_some(), "{}: no expected.stderr", case.name);
     case.assert_stdout(stdout);
-    assert_eq!(code, case.expected_exit(), "{}: exit code", case.dir.display());
-    let want = OsFs.read(&case.dir.join("expected.stderr")).unwrap_or_else(|e| panic!("{}: expected.stderr: {e}", case.name));
-    assert!(want == stderr, "{}: stderr differs from the Go build\n{}", case.dir.display(), first_difference(&want, stderr));
+    case.assert_exit(code);
+    case.assert_stderr(stderr);
 }
 
 fn kind_of(os: &str) -> Kind {

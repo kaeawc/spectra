@@ -157,8 +157,7 @@ fn helper_matches_go() {
         .iter()
         .filter_map(|case| {
             let got = run_case(case);
-            let want = String::from_utf8_lossy(&case.expected_stdout()).into_owned();
-            (got != want).then(|| format!("{}:\n{}", case.name, spectra_contract::first_difference(want.as_bytes(), got.as_bytes())))
+            case.check(spectra_contract::Layer::Stdout, got.as_bytes()).err()
         })
         .collect();
     assert!(failed.is_empty(), "{} of {} helper cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));

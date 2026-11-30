@@ -29,7 +29,7 @@ use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
 use spectra_base::idgen::Sequence;
-use spectra_contract::Case;
+use spectra_contract::{Case, Layer};
 use spectra_mcp::artifacts::{Artifacts, Config as ArtifactConfig, MemArtifactFs};
 use spectra_mcp::live::{Alert, HostWatch, Sample, Stream, Timing, WatchError};
 use spectra_mcp::protocol::Protocol;
@@ -314,10 +314,8 @@ fn proto_cases_match_go() {
         let (srv, tmp, stream) = server(case, &input.host);
         let (stdout, exit) = replay(srv, &input.requests, &input.host, &stream);
         let _ = std::fs::remove_dir_all(tmp);
-        let want = case.expected_stdout();
-        if stdout != want || exit != case.expected_exit() {
-            failed.push(format!("{}: {}", case.name, spectra_contract::first_difference(&want, &stdout)));
-        }
+        let checks = [case.check(Layer::Stdout, &stdout), case.check(Layer::Exit, exit.to_string().as_bytes())];
+        failed.extend(checks.into_iter().filter_map(Result::err));
     }
     assert!(failed.is_empty(), "{} case(s) differ from Go:\n{}", failed.len(), failed.join("\n"));
 }

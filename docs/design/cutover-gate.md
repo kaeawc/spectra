@@ -235,7 +235,8 @@ wording are done). #891's `SPECTRA_IMPACT_WEIGHTS` bullet is stale.
 
 ## 3. Proposal: the known-divergence mechanism (step 3)
 
-Not implemented here. The rule to enforce: after Go is deleted, a Rust replay that still differs
+Implemented in step 3a (items 1 to 4 below: the list, `Case::check`, the guard test); item 5,
+the scheduled issue-state check, is not yet. The rule to enforce: after Go is deleted, a Rust replay that still differs
 from its frozen Go recording must be listed with its issue, and the harness must fail when a listed
 divergence starts passing.
 

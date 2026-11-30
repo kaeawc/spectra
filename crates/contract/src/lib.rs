@@ -11,14 +11,20 @@
 //! - `tree.json` (optional): stat values `root/` cannot hold (blocks, links, times, empty and
 //!   unreadable directories), layered over `root/` by [`Case::tree_fs`].
 //! - `expected.stdout`, `expected.exit`: what the Go build printed and its exit code.
+//! - `expected.stderr` (optional): what the Go build wrote on stderr; absent means nothing.
 //!
-//! A Rust test runs the port with these seams and calls [`Case::assert_stdout`].
+//! A Rust test runs the port with these seams and compares through [`Case::check`] (or
+//! [`Case::assert_stdout`], [`Case::assert_stderr`], [`Case::assert_exit`]), the one place that
+//! applies `contract/known-divergences.json` (see [`divergences`]).
+
+pub mod divergence;
 
 pub mod shape;
 pub mod treefs;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use base64::Engine;
 use serde::Deserialize;
@@ -27,9 +33,28 @@ use spectra_base::env::MapEnv;
 use spectra_base::fs::{FileType, Fs, OsFs, RootedFs};
 use spectra_base::proc::{Cmd, FakeRunner, Output, RunError, Runner, match_exact};
 
+pub use divergence::{Divergence, Layer, Verdict};
+
 /// `contract/cases` at the repository root.
 pub fn cases_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/cases")
+}
+
+/// `contract/known-divergences.json`: the cases whose Rust replay may still differ from the Go
+/// recording, each with its issue.
+pub fn divergences_path() -> PathBuf {
+    cases_dir().join("../known-divergences.json")
+}
+
+/// The known-divergence list, read once. Panics when it doesn't parse, so a broken list can't
+/// pass every case silently; [`divergence::validate`] checks the rest.
+pub fn divergences() -> &'static [Divergence] {
+    static LIST: OnceLock<Vec<Divergence>> = OnceLock::new();
+    LIST.get_or_init(|| {
+        let path = divergences_path();
+        let raw = OsFs.read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        divergence::parse(&raw).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    })
 }
 
 /// Every case of `kind`, sorted by name. Panics when there are none, so a misnamed kind can't
@@ -100,6 +125,56 @@ impl Case {
     pub fn expected_exit(&self) -> i32 {
         let raw = self.read("expected.exit").unwrap_or_else(|| panic!("{}: no expected.exit", self.dir.display()));
         String::from_utf8_lossy(&raw).trim().parse().unwrap_or_else(|e| panic!("{}/expected.exit: {e}", self.dir.display()))
+    }
+
+    /// `expected.stderr`, when the case recorded one.
+    pub fn expected_stderr(&self) -> Option<Vec<u8>> {
+        self.read("expected.stderr")
+    }
+
+    /// `<kind>/<name>`, the case's path under `contract/cases` and its key in the divergence
+    /// list.
+    pub fn key(&self) -> String {
+        let kind = self.dir.parent().and_then(Path::file_name).map(|k| k.to_string_lossy().into_owned()).unwrap_or_default();
+        format!("{kind}/{}", self.name)
+    }
+
+    /// Compares one layer of a Rust replay with the Go recording, applying the known-divergence
+    /// list: `Err` holds the failure text. A listed case that still differs passes with a note on
+    /// stderr; a listed case that now matches fails, so its entry can't outlive the fix.
+    pub fn check(&self, layer: Layer, got: &[u8]) -> Result<(), String> {
+        self.check_against(divergences(), layer, got)
+    }
+
+    /// [`Case::check`] against `list` instead of the checked-in one.
+    pub fn check_against(&self, list: &[Divergence], layer: Layer, got: &[u8]) -> Result<(), String> {
+        let want = match layer {
+            Layer::Stdout => self.expected_stdout(),
+            Layer::Stderr => self.expected_stderr().unwrap_or_default(),
+            Layer::Exit => self.expected_exit().to_string().into_bytes(),
+        };
+        let key = self.key();
+        match divergence::verdict(list, &key, layer, &want, got) {
+            Verdict::Match => Ok(()),
+            Verdict::Known(d) => {
+                eprintln!("{key}: known divergence #{} ({layer}): {}", d.issue, d.reason);
+                Ok(())
+            }
+            Verdict::Fixed(d) => Err(format!(
+                "{}: {key} {layer} now matches Go: remove it from known-divergences.json (fixed, #{})",
+                self.dir.display(),
+                d.issue
+            )),
+            Verdict::Differs => Err(match layer {
+                Layer::Exit => format!(
+                    "{}: exit code differs from the Go build: go {}, rust {}",
+                    self.dir.display(),
+                    String::from_utf8_lossy(&want),
+                    String::from_utf8_lossy(got)
+                ),
+                _ => format!("{}: {layer} differs from the Go build\n{}", self.dir.display(), first_difference(&want, got)),
+            }),
+        }
     }
 
     /// Replays `calls.json`; without it, every command fails as unmatched.
@@ -180,14 +255,20 @@ impl Case {
         treefs::TreeFs::new(self.read("tree.json").as_deref(), self.dir.join("root"))
     }
 
-    /// Fails with the first differing line when `got` isn't byte-identical to the Go build's
-    /// output.
+    /// Panics with the first differing line when `got` isn't byte-identical to the Go build's
+    /// stdout (see [`Case::check`]).
     pub fn assert_stdout(&self, got: &[u8]) {
-        let want = self.expected_stdout();
-        if got == want.as_slice() {
-            return;
-        }
-        panic!("{}: stdout differs from the Go build\n{}", self.dir.display(), first_difference(&want, got));
+        self.check(Layer::Stdout, got).unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    /// Panics when `got` isn't the Go build's stderr; a case with no `expected.stderr` wants none.
+    pub fn assert_stderr(&self, got: &[u8]) {
+        self.check(Layer::Stderr, got).unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    /// Panics when `code` isn't the Go build's exit code.
+    pub fn assert_exit(&self, code: i32) {
+        self.check(Layer::Exit, code.to_string().as_bytes()).unwrap_or_else(|e| panic!("{e}"));
     }
 }
 
@@ -260,6 +341,54 @@ mod tests {
         assert!(matches!(runner.run(&Cmd::new("gone", Vec::<String>::new())), Err(RunError::Spawn { .. })));
         assert!(matches!(runner.run(&Cmd::new("sysctl", ["-a"])), Err(RunError::Unmatched { .. })));
         std::fs::remove_dir_all(dir).expect("cleanup");
+    }
+
+    fn synthetic_case(tag: &str) -> Case {
+        use spectra_base::fsutil::write_file_atomic;
+        let dir = std::env::temp_dir().join(format!("spectra-contract-check-{tag}-{}", std::process::id())).join("kind").join("name");
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        write_file_atomic(&dir.join("expected.stdout"), b"go\n", 0o644).expect("write");
+        write_file_atomic(&dir.join("expected.exit"), b"1\n", 0o644).expect("write");
+        Case { name: "name".into(), dir }
+    }
+
+    fn cleanup(case: &Case) {
+        std::fs::remove_dir_all(case.dir.parent().and_then(Path::parent).expect("root")).expect("cleanup");
+    }
+
+    fn listed(layers: &[Layer]) -> Vec<Divergence> {
+        vec![Divergence { case: "kind/name".into(), layers: layers.to_vec(), issue: 881, reason: "Rust-only fix".into() }]
+    }
+
+    #[test]
+    fn check_applies_the_divergence_list() {
+        let case = synthetic_case("outcomes");
+        assert_eq!(case.key(), "kind/name");
+        // Unlisted: equal passes, different fails as before.
+        assert_eq!(case.check_against(&[], Layer::Stdout, b"go\n"), Ok(()));
+        let err = case.check_against(&[], Layer::Stdout, b"rust\n").expect_err("differs");
+        assert!(err.contains("stdout differs from the Go build") && err.contains("line 1:"), "{err}");
+        // Listed and still different: passes.
+        assert_eq!(case.check_against(&listed(&[Layer::Stdout]), Layer::Stdout, b"rust\n"), Ok(()));
+        // Listed but now equal: fails, naming the entry to remove.
+        let err = case.check_against(&listed(&[Layer::Stdout]), Layer::Stdout, b"go\n").expect_err("fixed");
+        assert!(err.contains("kind/name stdout now matches Go: remove it from known-divergences.json (fixed, #881)"), "{err}");
+        cleanup(&case);
+    }
+
+    #[test]
+    fn check_compares_exit_and_stderr() {
+        let case = synthetic_case("layers");
+        assert_eq!(case.check_against(&[], Layer::Exit, b"1"), Ok(()));
+        let err = case.check_against(&[], Layer::Exit, b"0").expect_err("exit");
+        assert!(err.ends_with("exit code differs from the Go build: go 1, rust 0"), "{err}");
+        // No expected.stderr: Go wrote nothing.
+        assert_eq!(case.check_against(&[], Layer::Stderr, b""), Ok(()));
+        assert!(case.check_against(&[], Layer::Stderr, b"warn\n").is_err());
+        // A stdout entry doesn't excuse the exit code.
+        assert!(case.check_against(&listed(&[Layer::Stdout]), Layer::Exit, b"0").is_err());
+        assert_eq!(case.check_against(&listed(&[Layer::Exit]), Layer::Exit, b"0"), Ok(()));
+        cleanup(&case);
     }
 
     #[test]
