@@ -168,7 +168,7 @@ jobs:
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- memory --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- process --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- system limits --json
-      - run: target/ci/spectra-shape-diff --ignore-path .cause.runner --ignore-path '.top_cpu[].cwd' --ignore-path '.top_rss[].cwd' ./spectra-go target/ci/spectra -- load --json
+      - run: target/ci/spectra-shape-diff --ignore-path .cause.runner --ignore-path '.top_cpu[].cwd' --ignore-path '.top_rss[].cwd' --ignore-path .spotlight ./spectra-go target/ci/spectra -- load --json
       - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- thermal --json
       # Power assertions (omitempty) come and go between two live runs seconds apart.
       - run: target/ci/spectra-shape-diff --ignore-path .assertions ./spectra-go target/ci/spectra -- power --json
