@@ -1,0 +1,12 @@
+{
+  "entries": null,
+  "history": {
+    "entries": null,
+    "collected_at": "0001-01-01T00:00:00Z"
+  },
+  "files_read": [
+    "/var/log/install.log",
+    "/var/log/install.log.0.gz",
+    "/var/log/install.log.1.gz"
+  ]
+}

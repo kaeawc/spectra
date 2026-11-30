@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use jiff::Timestamp;
 use regex::Regex;
 use spectra_base::gojson::GoDuration;
+use spectra_base::goregexp;
 use spectra_host::pressure::gopath;
 
 use super::config::SustainedConfig;
@@ -415,8 +416,9 @@ pub struct RestoredIdent {
 /// Recovers the original since-time and process start time from an alert detail rendered by
 /// [`sustained_detail`].
 pub fn parse_restored_ident(detail: &str) -> RestoredIdent {
-    // Go's `\) averaged [^;]* since (\S+?);` and `\(started (\S+?)\)`.
-    let (Ok(since_re), Ok(started_re)) = (Regex::new(r"\) averaged [^;]* since (\S+?);"), Regex::new(r"\(started (\S+?)\)")) else {
+    // Go's regexps, where `\S` is ASCII.
+    let (Ok(since_re), Ok(started_re)) = (goregexp::compile(r"\) averaged [^;]* since (\S+?);"), goregexp::compile(r"\(started (\S+?)\)"))
+    else {
         return RestoredIdent::default();
     };
     let parse = |re: &Regex| {
