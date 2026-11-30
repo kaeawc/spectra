@@ -1,17 +1,14 @@
 //! Request and response envelopes.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::fmt;
 
-use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 
 use crate::capabilities::CapabilityManifest;
 use crate::errors::{ProtocolError, WireError};
 use crate::limits::{MAX_REQUEST_ID_LEN, MAX_TIMEOUT_MS};
-use crate::present_raw;
 
 /// The wire version.
 pub const VERSION: &str = "v1";
@@ -58,17 +55,14 @@ fn is_zero(n: &i64) -> bool {
 }
 
 /// A request envelope.
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, Serialize, Default)]
 pub struct Request {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub protocol_version: String,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub request_id: String,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub operation: Operation,
-    #[serde(default, deserialize_with = "crate::null_default", skip_serializing_if = "is_zero")]
+    #[serde(skip_serializing_if = "is_zero")]
     pub timeout_ms: i64,
-    #[serde(default, deserialize_with = "present_raw", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub params: Option<Box<RawValue>>,
 }
 
@@ -87,11 +81,9 @@ impl Request {
             return Err(ProtocolError::plain("invalid timeout_ms"));
         }
         if let Some(params) = &self.params {
-            // Members stay unparsed, as Go's `map[string]json.RawMessage` leaves them, so a value
-            // like `1e400` that `serde_json::Value` cannot hold is still a valid member.
-            let obj: Option<HashMap<String, IgnoredAny>> =
-                serde_json::from_str(params.get()).map_err(|e| ProtocolError::plain(format!("invalid params: {e}")))?;
-            if obj.is_none() {
+            // Go decodes it into a `map[string]json.RawMessage`, whose members stay unparsed.
+            let object = crate::godecode::params_object(params.get()).map_err(|e| ProtocolError::plain(format!("invalid params: {e}")))?;
+            if !object {
                 return Err(ProtocolError::plain("params must be a JSON object"));
             }
         }
@@ -100,15 +92,13 @@ impl Request {
 }
 
 /// A response envelope: exactly one of a non-null `result` or an `error`.
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, Serialize, Default)]
 pub struct Response {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub protocol_version: String,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub request_id: String,
-    #[serde(default, deserialize_with = "present_raw", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<Box<RawValue>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<WireError>,
 }
 
@@ -144,23 +134,20 @@ pub(crate) fn valid_non_null(raw: &RawValue) -> bool {
 }
 
 /// The result of `health`.
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, Serialize, Default)]
 pub struct HealthResult {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub capabilities: CapabilityManifest,
 }
 
 /// Params of `inspect`.
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, Serialize, Default)]
 pub struct InspectParams {
-    #[serde(default)]
     pub app_paths: Option<Vec<String>>,
 }
 
 /// Params of `snapshot.create`.
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, Serialize, Default)]
 pub struct SnapshotCreateParams {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub include_apps: bool,
 }
 

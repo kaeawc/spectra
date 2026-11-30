@@ -1,0 +1,24 @@
+{
+  "before_at": "2026-01-01T00:00:00Z",
+  "after_at": "2026-01-02T00:00:00Z",
+  "days": 1,
+  "total_growth_bytes": 500,
+  "deltas": [
+    {
+      "category": "user-library",
+      "label": "~/Library",
+      "before_bytes": 500,
+      "after_bytes": 900,
+      "growth_bytes": 400,
+      "bytes_per_day": 400
+    },
+    {
+      "category": "app-caches",
+      "label": "~/Library/Caches",
+      "before_bytes": 200,
+      "after_bytes": 300,
+      "growth_bytes": 100,
+      "bytes_per_day": 100
+    }
+  ]
+}

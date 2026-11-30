@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoDuration};
+use spectra_base::gojsondecode::{self, Value, match_field, unmarshal_type_error};
 
 use super::power::PowerAssertion;
 use super::rusage::EnergyDelta;
@@ -30,49 +31,112 @@ pub struct ImpactInput {
     pub disk_bytes: u64,
 }
 
-/// The keys of an input record, all optional (a JSON `null` is as good as absent).
-#[derive(Deserialize)]
-struct Raw {
-    pid: Option<i64>,
-    command: Option<String>,
-    interval_ns: Option<i64>,
-    billed_energy_j: Option<f64>,
-    interrupt_wakeups: Option<u64>,
-    interrupt_wakeups_per_sec: Option<f64>,
-    gpu_time_ns: Option<u64>,
-    disk_bytes: Option<u64>,
-}
-
 impl ImpactInput {
     /// Go's `UnmarshalJSON`. It also accepts `interrupt_wakeups_per_sec`, the key the formula
     /// help printed before it named the real `interrupt_wakeups` field: the rate is turned
     /// back into a count over the interval so [`compute_impact`]'s math is unchanged. The
     /// canonical key wins whenever it is present, even as 0.
     ///
-    /// Unlike Go's decoder, key matching is case-sensitive.
-    pub fn from_json(data: &[u8]) -> Result<ImpactInput, serde_json::Error> {
-        let raw: Raw = serde_json::from_slice(data)?;
-        let mut input = ImpactInput {
-            pid: raw.pid.unwrap_or(0),
-            command: raw.command.unwrap_or_default(),
-            interval: GoDuration(raw.interval_ns.unwrap_or(0)),
-            billed_energy_j: raw.billed_energy_j.unwrap_or(0.0),
-            interrupt_wakeups: 0,
-            gpu_time_ns: raw.gpu_time_ns.unwrap_or(0),
-            disk_bytes: raw.disk_bytes.unwrap_or(0),
-        };
-        if let Some(n) = raw.interrupt_wakeups {
-            input.interrupt_wakeups = n;
-        } else if let Some(rate) = raw.interrupt_wakeups_per_sec.filter(|r| *r > 0.0) {
-            let mut count = rate;
-            let seconds = duration_seconds(input.interval);
-            if seconds > 0.0 {
-                count *= seconds;
+    /// Go decodes into a struct embedding the plain record beside the two wakeup keys: keys match
+    /// exactly or case-insensitively, in document order, so the last of two keys naming one field
+    /// wins; the first value of the wrong type is the error, after the whole record is read.
+    pub fn from_json(data: &[u8]) -> Result<ImpactInput, String> {
+        gojsondecode::decode(data, |v| {
+            let mut d = Fields::default();
+            let mut input = ImpactInput::default();
+            let (mut wakeups, mut per_sec) = (None::<u64>, None::<f64>);
+            let Value::Object(entries) = &v else {
+                if !matches!(v, Value::Null) {
+                    return Err(unmarshal_type_error(v.kind(), AUX_TYPE, None));
+                }
+                return Ok(input);
+            };
+            for (key, v) in entries {
+                let Some(name) = match_field(key, &FIELDS) else { continue };
+                // The wrapper struct has no name; the record's fields sit under its `plain`.
+                let embedded = format!("plain.{name}");
+                match name {
+                    "pid" => d.int(v, &embedded, "int", &mut input.pid),
+                    "command" => d.string(v, &embedded, &mut input.command),
+                    "interval_ns" => d.int(v, &embedded, "time.Duration", &mut input.interval.0),
+                    "billed_energy_j" => d.float(v, &embedded, &mut input.billed_energy_j),
+                    "gpu_time_ns" => d.uint(v, &embedded, &mut input.gpu_time_ns),
+                    "disk_bytes" => d.uint(v, &embedded, &mut input.disk_bytes),
+                    // Pointers: `null` sets them back to nil.
+                    "interrupt_wakeups" if matches!(v, Value::Null) => wakeups = None,
+                    "interrupt_wakeups" => d.uint(v, name, wakeups.get_or_insert(0)),
+                    _ if matches!(v, Value::Null) => per_sec = None,
+                    _ => d.float(v, name, per_sec.get_or_insert(0.0)),
+                }
             }
-            // Go: uint64(math.Round(count)), which saturates here rather than being undefined.
-            input.interrupt_wakeups = count.round() as u64;
+            if let Some(e) = d.first_error {
+                return Err(e);
+            }
+            if let Some(n) = wakeups {
+                input.interrupt_wakeups = n;
+            } else if let Some(rate) = per_sec.filter(|r| *r > 0.0) {
+                let mut count = rate;
+                let seconds = duration_seconds(input.interval);
+                if seconds > 0.0 {
+                    count *= seconds;
+                }
+                // Go: uint64(math.Round(count)), which saturates here rather than being undefined.
+                input.interrupt_wakeups = count.round() as u64;
+            }
+            Ok(input)
+        })
+    }
+}
+
+/// The keys Go's `UnmarshalJSON` reads: the record's own, then the two wakeup keys of the wrapper
+/// (the embedded `interrupt_wakeups` is shadowed by the wrapper's).
+const FIELDS: [&str; 8] =
+    ["pid", "command", "interval_ns", "billed_energy_j", "interrupt_wakeups", "gpu_time_ns", "disk_bytes", "interrupt_wakeups_per_sec"];
+
+/// The wrapper struct `UnmarshalJSON` decodes into, as `reflect` prints it.
+const AUX_TYPE: &str = "struct { *sysinfo.plain; Wakeups *uint64 \"json:\\\"interrupt_wakeups\\\"\"; WakeupsPerSec *float64 \"json:\\\"interrupt_wakeups_per_sec\\\"\" }";
+
+/// The first `UnmarshalTypeError` of a record, naming a field of the unnamed wrapper struct.
+#[derive(Default)]
+struct Fields {
+    first_error: Option<String>,
+}
+
+impl Fields {
+    fn save(&mut self, value: &str, path: &str, go_type: &str) {
+        self.first_error.get_or_insert_with(|| unmarshal_type_error(value, go_type, Some(("", path))));
+    }
+
+    fn string(&mut self, v: &Value<'_>, path: &str, dst: &mut String) {
+        match v {
+            Value::String(s) => dst.clone_from(s),
+            Value::Null => {}
+            other => self.save(other.kind(), path, "string"),
         }
-        Ok(input)
+    }
+
+    /// Go's `int` and `time.Duration`: a signed integer literal in range.
+    fn int(&mut self, v: &Value<'_>, path: &str, go_type: &str, dst: &mut i64) {
+        self.number(v, path, go_type, dst, |n| gojsondecode::parse_int(n, 64));
+    }
+
+    fn uint(&mut self, v: &Value<'_>, path: &str, dst: &mut u64) {
+        self.number(v, path, "uint64", dst, |n| gojsondecode::parse_uint(n, 64));
+    }
+
+    fn float(&mut self, v: &Value<'_>, path: &str, dst: &mut f64) {
+        self.number(v, path, "float64", dst, |n| n.parse::<f64>().ok().filter(|f| f.is_finite()));
+    }
+
+    fn number<T>(&mut self, v: &Value<'_>, path: &str, go_type: &str, dst: &mut T, parse: impl Fn(&str) -> Option<T>) {
+        match v {
+            Value::Number(n) => match parse(n) {
+                Some(x) => *dst = x,
+                None => self.save(&format!("number {n}"), path, go_type),
+            },
+            Value::Null => {}
+            other => self.save(other.kind(), path, go_type),
+        }
     }
 }
 
@@ -102,7 +166,7 @@ pub fn decode_inputs(r: &mut dyn std::io::Read) -> Result<Vec<ImpactInput>, Stri
                 .map(|i| match i.get() {
                     // Go calls UnmarshalJSON for a null element too, which leaves a zero record.
                     "null" => Ok(ImpactInput::default()),
-                    item => ImpactInput::from_json(item.as_bytes()).map_err(|e| e.to_string()),
+                    item => ImpactInput::from_json(item.as_bytes()),
                 })
                 .collect()
         }

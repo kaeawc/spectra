@@ -60,6 +60,26 @@ pub fn check(raw: &[u8]) -> Result<(), String> {
     })
 }
 
+/// Go's `json.Unmarshal` error for `raw` decoded into a struct of its own (Go type `go`, named
+/// `name` in a field error) holding only the `fields` of `snapshot.Snapshot` with those JSON names,
+/// as `cmd/spectra`'s `snapshotStorage` holds `taken_at` and `storage`; `Ok` when Go accepts it.
+pub fn check_fields(raw: &[u8], go: &str, name: &str, fields: &[&str]) -> Result<(), String> {
+    let types = types();
+    let Some(snapshot) = types.first() else { return Ok(()) };
+    gojsondecode::decode(raw, |v| {
+        let mut w = Walk { types, saved: None };
+        match &v {
+            Value::Null => {}
+            Value::Object(entries) => {
+                let names: Vec<&str> = snapshot.fields.iter().map(|f| f.json.as_str()).filter(|n| fields.contains(n)).collect();
+                w.fields(entries, snapshot, &names, name, "")?;
+            }
+            other => w.saved = Some(unmarshal_type_error(other.kind(), go, None)),
+        }
+        w.saved.map_or(Ok(()), Err)
+    })
+}
+
 struct Walk<'t> {
     types: &'t [GoType],
     saved: Option<String>,
@@ -129,12 +149,17 @@ impl Walk<'_> {
 
     fn object(&mut self, entries: &[(String, Value<'_>)], t: &GoType, ctx: Context<'_>) -> Result<(), String> {
         let names: Vec<&str> = t.fields.iter().map(|f| f.json.as_str()).collect();
-        let parent = ctx.map_or("", |(_, path)| path);
+        self.fields(entries, t, &names, &t.name, ctx.map_or("", |(_, path)| path))
+    }
+
+    /// The members of `entries` naming one of `names` (fields of `t`), in document order, decoded
+    /// as fields of the struct `strukt` below `parent`.
+    fn fields(&mut self, entries: &[(String, Value<'_>)], t: &GoType, names: &[&str], strukt: &str, parent: &str) -> Result<(), String> {
         for (key, v) in entries {
-            let Some(name) = gojsondecode::match_field(key, &names) else { continue };
+            let Some(name) = gojsondecode::match_field(key, names) else { continue };
             let Some(f) = t.fields.iter().find(|f| f.json == name) else { continue };
             let path = f.via.iter().chain(std::iter::once(&f.json)).fold(parent.to_string(), |p, n| gojsondecode::child_path(&p, n));
-            self.value(v, f.ty, Some((&t.name, &path)))?;
+            self.value(v, f.ty, Some((strukt, &path)))?;
         }
         Ok(())
     }

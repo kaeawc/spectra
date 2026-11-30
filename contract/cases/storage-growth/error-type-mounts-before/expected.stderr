@@ -1,0 +1,1 @@
+storage growth: parse /snap/type-mounts.json: json: cannot unmarshal number into Go struct field State.storage.mounts of type []storagestate.Mount

@@ -1,25 +1,22 @@
 //! Diagnostic result envelopes.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::value::RawValue;
 
 use crate::capabilities::SchemaRef;
 use crate::errors::{ErrorCode, ProtocolError};
+use crate::godecode;
 use crate::message::{HealthResult, Operation, Response, valid_non_null};
-use crate::present_raw;
 use crate::spectra::SCHEMA_CAPABILITIES;
 
 pub const SCHEMA_INSPECT: &str = "spectra.inspect";
 pub const SCHEMA_SNAPSHOT: &str = "spectra.snapshot";
 
 /// `schema`, `spectra_version` and non-null `data`.
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, Serialize, Default)]
 pub struct DiagnosticResult {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub schema: SchemaRef,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub spectra_version: String,
-    #[serde(default, deserialize_with = "present_raw")]
     pub data: Option<Box<RawValue>>,
 }
 
@@ -70,7 +67,7 @@ pub fn decode_result(resp: &Response, op: &Operation) -> Result<DiagnosticResult
         )
     })?;
     let raw = resp.result.as_deref().map(RawValue::get).unwrap_or("null");
-    let decoded: DiagnosticResult = serde_json::from_str(raw)
+    let decoded: DiagnosticResult = godecode::from_slice(raw.as_bytes())
         .map_err(|e| ProtocolError::coded(ErrorCode::INVALID_REQUEST, format!("invalid_request: decode result: {e}")))?;
     if decoded.schema.name != expected {
         return Err(ProtocolError::coded(
@@ -89,7 +86,7 @@ pub fn decode_result(resp: &Response, op: &Operation) -> Result<DiagnosticResult
 pub fn decode_health(resp: &Response) -> Result<HealthResult, ProtocolError> {
     success_result(resp)?;
     let raw = resp.result.as_deref().map(RawValue::get).unwrap_or("null");
-    let health: HealthResult = serde_json::from_str(raw).map_err(|e| ProtocolError::plain(format!("decode health: {e}")))?;
+    let health: HealthResult = godecode::from_slice(raw.as_bytes()).map_err(|e| ProtocolError::plain(format!("decode health: {e}")))?;
     health.capabilities.validate().map_err(|e| e.context("health capabilities"))?;
     Ok(health)
 }

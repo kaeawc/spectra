@@ -1033,7 +1033,7 @@ fn power_log_matches_go_through_dispatch() {
 /// live rusage sample, the formula, and its input errors.
 #[test]
 fn impact_matches_go_through_dispatch() {
-    replay_power_kind("impact", &["impact"], 43);
+    replay_power_kind("impact", &["impact"], 49);
 }
 
 /// What a `network`, `network-connections` or `network-capture` case injected

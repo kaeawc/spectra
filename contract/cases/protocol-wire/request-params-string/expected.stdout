@@ -1,0 +1,5 @@
+{
+  "decoded": "{\"protocol_version\":\"v1\",\"request_id\":\"a\",\"operation\":\"inspect\",\"params\":\"x\"}",
+  "error": "validate request: invalid params: json: cannot unmarshal string into Go value of type map[string]json.RawMessage",
+  "code": "invalid_request"
+}

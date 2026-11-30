@@ -125,6 +125,14 @@ func TestContractImpactCases(t *testing.T) {
 		return contractProcDarwinEnv(t, contractProcDarwinRows(), contractProcDarwinDetails())
 	}
 	weights := map[string]string{"SPECTRA_IMPACT_WEIGHTS": "energy=200, wake=0.01,gpu=1e-6,assert=2.5,io=1e-8"}
+	// Go matches keys case-insensitively (an exact match first) and the last
+	// duplicate wins; a type error is the first in document order (#860).
+	keys := map[string]string{
+		"data/mixed.json":             `[{"PID":1,"Command":"x","Billed_Energy_J":2.0,"INTERRUPT_WAKEUPS":10},{"pid":2,"PID":3,"command":"a","Command":"b"}]`,
+		"data/dup.json":               `[{"pid":4,"command":"dup","interrupt_wakeups":5,"interrupt_wakeups":7},{"pid":5,"command":"dup-rate","interval_ns":2000000000,"interrupt_wakeups_per_sec":3,"Interrupt_Wakeups_Per_Sec":4}]`,
+		"data/err-pid-first.json":     `[{"pid":"x","command":5}]`,
+		"data/err-command-first.json": `[{"command":5,"pid":"x"}]`,
+	}
 
 	for _, mode := range []string{"json", "text"} {
 		args := func(extra ...string) []string {
@@ -144,6 +152,8 @@ func TestContractImpactCases(t *testing.T) {
 		rec("file-weights", contractImpact{files: data, env: weights, assert: contractImpactAssertions, args: args("-from-json", "/data/impact.json")})
 		rec("file-empty", contractImpact{files: data, args: args("--from-json", "/data/empty.json")})
 		rec("file-null", contractImpact{files: data, args: args("--from-json", "/data/null.json")})
+		rec("file-mixed-case", contractImpact{files: keys, args: args("--from-json", "/data/mixed.json")})
+		rec("file-duplicate-keys", contractImpact{files: keys, args: args("--from-json", "/data/dup.json")})
 		rec("stdin", contractImpact{stdin: contractImpactRecords + "trailing garbage is never read", args: args("--from-json", "-")})
 		rec("live-darwin", contractImpact{procs: darwinEnv, rusage: contractRusageSnaps(), assert: contractImpactAssertions, args: args()})
 		rec("live-darwin-top", contractImpact{procs: darwinEnv, rusage: contractRusageSnaps(), args: args("--top", "2", "--interval", "250ms")})
@@ -158,25 +168,27 @@ func TestContractImpactCases(t *testing.T) {
 	}
 	// Errors share one stderr text whatever the output mode.
 	for name, ic := range map[string]contractImpact{
-		"formula":                 {args: []string{"--formula"}},
-		"formula-weights":         {args: []string{"--formula"}, env: weights},
-		"flag-help":               {args: []string{"-h"}},
-		"flag-help-weights":       {args: []string{"-h"}, env: weights},
-		"flag-unknown":            {args: []string{"--nope"}},
-		"flag-top-bad":            {args: []string{"--top=many"}},
-		"flag-top-negative":       {args: []string{"--top=-1"}},
-		"flag-interval-zero":      {args: []string{"--interval=0s"}},
-		"flag-interval-zero-file": {args: []string{"--interval=0s", "--from-json", "/data/impact.json"}, files: data},
-		"bad-env":                 {args: []string{"--formula"}, env: map[string]string{"SPECTRA_IMPACT_WEIGHTS": "garbage=1"}},
-		"bad-env-value":           {args: []string{}, env: map[string]string{"SPECTRA_IMPACT_WEIGHTS": "energy=lots"}},
-		"file-missing":            {args: []string{"--from-json", "/data/missing.json"}, files: data},
-		"decode-empty":            {args: []string{"--from-json", "-"}},
-		"decode-syntax":           {args: []string{"--from-json", "-"}, stdin: "<html>not json</html>"},
-		"decode-syntax-in-array":  {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1} {"pid": 2}]`},
-		"decode-truncated":        {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1`},
-		"decode-object":           {args: []string{"--from-json", "-"}, stdin: `{"pid": 1}`},
-		"decode-number":           {args: []string{"--from-json", "-"}, stdin: `42`},
-		"decode-string":           {args: []string{"--from-json", "-"}, stdin: `"pid"`},
+		"formula":                   {args: []string{"--formula"}},
+		"formula-weights":           {args: []string{"--formula"}, env: weights},
+		"flag-help":                 {args: []string{"-h"}},
+		"flag-help-weights":         {args: []string{"-h"}, env: weights},
+		"flag-unknown":              {args: []string{"--nope"}},
+		"flag-top-bad":              {args: []string{"--top=many"}},
+		"flag-top-negative":         {args: []string{"--top=-1"}},
+		"flag-interval-zero":        {args: []string{"--interval=0s"}},
+		"flag-interval-zero-file":   {args: []string{"--interval=0s", "--from-json", "/data/impact.json"}, files: data},
+		"bad-env":                   {args: []string{"--formula"}, env: map[string]string{"SPECTRA_IMPACT_WEIGHTS": "garbage=1"}},
+		"bad-env-value":             {args: []string{}, env: map[string]string{"SPECTRA_IMPACT_WEIGHTS": "energy=lots"}},
+		"file-missing":              {args: []string{"--from-json", "/data/missing.json"}, files: data},
+		"decode-empty":              {args: []string{"--from-json", "-"}},
+		"decode-syntax":             {args: []string{"--from-json", "-"}, stdin: "<html>not json</html>"},
+		"decode-syntax-in-array":    {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1} {"pid": 2}]`},
+		"decode-truncated":          {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1`},
+		"decode-object":             {args: []string{"--from-json", "-"}, stdin: `{"pid": 1}`},
+		"decode-number":             {args: []string{"--from-json", "-"}, stdin: `42`},
+		"decode-string":             {args: []string{"--from-json", "-"}, stdin: `"pid"`},
+		"decode-type-pid-first":     {args: []string{"--from-json", "/data/err-pid-first.json"}, files: keys},
+		"decode-type-command-first": {args: []string{"--from-json", "/data/err-command-first.json"}, files: keys},
 	} {
 		ic.name = name
 		contractImpactRecord(t, ic)

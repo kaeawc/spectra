@@ -210,6 +210,30 @@ fn input_json_accepts_both_wakeup_keys() {
     assert!(ImpactInput::from_json(b"[]").is_err());
 }
 
+// Go's encoding/json: keys fold case, the last duplicate wins, and type errors are Go's text.
+#[test]
+fn from_json_decodes_keys_as_go_does() {
+    let got = ImpactInput::from_json(
+        br#"{"PID":1,"pid":2,"Command":"x","INTERRUPT_WAKEUPS":4,"interrupt_wakeups":null,"Interrupt_Wakeups_Per_Sec":3}"#,
+    )
+    .expect("decode");
+    assert_eq!((got.pid, got.command.as_str(), got.interrupt_wakeups), (2, "x", 3));
+    for (raw, want) in [
+        (
+            "1",
+            r#"json: cannot unmarshal number into Go value of type struct { *sysinfo.plain; Wakeups *uint64 "json:\"interrupt_wakeups\""; WakeupsPerSec *float64 "json:\"interrupt_wakeups_per_sec\"" }"#,
+        ),
+        (r#"{"interrupt_wakeups":-1}"#, "json: cannot unmarshal number -1 into Go struct field .interrupt_wakeups of type uint64"),
+        (
+            r#"{"interval_ns":1.5,"pid":"x"}"#,
+            "json: cannot unmarshal number 1.5 into Go struct field .plain.interval_ns of type time.Duration",
+        ),
+        (r#"{"command":5,"pid":"x"}"#, "json: cannot unmarshal number into Go struct field .plain.command of type string"),
+    ] {
+        assert_eq!(ImpactInput::from_json(raw.as_bytes()).expect_err(raw), want);
+    }
+}
+
 // Go: TestImpactFormulaHelpNamesInputKey.
 #[test]
 fn help_names_the_input_key() {

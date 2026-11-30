@@ -37,7 +37,11 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
 /// Go's `readSnapshotStorage`.
 fn read_snapshot_storage(ctx: &Ctx, path: &str) -> Result<SnapshotStorage, String> {
     let data = ctx.fs.read(Path::new(path)).map_err(|e| format!("read {path}: {}", read_error(path, &e)))?;
-    let s = storagegrowth::decode_snapshot(&data).map_err(|e| format!("parse {path}: {e}"))?;
+    // The whole input against Go's types first: Go also rejects a wrong type in a section the
+    // report never reads.
+    let s = spectra_store::snapshot::gotypes::check_fields(&data, "main.snapshotStorage", "snapshotStorage", &["taken_at", "storage"])
+        .and_then(|()| storagegrowth::decode_snapshot(&data))
+        .map_err(|e| format!("parse {path}: {e}"))?;
     if s.taken_at.is_zero() {
         return Err(format!("{path}: no taken_at timestamp (not a snapshot?)"));
     }
