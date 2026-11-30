@@ -6,7 +6,7 @@
 use spectra_base::gojson::GoTime;
 
 use super::{App, Item, Plan, Process};
-use crate::gojsondecode::{Decoder, Field, Value, child_path, decode, match_field};
+use crate::gojsondecode::{Decoder, Field, Value, child_path, decode, match_field, time};
 
 /// Decodes `data` into a [`Plan`]. The error is Go's text.
 pub fn decode_plan(data: &[u8]) -> Result<Plan, String> {
@@ -235,180 +235,6 @@ fn uint64(d: &mut Decoder, v: &Value<'_>, ctx: &Field<'_>, dst: &mut u64) {
     }
 }
 
-/// Go's `time.Time.UnmarshalJSON`: `null` leaves it, a non-string fails, a string must parse as
-/// `time.Parse(time.RFC3339, s)` does. Its error ends the decode.
-fn time(v: &Value<'_>, dst: &mut GoTime) -> Result<(), String> {
-    match v {
-        Value::Null => Ok(()),
-        Value::String(s) => {
-            go_parse_rfc3339(s)?;
-            if let Ok(t) = GoTime::parse_rfc3339(s) {
-                *dst = t;
-            }
-            Ok(())
-        }
-        _ => Err("Time.UnmarshalJSON: input is not a JSON string".to_string()),
-    }
-}
-
-/// Go's `time.quote`: non-ASCII, invalid and control bytes as `\x..`, `"` and `\` escaped.
-fn time_quote(s: &[u8]) -> String {
-    let mut out = String::from("\"");
-    let hex = |out: &mut String, bytes: &[u8]| bytes.iter().for_each(|b| out.push_str(&format!("\\x{b:02x}")));
-    for chunk in s.utf8_chunks() {
-        for c in chunk.valid().chars() {
-            if (c as u32) >= 0x80 || c < ' ' {
-                let mut buf = [0u8; 4];
-                hex(&mut out, c.encode_utf8(&mut buf).as_bytes());
-            } else {
-                if c == '"' || c == '\\' {
-                    out.push('\\');
-                }
-                out.push(c);
-            }
-        }
-        hex(&mut out, chunk.invalid());
-    }
-    out.push('"');
-    out
-}
-
-const RFC3339: &str = "2006-01-02T15:04:05Z07:00";
-
-fn is_digit(s: &[u8], i: usize) -> bool {
-    s.get(i).is_some_and(u8::is_ascii_digit)
-}
-
-/// Go's `getnum`: one or two digits (two when `fixed`), and the rest.
-fn getnum(s: &[u8], fixed: bool) -> Option<(i64, &[u8])> {
-    if !is_digit(s, 0) {
-        return None;
-    }
-    if !is_digit(s, 1) {
-        return (!fixed).then(|| (i64::from(s[0] - b'0'), &s[1..]));
-    }
-    Some((i64::from(s[0] - b'0') * 10 + i64::from(s[1] - b'0'), &s[2..]))
-}
-
-fn days_in(month: i64, year: i64) -> i64 {
-    match month {
-        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    }
-}
-
-/// The date fields Go validates after the walk.
-struct Date {
-    year: i64,
-    month: i64,
-    day: i64,
-}
-
-/// One numeric field of the layout: whether it parsed, and the range it broke.
-fn number(field: &str, v: &mut &[u8], date: &mut Date) -> (bool, &'static str) {
-    if field == "2006" {
-        if v.len() < 4 || !v[..4].iter().all(u8::is_ascii_digit) {
-            return (false, "");
-        }
-        date.year = v[..4].iter().fold(0, |n, b| n * 10 + i64::from(b - b'0'));
-        *v = &v[4..];
-        return (true, "");
-    }
-    let Some((n, rest)) = getnum(v, field != "15") else { return (false, "") };
-    *v = rest;
-    let range = match field {
-        "01" if !(1..=12).contains(&n) => "month",
-        "15" if n >= 24 => "hour",
-        "04" if n >= 60 => "minute",
-        "05" if n >= 60 => "second",
-        _ => "",
-    };
-    match field {
-        "01" => date.month = n,
-        "02" => date.day = n,
-        _ => {}
-    }
-    // A fractional second the layout does not name is still taken.
-    if field == "05" && range.is_empty() && v.len() >= 2 && matches!(v[0], b'.' | b',') && is_digit(v, 1) {
-        let n = 2 + v[2..].iter().take_while(|b| b.is_ascii_digit()).count();
-        *v = &v[n..];
-    }
-    (true, range)
-}
-
-/// The `Z07:00` field: `Z`, or a sign, two hour digits, a colon and two minute digits.
-fn zone(v: &mut &[u8]) -> (bool, &'static str) {
-    if v.first() == Some(&b'Z') {
-        *v = &v[1..];
-        return (true, "");
-    }
-    if v.len() < 6 || v[3] != b':' {
-        return (false, "");
-    }
-    let (sign, hour, min) = (v[0], &v[1..3], &v[4..6]);
-    *v = &v[6..];
-    let hr = getnum(hour, true);
-    let mm = hr.and_then(|_| getnum(min, true));
-    let mut range = "";
-    if hr.is_some_and(|(h, _)| h > 24) {
-        range = "time zone offset hour";
-    }
-    if mm.is_some_and(|(m, _)| m > 60) {
-        range = "time zone offset minute";
-    }
-    (hr.is_some() && mm.is_some() && matches!(sign, b'+' | b'-'), range)
-}
-
-/// Whether Go's `time.Parse(time.RFC3339, value)` accepts `value`, with its error text when not.
-/// The layout's chunks are walked as Go's `parse` walks them: a literal prefix, then a field;
-/// a field that fails names the field's layout and what was left of the value, a value out of
-/// range says so, and the day is checked against the month last.
-pub fn go_parse_rfc3339(value: &str) -> Result<(), String> {
-    let err = |layout_elem: &str, value_elem: &[u8], message: &str| {
-        let q = |b: &[u8]| time_quote(b);
-        if message.is_empty() {
-            format!(
-                "parsing time {} as {}: cannot parse {} as {}",
-                q(value.as_bytes()),
-                q(RFC3339.as_bytes()),
-                q(value_elem),
-                q(layout_elem.as_bytes())
-            )
-        } else {
-            format!("parsing time {}{message}", q(value.as_bytes()))
-        }
-    };
-    // (prefix, field) pairs of the layout.
-    let chunks = [("", "2006"), ("-", "01"), ("-", "02"), ("T", "15"), (":", "04"), (":", "05"), ("", "Z07:00")];
-    let mut v = value.as_bytes();
-    let mut date = Date { year: 0, month: 1, day: 1 };
-    for (prefix, field) in chunks {
-        for p in prefix.bytes() {
-            if v.first() != Some(&p) {
-                return Err(err(prefix, v, ""));
-            }
-            v = &v[1..];
-        }
-        let hold = v;
-        let (ok, range) = if field == "Z07:00" { zone(&mut v) } else { number(field, &mut v, &mut date) };
-        if !range.is_empty() {
-            return Err(err(field, v, &format!(": {range} out of range")));
-        }
-        if !ok {
-            return Err(err(field, hold, ""));
-        }
-    }
-    if !v.is_empty() {
-        return Err(err("", v, &format!(": extra text: {}", time_quote(v))));
-    }
-    if date.day < 1 || date.day > days_in(date.month, date.year) {
-        return Err(err("", v, ": day out of range"));
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -462,11 +288,5 @@ mod tests {
             decode_plan(br#"{"-":true,"SCHEMA":"a","created_at":"2026-01-01T00:00:00.5+01:00","items":[{"Path":"/x"}]}"#).expect("plan");
         assert_eq!(p.schema, "a");
         assert_eq!(p.items[0].path, "/x");
-        assert!(go_parse_rfc3339("2026-02-29T00:00:00Z").is_err_and(|e| e.ends_with(": day out of range")));
-        assert!(go_parse_rfc3339("2024-02-29T1:00:00Z").is_ok(), "Go's Parse takes a one-digit hour");
-        assert_eq!(
-            go_parse_rfc3339("2026-01-01T00:00:00+25:00").expect_err("tz"),
-            r#"parsing time "2026-01-01T00:00:00+25:00": time zone offset hour out of range"#
-        );
     }
 }

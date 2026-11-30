@@ -91,3 +91,13 @@ fn quote_byte_is_go_percent_q() {
         assert_eq!(quote_byte(b), want, "{b:#x}");
     }
 }
+
+#[test]
+fn rfc3339_parse_errors_match_go() {
+    assert!(go_parse_rfc3339("2026-02-29T00:00:00Z").is_err_and(|e| e.ends_with(": day out of range")));
+    assert!(go_parse_rfc3339("2024-02-29T1:00:00Z").is_ok(), "Go's Parse takes a one-digit hour");
+    assert_eq!(
+        go_parse_rfc3339("2026-01-01T00:00:00+25:00").expect_err("tz"),
+        r#"parsing time "2026-01-01T00:00:00+25:00": time zone offset hour out of range"#
+    );
+}
