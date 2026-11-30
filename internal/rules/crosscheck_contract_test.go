@@ -350,6 +350,11 @@ func ccContractBlobs(t *testing.T) []ccSnapshotRef {
 			if !strings.HasPrefix(s.Blob, "{") || seen[s.Blob] {
 				continue
 			}
+			// Cases that exercise a stored blob with a wrongly typed field hold
+			// one the loaders reject; it is not a snapshot to evaluate.
+			if json.Unmarshal([]byte(s.Blob), new(snapshot.Snapshot)) != nil {
+				continue
+			}
 			seen[s.Blob] = true
 			out = append(out, ccSnapshotRef{Label: rel + ":" + s.ID, Case: filepath.ToSlash(rel), ID: s.ID})
 		}
