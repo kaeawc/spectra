@@ -684,21 +684,36 @@ fn equal_fold(key: &str, field: &str) -> bool {
 pub fn time(v: &Value<'_>, dst: &mut GoTime) -> Result<(), String> {
     match v {
         Value::Null => Ok(()),
-        Value::String(s) => {
-            let raw = s.raw();
-            go_parse_rfc3339(raw)?;
-            // Go's parse took only ASCII digits and separators.
-            let text = std::str::from_utf8(raw).map_err(|e| e.to_string())?;
-            *dst = GoTime::parse_rfc3339(&canonical_rfc3339(text))?;
-            Ok(())
-        }
-        _ => Err("Time.UnmarshalJSON: input is not a JSON string".to_string()),
+        Value::String(s) => time_text(s.raw(), dst),
+        _ => Err(NOT_A_JSON_STRING.to_string()),
     }
+}
+
+const NOT_A_JSON_STRING: &str = "Time.UnmarshalJSON: input is not a JSON string";
+
+/// [`time`] on one JSON value as written (a serde `RawValue`): `null`, or a string whose bytes
+/// between the quotes are parsed without decoding escapes.
+pub fn time_json(data: &[u8], dst: &mut GoTime) -> Result<(), String> {
+    if data == b"null" {
+        return Ok(());
+    }
+    match data {
+        [b'"', raw @ .., b'"'] => time_text(raw, dst),
+        _ => Err(NOT_A_JSON_STRING.to_string()),
+    }
+}
+
+fn time_text(raw: &[u8], dst: &mut GoTime) -> Result<(), String> {
+    go_parse_rfc3339(raw)?;
+    // Go's parse took only ASCII digits and separators.
+    let text = std::str::from_utf8(raw).map_err(|e| e.to_string())?;
+    *dst = GoTime::parse_rfc3339(text)?;
+    Ok(())
 }
 
 /// A time [`go_parse_rfc3339`] accepted, rewritten in the strict form jiff reads: Go also takes a
 /// one-digit hour, a `,` before the fraction and more than nine fraction digits (it keeps nine).
-fn canonical_rfc3339(s: &str) -> String {
+pub(crate) fn canonical_rfc3339(s: &str) -> String {
     let b = s.as_bytes();
     // `2006-01-02T` is fixed width; the hour is one or two digits.
     let hour_len = if b.get(12).is_some_and(u8::is_ascii_digit) { 2 } else { 1 };

@@ -106,6 +106,28 @@ var growthFiles = map[string]string{
 	"snap/mixed-case.json":   `{"Taken_At":"2026-01-02T00:00:00Z","Storage":{"User_Library_Bytes":900}}`,
 }
 
+// growthTimeFiles are the time.Time spellings Go's UnmarshalJSON reads: it
+// takes the string's raw bytes (an escaped Z fails), wants an upper-case Z,
+// and accepts a one-digit hour and a comma before the fraction. They go only
+// into the cases that read them.
+var growthTimeFiles = map[string]string{
+	"snap/esc-z.json":      `{"taken_at":"2026-01-01T00:00:00\u005a","storage":{}}`,
+	"snap/lower-z.json":    `{"taken_at":"2026-01-01T00:00:00z","storage":{}}`,
+	"snap/comma-frac.json": `{"taken_at":"2026-01-02T1:00:00,5Z","storage":{"user_library_bytes":900,"user_footprint_as_of":"2026-01-02T1:00:00,1234567891Z"}}`,
+}
+
+// growthWith is growthFiles plus extra.
+func growthWith(extra map[string]string) map[string]string {
+	files := make(map[string]string, len(growthFiles)+len(extra))
+	for k, v := range growthFiles {
+		files[k] = v
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	return files
+}
+
 // growthKeyFiles are the #860 inputs: duplicate keys differing only in case
 // (the last wins), type errors in both orders (the first in document order
 // wins), and a wrong type in a section the report never reads. They are kept
@@ -198,6 +220,16 @@ func TestContractStorageGrowthCases(t *testing.T) {
 	} {
 		contractGrowthRunFiles(t, b.name+"-before", g("text", b.file, "/snap/a.json"), growthKeyFiles)
 		contractGrowthRunFiles(t, b.name+"-after", g("text", "/snap/a.json", b.file), growthKeyFiles)
+	}
+	for _, b := range []struct{ name, file string }{
+		{"error-escaped-z", "/snap/esc-z.json"},
+		{"error-lower-z", "/snap/lower-z.json"},
+	} {
+		contractGrowthRunFiles(t, b.name+"-before", g("text", b.file, "/snap/a.json"), growthWith(growthTimeFiles))
+		contractGrowthRunFiles(t, b.name+"-after", g("text", "/snap/a.json", b.file), growthWith(growthTimeFiles))
+	}
+	for _, mode := range []string{"json", "text"} {
+		contractGrowthRunFiles(t, mode+"-comma-fraction", g(mode, "/snap/a.json", "/snap/comma-frac.json"), growthWith(growthTimeFiles))
 	}
 	contractGrowthRun(t, "usage-none", g("text"))
 	contractGrowthRun(t, "usage-one", g("text", "/snap/a.json"))

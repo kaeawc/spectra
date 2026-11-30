@@ -148,3 +148,15 @@ fn type_error_names_the_field_or_the_value() {
     );
     assert_eq!(unmarshal_type_error("string", "int", None), "json: cannot unmarshal string into Go value of type int");
 }
+
+#[test]
+fn time_json_reads_a_raw_value_as_go_does() {
+    let mut t = GoTime::zero();
+    time_json(b"null", &mut t).expect("null");
+    assert!(t.is_zero());
+    assert_eq!(time_json(b"5", &mut t).expect_err("number"), "Time.UnmarshalJSON: input is not a JSON string");
+    let err = time_json(br#""2026-01-01T00:00:00\u005a""#, &mut t).expect_err("escape");
+    assert!(err.ends_with(r#"cannot parse "\\u005a" as "Z07:00""#), "{err}");
+    time_json(br#""2026-01-01T1:00:00,5Z""#, &mut t).expect("one-digit hour");
+    assert_eq!(t.to_string(), "2026-01-01T01:00:00.5Z");
+}

@@ -201,6 +201,20 @@
       "params": {
         "STATE": "all"
       }
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "since": "2026-11-20t09:00:00Z"
+      }
+    },
+    {
+      "op": "request",
+      "method": "watch.samples",
+      "params": {
+        "since": "2026-11-20 09:00:00Z"
+      }
     }
   ]
 }

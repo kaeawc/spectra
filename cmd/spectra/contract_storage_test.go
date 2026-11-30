@@ -48,6 +48,15 @@ const (
 <dict><key>SnapshotName</key><string>com.apple.TimeMachine.2026-11-22-120000.local</string><key>SnapshotXID</key><integer>77</integer><key>Purgeable</key><true/></dict>
 <dict><key>SnapshotName</key><string>manual</string><key>SnapshotCreationDate</key><date>2026-11-20T08:30:00Z</date></dict>
 </array></dict></plist>`
+	// Go's RFC 3339 layout wants an upper-case T, and its space layouts want
+	// a numeric zone and a name, or none, so these three dates stay unset.
+	storageSnapshotsDateStrings = `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>Snapshots</key><array>
+<dict><key>SnapshotName</key><string>lower-t</string><key>SnapshotCreationDate</key><string>2026-11-20t08:30:00Z</string></dict>
+<dict><key>SnapshotName</key><string>space</string><key>SnapshotCreationDate</key><string>2026-11-20 08:30:00Z</string></dict>
+<dict><key>SnapshotName</key><string>lower-t-no-zone</string><key>SnapshotCreationDate</key><string>2026-11-20t08:30:00</string></dict>
+<dict><key>SnapshotName</key><string>upper-t</string><key>SnapshotCreationDate</key><string>2026-11-20T08:30:00Z</string></dict>
+</array></dict></plist>`
 	storageDiskutilSystem = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>VolumeRole</key><string>System</string><key>Sealed</key><string>Yes</string><key>TotalSize</key><integer>994662584320</integer><key>CapacityInUse</key><integer>12288000000</integer><key>APFSContainerFree</key><integer>419840000000</integer></dict></plist>`
 	storageDiskutilData = `<?xml version="1.0" encoding="UTF-8"?>
@@ -228,6 +237,14 @@ func TestContractStorageCases(t *testing.T) {
 		contractStorageRun(t, mode+"-darwin-snapshots", darwin(), args("--snapshots"))
 		contractStorageRun(t, mode+"-darwin-spotlight", darwin(), args("--spotlight"))
 		contractStorageRun(t, mode+"-darwin-all", darwin(), args("--snapshots", "--spotlight", "--fresh"))
+
+		dateStrings := darwin()
+		for i, call := range dateStrings.calls {
+			if call.out == storageSnapshotsData {
+				dateStrings.calls[i].out = storageSnapshotsDateStrings
+			}
+		}
+		contractStorageRun(t, mode+"-darwin-snapshots-date-strings", dateStrings, args("--snapshots"))
 
 		noDF := darwin()
 		noDF.calls = []storageCall{{name: "df", args: []string{"-Pk"}, err: "exit status 1"}}

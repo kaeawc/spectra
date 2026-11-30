@@ -629,8 +629,11 @@ impl Serialize for GoTimeText {
 
 impl<'de> Deserialize<'de> for GoTimeText {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let s = String::deserialize(d)?;
-        GoTime::parse_rfc3339(&s).map(GoTimeText).map_err(serde::de::Error::custom)
+        // Go's `Time.UnmarshalJSON` reads the string's raw bytes: an escaped `Z` fails.
+        let raw = Box::<serde_json::value::RawValue>::deserialize(d)?;
+        let mut t = GoTime::zero();
+        spectra_base::gojsondecode::time_json(raw.get().as_bytes(), &mut t).map_err(serde::de::Error::custom)?;
+        Ok(GoTimeText(t))
     }
 }
 

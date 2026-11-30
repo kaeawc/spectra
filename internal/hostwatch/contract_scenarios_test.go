@@ -116,6 +116,9 @@ func TestContractDaemonWatchCases(t *testing.T) {
 		ctReq("alerts.list", `{"state":"all"} `),
 		ctReq("alerts.list", `{"unknown":1,"state":"all"}`),
 		ctReq("alerts.list", `{"STATE":"all"}`),
+		// Go's RFC 3339 layout wants an upper-case T between date and time.
+		ctReq("watch.samples", `{"since":"2026-11-20t09:00:00Z"}`),
+		ctReq("watch.samples", `{"since":"2026-11-20 09:00:00Z"}`),
 	}}
 
 	// Darwin: syscalls come from the script; pmset reports the throttle.

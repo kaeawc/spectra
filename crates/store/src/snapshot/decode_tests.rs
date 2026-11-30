@@ -102,6 +102,8 @@ fn contract_snapshot_blobs_round_trip() {
     for (label, blob) in &blobs {
         let snap: Snapshot = serde_json::from_str(blob).unwrap_or_else(|e| panic!("{label}: decode: {e}"));
         let again = compact(&snap);
+        // Go writes a time back in its canonical form, whatever spelling it read.
+        let blob = &String::from_utf8(super::gotypes::canonical_times(blob.as_bytes())).expect("utf8");
         if &again == blob {
             identical += 1;
         } else if collapse_nil(&again) == collapse_nil(blob) {

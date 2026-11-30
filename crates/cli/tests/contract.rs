@@ -1876,7 +1876,7 @@ struct StorageInput {
 #[test]
 fn storage_matches_go_through_dispatch() {
     let cases = spectra_contract::cases("storage");
-    assert_eq!(cases.len(), 23, "the recorded storage cases");
+    assert_eq!(cases.len(), 25, "the recorded storage cases");
     for case in &cases {
         let input: StorageInput = case.input();
         let offset = jiff::tz::Offset::from_seconds(input.tz_offset).expect("tz_offset");
@@ -3329,7 +3329,7 @@ fn snapshot_write_seed(path: &std::path::Path, seed: &SnapshotSeed) {
 #[test]
 fn snapshot_matches_go() {
     let cases: Vec<Case> = spectra_contract::cases("snapshot").into_iter().filter(|c| !c.name.starts_with("create-")).collect();
-    assert_eq!(cases.len(), 73, "snapshot cases");
+    assert_eq!(cases.len(), 78, "snapshot cases");
     for case in &cases {
         let input: SnapshotQueryInput = case.input();
         let scratch = std::env::temp_dir().join(format!("spectra-contract-snapshot-{}-{}", std::process::id(), case.name));

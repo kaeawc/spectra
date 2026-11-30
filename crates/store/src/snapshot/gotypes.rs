@@ -54,10 +54,36 @@ pub fn check(raw: &[u8]) -> Result<(), String> {
         return Ok(());
     }
     gojsondecode::decode(raw, |v| {
-        let mut w = Walk { types, saved: None };
+        let mut w = Walk { types, saved: None, base: raw.as_ptr().addr(), times: Vec::new() };
         w.value(&v, 0, None)?;
         w.saved.map_or(Ok(()), Err)
     })
+}
+
+/// `raw` with each `time.Time` string rewritten as Go's `MarshalJSON` writes it back after
+/// `json.Unmarshal`: Go's parse takes a one-digit hour, a `,` fraction and more than nine fraction
+/// digits, and the re-marshal prints the canonical form. A blob [`check`] rejects is returned as is.
+pub fn canonical_times(raw: &[u8]) -> Vec<u8> {
+    let types = types();
+    let spans = gojsondecode::decode(raw, |v| {
+        let mut w = Walk { types, saved: None, base: raw.as_ptr().addr(), times: Vec::new() };
+        w.value(&v, 0, None)?;
+        Ok(w.times)
+    });
+    let Ok(spans) = spans else { return raw.to_vec() };
+    let mut out = Vec::with_capacity(raw.len());
+    let mut at = 0;
+    for (start, end, text) in spans {
+        // Document order; a span always starts at or after the previous one's end.
+        if start < at || end > raw.len() {
+            return raw.to_vec();
+        }
+        out.extend_from_slice(&raw[at..start]);
+        out.extend_from_slice(text.as_bytes());
+        at = end;
+    }
+    out.extend_from_slice(&raw[at..]);
+    out
 }
 
 /// Go's `json.Unmarshal` error for `raw` decoded into a struct of its own (Go type `go`, named
@@ -67,7 +93,7 @@ pub fn check_fields(raw: &[u8], go: &str, name: &str, fields: &[&str]) -> Result
     let types = types();
     let Some(snapshot) = types.first() else { return Ok(()) };
     gojsondecode::decode(raw, |v| {
-        let mut w = Walk { types, saved: None };
+        let mut w = Walk { types, saved: None, base: raw.as_ptr().addr(), times: Vec::new() };
         match &v {
             Value::Null => {}
             Value::Object(entries) => {
@@ -83,6 +109,10 @@ pub fn check_fields(raw: &[u8], go: &str, name: &str, fields: &[&str]) -> Result
 struct Walk<'t> {
     types: &'t [GoType],
     saved: Option<String>,
+    /// Where the decoded input starts, to turn a string's raw slice into an offset.
+    base: usize,
+    /// The `time.Time` strings whose text Go would marshal differently: offsets and Go's text.
+    times: Vec<(usize, usize, String)>,
 }
 
 impl Walk<'_> {
@@ -101,6 +131,7 @@ impl Walk<'_> {
         }
         match t.kind.as_str() {
             "pointer" => return t.elem.map_or(Ok(()), |e| self.value(v, e, ctx)),
+            "unmarshaler" if t.go == "time.Time" => return self.time(v),
             "unmarshaler" => return unmarshal_json(t, v, ctx),
             "text_unmarshaler" => {
                 if !matches!(v, Value::String(_)) {
@@ -131,6 +162,20 @@ impl Walk<'_> {
             Value::Object(entries) if t.kind == "struct" => self.object(entries, t, ctx)?,
             Value::Object(entries) if t.kind == "map" => self.map(entries, t, ctx)?,
             other => self.save(other.kind(), t, ctx),
+        }
+        Ok(())
+    }
+
+    /// `time.Time`'s `UnmarshalJSON`, noting a value Go would write back differently.
+    fn time(&mut self, v: &Value<'_>) -> Result<(), String> {
+        let mut t = GoTime::zero();
+        gojsondecode::time(v, &mut t)?;
+        if let Value::String(s) = v {
+            let text = t.to_string();
+            if text.as_bytes() != s.raw() {
+                let start = s.raw().as_ptr().addr() - self.base;
+                self.times.push((start, start + s.raw().len(), text));
+            }
         }
         Ok(())
     }
@@ -192,7 +237,6 @@ impl Walk<'_> {
 /// A type's own `UnmarshalJSON` (never called with `null`, which every one here takes as a no-op).
 fn unmarshal_json(t: &GoType, v: &Value<'_>, ctx: Context<'_>) -> Result<(), String> {
     match t.go.as_str() {
-        "time.Time" => gojsondecode::time(v, &mut GoTime::zero()),
         // A name, or the integer the type stored before it had names: Go decodes the latter into an
         // `int`, and that type error carries the field it was found in.
         "storagestate.SnapshotKind" | "storagestate.SpotlightStatus" => {

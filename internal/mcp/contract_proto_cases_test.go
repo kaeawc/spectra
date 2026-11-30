@@ -39,6 +39,11 @@ func ctProtoArtifactFiles() map[string]string {
 		"heap/heap-21-20260101T000000Z-bb.json":             "not json",
 		"heap/heap-22-20260101T000000Z-cc.json":             `{"pid":22,"path":"/dumps/<other>.hprof"}`,
 		"heap/heap-23-20260101T000000Z-dd.json":             `{"pid":"x"}`,
+		// time.Time reads the raw string: an escaped Z fails, a one-digit hour
+		// and a comma fraction parse, a lower-case z fails.
+		"heap/heap-24-20260101T000000Z-ee.json": `{"pid":24,"path":"/dumps/a.hprof","created":"2026-11-19T08:30:00\u005a"}`,
+		"heap/heap-25-20260101T000000Z-ff.json": `{"pid":25,"path":"/dumps/b.hprof","created":"2026-11-19T8:30:00,5Z"}`,
+		"heap/heap-26-20260101T000000Z-gg.json": `{"pid":26,"path":"/dumps/c.hprof","created":"2026-11-19T08:30:00z"}`,
 	}
 }
 
@@ -82,6 +87,9 @@ func init() {
 			read(26, art("Sample", "empty.txt")),
 			read(27, "spectra://artifact/sample/empty.txt?x=1"),
 			read(28, "spectra://artifact//empty.txt"),
+			read(29, art("heap", "heap-24-20260101T000000Z-ee.json")),
+			read(30, art("heap", "heap-25-20260101T000000Z-ff.json")),
+			read(31, art("heap", "heap-26-20260101T000000Z-gg.json")),
 		),
 		Host:  host,
 		Setup: ctProtoSetup(host, ctProtoArtifactFiles(), ctProtoArtifactLinks(), nil, ""),
