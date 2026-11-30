@@ -103,7 +103,7 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    ```
 
    With none of the secrets set, releases still publish, with a warning, and
-   the darwin binaries carry only the Go linker's ad-hoc signature (enough
+   the darwin binaries carry only the linker's ad-hoc signature (enough
    for the tarball, the install script and the Homebrew formula, but not for
    `spectra install-helper --require-signed`). A partial set fails the
    release. Once the secrets exist, set the repository variable
@@ -117,7 +117,7 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    ```bash
    make ci
    make release-check     # build, vet, test, tidy, docs, clean tree
-   VERSION=vX.Y.Z make dist   # optional dry run of all four archives
+   VERSION=vX.Y.Z make dist   # optional dry run of this machine's archive
    ```
 
    If this release changes the helper (`cmd/spectra-helper`,
@@ -135,23 +135,30 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    ```
 
 3. The tag push starts the release workflow, which runs without approval:
-   - `build` (macOS): builds `spectra`, `spectra-mcp` and `spectra-helper` for
-     darwin-arm64, darwin-amd64 (cgo on), linux-amd64 and linux-arm64 (static,
-     cgo off), writes `checksums.txt`, checks that `spectra version` prints
-     the tag, and renders the Homebrew formula.
+   - `build` (matrix, one native runner per target): builds `spectra`,
+     `spectra-mcp` and `spectra-helper` with `cargo build --locked --profile
+     dist` for `aarch64-apple-darwin`, `x86_64-apple-darwin` and the static
+     `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`, checks the
+     binaries print the tag, and writes a CycloneDX SBOM per archive.
+   - `package` (macOS): collects the archives, writes `SHA256SUMS` and
+     `checksums.txt`, renders the Homebrew formula and dry-runs the signed
+     manifest with a throwaway key. A manual dispatch stops here.
    - `codesign` (macOS, `release` environment): imports the Developer ID
      identity into a temporary keychain, signs the darwin binaries with the
      hardened runtime and a secure timestamp, checks each passes what
      `install-helper --require-signed` checks, notarizes them (one zip
      submission; the release must come back `Accepted`), asks Gatekeeper
-     for the ticket, repacks the darwin archives, rewrites `checksums.txt`
-     and re-renders the Homebrew formula. Without signing secrets it passes
+     for the ticket, repacks the darwin archives, rewrites `SHA256SUMS`
+     and `checksums.txt` and re-renders the Homebrew formula. Without signing secrets it passes
      the archives through unchanged.
    - `sign` (`release` environment): writes and verifies
      `spectra-release.json` and `spectra-release.json.sig`, after checking the
      native archive's `capabilities --json` reports the tag.
+   - `attest`: attaches SLSA build provenance and the SBOM to each final
+     archive as GitHub artifact attestations (OIDC; no secret involved).
    - `publish`: creates the GitHub release (`--prerelease` for `-` tags) with
-     the four `spectra_<tag>_<os>_<arch>.tar.gz` archives, `checksums.txt`,
+     the four `spectra_<tag>_<os>_<arch>.tar.gz` archives, their `.cdx.json`
+     SBOMs, `SHA256SUMS`, `checksums.txt`,
      `spectra-release.json`, `spectra-release.json.sig` and `spectra.rb`.
    - `homebrew-verify` (macOS, stable tags only): runs `brew style`,
      `brew audit --strict --online`, `brew install` and `brew test` on the
