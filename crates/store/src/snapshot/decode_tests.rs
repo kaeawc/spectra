@@ -38,13 +38,20 @@ fn collect_blobs(case: &Path, out: &mut Vec<(String, String)>) {
     let Some(rows) = doc.pointer("/seed/snapshots").and_then(|v| v.as_array()) else { return };
     let label = case.parent().map(|p| p.strip_prefix(cases_root()).unwrap_or(p).display().to_string()).unwrap_or_default();
     for row in rows {
-        // Cases that exercise a corrupt stored blob hold text that is not a snapshot object.
-        if let Some(blob) = row.get("snapshot_json").and_then(|v| v.as_str()).filter(|b| b.starts_with('{')) {
-            let id = row.get("id").and_then(|v| v.as_str()).unwrap_or("?");
-            out.push((format!("{label}:{id}"), blob.to_string()));
+        let id = row.get("id").and_then(|v| v.as_str()).unwrap_or("?");
+        // Cases that exercise a corrupt stored blob hold text that is not a snapshot object, or (the
+        // listed ids) one with a field of the wrong type, which must fail to load.
+        let Some(blob) = row.get("snapshot_json").and_then(|v| v.as_str()).filter(|b| b.starts_with('{')) else { continue };
+        if WRONG_TYPE_IDS.contains(&id) {
+            assert!(super::gotypes::check(blob.as_bytes()).is_err(), "{label}:{id}: a wrongly typed blob loaded");
+            continue;
         }
+        out.push((format!("{label}:{id}"), blob.to_string()));
     }
 }
+
+/// The contract rows whose blob holds a field of the wrong type.
+const WRONG_TYPE_IDS: [&str; 3] = ["snap-hist-badid", "snap-hist-badcores", "snap-2d"];
 
 /// Go-written `snapshot create --json` / `show --json` outputs: the stdout of every case that
 /// prints one snapshot document.

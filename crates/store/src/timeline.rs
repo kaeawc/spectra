@@ -10,6 +10,7 @@ use std::io::{self, Write};
 use jiff::{Timestamp, tz::TimeZone};
 use serde::Serialize;
 use spectra_base::gojson::{GoDuration, GoTime};
+use spectra_base::proc::CancelToken;
 use spectra_host::process;
 use spectra_macos::logquery::{LogEntry, Query};
 use spectra_macos::updates::InstallEntry;
@@ -106,11 +107,21 @@ impl Timeline {
 }
 
 /// Go's `Collect`: the events of every source within `[since, ∞)`, merged, and each failing
-/// source's `name: error`.
+/// source's `name: error`. It never stops early; [`collect_until`] takes Go's `ctx`.
 pub fn collect(since: Timestamp, sources: &[&dyn Source]) -> (Timeline, Vec<String>) {
+    collect_until(since, sources, &CancelToken::new())
+}
+
+/// [`collect`] that checks `cancel` before each source, as Go checks `ctx`: once it is cancelled,
+/// each source not yet asked is reported as `name: context canceled` instead.
+pub fn collect_until(since: Timestamp, sources: &[&dyn Source], cancel: &CancelToken) -> (Timeline, Vec<String>) {
     let mut groups = Vec::new();
     let mut errs = Vec::new();
     for s in sources {
+        if cancel.is_cancelled() {
+            errs.push(format!("{}: {CONTEXT_CANCELED}", s.name()));
+            continue;
+        }
         match s.events(since) {
             Ok(events) => groups.push(events),
             Err(e) => errs.push(format!("{}: {e}", s.name())),
@@ -119,11 +130,19 @@ pub fn collect(since: Timestamp, sources: &[&dyn Source]) -> (Timeline, Vec<Stri
     (merge(groups).since(since), errs)
 }
 
+/// Go's `context.Canceled` text.
+const CONTEXT_CANCELED: &str = "context canceled";
+
 /// Go's `Report`: [`collect`] over the window ending at `now` and reaching back `since`. It is
 /// what `spectra timeline --json` prints and what the daemon's `timeline.report` returns.
 pub fn report(since: GoDuration, now: Timestamp, sources: &[&dyn Source]) -> (Timeline, Vec<String>) {
+    report_until(since, now, sources, &CancelToken::new())
+}
+
+/// [`report`] over [`collect_until`].
+pub fn report_until(since: GoDuration, now: Timestamp, sources: &[&dyn Source], cancel: &CancelToken) -> (Timeline, Vec<String>) {
     let cutoff = now.checked_sub(jiff::SignedDuration::from_nanos(since.0)).unwrap_or(Timestamp::MIN);
-    collect(cutoff, sources)
+    collect_until(cutoff, sources, cancel)
 }
 
 /// Go's `sanitize`: drops C0 and C1 control characters and turns a tab into a space.

@@ -1,6 +1,7 @@
 package anomaly
 
 import (
+	"math"
 	"testing"
 	"time"
 )
@@ -60,5 +61,25 @@ func TestDetectSortedByZ(t *testing.T) {
 	}
 	if f[0].Key != "big" {
 		t.Errorf("expected the larger-z 'big' first, got %q", f[0].Key)
+	}
+}
+
+// TestDetectOnePointAnySampleFloor pins what the Rust port matches: a single
+// point passes a cold-start guard of zero or less, then has no variance.
+func TestDetectOnePointAnySampleFloor(t *testing.T) {
+	for _, min := range []int{0, -1, math.MinInt} {
+		if f := Detect([]Series{series("one", 5000)}, min, 0); len(f) != 0 {
+			t.Errorf("minSamples %d: one point should not flag, got %+v", min, f)
+		}
+	}
+}
+
+// TestDetectMinSamplesWraps pins minSamples+1 overflowing: math.MaxInt lets
+// every series past the cold-start guard instead of holding all of them back.
+func TestDetectMinSamplesWraps(t *testing.T) {
+	f := Detect([]Series{series("short", 98, 102, 1000)}, math.MaxInt, 3.0)
+	want := Finding{Key: "short", Latest: 1000, Mean: 99.2, StdDev: 1.833030277982336, Z: 491.4266888114548, Samples: 2}
+	if len(f) != 1 || f[0] != want {
+		t.Fatalf("findings = %+v, want [%+v]", f, want)
 	}
 }

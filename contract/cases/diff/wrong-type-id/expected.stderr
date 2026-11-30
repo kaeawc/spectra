@@ -1,0 +1,1 @@
+snapshot "snap-hist-badid": unmarshal: json: cannot unmarshal number into Go struct field Snapshot.id of type string

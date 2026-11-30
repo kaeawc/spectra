@@ -5,7 +5,7 @@ use std::time::Duration;
 use spectra_base::clock::Sleeper;
 use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
-use spectra_base::proc::{self, Cmd};
+use spectra_base::proc::{self, CancelToken, Cmd};
 use spectra_host::process::{self, CollectOptions};
 
 use super::ring::{Collector, Sample};
@@ -25,7 +25,12 @@ impl<'a> Sampler<'a> {
         Sampler { collector, interval, seams }
     }
 
-    /// Go's `Run`: samples every interval until `stopped` says so. It waits in short slices, so a
+    /// Go's `Run`: samples every interval until `cancel` is cancelled, as Go stops on `ctx`.
+    pub fn run_until(&self, sleeper: &dyn Sleeper, cancel: &CancelToken) {
+        self.run(sleeper, &|| cancel.is_cancelled());
+    }
+
+    /// [`Sampler::run_until`] over any stop condition: samples every interval until `stopped` says so. It waits in short slices, so a
     /// stop is noticed well before the next tick.
     pub fn run(&self, sleeper: &dyn Sleeper, stopped: &dyn Fn() -> bool) {
         const SLICE: Duration = Duration::from_millis(20);

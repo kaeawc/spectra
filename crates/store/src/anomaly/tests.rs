@@ -68,3 +68,25 @@ fn finding_json_uses_go_tags() {
         r#"{"key":"1","latest":2,"baseline_mean":1.5,"baseline_stddev":0.25,"z":-3.5,"samples":6}"#
     );
 }
+
+#[test]
+fn one_point_passes_any_floor_without_panicking() {
+    // Go's `TestDetectOnePointAnySampleFloor`.
+    for min in [0, -1, i64::MIN] {
+        assert!(detect(&[series("one", &[5000.0])], min, 0.0).is_empty(), "min_samples {min}");
+    }
+}
+
+#[test]
+fn empty_series_with_negative_floor_is_skipped() {
+    // Go panics indexing the empty series; the port finds nothing.
+    assert!(detect(&[series("none", &[])], -1, 0.0).is_empty());
+}
+
+#[test]
+fn min_samples_plus_one_wraps_like_go() {
+    // Go's `TestDetectMinSamplesWraps`: `minSamples+1` overflows, so `MaxInt` floors nothing.
+    let f = detect(&[series("short", &[98.0, 102.0, 1000.0])], i64::MAX, 3.0);
+    let want = Finding { key: "short".into(), latest: 1000.0, mean: 99.2, std_dev: 1.833030277982336, z: 491.4266888114548, samples: 2 };
+    assert_eq!(f, vec![want]);
+}

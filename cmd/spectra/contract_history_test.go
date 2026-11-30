@@ -209,6 +209,24 @@ func ctDiffSeed(t *testing.T) *ctSnapshotSeed {
 	}}
 }
 
+// ctDiffWrongTypeSeed is ctDiffSeed plus two snapshots, older than the
+// rest, whose blobs hold a field of the wrong type: the top-level id, and a
+// field nested in a full snapshot.
+func ctDiffWrongTypeSeed(t *testing.T) *ctSnapshotSeed {
+	t.Helper()
+	seed := ctDiffSeed(t)
+	nested := strings.Replace(ctDiffSnapshot(t, "a"), `"cpu_cores":12`, `"cpu_cores":"12"`, 1)
+	if !strings.Contains(nested, `"cpu_cores":"12"`) {
+		t.Fatal("ctDiffSnapshot no longer records host.cpu_cores")
+	}
+	row := seed.Snapshots[0]
+	row.ID, row.TakenAt, row.Kind, row.Name, row.SnapshotJSON = "snap-hist-badid", "2026-11-18T09:00:00Z", "live", "", `{"id":5}`
+	nestedRow := row
+	nestedRow.ID, nestedRow.TakenAt, nestedRow.Kind, nestedRow.Name, nestedRow.SnapshotJSON = "snap-hist-badcores", "2026-11-19T09:00:00Z", "baseline", "bad-cores", nested
+	seed.Snapshots = append(append([]ctSnapshotSeedRow(nil), seed.Snapshots...), row, nestedRow)
+	return seed
+}
+
 // ctDiffLive is the capture a `live` operand stands for: the B snapshot as of now.
 func ctDiffLive(t *testing.T) (snapshot.Snapshot, string) {
 	t.Helper()
@@ -230,6 +248,7 @@ func ctDiffLive(t *testing.T) (snapshot.Snapshot, string) {
 func TestContractDiffCases(t *testing.T) {
 	live, liveJSON := ctDiffLive(t)
 	seed := ctDiffSeed(t)
+	wrongType := ctDiffWrongTypeSeed(t)
 	a, b := "snap-hist-a", "snap-hist-b"
 	runs := []struct {
 		name string
@@ -255,6 +274,9 @@ func TestContractDiffCases(t *testing.T) {
 		{"since-json", ctHistoryHome, seed, []string{"diff", "--json", "--since=30h"}},
 		{"since-none-older", ctHistoryHome, seed, []string{"diff", "--since", "2400h"}},
 		{"no-blob", ctHistoryHome, seed, []string{"diff", a, "snap-hist-bare"}},
+		{"wrong-type-id", ctHistoryHome, wrongType, []string{"diff", "snap-hist-badid", a}},
+		{"wrong-type-nested", ctHistoryHome, wrongType, []string{"diff", "--json", a, "snap-hist-badcores"}},
+		{"wrong-type-baseline", ctHistoryHome, wrongType, []string{"diff", "baseline", "bad-cores", b}},
 		{"not-found", ctHistoryHome, seed, []string{"diff", a, "snap-missing"}},
 		{"usage", ctHistoryHome, seed, []string{"diff", a}},
 		{"flag-help", ctHistoryHome, seed, []string{"diff", "-h"}},
@@ -376,6 +398,17 @@ func TestContractBisectCases(t *testing.T) {
 			macOnly.Snapshots = append(macOnly.Snapshots, r)
 		}
 	}
+	// An unsigned snapshot between snap-2 and snap-3 whose blob has a field of
+	// the wrong type: the loader skips it, so the change still lands on snap-3.
+	wrongType := &ctSnapshotSeed{Snapshots: append([]ctSnapshotSeedRow(nil), macOnly.Snapshots...)}
+	mac := macOnly.Snapshots[0].MachineUUID
+	badBlob := strings.Replace(ctBisectBlob(t, "snap-2d", "2026-11-21T18:00:00Z", "build-mac", mac, "", "2.2"), `"os_version":"15.6.1"`, `"os_version":15.6`, 1)
+	if !strings.Contains(badBlob, `"os_version":15.6`) {
+		t.Fatal("ctBisectBlob no longer records host.os_version")
+	}
+	badRow := macOnly.Snapshots[0]
+	badRow.ID, badRow.TakenAt, badRow.SnapshotJSON = "snap-2d", "2026-11-21T18:00:00Z", badBlob
+	wrongType.Snapshots = append(wrongType.Snapshots, badRow)
 	runs := []struct {
 		name string
 		home string
@@ -383,6 +416,8 @@ func TestContractBisectCases(t *testing.T) {
 		args []string
 	}{
 		{"found-text", ctHistoryHome, macOnly, []string{"bisect", "app-unsigned"}},
+		{"wrong-type-skipped-text", ctHistoryHome, wrongType, []string{"bisect", "app-unsigned"}},
+		{"wrong-type-skipped-json", ctHistoryHome, wrongType, []string{"bisect", "--json", "app-unsigned"}},
 		{"found-json", ctHistoryHome, both, []string{"bisect", "--json", "--host", "build-mac", "app-unsigned"}},
 		{"found-hardened-text", ctHistoryHome, macOnly, []string{"bisect", "app-no-hardened-runtime"}},
 		{"already-firing-text", ctHistoryHome, both, []string{"bisect", "--host=ci-runner", "app-unsigned"}},

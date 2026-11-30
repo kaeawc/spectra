@@ -1,5 +1,7 @@
 //! Go's `internal/timeline/timeline_test.go` and the sources' behaviour.
 
+use spectra_base::proc::CancelToken;
+
 use super::*;
 
 fn at(s: &str) -> Timestamp {
@@ -65,6 +67,39 @@ fn collect_applies_the_window() {
     let src = Fake { name: "s", events: Ok(vec![ev("2026-01-01T09:00:00Z", "", "old"), ev("2026-01-01T11:00:00Z", "", "new")]) };
     let (tl, _) = collect(at("2026-01-01T10:00:00Z"), &[&src]);
     assert_eq!(summaries(&tl), ["new"]);
+}
+
+/// A source that cancels `cancel` when asked for its events.
+struct Cancelling<'a> {
+    cancel: &'a CancelToken,
+}
+
+impl Source for Cancelling<'_> {
+    fn name(&self) -> &str {
+        "first"
+    }
+
+    fn events(&self, _since: Timestamp) -> Result<Vec<Event>, String> {
+        self.cancel.cancel();
+        Ok(vec![ev("2026-01-01T10:00:00Z", "first", "kept")])
+    }
+}
+
+#[test]
+fn collect_until_stops_asking_once_cancelled() {
+    // Go's `Collect` checks `ctx` before each source: the source that saw the cancel keeps its
+    // events, and every later one is reported as cancelled without being asked.
+    let cancel = CancelToken::new();
+    let first = Cancelling { cancel: &cancel };
+    let later = Fake { name: "later", events: Ok(vec![ev("2026-01-01T11:00:00Z", "later", "dropped")]) };
+    let bad = Fake { name: "bad", events: Err("boom".into()) };
+    let (tl, errs) = collect_until(at("2026-01-01T00:00:00Z"), &[&first, &later, &bad], &cancel);
+    assert_eq!(summaries(&tl), ["kept"]);
+    assert_eq!(errs, ["later: context canceled", "bad: context canceled"]);
+
+    let (tl, errs) = report_until(GoDuration(3_600_000_000_000), at("2026-01-01T10:30:00Z"), &[&later], &cancel);
+    assert!(tl.events.is_empty());
+    assert_eq!(errs, ["later: context canceled"]);
 }
 
 #[test]
