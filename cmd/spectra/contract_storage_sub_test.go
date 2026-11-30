@@ -116,27 +116,40 @@ var growthTimeFiles = map[string]string{
 	"snap/comma-frac.json": `{"taken_at":"2026-01-02T1:00:00,5Z","storage":{"user_library_bytes":900,"user_footprint_as_of":"2026-01-02T1:00:00,1234567891Z"}}`,
 }
 
-func contractGrowthRun(t *testing.T, name string, args []string) {
-	t.Helper()
-	contractGrowthRunFiles(t, name, args, nil)
+// growthWith is growthFiles plus extra.
+func growthWith(extra map[string]string) map[string]string {
+	files := make(map[string]string, len(growthFiles)+len(extra))
+	for k, v := range growthFiles {
+		files[k] = v
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	return files
 }
 
-// contractGrowthRunFiles is contractGrowthRun with extra fixture files.
-func contractGrowthRunFiles(t *testing.T, name string, args []string, extra map[string]string) {
+// growthKeyFiles are the #860 inputs: duplicate keys differing only in case
+// (the last wins), type errors in both orders (the first in document order
+// wins), and a wrong type in a section the report never reads. They are kept
+// out of growthFiles so the older cases' trees stay as recorded.
+var growthKeyFiles = map[string]string{
+	"snap/a.json":             growthSnapA,
+	"snap/dup-case.json":      `{"taken_at":"2026-01-02T00:00:00Z","storage":{"user_library_bytes":100,"USER_LIBRARY_BYTES":900,"app_caches_bytes":300}}`,
+	"snap/err-order.json":     `{"taken_at":"2026-01-01T00:00:00Z","storage":{"app_caches_bytes":"x","user_library_bytes":true}}`,
+	"snap/err-order-rev.json": `{"taken_at":"2026-01-01T00:00:00Z","storage":{"user_library_bytes":true,"app_caches_bytes":"x"}}`,
+	"snap/type-mounts.json":   `{"taken_at":"2026-01-01T00:00:00Z","storage":{"mounts":5}}`,
+}
+
+func contractGrowthRun(t *testing.T, name string, args []string) {
+	t.Helper()
+	contractGrowthRunFiles(t, name, args, growthFiles)
+}
+
+func contractGrowthRunFiles(t *testing.T, name string, args []string, files map[string]string) {
 	t.Helper()
 	c := contracttest.New(t, "storage-growth", name)
 	defer withContractLocal(t)()
 	t.Setenv("SPECTRA_DEBUG", "")
-	files := growthFiles
-	if len(extra) > 0 {
-		files = make(map[string]string, len(growthFiles)+len(extra))
-		for k, v := range growthFiles {
-			files[k] = v
-		}
-		for k, v := range extra {
-			files[k] = v
-		}
-	}
 	root := caseRoot(t, c, files)
 	orig := readSnapshotFile
 	defer func() { readSnapshotFile = orig }()
@@ -176,6 +189,7 @@ func TestContractStorageGrowthCases(t *testing.T) {
 		contractGrowthRun(t, mode+"-same-snapshot", g(mode, "/snap/a.json", "/snap/a.json"))
 		contractGrowthRun(t, mode+"-backwards", g(mode, "/snap/b.json", "/snap/a.json"))
 		contractGrowthRun(t, mode+"-mixed-case", g(mode, "/snap/a.json", "/snap/mixed-case.json"))
+		contractGrowthRunFiles(t, mode+"-dup-case", g(mode, "/snap/a.json", "/snap/dup-case.json"), growthKeyFiles)
 	}
 	bad := []struct{ name, file string }{
 		{"error-missing", "/snap/nope.json"},
@@ -200,14 +214,22 @@ func TestContractStorageGrowthCases(t *testing.T) {
 		contractGrowthRun(t, b.name+"-after", g("text", "/snap/a.json", b.file))
 	}
 	for _, b := range []struct{ name, file string }{
+		{"error-order", "/snap/err-order.json"},
+		{"error-order-reversed", "/snap/err-order-rev.json"},
+		{"error-type-mounts", "/snap/type-mounts.json"},
+	} {
+		contractGrowthRunFiles(t, b.name+"-before", g("text", b.file, "/snap/a.json"), growthKeyFiles)
+		contractGrowthRunFiles(t, b.name+"-after", g("text", "/snap/a.json", b.file), growthKeyFiles)
+	}
+	for _, b := range []struct{ name, file string }{
 		{"error-escaped-z", "/snap/esc-z.json"},
 		{"error-lower-z", "/snap/lower-z.json"},
 	} {
-		contractGrowthRunFiles(t, b.name+"-before", g("text", b.file, "/snap/a.json"), growthTimeFiles)
-		contractGrowthRunFiles(t, b.name+"-after", g("text", "/snap/a.json", b.file), growthTimeFiles)
+		contractGrowthRunFiles(t, b.name+"-before", g("text", b.file, "/snap/a.json"), growthWith(growthTimeFiles))
+		contractGrowthRunFiles(t, b.name+"-after", g("text", "/snap/a.json", b.file), growthWith(growthTimeFiles))
 	}
 	for _, mode := range []string{"json", "text"} {
-		contractGrowthRunFiles(t, mode+"-comma-fraction", g(mode, "/snap/a.json", "/snap/comma-frac.json"), growthTimeFiles)
+		contractGrowthRunFiles(t, mode+"-comma-fraction", g(mode, "/snap/a.json", "/snap/comma-frac.json"), growthWith(growthTimeFiles))
 	}
 	contractGrowthRun(t, "usage-none", g("text"))
 	contractGrowthRun(t, "usage-one", g("text", "/snap/a.json"))

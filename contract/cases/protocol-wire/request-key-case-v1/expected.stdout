@@ -1,0 +1,3 @@
+{
+  "decoded": "{\"protocol_version\":\"v1\",\"request_id\":\"a\",\"operation\":\"inspect\",\"timeout_ms\":5,\"params\":{\"app_paths\":[]}}"
+}

@@ -81,14 +81,15 @@ func NewService(opts Options) *Service {
 	if opts.Toolchain == nil {
 		opts.Toolchain = DefaultToolchain
 	}
-	if opts.TimelineSources == nil {
-		opts.TimelineSources = DefaultTimelineSources
-	}
 	if opts.Live == nil {
 		opts.Live = DefaultLive("")
 	}
 	if opts.Clock == nil {
 		opts.Clock = clock.System{}
+	}
+	if opts.TimelineSources == nil {
+		now := opts.Clock.Now
+		opts.TimelineSources = func() []timeline.Source { return DefaultTimelineSources(now) }
 	}
 	if opts.Logger == nil {
 		opts.Logger = logger.Discard()
@@ -111,9 +112,10 @@ func DefaultToolchain(ctx context.Context) toolchain.CollectOptions {
 	return toolchain.CollectOptions{CmdRunner: proc.BoundedRunner(ctx)}
 }
 
-// DefaultTimelineSources are the CLI's sources with a ctx-killable ps.
-func DefaultTimelineSources() []timeline.Source {
-	sources, _ := timeline.HostSources(hostos.Current(), process.CollectOptions{Runner: proc.Default})
+// DefaultTimelineSources are the CLI's sources with a ctx-killable ps; the log
+// source ends its window at now.
+func DefaultTimelineSources(now func() time.Time) []timeline.Source {
+	sources, _ := timeline.HostSources(hostos.Current(), process.CollectOptions{Runner: proc.Default}, now)
 	return sources
 }
 

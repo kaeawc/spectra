@@ -1,0 +1,4 @@
+{
+  "error": "invalid_request: decode result: json: cannot unmarshal array into Go struct field DiagnosticResult.schema of type v1.SchemaRef",
+  "code": "invalid_request"
+}

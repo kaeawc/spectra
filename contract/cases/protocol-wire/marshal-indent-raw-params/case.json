@@ -1,0 +1,4 @@
+{
+  "input": "{\"protocol_version\":\"v1\",\"request_id\":\"a\",\"operation\":\"inspect\",\"params\":{\"app_paths\":[\"/A.app\", \"\u003cb\u003e\"], \"nested\":{\"x\":[1, 2], \"e\":{}, \"a\":[]}}}",
+  "kind": "marshal_indent"
+}

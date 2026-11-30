@@ -1,5 +1,6 @@
 use std::sync::Mutex;
 
+use spectra_base::env::MapEnv;
 use spectra_base::proc::{Output, RunError};
 
 use super::*;
@@ -215,6 +216,29 @@ fn capture_darwin_falls_back_to_lsmp() {
     assert_eq!((a.source.as_str(), a.name.as_str()), (SOURCE_LSMP, "cfprefsd"));
     let names: Vec<String> = r.1.lock().expect("lock").iter().map(|c| c.name.clone()).collect();
     assert_eq!(names, ["/usr/bin/sample", "/usr/bin/lsmp"]);
+}
+
+// Go: TestCaptureToolOverrides. Sudo never takes the overrides, so the environment cannot choose
+// what runs as root.
+#[test]
+fn capture_tool_overrides() {
+    let env = MapEnv::new([(ENV_SAMPLE_BIN, "/tmp/stub/sample"), (ENV_LSMP_BIN, "/tmp/stub/lsmp")]);
+    let tool = |c: &Cmd| if c.name == "/usr/bin/sudo" { c.args[1].clone() } else { c.name.clone() };
+    for (sudo, want) in [
+        (false, vec!["/tmp/stub/sample", "/tmp/stub/lsmp"]),
+        (true, vec!["/usr/bin/sudo -n /usr/bin/sample", "/usr/bin/sudo -n /usr/bin/lsmp"]),
+    ] {
+        let r = runner(|c| if tool(c).ends_with("/sample") { out(SAMPLE_NO_PID) } else { out(LSMP.as_bytes()) });
+        let o = Options { sudo, ..darwin(17874) }.with_tool_overrides(&env);
+        capture(&o, &r, &test_procs).expect("capture");
+        let ran: Vec<String> =
+            r.1.lock()
+                .expect("lock")
+                .iter()
+                .map(|c| if sudo { format!("{} {} {}", c.name, c.args[0], c.args[1]) } else { c.name.clone() })
+                .collect();
+        assert_eq!(ran, want, "sudo={sudo}");
+    }
 }
 
 // Go: TestCaptureSampleFailureIncludesStderr.

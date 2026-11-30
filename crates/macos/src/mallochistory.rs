@@ -42,6 +42,10 @@ static EVENT_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&go_ascii(r"^\s
 /// `StackLoggingDisabled`).
 pub fn stack_logging_disabled(out: &str) -> bool {
     let l = crate::gostrings::go_to_lower(out);
+    // macOS 26 words it differently and never says "stack logging".
+    if l.contains("no stack logs") {
+        return true;
+    }
     if !l.contains("stack logging") {
         return false;
     }
