@@ -30,6 +30,8 @@ rustls-platform-verifier = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+# The x509-parse parity cases (the certificate reader's accept/reject set).
+spectra-contract = { workspace = true }
 
 [lints]
 workspace = true

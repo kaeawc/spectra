@@ -4,7 +4,7 @@
 //! their own.
 
 use std::io::{self, Read, Write};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use jiff::tz::TimeZone;
@@ -205,9 +205,6 @@ pub struct Ctx {
     pub tz: TimeZone,
     /// What `spectra version` prints (Go's ldflags-stamped `main.version`).
     pub version: String,
-    /// Receives debug records when `--verbose`, `--debug` or `SPECTRA_DEBUG` is given; without
-    /// them commands log to a discarding logger.
-    pub debug_logger: Arc<dyn Logger>,
     /// Who runs the command and who owns its files (euid, home and login names, file owners),
     /// for `spectra startup`; recorded cases replay a [`spectra_macos::startup::FixedAccounts`].
     pub accounts: Arc<dyn spectra_macos::startup::Accounts>,
@@ -271,12 +268,10 @@ pub struct Ctx {
 
 impl Ctx {
     /// The real host: process environment, wall clock, real subprocesses and filesystem, the
-    /// local time zone, and debug records as text on stderr (Go's `enableVerbose`).
+    /// local time zone; `--verbose` records go to the command's stderr as text (Go's `enableVerbose`).
     pub fn system(version: impl Into<String>) -> Ctx {
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let interrupt: Arc<dyn Interrupt> = Arc::new(HostInterrupt);
-        let debug_logger =
-            logger::new(logger::Config { writer: None, format: Format::Text, level: Some(Level::Debug), clock: Some(Arc::clone(&clock)) });
         Ctx {
             os: Kind::Unknown,
             arch: String::new(),
@@ -301,7 +296,6 @@ impl Ctx {
             netdiag: Arc::new(spectra_host::netdiag::HostProbes),
             tz: spectra_host::localtz::local(&SystemEnv, &OsFs),
             version: version.into(),
-            debug_logger,
             accounts: Arc::new(spectra_macos::startup::HostAccounts),
             uninstall: Arc::new(spectra_macos::uninstall::HostUninstall),
             schedule: Arc::new(spectra_macos::schedule::HostSchedule),
@@ -344,16 +338,55 @@ pub struct Cli<'a> {
     pub ctx: &'a Ctx,
     /// `ctx.os`, resolved to the host when it is unknown.
     pub os: Kind,
-    /// Go's `cliLogger`: discards unless verbose output was asked for.
+    /// Go's `cliLogger`: discards unless verbose output was asked for. Records are text lines in
+    /// the local zone (`ctx.tz`), held until [`Cli::flush_logs`] writes them to `stderr`.
     pub logger: Arc<dyn Logger>,
     pub stdout: &'a mut dyn Write,
     pub stderr: &'a mut dyn Write,
+    /// The records `logger` has written and `stderr` has not yet seen; `None` when not verbose.
+    pending: Option<Arc<Mutex<Vec<u8>>>>,
+}
+
+/// Where the verbose logger writes: a buffer shared with its [`Cli`], which owns the only handle
+/// on `stderr` and so has to do the writing.
+struct Pending(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Pending {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).extend_from_slice(data);
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 impl<'a> Cli<'a> {
     pub fn new(ctx: &'a Ctx, verbose: bool, stdout: &'a mut dyn Write, stderr: &'a mut dyn Write) -> Cli<'a> {
-        let logger = if verbose { Arc::clone(&ctx.debug_logger) } else { logger::discard() };
-        Cli { ctx, os: ctx.os.resolve(), logger, stdout, stderr }
+        let (logger, pending) = if verbose {
+            let pending = Arc::new(Mutex::new(Vec::new()));
+            let logger = logger::new(logger::Config {
+                writer: Some(Box::new(Pending(Arc::clone(&pending)))),
+                format: Format::Text,
+                level: Some(Level::Debug),
+                clock: Some(Arc::clone(&ctx.clock)),
+                tz: Some(ctx.tz.clone()),
+            });
+            (logger, Some(pending))
+        } else {
+            (logger::discard(), None)
+        };
+        Cli { ctx, os: ctx.os.resolve(), logger, stdout, stderr, pending }
+    }
+
+    /// Writes the debug records logged so far to `stderr`. Go's logger writes to stderr as it
+    /// logs, so a command calls this where it logs and then prints more on stderr, to keep the
+    /// lines in order; [`crate::run`] writes whatever is left once the command returns.
+    pub fn flush_logs(&mut self) {
+        let Some(pending) = &self.pending else { return };
+        let lines = std::mem::take(&mut *pending.lock().unwrap_or_else(PoisonError::into_inner));
+        let _ = self.stderr.write_all(&lines);
     }
 }
 

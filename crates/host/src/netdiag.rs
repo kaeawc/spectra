@@ -5,11 +5,14 @@
 //!
 //! The network sits behind [`Probes`]: [`HostProbes`] is the real one (rustls with the ring
 //! provider and `rustls-platform-verifier`); [`FixedProbes`] replays a recording and verifies
-//! against recorded roots. Certificates are decoded by hand ([`x509`]) so names, keys and
-//! errors print as Go's `crypto/x509` and `pkix.Name` print them.
+//! against recorded roots with Go's own chain building (`gochain`). Certificates are decoded by
+//! hand ([`x509`]), with Go's parser checks and error texts, so names, keys and errors print as
+//! Go's `crypto/x509` and `pkix.Name` print them.
 
 mod chain;
 mod der;
+mod ecdsa;
+mod gochain;
 mod probe;
 mod truststore;
 mod verify;

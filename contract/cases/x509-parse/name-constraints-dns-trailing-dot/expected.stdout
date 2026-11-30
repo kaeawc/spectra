@@ -1,0 +1,1 @@
+error: x509: failed to parse dnsName constraint "a.test."

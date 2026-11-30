@@ -606,6 +606,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "spectra-contract",
 ]
 
 [[package]]

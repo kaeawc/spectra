@@ -25,7 +25,8 @@
 //!   `network-capture/` and `network-diagnose/`: `spectra network` and its subcommands on
 //!   recorded macOS tools, Linux `/proc`, `/sys` and `/etc` trees, probe responses, scripted
 //!   `nettop`/`ss` runs (replayed in order, advancing the clock), pcap files, and recorded TCP
-//!   dials and TLS handshakes verified against recorded roots.
+//!   dials and TLS handshakes verified against recorded roots (the certificate reader's own
+//!   accept and reject set, `x509-parse/`, replays in `crates/host/tests/x509_parse.rs`).
 //! - `network-firewall/`, `network-capture-helper/` and `startup-system/`: the commands that go
 //!   through the privileged helper, with each helper-client call answered from `helper.json`
 //!   (and the requests checked against it), artifact-manifest writes in `mutations.json`, and
@@ -3785,7 +3786,7 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 /// cover Rust reading and updating Go's issues store.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 42), ("issues", 47), ("crash-state", 27)] {
+    for (kind, want) in [("rules", 44), ("issues", 47), ("crash-state", 27)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
@@ -3816,6 +3817,8 @@ fn rules_and_issues_match_go() {
                 local: Arc::new(spectra_store::RootedDisk(scratch.clone())),
                 live_snapshot: Arc::new(spectra_cli::snapshot::FixedLive(live)),
                 ids: Arc::new(spectra_base::idgen::Sequence::new("issue")),
+                // The recorder's `contractProcTZ`: the zone `--verbose` stamps its lines in.
+                tz: jiff::tz::TimeZone::fixed(jiff::tz::Offset::from_seconds(-21_600).expect("offset")),
                 ..Ctx::system("test")
             };
             let (code, out, err) = run(&ctx, &input.args);

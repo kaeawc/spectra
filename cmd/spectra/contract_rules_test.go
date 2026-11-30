@@ -116,6 +116,22 @@ func ctRulesLiveBlob(t *testing.T) string {
 	return string(b)
 }
 
+// ctRulesLiveJVMBlob is ctRulesLiveBlob with one running JVM, the input
+// attachCLIHistory needs before it opens the history store.
+func ctRulesLiveJVMBlob(t *testing.T) string {
+	t.Helper()
+	var s snapshot.Snapshot
+	if err := json.Unmarshal([]byte(ctRulesLiveBlob(t)), &s); err != nil {
+		t.Fatal(err)
+	}
+	s.JVMs = []jvm.Info{{PID: 4242, MainClass: "com.example.App"}}
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 // ctRulesMacBlob is a macOS snapshot several built-in rules fire on.
 func ctRulesMacBlob(t *testing.T, id, takenAt string) string {
 	t.Helper()
@@ -174,20 +190,36 @@ type ctRulesCase struct {
 // with live.
 func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	t.Helper()
-	ctRulesRunDB(t, kind, rc, live, false)
+	ctRulesRunDB(t, kind, rc, live, false, nil)
+}
+
+// ctRulesRunEnv is ctRulesRun with extra environment variables set for the
+// case (recorded in its input). dispatch overwrites cliLogger when verbose
+// output is asked for, so the case pins verboseNow to ctRulesNow in the test
+// zone and puts cliLogger back afterwards.
+func ctRulesRunEnv(t *testing.T, kind string, rc ctRulesCase, live string, extraEnv map[string]string) {
+	t.Helper()
+	ctRulesRunDB(t, kind, rc, live, false, extraEnv)
 }
 
 // ctRulesRunDB is ctRulesRun; with goDB the seeded database is also stored
 // beside the case as seed.db, the file the Go build wrote, and the replay
 // starts from that file (case.json then carries no seed rows). Without
 // -contract-update the case starts from the checked-in seed.db, so the file
-// stays one the Go build reads.
-func ctRulesRunDB(t *testing.T, kind string, rc ctRulesCase, live string, goDB bool) {
+// stays one the Go build reads. extraEnv is set for the case and recorded in
+// its input.
+func ctRulesRunDB(t *testing.T, kind string, rc ctRulesCase, live string, goDB bool, extraEnv map[string]string) {
 	t.Helper()
 	c := contracttest.New(t, kind, rc.name)
 	defer withContractLocal(t)()
+	origLogger, origNow := cliLogger, verboseNow
+	defer func() { cliLogger, verboseNow = origLogger, origNow }()
+	verboseNow = func() time.Time { return ctSnapshotTime(t, ctRulesNow).In(time.Local) }
 	t.Setenv("SPECTRA_DEBUG", "")
 	t.Setenv("HOME", rc.home)
+	for k, v := range extraEnv {
+		t.Setenv(k, v)
+	}
 	scratch := t.TempDir()
 	root := t.TempDir()
 	if len(rc.files) > 0 {
@@ -227,6 +259,9 @@ func ctRulesRunDB(t *testing.T, kind string, rc ctRulesCase, live string, goDB b
 	env := map[string]string{}
 	if rc.home != "" {
 		env["HOME"] = rc.home
+	}
+	for k, v := range extraEnv {
+		env[k] = v
 	}
 	c.Input(t, map[string]any{"args": rc.args, "env": env, "now": ctRulesNow, "seed": input, "live": live})
 	wd, err := os.Getwd()
@@ -453,6 +488,12 @@ func TestContractRulesCases(t *testing.T) {
 	for _, rc := range cases {
 		ctRulesRun(t, "rules", rc, live)
 	}
+	// With no $HOME the history store has no path; --verbose (or SPECTRA_DEBUG)
+	// logs why on stderr, in the pinned test zone.
+	liveJVM := ctRulesLiveJVMBlob(t)
+	ctRulesRun(t, "rules", ctRulesCase{"verbose-history-no-home", "", nil, nil, []string{"rules", "--verbose"}}, liveJVM)
+	ctRulesRunEnv(t, "rules", ctRulesCase{"verbose-env-history-no-home", "", nil, nil, []string{"rules"}}, liveJVM,
+		map[string]string{"SPECTRA_DEBUG": "1"})
 	// A live JVM started with NativeMemoryTracking, whose committed Thread
 	// memory the live capture sampled (jcmd VM.native_memory summary), over
 	// five stored samples: attachCLIHistory saves the current sample, loads
@@ -568,7 +609,7 @@ func TestContractIssuesCases(t *testing.T) {
 		{"go-db-update", home, seed, nil, []string{"issues", "update", "--status", "fixed", "seed-1"}},
 		{"go-db-record-fix", home, seed, nil, []string{"issues", "record-fix", "--applied-by", "ops", "--command", "brew upgrade", "--output", "ok", "--exit-code", "2", "seed-1"}},
 	} {
-		ctRulesRunDB(t, "issues", rc, live, true)
+		ctRulesRunDB(t, "issues", rc, live, true, nil)
 	}
 }
 

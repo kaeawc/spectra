@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestNewWritesJSON(t *testing.T) {
@@ -164,5 +165,40 @@ func TestLoggerEnabledOnSlogImpl(t *testing.T) {
 	}
 	if !l.Enabled(context.Background(), slog.LevelError) {
 		t.Error("Enabled(Error) at Warn threshold should be true")
+	}
+}
+
+func TestNowPinsTheTimeAttribute(t *testing.T) {
+	at := time.Date(2026, 11, 29, 6, 0, 0, 0, time.FixedZone("TEST", -6*3600))
+	for _, format := range []Format{FormatText, FormatJSON} {
+		var buf bytes.Buffer
+		l := New(Config{Writer: &buf, Format: format, Now: func() time.Time { return at }})
+		l.Info("hello", "k", 1)
+		want := "2026-11-29T06:00:00.000-06:00"
+		if format == FormatJSON {
+			want = "2026-11-29T06:00:00-06:00"
+		}
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("format %d: time not pinned: %q", format, buf.String())
+		}
+	}
+}
+
+func TestNowLeavesAttributeNamedTimeAlone(t *testing.T) {
+	var buf bytes.Buffer
+	l := New(Config{Writer: &buf, Format: FormatText, Now: func() time.Time { return time.Unix(0, 0).UTC() }})
+	l.Info("hello", "time", "later")
+	if !strings.Contains(buf.String(), "time=1970-01-01T00:00:00.000Z level=INFO msg=hello time=later") {
+		t.Errorf("a record attribute named time was replaced: %q", buf.String())
+	}
+}
+
+func TestNowSurvivesWith(t *testing.T) {
+	var buf bytes.Buffer
+	at := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	l := New(Config{Writer: &buf, Format: FormatText, Now: func() time.Time { return at }}).With("svc", "auth")
+	l.Info("ok")
+	if !strings.Contains(buf.String(), "time=2026-11-29T12:00:00.000Z") || !strings.Contains(buf.String(), "svc=auth") {
+		t.Errorf("child lost the pinned clock: %q", buf.String())
 	}
 }

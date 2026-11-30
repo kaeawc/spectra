@@ -6,7 +6,7 @@
 //! `rustls-platform-verifier`: Security.framework on macOS, the system store and WebPKI on
 //! Linux. Errors are mapped to Go's texts by hand where Go's are known; the rest keep rustls's
 //! or the OS's wording. [`FixedProbes`] answers from a recording and verifies against recorded
-//! roots.
+//! roots the way Go's `Certificate.Verify` does (`gochain`).
 
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
@@ -84,7 +84,7 @@ impl Probes for FixedProbes {
     }
 
     fn verify(&self, _os: Kind, chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZone) -> Result<(), String> {
-        verify::go_verify(chain, host, now, tz, &|c, h, t| verify::webpki_chain(&self.roots, c, h, t))
+        super::gochain::verify(&self.roots, chain, host, now, tz)
     }
 }
 
@@ -281,10 +281,10 @@ fn tls_handshake(mut sock: TcpStream, host: &str, timeout: Duration) -> Handshak
 
 /// Go fails the handshake when a presented certificate does not parse.
 fn parsed(h: Handshake) -> Handshake {
-    if h.chain.iter().all(|c| Certificate::parse(c).is_some()) {
-        return h;
+    match h.chain.iter().find_map(|c| Certificate::parse(c).err()) {
+        None => h,
+        Some(e) => Handshake { error: format!("tls: failed to parse certificate from server: {e}"), ..Handshake::default() },
     }
-    Handshake { error: "tls: failed to parse certificate from server: x509: malformed certificate".into(), ..Handshake::default() }
 }
 
 fn handshake_text(e: &std::io::Error, tls: Option<&rustls::Error>, sock: &TcpStream) -> String {

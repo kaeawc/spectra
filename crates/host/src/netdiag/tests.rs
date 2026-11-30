@@ -121,6 +121,120 @@ fn verification_follows_go_order_and_texts() {
     assert_eq!(go_verify(&[cert("root")], "", now(), &tz, &|c, h, t| webpki_chain(&roots, c, h, t)), Ok(()));
 }
 
+/// Verifies the named chain with Go's chain building at the contract cases' clock and zone, against
+/// the roots the sweep trusts.
+fn go_chain(chain: &[&str], host: &str) -> Result<(), String> {
+    let roots: Vec<Vec<u8>> = ["root", "edge-root", "old-root"].iter().map(|n| cert(n).raw).collect();
+    let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
+    let probes = FixedProbes { roots, ..FixedProbes::default() };
+    let chain: Vec<Certificate> = chain.iter().map(|n| cert(n)).collect();
+    probes.verify(Kind::Linux, &chain, host, now(), &tz)
+}
+
+/// Where Go's chain building and WebPKI disagree on the verdict or the text; every expected text is
+/// what `Certificate.Verify` returned for the same chain, roots and clock (the edge-case
+/// certificates minted for #885).
+#[test]
+fn chain_building_matches_go_where_webpki_disagrees() {
+    let unknown = |hint: &str, cert: &str| {
+        Err(format!(
+            "x509: certificate signed by unknown authority (possibly because of \"{hint}\" while trying to verify candidate authority certificate \"{cert}\")"
+        ))
+    };
+    // WebPKI trust anchors carry no validity period; Go's roots do.
+    assert_eq!(
+        go_chain(&["old-leaf"], "oldroot.example.test"),
+        Err("x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2025-06-01T12:00:00Z"
+            .into())
+    );
+    // A CA certificate may be the leaf.
+    assert_eq!(go_chain(&["caleaf"], "caleaf.example.test"), Ok(()));
+    // The candidate issuer with the right name and the wrong key is named.
+    assert_eq!(
+        go_chain(&["wrongkey", "edge-ca-fake"], "wrongkey.example.test"),
+        unknown("x509: ECDSA verification failure", "Spectra Edge CA")
+    );
+    assert_eq!(go_chain(&["api", "issuing-fake"], "x.cdn.example.test"), unknown("crypto/rsa: verification error", "Spectra Test"));
+    assert_eq!(
+        go_chain(&["api", "issuing-fake-ec"], "x.cdn.example.test"),
+        unknown("x509: signature algorithm specifies an RSA public key, but have public key of type *ecdsa.PublicKey", "Spectra Test")
+    );
+    // Chains Go builds the same way WebPKI does.
+    assert_eq!(go_chain(&["api", "issuing"], "api.example.test"), Ok(()));
+    assert_eq!(go_chain(&["api"], "api.example.test"), Err("x509: certificate signed by unknown authority".into()));
+    // A trusted root presented as the leaf, and an empty chain.
+    assert_eq!(go_chain(&["root"], ""), Ok(()));
+    assert_eq!(go_chain(&[], "x.test"), Err("x509: missing ASN.1 contents; use ParseCertificate".into()));
+}
+
+/// Name constraints, the path length limit and extended key usage nesting, which WebPKI maps to
+/// other texts.
+#[test]
+fn constraints_and_usages_match_go() {
+    let not_authorized =
+        |why: &str| Err(format!("x509: a root or intermediate certificate is not authorized to sign for this name: {why}"));
+    assert_eq!(go_chain(&["nc-fine", "nc-ca"], "fine.ok.example.test"), Ok(()));
+    assert_eq!(
+        go_chain(&["nc-elsewhere", "nc-ca"], "elsewhere.example.test"),
+        not_authorized("DNS name \"elsewhere.example.test\" is not permitted by any constraint")
+    );
+    assert_eq!(
+        go_chain(&["nc-blocked", "nc-ca"], "blocked.ok.example.test"),
+        not_authorized("DNS name \"blocked.ok.example.test\" is excluded by constraint \"blocked.ok.example.test\"")
+    );
+    assert_eq!(
+        go_chain(&["pl-leaf", "pl-sub", "pl-ca"], "pathlen.example.test"),
+        Err("x509: too many intermediates for path length constraint".into())
+    );
+    assert_eq!(go_chain(&["eku-ok-leaf", "eku-ok-ca"], "ekuok.example.test"), Ok(()));
+    assert_eq!(go_chain(&["eku-leaf", "eku-ca"], "eku.example.test"), Err("x509: certificate specifies an incompatible key usage".into()));
+}
+
+/// ring has no P-224, P-521 or ECDSA-SHA512 verification; the curve code does, so a self-signed
+/// certificate of any of them counts as self-signed.
+#[test]
+fn self_signatures_of_every_curve_and_digest_verify() {
+    for name in ["ss-p521", "ss-p224", "ss-sha512", "selfsigned", "root", "edge-root"] {
+        assert!(cert(name).is_self_signed(), "{name}");
+    }
+    let mut forged = cert("ss-p521");
+    *forged.signature.last_mut().expect("signature") ^= 1;
+    assert!(!forged.is_self_signed());
+    let mut tampered = cert("ss-p224");
+    tampered.raw_tbs[40] ^= 1;
+    assert!(!tampered.is_self_signed());
+    assert_eq!(cert("ss-p521").signature_algorithm.go_string(), "ECDSA-SHA512");
+    assert_eq!(cert("ss-p521").key_detail(), ("ECDSA", 521));
+    assert_eq!(cert("ss-p224").key_detail(), ("ECDSA", 224));
+}
+
+#[test]
+fn signature_checks_refuse_what_go_refuses() {
+    use x509::{PublicKey, SignatureAlgorithm as A, check_signature};
+    let ecdsa = cert("edge-root").public_key;
+    let rsa = cert("issuing").public_key;
+    let (msg, sig) = (b"tbs".as_slice(), b"sig".as_slice());
+    let err = |algo, key: &PublicKey, sha1| check_signature(algo, msg, sig, key, sha1).expect_err("refused");
+    assert_eq!(err(A::Md5Rsa, &rsa, true), "x509: cannot verify signature: insecure algorithm MD5-RSA");
+    assert_eq!(err(A::Sha1Rsa, &rsa, false), "x509: cannot verify signature: insecure algorithm SHA1-RSA");
+    assert_eq!(err(A::EcdsaSha1, &ecdsa, false), "x509: cannot verify signature: insecure algorithm ECDSA-SHA1");
+    // SHA-1 is allowed for a self-signature, then fails as a signature does.
+    assert_eq!(err(A::EcdsaSha1, &ecdsa, true), "x509: ECDSA verification failure");
+    assert_eq!(err(A::Unknown, &rsa, false), "x509: cannot verify signature: algorithm unimplemented");
+    assert_eq!(err(A::Md2Rsa, &rsa, false), "x509: cannot verify signature: algorithm unimplemented");
+    assert_eq!(err(A::DsaSha1, &PublicKey::Dsa, true), "x509: cannot verify signature: algorithm unimplemented");
+    assert_eq!(
+        err(A::EcdsaSha256, &rsa, false),
+        "x509: signature algorithm specifies an ECDSA public key, but have public key of type *rsa.PublicKey"
+    );
+    assert_eq!(
+        err(A::Sha256Rsa, &ecdsa, false),
+        "x509: signature algorithm specifies an RSA public key, but have public key of type *ecdsa.PublicKey"
+    );
+    assert_eq!(err(A::Sha256Rsa, &rsa, false), "crypto/rsa: verification error");
+    assert_eq!(err(A::Ed25519, &cert("old").public_key, false), "x509: Ed25519 verification failure");
+}
+
 #[test]
 fn days_until_truncates_toward_zero() {
     let t = |s: &str| s.parse::<Timestamp>().expect("ts");

@@ -86,32 +86,88 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// The arcs of an OBJECT IDENTIFIER's contents.
+/// The arcs of an OBJECT IDENTIFIER's contents, as `cryptobyte`'s `ReadASN1ObjectIdentifier`
+/// reads them: sub-identifiers in the fewest octets, at most five octets and 2^31 each.
 pub(crate) fn oid_arcs(value: &[u8]) -> Option<Vec<u64>> {
-    let mut arcs = Vec::new();
-    let mut acc: u64 = 0;
-    let mut started = false;
-    for &b in value {
-        if !started && b == 0x80 {
-            return None;
-        }
-        started = b & 0x80 != 0;
-        acc = acc.checked_mul(128)?.checked_add(u64::from(b & 0x7f))?;
-        if b & 0x80 == 0 {
-            if arcs.is_empty() {
-                let first = (acc / 40).min(2);
-                arcs.push(first);
-                arcs.push(acc - first * 40);
-            } else {
-                arcs.push(acc);
+    /// `readBase128Int`.
+    fn base128(rest: &mut &[u8]) -> Option<u64> {
+        let mut ret: u64 = 0;
+        for i in 0.. {
+            let (&b, tail) = rest.split_first()?;
+            if i == 5 || ret >= 1 << 24 {
+                return None;
             }
-            acc = 0;
+            *rest = tail;
+            ret <<= 7;
+            if i == 0 && b == 0x80 {
+                return None;
+            }
+            ret |= u64::from(b & 0x7f);
+            if b & 0x80 == 0 {
+                return Some(ret);
+            }
         }
+        None
     }
-    if started || arcs.is_empty() {
+    if value.is_empty() {
         return None;
     }
+    let mut rest = value;
+    let first = base128(&mut rest)?;
+    let mut arcs = if first < 80 { vec![first / 40, first % 40] } else { vec![2, first - 80] };
+    while !rest.is_empty() {
+        arcs.push(base128(&mut rest)?);
+    }
     Some(arcs)
+}
+
+/// `cryptobyte`'s `checkASN1Integer`: at least one octet, minimally encoded.
+pub(crate) fn integer_is_minimal(v: &[u8]) -> bool {
+    match v {
+        [] => false,
+        [_] => true,
+        [0, b, ..] if b & 0x80 == 0 => false,
+        [0xff, b, ..] if b & 0x80 != 0 => false,
+        _ => true,
+    }
+}
+
+/// An INTEGER's contents as a signed 64-bit value (`readASN1Int64`).
+pub(crate) fn integer_i64(v: &[u8]) -> Option<i64> {
+    if !integer_is_minimal(v) || v.len() > 8 {
+        return None;
+    }
+    let mut out: i64 = 0;
+    for &b in v {
+        out = (out << 8) | i64::from(b);
+    }
+    let shift = 64 - 8 * v.len() as u32;
+    Some((out << shift) >> shift)
+}
+
+/// A BIT STRING's contents as `ReadASN1BitString` reads them: the bytes with their unused bits
+/// and the number of bits. `None` for a padding count over 7 or unused bits that are set.
+pub(crate) fn bit_string(v: &[u8]) -> Option<(&[u8], usize)> {
+    let (&padding, bytes) = v.split_first()?;
+    if padding > 7 || (bytes.is_empty() && padding != 0) || bytes.last().is_some_and(|&last| last & ((1u8 << padding) - 1) != 0) {
+        return None;
+    }
+    Some((bytes, bytes.len() * 8 - usize::from(padding)))
+}
+
+/// `asn1.BitString.RightAlign`: the bits shifted right so they end on a byte boundary.
+pub(crate) fn right_align(bytes: &[u8], bit_len: usize) -> Vec<u8> {
+    let shift = (8 - bit_len % 8) % 8;
+    if shift == 0 {
+        return bytes.to_vec();
+    }
+    let mut out = vec![0u8; bytes.len()];
+    let mut carry = 0u8;
+    for (i, &b) in bytes.iter().enumerate() {
+        out[i] = (b >> shift) | carry;
+        carry = b << (8 - shift);
+    }
+    out
 }
 
 /// An OID in dotted form (Go's `asn1.ObjectIdentifier.String`).

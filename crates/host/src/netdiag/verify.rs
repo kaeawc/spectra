@@ -58,9 +58,9 @@ pub(crate) fn rfc3339(t: Timestamp, tz: &TimeZone) -> String {
 const EXPIRED: &str = "x509: certificate has expired or is not yet valid: ";
 
 /// Go's `CertificateInvalidError{Reason: Expired}` text for a validity check at `now`.
-fn expiry_text(now: Timestamp, tz: &TimeZone, bound: Timestamp, after: bool) -> String {
+fn expiry_text(now: Timestamp, tz: &TimeZone, bound: &str, after: bool) -> String {
     let rel = if after { "after" } else { "before" };
-    format!("{EXPIRED}current time {} is {rel} {}", rfc3339(now, tz), rfc3339(bound, &TimeZone::UTC))
+    format!("{EXPIRED}current time {} is {rel} {bound}", rfc3339(now, tz))
 }
 
 /// Go's `Certificate.Verify` with `DNSName: host` and `CurrentTime: now` (shown in `tz`),
@@ -73,10 +73,10 @@ pub fn go_verify(chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZon
         return Err("x509: unhandled critical extension".into());
     }
     if now < leaf.not_before {
-        return Err(expiry_text(now, tz, leaf.not_before, false));
+        return Err(expiry_text(now, tz, &leaf.not_before_written.rfc3339(), false));
     }
     if now > leaf.not_after {
-        return Err(expiry_text(now, tz, leaf.not_after, true));
+        return Err(expiry_text(now, tz, &leaf.not_after_written.rfc3339(), true));
     }
     if !host.is_empty() && !verify_hostname(leaf, host) {
         return Err(hostname_error(leaf, error_host(host)));
@@ -87,8 +87,8 @@ pub fn go_verify(chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZon
 fn chain_text(e: ChainError, leaf: &Certificate, host: &str, now: Timestamp, tz: &TimeZone) -> String {
     match e {
         ChainError::UnknownAuthority => "x509: certificate signed by unknown authority".into(),
-        ChainError::Expired { not_after } => expiry_text(now, tz, not_after, true),
-        ChainError::NotYetValid { not_before } => expiry_text(now, tz, not_before, false),
+        ChainError::Expired { not_after } => expiry_text(now, tz, &rfc3339(not_after, &TimeZone::UTC), true),
+        ChainError::NotYetValid { not_before } => expiry_text(now, tz, &rfc3339(not_before, &TimeZone::UTC), false),
         ChainError::Hostname => hostname_error(leaf, error_host(host)),
         ChainError::IncompatibleUsage => "x509: certificate specifies an incompatible key usage".into(),
         ChainError::NotAuthorizedToSign => "x509: certificate is not authorized to sign other certificates".into(),
@@ -115,7 +115,7 @@ fn host_candidate(h: &str) -> &str {
 }
 
 /// The host a `HostnameError` names: an IP without its brackets, a name as given.
-fn error_host(h: &str) -> &str {
+pub(crate) fn error_host(h: &str) -> &str {
     let ip = host_candidate(h);
     if parse_ip(ip).is_some() { ip } else { h }
 }

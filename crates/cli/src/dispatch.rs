@@ -370,4 +370,34 @@ mod tests {
         assert!(!Cli::new(&ctx, false, &mut out, &mut err).logger.enabled(spectra_base::logger::Level::Debug));
         assert!(Cli::new(&ctx, true, &mut out, &mut err).logger.enabled(spectra_base::logger::Level::Debug));
     }
+
+    #[test]
+    fn verbose_records_reach_the_stderr_the_command_was_given() {
+        let ctx = Ctx {
+            clock: std::sync::Arc::new(spectra_base::clock::FakeClock::new("2026-11-29T12:00:00Z".parse().expect("ts"))),
+            tz: jiff::tz::TimeZone::fixed(jiff::tz::Offset::from_seconds(-21_600).expect("offset")),
+            ..Ctx::system("v")
+        };
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let mut cli = Cli::new(&ctx, true, &mut out, &mut err);
+        cli.logger.debug("rules: history unavailable", &[("error", "a=b".into())]);
+        assert!(cli.stderr.write_all(b"first\n").is_ok());
+        cli.flush_logs();
+        cli.flush_logs();
+        assert!(out.is_empty());
+        assert_eq!(
+            String::from_utf8(err).expect("utf8"),
+            "first\ntime=2026-11-29T06:00:00.000-06:00 level=DEBUG msg=\"rules: history unavailable\" error=\"a=b\"\n"
+        );
+    }
+
+    #[test]
+    fn without_verbose_nothing_is_logged() {
+        let ctx = Ctx::system("v");
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let mut cli = Cli::new(&ctx, false, &mut out, &mut err);
+        cli.logger.error("dropped", &[]);
+        cli.flush_logs();
+        assert!(err.is_empty());
+    }
 }

@@ -34,6 +34,26 @@
     "args": [
       "+time=2",
       "+tries=1",
+      "blocked.ok.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 blocked.ok.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;blocked.ok.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nblocked.ok.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "caleaf.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 caleaf.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;caleaf.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\ncaleaf.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
       "cn-only.example.test"
     ],
     "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 cn-only.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;cn-only.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\ncn-only.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
@@ -44,9 +64,59 @@
     "args": [
       "+time=2",
       "+tries=1",
+      "ec-imposter.cdn.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 ec-imposter.cdn.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;ec-imposter.cdn.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nec-imposter.cdn.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
       "edge.cdn.example.test"
     ],
     "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 edge.cdn.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;edge.cdn.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nedge.cdn.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "eku.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 eku.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;eku.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\neku.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "ekuok.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 ekuok.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;ekuok.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nekuok.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "elsewhere.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 elsewhere.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;elsewhere.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nelsewhere.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "fine.ok.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 fine.ok.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;fine.ok.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nfine.ok.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
     "exit_code": 0
   },
   {
@@ -134,9 +204,29 @@
     "args": [
       "+time=2",
       "+tries=1",
+      "oldroot.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 oldroot.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;oldroot.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\noldroot.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
       "orphan.example.test"
     ],
     "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 orphan.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;orphan.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\norphan.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "pathlen.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 pathlen.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;pathlen.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\npathlen.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
     "exit_code": 0
   },
   {
@@ -158,6 +248,16 @@
     ],
     "stderr": "dig: couldn't get address\n",
     "exit_code": 10
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "rsa-imposter.cdn.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 rsa-imposter.cdn.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;rsa-imposter.cdn.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nrsa-imposter.cdn.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
   },
   {
     "name": "dig",
@@ -187,6 +287,46 @@
       "soon.example.test"
     ],
     "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 soon.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;soon.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nsoon.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "ss-p224.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 ss-p224.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;ss-p224.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nss-p224.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "ss-p521.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 ss-p521.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;ss-p521.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nss-p521.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "ss-sha512.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 ss-sha512.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;ss-sha512.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nss-sha512.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "dig",
+    "args": [
+      "+time=2",
+      "+tries=1",
+      "wrongkey.example.test"
+    ],
+    "stdout": "\n; \u003c\u003c\u003e\u003e DiG 9.10.6 \u003c\u003c\u003e\u003e +time=2 +tries=1 wrongkey.example.test\n;; global options: +cmd\n;; Got answer:\n;; -\u003e\u003eHEADER\u003c\u003c- opcode: QUERY, status: NOERROR, id: 4242\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;wrongkey.example.test.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nwrongkey.example.test.\t300\tIN\tA\t192.0.2.99\n\n;; Query time: 23 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n;; WHEN: Mon Nov 23 04:00:00 CST 2026\n;; MSG SIZE  rcvd: 61\n\n",
     "exit_code": 0
   },
   {
@@ -351,6 +491,32 @@
       "12",
       "-w",
       "1",
+      "blocked.ok.example.test"
+    ],
+    "stdout": "traceroute to blocked.ok.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "caleaf.example.test"
+    ],
+    "stdout": "traceroute to caleaf.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
       "cn-only.example.test"
     ],
     "stdout": "traceroute to cn-only.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
@@ -364,9 +530,74 @@
       "12",
       "-w",
       "1",
+      "ec-imposter.cdn.example.test"
+    ],
+    "stdout": "traceroute to ec-imposter.cdn.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
       "edge.cdn.example.test"
     ],
     "stdout": "traceroute to edge.cdn.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "eku.example.test"
+    ],
+    "stdout": "traceroute to eku.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "ekuok.example.test"
+    ],
+    "stdout": "traceroute to ekuok.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "elsewhere.example.test"
+    ],
+    "stdout": "traceroute to elsewhere.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "fine.ok.example.test"
+    ],
+    "stdout": "traceroute to fine.ok.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
     "exit_code": 0
   },
   {
@@ -481,9 +712,35 @@
       "12",
       "-w",
       "1",
+      "oldroot.example.test"
+    ],
+    "stdout": "traceroute to oldroot.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
       "orphan.example.test"
     ],
     "stdout": "traceroute to orphan.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "pathlen.example.test"
+    ],
+    "stdout": "traceroute to pathlen.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
     "exit_code": 0
   },
   {
@@ -510,6 +767,19 @@
       "refused.example.test"
     ],
     "stdout": "traceroute to refused.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "rsa-imposter.cdn.example.test"
+    ],
+    "stdout": "traceroute to rsa-imposter.cdn.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
     "exit_code": 0
   },
   {
@@ -549,6 +819,58 @@
       "soon.example.test"
     ],
     "stdout": "traceroute to soon.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "ss-p224.example.test"
+    ],
+    "stdout": "traceroute to ss-p224.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "ss-p521.example.test"
+    ],
+    "stdout": "traceroute to ss-p521.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "ss-sha512.example.test"
+    ],
+    "stdout": "traceroute to ss-sha512.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
+    "exit_code": 0
+  },
+  {
+    "name": "traceroute",
+    "args": [
+      "-n",
+      "-m",
+      "12",
+      "-w",
+      "1",
+      "wrongkey.example.test"
+    ],
+    "stdout": "traceroute to wrongkey.example.test (192.0.2.99), 12 hops max, 52 byte packets\n 1  192.168.1.1  1.234 ms  1.100 ms  1.050 ms\n 2  198.51.100.1  9.876 ms  9.500 ms  9.400 ms\n",
     "exit_code": 0
   }
 ]

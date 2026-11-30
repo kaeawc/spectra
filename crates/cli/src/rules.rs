@@ -9,6 +9,7 @@ mod glob;
 use std::io::{self, Write};
 use std::path::Path;
 
+use spectra_base::logger::{self, Logger};
 use spectra_rules::rules::{self as rules, CatalogSummary, Finding, Rule};
 use spectra_store::snapshot::Snapshot;
 use spectra_store::store;
@@ -97,14 +98,33 @@ pub fn load_stored_snapshot(ctx: &Ctx, id: &str) -> Result<Snapshot, String> {
 
 /// Go's `attachCLIHistory`: saves the snapshot's JVM and open-fd samples and loads their recent
 /// history so the trend rules engage. Failures only reach the debug log.
-fn attach_cli_history(ctx: &Ctx, snap: &mut Snapshot) {
+fn attach_cli_history(ctx: &Ctx, log: &dyn Logger, snap: &mut Snapshot) {
     if snap.jvms.is_empty() && !snap.processes.iter().any(|p| p.open_fds > 0) {
         return;
     }
-    let Ok(path) = store::default_path(ctx.env.as_ref()) else { return };
-    let Ok(db) = store::Db::open(&ctx.local.path(&path)) else { return };
-    let _ = db.attach_jvm_history(snap);
-    let _ = db.attach_fd_history(snap);
+    let path = match store::default_path(ctx.env.as_ref()) {
+        Ok(path) => path,
+        Err(e) => {
+            log.debug("rules: history unavailable, cannot resolve store path", &[("error", e.to_string().into())]);
+            return;
+        }
+    };
+    let db = match store::Db::open(&ctx.local.path(&path)) {
+        Ok(db) => db,
+        Err(e) => {
+            log.debug(
+                "rules: history unavailable, cannot open store",
+                &[("path", path.display().to_string().into()), ("error", e.to_string().into())],
+            );
+            return;
+        }
+    };
+    if let Err(e) = db.attach_jvm_history(snap) {
+        log.debug("rules: jvm history incomplete", &[("error", e.to_string().into())]);
+    }
+    if let Err(e) = db.attach_fd_history(snap) {
+        log.debug("rules: fd history incomplete", &[("error", e.to_string().into())]);
+    }
 }
 
 /// Go's `threadDumpPIDsFlag`: thread dumps describe the live process, so they cannot be combined
@@ -135,6 +155,11 @@ pub fn parse_pid_list(raw: &str) -> Result<Vec<i64>, String> {
 
 /// Runs `opts` (Go's `runRules` without the printing). Errors are the text after `rules: `.
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
+    collect_logged(ctx, &*logger::discard(), opts)
+}
+
+/// [`collect`] with the debug records of `--verbose` going to `log`.
+pub fn collect_logged(ctx: &Ctx, log: &dyn Logger, opts: &Options) -> Result<Report, String> {
     let mut snap = if opts.snapshot_id.is_empty() {
         let live = RulesLiveOptions { thread_dump_pids: opts.thread_dump_pids.clone(), assess_gatekeeper: opts.assess_gatekeeper };
         ctx.live_snapshot.capture_for_rules(ctx, &live)
@@ -142,7 +167,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
         load_stored_snapshot(ctx, &opts.snapshot_id)?
     };
     let catalog = load_catalog(ctx, &opts.catalog)?;
-    attach_cli_history(ctx, &mut snap);
+    attach_cli_history(ctx, log, &mut snap);
     let findings = rules::evaluate(&snap, &catalog.rules);
     Ok(Report { findings, override_warnings: catalog.warnings, snapshot_warnings: snap.warnings })
 }
@@ -204,7 +229,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         thread_dump_pids,
         assess_gatekeeper: gatekeeper.get(),
     };
-    let report = match crate::api::rules(cli.ctx, opts) {
+    let report = match collect_logged(cli.ctx, &*cli.logger, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "rules: {e}");
@@ -212,6 +237,8 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         }
     };
     warn(cli, &report.override_warnings);
+    // Go logs while attaching history, after the catalog's warnings and before the findings.
+    cli.flush_logs();
     if as_json.get() {
         let _ = encode(cli.stdout, &report.findings);
         return 0;

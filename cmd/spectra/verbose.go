@@ -3,6 +3,7 @@ package main
 import (
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/kaeawc/spectra/internal/logger"
 )
@@ -13,12 +14,17 @@ import (
 // failures (history attach, cache writes, degraded collectors) observable.
 var cliLogger logger.Logger = logger.Discard()
 
+// verboseNow stamps the verbose logger's records; tests pin it because
+// dispatch replaces cliLogger, so the logger itself cannot be injected.
+var verboseNow = time.Now
+
 // enableVerbose routes cliLogger to stderr at debug level.
 func enableVerbose() {
 	cliLogger = logger.New(logger.Config{
 		Writer: os.Stderr,
 		Format: logger.FormatText,
 		Level:  slog.LevelDebug,
+		Now:    verboseNow,
 	})
 }
 
