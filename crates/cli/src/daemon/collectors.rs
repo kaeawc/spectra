@@ -24,6 +24,7 @@ pub fn bound(ctx: &Ctx, token: &CancelToken) -> Ctx {
     let mut c = ctx.clone();
     c.runner = Arc::new(CancelRunner { inner: Arc::clone(&ctx.runner), token: token.clone() });
     c.sleeper = Arc::new(CancelSleeper { inner: Arc::clone(&ctx.sleeper), token: token.clone() });
+    c.cancel = Some(token.clone());
     c
 }
 

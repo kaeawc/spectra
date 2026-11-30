@@ -15,6 +15,7 @@ mod bounded;
 pub mod cache;
 pub mod cancel;
 pub mod client;
+pub mod daemoncrash;
 pub mod daemonhost;
 pub mod daemonjvm;
 pub mod daemonprocess;

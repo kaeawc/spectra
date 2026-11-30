@@ -1,0 +1,47 @@
+{
+  "os": "linux",
+  "requests": [
+    {
+      "method": "crash.list"
+    },
+    {
+      "method": "crash.list",
+      "params": {}
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "limit": 3
+      }
+    },
+    {
+      "method": "crash.oom"
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "zz",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "dir": "Reports"
+      }
+    }
+  ]
+}

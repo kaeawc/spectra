@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"crash.list: panicked: boom"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"crash.signatures: panicked: boom"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32603,"message":"crash.oom: panicked: boom"}}

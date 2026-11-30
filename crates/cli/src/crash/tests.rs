@@ -257,3 +257,33 @@ fn signatures_render() {
     assert_eq!(out, "No crash reports found.\n");
     assert_eq!(on(Kind::Darwin, &[], &["crash", "signatures", "extra"]).0, 2);
 }
+
+/// A context over two reports, whose daemon call is cancelled or not.
+fn swept_ctx(cancelled: bool) -> Ctx {
+    let (a, b) = (
+        ips_report("One", "2026-08-05 10:00:00.00 -0500", "EXC_BAD_ACCESS"),
+        ips_report("Two", "2026-08-05 11:00:00.00 -0500", "EXC_BAD_ACCESS"),
+    );
+    let token = spectra_base::proc::CancelToken::new();
+    if cancelled {
+        token.cancel();
+    }
+    Ctx { cancel: Some(token), ..ctx_with(MemFs::new(&[("/r/a.ips", a.as_bytes()), ("/r/b.ips", b.as_bytes())]), FakeRunner::new()) }
+}
+
+#[test]
+fn a_sweep_stops_once_its_call_is_cancelled() {
+    let opts = SweepOptions { dir: "/r".into(), limit: 0 };
+    let live = collect_list(&swept_ctx(false), &opts).expect("a live call sweeps");
+    assert_eq!(live.total, 2);
+    assert_eq!(collect_list(&swept_ctx(true), &opts).expect_err("cancelled"), "list reports: context canceled");
+    assert_eq!(collect_signatures(&swept_ctx(true), &opts).expect_err("cancelled"), "list reports: context canceled");
+    assert_eq!(collect_oom(&swept_ctx(true), &opts).expect_err("cancelled"), "list reports: context canceled");
+}
+
+#[test]
+fn an_inspect_stops_before_reading_the_images_once_its_call_is_cancelled() {
+    let opts = InspectOptions { path: "/r/a.ips".into(), source_lines: false };
+    assert_eq!(collect_inspect(&swept_ctx(false), &opts).expect("a live call inspects").process, "One");
+    assert_eq!(collect_inspect(&swept_ctx(true), &opts).expect_err("cancelled"), "context canceled");
+}
