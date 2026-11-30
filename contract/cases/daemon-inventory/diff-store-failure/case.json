@@ -1,0 +1,37 @@
+{
+  "store_error": "database is locked",
+  "live": {
+    "id": "live-now",
+    "taken_at": "2026-11-28T12:00:00Z",
+    "kind": "live",
+    "host": {
+      "hostname": "mac-1",
+      "os_name": "macOS",
+      "os_version": "15.6.1",
+      "os_build": "24G90",
+      "cpu_cores": 8,
+      "ram_bytes": 17179869184,
+      "architecture": "arm64",
+      "uptime_seconds": 100
+    },
+    "sysctls": {
+      "kern.maxfiles": "122880",
+      "kern.maxprocperuid": "4000"
+    }
+  },
+  "requests": [
+    {
+      "method": "snapshot.diff",
+      "params": {
+        "baseline": true
+      }
+    },
+    {
+      "method": "snapshot.diff",
+      "params": {
+        "a": "snap-a",
+        "b": "live"
+      }
+    }
+  ]
+}

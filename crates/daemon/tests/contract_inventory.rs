@@ -1,10 +1,12 @@
 //! The inventory methods against the Go build's recorded cases
 //! (`contract/cases/daemon-inventory/`, `internal/daemoninventory/contract_test.go`):
-//! `toolchain.current`'s params and deadline and `snapshot.list` over scripted stored rows, over a
-//! real daemon socket. Every response line must equal Go's byte for byte.
+//! `toolchain.current`'s params and deadline, `snapshot.list` over scripted stored rows,
+//! `timeline.report` over scripted sources at a fixed clock and `snapshot.diff` over stored
+//! snapshots and a scripted live capture, over a real daemon socket. Every response line must equal Go's byte for byte.
 
 #![allow(clippy::disallowed_methods)] // a real socket and waits
 
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::sync::Arc;
@@ -16,11 +18,12 @@ use serde_json::value::RawValue;
 use spectra_base::gojson::GoTime;
 use spectra_contract::Case;
 use spectra_daemon::Paths;
-use spectra_daemon::daemoninventory::{Options, Service, SnapshotLister};
+use spectra_daemon::daemoninventory::{Options, Service, SnapshotDiffFn, SnapshotLister, TimelineAnswer, TimelineFn};
 use spectra_daemon::jsonrpc::to_raw;
 use spectra_daemon::server::{Options as ServerOptions, Server};
-use spectra_store::snapshotquery::{self, Reader};
+use spectra_store::snapshotquery::{self, Operand, Reader};
 use spectra_store::store::{Error, SnapshotRow};
+use spectra_store::timeline::{self, Event, Severity, Source};
 
 #[derive(Clone, Deserialize)]
 struct Row {
@@ -47,6 +50,24 @@ struct Request {
 }
 
 #[derive(Deserialize)]
+struct Ev {
+    time: String,
+    severity: String,
+    summary: String,
+}
+
+#[derive(Deserialize)]
+struct Src {
+    name: String,
+    #[serde(default)]
+    events: Vec<Ev>,
+    #[serde(default)]
+    error: String,
+    #[serde(default)]
+    block: bool,
+}
+
+#[derive(Deserialize)]
 struct Input {
     #[serde(default)]
     timeout_ms: u64,
@@ -56,27 +77,60 @@ struct Input {
     store_error: String,
     #[serde(default)]
     toolchain: String,
+    #[serde(default)]
+    now: String,
+    #[serde(default)]
+    sources: Vec<Src>,
+    #[serde(default)]
+    snapshots: BTreeMap<String, Box<RawValue>>,
+    #[serde(default)]
+    live: Option<Box<RawValue>>,
     requests: Vec<Request>,
+}
+
+/// A timeline source that answers with scripted events or fails.
+struct Scripted {
+    name: String,
+    events: Vec<Event>,
+    error: String,
+}
+
+impl Source for Scripted {
+    fn name(&self) -> &str {
+        &self.name
+    }
+    fn events(&self, _: jiff::Timestamp) -> Result<Vec<Event>, String> {
+        if self.error.is_empty() { Ok(self.events.clone()) } else { Err(self.error.clone()) }
+    }
 }
 
 /// The stored rows (or a failure) as the store's [`Reader`] answers them.
 struct Store {
     rows: Vec<SnapshotRow>,
     error: String,
+    snapshots: BTreeMap<String, String>,
 }
 
 impl Reader for Store {
     fn list_snapshots(&self, _: &str) -> Result<Vec<SnapshotRow>, Error> {
         if self.error.is_empty() { Ok(self.rows.clone()) } else { Err(Error::Other(self.error.clone())) }
     }
-    fn get_snapshot(&self, _: &str) -> Result<SnapshotRow, Error> {
-        Err(Error::NotFound)
+    fn get_snapshot(&self, id: &str) -> Result<SnapshotRow, Error> {
+        self.rows.iter().find(|r| r.id == id).cloned().ok_or(Error::NotFound)
     }
-    fn get_snapshot_json(&self, _: &str) -> Result<Option<Vec<u8>>, Error> {
-        Err(Error::NotFound)
+    /// Not found for an id with no row, none for a row saved without a blob.
+    fn get_snapshot_json(&self, id: &str) -> Result<Option<Vec<u8>>, Error> {
+        self.get_snapshot(id)?;
+        Ok(self.snapshots.get(id).map(|j| j.clone().into_bytes()))
     }
-    fn most_recent_snapshot_older_than(&self, _: GoTime) -> Result<Vec<u8>, Error> {
-        Err(Error::NotFound)
+    /// The newest row at or before `cutoff` that has a JSON blob.
+    fn most_recent_snapshot_older_than(&self, cutoff: GoTime) -> Result<Vec<u8>, Error> {
+        self.rows
+            .iter()
+            .filter(|r| self.snapshots.contains_key(&r.id) && r.taken_at.instant <= cutoff.instant)
+            .max_by_key(|r| r.taken_at.instant)
+            .map(|r| self.snapshots[&r.id].clone().into_bytes())
+            .ok_or(Error::NotFound)
     }
 }
 
@@ -85,6 +139,70 @@ impl SnapshotLister for Store {
         let rows = snapshotquery::list(self, kind)?;
         to_raw(&rows).map_err(|e| format!("json: {e}"))
     }
+
+    fn reader(&self) -> &dyn Reader {
+        self
+    }
+}
+
+/// Waits for `token`, as a capture or a source that never ends does.
+fn block_until(token: &spectra_base::proc::CancelToken) -> String {
+    while !token.is_cancelled() {
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    "context canceled".to_string()
+}
+
+/// `timeline.report` over the scripted sources at a fixed clock.
+fn timeline_fn(input: &Input, now: GoTime) -> TimelineFn {
+    let blocks = input.sources.iter().any(|s| s.block);
+    let sources: Vec<Scripted> = input
+        .sources
+        .iter()
+        .map(|s| Scripted {
+            name: s.name.clone(),
+            error: s.error.clone(),
+            events: s
+                .events
+                .iter()
+                .map(|e| Event {
+                    time: GoTime::parse_rfc3339(&e.time).expect("event time"),
+                    source: s.name.clone(),
+                    severity: match e.severity.as_str() {
+                        "error" => Severity::Error,
+                        "warn" => Severity::Warn,
+                        _ => Severity::Info,
+                    },
+                    summary: e.summary.clone(),
+                })
+                .collect(),
+        })
+        .collect();
+    Arc::new(move |since, token| {
+        if blocks {
+            return Err(block_until(token));
+        }
+        let refs: Vec<&dyn Source> = sources.iter().map(|s| s as &dyn Source).collect();
+        let (tl, errors) = timeline::report(since, now.instant, &refs);
+        Ok(TimelineAnswer { timeline: to_raw(&tl).map_err(|e| format!("json: {e}"))?, errors })
+    })
+}
+
+/// `snapshot.diff` over the store's operands and the scripted live capture.
+fn diff_fn(live: Option<String>, now: GoTime) -> SnapshotDiffFn {
+    Arc::new(move |reader, opts, token| {
+        let (a, b) = snapshotquery::resolve_diff(reader, opts, now)?;
+        let operand = |o: Operand| -> Result<_, String> {
+            let raw = match o {
+                Operand::Stored(raw) => raw,
+                Operand::Live if live.as_deref() == Some("\"block\"") => return Err(block_until(token)),
+                Operand::Live => live.clone().unwrap_or_else(|| "{}".into()).into_bytes(),
+            };
+            snapshotquery::decode_snapshot(&raw)
+        };
+        let result = spectra_store::diff::compare(&operand(a)?, &operand(b)?);
+        to_raw(&result).map_err(|e| format!("json: {e}"))
+    })
 }
 
 /// `s` without the whitespace between tokens: a case file is indented, a request is one line.
@@ -135,6 +253,9 @@ fn replay(case: &Case) {
             app_count: r.app_count,
         })
         .collect();
+    let now = GoTime::parse_rfc3339(if input.now.is_empty() { "2026-11-28T12:00:00Z" } else { &input.now }).expect("now");
+    let (timeline, snapshot_diff) = (timeline_fn(&input, now), diff_fn(input.live.as_ref().map(|l| l.get().to_string()), now));
+    let snapshots: BTreeMap<String, String> = input.snapshots.iter().map(|(k, v)| (k.clone(), v.get().to_string())).collect();
     let mode = input.toolchain.clone();
     let svc = Service::new(Options {
         toolchain: Some(Arc::new(move |token| {
@@ -146,9 +267,14 @@ fn replay(case: &Case) {
             }
             Ok(RawValue::from_string("{}".to_string()).expect("json"))
         })),
-        snapshots: Some(Arc::new(Store { rows, error: input.store_error.clone() })),
+        timeline: Some(timeline),
+        snapshots: Some(Arc::new(Store { rows, error: input.store_error.clone(), snapshots })),
+        snapshot_diff: Some(snapshot_diff),
+        logger: None,
         toolchain_timeout: Duration::from_millis(input.timeout_ms),
+        timeline_timeout: Duration::from_millis(input.timeout_ms),
         snapshot_list_timeout: Duration::from_millis(input.timeout_ms),
+        snapshot_diff_timeout: Duration::from_millis(input.timeout_ms),
     });
     let paths = Paths::in_dir(&dir);
     let server = Server::new(ServerOptions { paths: paths.clone(), version: "dev".into(), ..ServerOptions::default() });
@@ -190,7 +316,7 @@ fn replay(case: &Case) {
 #[test]
 fn the_inventory_methods_answer_like_go() {
     let cases = spectra_contract::cases("daemon-inventory");
-    assert!(cases.len() >= 6, "{} cases", cases.len());
+    assert!(cases.len() >= 19, "{} cases", cases.len());
     let mut failures = Vec::new();
     for case in &cases {
         if std::env::var("SPECTRA_CONTRACT_CASE").is_ok_and(|c| c != case.name) {

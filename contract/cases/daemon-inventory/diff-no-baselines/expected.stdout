@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"baseline \"latest\": no baselines stored"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"baseline \"clean\": not found"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32603,"message":"no stored snapshot older than 1000h0m0s exists; run `spectra snapshot create`"}}

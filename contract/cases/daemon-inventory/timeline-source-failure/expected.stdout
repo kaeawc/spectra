@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1,"result":{"events":[{"time":"2026-11-28T11:15:00Z","source":"process","severity":"info","summary":"started /bin/zsh -c \"echo \u003chi\u003e \u0026 bye\""},{"time":"2026-11-28T11:59:00Z","source":"process","severity":"info","summary":"started /usr/bin/ssh (pid 4242)"}]}}

@@ -1,0 +1,14 @@
+{
+  "timeout_ms": 30,
+  "sources": [
+    {
+      "name": "log",
+      "block": true
+    }
+  ],
+  "requests": [
+    {
+      "method": "timeline.report"
+    }
+  ]
+}

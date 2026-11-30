@@ -285,6 +285,10 @@ pub struct ServiceEnv {
     pub crash: crate::daemoncrash::Collectors,
     /// What `toolchain.current` collects.
     pub toolchain: Option<crate::daemoninventory::ToolchainFn>,
+    /// What `timeline.report` collects.
+    pub timeline: Option<crate::daemoninventory::TimelineFn>,
+    /// What `snapshot.diff` compares.
+    pub snapshot_diff: Option<crate::daemoninventory::SnapshotDiffFn>,
 }
 
 /// Only the built-in `daemon.*` methods: the Rust build until the services are ported.
