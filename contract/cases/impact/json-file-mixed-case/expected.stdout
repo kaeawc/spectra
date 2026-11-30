@@ -1,0 +1,32 @@
+[
+  {
+    "input": {
+      "pid": 1,
+      "command": "x",
+      "billed_energy_j": 2,
+      "interrupt_wakeups": 10
+    },
+    "breakdown": {
+      "total": 200.01,
+      "from_energy": 200,
+      "from_wakeups": 0.01,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 3,
+      "command": "b"
+    },
+    "breakdown": {
+      "total": 0,
+      "from_energy": 0,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  }
+]

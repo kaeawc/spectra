@@ -1,0 +1,33 @@
+[
+  {
+    "input": {
+      "pid": 4,
+      "command": "dup",
+      "interrupt_wakeups": 7
+    },
+    "breakdown": {
+      "total": 0.007,
+      "from_energy": 0,
+      "from_wakeups": 0.007,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 5,
+      "command": "dup-rate",
+      "interval_ns": 2000000000,
+      "interrupt_wakeups": 8
+    },
+    "breakdown": {
+      "total": 0.004,
+      "from_energy": 0,
+      "from_wakeups": 0.004,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  }
+]

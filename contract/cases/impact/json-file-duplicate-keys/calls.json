@@ -1,0 +1,10 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "assertions"
+    ],
+    "exit_code": 1
+  }
+]

@@ -106,12 +106,29 @@ var growthFiles = map[string]string{
 	"snap/mixed-case.json":   `{"Taken_At":"2026-01-02T00:00:00Z","Storage":{"User_Library_Bytes":900}}`,
 }
 
+// growthKeyFiles are the #860 inputs: duplicate keys differing only in case
+// (the last wins), type errors in both orders (the first in document order
+// wins), and a wrong type in a section the report never reads. They are kept
+// out of growthFiles so the older cases' trees stay as recorded.
+var growthKeyFiles = map[string]string{
+	"snap/a.json":             growthSnapA,
+	"snap/dup-case.json":      `{"taken_at":"2026-01-02T00:00:00Z","storage":{"user_library_bytes":100,"USER_LIBRARY_BYTES":900,"app_caches_bytes":300}}`,
+	"snap/err-order.json":     `{"taken_at":"2026-01-01T00:00:00Z","storage":{"app_caches_bytes":"x","user_library_bytes":true}}`,
+	"snap/err-order-rev.json": `{"taken_at":"2026-01-01T00:00:00Z","storage":{"user_library_bytes":true,"app_caches_bytes":"x"}}`,
+	"snap/type-mounts.json":   `{"taken_at":"2026-01-01T00:00:00Z","storage":{"mounts":5}}`,
+}
+
 func contractGrowthRun(t *testing.T, name string, args []string) {
+	t.Helper()
+	contractGrowthRunFiles(t, name, args, growthFiles)
+}
+
+func contractGrowthRunFiles(t *testing.T, name string, args []string, files map[string]string) {
 	t.Helper()
 	c := contracttest.New(t, "storage-growth", name)
 	defer withContractLocal(t)()
 	t.Setenv("SPECTRA_DEBUG", "")
-	root := caseRoot(t, c, growthFiles)
+	root := caseRoot(t, c, files)
 	orig := readSnapshotFile
 	defer func() { readSnapshotFile = orig }()
 	readSnapshotFile = func(p string) ([]byte, error) {
@@ -150,6 +167,7 @@ func TestContractStorageGrowthCases(t *testing.T) {
 		contractGrowthRun(t, mode+"-same-snapshot", g(mode, "/snap/a.json", "/snap/a.json"))
 		contractGrowthRun(t, mode+"-backwards", g(mode, "/snap/b.json", "/snap/a.json"))
 		contractGrowthRun(t, mode+"-mixed-case", g(mode, "/snap/a.json", "/snap/mixed-case.json"))
+		contractGrowthRunFiles(t, mode+"-dup-case", g(mode, "/snap/a.json", "/snap/dup-case.json"), growthKeyFiles)
 	}
 	bad := []struct{ name, file string }{
 		{"error-missing", "/snap/nope.json"},
@@ -172,6 +190,14 @@ func TestContractStorageGrowthCases(t *testing.T) {
 	for _, b := range bad {
 		contractGrowthRun(t, b.name+"-before", g("text", b.file, "/snap/a.json"))
 		contractGrowthRun(t, b.name+"-after", g("text", "/snap/a.json", b.file))
+	}
+	for _, b := range []struct{ name, file string }{
+		{"error-order", "/snap/err-order.json"},
+		{"error-order-reversed", "/snap/err-order-rev.json"},
+		{"error-type-mounts", "/snap/type-mounts.json"},
+	} {
+		contractGrowthRunFiles(t, b.name+"-before", g("text", b.file, "/snap/a.json"), growthKeyFiles)
+		contractGrowthRunFiles(t, b.name+"-after", g("text", "/snap/a.json", b.file), growthKeyFiles)
 	}
 	contractGrowthRun(t, "usage-none", g("text"))
 	contractGrowthRun(t, "usage-one", g("text", "/snap/a.json"))
