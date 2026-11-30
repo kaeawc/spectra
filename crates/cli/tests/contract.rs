@@ -3870,7 +3870,7 @@ struct WhatswrongInput {
 #[test]
 fn whatswrong_matches_go() {
     let cases = spectra_contract::cases("whatswrong");
-    assert_eq!(cases.len(), 12, "whatswrong cases");
+    assert_eq!(cases.len(), 23, "whatswrong cases");
     for case in &cases {
         let input: WhatswrongInput = case.input();
         let h = input.host;

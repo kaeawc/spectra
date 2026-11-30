@@ -1,0 +1,93 @@
+{
+  "causes": [
+    {
+      "severity": "high",
+      "title": "Memory pressure is critical",
+      "detail": "swap in use: 6000 MB of 8192 MB — the machine is out of RAM headroom"
+    },
+    {
+      "severity": "high",
+      "title": "Data disk nearly full",
+      "detail": "4.0 GB free"
+    },
+    {
+      "severity": "medium",
+      "title": "Load is high",
+      "detail": "load1 12.00 on 8 cpus"
+    }
+  ],
+  "daemon_alerts": [
+    {
+      "id": "a1",
+      "key": "memory.pressure",
+      "severity": "critical",
+      "title": "Memory pressure is critical",
+      "detail": "daemon detail",
+      "state": "firing",
+      "fired_at": "2026-11-22T08:55:00Z"
+    },
+    {
+      "id": "a2",
+      "key": "disk.free",
+      "severity": "critical",
+      "title": "Data disk nearly full",
+      "detail": "4.0 GB free",
+      "state": "firing",
+      "fired_at": "2026-11-22T08:55:00Z"
+    },
+    {
+      "id": "a3",
+      "key": "load.high",
+      "severity": "warning",
+      "title": "Load is high",
+      "detail": "load1 12.00 on 8 cpus",
+      "state": "firing",
+      "fired_at": "2026-11-22T08:56:00Z"
+    }
+  ],
+  "trend": "load 11.12/8.00/5.50; memory pressure elevated in the last 5 min",
+  "signals": {
+    "load": {
+      "memory_pressure": "critical",
+      "pressure_level": 4,
+      "swap_used_mb": 6000,
+      "swap_total_mb": 8192
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "nominal",
+      "thermal_throttled": false
+    },
+    "top_cpu": {
+      "pid": 300,
+      "ppid": 1,
+      "uid": 0,
+      "command": "Finder",
+      "full_command_line": "",
+      "rss_kib": 150000,
+      "vsize_kib": 0,
+      "thread_count": 0,
+      "cpu_pct": 2,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "0001-01-01T00:00:00Z",
+      "started_at": "0001-01-01T00:00:00Z"
+    },
+    "top_rss": {
+      "pid": 300,
+      "ppid": 1,
+      "uid": 0,
+      "command": "Finder",
+      "full_command_line": "",
+      "rss_kib": 150000,
+      "vsize_kib": 0,
+      "thread_count": 0,
+      "cpu_pct": 2,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "0001-01-01T00:00:00Z",
+      "started_at": "0001-01-01T00:00:00Z"
+    }
+  }
+}
