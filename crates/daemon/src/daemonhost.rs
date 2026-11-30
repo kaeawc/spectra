@@ -51,6 +51,10 @@ pub const DEFAULT_WHATSWRONG_TIMEOUT: Duration = Duration::from_secs(15);
 /// stale, when it has one.
 pub const DEFAULT_ANSWER_WITHIN: Duration = Duration::from_secs(3);
 
+/// Builds a collector that reads the daemon's own host-watch service in-process (Go's
+/// `DefaultWhatswrong(watch)`), so the daemon never dials its own socket.
+pub type WatchedFn = Arc<dyn Fn(Arc<crate::hostwatch::Service>) -> CollectFn + Send + Sync>;
+
 /// What each method collects. A method without a collector is not registered.
 #[derive(Clone, Default)]
 pub struct Collectors {

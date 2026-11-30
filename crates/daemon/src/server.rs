@@ -278,6 +278,9 @@ pub struct ServiceEnv {
     pub clock: Arc<dyn Clock>,
     /// What the host-facts methods collect; the CLI supplies its own collectors.
     pub collectors: crate::daemonhost::Collectors,
+    /// Builds `whatswrong.current` from the host-watch service the services start (Go's
+    /// `DefaultWhatswrong(watch)`), replacing `collectors.whatswrong`; `None` keeps that one.
+    pub whatswrong: Option<crate::daemonhost::WatchedFn>,
     /// What the process methods collect.
     pub processes: crate::daemonprocess::Collectors,
     /// What the lineage, owner, services and logs methods collect.

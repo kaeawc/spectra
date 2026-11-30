@@ -43,10 +43,9 @@ fn collect<T: Serialize>(ctx: &Ctx, f: impl Fn(&Ctx) -> Result<T, String> + Send
     Arc::new(move |token| f(&bound(&ctx, token)).and_then(|v| encode(&v)))
 }
 
-/// The collectors of this host. `whatswrong.current` skips the host-watch enrichment (Go's
-/// `DefaultWhatswrong(nil)`, `daemonhost`'s default): `spectra daemon run` builds its host-watch
-/// service inside `spectra_daemon::services`, which does not hand it out yet, so
-/// [`whatswrong`]`(ctx, Some(watch))` has nothing to be given.
+/// The collectors of this host. `whatswrong.current` here skips the host-watch enrichment (Go's
+/// `DefaultWhatswrong(nil)`, `daemonhost`'s default); `spectra daemon run` replaces it through
+/// [`watched_whatswrong`] once its host-watch service exists.
 pub fn host_collectors(ctx: &Ctx) -> Collectors {
     let tracker = Arc::new(Tracker::new(ctx.os, Arc::clone(&ctx.fs), Arc::clone(&ctx.clock), Arc::clone(&ctx.sleeper)));
     Collectors {
@@ -58,6 +57,13 @@ pub fn host_collectors(ctx: &Ctx) -> Collectors {
         load: Some(load(ctx, &tracker)),
         idle: Some(idle(ctx, &tracker)),
     }
+}
+
+/// `whatswrong.current` built from the host-watch service `spectra daemon run` starts (Go's
+/// `DefaultWhatswrong(watch)` in `daemonRun`).
+pub fn watched_whatswrong(ctx: &Ctx) -> spectra_daemon::daemonhost::WatchedFn {
+    let ctx = ctx.clone();
+    Arc::new(move |watch| whatswrong(&ctx, Some(watch)))
 }
 
 /// Go's `DefaultWhatswrong(watch)`: `spectra whatswrong --json` from this host's probes, its
@@ -266,6 +272,32 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(raw.get()).expect("JSON");
         assert_eq!(v["daemon_alerts"][0]["key"], "disk.free", "{v}");
         assert_eq!(v["causes"][0]["title"], v["daemon_alerts"][0]["title"], "{v}");
+        assert_eq!(v["trend"], "load 2.50/1.25/1.00; memory pressure elevated in the last 5 min", "{v}");
+    }
+
+    // Go: daemonRun's DefaultWhatswrong(watch). The collector `spectra daemon run` hands to
+    // the services is built from the host watch they start, and reads that watch in-process: a
+    // firing alert reaches daemon_alerts and the causes, and its samples the trend.
+    #[test]
+    fn the_daemons_whatswrong_reads_the_host_watch_the_services_start() {
+        let ctx = whatswrong_ctx();
+        let dir = std::env::temp_dir().join(format!("spectra-watched-whatswrong-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let db = Arc::new(spectra_store::store::Db::open(&dir.join("watch.db")).expect("database"));
+        let watch = hostwatch::Service::new(hostwatch::ServiceOptions {
+            store: Some(db),
+            collector: Some(Arc::new(FullDisk)),
+            clock: Some(ctx.clock.clone()),
+            ..hostwatch::ServiceOptions::default()
+        });
+        watch.tick(&CancelToken::new()).expect("tick");
+        assert_eq!(watch.current().1.len(), 1, "the fake watch holds one firing alert");
+        let raw = watched_whatswrong(&ctx)(Arc::clone(&watch))(&CancelToken::new()).expect("a report");
+        std::fs::remove_dir_all(&dir).expect("remove temp dir");
+        let v: serde_json::Value = serde_json::from_str(raw.get()).expect("JSON");
+        assert_eq!(v["daemon_alerts"].as_array().map(Vec::len), Some(1), "{v}");
+        assert_eq!(v["daemon_alerts"][0]["key"], "disk.free", "{v}");
+        assert!(v["causes"].as_array().is_some_and(|c| c.iter().any(|c| c["title"] == v["daemon_alerts"][0]["title"])), "{v}");
         assert_eq!(v["trend"], "load 2.50/1.25/1.00; memory pressure elevated in the last 5 min", "{v}");
     }
 

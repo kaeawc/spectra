@@ -68,9 +68,13 @@ impl Services for HostServices {
             ..ServiceOptions::default()
         });
         hostwatch::register_methods(server, &watch);
+        let mut collectors = env.collectors.clone();
+        if let Some(build) = &env.whatswrong {
+            collectors.whatswrong = Some(build(Arc::clone(&watch)));
+        }
         start_watch(server, env, watch);
         let host_facts = daemonhost::Service::new(daemonhost::Options {
-            collectors: env.collectors.clone(),
+            collectors,
             clock: Arc::clone(&env.clock),
             timeout: Duration::ZERO,
             answer_within: Duration::ZERO,
