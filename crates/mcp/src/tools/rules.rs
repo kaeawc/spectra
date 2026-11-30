@@ -4,10 +4,10 @@
 
 use serde::Serialize;
 use spectra_cli::rules::{CatalogOptions, load_catalog};
-use spectra_cli::snapshot::RulesLiveOptions;
+use spectra_cli::snapshot::collect::{Extras, Options as CollectOptions};
 use spectra_rules::issues::{finding_inputs, machine_uuid};
 use spectra_rules::rules::{self, Finding};
-use spectra_store::snapshot::Snapshot;
+use spectra_store::snapshot::{FootprintPolicy, Snapshot};
 use spectra_store::store::{self, Db};
 
 use super::store::{load_stored, open_store};
@@ -30,11 +30,11 @@ pub(super) struct Evaluated {
 pub(super) fn evaluate(deps: &Deps, ctx: &CallCtx, snapshot_id: &str, config: &str, thread_dump_pids: &[i64]) -> Result<Evaluated, String> {
     let mut snap = if snapshot_id.is_empty() {
         ctx.step("building snapshot");
-        // The CLI's capture: Go's MCP serves a stale footprint while one background walk
-        // refreshes it, takes JVM native-memory samples and keeps no detect cache; the knobs for
-        // that live in the command layer (#921, #911).
-        let live = RulesLiveOptions { thread_dump_pids: thread_dump_pids.to_vec(), assess_gatekeeper: false };
-        deps.cli.live_snapshot.capture_for_rules(&deps.cli, &live)
+        // The snapshot itself is not persisted, so an aging footprint is fine: it is served stale
+        // while one background walk refreshes it, and no detect cache is read. Go's capture also
+        // takes JVM native-memory samples, which this one does not yet (#911).
+        let extras = Extras { thread_dump_pids: thread_dump_pids.to_vec(), ..Extras::served(FootprintPolicy::ServeStale) };
+        deps.cli.live_snapshot.capture_served(&deps.cli, &CollectOptions::default(), &extras)
     } else {
         load_stored(deps, snapshot_id)?
     };

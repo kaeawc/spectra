@@ -50,7 +50,17 @@ impl Drop for Scratch {
 /// Every seam fixed: `os`, `$HOME`, a clock, no tools, and `root` as the filesystem and the local
 /// disk.
 fn registry(os: Kind, root: &Path) -> Registry {
-    let ctx = Ctx {
+    registry_over(ctx(os, root))
+}
+
+fn registry_over(ctx: Ctx) -> Registry {
+    let mut reg = Registry::new();
+    register_all(&mut reg, &Deps::new(ctx));
+    reg
+}
+
+fn ctx(os: Kind, root: &Path) -> Ctx {
+    Ctx {
         os,
         env: Arc::new(MapEnv::new([("HOME", "/home/u")])),
         clock: Arc::new(FakeClock::new("2026-11-23T10:00:00Z".parse().expect("time"))),
@@ -69,10 +79,7 @@ fn registry(os: Kind, root: &Path) -> Registry {
             load_averages: Err("load: unavailable".into()),
         }),
         ..Ctx::system("dev")
-    };
-    let mut reg = Registry::new();
-    register_all(&mut reg, &Deps::new(ctx));
-    reg
+    }
 }
 
 fn call_with(reg: &Registry, ctx: &CallCtx, tool: &str, args: &str) -> ToolResult {
@@ -203,6 +210,46 @@ fn a_cancelled_snapshot_is_not_stored() {
     let text = error_text(&call_with(&reg, &ctx, "snapshot", r#"{"skip_apps":true,"store":true}"#));
     assert_eq!(text, "snapshot cancelled before it was stored");
     assert!(!dir.path().join("home/u/.spectra/spectra.db").exists(), "nothing was stored");
+}
+
+type Asked = Arc<std::sync::Mutex<Vec<(spectra_cli::snapshot::collect::Options, spectra_cli::snapshot::collect::Extras)>>>;
+
+/// A live capture that records what it was asked for.
+struct Capture(Asked);
+
+impl spectra_cli::snapshot::LiveSnapshot for Capture {
+    fn capture(&self, _: &Ctx) -> spectra_store::snapshot::Snapshot {
+        spectra_store::snapshot::Snapshot::default()
+    }
+
+    fn capture_served(
+        &self,
+        _: &Ctx,
+        opts: &spectra_cli::snapshot::collect::Options,
+        extras: &spectra_cli::snapshot::collect::Extras,
+    ) -> spectra_store::snapshot::Snapshot {
+        self.0.lock().expect("asked").push((opts.clone(), extras.clone()));
+        spectra_store::snapshot::Snapshot { id: "snap-live".into(), kind: "live".into(), ..Default::default() }
+    }
+}
+
+/// Go's `toolSnapshotCreate` builds without a detect cache and reads the footprint fresh-only,
+/// because the snapshot may be stored.
+#[test]
+fn a_snapshot_create_skips_the_detect_cache_and_reads_the_footprint_fresh_only() {
+    use spectra_cli::snapshot::collect::{Extras, Options};
+    use spectra_store::snapshot::FootprintPolicy;
+    for operation in ["create", "baseline"] {
+        let dir = Scratch::new(&format!("snapshot-policy-{operation}"));
+        let asked = Asked::default();
+        let reg = registry_over(Ctx { live_snapshot: Arc::new(Capture(Arc::clone(&asked))), ..ctx(Kind::Linux, dir.path()) });
+        let res = call(&reg, "snapshot", &format!(r#"{{"operation":"{operation}","skip_apps":true,"network":true}}"#));
+        assert!(!res.is_error, "{operation}: {}", res.text());
+        let asked = asked.lock().expect("asked").clone();
+        let opts = Options { scan_network: true, skip_apps: true, ..Options::default() };
+        assert_eq!(asked, [(opts, Extras::served(FootprintPolicy::FreshOnly))], "{operation}");
+        assert!(asked[0].1.no_detect_cache);
+    }
 }
 
 /// Go links a stored snapshot only when its id is a valid artifact id.

@@ -8,10 +8,11 @@ use spectra_base::env::MapEnv;
 use spectra_base::fs::RootedFs;
 use spectra_base::proc::{FakeRunner, Output, match_prefix};
 use spectra_cli::api::Ctx;
-use spectra_cli::snapshot::{LiveSnapshot, RulesLiveOptions};
+use spectra_cli::snapshot::LiveSnapshot;
+use spectra_cli::snapshot::collect::{Extras, Options as CollectOptions};
 use spectra_rules::rules::{Finding, Severity};
 use spectra_store::RootedDisk;
-use spectra_store::snapshot::Snapshot;
+use spectra_store::snapshot::{FootprintPolicy, Snapshot};
 
 use super::{Target, app_name_from_path, filter_findings, subject_has_pid_token, thread_dump_pids};
 use crate::ctx::CallCtx;
@@ -19,7 +20,7 @@ use crate::tools::registry;
 
 /// A live capture that records what it was asked for.
 #[derive(Default)]
-struct Asked(Mutex<Vec<RulesLiveOptions>>);
+struct Asked(Mutex<Vec<(CollectOptions, Extras)>>);
 
 struct Capture(Arc<Asked>);
 
@@ -28,15 +29,15 @@ impl LiveSnapshot for Capture {
         Snapshot::default()
     }
 
-    fn capture_for_rules(&self, _: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
-        self.0.0.lock().expect("asked").push(opts.clone());
+    fn capture_served(&self, _: &Ctx, opts: &CollectOptions, extras: &Extras) -> Snapshot {
+        self.0.0.lock().expect("asked").push((opts.clone(), extras.clone()));
         Snapshot { id: "snap-live".into(), ..Snapshot::default() }
     }
 }
 
 /// A host with no processes whose `jcmd` answers (a JVM) or fails (anything else), and a live
 /// capture that records what rules were asked to evaluate.
-fn triage(name: &str, jvm: bool, args: &str) -> Vec<RulesLiveOptions> {
+fn triage(name: &str, jvm: bool, args: &str) -> Vec<(CollectOptions, Extras)> {
     let home = std::env::temp_dir().join(format!("spectra-mcp-triage-unit-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
     std::fs::create_dir_all(&home).expect("scratch");
@@ -66,19 +67,33 @@ fn triage(name: &str, jvm: bool, args: &str) -> Vec<RulesLiveOptions> {
 #[test]
 fn a_jvm_pid_is_thread_dumped_for_the_deadlock_rule() {
     let asked = triage("jvm", true, r#"{"pid":4012}"#);
-    assert_eq!(asked, [RulesLiveOptions { thread_dump_pids: vec![4012], assess_gatekeeper: false }]);
+    assert_eq!(asked, [rules_capture(vec![4012])]);
 }
 
 #[test]
 fn a_pid_that_is_not_a_jvm_is_never_thread_dumped() {
     let asked = triage("not-jvm", false, r#"{"pid":4012}"#);
-    assert_eq!(asked, [RulesLiveOptions::default()]);
+    assert_eq!(asked, [rules_capture(Vec::new())]);
 }
 
 #[test]
 fn a_call_without_a_pid_takes_one_live_snapshot_and_no_dumps() {
-    assert_eq!(triage("global", true, r#"{"symptom":"slow"}"#), [RulesLiveOptions::default()]);
-    assert_eq!(triage("negative", true, r#"{"pid":-4012}"#), [RulesLiveOptions::default()]);
+    assert_eq!(triage("global", true, r#"{"symptom":"slow"}"#), [rules_capture(Vec::new())]);
+    assert_eq!(triage("negative", true, r#"{"pid":-4012}"#), [rules_capture(Vec::new())]);
+}
+
+/// The live capture the rules evaluate: the server's, which skips the detect cache and serves a
+/// stale footprint while one walk refreshes it.
+fn rules_capture(thread_dump_pids: Vec<i64>) -> (CollectOptions, Extras) {
+    (CollectOptions::default(), Extras { thread_dump_pids, ..Extras::served(FootprintPolicy::ServeStale) })
+}
+
+#[test]
+fn a_bundle_id_snapshot_skips_the_detect_cache_and_serves_a_stale_footprint() {
+    let asked = triage("bundle", false, r#"{"bundle_id":"com.example.app","network":true}"#);
+    let bundle = (CollectOptions { scan_network: true, ..CollectOptions::default() }, Extras::served(FootprintPolicy::ServeStale));
+    assert_eq!(asked.first(), Some(&bundle));
+    assert!(asked.iter().all(|(_, extras)| extras.no_detect_cache));
 }
 
 #[test]

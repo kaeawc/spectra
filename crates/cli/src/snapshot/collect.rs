@@ -24,10 +24,17 @@ use spectra_macos::updates::{self, LogResult};
 use spectra_store::cache::{AsyncWriter, Stores, TtlStore};
 use spectra_store::snapshot::cached::{StorageKey, collect_storage_cached};
 use spectra_store::snapshot::detect_cache::{DetectCache, detect_with_cache};
+use spectra_store::snapshot::footprint_cache::CollectFn;
 use spectra_store::snapshot::host::{HostSeams, collect_host};
 use spectra_store::snapshot::{BuildOptions, Collectors, FootprintCache, FootprintPolicy, HostInfo, Snapshot};
 
 use crate::api::{Ctx, host_arch};
+
+mod served;
+#[cfg(test)]
+mod tests;
+
+pub use served::ServedFootprint;
 
 /// What `spectra snapshot` asks of the collectors (Go's flags mapped onto `snapshot.Options`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -57,13 +64,30 @@ struct Caches {
 pub struct Extras {
     /// `--thread-dump-pid`: JVMs to take a thread dump of.
     pub thread_dump_pids: Vec<i64>,
-    /// A cached `~/Library` footprint of any age is fine (Go's `FootprintAcceptStale`); walk
-    /// only on a full miss.
-    pub footprint_accept_stale: bool,
+    /// How old a cached `~/Library` footprint may be: the CLI's rules capture accepts any age
+    /// and walks only on a full miss (Go's `FootprintAcceptStale`); the MCP server serves a
+    /// stale one while a background walk refreshes it (`FootprintServeStale`).
+    pub footprint: FootprintPolicy,
+    /// Run every app's detection live, without reading or filling the on-disk detect cache
+    /// (Go's MCP builds snapshots without a `DetectCache`).
+    pub no_detect_cache: bool,
     pub skip_jvms: bool,
     pub skip_updates: bool,
     /// List APFS snapshots in the storage state (Go's `StorageOpts.IncludeSnapshots`).
     pub storage_snapshots: bool,
+}
+
+impl Extras {
+    /// What `spectra rules` adds to a live capture (Go's `buildLiveRulesSnapshot`).
+    pub fn rules(thread_dump_pids: Vec<i64>) -> Extras {
+        Extras { thread_dump_pids, footprint: FootprintPolicy::AcceptStale, ..Extras::default() }
+    }
+
+    /// The capture of a long-lived server (Go's MCP `defaultSnapshotCollector`): no detect cache,
+    /// and the footprint under `footprint`, which only a [`ServedFootprint`] can serve stale.
+    pub fn served(footprint: FootprintPolicy) -> Extras {
+        Extras { footprint, no_detect_cache: true, ..Extras::default() }
+    }
 }
 
 /// Go's `snapshot.Build` as `runSnapshot` calls it, stamped with `ctx.version`.
@@ -73,7 +97,17 @@ pub fn build(ctx: &Ctx, opts: &Options) -> Snapshot {
 
 /// [`build`] with the extras `spectra rules` asks for.
 pub fn build_with(ctx: &Ctx, opts: &Options, extras: &Extras) -> Snapshot {
-    let caches = open_caches(ctx, opts, extras);
+    build_shared(ctx, opts, extras, None)
+}
+
+/// [`build_with`] for a long-lived caller: the footprint comes from `served`, which keeps its
+/// cache (and the one background refresh) across captures.
+pub fn build_served(ctx: &Ctx, served: &ServedFootprint, opts: &Options, extras: &Extras) -> Snapshot {
+    build_shared(ctx, opts, extras, Some(served))
+}
+
+fn build_shared(ctx: &Ctx, opts: &Options, extras: &Extras, served: Option<&ServedFootprint>) -> Snapshot {
+    let caches = open_caches(ctx, opts, extras, served);
     let snap = run(ctx, opts, extras, caches.as_ref());
     if let Some(w) = caches.as_ref().and_then(|c| c.detect_writer.as_ref()) {
         w.close();
@@ -117,24 +151,33 @@ fn run(ctx: &Ctx, opts: &Options, extras: &Extras, caches: Option<&Caches>) -> S
 }
 
 /// Go's `withCLIFootprintCache` and `withCLIDetectCache`: nothing when the cache root cannot be
-/// resolved; the detect cache is bypassed for `--network` and `--fresh`.
-fn open_caches(ctx: &Ctx, opts: &Options, extras: &Extras) -> Option<Caches> {
+/// resolved; the detect cache is bypassed for `--network`, `--fresh` and `extras.no_detect_cache`.
+/// The footprint comes from `served` when a long-lived caller shares one.
+fn open_caches(ctx: &Ctx, opts: &Options, extras: &Extras, served: Option<&ServedFootprint>) -> Option<Caches> {
     let (stores, _) = crate::cache::open(ctx).ok()?;
-    let detect_writer = (!(opts.scan_network || opts.fresh)).then(|| AsyncWriter::new(Arc::clone(&stores.detect), 64, 2));
+    let use_detect_cache = !(opts.scan_network || opts.fresh || extras.no_detect_cache);
+    let detect_writer = use_detect_cache.then(|| AsyncWriter::new(Arc::clone(&stores.detect), 64, 2));
+    let footprint = match served {
+        Some(s) => s.cache(ctx, &stores),
+        None => {
+            let (fs, env) = (Arc::clone(&ctx.fs), Arc::clone(&ctx.env));
+            footprint_cache(
+                ctx,
+                &stores,
+                Arc::new(move |os, home, now| storagestate::collect_footprint(fs.as_ref(), env.as_ref(), os, home, now)),
+            )
+        }
+    };
+    let policy = if opts.fresh { FootprintPolicy::Refresh } else { extras.footprint };
+    let policy = served.map_or(policy, |s| s.policy(policy));
+    Some(Caches { stores, detect_writer, footprint, policy })
+}
+
+/// The footprint cache over the storage store, walking with `walk`.
+fn footprint_cache(ctx: &Ctx, stores: &Stores, walk: Arc<CollectFn>) -> Arc<FootprintCache> {
     let ttl = TtlStore::new(Arc::clone(&stores.storage), None);
     ttl.set_clock(Arc::clone(&ctx.clock));
-    let (fs, env) = (Arc::clone(&ctx.fs), Arc::clone(&ctx.env));
-    let walk: Arc<spectra_store::snapshot::footprint_cache::CollectFn> =
-        Arc::new(move |os, home, now| storagestate::collect_footprint(fs.as_ref(), env.as_ref(), os, home, now));
-    let footprint = Arc::new(FootprintCache::new(Some(Arc::new(ttl)), Arc::clone(&ctx.clock), Arc::clone(&ctx.env), walk));
-    let policy = if opts.fresh {
-        FootprintPolicy::Refresh
-    } else if extras.footprint_accept_stale {
-        FootprintPolicy::AcceptStale
-    } else {
-        FootprintPolicy::FreshOnly
-    };
-    Some(Caches { stores, detect_writer, footprint, policy })
+    Arc::new(FootprintCache::new(Some(Arc::new(ttl)), Arc::clone(&ctx.clock), Arc::clone(&ctx.env), walk))
 }
 
 /// Every collector on `ctx`'s seams.

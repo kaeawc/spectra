@@ -6,8 +6,10 @@
 //!
 //! `process` collects through `spectra_host::process::collect_all` rather than `api::process`:
 //! the tool filters by bundle paths and sorts as Go's handler does, which the CLI's options do
-//! not. `snapshot create` builds with `spectra_cli::snapshot::collect::build` and saves like Go's
-//! `saveSnapshot` (no auto-prune, no name); `list` and `get` read the local database.
+//! not. `snapshot create` and `triage`'s bundle snapshot capture with the server's policy
+//! (`LiveSnapshot::capture_served`: no detect cache, one footprint cache kept across calls) and
+//! `create` saves like Go's `saveSnapshot` (no auto-prune, no name); `list` and `get` read the
+//! local database.
 
 use serde::Serialize;
 use spectra_host::process::Info;
