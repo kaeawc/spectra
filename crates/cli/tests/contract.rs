@@ -71,8 +71,9 @@
 //! - `whatswrong/`: `spectra whatswrong --no-daemon` over recorded load, power and process
 //!   signals.
 //!
-//! Each compares stdout and the exit code with the Go build's, and stderr with
-//! `expected.stderr` where the case recorded one (`cmd/spectra/contract_cases_test.go`).
+//! Each compares stdout, stderr and the exit code with the Go build's: stderr with
+//! `expected.stderr` (`cmd/spectra/contract_cases_test.go`), or with nothing when the case
+//! recorded none.
 
 use std::sync::Arc;
 
@@ -112,12 +113,13 @@ fn expected_stderr(case: &Case) -> Option<Vec<u8>> {
     OsFs.read(&case.dir.join("expected.stderr")).ok()
 }
 
+/// Stdout, exit code and stderr against the Go build's. A case with no `expected.stderr` is one
+/// whose Go run wrote nothing on stderr, so the Rust run must write nothing either.
 fn assert_case(case: &Case, code: i32, stdout: &[u8], stderr: &[u8]) {
     case.assert_stdout(stdout);
     assert_eq!(code, case.expected_exit(), "{}: exit code", case.dir.display());
-    if let Some(want) = expected_stderr(case) {
-        assert!(want == stderr, "{}: stderr differs from the Go build\n{}", case.dir.display(), first_difference(&want, stderr));
-    }
+    let want = expected_stderr(case).unwrap_or_default();
+    assert!(want == stderr, "{}: stderr differs from the Go build\n{}", case.dir.display(), first_difference(&want, stderr));
 }
 
 #[derive(Deserialize)]

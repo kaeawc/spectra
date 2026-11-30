@@ -313,6 +313,56 @@ mod tests {
         assert!(err.starts_with("Usage of spectra inspect:\n"), "{err}");
     }
 
+    /// The table entry an advertised interface runs: its argv's first word, or `inspect` when the
+    /// argv starts with a flag (Go's fallback). None when the interface has no argv or the table
+    /// has no such entry.
+    fn entry_for<'a>(table: &'a [Subcommand], iface: &spectra_protocol::SpectraInterface) -> Option<&'a Subcommand> {
+        let first = iface.argv.as_deref()?.first()?.as_str();
+        let name = if first.starts_with('-') { "inspect" } else { first };
+        table.iter().find(|sc| sc.name == name)
+    }
+
+    /// The interfaces the manifest for `os` advertises that `table` does not run: missing, or
+    /// answered by [`not_yet_ported`] (exit 69).
+    fn advertised_but_not_ported(table: &[Subcommand], os: Kind) -> Vec<String> {
+        let manifest = crate::capabilities::build("v", os, "arm64");
+        manifest
+            .interfaces
+            .iter()
+            .flatten()
+            .filter(|iface| !entry_for(table, iface).is_some_and(|sc| matches!(sc.handler, Handler::Run(_))))
+            .map(|iface| format!("{os}: {}", iface.name))
+            .collect()
+    }
+
+    // #836: a consumer that gates on `capabilities` must never be sent to a command this build
+    // answers with exit 69. The manifest stays byte-identical to Go's, so the dispatch table has
+    // to keep up with it instead.
+    #[test]
+    fn every_advertised_interface_is_ported() {
+        for os in [Kind::Darwin, Kind::Linux] {
+            assert_eq!(advertised_but_not_ported(SUBCOMMANDS, os), Vec::<String>::new(), "advertised but not ported");
+            let manifest = crate::capabilities::build("v", os, "arm64");
+            for iface in manifest.interfaces.iter().flatten() {
+                let sc = entry_for(SUBCOMMANDS, iface).expect("checked above");
+                // An interface is named after the command it runs (`owner.under` is `owner --under`).
+                let family = iface.name.split('.').next().unwrap_or_default();
+                assert_eq!(sc.name, family, "{os}: {} runs {}", iface.name, sc.name);
+            }
+        }
+        // The check itself: a pending entry behind an advertised interface fails it, on both OSes
+        // for a cross-platform command and on macOS only for a macOS-only one.
+        let pending = |name: &str| -> Vec<Subcommand> {
+            SUBCOMMANDS.iter().map(|sc| if sc.name == name { Subcommand { handler: Handler::NotYetPorted, ..*sc } } else { *sc }).collect()
+        };
+        assert_eq!(advertised_but_not_ported(&pending("owner"), Kind::Linux), ["linux: owner", "linux: owner.under"]);
+        assert_eq!(advertised_but_not_ported(&pending("inspect"), Kind::Darwin), ["darwin: inspect"]);
+        assert_eq!(advertised_but_not_ported(&pending("inspect"), Kind::Linux), Vec::<String>::new());
+        assert_eq!(advertised_but_not_ported(&pending("uninstall"), Kind::Darwin), ["darwin: uninstall.plan", "darwin: uninstall.apply"]);
+        let without_version: Vec<Subcommand> = SUBCOMMANDS.iter().copied().filter(|sc| sc.name != "version").collect();
+        assert_eq!(advertised_but_not_ported(&without_version, Kind::Linux), ["linux: version"]);
+    }
+
     #[test]
     fn verbose_routes_the_logger() {
         let ctx = Ctx::system("v");
