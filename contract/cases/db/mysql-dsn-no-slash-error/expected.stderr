@@ -1,1 +1,1 @@
-dbinspect: parse dsn app:[redacted]@tcp(db)?parseTime=true: invalid DSN: missing the slash separating the database name
+dbinspect: parse dsn app:[redacted]@tcp(db)?parseTime=true: invalid DSN

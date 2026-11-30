@@ -140,10 +140,10 @@ func DiscoverEnv(getenv func(string) string) []EnvHint {
 }
 
 // isMySQLDSNWithPassword reports whether value is go-sql-driver's native DSN
-// with a password in it.
+// with a password in it, or one whose credentials cannot be bounded.
 func isMySQLDSNWithPassword(value string) bool {
-	_, ok := redactMySQLDSN(value)
-	return ok
+	_, status := maskMySQLDSN(value, false)
+	return status != mysqlSkip
 }
 
 func engineFromScheme(dsn string) Engine {

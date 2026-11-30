@@ -147,9 +147,64 @@ fn redact_dsn_masks_passwords() {
             "host=/var/run/postgresql password=[redacted] application_name=svc://x",
         ),
         ("application_name='a://b c' password='s 3'", "application_name='a://b c' password=[redacted]"),
+        // Every redactor whose pattern appears runs: a driver network in a URL's query value
+        // does not turn off the URL's own secret query keys.
+        ("postgres://u@h/db?password=s3cret&application_name=a@tcp(b)", "postgres://u@h/db?password=[redacted]&application_name=a@tcp(b)"),
+        (
+            "mongodb://u@h/db?tlsCertificateKeyFilePassword=k3y&appname=a@unix(b)",
+            "mongodb://u@h/db?tlsCertificateKeyFilePassword=[redacted]&appname=a@unix(b)",
+        ),
+        ("postgres://u:p@tcp(x@h/db", "postgres://u:[redacted]@h/db"),
+        ("postgres://u:pw@h/db?x=1 password=s", "postgres://u:[redacted]@h/db?x=1 password=[redacted]"),
+        // Keyword secrets are found whatever the first key is.
+        ("app.tenant=7 password=s3cret host=db:5432 user=ops@corp", "app.tenant=7 password=[redacted] host=db:5432 user=ops@corp"),
+        (
+            "app.tenant=7  password='s 3' sslpassword=k host=db:5432 user=ops@corp",
+            "app.tenant=7 password=[redacted] sslpassword=[redacted] host=db:5432 user=ops@corp",
+        ),
+        // A native DSN behind a scheme or with a "/" in the password.
+        ("app://s/cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("app://s?cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("app:s3/cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        // A password the driver would cut inside cannot be bounded: the whole DSN goes.
+        ("app:s3/cret@tcp(db)?parseTime=true", "[redacted]"),
+        ("app://s3cret@tcp(db)?parseTime=true", "[redacted]"),
+        ("app:pw@tcp(db)/o?x=a@tcp(b)", "[redacted]"),
+        ("postgres://h/db/x@tcp(y)/o", "[redacted]"),
+        ("/x@tcp(y)", "[redacted]"),
+        ("foo://h/x?a=b@tcp(c)", "[redacted]"),
+        // A redacted DSN redacts to itself.
+        ("postgres://u:[redacted]@h/db", "postgres://u:[redacted]@h/db"),
+        ("[redacted]", "[redacted]"),
     ];
     for (input, want) in cases {
         assert_eq!(redact_dsn(input), want, "{input}");
+        if want.contains("[redacted]") {
+            assert_eq!(redact_dsn(want), want, "not idempotent: {want}");
+        }
+    }
+}
+
+/// The fail-closed rule: whichever way a DSN is read, none of these passwords reaches the output.
+#[test]
+fn redact_dsn_never_echoes_a_secret() {
+    let cases = [
+        ("app:s3cret@tcp(db)?parseTime=true", "s3cret"),
+        ("app:s3cret@tcp(db)", "s3cret"),
+        ("app://s3cret@tcp(db)/o", "s3cret"),
+        ("app://s3cret@tcp(db)?parseTime=true", "s3cret"),
+        ("app:s3/cret@tcp(db)?parseTime=true", "cret"),
+        ("app://s/cret@tcp(db)/o", "cret"),
+        ("a=b:s3cret@tcp(db)/o", "s3cret"),
+        ("postgres://u@h/db?password=s3cret&application_name=a@tcp(b)", "s3cret"),
+        ("mongodb://u@h/db?tlsCertificateKeyFilePassword=s3cret&a=b@unix(c)", "s3cret"),
+        ("app.tenant=7 password=s3cret host=db:5432 user=ops@corp", "s3cret"),
+        ("x.y=1 sslpassword='s3 cret' a=b@tcp(c)/d", "cret"),
+        ("host=db password=s3cret@tcp(b/c", "s3cret"),
+    ];
+    for (input, secret) in cases {
+        let got = redact_dsn(input);
+        assert!(!got.contains(secret), "{input} -> {got}");
     }
 }
 
@@ -195,6 +250,26 @@ fn discover_env_redacts() {
     assert!(!url.value.contains("s3cret"), "{url:?}");
     assert_eq!(by("PGPASSWORD").value, "[redacted]");
     assert_eq!(by("PGHOST").value, "db.internal");
+}
+
+#[test]
+fn discover_env_redacts_mysql_dsn_edges() {
+    let env: BTreeMapEnv = [
+        ("DATABASE_URL", "app:s3cret@tcp(db)"),
+        ("POSTGRES_URL", "app:s3/cret@tcp(db)?parseTime=true"),
+        ("POSTGRES_DSN", "app://s3cret@tcp(db)/o"),
+        ("MONGO_URL", "app.tenant=7 password=s3cret host=db user=ops@corp"),
+        ("MONGODB_URI", "app:s3cret@db"),
+    ]
+    .into_iter()
+    .collect();
+    let got = discover_env(|k| env.get(k).map(|v| (*v).to_string()).unwrap_or_default());
+    let by = |n: &str| got.iter().find(|h| h.name == n).expect(n).clone();
+    assert_eq!(by("DATABASE_URL").value, "app:[redacted]@tcp(db)");
+    assert_eq!(by("POSTGRES_URL").value, "[redacted]");
+    assert_eq!(by("POSTGRES_DSN").value, "app:[redacted]@tcp(db)/o");
+    assert_eq!(by("MONGO_URL").value, "app.tenant=7 password=[redacted] host=db user=ops@corp");
+    assert_eq!(by("MONGODB_URI").value, "app:[redacted]@db");
 }
 
 #[test]

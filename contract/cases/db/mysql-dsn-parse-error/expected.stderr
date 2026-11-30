@@ -1,1 +1,1 @@
-dbinspect: parse dsn app:[redacted]@tcp(db)/o?parseTime=maybe: invalid bool value: maybe
+dbinspect: parse dsn app:[redacted]@tcp(db)/o?parseTime=maybe: invalid DSN

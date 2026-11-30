@@ -203,7 +203,8 @@ fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
 /// refuses), statement and lock waits bounded best-effort.
 pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
     let driver = driver_dsn(dsn)?;
-    let cfg = parse_dsn(&driver).map_err(|e| format!("dbinspect: parse dsn {}: {e}", redact_dsn(dsn)))?;
+    // The parse error can echo a fragment of the DSN, so only the redacted DSN is printed.
+    let cfg = parse_dsn(&driver).map_err(|_| format!("dbinspect: parse dsn {}: invalid DSN", redact_dsn(dsn)))?;
     // database/sql connects lazily, so Go reports connect and auth failures from the first SET.
     let mut conn = Client::connect(&cfg, timeout).map_err(|e| format!("dbinspect: force read-only session: {e}"))?;
     setup_session(&mut conn)?;

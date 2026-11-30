@@ -1,0 +1,32 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "postgres://u@h/db?password=[redacted]\u0026application_name=a@tcp(b)",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "app.tenant=7 password=[redacted] host=db:5432 user=ops@corp",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_DSN",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "MONGODB_URI",
+      "value": "mongodb://u@h/db?tlsCertificateKeyFilePassword=[redacted]\u0026appname=a@unix(b)",
+      "engine": "mongodb"
+    },
+    {
+      "name": "MONGO_URL",
+      "value": "[redacted]"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "app:[redacted]@tcp(db)/o"
+    }
+  ]
+}

@@ -22,7 +22,9 @@ func ConnectMySQL(ctx context.Context, dsn string) (Conn, error) {
 	}
 	cfg, err := mysql.ParseDSN(driverDSN)
 	if err != nil {
-		return nil, fmt.Errorf("dbinspect: parse dsn %s: %w", RedactDSN(dsn), err)
+		// The driver's error can echo a fragment of the DSN (the "network" it
+		// read, a parameter's value), so only the redacted DSN is printed.
+		return nil, fmt.Errorf("dbinspect: parse dsn %s: invalid DSN", RedactDSN(dsn))
 	}
 	cfg.ParseTime = true
 
@@ -65,7 +67,8 @@ func mysqlDriverDSN(dsn string) (string, error) {
 	}
 	u, err := url.Parse(dsn)
 	if err != nil {
-		return "", fmt.Errorf("dbinspect: parse dsn %s: %w", RedactDSN(dsn), err)
+		// url.Error quotes the whole URL, password included.
+		return "", fmt.Errorf("dbinspect: parse dsn %s: invalid URL", RedactDSN(dsn))
 	}
 	if !strings.EqualFold(u.Scheme, "mysql") {
 		return "", fmt.Errorf("dbinspect: unsupported scheme %q for mysql connector", u.Scheme)

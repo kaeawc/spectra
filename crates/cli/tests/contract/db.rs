@@ -78,7 +78,8 @@ impl Connector for FixtureConnector {
             // reports the same error; one it accepts has no server to reach.
             (None, Engine::MySql) => {
                 let parsed = spectra_store::dbwire::mysql::driver_dsn(dsn).and_then(|d| {
-                    spectra_store::dbwire::mysql::parse_dsn(&d).map_err(|e| format!("dbinspect: parse dsn {}: {e}", redact_dsn(dsn)))
+                    spectra_store::dbwire::mysql::parse_dsn(&d)
+                        .map_err(|_| format!("dbinspect: parse dsn {}: invalid DSN", redact_dsn(dsn)))
                 });
                 Err(Error::Msg(parsed.err().unwrap_or_else(|| "no fixture server for mysql".into())))
             }
@@ -417,7 +418,7 @@ fn replay(kind: &str, want: usize) {
 
 #[test]
 fn db_matches_go_through_dispatch() {
-    replay("db", 175);
+    replay("db", 179);
 }
 
 #[test]

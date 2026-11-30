@@ -7,23 +7,50 @@ import (
 
 const redacted = "[redacted]"
 
-// RedactDSN masks the password in a database URL or key/value DSN so the
-// string is safe to log or return in reports. Unparseable input is fully
-// redacted rather than passed through.
+// RedactDSN masks the password in a database URL, key/value DSN or
+// go-sql-driver native DSN so the string is safe to log or return in reports.
+// It does not choose one form: every redactor whose pattern appears runs, each
+// leaves "[redacted]" alone, and a secret it cannot confidently bound redacts
+// the whole DSN.
+//
+//   - a "scheme://" prefix: the URL userinfo password and the secret query keys;
+//   - any "password=" or "sslpassword=" pair, whatever the first key is;
+//   - the native "user:password@net(addr)/db" split.
+//
+// Unparseable input is fully redacted rather than passed through.
 func RedactDSN(dsn string) string {
 	if dsn == "" {
 		return ""
 	}
-	if out, ok := redactMySQLDSN(dsn); ok {
-		return out
+	schemed := hasURLScheme(dsn)
+	native := schemed && nativeURL(dsn)
+	out := dsn
+	if schemed && !native {
+		if nativeMarkerInURLPath(dsn) {
+			return redacted
+		}
+		var ok bool
+		if out, ok = redactURLDSN(dsn); !ok {
+			return redacted
+		}
 	}
-	if hasURLScheme(dsn) {
-		return redactURLDSN(dsn)
+	out, found := redactKeywordSecrets(out)
+	if !schemed || native {
+		masked, status := maskMySQLDSN(out, found)
+		switch status {
+		case mysqlFailClosed:
+			return redacted
+		case mysqlMasked:
+			return masked
+		}
+		if !schemed {
+			if strings.Contains(dsn, "=") {
+				return redactKeywordDSN(dsn)
+			}
+			return redacted
+		}
 	}
-	if strings.Contains(dsn, "=") {
-		return redactKeywordDSN(dsn)
-	}
-	return redacted
+	return out
 }
 
 // hasURLScheme reports whether s starts with a URL scheme and "://". A keyword
@@ -45,47 +72,134 @@ func hasURLScheme(s string) bool {
 	return true
 }
 
-// redactMySQLDSN masks the password of go-sql-driver's native DSN,
-// "user:password@tcp(host:3306)/db?params", which has no URL scheme. It reports
-// false when dsn is not that form or carries no password. The split follows
-// the driver's ParseDSN: the last "/" ends the address, the last "@" before it
-// ends the credentials, and the first ":" in them starts the password, so a
-// password may itself hold "@", ":" or "/". Without a "/" the driver rejects
-// the DSN as missing the slash, but the error still names it, so the last "@"
-// of the whole text ends the credentials. Everything else is kept as written.
-// The driver has no password query parameter (an unknown one becomes a session
-// variable), so the params are left alone.
-//
-// Two shapes share this punctuation and are left to their own redactors unless
-// the text names a driver network ("@tcp(" or "@unix("), which neither a URL
-// nor a libpq DSN has: "postgres://u@db/x" and "host=db user=a@b dbname=a/b".
-// A native DSN that parses as a URL ("app://s3cret@tcp(db)/o", password
-// "//s3cret") is then read as native; a keyword-looking one ("a=b:pw@tcp(db)/o",
-// user "a=b") has its keyword secrets masked first.
-func redactMySQLDSN(dsn string) (string, bool) {
-	native := strings.Contains(dsn, "@tcp(") || strings.Contains(dsn, "@unix(")
-	keyword := opensWithKeyword(dsn)
-	if !native && (keyword || hasURLScheme(dsn)) {
-		return "", false
+// nativeMarkers are the driver networks go-sql-driver's DSN names after the
+// credentials. Neither a URL nor a libpq DSN has "@tcp(" or "@unix(".
+var nativeMarkers = []string{"@tcp(", "@unix("}
+
+// lastNativeMarker is the index of the "@" of the last native marker in s, or -1.
+func lastNativeMarker(s string) int {
+	at := -1
+	for _, m := range nativeMarkers {
+		if i := strings.LastIndex(s, m); i > at {
+			at = i
+		}
 	}
-	if keyword {
-		dsn = redactKeywordDSN(dsn)
+	return at
+}
+
+// nativeURL reports whether a "scheme://" text is really a native DSN whose
+// user name is the scheme and whose password starts with "//"
+// ("app://s3cret@tcp(db)/o"): it names a driver network, and either the scheme
+// is no database scheme or the URL host holds a "(", which no host does.
+func nativeURL(dsn string) bool {
+	if lastNativeMarker(dsn) < 0 {
+		return false
+	}
+	scheme, rest, _ := strings.Cut(dsn, "://")
+	if !isDatabaseScheme(scheme) {
+		return true
+	}
+	authority := rest[:authorityEnd(rest)]
+	host := authority[strings.LastIndexByte(authority, '@')+1:]
+	return strings.Contains(host, "(")
+}
+
+func isDatabaseScheme(scheme string) bool {
+	switch strings.ToLower(scheme) {
+	case "postgres", "postgresql", "mysql", "sqlite", "file", "mongodb", "mongodb+srv", "redis", "rediss":
+		return true
+	}
+	return false
+}
+
+// authorityEnd is where the URL authority in rest (the text after "://") ends.
+func authorityEnd(rest string) int {
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		return i
+	}
+	return len(rest)
+}
+
+// nativeMarkerInURLPath reports whether a database URL names a driver network
+// where only a credential could: past the authority and outside a query
+// parameter that has a key ("?application_name=a@tcp(b)" is a value, while
+// "/cret@tcp(db)/o" is the tail of a native DSN whose password holds a "/").
+// RedactDSN redacts such a DSN whole.
+func nativeMarkerInURLPath(dsn string) bool {
+	if lastNativeMarker(dsn) < 0 {
+		return false
+	}
+	_, rest, _ := strings.Cut(dsn, "://")
+	base := len(dsn) - len(rest)
+	end := base + authorityEnd(rest)
+	query := strings.IndexByte(dsn, '?')
+	for _, m := range nativeMarkers {
+		for from := 0; ; {
+			i := strings.Index(dsn[from:], m)
+			if i < 0 {
+				break
+			}
+			at := from + i
+			from = at + 1
+			switch {
+			case at < end:
+			case query < 0 || at < query:
+				return true
+			case !strings.Contains(dsn[strings.LastIndexAny(dsn[:at], "?&;")+1:at], "="):
+				return true
+			}
+		}
+	}
+	return false
+}
+
+type mysqlStatus int
+
+const (
+	// mysqlSkip: the text is not a native DSN, or has no password in it.
+	mysqlSkip mysqlStatus = iota
+	mysqlMasked
+	// mysqlFailClosed: it names a driver network but the credentials cannot be bounded.
+	mysqlFailClosed
+)
+
+// maskMySQLDSN masks the password of go-sql-driver's native DSN,
+// "user:password@tcp(host:3306)/db?params", which has no URL scheme. The split
+// follows the driver's ParseDSN: the last "/" ends the address, the last "@"
+// before it ends the credentials, and the first ":" in them starts the
+// password, so a password may itself hold "@", ":" or "/". Without a "/" the
+// driver rejects the DSN as missing the slash, but the error still names it,
+// so the last "@" of the whole text ends the credentials. Everything else is
+// kept as written. The driver has no password query parameter (an unknown one
+// becomes a session variable), so the params are left alone.
+//
+// A text that names a driver network ("@tcp(" or "@unix(") is native whatever
+// else it looks like; the driver and the last network must then agree on where
+// the credentials end ("app:s3/cret@tcp(db)?x=1" does not: the driver would cut
+// inside the password), or it fails closed. Without a network it is native only
+// when it opens with neither a keyword nor a found keyword secret
+// ("host=db user=a@b dbname=a/b" is a libpq DSN).
+func maskMySQLDSN(dsn string, keywordFound bool) (string, mysqlStatus) {
+	marker := lastNativeMarker(dsn)
+	if marker < 0 && (keywordFound || opensWithKeyword(dsn)) {
+		return dsn, mysqlSkip
 	}
 	head := dsn
-	if slash := strings.LastIndexByte(dsn, '/'); slash == 0 {
-		return "", false
-	} else if slash > 0 {
+	if slash := strings.LastIndexByte(dsn, '/'); slash >= 0 {
 		head = dsn[:slash]
 	}
 	at := strings.LastIndexByte(head, '@')
-	if at < 0 {
-		return "", false
+	if at < 0 || at < marker {
+		if marker >= 0 {
+			return redacted, mysqlFailClosed
+		}
+		return dsn, mysqlSkip
 	}
 	colon := strings.IndexByte(head[:at], ':')
 	if colon < 0 {
-		return "", false
+		return dsn, mysqlSkip
 	}
-	return dsn[:colon+1] + redacted + dsn[at:], true
+	return dsn[:colon+1] + redacted + dsn[at:], mysqlMasked
 }
 
 // opensWithKeyword reports whether dsn starts with "key=" where key is a libpq
@@ -107,14 +221,16 @@ func opensWithKeyword(dsn string) bool {
 	return true
 }
 
-func redactURLDSN(dsn string) string {
+// redactURLDSN masks the userinfo password and the secret query keys of a
+// "scheme://" DSN. It reports false when the URL cannot be parsed.
+func redactURLDSN(dsn string) (string, bool) {
 	// The query is cut off before parsing and never handed to url.Parse: the
 	// MongoDB driver has no fragment handling, so a "#" in it belongs to a value
 	// or key, and url.Parse would split it off and print it back unmasked.
 	head, query, hasQuery := strings.Cut(dsn, "?")
-	u, err := url.Parse(head)
+	u, err := url.Parse(maskedPasswordPlaceholder(head))
 	if err != nil {
-		return redacted
+		return "", false
 	}
 	if u.User != nil {
 		if _, hasPassword := u.User.Password(); hasPassword {
@@ -125,17 +241,35 @@ func redactURLDSN(dsn string) string {
 	// output reads as [redacted] rather than %5Bredacted%5D.
 	out := strings.Replace(u.String(), url.QueryEscape(redacted), redacted, 1)
 	if !hasQuery {
-		return out
+		return out, true
 	}
 	// url.Parse rejects control characters anywhere in the string.
 	if strings.IndexFunc(query, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
-		return redacted
+		return "", false
 	}
 	q, ok := redactQuery(query)
 	if !ok {
-		return redacted
+		return "", false
 	}
-	return out + "?" + q
+	return out + "?" + q, true
+}
+
+// maskedPasswordPlaceholder swaps a userinfo password that is already
+// "[redacted]" for one url.Parse accepts, since its brackets are invalid in
+// userinfo, so that redacting a redacted DSN gives it back unchanged.
+func maskedPasswordPlaceholder(head string) string {
+	_, rest, _ := strings.Cut(head, "://")
+	authority := rest[:authorityEnd(rest)]
+	at := strings.LastIndexByte(authority, '@')
+	if at < 0 {
+		return head
+	}
+	user, password, hasPassword := strings.Cut(authority[:at], ":")
+	if !hasPassword || password != redacted {
+		return head
+	}
+	start := len(head) - len(rest) + len(user) + 1
+	return head[:start] + "x" + head[start+len(redacted):]
 }
 
 // secretKeywords are the libpq keywords whose values are masked.
@@ -193,35 +327,79 @@ func isSecretQueryKey(key string) bool {
 	return false
 }
 
-// redactKeywordDSN handles libpq keyword form: "host=x password=y dbname=z".
-// Values follow libpq's rules: whitespace may surround "=", a value is bare
-// (ending at whitespace) or single-quoted, and a backslash escapes the next
-// character. Pairs are rejoined with single spaces; a bare word with no "="
-// is kept as written.
-func redactKeywordDSN(dsn string) string {
-	var out []string
+// kwWord is one word of a libpq keyword DSN: the value spans dsn[valStart:valEnd]
+// as written, quotes included. A bare word with no "=" has no value.
+type kwWord struct {
+	key              string
+	hasValue         bool
+	valStart, valEnd int
+}
+
+// scanKeywords reads the words of a libpq keyword DSN. Values follow libpq's
+// rules: whitespace may surround "=", a value is bare (ending at whitespace) or
+// single-quoted, and a backslash escapes the next character.
+func scanKeywords(dsn string) []kwWord {
+	var out []kwWord
 	for rest := strings.TrimLeftFunc(dsn, isKeywordSpace); rest != ""; rest = strings.TrimLeftFunc(rest, isKeywordSpace) {
 		keyEnd := strings.IndexFunc(rest, func(r rune) bool { return r == '=' || isKeywordSpace(r) })
 		if keyEnd < 0 {
-			out = append(out, rest)
+			out = append(out, kwWord{key: rest})
 			break
 		}
 		key := rest[:keyEnd]
 		afterKey := strings.TrimLeftFunc(rest[keyEnd:], isKeywordSpace)
 		if !strings.HasPrefix(afterKey, "=") {
-			out = append(out, key)
+			out = append(out, kwWord{key: key})
 			rest = rest[keyEnd:]
 			continue
 		}
 		valueStart := strings.TrimLeftFunc(afterKey[1:], isKeywordSpace)
 		value, tail := splitKeywordValue(valueStart)
-		if isSecretKeyword(key) {
-			value = redacted
-		}
-		out = append(out, key+"="+value)
+		start := len(dsn) - len(valueStart)
+		out = append(out, kwWord{key: key, hasValue: true, valStart: start, valEnd: start + len(value)})
 		rest = tail
 	}
+	return out
+}
+
+// redactKeywordDSN handles libpq keyword form: "host=x password=y dbname=z".
+// Pairs are rejoined with single spaces; a bare word with no "=" is kept as
+// written.
+func redactKeywordDSN(dsn string) string {
+	var out []string
+	for _, w := range scanKeywords(dsn) {
+		if !w.hasValue {
+			out = append(out, w.key)
+			continue
+		}
+		value := dsn[w.valStart:w.valEnd]
+		if isSecretKeyword(w.key) {
+			value = redacted
+		}
+		out = append(out, w.key+"="+value)
+	}
 	return strings.Join(out, " ")
+}
+
+// redactKeywordSecrets masks the value of every "password=" or "sslpassword="
+// pair in dsn, whatever the other words are, and keeps the rest as written. It
+// reports whether it found one.
+func redactKeywordSecrets(dsn string) (string, bool) {
+	var b strings.Builder
+	last, found := 0, false
+	for _, w := range scanKeywords(dsn) {
+		if w.hasValue && isSecretKeyword(w.key) {
+			found = true
+			b.WriteString(dsn[last:w.valStart])
+			b.WriteString(redacted)
+			last = w.valEnd
+		}
+	}
+	if !found {
+		return dsn, false
+	}
+	b.WriteString(dsn[last:])
+	return b.String(), true
 }
 
 // isKeywordSpace is libpq's isspace: ASCII whitespace only.

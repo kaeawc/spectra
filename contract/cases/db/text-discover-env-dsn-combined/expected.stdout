@@ -1,0 +1,9 @@
+=== Database discovery ===
+
+connection env vars (6):
+  DATABASE_URL     postgres://u@h/db?password=[redacted]&application_name=a@tcp(b) (postgres)
+  POSTGRES_URL     app.tenant=7 password=[redacted] host=db:5432 user=ops@corp (postgres)
+  POSTGRES_DSN     [redacted] (postgres)
+  MONGODB_URI      mongodb://u@h/db?tlsCertificateKeyFilePassword=[redacted]&appname=a@unix(b) (mongodb)
+  MONGO_URL        [redacted]
+  REDIS_URL        app:[redacted]@tcp(db)/o

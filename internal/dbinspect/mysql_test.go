@@ -217,3 +217,25 @@ func TestQuoteMySQLIdent(t *testing.T) {
 		t.Errorf("quoteMySQLIdent = %q", got)
 	}
 }
+
+// A DSN the driver rejects is named redacted, and the driver's own error is not
+// printed: it can echo a piece of the DSN, such as the "network" it read.
+func TestConnectMySQLParseErrorsNameNoSecret(t *testing.T) {
+	t.Parallel()
+	tests := []struct{ dsn, secret, want string }{
+		{"app:s3cret@tcp(db)?parseTime=true", "s3cret", "dbinspect: parse dsn app:[redacted]@tcp(db)?parseTime=true: invalid DSN"},
+		{"app:s3/cret@tcp(db)?parseTime=true", "cret", "dbinspect: parse dsn [redacted]: invalid DSN"},
+		{"app:s3cret@tcp(db)/o?parseTime=maybe", "s3cret", "dbinspect: parse dsn app:[redacted]@tcp(db)/o?parseTime=maybe: invalid DSN"},
+		{"mysql://app:s3cret@db:bad/o", "s3cret", "dbinspect: parse dsn [redacted]: invalid URL"},
+	}
+	for _, tt := range tests {
+		_, err := ConnectMySQL(context.Background(), tt.dsn)
+		if err == nil {
+			t.Errorf("ConnectMySQL(%q) succeeded", tt.dsn)
+			continue
+		}
+		if err.Error() != tt.want || strings.Contains(err.Error(), tt.secret) {
+			t.Errorf("ConnectMySQL(%q) error = %q, want %q", tt.dsn, err, tt.want)
+		}
+	}
+}

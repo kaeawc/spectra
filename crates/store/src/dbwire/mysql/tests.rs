@@ -345,7 +345,7 @@ fn auth_failures_and_refused_read_only_never_show_the_password() {
     h.join().expect("a value");
 
     let e = connect("mysql://app:hunter2@127.0.0.1:1/x?tls=bogus", Duration::from_secs(1)).err().expect("a value").to_string();
-    assert_eq!(e, "dbinspect: parse dsn mysql://app:[redacted]@127.0.0.1:1/x?tls=bogus: invalid value / unknown config name: bogus");
+    assert_eq!(e, "dbinspect: parse dsn mysql://app:[redacted]@127.0.0.1:1/x?tls=bogus: invalid DSN");
 }
 
 #[test]
@@ -383,4 +383,21 @@ fn placeholders_inside_quotes_and_backticks_stay() {
         "SELECT * FROM `a?b`.`c``?` WHERE x = '?' AND y = \"\\\"?\" LIMIT 5"
     );
     assert_eq!(interpolate("SELECT 'it''s ?', ?", &[Value::Int(1)], true).expect("doubled quote"), "SELECT 'it''s ?', 1");
+}
+
+/// A DSN the driver rejects is named redacted, and the parse error is not printed: it can echo a
+/// piece of the DSN, such as the "network" it read.
+#[test]
+fn parse_errors_name_no_secret() {
+    let cases = [
+        ("app:s3cret@tcp(db)?parseTime=true", "s3cret", "dbinspect: parse dsn app:[redacted]@tcp(db)?parseTime=true: invalid DSN"),
+        ("app:s3/cret@tcp(db)?parseTime=true", "cret", "dbinspect: parse dsn [redacted]: invalid DSN"),
+        ("app:s3cret@tcp(db)/o?parseTime=maybe", "s3cret", "dbinspect: parse dsn app:[redacted]@tcp(db)/o?parseTime=maybe: invalid DSN"),
+        ("mysql://app:s3cret@db:bad/o", "s3cret", "dbinspect: parse dsn [redacted]: invalid URL"),
+    ];
+    for (dsn, secret, want) in cases {
+        let e = connect(dsn, Duration::from_secs(1)).err().expect("a value").to_string();
+        assert_eq!(e, want, "{dsn}");
+        assert!(!e.contains(secret), "{dsn}: {e}");
+    }
 }
