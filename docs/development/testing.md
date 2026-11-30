@@ -11,7 +11,8 @@ All tests live alongside the code they exercise:
 ## Running
 
 ```bash
-make test                                    # full suite, race detector off
+make test                                    # Rust suite (nextest, else cargo test)
+make go-test                                 # Go suite, race detector off
 go test ./... -count=1 -race                 # race detector on (CI)
 go test -v ./internal/detect/                # verbose, single package
 go test -v ./internal/detect/ -run TestDetectElectron

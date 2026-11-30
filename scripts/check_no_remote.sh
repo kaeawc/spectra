@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Core/remote boundary for the Go build (go.mod, go.sum, the cmd/ import graph).
+# scripts/check_no_remote_rust.sh checks the same for the Rust workspace (`make core-boundary`).
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"

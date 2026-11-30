@@ -37,3 +37,15 @@ updates:
     groups:
       rust-minor-patch:
         update-types: [minor, patch]
+
+  # The desktop app is its own workspace with its own Cargo.lock (desktop/).
+  - package-ecosystem: cargo
+    directory: /desktop
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies, rust]
+    groups:
+      desktop-minor-patch:
+        update-types: [minor, patch]

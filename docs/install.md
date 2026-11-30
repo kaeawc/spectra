@@ -18,7 +18,8 @@ all options.
 
 ## From source
 
-Requires Go 1.26+ on macOS or Linux. App-bundle inspection is macOS-only
+Requires Rust (rustup installs the toolchain pinned in `rust-toolchain.toml`)
+on macOS or Linux. App-bundle inspection is macOS-only
 (it shells out to `plutil`, `otool`, `codesign`, `file`, and `sqlite3`, which
 are all macOS preinstalled). Source builds report `dev+<commit>` from
 `spectra version`.

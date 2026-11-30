@@ -28,6 +28,7 @@ expect true false true .github/actions/rust-toolchain/action.yml
 expect true false true contract/cases/unsupported/vmmap/expected.stdout
 expect true true true docs/index.md crates/sys/src/darwin.rs
 expect true false true scripts/rust-ci-scope.sh
+expect true false true scripts/check_no_remote_rust.sh
 expect false false true internal/memstate/memstate_darwin.go
 expect false false true internal/x.go
 expect false false true cmd/spectra/main.go

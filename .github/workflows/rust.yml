@@ -104,6 +104,22 @@ jobs:
           tool: cargo-deny
       - run: cargo deny --locked check
 
+  # Core/remote boundary (scripts/check_no_remote_rust.sh): no Tailscale, Nebula or spectra-proxy
+  # crate in the shipped binaries' cargo tree, and a dependency-free protocol crate. Resolves
+  # Cargo.lock only — no compilation; desktop/Cargo.lock is grepped. The Rust side of ci.yml's
+  # core-boundary job.
+  core-boundary-rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - run: bash scripts/check_no_remote_rust.sh
+
   # Lint and test on each OS in one job each: collectors have macOS-only and Linux-only code
   # paths, and one job per OS restores one cache and takes one runner (macOS runners are the
   # scarce ones). Clippy runs first: it fails fast and its metadata is reused by the build.
@@ -534,7 +550,7 @@ jobs:
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, deny, lint-test, shape-diff, package, desktop-macos, desktop-linux, mcp-stdio-linux]
+    needs: [changes, fmt, fmt-desktop, deny, core-boundary-rust, lint-test, shape-diff, package, desktop-macos, desktop-linux, mcp-stdio-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
