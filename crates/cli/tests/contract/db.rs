@@ -99,7 +99,7 @@ impl Connector for FixtureConnector {
             Some(r) => Ok(Box::new(FakeRedis(r.clone()))),
             // The real connector parses the URL before it dials.
             None => match spectra_store::dbwire::redis::parse_url(dsn) {
-                Err(e) => Err(Error::Msg(format!("dbinspect: parse dsn {}: {e}", redact_dsn(dsn)))),
+                Err(_) => Err(Error::Msg(format!("dbinspect: parse dsn {}: redis: invalid URL", redact_dsn(dsn)))),
                 Ok(_) => Err(Error::Msg("no fixture server for redis".into())),
             },
         }
@@ -428,7 +428,7 @@ fn replay(kind: &str, want: usize) {
 
 #[test]
 fn db_matches_go_through_dispatch() {
-    replay("db", 189);
+    replay("db", 192);
 }
 
 #[test]

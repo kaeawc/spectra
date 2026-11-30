@@ -112,7 +112,12 @@ the SQL engines) resolves the name through the catalog first
   password holding `#` or `?` is masked. A DSN whose credentials cannot be bounded (a native DSN that
   names a driver network with `@tcp(`/`@unix(`, a user name holding `#` or
   `?`, a `mysql://a?x=b@tcp(db)/o` whose password starts with `//`, a
-  `;` property list holding `@`) is shown as `[redacted]` whole. Parse
+  `;` property list holding `@`) is shown as `[redacted]` whole. A final
+  safety net redacts the whole DSN when the result still has an `@` after a
+  `:` that is not right behind `[redacted]`, or a key named like
+  `password`, `passwd`, `pwd`, `secret` or `token` whose value is not
+  `[redacted]`; it favours safety over diagnostics, so `host=db:5432
+  user=a@b.c` is hidden whole. Parse
   errors name the redacted DSN with a fixed reason (`invalid DSN`,
   `invalid URL`) rather than the driver's text, which can quote the whole
   DSN or leave part of a password unmasked.

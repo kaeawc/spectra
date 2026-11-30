@@ -7,7 +7,7 @@
     },
     {
       "name": "POSTGRES_URL",
-      "value": "app.tenant=7 password=[redacted] host=db:5432 user=ops@corp",
+      "value": "[redacted]",
       "engine": "postgres"
     },
     {

@@ -1,0 +1,15 @@
+{
+  "args": [
+    "db",
+    "discover"
+  ],
+  "env": {
+    "DATABASE_URL": "postgres://h:5432?application_name=a@b\u0026password=s3cret",
+    "MONGODB_URI": "jdbc:sqlserver://h;password={s3;cret}",
+    "MONGO_URL": "mongodb://u:/s3cret@h/db",
+    "POSTGRES_DSN": "jdbc:mysql://(host=h,port=3306,user=u,password=s3cret)/db",
+    "POSTGRES_URL": "jdbc:oracle:thin:scott/s3cret@mydb_high?TNS_ADMIN=C:/wallet",
+    "REDIS_URL": "a=b:s3 c=d@/db"
+  },
+  "root": false
+}

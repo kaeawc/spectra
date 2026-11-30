@@ -19,8 +19,18 @@ const redacted = "[redacted]"
 //   - any "password=" or "sslpassword=" pair, whatever the first key is;
 //   - the native "user:password@net(addr)/db" split.
 //
-// Unparseable input is fully redacted rather than passed through.
+// Unparseable input is fully redacted rather than passed through. A final
+// safety net redacts the whole DSN when the result still holds a credential
+// separator or secret-looking key that no redactor masked (see holdsCredential).
 func RedactDSN(dsn string) string {
+	out := redactDSN(dsn)
+	if holdsCredential(out) {
+		return redacted
+	}
+	return out
+}
+
+func redactDSN(dsn string) string {
 	if dsn == "" {
 		return ""
 	}
@@ -95,14 +105,15 @@ func cutJDBCPrefix(s string) (string, bool) {
 // redactJDBCRest redacts the text after a "jdbc:" prefix as its own DSN. Some
 // JDBC URLs append ";key=value" properties to the host
 // ("sqlserver://h:1433;databaseName=x;password=s3cret"): the text before the
-// first ";" is redacted as a DSN and the properties get their secret keys
-// masked. An "@" among the properties could belong to a password holding ";",
+// first ";" (when no "?" query has started) is redacted as a DSN and the
+// properties get their secret keys masked. An "@" among the properties could belong to a password holding ";",
 // so that redacts the whole text, as does a key that is not valid
 // percent-encoding.
 func redactJDBCRest(rest string) string {
 	head, props, hasProps := strings.Cut(rest, ";")
-	if !hasProps {
-		return RedactDSN(rest)
+	if !hasProps || strings.Contains(head, "?") {
+		// Without a ";" or inside a query, where ";" is a parameter separator that redactQuery reads.
+		return redactDSN(rest)
 	}
 	if strings.Contains(props, "@") {
 		return redacted
@@ -111,7 +122,7 @@ func redactJDBCRest(rest string) string {
 	if !ok {
 		return redacted
 	}
-	return RedactDSN(head) + ";" + masked
+	return redactDSN(head) + ";" + masked
 }
 
 // redactTrailingQuery masks the secret keys of the "?key=value&..." tail of a
@@ -136,7 +147,8 @@ func redactTrailingQuery(s string) (string, bool) {
 // "2024#s3cret" or "?s3cret" is then masked instead of being read as a port
 // plus a fragment or query. When the user name itself holds "#" or "?", or
 // there is no password to mask ("mysql://a?x=b@tcp(db)/o"), the credentials
-// cannot be bounded and it reports false.
+// cannot be bounded and it reports false, as it does when the text after that
+// "@" is not just a host.
 func bindUserinfo(dsn string) (string, bool) {
 	_, rest, _ := strings.Cut(dsn, "://")
 	span := rest
@@ -149,6 +161,12 @@ func bindUserinfo(dsn string) (string, bool) {
 	}
 	user, _, hasPassword := strings.Cut(span[:at], ":")
 	if !hasPassword || strings.ContainsAny(user, "?#") {
+		return "", false
+	}
+	// Past the "@" only a host may follow. Query parameters there are a query the
+	// "@" was found inside ("h:5432?application_name=a@b&password=s3cret"), which
+	// libpq reads as a query, so the credentials cannot be bounded.
+	if strings.ContainsAny(span[at+1:], "?#&;=") {
 		return "", false
 	}
 	return dsn[:len(dsn)-len(rest)] + user + ":" + redacted + rest[at:], true
@@ -393,12 +411,20 @@ var secretQueryKeys = []string{"password", "sslpassword", "tlscertificatekeyfile
 // redacts the whole DSN.
 func redactQuery(query string) (string, bool) {
 	var b strings.Builder
+	// afterSecret: the previous parameter was a secret and ended at ";".
+	afterSecret := false
 	for query != "" {
 		end := strings.IndexAny(query, "&;")
 		if end < 0 {
 			end = len(query)
 		}
 		param := query[:end]
+		// "password=a;b": the part after a ";" with no "=" of its own may be the
+		// rest of the secret ("{s3;cret}" in SQL Server style properties).
+		if afterSecret && param != "" && !strings.Contains(param, "=") {
+			return "", false
+		}
+		afterSecret = false
 		if rawKey, _, hasValue := strings.Cut(param, "="); hasValue {
 			key, err := url.PathUnescape(rawKey)
 			if err != nil {
@@ -406,6 +432,7 @@ func redactQuery(query string) (string, bool) {
 			}
 			if isSecretQueryKey(key) {
 				param = rawKey + "=" + redacted
+				afterSecret = end < len(query) && query[end] == ';'
 			}
 		}
 		b.WriteString(param)
@@ -539,4 +566,87 @@ func splitKeywordValue(s string) (value, tail string) {
 		i++
 	}
 	return s, ""
+}
+
+// holdsCredential is the safety net behind RedactDSN: whatever redactors ran,
+// a result that still holds a credential separator or a secret-looking key
+// that was not masked redacts the whole DSN. It trades diagnostics for safety,
+// so a DSN such as "host=db:5432 user=a@b.c" is hidden whole.
+func holdsCredential(s string) bool {
+	return unmaskedSeparator(s) || unmaskedSecretKey(s)
+}
+
+// unmaskedSeparator reports an "@" with a ":" before it (after any "scheme://")
+// that is not right after "[redacted]": a user with no password has no ":", and
+// a masked password ends in the mask.
+func unmaskedSeparator(s string) bool {
+	_, after, ok := strings.Cut(s, "://")
+	if !ok {
+		after = s
+	}
+	for i := 0; i < len(after); i++ {
+		if after[i] == '@' && !strings.HasSuffix(after[:i], redacted) && strings.IndexByte(after[:i], ':') >= 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// secretKeyWords mark a key whose value must be masked, whatever the form.
+var secretKeyWords = []string{"password", "passwd", "pwd", "secret", "token"}
+
+// unmaskedSecretKey reports a secret-looking key, at the start of the text or
+// after a delimiter, followed by "=" or ":" and a value that is not "[redacted]".
+func unmaskedSecretKey(s string) bool {
+	for i := 0; i < len(s); {
+		if !isKeyChar(s[i]) || i > 0 && !isKeyDelimiter(s[i-1]) {
+			i++
+			continue
+		}
+		end := i
+		for end < len(s) && isKeyChar(s[end]) {
+			end++
+		}
+		if hasSecretKeyWord(s[i:end]) {
+			rest := strings.TrimLeft(s[end:], " \t")
+			if rest != "" && (rest[0] == '=' || rest[0] == ':') {
+				value := strings.TrimLeft(rest[1:], " \t")
+				if !maskedValue(value) {
+					return true
+				}
+			}
+		}
+		i = end
+	}
+	return false
+}
+
+func maskedValue(value string) bool {
+	rest, ok := strings.CutPrefix(value, redacted)
+	return ok && (rest == "" || isKeyDelimiter(rest[0]))
+}
+
+func isKeyChar(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '.' || c == '-'
+}
+
+func isKeyDelimiter(c byte) bool {
+	return strings.IndexByte(" \t\r\n?&;,(){}'\"", c) >= 0
+}
+
+func hasSecretKeyWord(key string) bool {
+	lower := make([]byte, len(key))
+	for i := 0; i < len(key); i++ {
+		c := key[i]
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		lower[i] = c
+	}
+	for _, w := range secretKeyWords {
+		if strings.Contains(string(lower), w) {
+			return true
+		}
+	}
+	return false
 }

@@ -12,8 +12,15 @@ pub(crate) const REDACTED: &str = "[redacted]";
 /// - any `password=` or `sslpassword=` pair, whatever the first key is;
 /// - the native `user:password@net(addr)/db` split.
 ///
-/// Input that cannot be parsed is redacted whole rather than passed through.
+/// Input that cannot be parsed is redacted whole rather than passed through. A final safety net
+/// redacts the whole DSN when the result still holds a credential separator or secret-looking key
+/// that no redactor masked (see `holds_credential`).
 pub fn redact_dsn(dsn: &str) -> String {
+    let out = redact_dsn_parts(dsn);
+    if holds_credential(&out) { REDACTED.into() } else { out }
+}
+
+fn redact_dsn_parts(dsn: &str) -> String {
     if dsn.is_empty() {
         return String::new();
     }
@@ -77,16 +84,17 @@ pub(crate) fn cut_jdbc_prefix(s: &str) -> Option<&str> {
 
 /// Go's `redactJDBCRest`: the text after a `jdbc:` prefix redacted as its own DSN. Some JDBC URLs
 /// append `;key=value` properties to the host (`sqlserver://h:1433;databaseName=x;password=s3cret`):
-/// the text before the first `;` is redacted as a DSN and the properties get their secret keys
-/// masked. An `@` among the properties could belong to a password holding `;`, so that redacts the
+/// the text before the first `;` (when no `?` query has started) is redacted as a DSN and the
+/// properties get their secret keys masked. An `@` among the properties could belong to a password holding `;`, so that redacts the
 /// whole text, as does a key that is not valid percent-encoding.
 fn redact_jdbc_rest(rest: &str) -> String {
-    let Some((head, props)) = rest.split_once(';') else { return redact_dsn(rest) };
+    // Without a `;` or inside a query, where `;` is a parameter separator that `redact_query` reads.
+    let Some((head, props)) = rest.split_once(';').filter(|(head, _)| !head.contains('?')) else { return redact_dsn_parts(rest) };
     if props.contains('@') {
         return REDACTED.into();
     }
     match redact_query(props) {
-        Some(props) => format!("{};{props}", redact_dsn(head)),
+        Some(props) => format!("{};{props}", redact_dsn_parts(head)),
         None => REDACTED.into(),
     }
 }
@@ -102,7 +110,8 @@ fn redact_trailing_query(s: &str) -> Option<String> {
 /// ordinary characters, where `url.Parse` would end the authority at either. libpq stops at the
 /// first `@`; this runs to the last one before the first `/`, which masks at least as much. A password such as `2024#s3cret` or `?s3cret` is then masked instead of being read as a
 /// port plus a fragment or query. `None` when the user name itself holds `#` or `?`, or there is no
-/// password to mask (`mysql://a?x=b@tcp(db)/o`): the credentials cannot be bounded.
+/// password to mask (`mysql://a?x=b@tcp(db)/o`), or the text after that `@` is not just a host: the
+/// credentials cannot be bounded.
 fn bind_userinfo(dsn: &str) -> Option<String> {
     let rest = dsn.split_once("://").unwrap_or_default().1;
     let span = &rest[..rest.find('/').unwrap_or(rest.len())];
@@ -111,6 +120,12 @@ fn bind_userinfo(dsn: &str) -> Option<String> {
     };
     let (user, _) = span[..at].split_once(':')?;
     if user.contains(['?', '#']) {
+        return None;
+    }
+    // Past the `@` only a host may follow. Query parameters there are a query the `@` was found
+    // inside (`h:5432?application_name=a@b&password=s3cret`), which libpq reads as a query, so the
+    // credentials cannot be bounded.
+    if span[at + 1..].contains(['?', '#', '&', ';', '=']) {
         return None;
     }
     Some(format!("{}{user}:{REDACTED}{}", &dsn[..dsn.len() - rest.len()], &rest[at..]))
@@ -441,9 +456,17 @@ fn redact_tail(tail: &str) -> Option<String> {
 fn redact_query(query: &str) -> Option<String> {
     let mut out = String::with_capacity(query.len());
     let mut rest = query;
+    // The previous parameter was a secret and ended at `;`.
+    let mut after_secret = false;
     while !rest.is_empty() {
         let end = rest.find(['&', ';']).unwrap_or(rest.len());
         let (param, after) = rest.split_at(end);
+        // `password=a;b`: the part after a `;` with no `=` of its own may be the rest of the secret
+        // (`{s3;cret}` in SQL Server style properties).
+        if after_secret && !param.is_empty() && !param.contains('=') {
+            return None;
+        }
+        after_secret = false;
         match param.split_once('=') {
             Some((raw_key, _)) => {
                 let key = unescape(raw_key)?;
@@ -451,6 +474,7 @@ fn redact_query(query: &str) -> Option<String> {
                 if SECRET_QUERY_KEYS.iter().any(|k| fold_eq(&key, k)) {
                     out.push('=');
                     out.push_str(REDACTED);
+                    after_secret = after.starts_with(';');
                 } else {
                     out.push_str(&param[raw_key.len()..]);
                 }
@@ -520,4 +544,56 @@ fn escape_userinfo(s: &str) -> String {
         }
     }
     out
+}
+
+/// Go's `holdsCredential`, the safety net behind `redact_dsn`: whatever redactors ran, a result that
+/// still holds a credential separator or a secret-looking key that was not masked redacts the whole
+/// DSN. It trades diagnostics for safety, so a DSN such as `host=db:5432 user=a@b.c` is hidden whole.
+fn holds_credential(s: &str) -> bool {
+    unmasked_separator(s) || unmasked_secret_key(s)
+}
+
+/// Go's `unmaskedSeparator`: an `@` with a `:` before it (after any `scheme://`) that is not right
+/// after `[redacted]`. A user with no password has no `:`, and a masked password ends in the mask.
+fn unmasked_separator(s: &str) -> bool {
+    let after = s.split_once("://").map_or(s, |(_, after)| after);
+    after.bytes().enumerate().any(|(i, b)| b == b'@' && !after[..i].ends_with(REDACTED) && after[..i].contains(':'))
+}
+
+/// Go's `secretKeyWords`: a key holding one of these has a value that must be masked.
+const SECRET_KEY_WORDS: [&str; 5] = ["password", "passwd", "pwd", "secret", "token"];
+
+/// Go's `unmaskedSecretKey`: a secret-looking key, at the start of the text or after a delimiter,
+/// followed by `=` or `:` and a value that is not `[redacted]`.
+fn unmasked_secret_key(s: &str) -> bool {
+    let b = s.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if !is_key_char(b[i]) || i > 0 && !is_key_delimiter(b[i - 1]) {
+            i += 1;
+            continue;
+        }
+        let end = b[i..].iter().position(|&c| !is_key_char(c)).map_or(b.len(), |n| i + n);
+        let key = s[i..end].to_ascii_lowercase();
+        if SECRET_KEY_WORDS.iter().any(|w| key.contains(w)) {
+            let rest = s[end..].trim_start_matches([' ', '\t']);
+            if rest.starts_with(['=', ':']) && !masked_value(rest[1..].trim_start_matches([' ', '\t'])) {
+                return true;
+            }
+        }
+        i = end;
+    }
+    false
+}
+
+fn masked_value(value: &str) -> bool {
+    value.strip_prefix(REDACTED).is_some_and(|rest| rest.bytes().next().is_none_or(is_key_delimiter))
+}
+
+fn is_key_char(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.' | b'-')
+}
+
+fn is_key_delimiter(c: u8) -> bool {
+    matches!(c, b' ' | b'\t' | b'\r' | b'\n' | b'?' | b'&' | b';' | b',' | b'(' | b')' | b'{' | b'}' | b'\'' | b'"')
 }
