@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 use spectra_base::gojson::GoTime;
-use spectra_base::gojsondecode::{self, Value};
+use spectra_base::gojsondecode::{self, Value, parse_int, parse_uint, unmarshal_type_error};
 
 #[derive(Debug, Deserialize)]
 struct GoType {
@@ -65,18 +65,10 @@ struct Walk<'t> {
     saved: Option<String>,
 }
 
-/// Go's `UnmarshalTypeError.Error`.
-fn type_error(value: &str, go: &str, ctx: Context<'_>) -> String {
-    match ctx {
-        Some((strukt, path)) => format!("json: cannot unmarshal {value} into Go struct field {strukt}.{path} of type {go}"),
-        None => format!("json: cannot unmarshal {value} into Go value of type {go}"),
-    }
-}
-
 impl Walk<'_> {
     fn save(&mut self, value: &str, t: &GoType, ctx: Context<'_>) {
         if self.saved.is_none() {
-            self.saved = Some(type_error(value, &t.go, ctx));
+            self.saved = Some(unmarshal_type_error(value, &t.go, ctx));
         }
     }
 
@@ -125,8 +117,8 @@ impl Walk<'_> {
 
     fn number(&mut self, lit: &str, t: &GoType, ctx: Context<'_>) {
         let ok = match t.kind.as_str() {
-            "int" => fits_int(lit, t.bits),
-            "uint" => fits_uint(lit, t.bits),
+            "int" => parse_int(lit, t.bits).is_some(),
+            "uint" => parse_uint(lit, t.bits).is_some(),
             "float" => fits_float(lit, t.bits),
             _ => return self.save("number", t, ctx),
         };
@@ -152,8 +144,8 @@ impl Walk<'_> {
         let key = t.key.and_then(|k| types.get(k));
         let key_ok: fn(&str, u32) -> bool = match key.map(|k| k.kind.as_str()) {
             Some("string" | "text_unmarshaler") | None => |_, _| true,
-            Some("int") => fits_int,
-            Some("uint") => fits_uint,
+            Some("int") => |k, bits| parse_int(k, bits).is_some(),
+            Some("uint") => |k, bits| parse_uint(k, bits).is_some(),
             Some(_) => {
                 self.save("object", t, ctx);
                 return Ok(());
@@ -175,33 +167,20 @@ impl Walk<'_> {
 /// A type's own `UnmarshalJSON` (never called with `null`, which every one here takes as a no-op).
 fn unmarshal_json(t: &GoType, v: &Value<'_>, ctx: Context<'_>) -> Result<(), String> {
     match t.go.as_str() {
-        "time.Time" => match v {
-            Value::String(s) => GoTime::parse_rfc3339(s).map(|_| ()),
-            _ => Err("Time.UnmarshalJSON: input is not a JSON string".into()),
-        },
+        "time.Time" => gojsondecode::time(v, &mut GoTime::zero()),
         // A name, or the integer the type stored before it had names: Go decodes the latter into an
         // `int`, and that type error carries the field it was found in.
         "storagestate.SnapshotKind" | "storagestate.SpotlightStatus" => {
             let value = match v {
                 Value::String(_) => return Ok(()),
-                Value::Number(lit) if fits_int(lit, 64) => return Ok(()),
+                Value::Number(lit) if parse_int(lit, 64).is_some() => return Ok(()),
                 Value::Number(lit) => format!("number {lit}"),
                 other => other.kind().to_string(),
             };
-            Err(type_error(&value, "int", ctx))
+            Err(unmarshal_type_error(&value, "int", ctx))
         }
         _ => Ok(()),
     }
-}
-
-/// Go's `strconv.ParseInt(lit, 10, 64)` succeeds and the value fits `bits`.
-fn fits_int(lit: &str, bits: u32) -> bool {
-    lit.parse::<i64>().is_ok_and(|n| bits >= 64 || (n >> (bits - 1)) == 0 || (n >> (bits - 1)) == -1)
-}
-
-/// Go's `strconv.ParseUint(lit, 10, 64)` succeeds and the value fits `bits`.
-fn fits_uint(lit: &str, bits: u32) -> bool {
-    !lit.starts_with('+') && lit.parse::<u64>().is_ok_and(|n| bits >= 64 || n >> bits == 0)
 }
 
 /// Go's `strconv.ParseFloat(lit, bits)` succeeds: it fails only past the type's range.
