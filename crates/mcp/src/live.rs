@@ -9,9 +9,8 @@
 //! changes: the load verdict (with hysteresis), memory pressure or throttling, at most once per
 //! [`HEALTH_MIN_INTERVAL`]; a burst of alert events becomes one update after [`ALERT_DEBOUNCE`].
 //!
-//! The daemon is reached through [`HostWatch`]. The Rust build has no daemon client for the
-//! watch RPCs yet (#809), so [`NotPorted`] is the default source and the two resources answer
-//! that they are not ported; everything else here runs against any other source.
+//! The daemon is reached through [`HostWatch`]; [`crate::daemon::DaemonWatch`] is the real
+//! source, and the tests run the hub against scripted ones.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -26,7 +25,7 @@ use spectra_base::gojson::{self, GoTime};
 
 use crate::ctx::{Cancel, lock};
 use crate::resources::{FIRING_ALERTS_URI, HOST_HEALTH_URI, Read, live};
-use crate::wire::{RpcError, quote};
+use crate::wire::RpcError;
 
 /// Go's `defaultLivePollInterval`: local sampling and daemon reconnects while no stream is up.
 pub const POLL_INTERVAL: Duration = Duration::from_secs(30);
@@ -72,8 +71,6 @@ pub enum WatchError {
     Timeout,
     /// The daemon answered with an error.
     Daemon(String),
-    /// The Rust build cannot reach the daemon's watch RPCs yet.
-    NotPorted,
 }
 
 impl std::fmt::Display for WatchError {
@@ -82,7 +79,6 @@ impl std::fmt::Display for WatchError {
             WatchError::Unavailable => f.write_str("spectra daemon is not running"),
             WatchError::Timeout => f.write_str("spectra daemon call timed out"),
             WatchError::Daemon(m) => f.write_str(m),
-            WatchError::NotPorted => f.write_str("the daemon watch client is not ported to the Rust build"),
         }
     }
 }
@@ -105,26 +101,6 @@ pub trait HostWatch: Send + Sync {
     fn connect(&self) -> Option<Box<dyn Stream>>;
     /// One local host sample, for a host without a daemon.
     fn local_sample(&self, cancel: &Cancel) -> Result<Sample, String>;
-}
-
-/// The default source: the Rust build cannot ask the daemon or sample the host for these
-/// resources yet.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct NotPorted;
-
-impl HostWatch for NotPorted {
-    fn current(&self, _: &Cancel) -> Result<(Sample, Vec<Alert>), WatchError> {
-        Err(WatchError::NotPorted)
-    }
-    fn alerts(&self, _: &Cancel, _: &str, _: i64) -> Result<Option<Vec<Alert>>, WatchError> {
-        Err(WatchError::NotPorted)
-    }
-    fn connect(&self) -> Option<Box<dyn Stream>> {
-        None
-    }
-    fn local_sample(&self, _: &Cancel) -> Result<Sample, String> {
-        Err("the host sampler is not ported to the Rust build".to_string())
-    }
 }
 
 /// Go's `loadPerCPU`.
@@ -662,7 +638,6 @@ impl Hub {
                 },
                 ALERTS_TTL_MS,
             ),
-            Err(WatchError::NotPorted) => Err(not_ported(FIRING_ALERTS_URI)),
             Err(e) => Err(RpcError::new(CODE_SERVER_ERROR, format!("{e}; start it with `spectra daemon start`"))),
         }
     }
@@ -683,7 +658,6 @@ impl Hub {
                 let verdict = self.level_verdict(true).unwrap_or_default();
                 json_read(HOST_HEALTH_URI, &health_doc(&sample, true, alerts.len(), &verdict), HOST_HEALTH_TTL_MS)
             }
-            Err(WatchError::NotPorted) => Err(not_ported(HOST_HEALTH_URI)),
             Err(WatchError::Unavailable) => {
                 let sample = self.local_host_sample(cancel).map_err(|e| RpcError::new(CODE_SERVER_ERROR, format!("sample host: {e}")))?;
                 let verdict = self.level_verdict(false).unwrap_or_default();
@@ -699,17 +673,6 @@ impl Hub {
         }
         self.source.local_sample(cancel)
     }
-}
-
-/// The answer for a live resource whose source is not ported.
-fn not_ported(uri: &str) -> RpcError {
-    RpcError::new(
-        0,
-        format!(
-            "resource {} needs the daemon watch client, which is not yet ported to the Rust build of spectra-mcp; use the Go build",
-            quote(uri)
-        ),
-    )
 }
 
 #[cfg(test)]

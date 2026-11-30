@@ -426,14 +426,3 @@ fn the_live_resources_answer_a_missing_daemon() {
     assert!(text.contains(r#""load_verdict":"hold""#) && !text.contains("active_alerts"), "{text}");
     assert_eq!((health.ttl_ms, health.cache_scope), (10_000, "private"));
 }
-
-#[test]
-fn the_default_source_is_not_ported() {
-    let (h, _) = hub(&Fake::new(false), Timing::default(), clock());
-    let hub = Hub::new(Arc::new(NotPorted), clock(), Timing::default());
-    let e = hub.read_alerts(&Cancel::new()).err().expect("not ported");
-    assert_eq!(e.code, 0);
-    assert!(e.message.contains("\"spectra://alerts/firing\"") && e.message.contains("not yet ported"), "{}", e.message);
-    assert!(hub.read_health(&Cancel::new()).is_err());
-    drop(h);
-}

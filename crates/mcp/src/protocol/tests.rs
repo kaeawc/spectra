@@ -18,10 +18,10 @@ fn a_host_without_a_daemon_answers_as_go_does() {
             r#"{"alerts":[],"daemon":"not running","message":"start it with `spectra daemon start` or install it with `spectra daemon install`"}"#
         )
     );
-    // Its host sample is not ported: the read says so, as Go's local sampler failing would.
-    let e = proto.read(&Cancel::new(), HOST_HEALTH_URI).err().expect("health");
-    assert_eq!(e.code, -32000);
-    assert!(e.message.starts_with("sample host: the host sampler is not yet ported"), "{}", e.message);
+    // Its health is the host's own sample, with no daemon section.
+    let health = proto.read(&Cancel::new(), HOST_HEALTH_URI).expect("health");
+    let text = health.contents[0].text.clone().unwrap_or_default();
+    assert!(text.starts_with(r#"{"daemon":"not running","at":""#) && !text.contains("active_alerts"), "{text}");
 }
 
 #[test]

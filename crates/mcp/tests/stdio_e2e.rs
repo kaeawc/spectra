@@ -259,11 +259,11 @@ fn check_portable_tools(c: &mut Client) {
 
 /// The daemon tools without a daemon, a macOS-only tool off macOS, and an unknown tool.
 fn check_degraded_answers(c: &mut Client) {
-    // Go answers `daemon_unavailable`; the daemon RPCs are not ported yet (#809), so until then
-    // they say so, promptly and as an error.
+    // Go answers `daemon_unavailable`, promptly and as an error.
     let (res, took) = c.call_tool("alerts", &json!({}));
     assert!(took < Duration::from_secs(10), "alerts took {took:?} without a daemon");
-    assert!(is_error(&res) && result_text(&res).contains("not yet ported"), "alerts without a daemon = {}", result_text(&res));
+    let r: Value = serde_json::from_str(&result_text(&res)).unwrap_or_default();
+    assert!(is_error(&res) && r["error"] == "daemon_unavailable", "alerts without a daemon = {}", result_text(&res));
 
     if !cfg!(target_os = "macos") {
         let (res, _) = c.call_tool("timemachine", &json!({}));
