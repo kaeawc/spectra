@@ -74,8 +74,8 @@ worth the engineering for that capability slice.
 Source build is the only supported channel today. It keeps distribution
 honest while the product surface is still changing quickly:
 
-- `make build` produces the unprivileged CLI.
-- `make build-all` produces both `spectra` and `spectra-helper`.
+- `make build` (or its alias `make build-all`) produces `spectra`,
+  `spectra-helper` and `spectra-mcp` from the Rust workspace.
 - `spectra install-helper` copies the helper to
   `/Library/PrivilegedHelperTools/spectra-helper`, writes
   `/Library/LaunchDaemons/dev.spectra.helper.plist`, and loads it with
