@@ -43,7 +43,11 @@ func hasURLScheme(s string) bool {
 }
 
 func redactURLDSN(dsn string) string {
-	u, err := url.Parse(dsn)
+	// The query is cut off before parsing and never handed to url.Parse: the
+	// MongoDB driver has no fragment handling, so a "#" in it belongs to a value
+	// or key, and url.Parse would split it off and print it back unmasked.
+	head, query, hasQuery := strings.Cut(dsn, "?")
+	u, err := url.Parse(head)
 	if err != nil {
 		return redacted
 	}
@@ -52,16 +56,21 @@ func redactURLDSN(dsn string) string {
 			u.User = url.UserPassword(u.User.Username(), redacted)
 		}
 	}
-	if u.RawQuery != "" {
-		q, ok := redactQuery(u.RawQuery)
-		if !ok {
-			return redacted
-		}
-		u.RawQuery = q
-	}
 	// url.UserPassword escapes the placeholder's brackets; undo that so the
 	// output reads as [redacted] rather than %5Bredacted%5D.
-	return strings.Replace(u.String(), url.QueryEscape(redacted), redacted, 1)
+	out := strings.Replace(u.String(), url.QueryEscape(redacted), redacted, 1)
+	if !hasQuery {
+		return out
+	}
+	// url.Parse rejects control characters anywhere in the string.
+	if strings.IndexFunc(query, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
+		return redacted
+	}
+	q, ok := redactQuery(query)
+	if !ok {
+		return redacted
+	}
+	return out + "?" + q
 }
 
 // secretKeywords are the libpq keywords whose values are masked.
@@ -77,9 +86,12 @@ var secretQueryKeys = []string{"password", "sslpassword", "tlscertificatekeyfile
 // redactQuery masks the value of each secret parameter in a raw URL query,
 // keeping every other parameter, the order and the separators as written.
 // Parameters are separated by "&" or ";" (the MongoDB driver splits on both),
-// and keys are percent-decoded and compared case-insensitively, as the libpq
-// and MongoDB URI parsers do. It reports false when a key is not valid
-// percent-encoding, so the caller redacts the whole DSN.
+// and keys are percent-decoded and compared with Unicode case folding, which
+// covers the lower-casing the MongoDB driver applies (the Kelvin sign U+212A
+// reads as "k"). A "#" is not a separator: a secret value runs to the next
+// separator or the end, "#" included, and a key after "#" is still checked.
+// It reports false when a key is not valid percent-encoding, so the caller
+// redacts the whole DSN.
 func redactQuery(query string) (string, bool) {
 	var b strings.Builder
 	for query != "" {
@@ -109,32 +121,11 @@ func redactQuery(query string) (string, bool) {
 
 func isSecretQueryKey(key string) bool {
 	for _, k := range secretQueryKeys {
-		if asciiEqualFold(key, k) {
+		if strings.EqualFold(key, k) {
 			return true
 		}
 	}
 	return false
-}
-
-// asciiEqualFold is strings.EqualFold limited to ASCII, so Go and the Rust
-// port agree: EqualFold also folds "ſ" (U+017F) to "s".
-func asciiEqualFold(a, b string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := 0; i < len(a); i++ {
-		x, y := a[i], b[i]
-		if 'A' <= x && x <= 'Z' {
-			x += 'a' - 'A'
-		}
-		if 'A' <= y && y <= 'Z' {
-			y += 'a' - 'A'
-		}
-		if x != y {
-			return false
-		}
-	}
-	return true
 }
 
 // redactKeywordDSN handles libpq keyword form: "host=x password=y dbname=z".
@@ -175,7 +166,7 @@ func isKeywordSpace(r rune) bool {
 
 func isSecretKeyword(key string) bool {
 	for _, k := range secretKeywords {
-		if asciiEqualFold(key, k) {
+		if strings.EqualFold(key, k) {
 			return true
 		}
 	}

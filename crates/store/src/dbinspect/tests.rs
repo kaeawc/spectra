@@ -62,7 +62,21 @@ fn redact_dsn_masks_passwords() {
         ("postgres://user@db/app?password=&sslmode=disable", "postgres://user@db/app?password=[redacted]&sslmode=disable"),
         ("postgres://user@db/app?password&sslmode=disable", "postgres://user@db/app?password&sslmode=disable"),
         ("postgres://?host=/tmp&password=s3cret", "postgres:?host=/tmp&password=[redacted]"),
-        ("postgres://user@db/app?password=s3cret#frag", "postgres://user@db/app?password=[redacted]#frag"),
+        (
+            "mongodb://db/app?tls=true&tlsCertificateKeyFilePassword=ab#cd",
+            "mongodb://db/app?tls=true&tlsCertificateKeyFilePassword=[redacted]",
+        ),
+        (
+            "mongodb://db/app?tls=true#&tlsCertificateKeyFilePassword=k3y",
+            "mongodb://db/app?tls=true#&tlsCertificateKeyFilePassword=[redacted]",
+        ),
+        ("postgres://user@db/app#frag?password=s3cret", "postgres://user@db/app#frag?password=[redacted]"),
+        (
+            "mongodb://db/app?tlsCertificate%E2%84%AAeyFilePassword=k3y&tls=true",
+            "mongodb://db/app?tlsCertificate%E2%84%AAeyFilePassword=[redacted]&tls=true",
+        ),
+        ("postgres://user@db/app?password=a\nb", "[redacted]"),
+        ("host=db pa\u{17f}\u{17f}word=x", "host=db pa\u{17f}\u{17f}word=[redacted]"),
         (
             "mongodb://db/app?authSource=admin;tlsCertificateKeyFilePassword=k3y",
             "mongodb://db/app?authSource=admin;tlsCertificateKeyFilePassword=[redacted]",

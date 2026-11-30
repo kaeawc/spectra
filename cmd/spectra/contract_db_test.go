@@ -489,6 +489,8 @@ func TestContractDbCases(t *testing.T) {
 			"POSTGRES_URL": "postgresql://app:pw@db.internal/orders?sslpassword=k3y&PASSWORD=other&application_name=svc",
 			"MONGODB_URI":  "mongodb://ops@mongo.internal/admin?tls=true&tlsCertificateKeyFilePassword=k3y",
 			"REDIS_URL":    "redis://cache:6379/0?password=s3cret&dial_timeout=3",
+			"MONGO_URL":    "mongodb://ops@mongo.internal/admin?tls=true&tlsCertificateKeyFilePassword=ab#cd",
+			"POSTGRES_DSN": "mongodb://ops@mongo.internal/admin?tls=true#&tlsCertificateKeyFilePassword=k3y&tlsCertificate%E2%84%AAeyFilePassword=k4y",
 		}, cmds: failing})
 		ctDbRun(t, "db", mode+"-discover-env-only", ctDbCase{args: with("db", "discover"), env: map[string]string{"PGHOST": "localhost", "PGPORT": "5433"}, cmds: failing})
 		for _, sub := range []string{"overview", "schema", "relations", "stats"} {

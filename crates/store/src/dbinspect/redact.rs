@@ -28,6 +28,17 @@ pub(crate) fn has_url_scheme(s: &str) -> bool {
 /// The libpq keywords whose values are masked (Go's `secretKeywords`).
 const SECRET_KEYWORDS: [&str; 2] = ["password", "sslpassword"];
 
+/// Go's `strings.EqualFold` against a lowercase ASCII `want`: the only non-ASCII characters whose
+/// simple case-folding orbit holds an ASCII letter are the Kelvin sign (`k`) and the long s (`s`).
+fn fold_eq(got: &str, want: &str) -> bool {
+    let fold = |c: char| match c {
+        '\u{212A}' => 'k',
+        '\u{17F}' => 's',
+        c => c.to_ascii_lowercase(),
+    };
+    got.chars().map(fold).eq(want.chars())
+}
+
 /// libpq's `isspace`: ASCII whitespace only (Go's `isKeywordSpace`).
 fn is_keyword_space(c: char) -> bool {
     matches!(c, ' ' | '\t'..='\r')
@@ -90,7 +101,7 @@ fn redact_keywords(dsn: &str) -> String {
         .map(|t| match t.value {
             None => t.key.to_string(),
             Some(v) => {
-                let secret = SECRET_KEYWORDS.iter().any(|k| t.key.eq_ignore_ascii_case(k));
+                let secret = SECRET_KEYWORDS.iter().any(|k| fold_eq(t.key, k));
                 format!("{}={}", t.key, if secret { REDACTED } else { v })
             }
         })
@@ -170,19 +181,19 @@ fn redact_url(dsn: &str) -> Option<String> {
 /// The URL query parameters whose values are masked (Go's `secretQueryKeys`).
 const SECRET_QUERY_KEYS: [&str; 4] = ["password", "sslpassword", "tlscertificatekeyfilepassword", "sslclientcertificatekeypassword"];
 
-/// The text after the authority (`/path?query#fragment`) with the query's secret values masked.
+/// The text after the authority (`/path?query`) with the query's secret values masked. The query
+/// starts at the first `?` and runs to the end: `#` is not a separator (Go's `redactURLDSN`).
 /// `None` is a key that is not valid percent-encoding, which redacts the whole DSN.
 fn redact_tail(tail: &str) -> Option<String> {
-    let (before_fragment, fragment) = tail.split_at(tail.find('#').unwrap_or(tail.len()));
-    let Some((path, query)) = before_fragment.split_once('?') else {
+    let Some((before, query)) = tail.split_once('?') else {
         return Some(tail.to_string());
     };
-    Some(format!("{path}?{}{fragment}", redact_query(query)?))
+    Some(format!("{before}?{}", redact_query(query)?))
 }
 
 /// Go's `redactQuery`: the value of each secret parameter masked, every other parameter, the
-/// order and the separators kept as written. Parameters end at `&` or `;`, keys are
-/// percent-decoded and compared ASCII case-insensitively.
+/// order and the separators kept as written. Parameters end at `&` or `;` only, so a secret value
+/// runs through any `#`; keys are percent-decoded and compared with Unicode case folding.
 fn redact_query(query: &str) -> Option<String> {
     let mut out = String::with_capacity(query.len());
     let mut rest = query;
@@ -193,7 +204,7 @@ fn redact_query(query: &str) -> Option<String> {
             Some((raw_key, _)) => {
                 let key = unescape(raw_key)?;
                 out.push_str(raw_key);
-                if SECRET_QUERY_KEYS.iter().any(|k| key.eq_ignore_ascii_case(k)) {
+                if SECRET_QUERY_KEYS.iter().any(|k| fold_eq(&key, k)) {
                     out.push('=');
                     out.push_str(REDACTED);
                 } else {

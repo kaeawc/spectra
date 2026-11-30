@@ -11,7 +11,17 @@
       "engine": "postgres"
     },
     {
+      "name": "POSTGRES_DSN",
+      "value": "mongodb://ops@mongo.internal/admin?tls=true#\u0026tlsCertificateKeyFilePassword=[redacted]\u0026tlsCertificate%E2%84%AAeyFilePassword=[redacted]",
+      "engine": "mongodb"
+    },
+    {
       "name": "MONGODB_URI",
+      "value": "mongodb://ops@mongo.internal/admin?tls=true\u0026tlsCertificateKeyFilePassword=[redacted]",
+      "engine": "mongodb"
+    },
+    {
+      "name": "MONGO_URL",
       "value": "mongodb://ops@mongo.internal/admin?tls=true\u0026tlsCertificateKeyFilePassword=[redacted]",
       "engine": "mongodb"
     },
