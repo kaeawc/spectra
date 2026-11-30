@@ -607,7 +607,9 @@ impl Inner {
             }
         }
         let perm = self.opts.fs.metadata(Path::new(out)).map_or(self.opts.create_perm, |fi| fi.mode & 0o777);
-        spectra_base::fsutil::write_file_atomic(Path::new(out), svg, perm).map_err(|e| format!("flamegraph: write {out}: {e}"))
+        spectra_base::fsutil::write_file_atomic(Path::new(out), svg, perm).map_err(|e| {
+            format!("flamegraph: write {out}: {}", spectra_host::goerr::path_error("open", out, spectra_base::fsutil::cause(&e)))
+        })
     }
 
     /// Marks a job done and enforces `max_finished`; the caller holds the lock.

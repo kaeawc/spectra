@@ -163,7 +163,6 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         idle_timeout: nanos(idle.get()),
         ..server::Options::default()
     });
-    let (gatekeeper_apps, gatekeeper_refresh) = gatekeeper::gatekeeper_collectors(ctx);
     let env = ServiceEnv {
         paths: paths.clone(),
         version: ctx.version.clone(),
@@ -186,8 +185,10 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         jvm: jvm::jvm_collectors(ctx),
         crash: crash::crash_collectors(ctx),
         toolchain: Some(collectors::toolchain_collector(ctx)),
-        gatekeeper_apps: Some(gatekeeper_apps),
-        gatekeeper_refresh: Some(gatekeeper_refresh),
+        // `--assess-gatekeeper` stays inert until the on-disk verdict cache `inspect` reads exists
+        // (#932): the refresher's verdicts would reach no one, and its scans would be wasted.
+        gatekeeper_apps: None,
+        gatekeeper_refresh: None,
         profile: profile::profile_collectors(ctx),
         profile_create_perm: profile::umask_create_perm(ctx),
     };

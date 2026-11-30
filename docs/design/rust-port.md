@@ -125,6 +125,10 @@ collector reads from the host is the CLI's own and is held by the command's case
 of `load` and `idle` asking the daemon first is recorded as `load-daemon/` and `idle-daemon/`:
 the same host fixtures with a scripted daemon that checks the one request it should receive.
 
+`daemon run --assess-gatekeeper` is accepted but does nothing in the Rust build until the on-disk
+seal and verdict cache `inspect` reads is ported (#932): the refresher exists
+(`crates/daemon/src/gatekeeper_refresh.rs`) but is not wired in, since its verdicts would reach no one.
+
 The layers:
 
 1. **Replay fixtures, byte-equal:** recorded subprocess calls, a fake filesystem root, a fixed

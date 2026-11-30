@@ -606,3 +606,21 @@ fn publishing_loses_to_a_cancel_and_a_reserved_publication_cannot_be_cancelled()
     assert!(out.exists());
     let _ = AtomicU32::new(0);
 }
+
+// Go's stage fails with `open <dir>/<tmp>: no such file or directory` when out's directory is gone.
+#[test]
+fn an_svg_that_cannot_be_written_fails_the_job_in_gos_words() {
+    let dir = ShortDir::new();
+    let out = dir.join("missing").join("g.svg").display().to_string();
+    let staged = out.clone();
+    let rig = serve(options(Collectors {
+        flamegraph: Some(Arc::new(move |_, _| {
+            Ok(FlamegraphOutput { svg: Some((staged.clone(), b"<svg/>".to_vec())), ..flamegraph_out("{}", "") })
+        })),
+        ..Collectors::default()
+    }));
+    let id = Rig::id_of(&rig.start(&format!("{{\"kind\":\"flamegraph\",\"pid\":1,\"out\":\"{out}\"}}")));
+    let rec = rig.done(&id);
+    assert_eq!(rec["status"], STATUS_FAILED);
+    assert_eq!(rec["error"], format!("flamegraph: write {out}: open {out}: no such file or directory"));
+}

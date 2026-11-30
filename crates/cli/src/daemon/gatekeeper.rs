@@ -1,3 +1,6 @@
+//! Not wired into `daemon run` yet: `inspect` reads Go's on-disk verdict cache and this build has
+//! none, so a refresh here would fill a cache nothing else reads (#932).
+//!
 //! What the daemon's background Gatekeeper refresher assesses (Go's `startGatekeeperRefresh`): the
 //! apps in `/Applications` and `/Applications/Utilities`, each through the same `spctl` assessment
 //! `inspect --assess-gatekeeper` runs, remembered until its verdict goes stale.
