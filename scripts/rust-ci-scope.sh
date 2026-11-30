@@ -21,7 +21,7 @@ affects_rust() {
     crates/* | contract/* | agent/* | .cargo/* | .config/*) return 0 ;;
     Cargo.toml | Cargo.lock | rust-toolchain.toml | rustfmt.toml | clippy.toml | deny.toml) return 0 ;;
     .github/workflows/rust.yml | .github/actions/rust-toolchain/*) return 0 ;;
-    scripts/rust-ci-scope.sh) return 0 ;;
+    scripts/rust-ci-scope.sh | scripts/check_no_remote_rust.sh) return 0 ;;
     *) return 1 ;;
   esac
 }
