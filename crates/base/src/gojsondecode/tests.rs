@@ -116,3 +116,35 @@ fn a_time_go_accepts_is_kept_not_zeroed() {
         assert_eq!(t, GoTime::parse_rfc3339(want).expect(want), "{input}");
     }
 }
+
+#[test]
+fn a_string_keeps_its_raw_bytes() {
+    let v = decode(br#"["a\u005Ab", "\u00e9\/"]"#, Ok).expect("decode");
+    let Value::Array(items) = v else { panic!("array") };
+    let [Value::String(a), Value::String(b)] = items.as_slice() else { panic!("strings") };
+    assert_eq!((a.as_str(), a.raw()), ("aZb", br"a\u005Ab".as_slice()));
+    assert_eq!((b.as_str(), b.raw()), ("\u{e9}/", br"\u00e9\/".as_slice()));
+}
+
+#[test]
+fn time_parses_the_raw_string_as_go_does() {
+    let parse = |json: &[u8]| decode(json, |v| time(&v, &mut GoTime::zero()));
+    assert_eq!(
+        parse(br#""2026-01-01T00:00:00\u005A""#).expect_err("escaped Z"),
+        r#"parsing time "2026-01-01T00:00:00\\u005A" as "2006-01-02T15:04:05Z07:00": cannot parse "\\u005A" as "Z07:00""#
+    );
+    assert_eq!(
+        parse(br#""2026-01-01T00:00:00z""#).expect_err("lower-case z"),
+        r#"parsing time "2026-01-01T00:00:00z" as "2006-01-02T15:04:05Z07:00": cannot parse "z" as "Z07:00""#
+    );
+    assert!(parse(br#""2026-01-01T00:00:00Z""#).is_ok());
+}
+
+#[test]
+fn type_error_names_the_field_or_the_value() {
+    assert_eq!(
+        unmarshal_type_error("number 1.5", "int", Some(("Query", "processes.pid"))),
+        "json: cannot unmarshal number 1.5 into Go struct field Query.processes.pid of type int"
+    );
+    assert_eq!(unmarshal_type_error("string", "int", None), "json: cannot unmarshal string into Go value of type int");
+}

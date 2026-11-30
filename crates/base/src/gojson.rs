@@ -420,7 +420,8 @@ impl GoTime {
 
 /// The trailing `Z` or `±hh:mm` of an RFC 3339 time.
 fn rfc3339_offset(s: &str) -> Option<jiff::tz::Offset> {
-    if s.ends_with(['Z', 'z']) {
+    // Go's `Z07:00` takes only an upper-case `Z`.
+    if s.ends_with('Z') {
         return Some(jiff::tz::Offset::UTC);
     }
     let tail = s.get(s.len().checked_sub(6)?..)?;
@@ -572,6 +573,7 @@ mod tests {
         }
         assert!(serde_json::from_str::<GoTime>(r#""0001-01-01T00:00:00Z""#).expect("zero").is_zero());
         assert!(GoTime::parse_rfc3339("2026-11-21").is_err(), "a date alone has no instant");
+        assert!(GoTime::parse_rfc3339("2026-11-21T00:00:00z").is_err(), "Go's Z07:00 wants an upper-case Z");
         assert!(serde_json::from_str::<GoTime>("12").is_err());
     }
 

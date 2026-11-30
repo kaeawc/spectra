@@ -7,6 +7,9 @@
 //! only the first such error is reported. [`decode`] hands those decoders the values in order, with
 //! numbers as their literal text.
 
+use std::fmt;
+use std::ops::Deref;
+
 use crate::gojson::GoTime;
 
 /// One JSON value, keys in document order and numbers as written.
@@ -15,7 +18,7 @@ pub enum Value<'a> {
     Null,
     Bool(bool),
     Number(&'a str),
-    String(String),
+    String(Str<'a>),
     Array(Vec<Value<'a>>),
     Object(Vec<(String, Value<'a>)>),
 }
@@ -31,6 +34,49 @@ impl Value<'_> {
             Value::Array(_) => "array",
             Value::Object(_) => "object",
         }
+    }
+}
+
+/// A JSON string: the text Go's `unquote` decodes, which it derefs to, and the bytes between the
+/// quotes as written, which a type's own `UnmarshalJSON` (like `time.Time`'s) reads instead.
+#[derive(Clone, Debug)]
+pub struct Str<'a> {
+    text: String,
+    raw: &'a [u8],
+}
+
+impl<'a> Str<'a> {
+    /// The bytes between the quotes, escapes not decoded.
+    pub fn raw(&self) -> &'a [u8] {
+        self.raw
+    }
+}
+
+impl Deref for Str<'_> {
+    type Target = String;
+
+    fn deref(&self) -> &String {
+        &self.text
+    }
+}
+
+/// Strings compare by their text, however they were written.
+impl PartialEq for Str<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.text == other.text
+    }
+}
+
+impl fmt::Display for Str<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+/// A string written without escapes.
+impl<'a> From<&'a str> for Str<'a> {
+    fn from(s: &'a str) -> Self {
+        Str { text: s.to_string(), raw: s.as_bytes() }
     }
 }
 
@@ -359,7 +405,13 @@ impl<'a> Parser<'a> {
         match c {
             b'{' => self.object(),
             b'[' => self.array(),
-            b'"' => Value::String(self.string()),
+            b'"' => {
+                let start = self.pos;
+                let text = self.string();
+                // `string` stops past the closing quote.
+                let raw = self.data.get(start + 1..self.pos.saturating_sub(1)).unwrap_or_default();
+                Value::String(Str { text, raw })
+            }
             b't' => {
                 self.pos += 4;
                 Value::Bool(true)
@@ -510,12 +562,8 @@ impl Decoder {
         if self.first_error.is_some() {
             return;
         }
-        let msg = if ctx.strukt.is_empty() || ctx.path.is_empty() {
-            format!("json: cannot unmarshal {value} into Go value of type {go_type}")
-        } else {
-            format!("json: cannot unmarshal {value} into Go struct field {}.{} of type {go_type}", ctx.strukt, ctx.path)
-        };
-        self.first_error = Some(msg);
+        let field = (!ctx.strukt.is_empty() && !ctx.path.is_empty()).then_some((ctx.strukt, ctx.path));
+        self.first_error = Some(unmarshal_type_error(value, go_type, field));
     }
 
     /// Go's `string` field: a string sets it, `null` leaves it, anything else is an error.
@@ -540,9 +588,9 @@ impl Decoder {
     /// error naming the literal.
     pub fn int(&mut self, v: &Value<'_>, ctx: &Field<'_>, go_type: &str, dst: &mut i64) {
         match v {
-            Value::Number(n) => match n.parse::<i64>() {
-                Ok(i) if !n.starts_with('+') => *dst = i,
-                _ => self.type_error(&format!("number {n}"), ctx, go_type),
+            Value::Number(n) => match parse_int(n, 64) {
+                Some(i) => *dst = i,
+                None => self.type_error(&format!("number {n}"), ctx, go_type),
             },
             Value::Null => {}
             other => self.type_error(other.kind(), ctx, go_type),
@@ -567,6 +615,32 @@ impl Decoder {
             other => self.type_error(other.kind(), ctx, "[]string"),
         }
     }
+}
+
+/// Go's `UnmarshalTypeError.Error`: `value` (a kind, or `number <literal>`) decoded into `go_type`,
+/// in the field `(struct, path)` when there is one.
+pub fn unmarshal_type_error(value: &str, go_type: &str, field: Option<(&str, &str)>) -> String {
+    match field {
+        Some((strukt, path)) => format!("json: cannot unmarshal {value} into Go struct field {strukt}.{path} of type {go_type}"),
+        None => format!("json: cannot unmarshal {value} into Go value of type {go_type}"),
+    }
+}
+
+/// Go's `strconv.ParseInt(lit, 10, 64)`, then the check that the value fits a `bits`-wide int.
+pub fn parse_int(lit: &str, bits: u32) -> Option<i64> {
+    let n = lit.parse::<i64>().ok()?;
+    let fits = bits >= 64 || (n >> (bits - 1)) == 0 || (n >> (bits - 1)) == -1;
+    fits.then_some(n)
+}
+
+/// Go's `strconv.ParseUint(lit, 10, 64)` (no sign allowed), then the check that the value fits a
+/// `bits`-wide uint.
+pub fn parse_uint(lit: &str, bits: u32) -> Option<u64> {
+    if lit.starts_with('+') {
+        return None;
+    }
+    let n = lit.parse::<u64>().ok()?;
+    (bits >= 64 || n >> bits == 0).then_some(n)
 }
 
 /// Where a value sits for an error message: the innermost struct and the field path.
@@ -605,13 +679,17 @@ fn equal_fold(key: &str, field: &str) -> bool {
 }
 
 /// Go's `time.Time.UnmarshalJSON`: `null` leaves it, a non-string fails, a string must parse as
-/// `time.Parse(time.RFC3339, s)` does. Its error ends the decode.
+/// `time.Parse(time.RFC3339, s)` does. Go hands it the string's raw bytes without unescaping them
+/// (go.dev/issue/47353), so a `\u005A` for `Z` fails. Its error ends the decode.
 pub fn time(v: &Value<'_>, dst: &mut GoTime) -> Result<(), String> {
     match v {
         Value::Null => Ok(()),
         Value::String(s) => {
-            go_parse_rfc3339(s)?;
-            *dst = GoTime::parse_rfc3339(&canonical_rfc3339(s))?;
+            let raw = s.raw();
+            go_parse_rfc3339(raw)?;
+            // Go's parse took only ASCII digits and separators.
+            let text = std::str::from_utf8(raw).map_err(|e| e.to_string())?;
+            *dst = GoTime::parse_rfc3339(&canonical_rfc3339(text))?;
             Ok(())
         }
         _ => Err("Time.UnmarshalJSON: input is not a JSON string".to_string()),
@@ -758,24 +836,25 @@ fn zone(v: &mut &[u8]) -> (bool, &'static str) {
 /// The layout's chunks are walked as Go's `parse` walks them: a literal prefix, then a field;
 /// a field that fails names the field's layout and what was left of the value, a value out of
 /// range says so, and the day is checked against the month last.
-pub fn go_parse_rfc3339(value: &str) -> Result<(), String> {
+pub fn go_parse_rfc3339(value: impl AsRef<[u8]>) -> Result<(), String> {
+    let value = value.as_ref();
     let err = |layout_elem: &str, value_elem: &[u8], message: &str| {
         let q = |b: &[u8]| time_quote(b);
         if message.is_empty() {
             format!(
                 "parsing time {} as {}: cannot parse {} as {}",
-                q(value.as_bytes()),
+                q(value),
                 q(RFC3339.as_bytes()),
                 q(value_elem),
                 q(layout_elem.as_bytes())
             )
         } else {
-            format!("parsing time {}{message}", q(value.as_bytes()))
+            format!("parsing time {}{message}", q(value))
         }
     };
     // (prefix, field) pairs of the layout.
     let chunks = [("", "2006"), ("-", "01"), ("-", "02"), ("T", "15"), (":", "04"), (":", "05"), ("", "Z07:00")];
-    let mut v = value.as_bytes();
+    let mut v = value;
     let mut date = Date { year: 0, month: 1, day: 1 };
     for (prefix, field) in chunks {
         for p in prefix.bytes() {

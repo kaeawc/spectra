@@ -84,7 +84,7 @@ impl D {
                     serde_json::Value::Null
                 }
             },
-            Value::String(s) => serde_json::Value::String(s.clone()),
+            Value::String(s) => serde_json::Value::String(s.to_string()),
             Value::Array(items) => {
                 serde_json::Value::Array(items.iter().map(|i| self.any_value(i, at).unwrap_or(serde_json::Value::Null)).collect())
             }
