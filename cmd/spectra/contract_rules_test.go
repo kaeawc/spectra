@@ -166,6 +166,16 @@ type ctRulesCase struct {
 // with live.
 func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	t.Helper()
+	ctRulesRunDB(t, kind, rc, live, false)
+}
+
+// ctRulesRunDB is ctRulesRun; with goDB the seeded database is also stored
+// beside the case as seed.db, the file the Go build wrote, and the replay
+// starts from that file (case.json then carries no seed rows). Without
+// -contract-update the case starts from the checked-in seed.db, so the file
+// stays one the Go build reads.
+func ctRulesRunDB(t *testing.T, kind string, rc ctRulesCase, live string, goDB bool) {
+	t.Helper()
 	c := contracttest.New(t, kind, rc.name)
 	defer withContractLocal(t)()
 	t.Setenv("SPECTRA_DEBUG", "")
@@ -196,14 +206,21 @@ func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	}
 	rulesLiveSnapshot = func([]int, bool) snapshot.Snapshot { return liveSnap }
 	issuesLiveSnapshot = func(context.Context, string) snapshot.Snapshot { return liveSnap }
+	input := rc.seed
 	if rc.seed != nil {
-		ctRulesWriteSeed(t, filepath.Join(scratch, rc.home, ".spectra", "spectra.db"), rc.seed)
+		dbPath := filepath.Join(scratch, rc.home, ".spectra", "spectra.db")
+		if goDB {
+			ctRulesGoDB(t, c, dbPath, rc.seed)
+			input = nil
+		} else {
+			ctRulesWriteSeed(t, dbPath, rc.seed)
+		}
 	}
 	env := map[string]string{}
 	if rc.home != "" {
 		env["HOME"] = rc.home
 	}
-	c.Input(t, map[string]any{"args": rc.args, "env": env, "now": ctRulesNow, "seed": rc.seed, "live": live})
+	c.Input(t, map[string]any{"args": rc.args, "env": env, "now": ctRulesNow, "seed": input, "live": live})
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -220,6 +237,42 @@ func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	expectStderr(t, c, stderr)
 	if rc.home != "" {
 		ctRulesState(t, c, filepath.Join(scratch, rc.home, ".spectra", "spectra.db"))
+	}
+}
+
+// ctRulesGoDB puts the database a case starts from at dbPath. Under
+// -contract-update it writes seed through the Go store and keeps the closed,
+// checkpointed file (one file, no -wal) as c.Dir/seed.db; otherwise it copies
+// the checked-in seed.db.
+func ctRulesGoDB(t *testing.T, c contracttest.Case, dbPath string, seed *ctRulesSeed) {
+	t.Helper()
+	saved := filepath.Join(c.Dir, "seed.db")
+	if !*contracttest.Update {
+		b, err := os.ReadFile(saved) // #nosec G304 -- checked-in fixture
+		if err != nil {
+			t.Fatalf("%v (write it with -contract-update)", err)
+		}
+		if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dbPath, b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	ctRulesWriteSeed(t, dbPath, seed)
+	if fi, err := os.Stat(dbPath + "-wal"); err == nil && fi.Size() > 0 {
+		t.Fatalf("%s-wal is not checkpointed", dbPath)
+	}
+	b, err := os.ReadFile(dbPath) // #nosec G304 -- scratch file
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(c.Dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(saved, b, 0o644); err != nil { // #nosec G306 -- checked-in fixture
+		t.Fatal(err)
 	}
 }
 
@@ -451,6 +504,15 @@ func TestContractIssuesCases(t *testing.T) {
 	}
 	for _, rc := range cases {
 		ctRulesRun(t, "issues", rc, live)
+	}
+	// The same commands over a database file the Go build wrote: the Rust
+	// replay reads seed.db instead of seeding through its own store.
+	for _, rc := range []ctRulesCase{
+		{"go-db-list-json", home, seed, nil, []string{"issues", "list", "--json"}},
+		{"go-db-update", home, seed, nil, []string{"issues", "update", "--status", "fixed", "seed-1"}},
+		{"go-db-record-fix", home, seed, nil, []string{"issues", "record-fix", "--applied-by", "ops", "--command", "brew upgrade", "--output", "ok", "--exit-code", "2", "seed-1"}},
+	} {
+		ctRulesRunDB(t, "issues", rc, live, true)
 	}
 }
 
