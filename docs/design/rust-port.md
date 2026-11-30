@@ -144,3 +144,6 @@ The layers:
    `crates/daemon/tests/crosswire.rs` runs against Go and Rust builds named by
    `SPECTRA_GO_BIN` and `SPECTRA_RUST_BIN` (skipped without them), with every daemon on a
    temporary `HOME`, `TMPDIR` and short socket directory, killed by the pid it was started with.
+
+Where each layer stands before the cutover, and what still needs a recording from the Go build:
+[Cutover gate audit](cutover-gate.md).
