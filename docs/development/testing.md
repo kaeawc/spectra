@@ -54,6 +54,41 @@ filesystem dependencies on `/Applications`.
 - Wrapper following on small main executables
 - Error path: rejecting non-`.app` paths
 
+## Contract cases and known divergences
+
+The Rust port replays the Go build's recordings in `contract/cases/<kind>/<name>/`
+([parity proof](../design/rust-port.md#parity-proof)). Every replay compares through one
+function, `spectra_contract::Case::check(layer, got)` (or `assert_stdout`, `assert_stderr`,
+`assert_exit`), for the three layers a case records: stdout, stderr and the exit code.
+
+`contract/known-divergences.json` lists the cases whose Rust replay may still differ from the
+frozen Go recording. It starts empty. One entry per case, sorted by `case`:
+
+```json
+[
+  {"case": "timeline/darwin-example", "layers": ["stdout"], "issue": 881, "reason": "Rust drops the stale row Go keeps"}
+]
+```
+
+`case` is the path under `contract/cases`, `layers` the comparisons that may differ (`stdout`,
+`stderr`, `exit`), `issue` the GitHub issue tracking the difference and `reason` one line.
+
+| Listed for this layer? | Equal to Go's recording? | Result |
+| --- | --- | --- |
+| no | yes | pass |
+| no | no | fail, with the first differing line |
+| yes | no | pass, printing `known divergence #N` on stderr |
+| yes | yes | **fail**: remove the entry, the divergence is fixed |
+
+`crates/contract/tests/known_divergences.rs` fails when the file doesn't parse (unknown fields
+are refused), an entry names a case that doesn't exist, `issue` is 0, `reason` is empty or more
+than one line, a case or layer is listed twice, the entries aren't sorted, or the list holds more
+entries than the `CEILING` constant in that test. Raising `CEILING` is how a growth of the list
+is reviewed: the owner accepts it by approving that line.
+
+A difference no case can show (timeouts, cancellation, live-only error text) is not listed here;
+it goes in prose with its issue in [the Rust port design](../design/rust-port.md).
+
 ## What we deliberately do not test
 
 - **Real `/Applications` apps** — too much install-state-dependent.
