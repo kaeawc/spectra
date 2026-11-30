@@ -117,7 +117,8 @@ The host-facts methods (`memory.current`, `thermal.current`, `power.current`, `n
 `daemon-crash/` and `daemon-crash-host/` (`contract_crash.rs` in the daemon and cli crates), the inventory
 methods (`toolchain.current`, `timeline.report`, `snapshot.list`, `snapshot.diff`) as `daemon-inventory/`
 (`contract_inventory.rs`: timeline sources and the live capture are scripted, and the store is a scripted
-reader), and lineage/owner/services/logs
+reader), the profile jobs' parameter checks and unsupported answers as `daemon-profile/`
+(`contract_profile.rs`), and lineage/owner/services/logs
 as `contract/cases/daemon-procinfo/` and
 `daemon-procinfo-host/` (`contract_procinfo.rs` in the daemon and cli crates), but the scripted part is the collector (and the classifier) behind each method: a case says what each collection
 returns, fails with, panics with or waits for, and moves the clock by hand, so the cache, the
@@ -125,6 +126,10 @@ stale marking, the timeouts and the parameter checks are compared byte for byte.
 collector reads from the host is the CLI's own and is held by the command's cases. The CLI side
 of `load` and `idle` asking the daemon first is recorded as `load-daemon/` and `idle-daemon/`:
 the same host fixtures with a scripted daemon that checks the one request it should receive.
+
+`daemon run --assess-gatekeeper` is accepted but does nothing in the Rust build until the on-disk
+seal and verdict cache `inspect` reads is ported (#932): the refresher exists
+(`crates/daemon/src/gatekeeper_refresh.rs`) but is not wired in, since its verdicts would reach no one.
 
 The layers:
 

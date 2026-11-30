@@ -6,17 +6,22 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use spectra_base::hostos::Kind;
 use spectra_base::logger::Value;
 use spectra_store::store::{self, Db};
 
+use crate::gatekeeper_refresh::{self, Refresher};
 use crate::hostwatch::{self, DesktopNotifier, NoopNotifier, Notifier, RateLimitedNotifier, Service, ServiceOptions};
 use crate::metrics;
 use crate::server::{Server, ServiceEnv, Services};
 use crate::stop::Stop;
-use crate::{daemoncrash, daemonhost, daemoninventory, daemonjvm, daemonprocess, daemonprocinfo};
+use crate::{daemoncrash, daemonhost, daemoninventory, daemonjvm, daemonprocess, daemonprocinfo, daemonprofile};
 
 /// How long shutdown waits for the host-watch loop to finish its tick and its writes.
 const WATCH_STOP_WAIT: Duration = Duration::from_secs(10);
+
+/// How long shutdown waits for the profile jobs' captures to end.
+const PROFILE_CLOSE_WAIT: Duration = Duration::from_secs(5);
 
 /// The services of this build: everything Go's `daemonRun` registers that has been ported.
 #[derive(Clone, Copy, Debug, Default)]
@@ -109,8 +114,64 @@ impl Services for HostServices {
             findings_timeout: Duration::ZERO,
         })
         .register(server);
+        start_profiles(server, env);
+        start_gatekeeper(server, env);
         Ok(())
     }
+}
+
+/// Registers the profile jobs. They outlive their client connections, so they are cancelled as soon
+/// as shutdown starts rather than after the connections drain, and then waited for.
+fn start_profiles(server: &Server, env: &ServiceEnv) {
+    let profiles = Arc::new(daemonprofile::Service::new(daemonprofile::Options {
+        collectors: env.profile.clone(),
+        clock: Arc::clone(&env.clock),
+        fs: Arc::clone(&env.host.fs),
+        ids: Arc::new(spectra_base::idgen::default_generator()),
+        os: env.host.os,
+        max_running: 0,
+        max_finished: 0,
+        max_result_bytes: 0,
+        max_input_bytes: 0,
+        create_perm: env.profile_create_perm,
+        result_ttl: Duration::ZERO,
+        slack: Duration::ZERO,
+        poll_interval: Duration::ZERO,
+        sweep_interval: Duration::ZERO,
+    }));
+    profiles.register(server);
+    server.on_shutdown(move || profiles.close(PROFILE_CLOSE_WAIT));
+}
+
+/// Runs the background Gatekeeper refresher when asked for (`--assess-gatekeeper`, macOS only) and
+/// stops it, waiting for the assessment in flight, as the server begins shutting down.
+fn start_gatekeeper(server: &Server, env: &ServiceEnv) {
+    let (true, Some(refresh), Kind::Darwin) = (env.assess_gatekeeper, env.gatekeeper_refresh.clone(), env.host.os.resolve()) else {
+        return;
+    };
+    let refresher = Refresher::new(gatekeeper_refresh::Options {
+        apps: env.gatekeeper_apps.clone(),
+        refresh,
+        interval: Duration::ZERO,
+        pause: Duration::ZERO,
+        wait: None,
+        logger: Arc::clone(&env.logger),
+    });
+    let stop = Stop::new();
+    let thread = {
+        let stop = stop.clone();
+        std::thread::spawn(move || refresher.run(&stop))
+    };
+    let thread = std::sync::Mutex::new(Some(thread));
+    let logger = Arc::clone(&env.logger);
+    server.on_shutdown(move || {
+        stop.stop();
+        if let Some(t) = thread.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
+            && !crate::stop::join_within(t, WATCH_STOP_WAIT)
+        {
+            logger.warn("gatekeeper refresh still running after shutdown wait", &[]);
+        }
+    });
 }
 
 /// Runs the host-watch loop beside the server and stops it, waiting for its tick and writes, as

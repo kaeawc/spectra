@@ -63,7 +63,7 @@ pub fn paths(ctx: &Ctx, opts: &Options) -> Vec<String> {
     paths
 }
 
-fn scan_app_dir(ctx: &Ctx, dir: &str) -> Vec<String> {
+pub(crate) fn scan_app_dir(ctx: &Ctx, dir: &str) -> Vec<String> {
     let Ok(entries) = ctx.fs.read_dir(Path::new(dir)) else { return Vec::new() };
     entries.into_iter().filter(|e| e.name.ends_with(".app")).map(|e| format!("{dir}/{}", e.name)).collect()
 }

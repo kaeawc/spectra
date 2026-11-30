@@ -300,6 +300,11 @@ func ctProtoSnapshotCases() {
 				rows = append(rows, ctProtoSnapshot{ID: s.ID, MachineUUID: in.MachineUUID, TakenAt: s.TakenAt.Format(time.RFC3339Nano), Kind: string(s.Kind), JSON: string(in.SnapshotJSON)})
 			}
 			host.Snapshots = rows
+			// The snapshot listing is read in the background under a 150 ms budget, so a slow
+			// host (a loaded macOS runner opening 124 stored snapshots) would answer the first
+			// completion from an empty listing. Warm it first; a later refresh that overruns its
+			// budget answers from this one, which is the same store.
+			ctProtoWarmSnapshotIDs(t, srv)
 			dir := ctProtoStore(t, ctProtoArtifactFiles(), nil)
 			srv.SetArtifactDir(dir)
 			ctProtoRoot(t, c, map[string]string{"art/sample/keep": "k"}, nil)
@@ -548,4 +553,20 @@ func ctProtoUpdateCases(calm, busy *ctProtoSample) {
 		ctProtoReq(3, "ping", ""),
 	}, "#event", "#sample busy")
 	ctMCPToolSpecs["listen-updates"] = spec
+}
+
+// ctProtoWarmSnapshotIDs loads the snapshot completion listing and waits for it, so no case
+// depends on how fast the host reads its store within completionBudget.
+func ctProtoWarmSnapshotIDs(t *testing.T, srv *Server) {
+	t.Helper()
+	l := &srv.completions.snapshots
+	l.warm(context.Background(), srv.completionClock(), loadSnapshotIDs)
+	l.mu.Lock()
+	done := l.done
+	l.mu.Unlock()
+	select {
+	case <-done:
+	case <-time.After(30 * time.Second):
+		t.Fatal("the snapshot listing did not load")
+	}
 }

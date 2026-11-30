@@ -1,0 +1,219 @@
+{
+  "os": "darwin",
+  "requests": [
+    {
+      "method": "profile.start"
+    },
+    {
+      "method": "profile.start",
+      "params": null
+    },
+    {
+      "method": "profile.start",
+      "params": {}
+    },
+    {
+      "method": "profile.start",
+      "params": [
+        1
+      ]
+    },
+    {
+      "method": "profile.start",
+      "params": "x"
+    },
+    {
+      "method": "profile.start",
+      "params": 5
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "hang",
+        "pid": 1
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": "1"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": 5
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": -1
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "input": "/r.txt"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "out": "/g.svg"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "duration_ms": 1500
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "duration_ms": 61000
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "duration_ms": -1000
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "duration_ms": 288230376151711744
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "interval_ms": 5000
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "interval_ms": -1
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "sample",
+        "pid": 1,
+        "duration_ms": "x"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump",
+        "pid": 1,
+        "input": "/r.txt"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump",
+        "input": "r.txt"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump",
+        "input": "/r.txt",
+        "duration_ms": 1000
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump",
+        "pid": 1,
+        "out": "/raw.txt"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "spindump",
+        "pid": 1,
+        "interval_ms": 10
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "flamegraph",
+        "pid": 1
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "flamegraph",
+        "pid": 1,
+        "out": "g.svg"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "flamegraph",
+        "input": "s.txt",
+        "out": "/g.svg"
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "flamegraph",
+        "pid": 1,
+        "out": "/g.svg",
+        "interval_ms": 10
+      }
+    },
+    {
+      "method": "profile.start",
+      "params": {
+        "kind": "flamegraph",
+        "out": "/g.svg"
+      }
+    }
+  ]
+}

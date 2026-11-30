@@ -58,6 +58,8 @@ impl Tree {
             ("jcmd", "echo 'stub: no JVM' >&2; exit 1"),
             ("jstat", "echo 'stub: no JVM' >&2; exit 1"),
             ("atos", "echo 'stub_symbol (in stub) (stub.c:1)'"),
+            ("sample", "echo 'stub: no such process' >&2; exit 1"),
+            ("spindump", "echo 'stub: no such process' >&2; exit 1"),
         ] {
             let path = bin.join(tool);
             std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("stub tool");
@@ -504,6 +506,13 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("logs.query", r#"{"grep":"a**"}"#),
         ("logs.query", r#"{"last_ms":-1}"#),
         ("services.list", r#"{"domain":"gui"}"#),
+        ("profile.start", r#"{"kind":"hang"}"#),
+        ("profile.start", r#"{"kind":"sample","pid":"1"}"#),
+        ("profile.start", r#"{"kind":"flamegraph","pid":1,"out":"g.svg"}"#),
+        ("profile.start", r#"{"kind":"spindump","pid":1,"input":"/r.txt"}"#),
+        ("profile.status", r#"{"id":"nope"}"#),
+        ("profile.result", r#"{"id":"nope"}"#),
+        ("profile.cancel", r#"{"id":"nope"}"#),
     ] {
         let p = jsonrpc_params(params);
         let go_err = go_client.call_raw(method, Some(&p), Duration::from_secs(5)).expect_err("rejected").to_string();
@@ -524,6 +533,8 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("jvm.explain", r#"{"pid":99999999}"#),
         ("jvm.findings", r#"{"pid":99999999}"#),
         ("snapshot.list", r#"{"kind":"weird"}"#),
+        ("profile.list", "{}"),
+        ("profile.start", r#"{"kind":"sample","pid":99999999}"#),
         ("timeline.report", r#"{"since_ms":-1}"#),
         ("timeline.report", r#"{"since_ms":"1"}"#),
         ("snapshot.diff", "{}"),

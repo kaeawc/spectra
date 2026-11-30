@@ -23,8 +23,10 @@ use crate::flags::{FlagSet, goconv};
 
 pub mod collectors;
 pub mod crash;
+pub mod gatekeeper;
 pub mod jvm;
 pub mod procinfo;
+pub mod profile;
 mod source;
 
 pub use source::{FixedDaemon, HostDaemon, LoggingRunner, ProbeAnswer, ReadError, Signal, SignalError, Source};
@@ -183,8 +185,14 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         jvm: jvm::jvm_collectors(ctx),
         crash: crash::crash_collectors(ctx),
         toolchain: Some(collectors::toolchain_collector(ctx)),
+        // `--assess-gatekeeper` stays inert until the on-disk verdict cache `inspect` reads exists
+        // (#932): the refresher's verdicts would reach no one, and its scans would be wasted.
+        gatekeeper_apps: None,
+        gatekeeper_refresh: None,
         timeline: Some(collectors::timeline_collector(ctx)),
         snapshot_diff: Some(collectors::snapshot_diff_collector(ctx)),
+        profile: profile::profile_collectors(ctx),
+        profile_create_perm: profile::umask_create_perm(ctx),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())
