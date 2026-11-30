@@ -1,0 +1,14 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"host_health\",\"arguments\":{\"samples\":2}}}"
+  ],
+  "host": {
+    "daemon": {
+      "up": true,
+      "current": "{\"result\":{\"active_alerts\":[],\"sample\":{\"at\":\"2026-11-20T11:59:45.5Z\",\"ncpu\":8,\"load1\":3.14159,\"load5\":1.5,\"load15\":1.25,\"memory_pressure\":\"warn\",\"swap_used_mb\":12.3456,\"mem_free_pct\":41.999,\"limits\":{\"procs\":{\"current\":100,\"limit\":1000,\"pct\":10}},\"data_free_gb\":120.005,\"thermal_throttled\":false,\"kinds\":{\"jvm\":{\"count\":2,\"cpu_pct\":12.5,\"rss_mb\":4}},\"top_cpu\":[{\"pid\":7,\"name\":\"\\u003cbusy\\u003e \\u0026 co\",\"cpu_pct\":88.5,\"rss_mb\":2}],\"self_cpu_pct\":0}}}",
+      "samples": "{\"result\":[]}"
+    }
+  }
+}
