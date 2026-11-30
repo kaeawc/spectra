@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"sort"
 	"testing"
+	"time"
 
 	"github.com/kaeawc/spectra/internal/clock"
 	"github.com/kaeawc/spectra/internal/contracttest"
 	"github.com/kaeawc/spectra/internal/detect"
 	"github.com/kaeawc/spectra/internal/idgen"
+	"github.com/kaeawc/spectra/internal/jvm"
 	"github.com/kaeawc/spectra/internal/rules"
 	"github.com/kaeawc/spectra/internal/snapshot"
 	"github.com/kaeawc/spectra/internal/store"
@@ -108,6 +110,22 @@ func ctRulesLiveBlob(t *testing.T) string {
 	return string(b)
 }
 
+// ctRulesLiveJVMBlob is ctRulesLiveBlob with one running JVM, the input
+// attachCLIHistory needs before it opens the history store.
+func ctRulesLiveJVMBlob(t *testing.T) string {
+	t.Helper()
+	var s snapshot.Snapshot
+	if err := json.Unmarshal([]byte(ctRulesLiveBlob(t)), &s); err != nil {
+		t.Fatal(err)
+	}
+	s.JVMs = []jvm.Info{{PID: 4242, MainClass: "com.example.App"}}
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 // ctRulesMacBlob is a macOS snapshot several built-in rules fire on.
 func ctRulesMacBlob(t *testing.T, id, takenAt string) string {
 	t.Helper()
@@ -166,10 +184,25 @@ type ctRulesCase struct {
 // with live.
 func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	t.Helper()
+	ctRulesRunEnv(t, kind, rc, live, nil)
+}
+
+// ctRulesRunEnv is ctRulesRun with extra environment variables set for the
+// case (recorded in its input). dispatch overwrites cliLogger when verbose
+// output is asked for, so the case pins verboseNow to ctRulesNow in the test
+// zone and puts cliLogger back afterwards.
+func ctRulesRunEnv(t *testing.T, kind string, rc ctRulesCase, live string, extraEnv map[string]string) {
+	t.Helper()
 	c := contracttest.New(t, kind, rc.name)
 	defer withContractLocal(t)()
+	origLogger, origNow := cliLogger, verboseNow
+	defer func() { cliLogger, verboseNow = origLogger, origNow }()
+	verboseNow = func() time.Time { return ctSnapshotTime(t, ctRulesNow).In(time.Local) }
 	t.Setenv("SPECTRA_DEBUG", "")
 	t.Setenv("HOME", rc.home)
+	for k, v := range extraEnv {
+		t.Setenv(k, v)
+	}
 	scratch := t.TempDir()
 	root := t.TempDir()
 	if len(rc.files) > 0 {
@@ -202,6 +235,9 @@ func ctRulesRun(t *testing.T, kind string, rc ctRulesCase, live string) {
 	env := map[string]string{}
 	if rc.home != "" {
 		env["HOME"] = rc.home
+	}
+	for k, v := range extraEnv {
+		env[k] = v
 	}
 	c.Input(t, map[string]any{"args": rc.args, "env": env, "now": ctRulesNow, "seed": rc.seed, "live": live})
 	wd, err := os.Getwd()
@@ -392,6 +428,12 @@ func TestContractRulesCases(t *testing.T) {
 	for _, rc := range cases {
 		ctRulesRun(t, "rules", rc, live)
 	}
+	// With no $HOME the history store has no path; --verbose (or SPECTRA_DEBUG)
+	// logs why on stderr, in the pinned test zone.
+	liveJVM := ctRulesLiveJVMBlob(t)
+	ctRulesRun(t, "rules", ctRulesCase{"verbose-history-no-home", "", nil, nil, []string{"rules", "--verbose"}}, liveJVM)
+	ctRulesRunEnv(t, "rules", ctRulesCase{"verbose-env-history-no-home", "", nil, nil, []string{"rules"}}, liveJVM,
+		map[string]string{"SPECTRA_DEBUG": "1"})
 }
 
 // TestContractIssuesCases records `spectra issues` list, update, acknowledge,

@@ -90,5 +90,7 @@ pub use api::Ctx;
 pub fn run(args: &[String], ctx: &Ctx, stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
     let (args, verbose) = dispatch::strip_verbose_flags(args, ctx.env.as_ref());
     let mut cli = api::Cli::new(ctx, verbose, stdout, stderr);
-    dispatch::dispatch(&mut cli, &args)
+    let code = dispatch::dispatch(&mut cli, &args);
+    cli.flush_logs();
+    code
 }

@@ -3763,7 +3763,7 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 /// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 27)] {
+    for (kind, want) in [("rules", 41), ("issues", 44), ("crash-state", 27)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
@@ -3788,6 +3788,8 @@ fn rules_and_issues_match_go() {
                 local: Arc::new(spectra_store::RootedDisk(scratch.clone())),
                 live_snapshot: Arc::new(spectra_cli::snapshot::FixedLive(live)),
                 ids: Arc::new(spectra_base::idgen::Sequence::new("issue")),
+                // The recorder's `contractProcTZ`: the zone `--verbose` stamps its lines in.
+                tz: jiff::tz::TimeZone::fixed(jiff::tz::Offset::from_seconds(-21_600).expect("offset")),
                 ..Ctx::system("test")
             };
             let (code, out, err) = run(&ctx, &input.args);

@@ -152,6 +152,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         format: spectra_base::logger::Format::Json,
         level: Some(spectra_base::logger::Level::Info),
         clock: Some(Arc::clone(&ctx.clock)),
+        tz: None,
     });
     let nanos = |d: GoDuration| Duration::from_nanos(u64::try_from(d.0).unwrap_or(0));
     let server = server::Server::new(server::Options {
