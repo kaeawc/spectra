@@ -165,13 +165,14 @@ pub fn write_built(w: &mut dyn Write, s: &Snapshot) -> io::Result<()> {
 
 /// Go's `json.Encoder` (`SetIndent("", "  ")`) output for a snapshot stored as `raw`: Go decodes
 /// the blob and encodes it again, which for JSON it marshalled from the same struct only adds
-/// the indentation. `null` decodes to Go's zero snapshot.
+/// the indentation, and writes each time in its canonical form. `null` decodes to Go's zero
+/// snapshot.
 pub fn write_snapshot_json(w: &mut dyn Write, raw: &[u8]) -> io::Result<()> {
     if raw.trim_ascii() == b"null" {
         let zero = super::encoder().encode_to_vec(&Snapshot::default()).map_err(io::Error::other)?;
         return w.write_all(&zero);
     }
-    let mut out = reindent(raw);
+    let mut out = reindent(&spectra_store::snapshot::gotypes::canonical_times(raw));
     out.push(b'\n');
     w.write_all(&out)
 }
