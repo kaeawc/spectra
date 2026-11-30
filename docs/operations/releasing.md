@@ -49,19 +49,32 @@ cannot be stapled, so Gatekeeper checks the ticket online the first time a
 quarantined copy runs. Each signed binary must pass what `spectra
 install-helper --require-signed` checks: a `Developer ID Application`
 authority and strict `codesign --verify`. The job then repacks the darwin
-archives and rewrites `checksums.txt` before the manifest is signed. Without
+archives and rewrites `SHA256SUMS` and `checksums.txt` before the manifest is signed. Without
 the signing secrets it warns and passes the archives through unsigned, unless
 the repository variable `SPECTRA_REQUIRE_MACOS_SIGNING` is `true`; the secrets
 are listed in `packaging/release/README.md`.
 
-The `build` job forces cgo on for both darwin targets (Go otherwise drops
-cgo when cross-compiling darwin/amd64 on the arm64 runner) and builds the
-Linux targets static with cgo off, then fails if any binary was built with the
-wrong cgo setting or if `spectra version` does not print the tag.
+The `build` matrix runs `scripts/dist.sh` for each target on its own native
+runner, with `cargo build --locked --profile dist` and the tag stamped through
+`SPECTRA_VERSION`: `aarch64-apple-darwin` (`macos-26`), `x86_64-apple-darwin`
+(`macos-26-intel`), `x86_64-unknown-linux-musl` (`ubuntu-24.04`) and
+`aarch64-unknown-linux-musl` (`ubuntu-24.04-arm`); there is no cross toolchain.
+Each job fails if a Linux binary is not statically linked or if `spectra
+version`, `spectra-mcp --version`, `spectra-helper --version` or `spectra
+capabilities --json` do not report the tag, and writes a CycloneDX SBOM for its
+archive. The `package` job then collects the four archives, writes `SHA256SUMS`
+and `checksums.txt`, renders and audits the Homebrew formula, and signs a
+manifest over the real archives with a throwaway key as a dry run. A manual
+`workflow_dispatch` run stops there. After `codesign` and `sign`, the `attest`
+job attaches SLSA build provenance and the SBOM to each final archive as GitHub
+artifact attestations; check one with
+`gh attestation verify spectra_<tag>_<os>_<arch>.tar.gz --repo kaeawc/spectra`.
 
 Published release assets are the four platform archives
 (`spectra_<tag>_{darwin,linux}_{arm64,amd64}.tar.gz`, each with `spectra`,
-`spectra-mcp` and `spectra-helper`), `checksums.txt`, `spectra-release.json`,
+`spectra-mcp` and `spectra-helper`), the per-archive `spectra_<tag>_<os>_<arch>.cdx.json`
+SBOMs, `SHA256SUMS`, `checksums.txt` (the same file under the name the install
+script and formula render read), `spectra-release.json`,
 `spectra-release.json.sig`, and the rendered Homebrew formula `spectra.rb`.
 The formula is kept outside the signed manifest, which covers the archives.
 
