@@ -86,6 +86,15 @@ than one line, a case or layer is listed twice, the entries aren't sorted, or th
 entries than the `CEILING` constant in that test. Raising `CEILING` is how a growth of the list
 is reviewed: the owner accepts it by approving that line.
 
+An entry's key is the case alone, with no OS or replayer, so it covers every replay of that case:
+the alerts replay runs each case on Linux and Darwin, and `daemon-procinfo` is replayed by the
+daemon and CLI crates. A case that differs in only one of its replays can't be listed (the other
+replay would fail as "now matches"); split it into two recordings first. One test compares Rust
+with a value derived from a recording rather than through `Case::check`, and the list doesn't
+excuse it: `a_job_answers_what_go_answered_a_direct_call` in `crates/mcp/tests/tools_report.rs`
+(`mcp/tool-report-orphans-darwin`). Listing that case means changing that test in the same PR.
+"Now matches" fires only when some test replays the listed case and layer.
+
 A difference no case can show (timeouts, cancellation, live-only error text) is not listed here;
 it goes in prose with its issue in [the Rust port design](../design/rust-port.md).
 
