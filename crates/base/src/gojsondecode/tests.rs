@@ -101,3 +101,18 @@ fn rfc3339_parse_errors_match_go() {
         r#"parsing time "2026-01-01T00:00:00+25:00": time zone offset hour out of range"#
     );
 }
+
+#[test]
+fn a_time_go_accepts_is_kept_not_zeroed() {
+    let cases = [
+        ("2026-01-01T1:00:00Z", "2026-01-01T01:00:00Z"),
+        ("2026-01-01T00:00:00,5+01:00", "2026-01-01T00:00:00.5+01:00"),
+        ("2026-01-01T00:00:00.1234567891Z", "2026-01-01T00:00:00.123456789Z"),
+        ("2026-01-01T00:00:00.25-07:30", "2026-01-01T00:00:00.25-07:30"),
+    ];
+    for (input, want) in cases {
+        let mut t = GoTime::zero();
+        time(&Value::String(input.into()), &mut t).expect(input);
+        assert_eq!(t, GoTime::parse_rfc3339(want).expect(want), "{input}");
+    }
+}

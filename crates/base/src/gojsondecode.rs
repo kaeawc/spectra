@@ -611,13 +611,37 @@ pub fn time(v: &Value<'_>, dst: &mut GoTime) -> Result<(), String> {
         Value::Null => Ok(()),
         Value::String(s) => {
             go_parse_rfc3339(s)?;
-            if let Ok(t) = GoTime::parse_rfc3339(s) {
-                *dst = t;
-            }
+            *dst = GoTime::parse_rfc3339(&canonical_rfc3339(s))?;
             Ok(())
         }
         _ => Err("Time.UnmarshalJSON: input is not a JSON string".to_string()),
     }
+}
+
+/// A time [`go_parse_rfc3339`] accepted, rewritten in the strict form jiff reads: Go also takes a
+/// one-digit hour, a `,` before the fraction and more than nine fraction digits (it keeps nine).
+fn canonical_rfc3339(s: &str) -> String {
+    let b = s.as_bytes();
+    // `2006-01-02T` is fixed width; the hour is one or two digits.
+    let hour_len = if b.get(12).is_some_and(u8::is_ascii_digit) { 2 } else { 1 };
+    let mut out = String::with_capacity(s.len() + 1);
+    out.push_str(&s[..11]);
+    if hour_len == 1 {
+        out.push('0');
+    }
+    let rest = &s[11..];
+    // The hour, `:04:05`.
+    let clock_end = hour_len + 6;
+    out.push_str(&rest[..clock_end]);
+    let mut tail = &rest[clock_end..];
+    if tail.starts_with(['.', ',']) {
+        let digits = tail[1..].bytes().take_while(u8::is_ascii_digit).count();
+        out.push('.');
+        out.push_str(&tail[1..1 + digits.min(9)]);
+        tail = &tail[1 + digits..];
+    }
+    out.push_str(tail);
+    out
 }
 
 /// Go's `time.quote`: non-ASCII, invalid and control bytes as `\x..`, `"` and `\` escaped.
