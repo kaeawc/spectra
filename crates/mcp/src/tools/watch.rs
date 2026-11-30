@@ -50,7 +50,7 @@ fn host_health(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
     }
     let got = deps.link.with(|c| {
         let (sample, alerts) = c.current()?;
-        let recent = if samples == 0 { None } else { c.samples(None, samples)? };
+        let recent = if samples == 0 { None } else { c.samples(samples)? };
         Ok((sample, alerts, recent))
     });
     let (sample, alerts, recent) = match got {

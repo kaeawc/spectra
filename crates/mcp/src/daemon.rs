@@ -11,7 +11,9 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use jiff::Timestamp;
 use serde_json::value::RawValue;
+use spectra_base::clock::Clock;
 use spectra_base::gojson;
 use spectra_base::logger;
 use spectra_base::proc::CancelToken;
@@ -79,11 +81,48 @@ pub fn tool_error(f: &Failure) -> ToolResult {
 
 /// The daemon's request connection (Go's `s.daemon` and `withDaemon`). A call that finds the
 /// connection gone is retried once on a new one; a call that times out drops the connection so
-/// the next call starts clean. Calls are serialized, as Go's call slot does.
+/// the next call starts clean. Calls are serialized, as Go's call slot does, and one tool call
+/// has one deadline however many daemon calls it makes.
 pub struct Link {
     ctx: Arc<Ctx>,
     timeout: Duration,
     client: Mutex<Option<WatchClient>>,
+}
+
+/// The connection one tool call uses: every call it makes draws on the call's single deadline.
+pub struct Call<'a> {
+    client: &'a WatchClient,
+    clock: &'a dyn Clock,
+    deadline: Timestamp,
+}
+
+impl Call<'_> {
+    /// The client, limited to what is left of the deadline; a spent deadline is a timeout.
+    fn armed(&self) -> Result<&WatchClient, CallError> {
+        let left = self.deadline.duration_since(self.clock.now());
+        if !left.is_positive() {
+            return Err(CallError::Timeout);
+        }
+        self.client.set_timeout(left.unsigned_abs());
+        Ok(self.client)
+    }
+
+    pub fn current(&self) -> Result<(DaemonSample, Option<Vec<DaemonAlert>>), CallError> {
+        self.armed()?.current()
+    }
+
+    /// The daemon's newest `limit` samples; `None` is its `null`.
+    pub fn samples(&self, limit: i64) -> Result<Option<Vec<DaemonSample>>, CallError> {
+        self.armed()?.samples(None, limit)
+    }
+
+    pub fn alerts(&self, state: &str, limit: i64) -> Result<Option<Vec<DaemonAlert>>, CallError> {
+        self.armed()?.alerts(state, limit)
+    }
+
+    pub fn ack(&self, id: &str) -> Result<DaemonAlert, CallError> {
+        self.armed()?.ack(id)
+    }
 }
 
 impl Link {
@@ -91,7 +130,7 @@ impl Link {
         Link { ctx, timeout: CALL_TIMEOUT, client: Mutex::new(None) }
     }
 
-    /// The same link with every call limited to `timeout`.
+    /// The same link with every tool call limited to `timeout`.
     #[must_use]
     pub fn with_timeout(mut self, timeout: Duration) -> Link {
         self.timeout = timeout;
@@ -111,15 +150,18 @@ impl Link {
         self.ctx.daemon.discover(&paths).map(WatchClient::new)
     }
 
-    /// Runs `f` on the connected client.
-    pub fn with<T>(&self, f: impl Fn(&WatchClient) -> Result<T, CallError>) -> Result<T, Failure> {
+    /// Runs `f` on the connected client, within one deadline of `timeout`.
+    pub fn with<T>(&self, f: impl Fn(&Call<'_>) -> Result<T, CallError>) -> Result<T, Failure> {
         let mut slot = lock(&self.client);
+        let clock = self.ctx.clock.as_ref();
+        let budget = jiff::SignedDuration::try_from(self.timeout).unwrap_or(jiff::SignedDuration::MAX);
+        let deadline = clock.now().checked_add(budget).unwrap_or(Timestamp::MAX);
         for _ in 0..2 {
             if slot.is_none() {
-                *slot = Some(self.dial().ok_or(Failure::Unavailable)?.with_timeout(self.timeout));
+                *slot = Some(self.dial().ok_or(Failure::Unavailable)?);
             }
             let client = slot.as_ref().ok_or(Failure::Unavailable)?;
-            match f(client) {
+            match f(&Call { client, clock, deadline }) {
                 Ok(v) => return Ok(v),
                 Err(CallError::Timeout) => {
                     drop_client(&mut slot);
@@ -192,7 +234,7 @@ impl DaemonWatch {
 
 impl HostWatch for DaemonWatch {
     fn current(&self, _: &Cancel) -> Result<(Sample, Vec<Alert>), WatchError> {
-        let (sample, alerts) = self.link.with(WatchClient::current)?;
+        let (sample, alerts) = self.link.with(|c| c.current())?;
         Ok((sample_of(&sample), alerts.unwrap_or_default().iter().map(raw_alert).collect()))
     }
 
@@ -202,7 +244,7 @@ impl HostWatch for DaemonWatch {
     }
 
     fn connect(&self) -> Option<Box<dyn Stream>> {
-        self.link.stream().map(|client| Box::new(DaemonStream { client: Some(client) }) as Box<dyn Stream>)
+        self.link.stream().map(|client| Box::new(DaemonStream { client: Some(Arc::new(client)) }) as Box<dyn Stream>)
     }
 
     fn local_sample(&self, cancel: &Cancel) -> Result<Sample, String> {
@@ -267,7 +309,7 @@ impl Mailbox {
 /// A dedicated daemon connection streaming alert events and host samples (Go's
 /// `daemonStreamClient`).
 struct DaemonStream {
-    client: Option<WatchClient>,
+    client: Option<Arc<WatchClient>>,
 }
 
 /// How often a stream looks at its cancellation.
@@ -279,7 +321,7 @@ impl Stream for DaemonStream {
         let mail = Arc::new(Mailbox::default());
         let stop = Stop::new();
         let reader: JoinHandle<()> = {
-            let (mail, stop) = (Arc::clone(&mail), stop.clone());
+            let (mail, stop, client) = (Arc::clone(&mail), stop.clone(), Arc::clone(&client));
             std::thread::spawn(move || {
                 let (on_ev, on_s) = (Arc::clone(&mail), Arc::clone(&mail));
                 let res = client.subscribe(&stop, true, move |_| on_ev.put(|p| p.event = true), move |s| on_s.put(|p| p.sample = Some(s)));
@@ -290,6 +332,9 @@ impl Stream for DaemonStream {
         let result = loop {
             if cancel.is_cancelled() {
                 stop.stop();
+                // A daemon that never answers `alerts.subscribe` holds the reader in that call,
+                // which only the connection closing ends.
+                client.close();
             }
             let got = mail.take(STREAM_TICK);
             if got.event {

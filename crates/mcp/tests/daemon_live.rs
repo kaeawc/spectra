@@ -221,6 +221,31 @@ fn a_call_past_its_deadline_is_a_timeout_and_the_next_call_reconnects() {
     daemon.stop();
 }
 
+#[test]
+fn one_tool_call_has_one_deadline_however_many_daemon_calls_it_makes() {
+    let dir = Dir::new();
+    let server = Server::new(Options { paths: Paths::in_dir(&dir.str()), version: "dev".into(), ..Options::default() });
+    for (method, answer) in
+        [("watch.current", serde_json::json!({"sample": {"ncpu": 2}, "active_alerts": []})), ("watch.samples", serde_json::json!([]))]
+    {
+        server.register_blocking(method, move |_| {
+            std::thread::sleep(Duration::from_millis(150));
+            reply(&answer).map_err(|e: HandlerError| e)
+        });
+    }
+    let daemon = Daemon::run(server.clone(), Service::new(ServiceOptions::default()), &dir);
+    let link = Link::new(Arc::new(ctx(&dir, false))).with_timeout(Duration::from_millis(250));
+    // Each call fits the 250ms; the two together do not.
+    assert!(link.with(|c| c.current()).is_ok());
+    assert!(link.with(|c| c.samples(1)).is_ok());
+    let both = link.with(|c| {
+        c.current()?;
+        c.samples(1)
+    });
+    assert!(matches!(both, Err(Failure::Timeout)), "{both:?}");
+    daemon.stop();
+}
+
 /// A transcript against a server: lines in, lines out.
 struct Session {
     input: Option<std::io::PipeWriter>,
@@ -408,4 +433,33 @@ fn a_slow_consumer_sees_the_newest_sample_not_a_backlog() {
     assert!(last >= 159.0, "the newest sample never arrived: {seen:?}");
     assert!(seen.len() < 20, "the stalled consumer was handed a backlog: {seen:?}");
     daemon.stop();
+}
+
+#[test]
+fn a_session_ends_even_when_the_daemon_accepts_but_never_answers() {
+    let dir = Dir::new();
+    // A stuck daemon: the socket accepts connections and nothing reads them.
+    let listener = std::os::unix::net::UnixListener::bind(Paths::in_dir(&dir.str()).socket).expect("listen");
+    let accepted = Arc::new(AtomicU64::new(0));
+    let held = Arc::new(Mutex::new(Vec::new()));
+    let (n, h) = (Arc::clone(&accepted), Arc::clone(&held));
+    std::thread::spawn(move || {
+        for conn in listener.incoming().flatten() {
+            h.lock().unwrap_or_else(PoisonError::into_inner).push(conn);
+            n.fetch_add(1, Ordering::SeqCst);
+        }
+    });
+    let (reg, proto) = live_registry(&dir);
+    let mut s = Session::start(reg);
+    subscribe(&mut s, 1, ALERTS);
+    // The watcher's stream is connected and waiting for an answer that never comes.
+    assert!(until(Duration::from_secs(5), || accepted.load(Ordering::SeqCst) >= 1), "the watcher never connected");
+    std::thread::sleep(Duration::from_millis(200));
+    let (tx, ended) = mpsc::channel();
+    std::thread::spawn(move || {
+        s.end();
+        let _ = tx.send(());
+    });
+    assert!(ended.recv_timeout(Duration::from_secs(5)).is_ok(), "the session hung on the stuck daemon");
+    assert!(!proto.hub().running(), "the watcher outlived the session");
 }
