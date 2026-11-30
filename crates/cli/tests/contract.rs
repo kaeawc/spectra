@@ -276,6 +276,7 @@ fn memory_matches_go_through_dispatch() {
             "json-darwin",
             "json-darwin-fallback",
             "json-linux",
+            "json-linux-inf-psi",
             "json-linux-long-line",
             "json-linux-nopsi",
             "linux-no-meminfo",
@@ -283,6 +284,7 @@ fn memory_matches_go_through_dispatch() {
             "text-darwin",
             "text-darwin-fallback",
             "text-linux",
+            "text-linux-inf-psi",
             "text-linux-long-line",
             "text-linux-nopsi",
         ]
@@ -297,10 +299,10 @@ fn memory_matches_go_through_dispatch() {
 
 /// PR #755: on macOS `pressure_free_percent` is `kern.memorystatus_level` when it reads as at
 /// most 100, else the page fraction, which `free_pages_percent` always holds; Linux has no
-/// `free_pages_percent`.
+/// `free_pages_percent`. A case whose report Go could not encode (non-finite PSI) has no JSON.
 #[test]
 fn memory_pressure_free_percent_follows_memorystatus_level() {
-    for case in spectra_contract::cases("memory").iter().filter(|c| c.name.starts_with("json-")) {
+    for case in spectra_contract::cases("memory").iter().filter(|c| c.name.starts_with("json-") && !c.expected_stdout().is_empty()) {
         let input: MemoryInput = case.input();
         let (_, out, _) = run(&memory_ctx(case, &input), &input.args);
         let v: serde_json::Value = serde_json::from_slice(&out).unwrap_or_else(|e| panic!("{}: {e}", case.name));

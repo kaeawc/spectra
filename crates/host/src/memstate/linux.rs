@@ -8,7 +8,7 @@ use spectra_base::gojson::GoTime;
 
 use super::{Error, MemoryState, Options, PROC_ROOT, PressureLevel, SwapUsage};
 use crate::goerr::parse_uint;
-use crate::pressure::{self, gopath};
+use crate::pressure::{self, go_fixed, gopath};
 
 // Available memory matches hostwatch's Linux sample; the PSI cut-offs match the pressure
 // assessment.
@@ -102,7 +102,7 @@ fn apply_proc_vmstat(ms: &mut MemoryState, data: &[u8]) {
 pub(super) fn linux_pressure(ms: &MemoryState) -> (PressureLevel, String) {
     let avail = ms.pressure_free_percent;
     let full10 = ms.psi.and_then(|p| p.full).map(|f| f.avg10);
-    let stalled_all = |v: f64| format!("all tasks stalled on memory {v:.1}% of the last 10s");
+    let stalled_all = |v: f64| format!("all tasks stalled on memory {}% of the last 10s", go_fixed(v, 0, 1));
     let available = || format!("{avail:.1}% of memory available");
     if let Some(v) = full10.filter(|&v| v >= PSI_FULL_CRIT_PCT) {
         return (PressureLevel::Critical, stalled_all(v));
@@ -114,7 +114,7 @@ pub(super) fn linux_pressure(ms: &MemoryState) -> (PressureLevel, String) {
         return (PressureLevel::Warning, stalled_all(v));
     }
     if let Some(some10) = ms.psi.map(|p| p.some.avg10).filter(|&v| v >= PSI_SOME_WARN_PCT) {
-        return (PressureLevel::Warning, format!("some tasks stalled on memory {some10:.1}% of the last 10s"));
+        return (PressureLevel::Warning, format!("some tasks stalled on memory {}% of the last 10s", go_fixed(some10, 0, 1)));
     }
     if avail < AVAIL_WARN_PCT {
         return (PressureLevel::Warning, available());

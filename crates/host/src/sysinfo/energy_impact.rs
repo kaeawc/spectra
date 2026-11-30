@@ -37,7 +37,7 @@ impl ImpactInput {
     /// back into a count over the interval so [`compute_impact`]'s math is unchanged. The
     /// canonical key wins whenever it is present, even as 0.
     ///
-    /// Unlike Go's decoder, key matching is case-sensitive.
+    /// Keys match a field exactly, else case-insensitively, as Go's decoder does.
     pub fn from_json(data: &[u8]) -> Result<ImpactInput, String> {
         gojsondecode::decode(data, decode_record)
     }

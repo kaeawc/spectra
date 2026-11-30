@@ -132,6 +132,14 @@ var linuxMemoryTrees = map[string]struct {
 		"proc/pressure/io":     psiFile("avg10=0.12 avg60=0.30 avg300=0.15 total=793942", "avg10=0.10 avg60=0.18 avg300=0.08 total=496093"),
 		"proc/pressure/memory": psiFile("avg10=12.50 avg60=3.00 avg300=1.00 total=100", "avg10=2.25 avg60=0.50 avg300=0.10 total=50"),
 	}},
+	// PSI the kernel never writes but strconv.ParseFloat takes (#863): JSON
+	// cannot encode +Inf, and the text prints it as Go's %.1f does.
+	"linux-inf-psi": {4096, map[string]string{
+		"proc/meminfo":         linuxMeminfo,
+		"proc/pressure/cpu":    psiFile("avg10=0.00 avg60=0.00 avg300=0.00 total=0", ""),
+		"proc/pressure/io":     psiFile("avg10=0.00 avg60=0.00 avg300=0.00 total=0", ""),
+		"proc/pressure/memory": psiFile("avg10=inf avg60=0.00 avg300=0.00 total=0", "avg10=Infinity avg60=0.00 avg300=0.00 total=0"),
+	}},
 	"linux-nopsi": {65536, map[string]string{
 		"proc/meminfo": linuxMeminfoOld,
 	}},
