@@ -39,6 +39,7 @@ fn stack_logging_disabled_texts() {
         "malloc_history: stack logging not enabled for this process",
         "Malloc stack logging was not enabled",
         "error: no malloc stack logging",
+        "The target process has no stack logs.  Run it with the MallocStackLogging environment variable set to get stack logs.",
     ] {
         assert!(stack_logging_disabled(s), "{s:?}");
     }

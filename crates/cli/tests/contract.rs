@@ -2949,7 +2949,7 @@ fn lsmp_matches_go_through_dispatch() {
 /// usage and flag errors, Linux.
 #[test]
 fn malloc_history_matches_go_through_dispatch() {
-    replay_cases("malloc-history", 36, &inspect_ctx);
+    replay_cases("malloc-history", 37, &inspect_ctx);
 }
 
 // ---- native sampling, flamegraphs, hang classification and spindump (w6.4) ---------------------
