@@ -264,7 +264,7 @@ fn ctx(case: &Case, input: &Input, scratch: &std::path::Path) -> Ctx {
 /// blob, baselines by name or newest, a `live` operand and `--since`, and the operand errors.
 #[test]
 fn diff_matches_go() {
-    replay("diff", 23);
+    replay("diff", 26);
 }
 
 /// `spectra baseline list|drop`, the alias of `snapshot baseline`.
@@ -278,7 +278,7 @@ fn baseline_matches_go() {
 /// and the host, rule, usage and flag errors.
 #[test]
 fn bisect_matches_go() {
-    replay("bisect", 16);
+    replay("bisect", 18);
 }
 
 /// `spectra anomalies` over seeded RSS aggregates: spikes and drops flagged by z-score, the

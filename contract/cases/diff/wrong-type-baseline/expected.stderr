@@ -1,0 +1,1 @@
+baseline "bad-cores": unmarshal: json: cannot unmarshal string into Go struct field HostInfo.host.cpu_cores of type int
