@@ -8,8 +8,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-# Crate names: tailscale*, *nebula*, (kae-)spectra-proxy / spectra_proxy.
-crate_pattern='tailscale|nebula|spectra[-_]proxy'
+# Crate names: tailscale*, tsnet*, *nebula*, (kae-)spectra-proxy / spectra_proxy.
+crate_pattern='tailscale|tsnet|nebula|spectra[-_]proxy'
 # Lockfile sources: the same projects fetched by git or under another crate name.
 source_pattern='tailscale|slackhq/nebula|kaeawc/spectra-proxy'
 shipped=(kae-spectra kae-spectra-helper kae-spectra-mcp)
