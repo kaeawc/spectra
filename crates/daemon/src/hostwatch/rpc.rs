@@ -124,7 +124,9 @@ pub(super) fn history_rpc(svc: &Service, req: &Request) -> HandlerResult {
 }
 
 pub(super) fn origins_rpc(svc: &Service, req: &Request) -> HandlerResult {
-    let processes: Vec<Query> = decode_go_params(req, ORIGINS_PARAMS, origins_params)?;
+    let slice: GoSlice = decode_go_params(req, ORIGINS_PARAMS, origins_params)?;
+    let mut processes = slice.backing;
+    processes.truncate(slice.len);
     if processes.len() > spawnorigin::MAX_QUERIES {
         return Err(HandlerError::invalid_params(format!("at most {} processes per call", spawnorigin::MAX_QUERIES)));
     }
@@ -133,30 +135,39 @@ pub(super) fn origins_rpc(svc: &Service, req: &Request) -> HandlerResult {
 
 const ORIGINS_PARAMS: &str = "struct { Processes []spawnorigin.Query \"json:\\\"processes\\\"\" }";
 
+/// A Go `[]spawnorigin.Query`: `backing` up to its capacity, of which the first `len` are the
+/// slice. A repeated key decodes into it again, and Go grows within the capacity without zeroing,
+/// so an element cut off by a shorter array comes back when a later, longer one reaches it.
+#[derive(Default)]
+struct GoSlice {
+    backing: Vec<Query>,
+    len: usize,
+}
+
 /// The fields of `process.origins`' params (`struct { Processes []spawnorigin.Query }`), as Go's
-/// `json.Unmarshal` fills them: elements decode into the slice already there (a repeated key
-/// reuses it, a `null` element keeps what was there), which is then cut to the array's length;
-/// `null` empties it.
-fn origins_params(d: &mut Decoder, pairs: &[(String, Value<'_>)], out: &mut Vec<Query>) -> Result<(), String> {
+/// `json.Unmarshal` fills them: elements decode into what the slice already holds (a `null`
+/// element keeps it); an empty array or `null` drops the capacity too.
+fn origins_params(d: &mut Decoder, pairs: &[(String, Value<'_>)], out: &mut GoSlice) -> Result<(), String> {
     for (key, val) in pairs {
         if match_field(key, &["processes"]).is_none() {
             continue;
         }
         match val {
+            Value::Array(items) if items.is_empty() => *out = GoSlice::default(),
             Value::Array(items) => {
                 for (i, item) in items.iter().enumerate() {
-                    if i >= out.len() {
-                        out.push(Query::default());
+                    if i >= out.backing.len() {
+                        out.backing.push(Query::default());
                     }
                     match item {
-                        Value::Object(fields) => query_fields(d, fields, &mut out[i])?,
+                        Value::Object(fields) => query_fields(d, fields, &mut out.backing[i])?,
                         Value::Null => {}
                         other => anon_field_error(d, other.kind(), "processes", "spawnorigin.Query"),
                     }
                 }
-                out.truncate(items.len());
+                out.len = items.len();
             }
-            Value::Null => out.clear(),
+            Value::Null => *out = GoSlice::default(),
             other => anon_field_error(d, other.kind(), "processes", "[]spawnorigin.Query"),
         }
     }

@@ -328,6 +328,10 @@ func TestContractDaemonWatchCases(t *testing.T) {
 		ctReq("process.origins", `{"processes":null}`),
 		ctReq("process.origins", `{"PROCESSES":[{"PID":3,"Start_Time":"2026-01-01T00:00:00.5+01:00"}],"extra":[1]}`),
 		ctReq("process.origins", `{"processes":[{"pid":4,"start_time":"2026-01-01T00:00:00Z","x":1}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":5,"start_time":"2026-01-01T1:00:00Z"},{"pid":6,"start_time":"2026-01-01T00:00:00,1234567891+01:00"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1},{"pid":2}],"processes":[{"pid":3}],"processes":[null,null]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1},{"pid":2}],"processes":[],"processes":[null,null]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1},{"pid":2}],"processes":null,"processes":[null]}`),
 	}}
 
 	// Too many origin queries.

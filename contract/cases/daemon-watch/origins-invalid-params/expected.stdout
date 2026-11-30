@@ -22,3 +22,7 @@
 {"jsonrpc":"2.0","id":22,"result":{"records":0,"max_records":4096,"answers":[]}}
 {"jsonrpc":"2.0","id":23,"result":{"records":0,"max_records":4096,"answers":[{"pid":3,"start_time":"2026-01-01T00:00:00.5+01:00","found":false}]}}
 {"jsonrpc":"2.0","id":24,"result":{"records":0,"max_records":4096,"answers":[{"pid":4,"start_time":"2026-01-01T00:00:00Z","found":false}]}}
+{"jsonrpc":"2.0","id":25,"result":{"records":0,"max_records":4096,"answers":[{"pid":5,"start_time":"2026-01-01T01:00:00Z","found":false},{"pid":6,"start_time":"2026-01-01T00:00:00.123456789+01:00","found":false}]}}
+{"jsonrpc":"2.0","id":26,"result":{"records":0,"max_records":4096,"answers":[{"pid":3,"start_time":"0001-01-01T00:00:00Z","found":false},{"pid":2,"start_time":"0001-01-01T00:00:00Z","found":false}]}}
+{"jsonrpc":"2.0","id":27,"result":{"records":0,"max_records":4096,"answers":[{"pid":0,"start_time":"0001-01-01T00:00:00Z","found":false}]}}
+{"jsonrpc":"2.0","id":28,"result":{"records":0,"max_records":4096,"answers":[{"pid":0,"start_time":"0001-01-01T00:00:00Z","found":false}]}}

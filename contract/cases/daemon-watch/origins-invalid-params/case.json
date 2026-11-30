@@ -264,6 +264,82 @@
           }
         ]
       }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 5,
+            "start_time": "2026-01-01T1:00:00Z"
+          },
+          {
+            "pid": 6,
+            "start_time": "2026-01-01T00:00:00,1234567891+01:00"
+          }
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1
+          },
+          {
+            "pid": 2
+          }
+        ],
+        "processes": [
+          {
+            "pid": 3
+          }
+        ],
+        "processes": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1
+          },
+          {
+            "pid": 2
+          }
+        ],
+        "processes": [],
+        "processes": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1
+          },
+          {
+            "pid": 2
+          }
+        ],
+        "processes": null,
+        "processes": [
+          null
+        ]
+      }
     }
   ]
 }
