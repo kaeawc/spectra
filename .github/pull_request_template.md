@@ -15,6 +15,7 @@
 
 - [ ] Added unit tests
 - [ ] `make ci` passes locally
+- [ ] `make go-ci` passes locally (Go changes)
 - [ ] Manually exercised the change
 
 ## Checklist
