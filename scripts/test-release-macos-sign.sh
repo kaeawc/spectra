@@ -138,7 +138,7 @@ make_dist() {
         done
     done
     rm -rf "$dir/stage"
-    (cd "$dir" && shasum -a 256 spectra_*.tar.gz > checksums.txt)
+    "$BASH_BIN" "$HERE/release-checksums.sh" "$dir"
 }
 
 check() {
@@ -182,13 +182,15 @@ else
     check "darwin checksum rewritten" changed same
 fi
 check "checksums match archives" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c checksums.txt")"
+check "SHA256SUMS matches archives" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c SHA256SUMS")"
+check "SHA256SUMS equals checksums.txt" pass "$(passes cmp "$D/SHA256SUMS" "$D/checksums.txt")"
 
 make_dist "$D"
-before="$(cat "$D/checksums.txt")"
+before="$(cat "$D/checksums.txt" "$D/SHA256SUMS")"
 check "sign fails without hardened runtime" fail "$(passes env FAKE_RUNTIME=0 CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
 cp "$WORK/out" "$WORK/sign.out"
 check "runtime failure is named" pass "$(passes grep -q 'hardened runtime not enabled' "$WORK/sign.out")"
-check "failed sign leaves archives alone" "$before" "$(cat "$D/checksums.txt")"
+check "failed sign leaves archives alone" "$before" "$(cat "$D/checksums.txt" "$D/SHA256SUMS")"
 check "sign needs CODESIGN_ID" fail "$(passes env CODESIGN_ID= "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
 
 # --- notarize-archives.sh ------------------------------------------------

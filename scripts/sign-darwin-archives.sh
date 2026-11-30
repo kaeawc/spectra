@@ -8,7 +8,8 @@ set -euo pipefail
 # Unpacks dist/spectra_<tag>_darwin_{arm64,amd64}.tar.gz, signs spectra,
 # spectra-mcp and spectra-helper with the hardened runtime and a secure
 # timestamp, verifies them with scripts/verify-darwin-signature.sh, repacks
-# each archive with the same layout, and rewrites checksums.txt. The Linux
+# each archive with the same layout, and rewrites SHA256SUMS and checksums.txt
+# (scripts/release-checksums.sh). The Linux
 # archives are left alone.
 #
 # Environment:
@@ -61,8 +62,5 @@ for arch in arm64 amd64; do
     echo "Signed $name"
 done
 
-(
-    cd "$DIST_DIR"
-    shasum -a 256 spectra_"${TAG}"_*.tar.gz > checksums.txt
-)
-echo "Rewrote $DIST_DIR/checksums.txt"
+bash "$ROOT/scripts/release-checksums.sh" "$DIST_DIR"
+echo "Rewrote $DIST_DIR/SHA256SUMS and $DIST_DIR/checksums.txt"
