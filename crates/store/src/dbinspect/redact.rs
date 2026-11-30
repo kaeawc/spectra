@@ -24,11 +24,7 @@ pub fn redact_dsn(dsn: &str) -> String {
     let native = schemed && native_url(dsn);
     let mut out = dsn.to_string();
     if schemed && !native {
-        if native_marker_in_url_path(dsn) {
-            return REDACTED.into();
-        }
-        let Some(bound) = bind_userinfo(dsn) else { return REDACTED.into() };
-        match redact_url(&bound) {
+        match redact_as_url(dsn) {
             Some(url) => out = url,
             None => return REDACTED.into(),
         }
@@ -36,25 +32,41 @@ pub fn redact_dsn(dsn: &str) -> String {
     if let Some(masked) = redact_keyword_secrets(&out) {
         out = masked;
     }
-    if !schemed || native {
-        if native {
-            // The URL redactor skipped this text, so its `?key=value` tail gets the secret keys
-            // masked here.
-            match redact_trailing_query(&out) {
-                Some(masked) => out = masked,
-                None => return REDACTED.into(),
-            }
-        }
-        match mask_mysql(&out) {
-            MySqlMask::FailClosed => return REDACTED.into(),
-            MySqlMask::Masked(masked) => return masked,
-            MySqlMask::Skip => {}
-        }
-        if !schemed {
-            return if dsn.contains('=') { redact_keywords(&out) } else { REDACTED.into() };
+    if schemed && !native { out } else { redact_native_or_keyword(dsn, out, native) }
+}
+
+/// Go's `redactAsURL`: a `scheme://` DSN read as a URL. `None` when the credentials cannot be
+/// bounded or the URL cannot be parsed.
+fn redact_as_url(dsn: &str) -> Option<String> {
+    if native_marker_in_url_path(dsn) {
+        return None;
+    }
+    redact_url(&bind_userinfo(dsn)?)
+}
+
+/// Go's `redactNativeOrKeyword`: a DSN that is not read as a URL, where `out` is `dsn` with its
+/// keyword secrets already masked and `native` says a `scheme://` text is really a native DSN.
+fn redact_native_or_keyword(dsn: &str, mut out: String, native: bool) -> String {
+    if native {
+        // The URL redactor skipped this text, so its `?key=value` tail gets the secret keys masked
+        // here.
+        match redact_trailing_query(&out) {
+            Some(masked) => out = masked,
+            None => return REDACTED.into(),
         }
     }
-    out
+    match mask_mysql(&out) {
+        MySqlMask::FailClosed => return REDACTED.into(),
+        MySqlMask::Masked(masked) => return masked,
+        MySqlMask::Skip => {}
+    }
+    if native {
+        out
+    } else if dsn.contains('=') {
+        redact_keywords(&out)
+    } else {
+        REDACTED.into()
+    }
 }
 
 /// Go's `cutJDBCPrefix`: the text after a case-insensitive `jdbc:` prefix.

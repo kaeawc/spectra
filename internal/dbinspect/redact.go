@@ -31,42 +31,57 @@ func RedactDSN(dsn string) string {
 	native := schemed && nativeURL(dsn)
 	out := dsn
 	if schemed && !native {
-		if nativeMarkerInURLPath(dsn) {
-			return redacted
-		}
 		var ok bool
-		if out, ok = bindUserinfo(dsn); !ok {
-			return redacted
-		}
-		if out, ok = redactURLDSN(out); !ok {
+		if out, ok = redactAsURL(dsn); !ok {
 			return redacted
 		}
 	}
 	out, _ = redactKeywordSecrets(out)
-	if !schemed || native {
-		if native {
-			// The URL redactor skipped this text, so its "?key=value" tail gets
-			// the secret keys masked here.
-			var ok bool
-			if out, ok = redactTrailingQuery(out); !ok {
-				return redacted
-			}
-		}
-		masked, status := maskMySQLDSN(out)
-		switch status {
-		case mysqlFailClosed:
-			return redacted
-		case mysqlMasked:
-			return masked
-		}
-		if !schemed {
-			if strings.Contains(dsn, "=") {
-				return redactKeywordDSN(out)
-			}
+	if schemed && !native {
+		return out
+	}
+	return redactNativeOrKeyword(dsn, out, native)
+}
+
+// redactAsURL redacts a "scheme://" DSN read as a URL. It reports false when
+// the credentials cannot be bounded or the URL cannot be parsed.
+func redactAsURL(dsn string) (string, bool) {
+	if nativeMarkerInURLPath(dsn) {
+		return "", false
+	}
+	bound, ok := bindUserinfo(dsn)
+	if !ok {
+		return "", false
+	}
+	return redactURLDSN(bound)
+}
+
+// redactNativeOrKeyword finishes a DSN that is not read as a URL: out is dsn
+// with its keyword secrets already masked, and native says a "scheme://" text
+// is really a native DSN.
+func redactNativeOrKeyword(dsn, out string, native bool) string {
+	if native {
+		// The URL redactor skipped this text, so its "?key=value" tail gets
+		// the secret keys masked here.
+		var ok bool
+		if out, ok = redactTrailingQuery(out); !ok {
 			return redacted
 		}
 	}
-	return out
+	masked, status := maskMySQLDSN(out)
+	switch status {
+	case mysqlFailClosed:
+		return redacted
+	case mysqlMasked:
+		return masked
+	}
+	switch {
+	case native:
+		return out
+	case strings.Contains(dsn, "="):
+		return redactKeywordDSN(out)
+	}
+	return redacted
 }
 
 // cutJDBCPrefix reports the text after a case-insensitive "jdbc:" prefix.
