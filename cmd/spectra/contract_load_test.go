@@ -636,6 +636,49 @@ func contractLoadLinuxCases(t *testing.T, mode string) {
 		return h
 	}(), args("--sample", "1500ms", "--top", "4"))
 	contractLoadRun(t, mode+"-linux-lifetime", mk(load, mem16, nil), args(append([]string{"--sample", "0s"}, roots...)...))
+	contractLoadLinuxHostedCases(t, mode, load, mem16)
+}
+
+// contractLoadLinuxHostedTable is a GitHub-hosted Linux runner: the listener and
+// worker under ~/actions-runner/cached/bin, and a job checked out in
+// ~/work/<repo>/<repo>, which is not under actions-runner/_work.
+func contractLoadLinuxHostedTable(runnerComm, childCwd string) ([]contractLoadLinuxProc, map[int]string) {
+	const bin = "/home/runner/actions-runner/cached/bin/"
+	table := []contractLoadLinuxProc{
+		{1, 0, "systemd", []string{"/sbin/init"}, 500, 0, 10, 0, "/"},
+		{1500, 1, runnerComm, []string{bin + "Runner.Listener", "run"}, 2000, 0, 17000000, 1001, "/home/runner/actions-runner/cached"},
+		{1600, 1500, runnerComm, []string{bin + "Runner.Worker", "spawnclient", "115", "118"}, 1000, 0, 17000500, 1001, "/home/runner/actions-runner/cached"},
+		{1700, 1600, "bash", []string{"/usr/bin/bash", "-e", "/home/runner/work/_temp/step.sh"}, 100, 0, 17001000, 1001, "/home/runner/work/app/app"},
+		{1710, 1700, "cargo", []string{"cargo", "build"}, 6000000, 0, 17001100, 1001, "/home/runner/work/app/app"},
+		{1720, 1710, "rustc", []string{"rustc", "--crate-name", "app"}, 5000000, 0, 17001200, 1001, childCwd},
+	}
+	exes := map[int]string{1500: bin + "Runner.Listener", 1600: bin + "Runner.Worker", 1710: "/home/runner/.cargo/bin/cargo"}
+	return table, exes
+}
+
+// contractLoadLinuxHostedCases records the hosted-runner layout (#853): the
+// runner found by comm, by the exe link alone, a job step whose cwd link
+// cannot be read, and the runner as the cause when no --root is given.
+func contractLoadLinuxHostedCases(t *testing.T, mode, loadavg, meminfo string) {
+	roots := []string{"--root", "/home/runner/work"}
+	for _, v := range []struct {
+		name, comm, childCwd string
+		roots                []string
+	}{
+		{"linux-ci-runner-hosted", "Runner.Worker", "/home/runner/work/app/app/crates/app", roots},
+		{"linux-ci-runner-hosted-exe", "dotnet", "/home/runner/work/app/app/crates/app", roots},
+		{"linux-ci-runner-hosted-no-cwd", "Runner.Worker", "", roots},
+		{"linux-ci-runner-hosted-no-root", "dotnet", "", nil},
+	} {
+		h := contractLoadHost{os: hostos.Linux, cpus: 4, cwd: "/home/runner", exists: []string{"/home/runner/work/app/app/.git"}}
+		table, exes := contractLoadLinuxHostedTable(v.comm, v.childCwd)
+		files, links := h.linuxTree(table, false, loadavg, meminfo, nil)
+		for pid, exe := range exes {
+			links[fmt.Sprintf("proc/%d/exe", pid)] = exe
+		}
+		h.linux = contractLoadLinux{files: files, links: links}
+		contractLoadRun(t, mode+"-"+v.name, h, contractLoadArgs(mode, append([]string{"--sample", "0"}, v.roots...)...))
+	}
 }
 
 func contractLoadErrorCases(t *testing.T) {
