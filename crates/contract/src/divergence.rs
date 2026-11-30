@@ -85,7 +85,9 @@ pub fn validate(list: &[Divergence], cases_dir: &Path, fs: &dyn Fs) -> Vec<Strin
     let mut problems = Vec::new();
     for d in list {
         let exists = fs.metadata(&cases_dir.join(&d.case)).is_ok_and(|m| m.file_type == FileType::Dir);
-        if d.case.split('/').count() != 2 || !exists {
+        let parts: Vec<&str> = d.case.split('/').collect();
+        let named = parts.len() == 2 && parts.iter().all(|p| !p.is_empty() && *p != "." && *p != "..");
+        if !named || !exists {
             problems.push(format!("{}: no such case under contract/cases", d.case));
         }
         if d.issue == 0 {
@@ -173,6 +175,9 @@ mod tests {
         let problems = validate(&list, &dir, &fs);
         assert_eq!(problems, ["timeline/gone: no such case under contract/cases"]);
         assert_eq!(validate(&[entry("timeline", &[Layer::Exit])], &dir, &fs), ["timeline: no such case under contract/cases"]);
+        for unnamed in ["timeline/", "./timeline", "timeline/.", "../timeline"] {
+            assert_eq!(validate(&[entry(unnamed, &[Layer::Exit])], &dir, &fs), [format!("{unnamed}: no such case under contract/cases")]);
+        }
         std::fs::remove_dir_all(dir).expect("cleanup");
     }
 

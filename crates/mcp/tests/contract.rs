@@ -45,12 +45,10 @@ fn mcp_cases_match_go() {
 #[test]
 fn tools_list_is_gos_bytes() {
     let case = spectra_contract::cases("mcp").into_iter().find(|c| c.name == "tools-list").expect("tools-list case");
-    let want = case.expected_stdout();
     let input: Input = case.input();
     let (got, _) = replay(server(), &input.requests);
-    let last = |b: &[u8]| b.split(|&c| c == b'\n').rfind(|l| !l.is_empty()).map(<[u8]>::to_vec).unwrap_or_default();
-    let line = last(&got);
-    assert_eq!(line, last(&want), "tools/list differs from Go's");
+    case.assert_stdout(&got);
+    let line = got.split(|&c| c == b'\n').rfind(|l| !l.is_empty()).map(<[u8]>::to_vec).unwrap_or_default();
     let tools: serde_json::Value = serde_json::from_slice(&line).expect("json");
     assert_eq!(tools["result"]["tools"].as_array().map(Vec::len), Some(36), "Go's tools/list has 36 tools");
 }
