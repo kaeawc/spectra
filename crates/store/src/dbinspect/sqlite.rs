@@ -113,9 +113,9 @@ impl Conn for SqliteConn {
             match rows.next() {
                 Ok(Some(row)) => {
                     let mut vals = Vec::with_capacity(out.columns.len());
-                    for i in 0..out.columns.len() {
+                    for (i, &time) in time_columns.iter().enumerate() {
                         vals.push(match row.get_ref(i) {
-                            Ok(v) => from_sql(v, time_columns[i]),
+                            Ok(v) => from_sql(v, time),
                             Err(e) => return Err(e.to_string()),
                         });
                     }

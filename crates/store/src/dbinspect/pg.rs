@@ -4,10 +4,12 @@
 //! as the one context does in Go.
 
 use std::str::FromStr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use spectra_base::env::Env;
 use tokio::runtime::Runtime;
+use tokio::time::Instant;
+use tokio_postgres::config::SslMode;
 use tokio_postgres::types::{FromSql, ToSql, Type};
 use tokio_postgres::{Client, Config};
 
@@ -31,16 +33,31 @@ pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box
         .enable_all()
         .build()
         .map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
-    let connected = rt.block_on(async {
-        let (client, connection) = within(deadline, cfg.connect(tls)).await?;
-        let task = tokio::spawn(async move {
-            let _ = connection.await;
-        });
-        Ok::<_, String>((client, task))
-    });
+    let attempt = |cfg: &Config| {
+        rt.block_on(async {
+            let (client, connection) = within(deadline, cfg.connect(tls.clone())).await?;
+            let task = tokio::spawn(async move {
+                let _ = connection.await;
+            });
+            Ok::<_, String>((client, task))
+        })
+    };
+    let mut connected = attempt(&cfg);
+    // `prefer` and `allow` go on without TLS when the handshake fails (pgx's fallback configs).
+    if let Err(e) = &connected
+        && cfg.get_ssl_mode() == SslMode::Prefer
+        && e.contains(TLS_HANDSHAKE_FAILED)
+    {
+        let mut plain = cfg.clone();
+        plain.ssl_mode(SslMode::Disable);
+        connected = attempt(&plain);
+    }
     let (client, task) = connected.map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
     Ok(Box::new(PgConn { rt, client: Some(client), task: Some(task), deadline }))
 }
+
+/// How tokio-postgres starts the error of a failed TLS handshake.
+const TLS_HANDSHAKE_FAILED: &str = "error performing TLS handshake";
 
 /// The DSN parsed, with libpq's environment fallbacks for what it leaves unset, and the TLS
 /// connector its `ssl*` settings call for.
@@ -103,7 +120,7 @@ impl Drop for PgConn {
     fn drop(&mut self) {
         drop(self.client.take());
         if let Some(task) = self.task.take() {
-            let deadline = tokio::time::Instant::from_std(self.deadline);
+            let deadline = self.deadline;
             self.rt.block_on(async {
                 let _ = tokio::time::timeout_at(deadline, task).await;
             });
@@ -154,7 +171,7 @@ impl Conn for PgConn {
 }
 
 async fn within<T>(deadline: Instant, f: impl Future<Output = Result<T, tokio_postgres::Error>>) -> Result<T, String> {
-    match tokio::time::timeout_at(tokio::time::Instant::from_std(deadline), f).await {
+    match tokio::time::timeout_at(deadline, f).await {
         Ok(r) => r.map_err(|e| pg_error(&e)),
         Err(_) => Err("timeout: context deadline exceeded".into()),
     }

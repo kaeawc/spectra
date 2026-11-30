@@ -523,6 +523,7 @@ fn sqlite_open_failures_use_the_driver_wording_without_the_path() {
     assert_eq!(e, format!("dbinspect: open sqlite database sqlite://{missing}: unable to open database file (14)"));
     // A file that is not a database fails at open too.
     let text = dir.path().join("notes.txt");
+    #[allow(clippy::disallowed_methods)]
     std::fs::write(&text, "this is not a database, just some text bytes padded out to be long enough to look like a header.....................................").expect("write");
     let e = connect_sqlite(&text.to_string_lossy(), &host()).err().expect("not a database").to_string();
     assert_eq!(e, "dbinspect: open sqlite database [redacted]: file is not a database (26)");

@@ -1,5 +1,6 @@
 //! The Postgres connector's TLS modes against an in-process fake server (loopback, throwaway
 //! certificates from `testdata/pgtls`), plus how a DSN's `ssl*` settings are read.
+#![allow(clippy::disallowed_methods)]
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -72,6 +73,9 @@ struct Fake {
     startup_delay: Duration,
     /// Never answers a query.
     stall: bool,
+    /// Answers the first SSL request with `S` and hangs up, so the TLS handshake fails; a second
+    /// connection is served as configured.
+    broken_tls_first: bool,
 }
 
 /// One connection's worth of the PostgreSQL protocol: SSLRequest, startup, then `SELECT 1`
@@ -81,6 +85,14 @@ fn spawn(fake: Fake) -> (u16, JoinHandle<()>) {
     let port = listener.local_addr().expect("addr").port();
     let handle = std::thread::spawn(move || {
         let Ok((mut sock, _)) = listener.accept() else { return };
+        if fake.broken_tls_first {
+            let mut head = [0u8; 8];
+            let _ = sock.read_exact(&mut head);
+            let _ = sock.write_all(b"S");
+            drop(sock);
+            let Ok((s, _)) = listener.accept() else { return };
+            sock = s;
+        }
         let _ = serve(&mut sock, &fake);
     });
     (port, handle)
@@ -200,6 +212,14 @@ fn prefer_goes_on_without_tls_and_require_does_not() {
     assert_eq!(select_one(Fake::default(), "sslmode=prefer").expect("prefer connects").len(), 1);
     let e = select_one(Fake::default(), "sslmode=require").expect_err("require needs TLS");
     assert!(e.contains("server does not support TLS"), "{e}");
+}
+
+#[test]
+fn prefer_falls_back_to_plain_when_the_handshake_fails_and_require_does_not() {
+    let broken = Fake { broken_tls_first: true, ..Fake::default() };
+    assert_eq!(select_one(broken.clone(), "sslmode=prefer").expect("prefer falls back").len(), 1);
+    let e = select_one(broken, "sslmode=require").expect_err("require does not");
+    assert!(e.contains("TLS handshake"), "{e}");
 }
 
 #[test]

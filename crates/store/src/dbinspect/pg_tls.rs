@@ -14,6 +14,7 @@
 
 use std::future::Future;
 use std::io;
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
@@ -23,6 +24,7 @@ use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, Server
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{CertificateError, ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme};
 use spectra_base::env::Env;
+use spectra_base::fs::{Fs, OsFs};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio_postgres::tls::{ChannelBinding, MakeTlsConnect, TlsConnect, TlsStream};
 
@@ -210,7 +212,7 @@ fn verified_config(roots: Option<&Roots>, check: Check) -> Result<ClientConfig, 
 
 /// Go's `os.ReadFile` plus `AppendCertsFromPEM`, with their error texts.
 fn read_roots(path: &str) -> Result<RootCertStore, String> {
-    let pem = std::fs::read_to_string(path).map_err(|e| {
+    let pem = OsFs.read(Path::new(path)).map(|b| String::from_utf8_lossy(&b).into_owned()).map_err(|e| {
         let why = match e.kind() {
             io::ErrorKind::NotFound => "no such file or directory".to_string(),
             io::ErrorKind::PermissionDenied => "permission denied".to_string(),
