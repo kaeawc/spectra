@@ -562,7 +562,7 @@ impl Decoder {
         if self.first_error.is_some() {
             return;
         }
-        let field = (!ctx.strukt.is_empty() && !ctx.path.is_empty()).then_some((ctx.strukt, ctx.path));
+        let field = (!ctx.strukt.is_empty() || !ctx.path.is_empty()).then_some((ctx.strukt, ctx.path));
         self.first_error = Some(unmarshal_type_error(value, go_type, field));
     }
 

@@ -4,6 +4,8 @@
 use std::fmt;
 use std::io;
 
+mod float;
+
 /// `syscall.Errno.Error()` for an OS error: the C library's message with a lowercase first
 /// letter (Go's tables are the same text), without Rust's `(os error N)` suffix. Errors that
 /// don't come from the OS print as they are.
@@ -22,6 +24,23 @@ pub fn errno_text(e: &io::Error) -> String {
 /// (`stat`) report a failure.
 pub fn path_error(op: &str, path: &str, e: &io::Error) -> String {
     format!("{op} {path}: {}", errno_text(e))
+}
+
+/// The error `proc.OS.Run` returns for `name` when it could not run it: `exec`'s start errors, or
+/// the context's when the deadline killed it. A recorded error (an `Other` start error) is Go's
+/// text already.
+pub fn run_error(name: &str, e: &spectra_base::proc::RunError) -> String {
+    use spectra_base::proc::RunError;
+    match e {
+        RunError::Spawn { source, .. } if source.kind() == io::ErrorKind::Other => source.to_string(),
+        RunError::Spawn { source, .. } if !name.contains('/') && source.kind() == io::ErrorKind::NotFound => {
+            format!("exec: \"{name}\": executable file not found in $PATH")
+        }
+        RunError::Spawn { source, .. } => format!("fork/exec {name}: {}", errno_text(source)),
+        RunError::TimedOut { .. } => format!("{name}: context deadline exceeded"),
+        RunError::Cancelled { .. } => format!("{name}: context canceled"),
+        other => other.to_string(),
+    }
 }
 
 /// Go's `strconv.ErrSyntax` and `strconv.ErrRange`.
@@ -96,15 +115,33 @@ pub fn parse_int(s: &str) -> Result<i64, NumError<i64>> {
     Ok(if neg { 0i64.wrapping_sub_unsigned(un) } else { un as i64 })
 }
 
-/// `strconv.ParseFloat(s, 64)` for decimal input, `inf`/`infinity` and `nan`. Go also takes
-/// hexadecimal floats (`0x1p-2`); those are a syntax error here, and the kernel never writes them.
+/// `strconv.ParseFloat(s, 64)`: decimal input, `inf`/`infinity` and `nan`, hexadecimal floats
+/// (`0x1p-2`) and `_` separators where Go allows them.
 pub fn parse_float(s: &str) -> Result<f64, NumError<f64>> {
     let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
     if unsigned.len() != s.len() && unsigned.eq_ignore_ascii_case("nan") {
         return Err(num_err("ParseFloat", s, NumErrorKind::Syntax, 0.0));
     }
+    let ub = unsigned.as_bytes();
+    if ub.len() > 2 && ub[0] == b'0' && ub[1].eq_ignore_ascii_case(&b'x') {
+        return match float::parse_hex(s) {
+            Some(float::Hex::Value(v)) => Ok(v),
+            Some(float::Hex::Range(v)) => Err(num_err("ParseFloat", s, NumErrorKind::Range, v)),
+            None => Err(num_err("ParseFloat", s, NumErrorKind::Syntax, 0.0)),
+        };
+    }
+    let plain: String;
+    let text = if s.contains('_') {
+        if !float::underscore_ok(s) {
+            return Err(num_err("ParseFloat", s, NumErrorKind::Syntax, 0.0));
+        }
+        plain = s.replace('_', "");
+        plain.as_str()
+    } else {
+        s
+    };
     // Rust and Go agree on the decimal grammar; both take "inf", "infinity" and "nan" in any case.
-    let v: f64 = s.parse().map_err(|_| num_err("ParseFloat", s, NumErrorKind::Syntax, 0.0))?;
+    let v: f64 = text.parse().map_err(|_| num_err("ParseFloat", s, NumErrorKind::Syntax, 0.0))?;
     let literal_inf = unsigned.eq_ignore_ascii_case("inf") || unsigned.eq_ignore_ascii_case("infinity");
     if v.is_infinite() && !literal_inf {
         return Err(num_err("ParseFloat", s, NumErrorKind::Range, v));

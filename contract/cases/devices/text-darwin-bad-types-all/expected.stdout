@@ -1,0 +1,14 @@
+android     7 via /Users/user/Library/Android/sdk/platform-tools/adb
+  emulator-5554                device       emulator sdk_gphone64_arm64  avd:Pixel_7
+  emulator-5556                device       emulator Tablet  avd:Tablet
+  emulator-5558                offline      emulator 
+  emulator-5560                device       emulator Wear  avd:Wear
+  192.168.1.20:5555            device       remote   Pixel_7
+  adb-28141FDH200ABC-x1y2z3._adb-tls-connect._tcp device       remote   Pixel_6
+  R58M123ABC                   unauthorized usb      
+simulators  error: xcrun simctl list devices: parse simctl JSON: json: cannot unmarshal object into Go struct field .devices of type []struct { UDID string "json:\"udid\""; Name string "json:\"name\""; State string "json:\"state\"" }
+devices  4 booted (1 simulators, 3 emulators), 2 in the last 5m0s
+device   simulator 0A1B2C3D-1111-2222-3333-444455556666  pid 600    2 procs   21.4% cpu  age 3m0s  recent
+device   emulator  Pixel_7  pid 801    2 procs   64.3% cpu  age 2h0m0s
+device   emulator  Tablet  pid 821    2 procs   40.5% cpu  age 4m0s  recent
+device   emulator  Wear  pid 830    1 procs    0.0% cpu  age 3h0m0s

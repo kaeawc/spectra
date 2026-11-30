@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -238,18 +239,29 @@ func TestContractOwnerCases(t *testing.T) {
 		"text-darwin-under-relative":  {501, []string{"--under", "../Users/user/wts/lane1"}, nil},
 		"text-darwin-path-relative":   {501, []string{"./nowhere.txt"}, nil},
 		"text-darwin-under-lsof-fail": {501, []string{"--under", "/Users/user/empty"}, func(f *proc.Fake) {}},
+		// proc.OS's error for an lsof the --timeout context killed (#863).
+		"text-darwin-port-lsof-killed":  {501, []string{":6060"}, nil},
+		"text-darwin-under-lsof-killed": {501, []string{"--under", "/Users/user/empty"}, nil},
 	} {
 		c := contracttest.New(t, "owner", name)
 		lsofCwds := cwds
 		h := contractOwnerDarwin(t, c, tc.euid, lsofCwds)
-		if strings.HasSuffix(name, "lsof-fail") {
+		killed := proc.Response{Result: proc.Result{ExitCode: -1}, Err: errors.New("lsof: context deadline exceeded")}
+		if name == "text-darwin-port-lsof-killed" {
+			h.env.rec.Inner.(*proc.Fake).OnExact("lsof", []string{"-nP", "-iTCP:6060", "-F", "pcLfatnPT"}, killed)
+		}
+		if strings.HasSuffix(name, "under-lsof-fail") || strings.HasSuffix(name, "under-lsof-killed") {
 			h.env.rec.Inner = proc.NewFake()
 			rows, _ := contractLoadDarwinRows()
 			listing, comm := contractProcPS(contractProcTime(t), rows)
 			f := h.env.rec.Inner.(*proc.Fake)
 			f.OnExact("ps", strings.Fields(contractProcPSArgs), ok(listing))
 			f.OnExact("ps", strings.Fields(contractProcCommArgs), ok(comm))
-			f.OnExact("lsof", []string{"-w", "-nP", "-a", "-d", "cwd", "-FpRcn"}, proc.Response{Result: proc.Result{ExitCode: 1, Stdout: []byte("p1\n"), Stderr: []byte("lsof: boom\n")}})
+			fail := proc.Response{Result: proc.Result{ExitCode: 1, Stdout: []byte("p1\n"), Stderr: []byte("lsof: boom\n")}}
+			if strings.HasSuffix(name, "killed") {
+				fail = killed
+			}
+			f.OnExact("lsof", []string{"-w", "-nP", "-a", "-d", "cwd", "-FpRcn"}, fail)
 			h.env.opts.Runner = h.env.rec
 		}
 		contractOwnerRecord(t, name, h, c, append([]string{"owner"}, tc.args...))

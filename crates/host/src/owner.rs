@@ -297,7 +297,9 @@ impl Finder<'_> {
     /// `lsof` exits 1 with empty output when nothing matches; only a failure that also wrote to
     /// stderr is an error.
     pub(crate) fn lsof(&self, args: &[&str]) -> std::result::Result<Vec<u8>, Error> {
-        let res = self.run(Cmd::new("lsof", args.iter().copied())).map_err(|e| Error(format!("lsof: {e}")))?;
+        let res = self
+            .run(Cmd::new("lsof", args.iter().copied()))
+            .map_err(|e| Error(format!("lsof: {}", crate::goerr::run_error("lsof", &e))))?;
         if res.exit_code != 0 && res.stdout.is_empty() && !res.stderr.is_empty() {
             return Err(Error(format!("lsof exited {}: {}", res.exit_code, String::from_utf8_lossy(&res.stderr))));
         }
@@ -314,7 +316,7 @@ impl Finder<'_> {
     fn ss_port(&self, proto: &str, port: i64) -> std::result::Result<(Vec<Holder>, bool), Error> {
         let (mut all, mut hidden) = (Vec::new(), false);
         for args in [["-H", "-lntup"], ["-H", "-ntup"]] {
-            let res = self.run(Cmd::new("ss", args)).map_err(|e| Error(format!("ss: {e}")))?;
+            let res = self.run(Cmd::new("ss", args)).map_err(|e| Error(format!("ss: {}", crate::goerr::run_error("ss", &e))))?;
             if res.exit_code != 0 {
                 return Err(Error(format!("ss exited {}: {}", res.exit_code, String::from_utf8_lossy(&res.stderr))));
             }

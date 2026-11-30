@@ -276,11 +276,14 @@ fn memory_matches_go_through_dispatch() {
             "json-darwin",
             "json-darwin-fallback",
             "json-linux",
+            "json-linux-long-line",
             "json-linux-nopsi",
+            "linux-no-meminfo",
             "linux-no-memtotal",
             "text-darwin",
             "text-darwin-fallback",
             "text-linux",
+            "text-linux-long-line",
             "text-linux-nopsi",
         ]
     );
@@ -331,11 +334,13 @@ fn pressure_matches_go_through_dispatch() {
             "flag-invalid-pid",
             "json-darwin",
             "json-linux-healthy",
+            "json-linux-hex-psi",
             "json-linux-nopsi",
             "json-linux-pid",
             "linux-bad-psi",
             "text-darwin",
             "text-linux-healthy",
+            "text-linux-hex-psi",
             "text-linux-nopsi",
             "text-linux-pid",
         ]
@@ -552,6 +557,8 @@ fn process_matches_go_through_dispatch() {
             "json-darwin-tree",
             "json-linux",
             "json-linux-classify",
+            "json-linux-comm-non-utf8",
+            "json-linux-elf-classify",
             "json-linux-tree",
             "text-darwin",
             "text-darwin-bad-sort",
@@ -580,6 +587,8 @@ fn process_matches_go_through_dispatch() {
             "text-darwin-tree",
             "text-linux",
             "text-linux-classify",
+            "text-linux-comm-non-utf8",
+            "text-linux-elf-classify",
             "text-linux-tree",
         ],
     );
@@ -1015,7 +1024,7 @@ fn replay_power_kind(kind: &str, subcommand: &[&str], count: usize) {
 /// cooling devices, frequency caps, throttle counters, a `--watch` window, and every flag error.
 #[test]
 fn thermal_matches_go_through_dispatch() {
-    replay_power_kind("thermal", &["thermal"], 31);
+    replay_power_kind("thermal", &["thermal"], 33);
 }
 
 /// `spectra power`: baseline `pmset` and `top` on macOS and `/sys/class/power_supply` on Linux,
@@ -1023,7 +1032,7 @@ fn thermal_matches_go_through_dispatch() {
 /// error.
 #[test]
 fn power_matches_go_through_dispatch() {
-    replay_power_kind("power", &["power"], 56);
+    replay_power_kind("power", &["power"], 68);
 }
 
 /// `spectra power log`: sleep and wake events, blockers, the `-n` window, unparseable times,
@@ -1037,7 +1046,7 @@ fn power_log_matches_go_through_dispatch() {
 /// live rusage sample, the formula, and its input errors.
 #[test]
 fn impact_matches_go_through_dispatch() {
-    replay_power_kind("impact", &["impact"], 43);
+    replay_power_kind("impact", &["impact"], 47);
 }
 
 /// What a `network`, `network-connections` or `network-capture` case injected
@@ -1152,7 +1161,7 @@ fn network_matches_go_through_dispatch() {
 /// fallback, no source, flag errors.
 #[test]
 fn network_connections_match_go_through_dispatch() {
-    replay_network_kind("network-connections", 18);
+    replay_network_kind("network-connections", 20);
 }
 
 /// `spectra network capture`: pcap summaries (DNS, TLS, HTTP, WebSocket, decode errors, the event
@@ -1480,7 +1489,7 @@ fn host_ctx(case: &Case) -> (Ctx, Vec<String>) {
 /// ports, paths and `--under` (exit 4 included), and its usage and flag errors.
 #[test]
 fn owner_matches_go_through_dispatch() {
-    replay_cases("owner", 66, &host_ctx);
+    replay_cases("owner", 68, &host_ctx);
 }
 
 /// The daemon's recorded answer a case replays (Go's `orphans.OriginSource`, with the response in
@@ -1793,7 +1802,7 @@ struct DuInput {
 #[test]
 fn du_matches_go_through_dispatch() {
     let cases = spectra_contract::cases("du");
-    assert_eq!(cases.len(), 34, "the recorded du cases");
+    assert_eq!(cases.len(), 36, "the recorded du cases");
     for case in &cases {
         let input: DuInput = case.input();
         let now: jiff::Timestamp = input.now.parse().expect("now");
@@ -1939,7 +1948,7 @@ fn devices_ctx(case: &Case) -> (Ctx, Vec<String>) {
 /// failing tools, and its flag errors.
 #[test]
 fn devices_matches_go_through_dispatch() {
-    replay_cases("devices", 39, &devices_ctx);
+    replay_cases("devices", 43, &devices_ctx);
 }
 
 /// A `memtrace` case: as a `spawns` case (each collection answers the next recorded table, moves

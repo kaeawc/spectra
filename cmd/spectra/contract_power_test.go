@@ -27,10 +27,16 @@ type contractOut struct {
 	out    string
 	stderr string
 	exit   int
+	// spawn is the runner's error when the command could not start.
+	spawn string
 }
 
 func (o contractOut) resp() proc.Response {
-	return proc.Response{Result: proc.Result{Stdout: []byte(o.out), Stderr: []byte(o.stderr), ExitCode: o.exit}}
+	r := proc.Response{Result: proc.Result{Stdout: []byte(o.out), Stderr: []byte(o.stderr), ExitCode: o.exit}}
+	if o.spawn != "" {
+		r = proc.Response{Err: errors.New(o.spawn)}
+	}
+	return r
 }
 
 // contractInstall registers the answers of a host, keyed by the command line.
@@ -196,6 +202,7 @@ func TestContractThermalCases(t *testing.T) {
 	warm := contractOut{out: "Thermal warning level: 1\nNote: No performance warning level has been recorded\n"}
 	throttled := contractOut{out: "CPU Power notify\n  CPU_Scheduler_Limit\t= 70\n  CPU_Available_CPUs\t= 8\n  CPU_Speed_Limit \t= 62\nThermal warning level: 2\nPerformance warning level: 1\n"}
 	failing := contractOut{stderr: "pmset: boom\n", exit: 1}
+	missing := contractOut{spawn: `exec: "pmset": executable file not found in $PATH`}
 
 	hot := contractThermalLinuxTree(96000, map[string]string{
 		"sys/class/thermal/cooling_device1/type":      "Processor\n",
@@ -249,6 +256,7 @@ func TestContractThermalCases(t *testing.T) {
 		rec("darwin-warm", thermalCase{pmset: &warm})
 		rec("darwin-throttled", thermalCase{pmset: &throttled})
 		rec("darwin-pmset-fails", thermalCase{pmset: &failing})
+		rec("darwin-pmset-missing", thermalCase{pmset: &missing})
 		rec("linux-hot", thermalCase{files: hot})
 		rec("linux-warm", thermalCase{files: warmTree})
 		rec("linux-cool", thermalCase{files: coolTree})

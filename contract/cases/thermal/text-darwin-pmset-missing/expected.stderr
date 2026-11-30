@@ -1,0 +1,1 @@
+spectra thermal: pmset -g therm: exec: "pmset": executable file not found in $PATH

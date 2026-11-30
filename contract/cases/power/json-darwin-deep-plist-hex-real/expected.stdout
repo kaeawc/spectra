@@ -1,0 +1,54 @@
+{
+  "interval_ms": 1000,
+  "mode": "deep",
+  "sampled_at": "2026-11-23T04:00:00-06:00",
+  "battery": {
+    "on_battery": false,
+    "pct": 100,
+    "present": true
+  },
+  "thermal": {
+    "pressure": "nominal",
+    "cpu_speed_limit_pct": 100,
+    "lowest_cpu_speed_limit_pct": 100,
+    "average_cpu_speed_limit_pct": 100
+  },
+  "assertions": [
+    {
+      "type": "PreventUserIdleSleep",
+      "pid": 400,
+      "name": "audio playback"
+    },
+    {
+      "type": "PreventUserIdleSystemSleep",
+      "pid": 88,
+      "name": "Powerd - Prevent sleep while display is on"
+    },
+    {
+      "type": "NoDisplaySleepAssertion",
+      "pid": 710
+    }
+  ],
+  "package": {
+    "joules": 38.2091,
+    "cpu_joules": 33.919200000000004,
+    "gpu_joules": 0.0612,
+    "dram_joules": 4.2287,
+    "interval_ns": 1004410000
+  },
+  "processes": [
+    {
+      "pid": 7,
+      "command": "a \u0026 b",
+      "impact": {
+        "total": 0.25,
+        "from_energy": 0.25,
+        "from_wakeups": 0,
+        "from_gpu": 0,
+        "from_assertions": 0,
+        "from_io": 0
+      },
+      "source": "powermetrics"
+    }
+  ]
+}

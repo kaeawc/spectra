@@ -1,0 +1,10 @@
+{
+  "args": [
+    "--from-json",
+    "-"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "stdin": "[{\"pid\": 1}, {\"command\": 5, \"pid\": \"x\"}]",
+  "tz_offset": -21600
+}

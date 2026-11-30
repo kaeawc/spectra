@@ -41,9 +41,9 @@ pub(super) fn collect(opts: &Options<'_>) -> Result<MemoryState, Error> {
 /// compressed swap cache: `Zswap` is the compressed size held in RAM and `Zswapped` the
 /// uncompressed data it stores, which are the compressor's occupied and stored sizes.
 pub fn parse_meminfo(data: &[u8]) -> Result<MemoryState, Error> {
-    let text = String::from_utf8_lossy(data);
+    let text: Vec<String> = spectra_base::goscan::lines(data).map(|l| String::from_utf8_lossy(l).into_owned()).collect();
     let mut kib: HashMap<&str, u64> = HashMap::new();
-    for line in text.lines() {
+    for line in &text {
         let Some((key, rest)) = line.split_once(':') else { continue };
         let Some(first) = rest.split_whitespace().next() else { continue };
         if let Ok(v) = parse_uint(first) {

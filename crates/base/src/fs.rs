@@ -44,6 +44,12 @@ pub trait Fs: Send + Sync {
     fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
     /// Entries sorted by name; names that are not UTF-8 are skipped.
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+    /// Entries in the order the directory lists them (Go's `File.ReadDir`, not `os.ReadDir`), for
+    /// a walk whose output depends on which name it meets first (a hard link's). Defaults to
+    /// [`Fs::read_dir`].
+    fn read_dir_unsorted(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        self.read_dir(path)
+    }
     /// Follows symlinks.
     fn metadata(&self, path: &Path) -> io::Result<FileInfo>;
     /// Does not follow a final symlink.
@@ -94,13 +100,18 @@ impl Fs for OsFs {
     }
 
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        let mut out = self.read_dir_unsorted(path)?;
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(out)
+    }
+
+    fn read_dir_unsorted(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         let mut out = Vec::new();
         for entry in std::fs::read_dir(path)? {
             let entry = entry?;
             let Ok(name) = entry.file_name().into_string() else { continue };
             out.push(DirEntry { name, file_type: file_type(entry.file_type()?) });
         }
-        out.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(out)
     }
 
@@ -207,6 +218,10 @@ impl Fs for RootedFs {
 
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         OsFs.read_dir(&self.map(path)?)
+    }
+
+    fn read_dir_unsorted(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        OsFs.read_dir_unsorted(&self.map(path)?)
     }
 
     fn metadata(&self, path: &Path) -> io::Result<FileInfo> {

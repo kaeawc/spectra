@@ -51,9 +51,12 @@ pub fn to_vec_indent<T: Serialize + ?Sized>(value: &T) -> Result<Vec<u8>, Error>
 
 /// `json.NewEncoder(w).Encode(v)`, with `SetIndent("", "  ")` when `layout` is
 /// [`Layout::Indent`]: the value followed by a newline.
+/// Like Go's, it writes nothing when the value cannot be encoded (a NaN or an infinity).
 pub fn to_writer_encoder<W: io::Write, T: Serialize + ?Sized>(mut writer: W, value: &T, layout: Layout) -> Result<(), Error> {
-    to_writer(&mut writer, value, layout)?;
-    writer.write_all(b"\n").map_err(Error::io)
+    let mut buf = Vec::with_capacity(256);
+    to_writer(&mut buf, value, layout)?;
+    buf.push(b'\n');
+    writer.write_all(&buf).map_err(Error::io)
 }
 
 /// Go's `json.Encoder` with its settings: `Encoder::default()` is `json.NewEncoder(w)`.
@@ -72,18 +75,20 @@ impl Default for Encoder {
 }
 
 impl Encoder {
-    /// `enc.Encode(v)`: the value followed by a newline.
+    /// `enc.Encode(v)`: the value followed by a newline. Like Go's, it writes nothing when the
+    /// value cannot be encoded (a NaN or an infinity).
     pub fn encode<W: io::Write, T: Serialize + ?Sized>(&self, mut writer: W, value: &T) -> Result<(), Error> {
-        let layout = if self.indent { Layout::Indent } else { Layout::Compact };
-        let mut ser = serde_json::Serializer::with_formatter(&mut writer, GoFormatter::with_escape_html(layout, self.escape_html));
-        value.serialize(&mut ser)?;
-        writer.write_all(b"\n").map_err(Error::io)
+        let out = self.encode_to_vec(value)?;
+        writer.write_all(&out).map_err(Error::io)
     }
 
     /// [`Encoder::encode`] into a new buffer.
     pub fn encode_to_vec<T: Serialize + ?Sized>(&self, value: &T) -> Result<Vec<u8>, Error> {
+        let layout = if self.indent { Layout::Indent } else { Layout::Compact };
         let mut out = Vec::with_capacity(256);
-        self.encode(&mut out, value)?;
+        let mut ser = serde_json::Serializer::with_formatter(&mut out, GoFormatter::with_escape_html(layout, self.escape_html));
+        value.serialize(&mut ser)?;
+        out.push(b'\n');
         Ok(out)
     }
 }
@@ -305,6 +310,23 @@ pub fn is_empty<T: GoEmpty + ?Sized>(value: &T) -> bool {
 /// `Option<BTreeMap<..>>`: omitted when nil or empty. Without `omitempty`, `None` writes `null`.
 pub fn nil_or_empty<T: GoEmpty>(value: &Option<T>) -> bool {
     value.as_ref().is_none_or(GoEmpty::go_empty)
+}
+
+/// `#[serde(serialize_with = "spectra_base::gojson::finite")]` for a float64 field that can hold
+/// a NaN or an infinity: Go's encoder fails (`json: unsupported value: +Inf`) where serde_json
+/// would write `null`.
+pub fn finite<S: Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
+    if value.is_finite() {
+        return serializer.serialize_f64(*value);
+    }
+    let text = if value.is_nan() {
+        "NaN"
+    } else if *value > 0.0 {
+        "+Inf"
+    } else {
+        "-Inf"
+    };
+    Err(serde::ser::Error::custom(format!("json: unsupported value: {text}")))
 }
 
 /// `#[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]` for a slice or map field

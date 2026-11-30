@@ -166,3 +166,22 @@ fn tasks_serialize_null_when_there_are_none() {
     let json = String::from_utf8(spectra_base::gojson::to_vec(&PowermetricsTasks::default()).expect("json")).expect("utf8");
     assert_eq!(json, r#"{"elapsed_ns":0,"tasks":null}"#);
 }
+
+/// `ParseTasksPlist`'s errors and tolerances as Go 1.26's non-strict `encoding/xml` has them.
+#[test]
+fn syntax_errors_read_as_go() {
+    for (input, want) in [
+        ("</x><dict></dict>", Err("plist: XML syntax error on line 1: unexpected end element </x>")),
+        ("<plist>\n<dict>\n<key>a</key><string>x</string></plist>", Ok(0)),
+        ("<dict><key>a</key><2x/></dict>", Err("plist: XML syntax error on line 1: invalid XML name: 2x")),
+        ("<dict><key>a</key>< x/></dict>", Err("plist: XML syntax error on line 1: expected element name after <")),
+        ("<dict><!-- open", Err("plist: XML syntax error on line 1: unexpected EOF")),
+        ("<dict></ >", Err("plist: XML syntax error on line 1: expected element name after </")),
+        ("<a:b:dict></a:b:dict>", Err("plist: XML syntax error on line 1: expected element name after <")),
+        ("<dict>\n<key>tasks</key>\n<array>", Err("plist: XML syntax error on line 3: unexpected EOF")),
+        ("<dict><key>tasks</key><array><dict><key>pid</key><real>1e400</real></dict></array></dict>", Ok(1)),
+    ] {
+        let got = parse_tasks_plist(input.as_bytes()).map(|r| r.tasks.len()).map_err(|e| e.to_string());
+        assert_eq!(got, want.map_err(String::from), "{input}");
+    }
+}

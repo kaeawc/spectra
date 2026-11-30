@@ -62,8 +62,11 @@ impl std::error::Error for Error {}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Line {
+    #[serde(serialize_with = "gojson::finite")]
     pub avg10: f64,
+    #[serde(serialize_with = "gojson::finite")]
     pub avg60: f64,
+    #[serde(serialize_with = "gojson::finite")]
     pub avg300: f64,
     pub total_usec: u64,
 }
@@ -84,6 +87,22 @@ pub struct Psi {
     pub cpu: Resource,
     pub memory: Resource,
     pub io: Resource,
+}
+
+/// Go's `%<width>.<prec>f`: an infinity prints as `+Inf` or `-Inf` and NaN as `NaN`, padded on
+/// the left like a number.
+pub fn go_fixed(v: f64, width: usize, prec: usize) -> String {
+    if v.is_finite() {
+        return format!("{v:width$.prec$}");
+    }
+    let text = if v.is_nan() {
+        "NaN"
+    } else if v > 0.0 {
+        "+Inf"
+    } else {
+        "-Inf"
+    };
+    format!("{text:>width$}")
 }
 
 fn read_error(context: &str, path: &str, e: &io::Error) -> Error {

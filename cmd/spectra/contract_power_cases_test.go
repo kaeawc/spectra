@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/kaeawc/spectra/internal/contracttest"
@@ -39,6 +40,20 @@ func contractTasksPlist() string {
 </dict>
 </plist>
 `
+}
+
+// contractTasksPlistErrors are helper plists encoding/xml rejects even in
+// non-strict mode, and one it reads with a hex float.
+func contractTasksPlistErrors() map[string]string {
+	full := contractTasksPlist()
+	return map[string]string{
+		"truncated":    full[:len(full)/2],
+		"cut-in-tag":   full[:strings.Index(full, "<integer>")+4],
+		"no-root-dict": "<plist version=\"1.0\"><array/></plist>",
+		"bad-name":     "<plist><dict><key>tasks</key><1array></1array></dict></plist>",
+		"mismatched":   "<plist><dict><key>tasks</key><array></dict></array></plist>",
+		"hex-real":     "<plist><dict><key>tasks</key><array><dict><key>pid</key><integer>7</integer><key>name</key><string>a &amp; b</string><key>energy_impact</key><real>0x1p-2</real></dict></array></dict></plist>",
+	}
 }
 
 func contractSoC() *sysinfo.SoCPower {
@@ -134,6 +149,10 @@ func TestContractPowerCases(t *testing.T) {
 		rec("darwin-deep-helper-rpc-error", contractPower{cmds: base, soc: contractSoC(), helperErr: "rpc", args: args("--deep")})
 		rec("darwin-deep-helper-other-error", contractPower{cmds: base, socErr: "failed", helperErr: "other", args: args("--deep")})
 		rec("darwin-deep-empty-plist", contractPower{cmds: base, soc: contractSoC(), plist: "<plist version=\"1.0\"><dict></dict></plist>", args: args("--deep")})
+		// Malformed helper plists fail with encoding/xml's text (#863).
+		for name, plist := range contractTasksPlistErrors() {
+			rec("darwin-deep-plist-"+name, contractPower{cmds: base, soc: contractSoC(), plist: plist, args: args("--deep")})
+		}
 	}
 	for name, a := range map[string][]string{
 		"flag-help":              {"-h"},

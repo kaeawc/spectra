@@ -248,6 +248,51 @@ func contractProcLinuxTree() (files, links map[string]string) {
 func contractProcLinuxEnv(t *testing.T, c contracttest.Case) *contractProcEnv {
 	t.Helper()
 	files, links := contractProcLinuxTree()
+	return contractProcLinuxEnvFrom(t, c, files, links)
+}
+
+// contractProcELFHeader is an ELF64 little-endian header whose section
+// header table starts at shoff, with shnum entries.
+func contractProcELFHeader(shoff uint64, shnum uint16) string {
+	h := make([]byte, 64)
+	copy(h, "\x7fELF\x02\x01\x01")
+	binary.LittleEndian.PutUint16(h[16:], 2)    // ET_EXEC
+	binary.LittleEndian.PutUint16(h[18:], 0x3e) // EM_X86_64
+	binary.LittleEndian.PutUint32(h[20:], 1)
+	binary.LittleEndian.PutUint64(h[40:], shoff)
+	binary.LittleEndian.PutUint16(h[52:], 64)
+	binary.LittleEndian.PutUint16(h[58:], 64)
+	binary.LittleEndian.PutUint16(h[60:], shnum)
+	return string(h)
+}
+
+// contractProcLinuxELFTree is the Linux tree with exe links (relative, so
+// they resolve inside the case tree) to a truncated ELF (header only, its
+// section table past the end), a short ELF header and a bad magic (#863).
+func contractProcLinuxELFTree() (files, links map[string]string) {
+	files, links = contractProcLinuxTree()
+	files["opt/elf/truncated"] = contractProcELFHeader(4096, 5)
+	files["opt/elf/short"] = "\x7fELF\x02\x01\x01\x00"
+	files["opt/elf/badmagic"] = "\x7fELG\x02\x01\x01" + strings.Repeat("\x00", 57)
+	links["proc/1/exe"] = "../../opt/elf/truncated"
+	links["proc/100/exe"] = "../../opt/elf/short"
+	links["proc/105/exe"] = "../../opt/elf/badmagic"
+	return files, links
+}
+
+// contractProcLinuxCommTree is the Linux tree plus a process whose comm
+// holds bytes that are not UTF-8 (#863): Go prints them raw in text and as
+// � in JSON.
+func contractProcLinuxCommTree() (files, links map[string]string) {
+	files, links = contractProcLinuxTree()
+	files["proc/107/stat"] = contractProcStat(107, "caf\xe9\xffd", "S", 1, 5, 5, 1, 17000000, 4000000, 512)
+	files["proc/107/cmdline"] = ""
+	files["proc/107/status"] = contractProcStatus("caf\xe9\xffd", 1000)
+	return files, links
+}
+
+func contractProcLinuxEnvFrom(t *testing.T, c contracttest.Case, files, links map[string]string) *contractProcEnv {
+	t.Helper()
 	root := caseRoot(t, c, files)
 	contractProcLinks(t, root, links)
 	now := contractProcTime(t)
@@ -710,6 +755,19 @@ func TestContractProcessCases(t *testing.T) {
 			c := contracttest.New(t, "process", mode+"-"+tc.name)
 			args := append(append([]string{"process"}, tc.args...), suffix...)
 			contractProcRecord(t, "process", mode+"-"+tc.name, contractProcLinuxEnv(t, c), args)
+		}
+		for _, tc := range []struct {
+			name string
+			tree func() (map[string]string, map[string]string)
+			args []string
+		}{
+			{"linux-elf-classify", contractProcLinuxELFTree, []string{"--classify"}},
+			{"linux-comm-non-utf8", contractProcLinuxCommTree, nil},
+		} {
+			c := contracttest.New(t, "process", mode+"-"+tc.name)
+			files, links := tc.tree()
+			args := append(append([]string{"process"}, tc.args...), suffix...)
+			contractProcRecord(t, "process", mode+"-"+tc.name, contractProcLinuxEnvFrom(t, c, files, links), args)
 		}
 		c := contracttest.New(t, "process", mode+"-darwin-classify")
 		contractProcRecord(t, "process", mode+"-darwin-classify", contractProcClassifyEnv(t, c), append([]string{"process", "--classify"}, suffix...))

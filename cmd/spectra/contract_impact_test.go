@@ -177,6 +177,11 @@ func TestContractImpactCases(t *testing.T) {
 		"decode-object":           {args: []string{"--from-json", "-"}, stdin: `{"pid": 1}`},
 		"decode-number":           {args: []string{"--from-json", "-"}, stdin: `42`},
 		"decode-string":           {args: []string{"--from-json", "-"}, stdin: `"pid"`},
+		// A record of the wrong shape fails with Go's UnmarshalTypeError text (#863).
+		"decode-record-type":    {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1}, {"command": 5, "pid": "x"}]`},
+		"decode-record-uint":    {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1, "interrupt_wakeups": -1}]`},
+		"decode-record-float":   {args: []string{"--from-json", "-"}, stdin: `[{"billed_energy_j": 1e400}]`},
+		"decode-record-element": {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1}, 5]`},
 	} {
 		ic.name = name
 		contractImpactRecord(t, ic)

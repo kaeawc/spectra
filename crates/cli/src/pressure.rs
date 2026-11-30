@@ -136,9 +136,10 @@ pub fn write_text(w: &mut dyn Write, r: &Report) {
     if let Some(p) = &r.psi {
         let _ = writeln!(w, "=== pressure stall (share of the last 10s / 60s / 300s tasks were stalled) ===");
         for (name, res) in [("cpu", &p.cpu), ("memory", &p.memory), ("io", &p.io)] {
-            let _ = write!(w, "  {name:<7} some {:5.1}% {:5.1}% {:5.1}%", res.some.avg10, res.some.avg60, res.some.avg300);
+            let f = |v| spectra_host::pressure::go_fixed(v, 5, 1);
+            let _ = write!(w, "  {name:<7} some {}% {}% {}%", f(res.some.avg10), f(res.some.avg60), f(res.some.avg300));
             if let Some(full) = res.full.filter(|_| name != "cpu") {
-                let _ = write!(w, "   full {:5.1}% {:5.1}% {:5.1}%", full.avg10, full.avg60, full.avg300);
+                let _ = write!(w, "   full {}% {}% {}%", f(full.avg10), f(full.avg60), f(full.avg300));
             }
             let _ = writeln!(w);
         }

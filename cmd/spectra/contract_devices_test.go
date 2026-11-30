@@ -258,6 +258,10 @@ func TestContractDevicesCases(t *testing.T) {
 	badJSON := contractDevicesDarwin(true)
 	badJSON.answers[contractToolchainKey("/usr/bin/xcrun", []string{"simctl", "list", "devices", "booted", "--json"})] = contractDevicesOut("xcrun: note: not JSON\n")
 	badJSON.answers[contractToolchainKey("/usr/bin/xcrun", []string{"simctl", "list", "devices", "--json"})] = contractDevicesOut(`{"devices": {"x": [{"udid": "a"}], "y": [`)
+	// Well-formed JSON with the wrong types: Go's UnmarshalTypeError texts (#863).
+	types := contractDevicesDarwin(true)
+	types.answers[contractToolchainKey("/usr/bin/xcrun", []string{"simctl", "list", "devices", "booted", "--json"})] = contractDevicesOut(`{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-17-2": [{"udid": 5, "name": "iPhone 15", "state": "Booted"}]}}`)
+	types.answers[contractToolchainKey("/usr/bin/xcrun", []string{"simctl", "list", "devices", "--json"})] = contractDevicesOut(`{"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-17-2": {"udid": "a"}}}`)
 	socket := contractDevicesDarwin(false)
 	socket.env["ADB_SERVER_SOCKET"] = "tcp:10.0.0.5:5037"
 	hosts := map[string]contractDevicesHost{
@@ -266,6 +270,7 @@ func TestContractDevicesCases(t *testing.T) {
 		"darwin-no-tools":  noTools,
 		"darwin-failing":   failing,
 		"darwin-bad-json":  badJSON,
+		"darwin-bad-types": types,
 		"darwin-socket":    socket,
 		"linux":            contractDevicesLinux(),
 	}
