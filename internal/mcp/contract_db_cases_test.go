@@ -591,8 +591,7 @@ func init() {
 
 	sqlite := ctMCPSession(
 		// Not recorded: an overview of a database file (it names the file by its path on the
-		// recording host) and a file that does not exist (modernc and the Rust build's SQLite
-		// binding word the open error differently).
+		// recording host).
 		ctMCPDbCall(1, `{"operation":"schema","dsn":"data/app.db"}`),
 		ctMCPDbCall(2, `{"operation":"schema","dsn":"sqlite://data/app.db","schema":"other"}`),
 		ctMCPDbCall(3, `{"operation":"relations","dsn":"data/app.db"}`),
@@ -602,6 +601,7 @@ func init() {
 		ctMCPDbCall(7, `{"operation":"sample","dsn":"data/app.db","table":"nope","confirm_sensitive":true}`),
 		ctMCPDbCall(8, `{"operation":"schema","dsn":"sqlite://"}`),
 		ctMCPDbCall(9, `{"operation":"sample","dsn":"data/app.db","table":"orders"}`),
+		ctMCPDbCall(10, `{"operation":"schema","dsn":"data/missing.db"}`),
 	)
 	ctMCPAddTool("tool-db-sqlite", ctMCPDbSpec(sqlite, ctMCPDbCase{root: true}))
 }

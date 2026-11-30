@@ -18,10 +18,13 @@ mod mysql;
 mod pg;
 #[cfg(feature = "db")]
 mod pg_tls;
+#[cfg(feature = "db")]
+mod pg_types;
 mod postgres;
 pub(crate) mod redact;
 mod redis;
 mod sqlite;
+mod sqlite_time;
 pub(crate) mod url;
 mod value;
 

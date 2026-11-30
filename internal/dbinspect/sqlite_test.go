@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -256,5 +257,51 @@ daemon    600  root   5u   REG   1,4     1024      102  /var/log/system.log`
 	}
 	if got[1].Command != "chrome" || got[1].Path != "/Users/alice/Library/Caches/History.db" {
 		t.Errorf("unexpected second candidate: %+v", got[1])
+	}
+}
+
+// A DATE, DATETIME or TIMESTAMP column's text that parses as one of SQLite's date-time formats
+// comes back as a time (shown as RFC 3339 UTC); anything else, and every other column type,
+// stays as stored.
+func TestSQLiteSampleTimeColumns(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "times.db")
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatalf("open fixture: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+	if _, err := db.Exec(`CREATE TABLE events (d DATE, dt DATETIME, ts TIMESTAMP, plain TEXT, sized DATETIME(6), n DATETIME)`); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	inserts := [][]any{
+		{"2024-03-09", "2024-03-09 10:11:12", "2024-03-09T10:11:12Z", "2024-03-09", "2024-03-09 10:11:12", 1700000000},
+		{"2024-03-09 10:11", "2024-03-09T10:11", "2024-03-09 10:11:12.5", "x", "x", nil},
+		{"2024-03-09 10:11:12+02:00", "2024-03-09T10:11:12.5-05:30", "2024-03-09 10:11:12.123456789123", "x", "x", "2024-03-09"},
+		{"2024-03-09 10:11:12.250Z", "2024-03-09 10:11:12.5 +0200 CEST", "2024-03-09 10:11:12 +0000 UTC m=+0.001", "x", "x", "x"},
+		{"yesterday", "2024-02-30", "2024-03-09 24:00:00", "x", "x", "x"},
+		{"2024-03-09 10:11+02:00", "2024-03-09 10:11:12 trailing", "10:11:12", "x", "x", "x"},
+		{"", "2024-13-01", "2024-3-9", "x", "x", "x"},
+	}
+	for _, row := range inserts {
+		if _, err := db.Exec(`INSERT INTO events VALUES (?, ?, ?, ?, ?, ?)`, row...); err != nil {
+			t.Fatalf("insert: %v", err)
+		}
+	}
+	got, err := SampleTable(context.Background(), path, "main.events", 100, Options{})
+	if err != nil {
+		t.Fatalf("SampleTable: %v", err)
+	}
+	want := [][]any{
+		{"2024-03-09T00:00:00Z", "2024-03-09T10:11:12Z", "2024-03-09T10:11:12Z", "2024-03-09", "2024-03-09 10:11:12", int64(1700000000)},
+		{"2024-03-09T10:11:00Z", "2024-03-09T10:11:00Z", "2024-03-09T10:11:12.5Z", "x", "x", nil},
+		{"2024-03-09T08:11:12Z", "2024-03-09T15:41:12.5Z", "2024-03-09T10:11:12.123456789Z", "x", "x", "2024-03-09T00:00:00Z"},
+		{"2024-03-09T10:11:12.25Z", "2024-03-09T08:11:12.5Z", "2024-03-09T10:11:12Z", "x", "x", "x"},
+		{"yesterday", "2024-02-30", "2024-03-09 24:00:00", "x", "x", "x"},
+		{"2024-03-09 10:11+02:00", "2024-03-09 10:11:12 trailing", "10:11:12", "x", "x", "x"},
+		{"", "2024-13-01", "2024-3-9", "x", "x", "x"},
+	}
+	if !reflect.DeepEqual(got.Rows, want) {
+		t.Errorf("rows = %#v, want %#v", got.Rows, want)
 	}
 }

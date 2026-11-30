@@ -51,8 +51,9 @@ regex = { version = "1", default-features = false, features = ["std", "unicode"]
 # timers and SIGTERM. Elsewhere only crates/store's `db` feature uses it, as the current-thread
 # runtime tokio-postgres needs.
 tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
-# The local SQLite store (crates/store), with SQLite compiled in (no system library).
-rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+# The local SQLite store (crates/store), with SQLite compiled in (no system library); the declared
+# column types tell `spectra db` which TEXT cells modernc would hand out as times.
+rusqlite = { version = "0.43", default-features = false, features = ["bundled", "column_decltype"] }
 # `spectra db` against PostgreSQL (crates/store, `db` feature): a read-only session, TLS through
 # tokio-rustls (below).
 tokio-postgres = { version = "0.7.18", default-features = false, features = ["runtime"] }

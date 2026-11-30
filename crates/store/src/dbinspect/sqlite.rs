@@ -9,6 +9,7 @@ use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OpenFlags};
 
 use super::postgres::fill_sample;
+use super::sqlite_time;
 use super::value::Scan;
 use super::{
     Column, Conn, Engine, Error, ForeignKey, Index, Overview, RelationsReport, Rows, SampleReport, SchemaReport, SchemaSummary,
@@ -74,10 +75,23 @@ fn percent_decode(s: &str) -> Option<String> {
 pub fn connect_sqlite(dsn: &str, paths: &dyn SqlitePaths) -> Result<Box<dyn Conn>, Error> {
     let path = sqlite_path(dsn)?;
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let open_err = |e: rusqlite::Error| Error::Msg(format!("dbinspect: open sqlite database {}: {e}", redact_dsn(dsn)));
+    // The driver's wording, which never names the file (the DSN is redacted like any other).
+    let open_err = |e: rusqlite::Error| Error::Msg(format!("dbinspect: open sqlite database {}: {}", redact_dsn(dsn), driver_error(&e)));
     let conn = Connection::open_with_flags(paths.host_path(&path), flags).map_err(open_err)?;
     conn.execute_batch("PRAGMA query_only = 1; PRAGMA busy_timeout = 2000;").map_err(open_err)?;
+    // modernc reads the file while opening, so a file that is not a database fails here, not on
+    // the first catalog query.
+    conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(())).map_err(open_err)?;
     Ok(Box::new(SqliteConn(conn)))
+}
+
+/// modernc's `errstr`: SQLite's message for the result code, then the code (`unable to open
+/// database file (14)`). rusqlite appends the file name to some of these.
+fn driver_error(e: &rusqlite::Error) -> String {
+    match e {
+        rusqlite::Error::SqliteFailure(f, _) => format!("{} ({})", rusqlite::ffi::code_to_str(f.extended_code), f.extended_code),
+        e => e.to_string(),
+    }
 }
 
 struct SqliteConn(Connection);
@@ -86,6 +100,12 @@ impl Conn for SqliteConn {
     fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows, String> {
         let mut stmt = self.0.prepare(sql).map_err(|e| e.to_string())?;
         let columns: Vec<String> = stmt.column_names().map(str::to_string).collect();
+        // modernc turns the text of DATE, DATETIME and TIMESTAMP columns into times when it
+        // parses as one.
+        let time_columns: Vec<bool> = stmt
+            .columns()
+            .map(|c| c.decl_type().is_some_and(|t| matches!(t.to_uppercase().as_str(), "DATE" | "DATETIME" | "TIMESTAMP")))
+            .collect();
         let params: Vec<rusqlite::types::Value> = args.iter().map(to_sql).collect();
         let mut rows = stmt.query(rusqlite::params_from_iter(params)).map_err(|e| e.to_string())?;
         let mut out = Rows { columns, ..Rows::default() };
@@ -95,7 +115,7 @@ impl Conn for SqliteConn {
                     let mut vals = Vec::with_capacity(out.columns.len());
                     for i in 0..out.columns.len() {
                         vals.push(match row.get_ref(i) {
-                            Ok(v) => from_sql(v),
+                            Ok(v) => from_sql(v, time_columns[i]),
                             Err(e) => return Err(e.to_string()),
                         });
                     }
@@ -128,8 +148,12 @@ fn to_sql(v: &Value) -> rusqlite::types::Value {
     }
 }
 
-fn from_sql(v: ValueRef<'_>) -> Value {
+fn from_sql(v: ValueRef<'_>, time: bool) -> Value {
     match v {
+        ValueRef::Text(t) if time => {
+            let text = String::from_utf8_lossy(t).into_owned();
+            sqlite_time::parse_time(&text).map_or(Value::Text(text), Value::Time)
+        }
         ValueRef::Null => Value::Null,
         ValueRef::Integer(i) => Value::Int(i),
         ValueRef::Real(f) => Value::Float(f),

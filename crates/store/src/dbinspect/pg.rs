@@ -12,6 +12,7 @@ use tokio_postgres::types::{FromSql, ToSql, Type};
 use tokio_postgres::{Client, Config};
 
 use super::pg_tls::{self, PgTls};
+use super::pg_types::{self, PG_EPOCH_MICROS, numeric_json};
 use super::{Conn, Error, Rows, Value, quote_ident, redact_dsn};
 
 /// Forced onto every session in the startup packet, as Go's `readOnlyParams` are pgx
@@ -141,7 +142,7 @@ impl Conn for PgConn {
                 for i in 0..row.len() {
                     let v = row.try_get::<_, PgValue>(i).map_err(|e| e.to_string())?.0;
                     vals.push(match v {
-                        Value::Text(t) if numeric.get(i).copied().unwrap_or(false) => numeric_json(t),
+                        Value::Text(t) if numeric.get(i).copied().unwrap_or(false) => Value::Json(numeric_json(&t)),
                         v => v,
                     });
                 }
@@ -169,11 +170,6 @@ fn pg_error(e: &tokio_postgres::Error) -> String {
             _ => e.to_string(),
         },
     }
-}
-
-/// pgx's `Numeric.MarshalJSON`: the number, or `"NaN"`/`"Infinity"` quoted.
-fn numeric_json(text: String) -> Value {
-    if text.parse::<f64>().is_ok_and(f64::is_finite) { Value::Json(text) } else { Value::Json(format!("\"{text}\"")) }
 }
 
 fn to_sql(v: &Value) -> Box<dyn ToSql + Sync + Send> {
@@ -214,11 +210,8 @@ fn supported(t: &Type) -> bool {
             | Type::TEXT_ARRAY
             | Type::NAME_ARRAY
             | Type::VARCHAR_ARRAY
-    )
+    ) || pg_types::supported(t)
 }
-
-/// Microseconds from the Unix epoch to PostgreSQL's (2000-01-01).
-const PG_EPOCH_MICROS: i64 = 946_684_800_000_000;
 
 struct PgValue(Value);
 
@@ -253,6 +246,7 @@ impl<'a> FromSql<'a> for PgValue {
                 let list: Vec<Option<String>> = Vec::from_sql(ty, raw)?;
                 Value::Strings(list.into_iter().map(Option::unwrap_or_default).collect())
             }
+            _ if pg_types::supported(ty) => pg_types::decode(ty, raw)?,
             _ => Value::Text(String::from_utf8_lossy(raw).into_owned()),
         };
         Ok(PgValue(v))
@@ -322,12 +316,5 @@ mod tests {
         assert!(!e.contains("s3cret"), "{e}");
         // pg_error appends the cause tokio-postgres's own text leaves out.
         assert!(e.contains("Connection refused"), "{e}");
-    }
-
-    #[test]
-    fn numeric_is_its_json_number() {
-        assert_eq!(numeric_json("12.50".into()), Value::Json("12.50".into()));
-        assert_eq!(numeric_json("NaN".into()), Value::Json("\"NaN\"".into()));
-        assert_eq!(numeric_json("Infinity".into()), Value::Json("\"Infinity\"".into()));
     }
 }
