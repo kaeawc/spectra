@@ -1,0 +1,36 @@
+{
+  "engine": "sqlite",
+  "schema": "main",
+  "table": "orders",
+  "limit": 10,
+  "columns": [
+    "id",
+    "customer_id",
+    "note",
+    "payload",
+    "amount"
+  ],
+  "rows": [
+    [
+      1,
+      1,
+      "first",
+      "\\xdead",
+      12.5
+    ],
+    [
+      2,
+      2,
+      null,
+      null,
+      1e+21
+    ],
+    [
+      3,
+      1,
+      "\u003cb\u003e\u0026\"quoted\"\u003c/b\u003e and a long note that runs past sixty characters for sure",
+      "\\x",
+      -0.25
+    ]
+  ]
+}

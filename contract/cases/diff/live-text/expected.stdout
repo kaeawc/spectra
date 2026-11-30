@@ -1,0 +1,8 @@
+diff  snap-hist-b  →  snap-live-now
+
+=== host ===
+  ~ os_version                                26.1  →  26.2
+
+=== vpn ===
+  ~ vpn_active                                true  →  false
+

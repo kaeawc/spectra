@@ -1,0 +1,38 @@
+[
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "stdout": "    S0C         S1C         S0U         S1U          EC           EU           OC           OU          MC         MU       CCSC      CCSU     YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT\n        0.0         0.0         0.0         0.0      49152.0      12288.0     212992.0      30544.5    56256.0    55523.7    7104.0    6748.9     11     0.042     0     0.000     4     0.003     0.045\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4013"
+    ],
+    "stdout": "4013 not found\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4014"
+    ],
+    "stdout": "S0C\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4015"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jstat\": executable file not found in $PATH"
+  }
+]

@@ -1,0 +1,98 @@
+{
+  "connections": [
+    {
+      "engine": "postgres",
+      "pid": 101,
+      "command": "orders-api",
+      "remote_addr": "10.0.0.5:5432",
+      "port": 5432,
+      "state": "established"
+    },
+    {
+      "engine": "mysql",
+      "pid": 102,
+      "command": "reports",
+      "remote_addr": "[::1]:3306",
+      "port": 3306,
+      "state": "established"
+    },
+    {
+      "engine": "redis",
+      "pid": 104,
+      "command": "worker-with-a-long-name",
+      "remote_addr": "cache.internal.example.com:6379",
+      "port": 6379,
+      "state": "close_wait"
+    },
+    {
+      "engine": "mongodb",
+      "pid": 105,
+      "command": "mongo-shell",
+      "remote_addr": "10.0.0.9:27018",
+      "port": 27018,
+      "state": "established"
+    }
+  ],
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "postgres://app:[redacted]@db.internal:5432/orders?sslmode=require",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_DSN",
+      "value": "host=db user=app password=x dbname=orders",
+      "engine": "postgres"
+    },
+    {
+      "name": "PGHOST",
+      "value": "db.internal",
+      "engine": "postgres"
+    },
+    {
+      "name": "PGPASSWORD",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "MYSQL_HOST",
+      "value": "mysql.internal",
+      "engine": "mysql"
+    },
+    {
+      "name": "MYSQL_PWD",
+      "value": "[redacted]",
+      "engine": "mysql"
+    },
+    {
+      "name": "MONGODB_URI",
+      "value": "mongodb+srv://ops:[redacted]@cluster0.example.net/admin",
+      "engine": "mongodb"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "redis://:[redacted]@cache:6379/0",
+      "engine": "redis"
+    }
+  ],
+  "sqlite_files": [
+    {
+      "engine": "sqlite",
+      "pid": 314,
+      "command": "notes",
+      "path": "/Users/user/Library/Group Containers/notes.sqlite"
+    },
+    {
+      "engine": "sqlite",
+      "pid": 512,
+      "command": "chrome",
+      "path": "/Users/user/Library/Caches/History.db"
+    },
+    {
+      "engine": "sqlite",
+      "pid": 700,
+      "command": "app",
+      "path": "/srv/data/app.db3"
+    }
+  ]
+}

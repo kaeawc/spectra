@@ -1,0 +1,4 @@
+flag provided but not defined: -dsn
+Usage of spectra db discover:
+  -json
+    	Emit JSON instead of a human summary

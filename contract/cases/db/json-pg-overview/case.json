@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "postgres://app:pw@db/orders",
+    "--json"
+  ],
+  "root": false
+}

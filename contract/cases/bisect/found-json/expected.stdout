@@ -1,0 +1,30 @@
+{
+  "status": "found",
+  "rule_id": "app-unsigned",
+  "snapshots": 4,
+  "first_bad_id": "snap-3",
+  "first_bad_time": "2026-11-22T09:00:00-06:00",
+  "prev_id": "snap-2",
+  "co_occurring_changes": [
+    {
+      "section": "apps",
+      "kind": "changed",
+      "key": "com.x.foo",
+      "before": "2.1",
+      "after": "2.2"
+    },
+    {
+      "section": "apps",
+      "kind": "changed",
+      "key": "com.x.foo:team-id",
+      "before": "TEAM1",
+      "after": "(unsigned)"
+    },
+    {
+      "section": "apps",
+      "kind": "added",
+      "key": "com.x.bar",
+      "after": "1.0"
+    }
+  ]
+}

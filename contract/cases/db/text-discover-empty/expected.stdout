@@ -1,0 +1,2 @@
+=== Database discovery ===
+no database connections, connection env vars, or open sqlite files found

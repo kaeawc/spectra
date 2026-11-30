@@ -1,0 +1,34 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"subscriptions/listen\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"subscriptions/listen\",\"params\":null}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"subscriptions/listen\",\"params\":{}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":null}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":5}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":[]}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":{\"toolsListChanged\":\"yes\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":{\"resourceSubscriptions\":\"spectra://capabilities\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":{\"resourceSubscriptions\":[\"spectra://capabilities\",5]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":{\"resourceSubscriptions\":[\"spectra://capabilities\",\"spectra://nope\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":{\"resourceSubscriptions\":[\"\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"subscriptions/listen\",\"params\":[]}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"subscriptions/listen\",\"params\":{\"notifications\":{\"resourceSubscriptions\":[\"spectra://capabilities\"]},\"_meta\":5}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"ping\"}"
+  ],
+  "host": {
+    "sample": {
+      "at": "2026-11-20T11:59:30.5Z",
+      "ncpu": 8,
+      "load1": 1.234,
+      "load5": 1.1,
+      "load15": 0.987,
+      "memory_pressure": "normal",
+      "swap_used_mb": 12.3456,
+      "mem_free_pct": 41.999,
+      "data_free_gb": 120.005,
+      "thermal_throttled": false
+    }
+  }
+}

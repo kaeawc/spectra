@@ -1,0 +1,23 @@
+{
+  "engine": "redis",
+  "tables": [
+    {
+      "schema": "keyspace",
+      "name": "db0",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 6,
+      "dead_rows": 0,
+      "total_bytes": 0
+    },
+    {
+      "schema": "keyspace",
+      "name": "db10",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 2,
+      "dead_rows": 0,
+      "total_bytes": 0
+    }
+  ]
+}

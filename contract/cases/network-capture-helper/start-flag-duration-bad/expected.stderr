@@ -1,0 +1,16 @@
+invalid value "soon" for flag -duration: parse error
+Usage of spectra network capture start:
+  -duration duration
+    	Maximum capture duration (default 30s)
+  -host string
+    	Optional host filter
+  -interface string
+    	Network interface to capture, e.g. en0 or utun3
+  -json
+    	Emit JSON instead of a human summary
+  -port int
+    	Optional port filter
+  -proto string
+    	Optional protocol filter: tcp or udp
+  -snaplen int
+    	tcpdump snapshot length (0 = default)

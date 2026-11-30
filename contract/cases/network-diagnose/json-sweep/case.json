@@ -1,0 +1,186 @@
+{
+  "args": [
+    "--json",
+    "192.0.2.10",
+    "192.0.2.11",
+    "api.example.test",
+    "cn-only.example.test",
+    "edge.cdn.example.test",
+    "future.example.test",
+    "handshake.example.test",
+    "intercept.example.test",
+    "legacy.example.test",
+    "mismatch.example.test",
+    "nonames.example.test",
+    "old.example.test",
+    "orphan.example.test",
+    "refused.example.test",
+    "selfsigned.example.test",
+    "soon.example.test:8443",
+    "plain.example.test:80",
+    "slow.example.test:22",
+    "nodns.example.test:80"
+  ],
+  "certs": {
+    "api": "-----BEGIN CERTIFICATE-----\nMIIDMzCCAhugAwIBAgIBCjANBgkqhkiG9w0BAQsFADApMRUwEwYDVQQKEwxTcGVj\ndHJhIFRlc3QxEDAOBgNVBAsTB0lzc3VpbmcwHhcNMjYwNTAxMTIwMDAwWhcNMjcw\nNTAxMTIwMDAwWjCBuDELMAkGA1UEBhMCVVMxDTALBgNVBAgTBE9oaW8xEDAOBgNV\nBAcMB1rDvHJpY2gxEjAQBgNVBAkTCSBNYWluIFN0IDEOMAwGA1UEERMFMTIzNDUx\nKTARBgNVBAoTClNlY29uZCtPcmcwFAYDVQQKEw1FeGFtcGxlLCBJbmMuMQ4wDAYD\nVQQLDAUjRWRnZTEZMBcGA1UEAxMQYXBpLmV4YW1wbGUudGVzdDEOMAwGA1UEBRMF\nU04tNDIwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASWK9daNhvYcVxe/uK1oHmd\nWuJ0D/c/ly/7PJ6gxcWs5u7Z4Ivsw4IKHUkbFPc436nhw5/V3Pos0LcsyA62hebj\no4GgMIGdMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNV\nHRMBAf8EAjAAMB8GA1UdIwQYMBaAFIWRATZk09aetdYrVDsdmDgpsXSzMEcGA1Ud\nEQRAMD6CEGFwaS5leGFtcGxlLnRlc3SCEiouY2RuLmV4YW1wbGUudGVzdIcEwAAC\nCocQIAENuAAAAAAAAAAAAAAAEDANBgkqhkiG9w0BAQsFAAOCAQEADs11pwqYhgtT\nqrHuSLH6eLL8oDedeIQto7vzkuvAlphgO7H21it1WyAW8ef8TcZhEdpbWoe/A0ib\nnA9eMgdq915F5lUFOo7koLibiIN957h+h6Sy/6qMSPNB+ZFE1amkMm80VblCNNwk\n0YALx2k18B+el1tMRQYaHJf3LCutHqJNUWx+BnWOx2AcTR9FhkDlLLtsANTpO96i\nmbwExS4fwZa1nhskNMnNjjItMlnWrbgjD5mQhAME8+eSYMxYq+faS3SzPZiP6BWD\nhUIP+fU00O5xsp9mFfCQuqbYJrmMLSNUbeudWfbatcPRkHjWfqD2mIVSw8QNwPGv\nKMtNjCtjsg==\n-----END CERTIFICATE-----\n",
+    "cn-only": "-----BEGIN CERTIFICATE-----\nMIICTjCCATagAwIBAgIBKDANBgkqhkiG9w0BAQsFADApMRUwEwYDVQQKEwxTcGVj\ndHJhIFRlc3QxEDAOBgNVBAsTB0lzc3VpbmcwHhcNMjYwMTAxMTIwMDAwWhcNMjcw\nNjAxMTIwMDAwWjAfMR0wGwYDVQQDExRjbi1vbmx5LmV4YW1wbGUudGVzdDBZMBMG\nByqGSM49AgEGCCqGSM49AwEHA0IABMvbQMB/u03Qi5xyrnGOSvGD74LpWqx+yFbV\nAxQ1xvRj1lGNsHs2sfUDRxPOHf7rfHL8yYdNJZQCw8cpIk9/mrajVjBUMA4GA1Ud\nDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNVHRMBAf8EAjAAMB8G\nA1UdIwQYMBaAFIWRATZk09aetdYrVDsdmDgpsXSzMA0GCSqGSIb3DQEBCwUAA4IB\nAQAfRyqACTySbFHzu3VSq+vwx0rViLbh0EeYEMShkbftP7TiPenF6iO6MycmDOBw\nUORJOglwT17SGN/jAbZ/aexLg4tkuBRHhouIj/9XxZoihDrN07fjAknkoSjC5O+S\nGk3jOuE1F3+eJhdw5rIaaPkbckj9a1gclUM7d6vpnN4QMRf3N8slXhGcVjbojFAJ\nE7CWXdX4cVawfa6Pz5V+FygAQdTeIAyAvfUZKX2Mw6uMK38n6gOsHbv+00rB93Sm\n45Hh85oFCf8JtZ6rsQpsDaB3IvV7E30mkfWQwlxTn9odlSoynTlwtZftmpDn4cRA\nR5qvPu0SnDBeGFyi2RpsVbwY\n-----END CERTIFICATE-----\n",
+    "future": "-----BEGIN CERTIFICATE-----\nMIICbTCCAVWgAwIBAgIBDTANBgkqhkiG9w0BAQsFADApMRUwEwYDVQQKEwxTcGVj\ndHJhIFRlc3QxEDAOBgNVBAsTB0lzc3VpbmcwHhcNMjcwMTAxMTIwMDAwWhcNMjgw\nMTAxMTIwMDAwWjAeMRwwGgYDVQQDExNmdXR1cmUuZXhhbXBsZS50ZXN0MFkwEwYH\nKoZIzj0CAQYIKoZIzj0DAQcDQgAEYZsuVjBYERO9Up4qn1mFW/Kioof2O5Fu8Ma0\nt6uMu1KnFlAW3k5a5BbjN6ktcJYFGjvZf1d7Ccjae6IEq+7UxqN2MHQwDgYDVR0P\nAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwHwYD\nVR0jBBgwFoAUhZEBNmTT1p611itUOx2YOCmxdLMwHgYDVR0RBBcwFYITZnV0dXJl\nLmV4YW1wbGUudGVzdDANBgkqhkiG9w0BAQsFAAOCAQEAKvP4hKHa3VMBcV7AcKWG\ninCQEzlc3zz2y/7npCbXHWXhPw5VqtTbxhY9xnwHzORt0/ZRvWOB/fCjAlxrxDDR\nqY9pZnM9VSen16eBoBJ3Gqu4XauvBQ1Sk5DFsG6YWyKAtb9mO48NBP8EAciyyIPS\nOXxUxOwi1H+yE3jQwQqx1maN2bC4IaACQ4MBwuTU7CDqJ/ZI6Drkb+WHJ2E4qSOE\nanIV/llUwVZKYA+UN2Vonc5RksmbNr+udrneVmwg+x1LM29lfJ76EmN7KyQUR4ax\nHiW3BSZcuvURWadl0srD3PAmFlAiA0TwHfDcyompphJqSVoTN9zyA+db8EPB0aUp\nrA==\n-----END CERTIFICATE-----\n",
+    "intercept": "-----BEGIN CERTIFICATE-----\nMIICxzCCAa+gAwIBAgIBFTANBgkqhkiG9w0BAQsFADB9MQswCQYDVQQGEwJVUzET\nMBEGA1UECBMKQ2FsaWZvcm5pYTERMA8GA1UEBxMIU2FuIEpvc2UxFTATBgNVBAoT\nDFpzY2FsZXIgSW5jLjEVMBMGA1UECxMMWnNjYWxlciBJbmMuMRgwFgYDVQQDEw9a\nc2NhbGVyIFJvb3QgQ0EwHhcNMjYxMTAxMTIwMDAwWhcNMjYxMTMwMTIwMDAwWjAh\nMR8wHQYDVQQDExZpbnRlcmNlcHQuZXhhbXBsZS50ZXN0MFkwEwYHKoZIzj0CAQYI\nKoZIzj0DAQcDQgAEg/JJriJW+l/YRKMGDx3SfuO8Z/nTSEjSd3at+0cK4sD84SaN\nrBZQdAb5f1kezswBaqQFReDl7Z2HqXWN8h89QKN5MHcwDgYDVR0PAQH/BAQDAgeA\nMBMGA1UdJQQMMAoGCCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAU\nk2TWPKYRj/hIjk7AwcOc+QeA0BUwIQYDVR0RBBowGIIWaW50ZXJjZXB0LmV4YW1w\nbGUudGVzdDANBgkqhkiG9w0BAQsFAAOCAQEALe9/by0cJ2QYl40TBhfbulQdzPZJ\nxDEfa7wz/x7XAUOspC0dxfUBBYuDgxdabiRnE54fYm3VmZP2JM59gqC8/mEphf4E\nCStmzecUELa42P9/mHbW+lVttgjZcIHT51FkvzXEIe5aXrPZM+6ENh3Ts32wZgEx\nH6aZupXQq7Uz08bQJneHfBd4Or4LfX8xdRO0NKA5OA66K3lhQhqK3pZmLGvnYYpn\nZr3OJxEi6SSB+wpTGosNnXmCwsi4F3dIgx88SLo9I9yKHROuc+OMA1tjnbv99dmp\noG4HL3xaeDbqz0bHuY1phyCuwuFqROt3VaTsV7sNYipYz+k0E5Mqmz0o4w==\n-----END CERTIFICATE-----\n",
+    "issuing": "-----BEGIN CERTIFICATE-----\nMIICqDCCAi+gAwIBAgIBAjAKBggqhkjOPQQDAzBDMQswCQYDVQQGEwJVUzEVMBMG\nA1UEChMMU3BlY3RyYSBUZXN0MR0wGwYDVQQDExRTcGVjdHJhIFRlc3QgUm9vdCBD\nQTAeFw0yMTAxMDExMjAwMDBaFw0zNTAxMDExMjAwMDBaMCkxFTATBgNVBAoTDFNw\nZWN0cmEgVGVzdDEQMA4GA1UECxMHSXNzdWluZzCCASIwDQYJKoZIhvcNAQEBBQAD\nggEPADCCAQoCggEBANar685iBWOzf2HiKc35pcl9wk81mL1bTLvTyCOCo76jEeZ7\nScb+o+YU0faWy9LANv56rUNP6mCXMMiub4CdkyC+KGUBKCV+dHaJE9CML/+8QNfK\n/PyxX0mfKkmjfazacL7YiUU8W11WiQqqo5GYOuJDVwuGRKljxQ33ZZZLEyoQJvTV\nmSfaGopoRXln1xpbPbjOGoZf25GdkcA/jY3F1CKnFM7coxz1vLYWQ2FgD37IrtmT\nmonYTRkV96kS7IdB/trzxdx62YiyB+xbb0H3Ldkzj3+2HSEbrSH+2EXwSV8/XPvA\n2OSv3ezqBURWrA57I0PIfxwMFuBj9reAMW3KHzUCAwEAAaNjMGEwDgYDVR0PAQH/\nBAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFIWRATZk09aetdYrVDsd\nmDgpsXSzMB8GA1UdIwQYMBaAFCf8dEW4kuiRh3VJkUYtUGANK16VMAoGCCqGSM49\nBAMDA2cAMGQCMEhdqONneQRNZDLfgPY4WxYXeu9Etn2O5YtkUdjr3PuybACbEhC0\nCzEFPWEYb3OtzwIwDwigTkjeNN9iv8ETTrdFeDSHirY0Oxvy3Ua6W1hYvt60zAPy\naxmk703mvB1BEU8y\n-----END CERTIFICATE-----\n",
+    "legacy": "-----BEGIN CERTIFICATE-----\nMIIBvDCCAWGgAwIBAgIBHzAKBggqhkjOPQQDAjA4MRUwEwYDVQQKEwxTcGVjdHJh\nIFRlc3QxHzAdBgNVBAMTFlNwZWN0cmEgT2xkIElzc3VpbmcgQ0EwHhcNMjYwMTAx\nMTIwMDAwWhcNMjcwMzAxMTIwMDAwWjAeMRwwGgYDVQQDExNsZWdhY3kuZXhhbXBs\nZS50ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/pkG3LfxnwDklCcsqGVm\nYg90c8KKNT7+PQKNBFamWlMqMElT3krtt5l4vwgiGc31hTkUIlX2d2Enpw/VALHC\nkaN2MHQwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMAwGA1Ud\nEwEB/wQCMAAwHwYDVR0jBBgwFoAUvHVbJiuHCuQYPmTSiYKSoo+SBBswHgYDVR0R\nBBcwFYITbGVnYWN5LmV4YW1wbGUudGVzdDAKBggqhkjOPQQDAgNJADBGAiEAhziq\ndXsqWcjWYgjz0rVIq3TlgnWhBgY9ZKwvT/6cDpgCIQCqHkNiY/aARyg9HcBXKesQ\n5uUre2okDDcZEJe0aqhnsw==\n-----END CERTIFICATE-----\n",
+    "nonames": "-----BEGIN CERTIFICATE-----\nMIIDETCCAfmgAwIBAgIBKTANBgkqhkiG9w0BAQsFADApMRUwEwYDVQQKEwxTcGVj\ndHJhIFRlc3QxEDAOBgNVBAsTB0lzc3VpbmcwHhcNMjYwMTAxMTIwMDAwWhcNMjcw\nNjAxMTIwMDAwWjAXMRUwEwYDVQQKEwxObyBOYW1lcyBMdGQwggEiMA0GCSqGSIb3\nDQEBAQUAA4IBDwAwggEKAoIBAQCp0iQUdOOnifGc8J22cH5nIXXnUncx8GcIb4UN\nCTRmibsftxbIHGNlgl/ByU0/Yo4flhsPhTIHuUu1bivfuk5dDZ4lD1y89hY89eBg\nstoahLR+EUG62KQUT3u8EVOEF6SLLrw7dq/BvnbY5NEIoXoaToPckAmHhMny0JEP\nd5GFLUSmrc+XMsx+j/WXxAgRgs+Gd9PcLfR3qggF2B+wt171G7qXbsuWvsbwW3IR\niuR684eQVgbyntjNEDyX9p5KYGMraAlY080spDCiiUMfYBfr3RpJcVLH4AFI+6oW\n1CU+mNKSECsJ23U4zyLMTxntXgYt0BgNP1fN2e7fUczvQZV3AgMBAAGjVjBUMA4G\nA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNVHRMBAf8EAjAA\nMB8GA1UdIwQYMBaAFIWRATZk09aetdYrVDsdmDgpsXSzMA0GCSqGSIb3DQEBCwUA\nA4IBAQAFXvypIN1HgRCnm3i0idurdFAsgOxUS3lYxpTiLD6V++o0y9hfeUwQYXGO\nqsYkbHtlE82tfX9hicwU/TXWUwPQ+UUdIHUBuZ9oV4V9hQnMd2CzjK/cgDJxHJfq\nlWVIsFAP/JoNprHkwgMfEpSjqgRAuoy/06t8zd47kG0dd1zSQj92JwMCHdkNoMMz\n+yqc60iyZfK3EeHhGgYdIg7Q+X4yRZJ4xv/CIdXNYbDp9toyZA1t6RDoyXsZ/5+I\n4dkGxWmAIfU2+OtIDoplLvWi3+F7DT8qG+gAzF0C4EszWTaMJ+PYjjC9VAzUbcqg\nngy0tejzn+BFhqAFq0GTB3CovGkF\n-----END CERTIFICATE-----\n",
+    "old": "-----BEGIN CERTIFICATE-----\nMIICODCCASCgAwIBAgIBDDANBgkqhkiG9w0BAQsFADApMRUwEwYDVQQKEwxTcGVj\ndHJhIFRlc3QxEDAOBgNVBAsTB0lzc3VpbmcwHhcNMjUwMTAxMTIwMDAwWhcNMjYx\nMDAxMTIwMDAwWjAbMRkwFwYDVQQDExBvbGQuZXhhbXBsZS50ZXN0MCowBQYDK2Vw\nAyEAYnRDiG96ZGluVKJT5sUNBoj9sc3737qBnhSgxqwE4iCjczBxMA4GA1UdDwEB\n/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNVHRMBAf8EAjAAMB8GA1Ud\nIwQYMBaAFIWRATZk09aetdYrVDsdmDgpsXSzMBsGA1UdEQQUMBKCEG9sZC5leGFt\ncGxlLnRlc3QwDQYJKoZIhvcNAQELBQADggEBABewP/TlMjY6KaOcWJY7FZcq+6IP\nX9r/UTRuvoHCkJ7D8xK3T8i+zhlE/B4FD4BzcFBkXvscDQrXOeCZXFfAXQvIhkUM\nbXYlgDoVkyWcXA9IsueDCufi3oiAdcdiHxRlS1lnVP3tTn3VMOykC3CXwRFif3fF\ndWcrmF3hJ+ZdYYfw20pINmaHQ3x6jfPhhxGmT0i4ev3L8NpwUhQyBzGZ2sEaPbII\nI8wGrdUhy7gFPxsaPKXqBnQ69EWDz3a0sLdhXHepOJQ8fL+ZIAMdkzTo1yzT3lPJ\nFMOIdMG3wV9EMEcsH/oGRUkGZk2qi7YPRkk2i+etETYZFj+V6QVC9IRqouo=\n-----END CERTIFICATE-----\n",
+    "old-issuing": "-----BEGIN CERTIFICATE-----\nMIIB7TCCAXOgAwIBAgIBHjAKBggqhkjOPQQDAzBDMQswCQYDVQQGEwJVUzEVMBMG\nA1UEChMMU3BlY3RyYSBUZXN0MR0wGwYDVQQDExRTcGVjdHJhIFRlc3QgUm9vdCBD\nQTAeFw0yMTAxMDExMjAwMDBaFw0yNjA2MDExMjAwMDBaMDgxFTATBgNVBAoTDFNw\nZWN0cmEgVGVzdDEfMB0GA1UEAxMWU3BlY3RyYSBPbGQgSXNzdWluZyBDQTBZMBMG\nByqGSM49AgEGCCqGSM49AwEHA0IABPLK9VSTtELBLSLcZWG3f677bGm2S+IzW21d\n6ksTk5GrdO3ZC3A1MJUx6Bbt/Oxmox6P/YfuCBSFDjWrLnQOnZajYzBhMA4GA1Ud\nDwEB/wQEAwIBBjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBS8dVsmK4cK5Bg+\nZNKJgpKij5IEGzAfBgNVHSMEGDAWgBQn/HRFuJLokYd1SZFGLVBgDStelTAKBggq\nhkjOPQQDAwNoADBlAjBXYrVAyQRQVZoifOTSG6WYmnrvmKcR8g/q0ASQGd9lpzhU\nIMvQgyUerf4lkhRXBrICMQD8bdq7VyRUuIEu9ZGXeuFW3shsqe2h79tIyQ5OwH5E\nVQdhvFGguYpPUKWjapQylM4=\n-----END CERTIFICATE-----\n",
+    "root": "-----BEGIN CERTIFICATE-----\nMIIB8zCCAXqgAwIBAgIBATAKBggqhkjOPQQDAzBDMQswCQYDVQQGEwJVUzEVMBMG\nA1UEChMMU3BlY3RyYSBUZXN0MR0wGwYDVQQDExRTcGVjdHJhIFRlc3QgUm9vdCBD\nQTAeFw0yMDAxMDExMjAwMDBaFw00MDAxMDExMjAwMDBaMEMxCzAJBgNVBAYTAlVT\nMRUwEwYDVQQKEwxTcGVjdHJhIFRlc3QxHTAbBgNVBAMTFFNwZWN0cmEgVGVzdCBS\nb290IENBMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEe1SJ7HDcqUElZqJngS7q75bj\n22rXyUX3bjXEvaS4gYHitdqS5WgQkFyXTS3e/VkUMnXYrhLlLBPRxSE2eIxzIzk7\nPC4N5Lm9PoagnHm6gtnZ2HUwRSrWoFDjaPZEkQRko0IwQDAOBgNVHQ8BAf8EBAMC\nAQYwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUJ/x0RbiS6JGHdUmRRi1QYA0r\nXpUwCgYIKoZIzj0EAwMDZwAwZAIwWfWU/Qmj0XsX8ZhnpyqseAOJ3zaUUP3nJX6u\nqTLDtzUuEVIP67F6N/M3vZkVtz0tAjBnw+TseEOZU/M1Apcg+6pVMHzOmLPnVAII\nrijD/UvRVBPGIxRvDx/i5oi1i0bIvU0=\n-----END CERTIFICATE-----\n",
+    "selfsigned": "-----BEGIN CERTIFICATE-----\nMIIBizCCATKgAwIBAgIBDjAKBggqhkjOPQQDAjAiMSAwHgYDVQQDExdzZWxmc2ln\nbmVkLmV4YW1wbGUudGVzdDAeFw0yNjAxMDExMjAwMDBaFw0yNzAxMDExMjAwMDBa\nMCIxIDAeBgNVBAMTF3NlbGZzaWduZWQuZXhhbXBsZS50ZXN0MFkwEwYHKoZIzj0C\nAQYIKoZIzj0DAQcDQgAE2EUiYN5swNcTPHZOBwDatOuJ63GcqIKZ01KG5UC5mj2W\ndo5tf2kxn02tahXgFPYafiEyszyi8yk3fLDm59YMG6NZMFcwDgYDVR0PAQH/BAQD\nAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMAwGA1UdEwEB/wQCMAAwIgYDVR0RBBsw\nGYIXc2VsZnNpZ25lZC5leGFtcGxlLnRlc3QwCgYIKoZIzj0EAwIDRwAwRAIgevgz\nNJXEbC5zVwAo54Ql/ga7Vv3zzIiCiMC4fIm1TGYCIDvEPvDXShneNKrEZyrUOVUh\n1/wKgSz9J42b2UfP5vpe\n-----END CERTIFICATE-----\n",
+    "soon": "-----BEGIN CERTIFICATE-----\nMIIDaDCCAlCgAwIBAgIBCzANBgkqhkiG9w0BAQsFADApMRUwEwYDVQQKEwxTcGVj\ndHJhIFRlc3QxEDAOBgNVBAsTB0lzc3VpbmcwHhcNMjUxMjAxMTIwMDAwWhcNMjYx\nMjAzMTIwMDAwWjBQMRowGAYDVQQDExFzb29uLmV4YW1wbGUudGVzdDEfMB0GCSqG\nSIb3DQEJAQwQb3BzQGV4YW1wbGUudGVzdDERMA8GA1UEChMIU29vbiBPcmcwggEi\nMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC959T58LIQCpTKFpgFLaODe92Y\nduALks/4y1zKgo6WsUgPXAPAyobuNycdOJj5roE4uPLsKT1KrRpi86p8Xzd3+d5v\noytaCID5rHzM979ClX5wqHiRj4ahAEwjDV1RxSdPjjKckAl9HdtUXfqPyllYpAw1\n21ZQsONXKMaguqMgycNfsanuCeIEpnmZgUNU6VhAIhpzrhzFO7Ad5YmZYjdUnZ3z\njmJcLhhLTxPcPg550yjZpaA0bp832ed6kKJR8jorVLO+8G/26WLPE8aWpHm1Yxlx\nUFKuJ5M+ytG/XVW1yPv3cgFZqHXVCH48HTUW3ev0pojjJ6qytOxVVs0gClRrAgMB\nAAGjdDByMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNV\nHRMBAf8EAjAAMB8GA1UdIwQYMBaAFIWRATZk09aetdYrVDsdmDgpsXSzMBwGA1Ud\nEQQVMBOCEXNvb24uZXhhbXBsZS50ZXN0MA0GCSqGSIb3DQEBCwUAA4IBAQB7Um5i\nJkREPAy01zxsIRq3lATEtuqae4HF4TTWnfrl0w1+UX3nKHg1aS/THhKIzCqxlUMI\n9k+kaF3MlhEt6/2J11T4w95hybvBwPJbDwhe6qjUfl2G7v0I//b6VAXrkSiDkYnq\ngFauL1A4xQmKArmu8vKwkwbUTvyVpfLG22lJs8S/oyjcrG6FysQHjRFLZV8Mo/8O\nNYR91B3LL9sesWb9hsM1ny14Syiszj7LhpPeQpCImPzZWxQIqZC5fKUkrsqEhYV4\nmUZ2zrPF+UCqv1uo5ysJWQMGjCuP1FJj/t6mMsw5fS23xL+lvC4LjGcsLIwDQzN6\nVtB7+EotN92x3mbp\n-----END CERTIFICATE-----\n",
+    "zscaler-root": "-----BEGIN CERTIFICATE-----\nMIIDtzCCAp+gAwIBAgIBFDANBgkqhkiG9w0BAQsFADB9MQswCQYDVQQGEwJVUzET\nMBEGA1UECBMKQ2FsaWZvcm5pYTERMA8GA1UEBxMIU2FuIEpvc2UxFTATBgNVBAoT\nDFpzY2FsZXIgSW5jLjEVMBMGA1UECxMMWnNjYWxlciBJbmMuMRgwFgYDVQQDEw9a\nc2NhbGVyIFJvb3QgQ0EwHhcNMTQxMjE5MTIwMDAwWhcNNDIwNTA2MTIwMDAwWjB9\nMQswCQYDVQQGEwJVUzETMBEGA1UECBMKQ2FsaWZvcm5pYTERMA8GA1UEBxMIU2Fu\nIEpvc2UxFTATBgNVBAoTDFpzY2FsZXIgSW5jLjEVMBMGA1UECxMMWnNjYWxlciBJ\nbmMuMRgwFgYDVQQDEw9ac2NhbGVyIFJvb3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUA\nA4IBDwAwggEKAoIBAQChqPgi74FBN+QvgmhaFtahtnm8NoRc3Ld/G0rQ+aO9hE1J\nuQC5YhO6JRsBS5UZbXTAU1V163QHQNrKjfYOKRNHV+bMuBrTZJmVtmpehLaLJItp\nT5BBW0yWI3eo1tBeRpe3yFz5LY/kGBHvLIqdxS00s57j1syDvYMjB5JupR2bp+MK\nwwZXNJDqV3XmmCL8K6NkTXQEWSbqri+K4USLl3Pz9OPoCAL/xvtHt1Q8+RgCjag8\nfSw+QtjqE97nzmpVrjuhFVFoKVWiOWWAVJQLgdylM9oLFSLuQHgMhj7HRqWKusx8\n1aI7t6TfqYQml0Esq9qwDiqJoeZylFVy0VatSUe3AgMBAAGjQjBAMA4GA1UdDwEB\n/wQEAwIBBjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBSTZNY8phGP+EiOTsDB\nw5z5B4DQFTANBgkqhkiG9w0BAQsFAAOCAQEABi7JwpsdpEEhYv/LjdxwUo4orXAt\nAl1Uu6xZSJ7bOC2WKcN5tkro4wixKAKY1ZSUXCAoo8xfC1FngDEzxWXquNxG4w2q\nawc+6Tukvz3m5O35kNbpMSh71emWf5mT/dT6xRUHZqUBX9qgdJ81nHQaBVWpMuAu\nHQWbKZ7RD36bIBNS5HlpXsyCJ9zrXmEoKbBx8Z6Sj78EDtoXYC3lpD/89q0eUHbD\nYSY0z1VQGLi2kZHHuShRCLxebHclBdfiVdcximzBgz6k4gICLELa353Xrhi+YcaZ\nmfrQBrcYj16fV+8mo5SboNF3cUPtyBvwDbAH6RPMWkYK62HLiWoSuLLQAw==\n-----END CERTIFICATE-----\n"
+  },
+  "dials": {
+    "192.0.2.10:443": "",
+    "192.0.2.11:443": "",
+    "api.example.test:443": "",
+    "cn-only.example.test:443": "",
+    "edge.cdn.example.test:443": "",
+    "future.example.test:443": "",
+    "handshake.example.test:443": "",
+    "intercept.example.test:443": "",
+    "legacy.example.test:443": "",
+    "mismatch.example.test:443": "",
+    "nodns.example.test:80": "dial tcp: lookup nodns.example.test: no such host",
+    "nonames.example.test:443": "",
+    "old.example.test:443": "",
+    "orphan.example.test:443": "",
+    "plain.example.test:80": "",
+    "refused.example.test:443": "dial tcp 192.0.2.50:443: connect: connection refused",
+    "selfsigned.example.test:443": "",
+    "slow.example.test:22": "dial tcp 192.0.2.60:22: i/o timeout",
+    "soon.example.test:8443": ""
+  },
+  "handshakes": {
+    "192.0.2.10:443": {
+      "duration_ms": 42,
+      "version": 772,
+      "chain": [
+        "api",
+        "issuing"
+      ]
+    },
+    "192.0.2.11:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "api",
+        "issuing"
+      ]
+    },
+    "api.example.test:443": {
+      "duration_ms": 42,
+      "version": 772,
+      "chain": [
+        "api",
+        "issuing"
+      ]
+    },
+    "cn-only.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "cn-only",
+        "issuing"
+      ]
+    },
+    "edge.cdn.example.test:443": {
+      "duration_ms": 42,
+      "version": 772,
+      "chain": [
+        "api",
+        "issuing",
+        "root"
+      ]
+    },
+    "future.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "future",
+        "issuing"
+      ]
+    },
+    "handshake.example.test:443": {
+      "duration_ms": 12,
+      "error": "remote error: tls: handshake failure"
+    },
+    "intercept.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "intercept",
+        "zscaler-root"
+      ]
+    },
+    "legacy.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "legacy",
+        "old-issuing"
+      ]
+    },
+    "mismatch.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "api",
+        "issuing"
+      ]
+    },
+    "nonames.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "nonames",
+        "issuing"
+      ]
+    },
+    "old.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "old",
+        "issuing"
+      ]
+    },
+    "orphan.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "api"
+      ]
+    },
+    "refused.example.test:443": {
+      "error": "dial tcp 192.0.2.50:443: connect: connection refused"
+    },
+    "selfsigned.example.test:443": {
+      "duration_ms": 37,
+      "unverified": true,
+      "chain": [
+        "selfsigned"
+      ]
+    },
+    "soon.example.test:8443": {
+      "duration_ms": 1500,
+      "version": 771,
+      "chain": [
+        "soon",
+        "issuing"
+      ]
+    }
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "roots": [
+    "root"
+  ],
+  "tz_offset": -21600
+}

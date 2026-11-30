@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "redis://:pw@cache:6379/0",
+    "user:42:name"
+  ],
+  "root": false
+}

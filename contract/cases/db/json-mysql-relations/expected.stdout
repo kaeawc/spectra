@@ -1,0 +1,37 @@
+{
+  "engine": "mysql",
+  "foreign_keys": [
+    {
+      "name": "fk_line_invoice",
+      "from_schema": "orders",
+      "from_table": "invoice_lines",
+      "from_columns": [
+        "invoice_id",
+        "line"
+      ],
+      "to_schema": "orders",
+      "to_table": "invoices",
+      "to_columns": [
+        "id",
+        "line"
+      ],
+      "on_delete": "cascade",
+      "on_update": "no action"
+    },
+    {
+      "name": "fk_invoice_customer",
+      "from_schema": "orders",
+      "from_table": "invoices",
+      "from_columns": [
+        "customer_id"
+      ],
+      "to_schema": "crm",
+      "to_table": "customers",
+      "to_columns": [
+        "id"
+      ],
+      "on_delete": "restrict",
+      "on_update": "set null"
+    }
+  ]
+}

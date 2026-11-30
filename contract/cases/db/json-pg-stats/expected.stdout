@@ -1,0 +1,35 @@
+{
+  "engine": "postgres",
+  "tables": [
+    {
+      "schema": "public",
+      "name": "very_long_table_name_for_the_stats_column_width",
+      "seq_scans": 1,
+      "idx_scans": 0,
+      "live_rows": 3,
+      "dead_rows": 0,
+      "total_bytes": 1610612736
+    },
+    {
+      "schema": "public",
+      "name": "orders",
+      "seq_scans": 12000,
+      "idx_scans": 340,
+      "live_rows": 1500,
+      "dead_rows": 90,
+      "total_bytes": 8192000,
+      "last_vacuum": "2026-08-29T02:11:00Z",
+      "last_analyze": "2026-08-30T01:00:00Z"
+    },
+    {
+      "schema": "billing",
+      "name": "invoices",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 0,
+      "dead_rows": 0,
+      "total_bytes": 0,
+      "last_analyze": "2026-08-01T00:00:00Z"
+    }
+  ]
+}

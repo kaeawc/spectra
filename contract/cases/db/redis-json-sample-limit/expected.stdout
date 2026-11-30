@@ -1,0 +1,29 @@
+{
+  "engine": "redis",
+  "schema": "db0",
+  "table": "session:*",
+  "limit": 1,
+  "columns": [
+    "key",
+    "type",
+    "ttl_seconds",
+    "value"
+  ],
+  "rows": [
+    [
+      "session:1f9acd42",
+      "hash",
+      120,
+      [
+        {
+          "Key": "uid",
+          "Value": "42"
+        },
+        {
+          "Key": "ip",
+          "Value": "\u003c10.0.0.1\u003e"
+        }
+      ]
+    ]
+  ]
+}

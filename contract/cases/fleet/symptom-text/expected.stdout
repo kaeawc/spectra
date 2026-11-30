@@ -1,0 +1,4 @@
+symptom app-unsigned across 6 host(s):
+  firing (3): build-mac, dev-mac (AAAAAAAA), dev-mac (BBBBBBBB)
+  clear  (1): ci-runner
+  unknown (2): bad-blob, offline-mac

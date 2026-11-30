@@ -1,0 +1,8 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "orders"
+  ],
+  "root": false
+}

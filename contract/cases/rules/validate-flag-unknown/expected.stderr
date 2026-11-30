@@ -1,0 +1,4 @@
+flag provided but not defined: -nope
+Usage of spectra rules validate:
+  -rules string
+    	Comma-separated YAML rule files or globs to validate

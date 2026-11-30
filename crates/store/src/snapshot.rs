@@ -19,7 +19,7 @@ pub mod history;
 pub mod host;
 pub mod jvmdata;
 #[cfg(test)]
-mod testfs;
+pub(crate) mod testfs;
 #[cfg(test)]
 mod tests;
 

@@ -1,0 +1,3 @@
+flag provided but not defined: -nope
+usage: spectra reconcile [--json] [--from <host>] <target-host>
+Print an advisory plan to make one host's toolchain match another's. Nothing is executed.

@@ -1,0 +1,42 @@
+# Network failure
+
+id:      network-failure
+symptom: An app cannot reach a service, connects to the wrong host, or is affected by VPN, proxy, DNS, or firewall state.
+
+Capture machine network state, narrow to one running app or endpoint, then use bounded packet evidence only when needed.
+
+1. Capture machine network state
+   Record routes, DNS, VPN, proxies, listening ports, and per-process throughput.
+   $ spectra network
+     Show current network state
+   $ spectra network --json
+     Emit current network state as JSON
+   - Unexpected DNS or proxy: Name resolution or interception may explain the symptom before app-level probing.
+
+2. Diagnose the app or endpoint
+   Join live sockets, throughput, DNS, route, proxy, TCP/TLS probes, and traceroute output.
+   $ spectra network diagnose --app /Applications/App.app
+     Diagnose one app bundle
+   $ spectra network diagnose --pid <pid>
+     Diagnose one process
+   $ spectra network diagnose --app /Applications/App.app --ports 443 api.example.com
+     Probe a narrowed endpoint set
+   $ spectra --network -v /Applications/App.app
+     Extract static endpoint references from an app bundle
+   - TCP connect fails: Check route, VPN, firewall, and endpoint port.
+   - TLS issuer is unexpected: Inspect proxy or interception policy.
+   - No live sockets: Confirm the app is exercising the failing workflow.
+
+3. Capture bounded packet evidence
+   Use helper-backed tcpdump captures with narrow filters.
+   $ spectra network capture start --interface en0 --duration 30s --proto tcp --host api.example.com --port 443
+     Start a bounded packet capture
+   $ spectra network capture stop --summarize netcap-1
+     Stop and summarize a capture
+   $ spectra network firewall
+     Show firewall rules
+
+References:
+  - Network endpoints: docs/inspection/network-endpoints.md
+  - Live data sources: docs/inspection/live-data-sources.md
+  - CLI network commands: docs/operations/cli.md#spectra-network

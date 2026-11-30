@@ -1,0 +1,68 @@
+{
+  "causes": [
+    {
+      "severity": "medium",
+      "title": "Memory pressure is elevated",
+      "detail": "swap in use: 3000 MB"
+    },
+    {
+      "severity": "medium",
+      "title": "Thermal pressure is critical",
+      "detail": "the system may begin throttling"
+    },
+    {
+      "severity": "medium",
+      "title": "A process is using heavy CPU",
+      "detail": "node (pid 5) at 86% CPU"
+    },
+    {
+      "severity": "low",
+      "title": "A process is holding a lot of memory",
+      "detail": "node (pid 5) at 4.0 GB RSS"
+    }
+  ],
+  "signals": {
+    "load": {
+      "memory_pressure": "warn",
+      "pressure_level": 2,
+      "swap_used_mb": 3000.4,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "critical",
+      "thermal_throttled": false
+    },
+    "top_cpu": {
+      "pid": 5,
+      "ppid": 0,
+      "uid": 0,
+      "command": "node",
+      "full_command_line": "",
+      "rss_kib": 4194816,
+      "vsize_kib": 0,
+      "thread_count": 0,
+      "cpu_pct": 85.5,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "0001-01-01T00:00:00Z",
+      "started_at": "0001-01-01T00:00:00Z"
+    },
+    "top_rss": {
+      "pid": 5,
+      "ppid": 0,
+      "uid": 0,
+      "command": "node",
+      "full_command_line": "",
+      "rss_kib": 4194816,
+      "vsize_kib": 0,
+      "thread_count": 0,
+      "cpu_pct": 85.5,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "0001-01-01T00:00:00Z",
+      "started_at": "0001-01-01T00:00:00Z"
+    }
+  }
+}

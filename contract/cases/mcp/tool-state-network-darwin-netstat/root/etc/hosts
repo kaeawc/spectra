@@ -1,0 +1,8 @@
+##
+# Host Database
+##
+127.0.0.1	localhost
+255.255.255.255	broadcasthost
+::1             localhost
+10.0.0.5        internal.corp.example.com # pinned
+192.168.50.10   dev-db.local devdb

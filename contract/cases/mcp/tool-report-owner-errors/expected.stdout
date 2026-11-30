@@ -1,0 +1,22 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"pass exactly one of target or under"}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"pass exactly one of target or under"}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"pass exactly one of target or under"}],"isError":true}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"pass exactly one of target or under"}],"isError":true}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"owner: a path target must be absolute"}],"isError":true}}
+{"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"owner: a path target must be absolute"}],"isError":true}}
+{"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"owner: unrecognised target \"garbage\" (want :PORT, tcp:PORT, udp:PORT, a path, or a pid)"}],"isError":true}}
+{"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"owner: invalid port in \":0\" (want 1-65535)"}],"isError":true}}
+{"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"owner: invalid port in \":99999\" (want 1-65535)"}],"isError":true}}
+{"jsonrpc":"2.0","id":10,"result":{"content":[{"type":"text","text":"owner: invalid port in \"tcp:x\" (want 1-65535)"}],"isError":true}}
+{"jsonrpc":"2.0","id":11,"result":{"content":[{"type":"text","text":"owner: invalid pid \"0\""}],"isError":true}}
+{"jsonrpc":"2.0","id":12,"result":{"content":[{"type":"text","text":"owner: invalid pid \"-5\""}],"isError":true}}
+{"jsonrpc":"2.0","id":13,"result":{"content":[{"type":"text","text":"owner: empty target"}],"isError":true}}
+{"jsonrpc":"2.0","id":14,"result":{"content":[{"type":"text","text":"under must be absolute paths: \"rel\""}],"isError":true}}
+{"jsonrpc":"2.0","id":15,"result":{"content":[{"type":"text","text":"under must be absolute paths: \"\""}],"isError":true}}
+{"jsonrpc":"2.0","id":16,"result":{"content":[{"type":"text","text":"under: at most 32 directories"}],"isError":true}}
+{"jsonrpc":"2.0","id":17,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number into Go struct field .target of type string"}],"isError":true}}
+{"jsonrpc":"2.0","id":18,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field .under of type []string"}],"isError":true}}
+{"jsonrpc":"2.0","id":19,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number into Go struct field .under of type string"}],"isError":true}}
+{"jsonrpc":"2.0","id":20,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal array into Go value of type struct { Target string \"json:\\\"target\\\"\"; Under []string \"json:\\\"under\\\"\" }"}],"isError":true}}
+{"jsonrpc":"2.0","id":21,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go value of type struct { Target string \"json:\\\"target\\\"\"; Under []string \"json:\\\"under\\\"\" }"}],"isError":true}}

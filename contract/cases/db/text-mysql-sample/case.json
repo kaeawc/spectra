@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "app@tcp(db)/orders",
+    "invoices"
+  ],
+  "root": false
+}

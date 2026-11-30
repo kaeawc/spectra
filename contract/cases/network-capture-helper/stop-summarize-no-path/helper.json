@@ -1,0 +1,9 @@
+[
+  {
+    "method": "helper.net_capture.stop",
+    "params": {
+      "handle": "cap-2"
+    },
+    "result": "{\"handle\":\"cap-2\"}"
+  }
+]

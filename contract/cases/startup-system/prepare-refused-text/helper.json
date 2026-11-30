@@ -1,0 +1,10 @@
+[
+  {
+    "method": "helper.launchd.system.prepare",
+    "params": {
+      "action": "disable",
+      "label": "com.example.daemon"
+    },
+    "result": "{\"label\":\"com.example.daemon\",\"action\":\"disable\",\"refused\":true,\"reason\":\"managed\",\"message\":\"com.example.daemon is installed by a configuration profile; change it in the profile instead\",\"suggested_commands\":[\"sudo launchctl disable system/com.example.daemon\"]}"
+  }
+]

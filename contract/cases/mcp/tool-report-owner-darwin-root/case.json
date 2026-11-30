@@ -1,0 +1,17 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"owner\",\"arguments\":{\"target\":\"udp:5353\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"owner\",\"arguments\":{\"target\":\" tcp:8080 \"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"owner\",\"arguments\":{\"under\":[\"/Users/user/wts/lane 3\",\"/Users/user/wts/lane2/../lane1\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"owner\",\"arguments\":{\"under\":[\"/Users/user/empty\"]}}}"
+  ],
+  "host": {
+    "os": "darwin",
+    "cwd": "/srv/work",
+    "page_size": 4096,
+    "memory_bytes": 17179869184,
+    "self_pid": 4242
+  }
+}

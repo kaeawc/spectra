@@ -19,6 +19,7 @@ use std::sync::Arc;
 use serde_json::value::RawValue;
 
 use crate::ctx::CallCtx;
+use crate::protocol::Protocol;
 use crate::result::{ToolResult, tool_error};
 use crate::surface;
 
@@ -66,6 +67,8 @@ struct Entry {
 #[derive(Clone, Default)]
 pub struct Registry {
     tools: BTreeMap<String, Entry>,
+    /// The seams of resources, prompts, completions and subscriptions ([`crate::protocol`]).
+    protocol: Option<Arc<Protocol>>,
 }
 
 impl Registry {
@@ -125,6 +128,16 @@ impl Registry {
     pub fn job(&self, name: &str) -> Option<(ToolHandler, JobValidator)> {
         let e = self.tools.get(name)?;
         Some((Arc::clone(&e.handler), Arc::clone(e.validate.as_ref()?)))
+    }
+
+    /// Sets what serves the non-tool methods ([`crate::protocol::register`]).
+    pub fn set_protocol(&mut self, protocol: Arc<Protocol>) {
+        self.protocol = Some(protocol);
+    }
+
+    /// What serves the non-tool methods, when the registry has one.
+    pub fn protocol(&self) -> Option<&Arc<Protocol>> {
+        self.protocol.as_ref()
     }
 
     /// Whether `name` has a handler.

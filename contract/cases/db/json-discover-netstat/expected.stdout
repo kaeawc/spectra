@@ -1,0 +1,16 @@
+{
+  "connections": [
+    {
+      "engine": "postgres",
+      "remote_addr": "10.0.0.5:5432",
+      "port": 5432,
+      "state": "established"
+    },
+    {
+      "engine": "mysql",
+      "remote_addr": "10.0.0.6:3307",
+      "port": 3307,
+      "state": "established"
+    }
+  ]
+}

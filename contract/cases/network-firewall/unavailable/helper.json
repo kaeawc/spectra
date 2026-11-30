@@ -1,0 +1,9 @@
+[
+  {
+    "method": "helper.firewall.rules",
+    "params": null,
+    "error": {
+      "kind": "unavailable"
+    }
+  }
+]

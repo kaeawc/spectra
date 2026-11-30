@@ -1,0 +1,249 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.codecache"
+    ],
+    "stdout": "4012:\nCodeCache: size=245760Kb, used=12000Kb, max_used=13000Kb, free=233760Kb\n total_blobs=1000, nmethods=800, adapters=100, full_count=0\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.codecache"
+    ],
+    "stdout": "4012:\nCodeCache: size=245760Kb, used=12000Kb, max_used=13000Kb, free=233760Kb\n total_blobs=1000, nmethods=800, adapters=100, full_count=0\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.class_histogram"
+    ],
+    "stdout": "4012:\n num     #instances         #bytes  class name (module)\n-------------------------------------------------------\n   1:         51234        5123400  [B (java.base@21.0.6)\n   2:         40211        1286752  java.lang.String (java.base@21.0.6)\n   3:          9876         790080  java.lang.Class (java.base@21.0.6)\n   4:          4200         134400  java.lang.ref.SoftReference (java.base@21.0.6)\n   5:           312          9984  com.example.Cache$Entry \u003cinit\u003e\nTotal         105833        7344616\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.class_histogram"
+    ],
+    "stdout": "4012:\n num     #instances         #bytes  class name (module)\n-------------------------------------------------------\n   1:         51234        5123400  [B (java.base@21.0.6)\n   2:         40211        1286752  java.lang.String (java.base@21.0.6)\n   3:          9876         790080  java.lang.Class (java.base@21.0.6)\n   4:          4200         134400  java.lang.ref.SoftReference (java.base@21.0.6)\n   5:           312          9984  com.example.Cache$Entry \u003cinit\u003e\nTotal         105833        7344616\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_info"
+    ],
+    "stdout": "4012:\n garbage-first heap   total 262144K, used 30544K [0x0000000780000000, 0x0000000800000000)\n  region size 1024K, 12 young (12288K), 0 survivors (0K)\n Metaspace       used 55523K, committed 56256K, reserved 1114112K\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_info"
+    ],
+    "stdout": "4012:\n garbage-first heap   total 262144K, used 30544K [0x0000000780000000, 0x0000000800000000)\n  region size 1024K, 12 young (12288K), 0 survivors (0K)\n Metaspace       used 55523K, committed 56256K, reserved 1114112K\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Thread.print"
+    ],
+    "stdout": "4012:\n2026-11-26 10:00:00\nFull thread dump OpenJDK 64-Bit Server VM (21.0.6+7-LTS mixed mode, sharing):\n\nThreads class SMR info:\n_java_thread_list=0x0000600000c04000, length=6, elements={\n0x000000012a80e400, 0x000000012a811000\n}\n\n\"main\" #1 [8195] prio=5 os_prio=31 cpu=812.33ms elapsed=3600.12s tid=0x000000012a80e400 nid=8195 waiting on condition  [0x000000016fdfe000]\n   java.lang.Thread.State: TIMED_WAITING (sleeping)\n\tat java.lang.Thread.sleep0(java.base@21.0.6/Native Method)\n\tat java.lang.Thread.sleep(java.base@21.0.6/Thread.java:509)\n\tat com.example.Server.main(Server.java:42)\n\n\"Reference Handler\" #9 [26115] daemon prio=10 os_prio=31 cpu=0.21ms elapsed=3600.10s tid=0x000000012a811000 nid=26115 waiting on condition  [0x0000000170ef6000]\n   java.lang.Thread.State: RUNNABLE\n\tat java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.6/Native Method)\n\n\"worker-a\" #32 [42243] prio=5 os_prio=31 cpu=3.10ms elapsed=3599.70s tid=0x000000012b009000 nid=42243 waiting for monitor entry  [0x0000000171e26000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\t- locked \u003c0x00000007ffe00002\u003e (a java.lang.Object)\n\tat com.example.Worker$$Lambda/0x0000000801043a00.run(Unknown Source)\n\n\"worker-b\" #33 [42499] prio=5 os_prio=31 cpu=3.30ms elapsed=3599.70s tid=0x000000012b009800 nid=42499 waiting for monitor entry  [0x0000000172032000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00002\u003e (a java.lang.Object) owned by \"worker-a\" Id=32\n\t- locked \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\n\"GC Thread#0\" os_prio=31 cpu=4.11ms elapsed=3600.12s tid=0x000000012a608a90 nid=12547 runnable\n\nJNI global refs: 15, weak refs: 0\n\n\nFound one Java-level deadlock:\n=============================\n\"worker-a\":\n  waiting to lock monitor 0x0000600003208000 (object 0x00000007ffe00001, a java.lang.Object),\n  which is held by \"worker-b\"\n\n\"worker-b\":\n  waiting to lock monitor 0x0000600003208070 (object 0x00000007ffe00002, a java.lang.Object),\n  which is held by \"worker-a\"\n\nFound 1 deadlock.\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Thread.print"
+    ],
+    "stdout": "4012:\n2026-11-26 10:00:00\nFull thread dump OpenJDK 64-Bit Server VM (21.0.6+7-LTS mixed mode, sharing):\n\nThreads class SMR info:\n_java_thread_list=0x0000600000c04000, length=6, elements={\n0x000000012a80e400, 0x000000012a811000\n}\n\n\"main\" #1 [8195] prio=5 os_prio=31 cpu=812.33ms elapsed=3600.12s tid=0x000000012a80e400 nid=8195 waiting on condition  [0x000000016fdfe000]\n   java.lang.Thread.State: TIMED_WAITING (sleeping)\n\tat java.lang.Thread.sleep0(java.base@21.0.6/Native Method)\n\tat java.lang.Thread.sleep(java.base@21.0.6/Thread.java:509)\n\tat com.example.Server.main(Server.java:42)\n\n\"Reference Handler\" #9 [26115] daemon prio=10 os_prio=31 cpu=0.21ms elapsed=3600.10s tid=0x000000012a811000 nid=26115 waiting on condition  [0x0000000170ef6000]\n   java.lang.Thread.State: RUNNABLE\n\tat java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.6/Native Method)\n\n\"worker-a\" #32 [42243] prio=5 os_prio=31 cpu=3.10ms elapsed=3599.70s tid=0x000000012b009000 nid=42243 waiting for monitor entry  [0x0000000171e26000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\t- locked \u003c0x00000007ffe00002\u003e (a java.lang.Object)\n\tat com.example.Worker$$Lambda/0x0000000801043a00.run(Unknown Source)\n\n\"worker-b\" #33 [42499] prio=5 os_prio=31 cpu=3.30ms elapsed=3599.70s tid=0x000000012b009800 nid=42499 waiting for monitor entry  [0x0000000172032000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00002\u003e (a java.lang.Object) owned by \"worker-a\" Id=32\n\t- locked \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\n\"GC Thread#0\" os_prio=31 cpu=4.11ms elapsed=3600.12s tid=0x000000012a608a90 nid=12547 runnable\n\nJNI global refs: 15, weak refs: 0\n\n\nFound one Java-level deadlock:\n=============================\n\"worker-a\":\n  waiting to lock monitor 0x0000600003208000 (object 0x00000007ffe00001, a java.lang.Object),\n  which is held by \"worker-b\"\n\n\"worker-b\":\n  waiting to lock monitor 0x0000600003208070 (object 0x00000007ffe00002, a java.lang.Object),\n  which is held by \"worker-a\"\n\nFound 1 deadlock.\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.classloader_stats"
+    ],
+    "stdout": "4012:\nClassLoader         Parent              CLD*               Classes   ChunkSz   BlockSz  Type\nTotal = 812                                                9876  58720256  57671680  \n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.classloader_stats"
+    ],
+    "stdout": "4012:\nClassLoader         Parent              CLD*               Classes   ChunkSz   BlockSz  Type\nTotal = 812                                                9876  58720256  57671680  \n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.command_line"
+    ],
+    "stdout": "4012:\nVM Arguments:\njvm_args: -Xmx2g -XX:+UseSerialGC -XX:+HeapDumpOnOutOfMemoryError -XX:SoftRefLRUPolicyMSPerMB=250\njava_command: com.example.Server --port 8080\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.command_line"
+    ],
+    "stdout": "4012:\nVM Arguments:\njvm_args: -Xmx2g -XX:+UseSerialGC -XX:+HeapDumpOnOutOfMemoryError -XX:SoftRefLRUPolicyMSPerMB=250\njava_command: com.example.Server --port 8080\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.metaspace"
+    ],
+    "stdout": "4012:\n\nTotal Usage - 812 loaders, 9876 classes:\n       Both:   54.22 MB capacity,    54.94 MB ( \u003e99%) committed,    54.22 MB ( 99%) used\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.metaspace"
+    ],
+    "stdout": "4012:\n\nTotal Usage - 812 loaders, 9876 classes:\n       Both:   54.22 MB capacity,    54.94 MB ( \u003e99%) committed,    54.22 MB ( 99%) used\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4012:\nNative memory tracking is not enabled\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4012:\nNative memory tracking is not enabled\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.system_properties"
+    ],
+    "stdout": "4012:\n#Thu Nov 26 10:00:00 UTC 2026\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\njava.runtime.version=21.0.6+7-LTS\nos.arch=aarch64\nos.name=Mac OS X\nos.version=15.1\nuser.home=/Users/user\nuser.dir=/Users/user/srv\njava.io.tmpdir=/var/folders/xx/T/\njava.class.path=app.jar\\:lib/*\\:classes\nline.separator=\\n\nsun.java.command=com.example.Server --port 8080\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.system_properties"
+    ],
+    "stdout": "4012:\n#Thu Nov 26 10:00:00 UTC 2026\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\njava.runtime.version=21.0.6+7-LTS\nos.arch=aarch64\nos.name=Mac OS X\nos.version=15.1\nuser.home=/Users/user\nuser.dir=/Users/user/srv\njava.io.tmpdir=/var/folders/xx/T/\njava.class.path=app.jar\\:lib/*\\:classes\nline.separator=\\n\nsun.java.command=com.example.Server --port 8080\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.version"
+    ],
+    "stdout": "4012:\nOpenJDK 64-Bit Server VM version 21.0.6+7-LTS\nJDK 21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.version"
+    ],
+    "stdout": "4012:\nOpenJDK 64-Bit Server VM version 21.0.6+7-LTS\nJDK 21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "999",
+      "VM.version"
+    ],
+    "stdout": "999:\nNo such process\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4012"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4012"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "stdout": "S0C S1C S0U S1U EC EU OC OU MC MU CCSC CCSU YGC YGCT FGC FGCT GCT\n0.0 0.0 0.0 0.0 49152.0 12288.0 212992.0 200000.5 56256.0 55523.7 7104.0 6748.9 11 0.042 6 1.500 1.542\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "stdout": "S0C S1C S0U S1U EC EU OC OU MC MU CCSC CCSU YGC YGCT FGC FGCT GCT\n0.0 0.0 0.0 0.0 49152.0 12288.0 212992.0 200000.5 56256.0 55523.7 7104.0 6748.9 11 0.042 6 1.500 1.542\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "4012"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "4012"
+    ],
+    "exit_code": 1
+  }
+]

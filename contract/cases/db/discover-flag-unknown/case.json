@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "--dsn",
+    "x"
+  ],
+  "root": false
+}

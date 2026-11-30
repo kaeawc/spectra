@@ -1,0 +1,14 @@
+[
+  {
+    "method": "helper.net_capture.start",
+    "params": {
+      "duration_ms": 90500,
+      "host": "example.com",
+      "interface": "en0",
+      "port": 443,
+      "proto": "tcp",
+      "snap_len": 96
+    },
+    "result": "{\"duration_ms\":30000,\"handle\":\"cap-1\",\"interface\":\"en0\",\"output_path\":\"/Users/user/.spectra/netcap/cap-1.pcap\"}"
+  }
+]

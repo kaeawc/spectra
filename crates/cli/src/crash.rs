@@ -10,7 +10,7 @@ use std::path::Path;
 
 use serde::Serialize;
 use spectra_base::hostos::{Kind, Unsupported};
-use spectra_macos::crashquery::{self, DirSource, ListResult, OomKill, OomResult, Signature, SignaturesResult, Summary};
+use spectra_macos::crashquery::{self, ListResult, OomKill, OomResult, Signature, SignaturesResult, Summary};
 use spectra_macos::crashready::{self, AppDebug, LiveHost};
 use spectra_macos::crashreport::{self, Report, SourceLineOptions};
 use spectra_macos::detect::{self, Deps, gopath};
@@ -19,6 +19,8 @@ use crate::api::{Cli, Ctx};
 use crate::flags::{FlagSet, goconv};
 use crate::process::truncate;
 use crate::web::encode_json;
+
+pub mod state;
 
 const SUBCOMMANDS: &str = "readiness, inspect, resource, list, signatures, state, oom";
 
@@ -66,8 +68,36 @@ pub fn source_line_options(ctx: &Ctx) -> SourceLineOptions<'_> {
     }
 }
 
-fn source<'a>(ctx: &'a Ctx, dir: &str) -> DirSource<'a> {
-    DirSource { fs: ctx.fs.as_ref(), dir: dir.to_string() }
+/// The `.ips` files under a directory, read through `ctx.fs`, walked and swept only while the
+/// call's token (if any) is not cancelled.
+struct CtxSource<'a> {
+    ctx: &'a Ctx,
+    dir: String,
+}
+
+impl crashquery::Source for CtxSource<'_> {
+    fn list(&self) -> Result<Vec<String>, String> {
+        let files = crashquery::find_ips_files_until(self.ctx.fs.as_ref(), &self.dir, &|| canceled(self.ctx));
+        if canceled(self.ctx) { Err("context canceled".to_string()) } else { Ok(files) }
+    }
+
+    fn read(&self, path: &str) -> std::io::Result<Vec<u8>> {
+        self.ctx.fs.read(Path::new(path))
+    }
+
+    fn canceled(&self) -> bool {
+        canceled(self.ctx)
+    }
+}
+
+/// Whether the daemon call `ctx` belongs to has been cancelled (its deadline passed or its client
+/// went away).
+fn canceled(ctx: &Ctx) -> bool {
+    ctx.cancel.as_ref().is_some_and(|t| t.is_cancelled())
+}
+
+fn source<'a>(ctx: &'a Ctx, dir: &str) -> CtxSource<'a> {
+    CtxSource { ctx, dir: dir.to_string() }
 }
 
 /// Go's `crashquery.List` over `opts.dir`.
@@ -88,7 +118,13 @@ pub fn collect_oom(ctx: &Ctx, opts: &SweepOptions) -> Result<OomResult, String> 
 /// Go's `crashquery.Inspect`: the decoded report, source lines when asked, and each image checked
 /// against the binary on disk.
 pub fn collect_inspect(ctx: &Ctx, opts: &InspectOptions) -> Result<Report, String> {
-    let iopts = crashquery::InspectOptions { fs: ctx.fs.as_ref(), source_lines: opts.source_lines, source: source_line_options(ctx) };
+    let stop = || canceled(ctx);
+    let iopts = crashquery::InspectOptions {
+        fs: ctx.fs.as_ref(),
+        source_lines: opts.source_lines,
+        source: source_line_options(ctx),
+        canceled: &stop,
+    };
     crashquery::inspect(&opts.path, &iopts)
 }
 
@@ -133,7 +169,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         "list" => run_list(cli, rest),
         "signatures" => run_signatures(cli, rest),
         "oom" => run_oom(cli, rest),
-        "state" => crate::dispatch::not_yet_ported(cli, "crash state"),
+        "state" => state::run(cli, rest),
         other => {
             let _ = writeln!(cli.stderr, "unknown crash subcommand {} (want: {SUBCOMMANDS})", goconv::quote(other));
             2

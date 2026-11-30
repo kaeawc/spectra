@@ -1,0 +1,16 @@
+{
+  "causes": null,
+  "signals": {
+    "load": {
+      "memory_pressure": "unknown",
+      "pressure_level": 0,
+      "swap_used_mb": 0,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_throttled": false
+    }
+  }
+}

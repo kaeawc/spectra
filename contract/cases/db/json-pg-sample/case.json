@@ -1,0 +1,11 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "postgres://x",
+    "--json",
+    "public.weird\"name"
+  ],
+  "root": false
+}

@@ -66,6 +66,7 @@ pub mod memstate;
 pub mod memtrace;
 pub mod mkdirall;
 pub mod netcap;
+pub mod netdiag;
 pub mod netproto;
 pub mod netstate;
 pub mod nettop;

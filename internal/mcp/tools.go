@@ -1002,7 +1002,7 @@ func (s *Server) withAgentAttached(ctx context.Context, p jvmParams, op func() e
 	}
 	autoAttach := p.AutoAttach == nil || *p.AutoAttach
 	if autoAttach {
-		if _, attachErr := jvm.AttachAgent(p.PID, p.Agent, jvm.ContextRunner(ctx)); attachErr == nil {
+		if _, attachErr := jvmAgent.Attach(ctx, p.PID, p.Agent); attachErr == nil {
 			if retryErr := op(); retryErr == nil {
 				return ToolResult{}, true
 			} else if !errors.As(retryErr, &notAttached) {
@@ -1086,7 +1086,7 @@ func (s *Server) toolJVMAttach(ctx context.Context, p jvmParams) ToolResult {
 	if p.PID == 0 {
 		return toolError("jvm attach requires pid")
 	}
-	status, err := jvm.AttachAgent(p.PID, p.Agent, jvm.ContextRunner(ctx))
+	status, err := jvmAgent.Attach(ctx, p.PID, p.Agent)
 	if err != nil {
 		return toolErrorFrom(err)
 	}
@@ -1100,7 +1100,7 @@ func (s *Server) toolJVMMBeans(ctx context.Context, p jvmParams) ToolResult {
 	var mbeans jvm.MBeansResult
 	res, ok := s.withAgentAttached(ctx, p, func() error {
 		var err error
-		mbeans, err = jvm.FetchMBeans(p.PID, jvm.ContextRunner(ctx))
+		mbeans, err = jvmAgent.MBeans(ctx, p.PID)
 		return err
 	})
 	if !ok {
@@ -1116,7 +1116,7 @@ func (s *Server) toolJVMMBeanRead(ctx context.Context, p jvmParams) ToolResult {
 	var value jvm.MBeanAttributeValue
 	res, ok := s.withAgentAttached(ctx, p, func() error {
 		var err error
-		value, err = jvm.ReadMBeanAttribute(p.PID, p.MBeanName, p.Attribute, jvm.ContextRunner(ctx))
+		value, err = jvmAgent.ReadMBeanAttribute(ctx, p.PID, p.MBeanName, p.Attribute)
 		return err
 	})
 	if !ok {
@@ -1132,7 +1132,7 @@ func (s *Server) toolJVMMBeanInvoke(ctx context.Context, p jvmParams) ToolResult
 	var value jvm.MBeanInvocation
 	res, ok := s.withAgentAttached(ctx, p, func() error {
 		var err error
-		value, err = jvm.InvokeMBeanOperation(p.PID, p.MBeanName, p.MBeanOperation, jvm.ContextRunner(ctx))
+		value, err = jvmAgent.InvokeMBeanOperation(ctx, p.PID, p.MBeanName, p.MBeanOperation)
 		return err
 	})
 	if !ok {
@@ -1148,7 +1148,7 @@ func (s *Server) toolJVMProbe(ctx context.Context, p jvmParams) ToolResult {
 	var probes jvm.AgentProbes
 	res, ok := s.withAgentAttached(ctx, p, func() error {
 		var err error
-		probes, err = jvm.FetchAgentProbes(p.PID, jvm.ContextRunner(ctx))
+		probes, err = jvmAgent.Probes(ctx, p.PID)
 		return err
 	})
 	if !ok {
@@ -1801,12 +1801,16 @@ func scanAppDir(dir string) []string {
 	return out
 }
 
+// storeOptions are the clock and id source the local database opens with: the
+// system's, except where the contract recorder pins them.
+var storeOptions = func() store.Options { return store.Options{} }
+
 func openStore() (*store.DB, error) {
 	dbPath, err := store.DefaultPath()
 	if err != nil {
 		return nil, err
 	}
-	return store.Open(dbPath)
+	return store.OpenWithOptions(dbPath, storeOptions())
 }
 
 func resolveRulesCatalog(path string) ([]rules.Rule, error) {

@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "mongodb://mongo1"
+  ],
+  "root": false
+}

@@ -1,0 +1,41 @@
+{
+  "engine": "mysql",
+  "schema": "orders",
+  "table": "invoices",
+  "limit": 10,
+  "columns": [
+    "id",
+    "payload",
+    "created_at",
+    "amount",
+    "note",
+    "ratio",
+    "big",
+    "flags",
+    "doc"
+  ],
+  "rows": [
+    [
+      1,
+      "\\xdead",
+      "2026-08-30T12:00:00.12Z",
+      "12.50",
+      "\u003ctag\u003e \u0026 \"quotes\" — and a note longer than sixty runes, cut",
+      0.5,
+      "18446744073709551615",
+      "\\x05",
+      "{\"a\": [1, 2]}"
+    ],
+    [
+      2,
+      null,
+      "0001-01-01T00:00:00Z",
+      null,
+      "",
+      1e+21,
+      -9,
+      "\\x",
+      null
+    ]
+  ]
+}

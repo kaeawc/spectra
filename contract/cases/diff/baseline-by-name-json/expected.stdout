@@ -1,0 +1,307 @@
+{
+  "AID": "snap-hist-a",
+  "BID": "snap-hist-b",
+  "Sections": [
+    {
+      "Name": "host",
+      "Changes": [
+        {
+          "Kind": "changed",
+          "Key": "os_version",
+          "Before": "15.6.1",
+          "After": "26.1"
+        },
+        {
+          "Kind": "changed",
+          "Key": "os_build",
+          "Before": "24G90",
+          "After": "25B78"
+        },
+        {
+          "Kind": "changed",
+          "Key": "memory.compressor_occupied",
+          "Before": "1073741824",
+          "After": "2147483648"
+        },
+        {
+          "Kind": "changed",
+          "Key": "memory.swap_used",
+          "Before": "536870912",
+          "After": "1073741824"
+        },
+        {
+          "Kind": "changed",
+          "Key": "memory.pressure_level",
+          "Before": "Normal",
+          "After": "Warning"
+        },
+        {
+          "Kind": "changed",
+          "Key": "time_machine.destinations",
+          "Before": "/Volumes/Backup,Offsite,dest-1",
+          "After": "dest-1,dest-2"
+        },
+        {
+          "Kind": "changed",
+          "Key": "time_machine.local_snapshots",
+          "Before": "a,b",
+          "After": "a,c"
+        },
+        {
+          "Kind": "changed",
+          "Key": "spectra_version",
+          "Before": "0.9.0",
+          "After": "0.9.1"
+        }
+      ]
+    },
+    {
+      "Name": "apps",
+      "Changes": [
+        {
+          "Kind": "changed",
+          "Key": "/Applications/Path Only.app",
+          "Before": "1.0",
+          "After": "2.0"
+        },
+        {
+          "Kind": "removed",
+          "Key": "com.example.oldtool",
+          "Before": "0.9",
+          "After": ""
+        },
+        {
+          "Kind": "changed",
+          "Key": "com.tinyspeck.slackmacgap",
+          "Before": "4.40.0",
+          "After": "4.41.105"
+        },
+        {
+          "Kind": "changed",
+          "Key": "com.tinyspeck.slackmacgap:hardened-runtime",
+          "Before": "true",
+          "After": "false"
+        },
+        {
+          "Kind": "changed",
+          "Key": "com.tinyspeck.slackmacgap:gatekeeper",
+          "Before": "accepted",
+          "After": "rejected"
+        },
+        {
+          "Kind": "changed",
+          "Key": "com.tinyspeck.slackmacgap:team-id",
+          "Before": "BQR82RBBHL",
+          "After": "NEWTEAM"
+        },
+        {
+          "Kind": "added",
+          "Key": "dev.zed.Zed",
+          "Before": "",
+          "After": "0.1"
+        }
+      ]
+    },
+    {
+      "Name": "jdks",
+      "Changes": [
+        {
+          "Kind": "removed",
+          "Key": "11.0.22/Zulu@system",
+          "Before": "/jdk/11",
+          "After": ""
+        },
+        {
+          "Kind": "removed",
+          "Key": "21.0.1/Temurin@brew",
+          "Before": "/jdk/21.0.1",
+          "After": ""
+        },
+        {
+          "Kind": "added",
+          "Key": "21.0.2/Temurin@brew",
+          "Before": "",
+          "After": "/jdk/21.0.2"
+        }
+      ]
+    },
+    {
+      "Name": "brew_formulae",
+      "Changes": [
+        {
+          "Kind": "removed",
+          "Key": "curl",
+          "Before": "8.1",
+          "After": ""
+        },
+        {
+          "Kind": "changed",
+          "Key": "git",
+          "Before": "2.46.0",
+          "After": "2.47.0"
+        },
+        {
+          "Kind": "added",
+          "Key": "jq",
+          "Before": "",
+          "After": "1.7"
+        }
+      ]
+    },
+    {
+      "Name": "active_runtimes",
+      "Changes": [
+        {
+          "Kind": "changed",
+          "Key": "node",
+          "Before": "20.11.0",
+          "After": "22.1.0"
+        },
+        {
+          "Kind": "removed",
+          "Key": "python",
+          "Before": "3.12.1",
+          "After": ""
+        },
+        {
+          "Kind": "added",
+          "Key": "go",
+          "Before": "",
+          "After": "1.26.6"
+        }
+      ]
+    },
+    {
+      "Name": "listening_ports",
+      "Changes": [
+        {
+          "Kind": "removed",
+          "Key": "tcp:8080",
+          "Before": "",
+          "After": ""
+        },
+        {
+          "Kind": "removed",
+          "Key": "udp:53",
+          "Before": "",
+          "After": ""
+        },
+        {
+          "Kind": "added",
+          "Key": "tcp:3000",
+          "Before": "",
+          "After": ""
+        },
+        {
+          "Kind": "added",
+          "Key": "tcp:9090",
+          "Before": "",
+          "After": ""
+        }
+      ]
+    },
+    {
+      "Name": "vpn",
+      "Changes": [
+        {
+          "Kind": "changed",
+          "Key": "vpn_active",
+          "Before": "false",
+          "After": "true"
+        }
+      ]
+    },
+    {
+      "Name": "path_dirs",
+      "Changes": [
+        {
+          "Kind": "removed",
+          "Key": "/opt/gone",
+          "Before": "pos 3",
+          "After": ""
+        },
+        {
+          "Kind": "added",
+          "Key": "/opt/homebrew/bin",
+          "Before": "",
+          "After": "pos 0"
+        },
+        {
+          "Kind": "changed",
+          "Key": "/usr/local/bin",
+          "Before": "pos 0",
+          "After": "pos 2"
+        },
+        {
+          "Kind": "changed",
+          "Key": "/bin",
+          "Before": "pos 2",
+          "After": "pos 3"
+        }
+      ]
+    },
+    {
+      "Name": "system_limits",
+      "Changes": [
+        {
+          "Kind": "changed",
+          "Key": "files:pct",
+          "Before": "30.0",
+          "After": "45.5"
+        },
+        {
+          "Kind": "changed",
+          "Key": "procs:pct",
+          "Before": "0.2",
+          "After": "0.3"
+        }
+      ]
+    },
+    {
+      "Name": "sysctls",
+      "Changes": [
+        {
+          "Kind": "changed",
+          "Key": "kern.maxfiles",
+          "Before": "245760",
+          "After": "524288"
+        },
+        {
+          "Kind": "removed",
+          "Key": "kern.removed",
+          "Before": "1",
+          "After": ""
+        },
+        {
+          "Kind": "added",
+          "Key": "kern.added",
+          "Before": "",
+          "After": "2"
+        }
+      ]
+    },
+    {
+      "Name": "install_history",
+      "Changes": [
+        {
+          "Kind": "added",
+          "Key": "ExampleTool",
+          "Before": "",
+          "After": "2026-11-22 10:00:00 · version 1.2.3 · 3rd Party"
+        },
+        {
+          "Kind": "added",
+          "Key": "Other",
+          "Before": "",
+          "After": "2026-11-22 17:00:00"
+        },
+        {
+          "Kind": "added",
+          "Key": "Same Instant",
+          "Before": "",
+          "After": "2026-11-18 09:12:01 · version 9 · Apple"
+        }
+      ]
+    }
+  ]
+}

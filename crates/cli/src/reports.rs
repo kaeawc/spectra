@@ -239,7 +239,7 @@ fn decode<T: serde::de::DeserializeOwned>(
         Ok(Some(raw)) => match serde_json::from_str(raw.get()) {
             Ok(report) => Some(report),
             Err(e) => {
-                failed(stderr, &e.to_string());
+                failed(stderr, &format!("daemon client decode: {e}"));
                 None
             }
         },
@@ -247,5 +247,21 @@ fn decode<T: serde::de::DeserializeOwned>(
             failed(stderr, &e);
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reply_that_does_not_decode_keeps_the_daemon_clients_prefix() {
+        let mut err = Vec::new();
+        let reply = RawValue::from_string("\"not a report\"".into()).expect("json");
+        let got: Option<idle::Report> = decode(Ok(Some(reply)), "idle", &mut err);
+        assert!(got.is_none());
+        let text = String::from_utf8(err).expect("utf8");
+        assert!(text.starts_with("spectra idle: daemon: daemon client decode: "), "{text}");
+        assert!(text.ends_with("; measuring locally\n"), "{text}");
     }
 }

@@ -1,0 +1,11 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "data/app.db",
+    "--json",
+    "main.orders"
+  ],
+  "root": true
+}
