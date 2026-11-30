@@ -80,6 +80,9 @@ const INVALID_PARAMS: i64 = CODE_INVALID_PARAMS;
 const FRESH: Duration = Duration::from_secs(20);
 /// How often a waiting call looks at its cancel flag.
 const CHECK: Duration = Duration::from_millis(50);
+/// How long after a subscription ends it's taken again: from the first, doubling to the second.
+/// One that lasted the second resets it.
+const RESUBSCRIBE: (Duration, Duration) = (Duration::from_millis(250), Duration::from_secs(30));
 
 /// How long connecting may take.
 #[derive(Clone, Copy, Debug)]
@@ -156,13 +159,16 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// The subscription's own connection: host samples and alert events, until it's stopped.
 struct Subscription {
     stop: Stop,
-    watch: Arc<WatchClient>,
+    /// The subscription's connection now; it's dialled again whenever the subscription ends.
+    watch: Arc<Mutex<Option<Arc<WatchClient>>>>,
 }
 
 impl Subscription {
     fn close(&self) {
         self.stop.stop();
-        self.watch.close();
+        if let Some(w) = lock(&self.watch).take() {
+            w.close();
+        }
     }
 }
 
@@ -288,21 +294,45 @@ impl Shared {
     }
 
     /// Takes the subscription on a connection of its own, on a thread that keeps the last host
-    /// sample pushed. It ends when it's closed or the daemon goes away.
+    /// sample pushed. The typed client gives a subscription up when the daemon is slow to answer
+    /// its probe or pushes a sample it can't read; while the main connection lives it's taken
+    /// again, backing off, and it ends only when it's closed.
     fn subscribe(&self) -> Option<Subscription> {
-        let watch = Arc::new(WatchClient::new(Client::dial(self.socket().ok()?).ok()?));
-        let stop = Stop::new();
-        let (w, s, pushed) = (Arc::clone(&watch), stop.clone(), Arc::clone(&self.sample));
+        let socket = self.socket().ok()?.to_owned();
+        let (stop, watch) = (Stop::new(), Arc::new(Mutex::new(None)));
+        let (s, current, pushed) = (stop.clone(), Arc::clone(&watch), Arc::clone(&self.sample));
         std::thread::Builder::new()
             .name("spectra-daemon-subscription".into())
             .spawn(move || {
-                // Alert events need nothing here yet: the alerts page reads `alerts.list`.
-                let _ = w.subscribe(
-                    &s,
-                    true,
-                    |_| {},
-                    |sample| *lock(&pushed) = Some((Instant::now(), sample)),
-                );
+                let mut backoff = RESUBSCRIBE.0;
+                while !s.is_stopped() {
+                    if let Ok(c) = Client::dial(&socket) {
+                        let w = Arc::new(WatchClient::new(c));
+                        *lock(&current) = Some(Arc::clone(&w));
+                        // Closed while dialling: `close` took the earlier one, or none.
+                        if s.is_stopped() {
+                            w.close();
+                            break;
+                        }
+                        let began = Instant::now();
+                        // Alert events need nothing here yet: the alerts page reads
+                        // `alerts.list`.
+                        let _ = w.subscribe(
+                            &s,
+                            true,
+                            |_| {},
+                            |sample| *lock(&pushed) = Some((Instant::now(), sample)),
+                        );
+                        w.close();
+                        if began.elapsed() >= RESUBSCRIBE.1 {
+                            backoff = RESUBSCRIBE.0;
+                        }
+                    }
+                    if s.wait_timeout(backoff) {
+                        break;
+                    }
+                    backoff = (backoff * 2).min(RESUBSCRIBE.1);
+                }
             })
             .ok()?;
         Some(Subscription { stop, watch })

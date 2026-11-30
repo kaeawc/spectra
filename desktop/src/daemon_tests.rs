@@ -1238,3 +1238,29 @@ fn the_subscription_closes_with_its_connection() {
         .iter()
         .all(|n| n.notify("watch.sample", &json!({})).is_err())));
 }
+
+#[test]
+fn a_subscription_the_client_gave_up_is_taken_again_on_the_same_connection() {
+    let f = Fake::serve(
+        &["watch.current", "alerts.subscribe"],
+        h(|_, _| Some(Ok(current(1.0)))),
+    );
+    let d = f.daemon();
+    connect(&d);
+    assert!(eventually(|| lock(&f.subscribers).len() == 1));
+    // A sample the client can't read ends its subscription.
+    f.push("watch.sample", json!({"ncpu": "many"}));
+    assert!(
+        eventually(|| lock(&f.subscribers).len() == 2),
+        "subscribed again"
+    );
+    f.push(
+        "watch.sample",
+        json!({"at": "2026-11-22T00:00:00Z", "load1": 2.5, "ncpu": 4}),
+    );
+    assert!(eventually(|| d
+        .pushed_sample()
+        .is_some_and(|s| s.load1 == 2.5)));
+    // Still the one connection.
+    assert!(matches!(d.link(Instant::now()), Ready::Conn(_)));
+}
