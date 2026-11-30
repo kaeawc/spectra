@@ -467,7 +467,8 @@ func TestContractDbCases(t *testing.T) {
 		"MYSQL_PWD":    "hunter2",
 		"MONGODB_URI":  "mongodb+srv://ops:pw@cluster0.example.net/admin",
 		"REDIS_URL":    "redis://:p%40ss@cache:6379/0",
-		"POSTGRES_DSN": "host=db user=app password=x dbname=orders",
+		"POSTGRES_DSN": "host=db user=app password='p w' dbname=orders",
+		"POSTGRES_URL": "host=/var/run/postgresql password=x application_name=svc://x",
 		"MYSQL_HOST":   "mysql.internal",
 	}
 	failing := map[string]contractOut{"lsof -i -P -n": {exit: 1}, "netstat -an": {exit: 1}, "lsof -nP": {exit: 1}}
@@ -523,6 +524,7 @@ func TestContractDbCases(t *testing.T) {
 		"pg-sample-rows-error":   {args: []string{"db", "sample", "--limit", "-3", "orders"}, conn: ctDbWith(ctDbAnswer{Match: "SELECT * FROM", Columns: []string{"id"}, RowsError: "conn reset"})},
 		"sqlite-sample-missing":  {args: []string{"db", "sample", "--dsn", "data/app.db", "nope"}, root: true},
 		"sqlite-dsn-no-path":     {args: []string{"db", "schema", "--dsn", "sqlite://"}, root: true},
+		"sqlite-open-missing":    {args: []string{"db", "schema", "--dsn", "data/missing.db"}, root: true},
 		"usage":                  {args: []string{"db"}},
 		"usage-flag":             {args: []string{"db", "--json"}},
 		"usage-unknown":          {args: []string{"db", "bogus"}},

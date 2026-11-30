@@ -38,6 +38,18 @@ PostgreSQL sessions set at startup:
 | `idle_in_transaction_session_timeout` | 5s | can't pin vacuum horizon |
 | `application_name` | `spectra-dbinspect` | identifiable in `pg_stat_activity` |
 
+One 10 s deadline bounds a whole inspection — the connect and every query
+after it share it, rather than each step getting its own.
+
+PostgreSQL TLS follows libpq's `sslmode` (the DSN key, or `PGSSLMODE`):
+`disable`, `allow`/`prefer` (the default; TLS when the server offers it,
+unverified), `require` (encrypted, certificate not checked), `verify-ca`
+(chain checked, host name not) and `verify-full` (both). `sslrootcert`
+(or `PGSSLROOTCERT`) names the CA file; with it `require` checks the chain
+like `verify-ca`, and `sslrootcert=system` is `verify-full` on the OS trust
+store. `sslsni=0` turns off server-name indication. Client certificates
+(`sslcert`/`sslkey`) are not supported and are refused.
+
 MySQL/MariaDB sessions run `SET SESSION TRANSACTION READ ONLY` immediately
 after connecting — if the server refuses, spectra refuses to inspect it —
 then bound waits best-effort (`max_execution_time` on MySQL,
@@ -87,7 +99,8 @@ the SQL engines) resolves the name through the catalog first
 - **Connection env vars** — a fixed allowlist (`DATABASE_URL`,
   `POSTGRES_URL`, `PGHOST`, `PGUSER`, `PGPASSWORD`, ...), never the full
   environment. Passwords and URL credentials are redacted before they reach
-  output or logs.
+  output or logs, including `password=` in libpq keyword form (bare or
+  single-quoted).
 - **Open SQLite files** — regular-file handles whose path ends in a
   database suffix (`.db`, `.sqlite`, `.sqlite3`), from one host-wide
   `lsof` pass, with WAL/SHM/journal sidecars folded into their database

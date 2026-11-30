@@ -384,7 +384,8 @@ func init() {
 		"MYSQL_PWD":    "hunter2",
 		"MONGODB_URI":  "mongodb+srv://ops:pw@cluster0.example.net/admin",
 		"REDIS_URL":    "redis://:p%40ss@cache:6379/0",
-		"POSTGRES_DSN": "host=db user=app password=x dbname=orders",
+		"POSTGRES_DSN": "host=db user=app password='p w' dbname=orders",
+		"POSTGRES_URL": "host=/var/run/postgresql password=x application_name=svc://x",
 		"MYSQL_HOST":   "mysql.internal",
 	}
 	fail := proc.Response{Result: proc.Result{ExitCode: 1}}
@@ -590,8 +591,7 @@ func init() {
 
 	sqlite := ctMCPSession(
 		// Not recorded: an overview of a database file (it names the file by its path on the
-		// recording host) and a file that does not exist (modernc and the Rust build's SQLite
-		// binding word the open error differently).
+		// recording host).
 		ctMCPDbCall(1, `{"operation":"schema","dsn":"data/app.db"}`),
 		ctMCPDbCall(2, `{"operation":"schema","dsn":"sqlite://data/app.db","schema":"other"}`),
 		ctMCPDbCall(3, `{"operation":"relations","dsn":"data/app.db"}`),
@@ -601,6 +601,7 @@ func init() {
 		ctMCPDbCall(7, `{"operation":"sample","dsn":"data/app.db","table":"nope","confirm_sensitive":true}`),
 		ctMCPDbCall(8, `{"operation":"schema","dsn":"sqlite://"}`),
 		ctMCPDbCall(9, `{"operation":"sample","dsn":"data/app.db","table":"orders"}`),
+		ctMCPDbCall(10, `{"operation":"schema","dsn":"data/missing.db"}`),
 	)
 	ctMCPAddTool("tool-db-sqlite", ctMCPDbSpec(sqlite, ctMCPDbCase{root: true}))
 }

@@ -54,6 +54,21 @@ fn redact_dsn_masks_passwords() {
         ("sqlite://", "sqlite:"),
         ("sqlite:///abs/app.db", "sqlite:///abs/app.db"),
         ("host=a  PASSWORD=x", "host=a PASSWORD=[redacted]"),
+        // Keyword values follow libpq: quoted values keep their spaces, a backslash escapes, and
+        // whitespace may surround `=`.
+        ("host=db user=app password='s3 cret' dbname=orders", "host=db user=app password=[redacted] dbname=orders"),
+        (r"password='it\'s a secret' host=db", "password=[redacted] host=db"),
+        ("host=db password = s3cret dbname=orders", "host=db password=[redacted] dbname=orders"),
+        ("host=db password='s3 cret", "host=db password=[redacted]"),
+        ("host=db application_name='a b' password=x", "host=db application_name='a b' password=[redacted]"),
+        ("host=db sslpassword=k3y", "host=db sslpassword=[redacted]"),
+        ("host=db dbname=orders", "host=db dbname=orders"),
+        // `://` inside a value does not make the DSN a URL.
+        (
+            "host=/var/run/postgresql password=s3cret application_name=svc://x",
+            "host=/var/run/postgresql password=[redacted] application_name=svc://x",
+        ),
+        ("application_name='a://b c' password='s 3'", "application_name='a://b c' password=[redacted]"),
     ];
     for (input, want) in cases {
         assert_eq!(redact_dsn(input), want, "{input}");
@@ -102,6 +117,25 @@ fn discover_env_redacts() {
     assert!(!url.value.contains("s3cret"), "{url:?}");
     assert_eq!(by("PGPASSWORD").value, "[redacted]");
     assert_eq!(by("PGHOST").value, "db.internal");
+}
+
+#[test]
+fn discover_env_redacts_keyword_dsns() {
+    let env: BTreeMapEnv = [
+        ("POSTGRES_DSN", "host=db user=app password='s3 cret' dbname=orders"),
+        ("DATABASE_URL", "host=/var/run/postgresql password=s3cret application_name=svc://x"),
+    ]
+    .into_iter()
+    .collect();
+    let got = discover_env(|k| env.get(k).map(|v| (*v).to_string()).unwrap_or_default());
+    let pairs: Vec<(&str, &str, Engine)> = got.iter().map(|h| (h.name.as_str(), h.value.as_str(), h.engine)).collect();
+    assert_eq!(
+        pairs,
+        [
+            ("DATABASE_URL", "host=/var/run/postgresql password=[redacted] application_name=svc://x", Engine::None),
+            ("POSTGRES_DSN", "host=db user=app password=[redacted] dbname=orders", Engine::Postgres),
+        ]
+    );
 }
 
 type BTreeMapEnv = std::collections::BTreeMap<&'static str, &'static str>;
@@ -481,6 +515,99 @@ fn sqlite_connect_missing_file() {
     let dir = TempDir::new();
     let missing = dir.path().join("missing.db");
     assert!(connect_sqlite(&missing.to_string_lossy(), &host()).is_err());
+}
+
+/// The open failures read as modernc words them, naming the redacted DSN and never the file.
+#[test]
+fn sqlite_open_failures_use_the_driver_wording_without_the_path() {
+    let dir = TempDir::new();
+    let host_dir = dir.path().to_string_lossy().into_owned();
+    let missing = dir.path().join("missing.db").to_string_lossy().into_owned();
+    let e = connect_sqlite(&missing, &host()).err().expect("missing").to_string();
+    assert_eq!(e, "dbinspect: open sqlite database [redacted]: unable to open database file (14)");
+    let e = connect_sqlite(&format!("file:{missing}"), &host()).err().expect("missing").to_string();
+    assert_eq!(e, "dbinspect: open sqlite database [redacted]: unable to open database file (14)");
+    let e = connect_sqlite(&format!("sqlite://{missing}"), &host()).err().expect("missing").to_string();
+    assert_eq!(e, format!("dbinspect: open sqlite database sqlite://{missing}: unable to open database file (14)"));
+    // A file that is not a database fails at open too.
+    let text = dir.path().join("notes.txt");
+    #[allow(clippy::disallowed_methods)]
+    std::fs::write(&text, "this is not a database, just some text bytes padded out to be long enough to look like a header.....................................").expect("write");
+    let e = connect_sqlite(&text.to_string_lossy(), &host()).err().expect("not a database").to_string();
+    assert_eq!(e, "dbinspect: open sqlite database [redacted]: file is not a database (26)");
+    assert!(!e.contains(&host_dir));
+}
+
+/// Go's `TestSQLiteSampleTimeColumns`: TEXT in a DATE, DATETIME or TIMESTAMP column that parses
+/// as a date-time shows as RFC 3339 UTC; anything else stays as stored.
+#[test]
+fn sqlite_sample_time_columns() {
+    let dir = TempDir::new();
+    let path = dir.path().join("times.db");
+    let db = rusqlite::Connection::open(&path).expect("open");
+    db.execute_batch("CREATE TABLE events (d DATE, dt DATETIME, ts TIMESTAMP, plain TEXT, sized DATETIME(6), n DATETIME)").expect("create");
+    let rows: [[Option<&str>; 6]; 7] = [
+        [
+            Some("2024-03-09"),
+            Some("2024-03-09 10:11:12"),
+            Some("2024-03-09T10:11:12Z"),
+            Some("2024-03-09"),
+            Some("2024-03-09 10:11:12"),
+            None,
+        ],
+        [Some("2024-03-09 10:11"), Some("2024-03-09T10:11"), Some("2024-03-09 10:11:12.5"), Some("x"), Some("x"), None],
+        [
+            Some("2024-03-09 10:11:12+02:00"),
+            Some("2024-03-09T10:11:12.5-05:30"),
+            Some("2024-03-09 10:11:12.123456789123"),
+            Some("x"),
+            Some("x"),
+            Some("2024-03-09"),
+        ],
+        [
+            Some("2024-03-09 10:11:12.250Z"),
+            Some("2024-03-09 10:11:12.5 +0200 CEST"),
+            Some("2024-03-09 10:11:12 +0000 UTC m=+0.001"),
+            Some("x"),
+            Some("x"),
+            Some("x"),
+        ],
+        [Some("yesterday"), Some("2024-02-30"), Some("2024-03-09 24:00:00"), Some("x"), Some("x"), Some("x")],
+        [Some("2024-03-09 10:11+02:00"), Some("2024-03-09 10:11:12 trailing"), Some("10:11:12"), Some("x"), Some("x"), Some("x")],
+        [Some(""), Some("2024-13-01"), Some("2024-3-9"), Some("x"), Some("x"), Some("x")],
+    ];
+    for r in rows {
+        db.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?, ?)", rusqlite::params_from_iter(r)).expect("insert");
+    }
+    // An integer stays an integer, whatever the column says.
+    db.execute("UPDATE events SET n = 1700000000 WHERE rowid = 1", []).expect("update");
+    drop(db);
+    let got = sample_table(&host(), &path.to_string_lossy(), "main.events", 100, &Options::default()).expect("sample");
+    let t = |s: &str| Cell::Text(s.into());
+    let want: Vec<Vec<Cell>> = vec![
+        vec![
+            t("2024-03-09T00:00:00Z"),
+            t("2024-03-09T10:11:12Z"),
+            t("2024-03-09T10:11:12Z"),
+            t("2024-03-09"),
+            t("2024-03-09 10:11:12"),
+            Cell::Int(1_700_000_000),
+        ],
+        vec![t("2024-03-09T10:11:00Z"), t("2024-03-09T10:11:00Z"), t("2024-03-09T10:11:12.5Z"), t("x"), t("x"), Cell::Null],
+        vec![
+            t("2024-03-09T08:11:12Z"),
+            t("2024-03-09T15:41:12.5Z"),
+            t("2024-03-09T10:11:12.123456789Z"),
+            t("x"),
+            t("x"),
+            t("2024-03-09T00:00:00Z"),
+        ],
+        vec![t("2024-03-09T10:11:12.25Z"), t("2024-03-09T08:11:12.5Z"), t("2024-03-09T10:11:12Z"), t("x"), t("x"), t("x")],
+        vec![t("yesterday"), t("2024-02-30"), t("2024-03-09 24:00:00"), t("x"), t("x"), t("x")],
+        vec![t("2024-03-09 10:11+02:00"), t("2024-03-09 10:11:12 trailing"), t("10:11:12"), t("x"), t("x"), t("x")],
+        vec![t(""), t("2024-13-01"), t("2024-3-9"), t("x"), t("x"), t("x")],
+    ];
+    assert_eq!(got.rows.expect("rows"), want);
 }
 
 #[test]

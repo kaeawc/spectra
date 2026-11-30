@@ -8,3 +8,4 @@
 {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"dbinspect: table \"nope\" not found"}],"isError":true}}
 {"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"dbinspect: sqlite dsn sqlite: has no file path"}],"isError":true}}
 {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"db sample requires {\"confirm_sensitive\": true} because row data may contain secrets and PII"}],"isError":true}}
+{"jsonrpc":"2.0","id":10,"result":{"content":[{"type":"text","text":"dbinspect: open sqlite database [redacted]: unable to open database file (14)"}],"isError":true}}

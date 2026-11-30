@@ -1,14 +1,20 @@
 //! Go's `conn.go`: one read-only PostgreSQL session (tokio-postgres on a current-thread
-//! runtime, no TLS yet). Unset DSN fields fall back to the libpq `PG*` variables, as pgx does.
+//! runtime, TLS per `sslmode` through [`super::pg_tls`]). Unset DSN fields fall back to the
+//! libpq `PG*` variables, as pgx does. One deadline bounds the connect and every query after it,
+//! as the one context does in Go.
 
 use std::str::FromStr;
 use std::time::Duration;
 
 use spectra_base::env::Env;
 use tokio::runtime::Runtime;
+use tokio::time::Instant;
+use tokio_postgres::config::SslMode;
 use tokio_postgres::types::{FromSql, ToSql, Type};
-use tokio_postgres::{Client, Config, NoTls};
+use tokio_postgres::{Client, Config};
 
+use super::pg_tls::{self, PgTls};
+use super::pg_types::{self, numeric_json};
 use super::{Conn, Error, Rows, Value, quote_ident, redact_dsn};
 
 /// Forced onto every session in the startup packet, as Go's `readOnlyParams` are pgx
@@ -18,31 +24,69 @@ const READ_ONLY_OPTIONS: &str = "-c default_transaction_read_only=on -c statemen
 -c idle_in_transaction_session_timeout=5000";
 const APPLICATION_NAME: &str = "spectra-dbinspect";
 
-/// Opens a read-only session for a URL or libpq keyword DSN.
+/// Opens a read-only session for a URL or libpq keyword DSN. `timeout` is the whole operation's
+/// budget: the connect takes its share and the queries on the session get what is left.
 pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
-    let cfg = config(dsn, env)?;
+    let deadline = Instant::now() + timeout;
+    let (cfg, tls, mode) = config(dsn, env)?;
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
-    let connected = rt.block_on(async {
-        let (client, connection) = within(timeout, cfg.connect(NoTls)).await?;
-        let task = tokio::spawn(async move {
-            let _ = connection.await;
-        });
-        Ok::<_, String>((client, task))
-    });
-    let (client, task) = connected.map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
-    Ok(Box::new(PgConn { rt, client: Some(client), task: Some(task), timeout }))
+    let attempt = |cfg: &Config| {
+        rt.block_on(async {
+            let (client, connection) = within(deadline, cfg.connect(tls.clone())).await?;
+            let task = tokio::spawn(async move {
+                let _ = connection.await;
+            });
+            Ok::<_, String>((client, task))
+        })
+    };
+    let with_mode = |m: SslMode| {
+        let mut c = cfg.clone();
+        c.ssl_mode(m);
+        c
+    };
+    // pgx's fallback configs: `allow` tries plain first and TLS next; `prefer` tries TLS first
+    // and goes on without it when the handshake fails.
+    let mut connected = if mode == pg_tls::SslMode::Allow { attempt(&with_mode(SslMode::Disable)) } else { attempt(&cfg) };
+    if let Err(e) = &connected {
+        let retry = match mode {
+            pg_tls::SslMode::Prefer if e.contains(TLS_HANDSHAKE_FAILED) => Some(SslMode::Disable),
+            pg_tls::SslMode::Allow if !e.contains(INVALID_PASSWORD) => Some(SslMode::Require),
+            _ => None,
+        };
+        if let Some(m) = retry {
+            connected = attempt(&with_mode(m));
+        }
+    }
+    match connected {
+        Ok((client, task)) => Ok(Box::new(PgConn { rt: Some(rt), client: Some(client), task: Some(task), deadline })),
+        Err(e) => {
+            // A name lookup still running on a blocking thread must not outlast the deadline.
+            rt.shutdown_background();
+            Err(Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))
+        }
+    }
 }
 
-/// The DSN parsed, with libpq's environment fallbacks for what it leaves unset.
-fn config(dsn: &str, env: &dyn Env) -> Result<Config, Error> {
-    let mut cfg = if dsn.trim().is_empty() {
+/// How tokio-postgres starts the error of a failed TLS handshake.
+const TLS_HANDSHAKE_FAILED: &str = "error performing TLS handshake";
+/// The SQLSTATE of a wrong password, which no other TLS setting would fix.
+const INVALID_PASSWORD: &str = "SQLSTATE 28P01";
+
+/// The DSN parsed, with libpq's environment fallbacks for what it leaves unset, and the TLS
+/// connector its `ssl*` settings call for.
+fn config(dsn: &str, env: &dyn Env) -> Result<(Config, PgTls, pg_tls::SslMode), Error> {
+    let tls_error = |e: String| Error::Msg(format!("dbinspect: parse dsn: failed to configure TLS ({e})"));
+    let (rest, ssl) = pg_tls::split_ssl(dsn, env).map_err(tls_error)?;
+    let tls = pg_tls::connector(&ssl).map_err(tls_error)?;
+    let mut cfg = if rest.trim().is_empty() {
         Config::new()
     } else {
-        Config::from_str(dsn).map_err(|e| Error::Msg(format!("dbinspect: parse dsn: {e}")))?
+        Config::from_str(&rest).map_err(|e| Error::Msg(format!("dbinspect: parse dsn: {e}")))?
     };
+    cfg.ssl_mode(ssl.transport_mode());
     let var = |k: &str| env.var(k).filter(|v| !v.is_empty());
     if cfg.get_hosts().is_empty() {
         cfg.host(var("PGHOST").unwrap_or_else(|| "localhost".into()));
@@ -74,15 +118,16 @@ fn config(dsn: &str, env: &dyn Env) -> Result<Config, Error> {
     };
     cfg.options(options);
     cfg.application_name(APPLICATION_NAME);
-    Ok(cfg)
+    Ok((cfg, tls, ssl.mode))
 }
 
 struct PgConn {
-    rt: Runtime,
+    rt: Option<Runtime>,
     client: Option<Client>,
     /// The connection task; it sends Terminate once the client is gone.
     task: Option<tokio::task::JoinHandle<()>>,
-    timeout: Duration,
+    /// When the whole operation ends (Go's context deadline).
+    deadline: Instant,
 }
 
 impl Drop for PgConn {
@@ -90,12 +135,14 @@ impl Drop for PgConn {
     /// sent Terminate and closed the socket, before the runtime is dropped.
     fn drop(&mut self) {
         drop(self.client.take());
+        let Some(rt) = self.rt.take() else { return };
         if let Some(task) = self.task.take() {
-            let timeout = self.timeout;
-            self.rt.block_on(async {
-                let _ = tokio::time::timeout(timeout, task).await;
+            let deadline = self.deadline;
+            rt.block_on(async {
+                let _ = tokio::time::timeout_at(deadline, task).await;
             });
         }
+        rt.shutdown_background();
     }
 }
 
@@ -104,9 +151,10 @@ impl Conn for PgConn {
         let params: Vec<Box<dyn ToSql + Sync + Send>> = args.iter().map(to_sql).collect();
         let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|p| p.as_ref() as &(dyn ToSql + Sync)).collect();
         let Some(client) = &self.client else { return Err("conn closed".into()) };
-        let timeout = self.timeout;
-        self.rt.block_on(async {
-            let mut stmt = within(timeout, client.prepare(sql)).await?;
+        let deadline = self.deadline;
+        let Some(rt) = &self.rt else { return Err("conn closed".into()) };
+        rt.block_on(async {
+            let mut stmt = within(deadline, client.prepare(sql)).await?;
             // numeric is shown as the JSON number pgx's Numeric marshals to.
             let numeric: Vec<bool> = stmt.columns().iter().map(|c| *c.type_() == Type::NUMERIC).collect();
             // Types without a native reading are read as their text form.
@@ -120,17 +168,17 @@ impl Conn for PgConn {
                     })
                     .collect();
                 let wrapped = format!("SELECT {} FROM ({sql}) AS spectra_rows", list.join(", "));
-                stmt = within(timeout, client.prepare(&wrapped)).await?;
+                stmt = within(deadline, client.prepare(&wrapped)).await?;
             }
             let columns = stmt.columns().iter().map(|c| c.name().to_string()).collect();
-            let rows = within(timeout, client.query(&stmt, &refs)).await?;
+            let rows = within(deadline, client.query(&stmt, &refs)).await?;
             let mut out = Rows { columns, ..Rows::default() };
             for row in rows {
                 let mut vals = Vec::with_capacity(row.len());
                 for i in 0..row.len() {
                     let v = row.try_get::<_, PgValue>(i).map_err(|e| e.to_string())?.0;
                     vals.push(match v {
-                        Value::Text(t) if numeric.get(i).copied().unwrap_or(false) => numeric_json(t),
+                        Value::Text(t) if numeric.get(i).copied().unwrap_or(false) => Value::Json(numeric_json(&t)),
                         v => v,
                     });
                 }
@@ -141,8 +189,8 @@ impl Conn for PgConn {
     }
 }
 
-async fn within<T>(timeout: Duration, f: impl Future<Output = Result<T, tokio_postgres::Error>>) -> Result<T, String> {
-    match tokio::time::timeout(timeout, f).await {
+async fn within<T>(deadline: Instant, f: impl Future<Output = Result<T, tokio_postgres::Error>>) -> Result<T, String> {
+    match tokio::time::timeout_at(deadline, f).await {
         Ok(r) => r.map_err(|e| pg_error(&e)),
         Err(_) => Err("timeout: context deadline exceeded".into()),
     }
@@ -158,11 +206,6 @@ fn pg_error(e: &tokio_postgres::Error) -> String {
             _ => e.to_string(),
         },
     }
-}
-
-/// pgx's `Numeric.MarshalJSON`: the number, or `"NaN"`/`"Infinity"` quoted.
-fn numeric_json(text: String) -> Value {
-    if text.parse::<f64>().is_ok_and(f64::is_finite) { Value::Json(text) } else { Value::Json(format!("\"{text}\"")) }
 }
 
 fn to_sql(v: &Value) -> Box<dyn ToSql + Sync + Send> {
@@ -203,11 +246,8 @@ fn supported(t: &Type) -> bool {
             | Type::TEXT_ARRAY
             | Type::NAME_ARRAY
             | Type::VARCHAR_ARRAY
-    )
+    ) || pg_types::supported(t)
 }
-
-/// Microseconds from the Unix epoch to PostgreSQL's (2000-01-01).
-const PG_EPOCH_MICROS: i64 = 946_684_800_000_000;
 
 struct PgValue(Value);
 
@@ -228,20 +268,13 @@ impl<'a> FromSql<'a> for PgValue {
             Type::JSON => Value::Json(String::from_utf8_lossy(raw).into_owned()),
             // jsonb's binary form is a version byte, then the text.
             Type::JSONB => Value::Json(String::from_utf8_lossy(raw.get(1..).unwrap_or_default()).into_owned()),
-            Type::TIMESTAMP | Type::TIMESTAMPTZ => {
-                let micros = i64::from_sql(&Type::INT8, raw)?;
-                let ts = jiff::Timestamp::from_microsecond(micros.saturating_add(PG_EPOCH_MICROS))?;
-                Value::Time(ts)
-            }
-            Type::DATE => {
-                let days = i32::from_sql(&Type::INT4, raw)?;
-                let ts = jiff::Timestamp::from_second(i64::from(days) * 86_400 + PG_EPOCH_MICROS / 1_000_000)?;
-                Value::Time(ts)
-            }
+            Type::TIMESTAMP | Type::TIMESTAMPTZ => pg_types::timestamp(i64::from_sql(&Type::INT8, raw)?)?,
+            Type::DATE => pg_types::date(i32::from_sql(&Type::INT4, raw)?)?,
             Type::TEXT_ARRAY | Type::NAME_ARRAY | Type::VARCHAR_ARRAY => {
                 let list: Vec<Option<String>> = Vec::from_sql(ty, raw)?;
                 Value::Strings(list.into_iter().map(Option::unwrap_or_default).collect())
             }
+            _ if pg_types::supported(ty) => pg_types::decode(ty, raw)?,
             _ => Value::Text(String::from_utf8_lossy(raw).into_owned()),
         };
         Ok(PgValue(v))
@@ -268,11 +301,11 @@ mod tests {
 
     #[test]
     fn read_only_settings_go_in_the_startup_packet() {
-        let cfg = config("postgres://u@h/db", &env(&[])).expect("config");
+        let cfg = config("postgres://u@h/db", &env(&[])).expect("config").0;
         assert_eq!(cfg.get_options(), Some(READ_ONLY_OPTIONS));
         assert_eq!(cfg.get_application_name(), Some(APPLICATION_NAME));
         // A DSN's own options are kept, with ours after them so they win.
-        let cfg = config("host=h user=u options='-c search_path=app -c default_transaction_read_only=off'", &env(&[])).expect("config");
+        let cfg = config("host=h user=u options='-c search_path=app -c default_transaction_read_only=off'", &env(&[])).expect("config").0;
         assert_eq!(
             cfg.get_options(),
             Some(format!("-c search_path=app -c default_transaction_read_only=off {READ_ONLY_OPTIONS}").as_str())
@@ -282,14 +315,14 @@ mod tests {
     #[test]
     fn unset_fields_fall_back_to_pg_variables() {
         let vars = env(&[("PGHOST", "db.internal"), ("PGPORT", "6432"), ("PGUSER", "app"), ("PGDATABASE", "orders"), ("PGPASSWORD", "pw")]);
-        let cfg = config("", &vars).expect("config");
+        let cfg = config("", &vars).expect("config").0;
         assert_eq!(cfg.get_hosts(), &[tokio_postgres::config::Host::Tcp("db.internal".into())]);
         assert_eq!(cfg.get_ports(), &[6432]);
         assert_eq!((cfg.get_user(), cfg.get_dbname(), cfg.get_password()), (Some("app"), Some("orders"), Some(&b"pw"[..])));
         // The DSN wins over the environment; USER stands in for PGUSER; localhost by default.
-        let cfg = config("postgres://me@h2:5433/x", &vars).expect("config");
+        let cfg = config("postgres://me@h2:5433/x", &vars).expect("config").0;
         assert_eq!((cfg.get_user(), cfg.get_dbname(), cfg.get_ports()), (Some("me"), Some("x"), &[5433][..]));
-        let cfg = config("", &env(&[("USER", "login")])).expect("config");
+        let cfg = config("", &env(&[("USER", "login")])).expect("config").0;
         assert_eq!(cfg.get_user(), Some("login"));
         assert_eq!(cfg.get_hosts(), &[tokio_postgres::config::Host::Tcp("localhost".into())]);
     }
@@ -311,12 +344,5 @@ mod tests {
         assert!(!e.contains("s3cret"), "{e}");
         // pg_error appends the cause tokio-postgres's own text leaves out.
         assert!(e.contains("Connection refused"), "{e}");
-    }
-
-    #[test]
-    fn numeric_is_its_json_number() {
-        assert_eq!(numeric_json("12.50".into()), Value::Json("12.50".into()));
-        assert_eq!(numeric_json("NaN".into()), Value::Json("\"NaN\"".into()));
-        assert_eq!(numeric_json("Infinity".into()), Value::Json("\"Infinity\"".into()));
     }
 }
