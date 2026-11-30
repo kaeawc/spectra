@@ -19,7 +19,6 @@ use spectra_base::proc::{CancelToken, OsRunner, Runner};
 use spectra_host::process::{HostProcesses, ProcessSource};
 use spectra_host::spawnorigin;
 use spectra_store::store::{AlertRow, ProcessMetricRow};
-use tokio::sync::mpsc as tokio_mpsc;
 
 use super::config::Config;
 use super::engine::Engine;
@@ -32,6 +31,7 @@ use super::sample::{Collector, Sampler};
 use super::spawn::{SpawnBackend, new_spawn_backend};
 use super::spawn_service::SpawnRuntime;
 use super::store::{JvmHistoryStore, SampleStore, StoreResult};
+use super::subqueue;
 use super::sustained_probe::SustainedState;
 use crate::metrics;
 use crate::stop::Stop;
@@ -114,7 +114,7 @@ impl Notification {
 
 pub(super) struct Subscriber {
     id: u64,
-    tx: tokio_mpsc::Sender<Notification>,
+    tx: subqueue::Sender,
     samples: bool,
 }
 
@@ -518,14 +518,15 @@ impl Service {
         m.last_prune = Some(*at);
     }
 
-    /// Sends `n` to every subscriber that wants it, dropping it for one whose queue is full.
+    /// Sends `n` to every subscriber that wants it. A subscriber whose queue is full loses its
+    /// oldest queued sample instead, so it always ends up with the newest one.
     pub(super) fn fanout(&self, core: &mut Core, n: &Notification, samples: bool) {
         for sub in &core.subscribers {
             if samples && !sub.samples {
                 continue;
             }
-            if let Err(tokio_mpsc::error::TrySendError::Full(_)) = sub.tx.try_send(n.clone()) {
-                let method = match n {
+            if let Some(dropped) = sub.tx.push(n.clone()) {
+                let method = match dropped {
                     Notification::Sample(_) => "watch.sample",
                     Notification::Event(_) => "alerts.event",
                 };
@@ -534,10 +535,10 @@ impl Service {
         }
     }
 
-    /// Adds a subscriber with a 16-message queue; the receiver is its end. Dropping the receiver
-    /// or calling [`Service::unsubscribe`] removes it.
-    pub(super) fn add_subscriber(&self, samples: bool) -> (u64, tokio_mpsc::Receiver<Notification>) {
-        let (tx, rx) = tokio_mpsc::channel(16);
+    /// Adds a subscriber with a [`subqueue::CAPACITY`]-message queue; the receiver is its end.
+    /// Dropping the receiver or calling [`Service::unsubscribe`] removes it.
+    pub(super) fn add_subscriber(&self, samples: bool) -> (u64, subqueue::Receiver) {
+        let (tx, rx) = subqueue::channel();
         let mut core = lock(&self.core);
         core.next_subscriber += 1;
         let id = core.next_subscriber;
@@ -637,7 +638,7 @@ impl Service {
         lock(&self.core).current = s;
     }
 
-    pub(super) fn add_subscriber_for_test(&self, samples: bool) -> (u64, tokio_mpsc::Receiver<Notification>) {
+    pub(super) fn add_subscriber_for_test(&self, samples: bool) -> (u64, subqueue::Receiver) {
         self.add_subscriber(samples)
     }
 
