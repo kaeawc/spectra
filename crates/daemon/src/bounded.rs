@@ -6,6 +6,7 @@ use std::time::Duration;
 use spectra_base::gojson::GoDuration;
 use spectra_base::proc::CancelToken;
 
+use crate::cancel::CancelOnDrop;
 use crate::goduration::format_duration;
 use crate::server::{HandlerError, HandlerResult, Signal};
 
@@ -48,6 +49,7 @@ where
 {
     let deadline = tokio::time::Instant::now() + timeout;
     let token = CancelToken::new();
+    let _stop = CancelOnDrop(token.clone());
     let t = token.clone();
     let mut handle = tokio::task::spawn_blocking(move || catch_unwind(AssertUnwindSafe(|| job(&t))));
     tokio::select! {

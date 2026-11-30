@@ -42,6 +42,9 @@ use crate::protocol::{self, StatusResult};
 const MAX_IN_FLIGHT: usize = 32;
 /// How long shutdown waits for connections and handlers to finish.
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long [`Server::run_blocking`] waits for blocking jobs (collections, classification) once
+/// the server has stopped and their tokens are cancelled.
+pub const RUNTIME_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Decides whether a peer uid may use the daemon.
 pub type AllowUid = Arc<dyn Fn(u32) -> bool + Send + Sync>;
@@ -455,11 +458,16 @@ impl Server {
     }
 
     /// Runs the server on its own multi-threaded runtime until `cancel` resolves or it stops on
-    /// its own (Go's `Run`).
+    /// its own (Go's `Run`). Shutting the runtime down drops its tasks, which cancels the tokens of
+    /// the collections they started, and then waits at most [`RUNTIME_SHUTDOWN_TIMEOUT`] for those
+    /// blocking jobs: Go's daemon exits without waiting for its goroutines, so a job that ignores
+    /// its token is left behind for the process exit rather than holding the daemon up.
     pub fn run_blocking<F: Future<Output = ()> + Send>(&self, cancel: F) -> Result<(), Error> {
         let rt =
             tokio::runtime::Builder::new_multi_thread().enable_all().build().map_err(|e| Error::Other(format!("daemon: runtime: {e}")))?;
-        rt.block_on(self.run(cancel))
+        let result = rt.block_on(self.run(cancel));
+        rt.shutdown_timeout(RUNTIME_SHUTDOWN_TIMEOUT);
+        result
     }
 
     /// Takes the lock, listens on the socket, writes the pid file and serves until `cancel`
