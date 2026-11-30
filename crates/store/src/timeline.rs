@@ -206,18 +206,21 @@ impl<F: Fn() -> Vec<process::Info>> Source for ProcessStartSource<F> {
 }
 
 /// Reports unified-log errors and faults, macOS only (Go's `LogSource`). `run` runs the query;
-/// it is given [`Query`] with `start`, `min_level` and `allow_long_window` set.
-pub struct LogSource<F: Fn(&Query) -> Result<Vec<LogEntry>, String>> {
+/// it is given [`Query`] with `start`, `end` (from `now`), `min_level` and `allow_long_window`
+/// set. Without an end, `log show` is passed `--end 0001-01-01`.
+pub struct LogSource<F: Fn(&Query) -> Result<Vec<LogEntry>, String>, N: Fn() -> Timestamp> {
     pub run: F,
+    pub now: N,
 }
 
-impl<F: Fn(&Query) -> Result<Vec<LogEntry>, String>> Source for LogSource<F> {
+impl<F: Fn(&Query) -> Result<Vec<LogEntry>, String>, N: Fn() -> Timestamp> Source for LogSource<F, N> {
     fn name(&self) -> &str {
         "log"
     }
 
     fn events(&self, since: Timestamp) -> Result<Vec<Event>, String> {
-        let q = Query { start: Some(since), min_level: "error".into(), allow_long_window: true, ..Query::default() };
+        let q =
+            Query { start: Some(since), end: Some((self.now)()), min_level: "error".into(), allow_long_window: true, ..Query::default() };
         Ok((self.run)(&q)?
             .into_iter()
             .map(|e| {

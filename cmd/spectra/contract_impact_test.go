@@ -125,6 +125,14 @@ func TestContractImpactCases(t *testing.T) {
 		return contractProcDarwinEnv(t, contractProcDarwinRows(), contractProcDarwinDetails())
 	}
 	weights := map[string]string{"SPECTRA_IMPACT_WEIGHTS": "energy=200, wake=0.01,gpu=1e-6,assert=2.5,io=1e-8"}
+	// Go matches keys case-insensitively (an exact match first) and the last
+	// duplicate wins; a type error is the first in document order (#860).
+	keys := map[string]string{
+		"data/mixed.json":             `[{"PID":1,"Command":"x","Billed_Energy_J":2.0,"INTERRUPT_WAKEUPS":10},{"pid":2,"PID":3,"command":"a","Command":"b"}]`,
+		"data/dup.json":               `[{"pid":4,"command":"dup","interrupt_wakeups":5,"interrupt_wakeups":7},{"pid":5,"command":"dup-rate","interval_ns":2000000000,"interrupt_wakeups_per_sec":3,"Interrupt_Wakeups_Per_Sec":4}]`,
+		"data/err-pid-first.json":     `[{"pid":"x","command":5}]`,
+		"data/err-command-first.json": `[{"command":5,"pid":"x"}]`,
+	}
 
 	for _, mode := range []string{"json", "text"} {
 		args := func(extra ...string) []string {
@@ -144,6 +152,8 @@ func TestContractImpactCases(t *testing.T) {
 		rec("file-weights", contractImpact{files: data, env: weights, assert: contractImpactAssertions, args: args("-from-json", "/data/impact.json")})
 		rec("file-empty", contractImpact{files: data, args: args("--from-json", "/data/empty.json")})
 		rec("file-null", contractImpact{files: data, args: args("--from-json", "/data/null.json")})
+		rec("file-mixed-case", contractImpact{files: keys, args: args("--from-json", "/data/mixed.json")})
+		rec("file-duplicate-keys", contractImpact{files: keys, args: args("--from-json", "/data/dup.json")})
 		rec("stdin", contractImpact{stdin: contractImpactRecords + "trailing garbage is never read", args: args("--from-json", "-")})
 		rec("live-darwin", contractImpact{procs: darwinEnv, rusage: contractRusageSnaps(), assert: contractImpactAssertions, args: args()})
 		rec("live-darwin-top", contractImpact{procs: darwinEnv, rusage: contractRusageSnaps(), args: args("--top", "2", "--interval", "250ms")})
@@ -178,10 +188,12 @@ func TestContractImpactCases(t *testing.T) {
 		"decode-number":           {args: []string{"--from-json", "-"}, stdin: `42`},
 		"decode-string":           {args: []string{"--from-json", "-"}, stdin: `"pid"`},
 		// A record of the wrong shape fails with Go's UnmarshalTypeError text (#863).
-		"decode-record-type":    {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1}, {"command": 5, "pid": "x"}]`},
-		"decode-record-uint":    {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1, "interrupt_wakeups": -1}]`},
-		"decode-record-float":   {args: []string{"--from-json", "-"}, stdin: `[{"billed_energy_j": 1e400}]`},
-		"decode-record-element": {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1}, 5]`},
+		"decode-record-type":        {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1}, {"command": 5, "pid": "x"}]`},
+		"decode-record-uint":        {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1, "interrupt_wakeups": -1}]`},
+		"decode-record-float":       {args: []string{"--from-json", "-"}, stdin: `[{"billed_energy_j": 1e400}]`},
+		"decode-record-element":     {args: []string{"--from-json", "-"}, stdin: `[{"pid": 1}, 5]`},
+		"decode-type-pid-first":     {args: []string{"--from-json", "/data/err-pid-first.json"}, files: keys},
+		"decode-type-command-first": {args: []string{"--from-json", "/data/err-command-first.json"}, files: keys},
 	} {
 		ic.name = name
 		contractImpactRecord(t, ic)

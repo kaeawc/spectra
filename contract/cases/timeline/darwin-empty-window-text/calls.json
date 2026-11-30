@@ -29,7 +29,7 @@
       "--start",
       "2026-11-23 09:59:59",
       "--end",
-      "0001-01-01 00:00:00"
+      "2026-11-23 10:00:00"
     ],
     "stdout": "{\"timestamp\":\"2026-11-23 03:45:10.5-0600\",\"messageType\":\"Error\",\"processImagePath\":\"/usr/libexec/backupd\",\"processID\":123,\"eventMessage\":\"fs_snapshot_list failed \u003cdisk3\u003e \u0026 more\"}\n{\"timestamp\":\"2026-11-23 03:50:00-0600\",\"messageType\":\"Fault\",\"processImagePath\":\"/System/Library/CoreServices/WindowServer\",\"processID\":88,\"eventMessage\":\"gpu hang\\tdetected\\u001b[31m\"}\n{\"timestamp\":\"2026-11-22 12:00:00-0600\",\"messageType\":\"Default\",\"processImagePath\":\"/bin/sh\",\"processID\":4,\"eventMessage\":\"lower level\"}\n{\"timestamp\":\"2026-11-23T09:58:00Z\",\"logType\":\"fault\",\"processImagePath\":\"\",\"eventMessage\":\"from the log type\"}\n{\"timestamp\":\"2026-11-23 03:30:00-0600\",\"messageType\":\"Error\",\"processImagePath\":\"/usr/sbin/a-process-with-a-very-long-name\",\"eventMessage\":null}\n{\"count\":5,\"finished\":1}\n",
     "exit_code": 0

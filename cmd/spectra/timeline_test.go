@@ -37,14 +37,14 @@ func TestTimelineSourcesPerOS(t *testing.T) {
 		}
 		return out
 	}
-	linux, note := timelineSources(hostos.Linux)
+	linux, note := timelineSources(hostos.Linux, fixedNow)
 	if got := names(linux); len(got) != 1 || got[0] != "process" {
 		t.Fatalf("linux sources = %v, want only process (log show/system_profiler do not exist there)", got)
 	}
 	if !strings.Contains(note, "macOS-only") || !strings.Contains(note, "linux") {
 		t.Fatalf("linux note = %q", note)
 	}
-	darwin, note := timelineSources(hostos.Darwin)
+	darwin, note := timelineSources(hostos.Darwin, fixedNow)
 	if got := strings.Join(names(darwin), ","); got != "process,log,update" || note != "" {
 		t.Fatalf("darwin sources = %s note=%q", got, note)
 	}
@@ -85,9 +85,9 @@ func TestRunTimelineArgValidation(t *testing.T) {
 }
 
 func TestLogSourceMapsEntries(t *testing.T) {
-	var gotStart time.Time
+	var gotStart, gotEnd time.Time
 	src := timeline.LogSource{Run: func(_ context.Context, q logquery.Query) (logquery.Result, error) {
-		gotStart = q.Start
+		gotStart, gotEnd = q.Start, q.End
 		if q.MinLevel != "error" {
 			t.Errorf("expected MinLevel=error, got %q", q.MinLevel)
 		}
@@ -95,7 +95,7 @@ func TestLogSourceMapsEntries(t *testing.T) {
 			{Timestamp: fixedNow(), Process: "WindowServer", EventMessage: "boom", MessageType: "Fault"},
 			{Timestamp: fixedNow(), Process: "kernel", EventMessage: "warn", MessageType: "Default"},
 		}}, nil
-	}}
+	}, Now: fixedNow}
 	since := fixedNow().Add(-time.Hour)
 	evs, err := src.Events(context.Background(), since)
 	if err != nil {
@@ -103,6 +103,9 @@ func TestLogSourceMapsEntries(t *testing.T) {
 	}
 	if !gotStart.Equal(since) {
 		t.Errorf("query start = %v, want %v", gotStart, since)
+	}
+	if !gotEnd.Equal(fixedNow()) {
+		t.Errorf("query end = %v, want the clock's now %v (a zero end becomes --end 0001-01-01)", gotEnd, fixedNow())
 	}
 	if len(evs) != 2 || evs[0].Summary != "WindowServer: boom" || evs[0].Severity != timeline.SeverityError {
 		t.Errorf("fault entry mapping wrong: %+v", evs[0])
@@ -133,7 +136,7 @@ func TestRunTimelineMergesAllSources(t *testing.T) {
 		return logquery.Result{Entries: []logquery.LogEntry{
 			{Timestamp: time.Date(2026, 1, 1, 11, 45, 0, 0, time.UTC), Process: "kernel", EventMessage: "oops", MessageType: "Error"},
 		}}, nil
-	}}
+	}, Now: fixedNow}
 	installs := timeline.InstallSource{Fetch: func(context.Context) ([]updates.InstallEntry, error) {
 		return []updates.InstallEntry{{Name: "App", InstallDate: time.Date(2026, 1, 1, 11, 50, 0, 0, time.UTC)}}, nil
 	}}
@@ -157,7 +160,7 @@ func TestRunTimelineMergesAllSources(t *testing.T) {
 func TestRunTimelineBestEffortOnSourceError(t *testing.T) {
 	failing := timeline.LogSource{Run: func(context.Context, logquery.Query) (logquery.Result, error) {
 		return logquery.Result{}, errors.New("log unavailable")
-	}}
+	}, Now: fixedNow}
 	var out, errBuf bytes.Buffer
 	code := runTimelineWithIO([]string{"--since", "1h"}, &out, &errBuf, fixedNow, procSource(), failing)
 	if code != 0 {

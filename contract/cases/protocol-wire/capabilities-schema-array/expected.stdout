@@ -1,0 +1,4 @@
+{
+  "error": "incompatible_spectra: decode capabilities: json: cannot unmarshal array into Go struct field SpectraInterface.interfaces.result_schema of type v1.SchemaRef",
+  "code": "incompatible_spectra"
+}

@@ -101,7 +101,8 @@ impl Source for HostSource {
 /// attribution never outlasts it however the time splits between the two tools.
 pub fn xpc_attribute(ctx: &Ctx, runner: Arc<dyn Runner>, pid: i64, procs: &[ProcessInfo]) -> Result<Attribution, String> {
     let runner = DeadlineRunner { inner: runner, clock: Arc::clone(&ctx.clock), deadline: ctx.clock.now() + XPC_TIMEOUT };
-    let o = xpcattr::Options { pid, duration: XPC_SAMPLE, sudo: false, os: ctx.os.resolve(), timeout: None };
+    let o = xpcattr::Options { pid, duration: XPC_SAMPLE, os: ctx.os.resolve(), ..xpcattr::Options::default() }
+        .with_tool_overrides(ctx.env.as_ref());
     let procs = procs.to_vec();
     xpcattr::capture(&o, &runner, &|| procs.clone())
 }

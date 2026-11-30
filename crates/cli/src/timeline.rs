@@ -52,6 +52,7 @@ pub fn host_sources<'a>(ctx: &'a Ctx, kind: Kind) -> (Vec<Box<dyn Source + 'a>>,
                 Err(e) => Err(crate::logs::error_text(&e).0),
             }
         },
+        now: move || ctx.clock.now(),
     }));
     sources.push(Box::new(InstallSource {
         fetch: move || {

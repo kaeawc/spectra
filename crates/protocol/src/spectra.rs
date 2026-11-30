@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::capabilities::SchemaRef;
 use crate::errors::{ErrorCode, ProtocolError};
@@ -22,30 +22,22 @@ pub const OUTPUT_TEXT: &str = "text";
 pub const OUTPUT_JSON: &str = "json";
 
 /// One CLI interface: how to call it and what it prints.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Default)]
 pub struct SpectraInterface {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub name: String,
-    #[serde(default)]
     pub argv: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub output: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub result_schema: Option<SchemaRef>,
 }
 
 /// The `spectra.capabilities` document.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Default)]
 pub struct SpectraCapabilities {
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub schema: SchemaRef,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub spectra_version: String,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub os: String,
-    #[serde(default, deserialize_with = "crate::null_default")]
     pub arch: String,
-    #[serde(default)]
     pub interfaces: Option<Vec<SpectraInterface>>,
 }
 
@@ -155,7 +147,7 @@ pub fn decode_spectra_capabilities(data: &[u8]) -> Result<SpectraCapabilities, P
     if data.len() > MAX_CAPABILITIES_BYTES {
         return Err(incompatible("capabilities document: message too large"));
     }
-    let decoded: SpectraCapabilities = serde_json::from_slice(data).map_err(|e| incompatible(format!("decode capabilities: {e}")))?;
+    let decoded: SpectraCapabilities = crate::godecode::from_slice(data).map_err(|e| incompatible(format!("decode capabilities: {e}")))?;
     decoded.validate()?;
     Ok(decoded)
 }

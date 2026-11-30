@@ -107,7 +107,7 @@ different 64, I could not find it.
 
 | Suite | Result |
 | --- | --- |
-| Daemon cross-wire, `crates/daemon/tests/crosswire.rs` with `SPECTRA_GO_BIN` and `SPECTRA_RUST_BIN`, `--test-threads=1`, here | 6 of 6 pass (also 6 of 6 in CI on both OSes). `whatswrong.current` is skipped on macOS (#954). |
+| Daemon cross-wire, `crates/daemon/tests/crosswire.rs` with `SPECTRA_GO_BIN` and `SPECTRA_RUST_BIN`, `--test-threads=1`, here | 6 of 6 pass (also 6 of 6 in CI on both OSes). `whatswrong.current` was skipped on macOS until #954: `SPECTRA_SAMPLE_BIN` and `SPECTRA_LSMP_BIN` now point both builds at stubs, so only the macOS runner's first run remains to confirm. |
 | Helper cross-wire (`go test ./internal/helperclient -run TestCrossWire` against the Rust helper example), here | Pass (also in CI on both OSes). |
 | Helper VM suite (`scripts/helper-vm-test.sh`, `internal/helper/launchd_vm_test.go`) | **Not runnable here.** It needs Tart on an Apple silicon Mac and the owner's Developer ID certificate, and the design doc says "scripted, awaiting its first run" (#650 is open). It tests the Go helper; there is no Rust version of it. |
 
@@ -126,7 +126,7 @@ Does not exist:
 - an MCP stdio end-to-end run on macOS;
 - anything that needs hardware: IOReport and `power --joules` (traps on a VM, #858), the host-watch
   macOS syscalls (#894), thermal and power sources, Full Disk Access prompts;
-- `whatswrong.current` in the cross-wire (#954);
+- `whatswrong.current` in the cross-wire on the macOS runner (#954's stubs are untested there);
 - any macOS other than the runner's, and any Intel Mac;
 - the helper VM suite.
 

@@ -1,0 +1,4 @@
+{
+  "input": "{\"protocol_version\":\"v1\",\"request_id\":\"a\",\"result\":{\"ok\":true},\"error\":{\"code\":\"internal\",\"message\":\"m\"},\"error\":null}",
+  "kind": "response"
+}

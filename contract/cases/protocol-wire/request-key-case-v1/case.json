@@ -1,0 +1,4 @@
+{
+  "input": "{\"Protocol_Version\":\"v1\",\"REQUEST_ID\":\"a\",\"OPERATION\":\"inspect\",\"Timeout_MS\":5,\"PARAMS\":{\"app_paths\":[]}}",
+  "kind": "request"
+}

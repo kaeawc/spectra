@@ -132,7 +132,7 @@ pub struct CallSiteDelta {
 
 /// Go's regexps; `\d` and `\s` are ASCII there.
 fn re(s: &str) -> Regex {
-    Regex::new(&s.replace(r"\s", r"[\t\n\f\r ]").replace(r"\d", "[0-9]")).expect("regex")
+    spectra_base::goregexp::compile(s).unwrap_or_else(|e| panic!("{s}: {e}"))
 }
 
 static TOTAL: LazyLock<Regex> = LazyLock::new(|| re(r"Total: reserved=(\d+)KB, committed=(\d+)KB"));

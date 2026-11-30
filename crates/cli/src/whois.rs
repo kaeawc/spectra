@@ -31,7 +31,15 @@ pub struct Options {
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Attribution, String> {
     let os = ctx.os.resolve();
     let budget = Duration::from_nanos(u64::try_from(opts.duration.0).unwrap_or(0)).saturating_add(SLACK);
-    let o = xpcattr::Options { pid: opts.pid, duration: opts.duration, sudo: opts.sudo, os, timeout: Some(budget) };
+    let o = xpcattr::Options {
+        pid: opts.pid,
+        duration: opts.duration,
+        sudo: opts.sudo,
+        os,
+        timeout: Some(budget),
+        ..xpcattr::Options::default()
+    }
+    .with_tool_overrides(ctx.env.as_ref());
     let procs = || process::collect_all(&ctx.process_seams(os), &CollectOptions::default());
     xpcattr::capture(&o, ctx.runner.as_ref(), &procs)
 }

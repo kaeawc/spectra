@@ -8,6 +8,7 @@ pub mod fs;
 pub mod fsutil;
 pub mod gojson;
 pub mod gojsondecode;
+pub mod goregexp;
 pub mod goscan;
 pub mod hostos;
 pub mod idgen;

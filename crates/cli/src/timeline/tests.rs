@@ -118,11 +118,13 @@ fn log_source_maps_entries() {
     let src = LogSource {
         run: |q: &logquery::Query| {
             assert_eq!(q.min_level, "error");
+            assert_eq!(q.end, Some(at("2026-01-01T12:00:00Z")));
             Ok(vec![
                 entry("WindowServer", "boom", "Fault", "2026-01-01T12:00:00Z"),
                 entry("kernel", "warn", "Default", "2026-01-01T12:00:00Z"),
             ])
         },
+        now: || at("2026-01-01T12:00:00Z"),
     };
     let evs = src.events(at("2026-01-01T11:00:00Z")).expect("events");
     assert_eq!((evs[0].summary.as_str(), evs[0].severity), ("WindowServer: boom", Severity::Error));
@@ -147,7 +149,10 @@ fn install_source_filters_and_maps() {
 
 #[test]
 fn merges_all_sources_in_order() {
-    let logs = LogSource { run: |_: &logquery::Query| Ok(vec![entry("kernel", "oops", "Error", "2026-01-01T11:45:00Z")]) };
+    let logs = LogSource {
+        run: |_: &logquery::Query| Ok(vec![entry("kernel", "oops", "Error", "2026-01-01T11:45:00Z")]),
+        now: || at("2026-01-01T12:00:00Z"),
+    };
     let installs = InstallSource {
         fetch: || {
             Ok(vec![InstallEntry { name: "App".into(), install_date: GoTime::utc(at("2026-01-01T11:50:00Z")), ..InstallEntry::default() }])
@@ -164,7 +169,7 @@ fn merges_all_sources_in_order() {
 
 #[test]
 fn best_effort_on_a_failing_source() {
-    let failing = LogSource { run: |_: &logquery::Query| Err("log unavailable".to_string()) };
+    let failing = LogSource { run: |_: &logquery::Query| Err("log unavailable".to_string()), now: || at("2026-01-01T12:00:00Z") };
     let (code, out, err) = run_with_sources(&["--since", "1h"], &[&proc_source(), &failing]);
     assert_eq!(code, 0, "best effort");
     assert!(out.contains("recent [10] started"), "{out}");

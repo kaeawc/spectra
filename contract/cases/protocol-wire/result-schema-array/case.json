@@ -1,0 +1,5 @@
+{
+  "input": "{\"protocol_version\":\"v1\",\"request_id\":\"a\",\"result\":{\"schema\":[\"spectra.inspect\",1],\"spectra_version\":\"x\",\"data\":{}}}",
+  "kind": "result",
+  "operation": "inspect"
+}

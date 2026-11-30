@@ -1,0 +1,4 @@
+{
+  "input": "{\"protocol_version\":\"1\",\"request_id\":\"a\",\"OPERATION\":\"inspect\",\"PARAMS\":{}}",
+  "kind": "request"
+}

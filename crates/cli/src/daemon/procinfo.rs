@@ -5,13 +5,14 @@
 use std::sync::Arc;
 
 use spectra_base::gojson::GoDuration;
+use spectra_base::goregexp;
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_daemon::daemonprocinfo::{
     Collectors, DEFAULT_LOGS_LAST, DEFAULT_LOGS_TOP, LogsFn, LogsParams, OwnerQuery, ServicesFn, ServicesParams,
 };
 use spectra_daemon::jsonrpc::to_raw;
 use spectra_daemon::server::{HandlerError, HandlerResult};
-use spectra_macos::{goregexp, logquery, services};
+use spectra_macos::{logquery, services};
 
 use super::collectors::bound;
 use crate::api::Ctx;
