@@ -615,10 +615,12 @@ fn live_only_paths(method: &str) -> Vec<String> {
         // timeout), and on a loaded runner either may: its presence is the machine's.
         "process.list" => &["$.warning"],
         // Which causes fire (`null` when none), the process families, and which process leads
-        // CPU and RSS (each with its own omitempty fields) are the machine's at that moment. The
-        // alerts and trend are the daemon's host watch at that moment; the Rust daemon does not
-        // read its host watch for this report yet (#897), so it leaves both out.
-        "whatswrong.current" => &["$.causes", "$.families", "$.daemon_alerts", "$.trend", "$.signals.top_cpu", "$.signals.top_rss"],
+        // CPU and RSS (each with its own omitempty fields) are the machine's at that moment. Both
+        // daemons read their own host watch (#897), but which alerts it holds depends on what each
+        // watch sampled and since when (a sustained alert needs several ticks), so the alerts and
+        // the causes they merge into stay live. The trend is there once a watch has sampled, which
+        // both do as they start.
+        "whatswrong.current" => &["$.causes", "$.families", "$.daemon_alerts", "$.signals.top_cpu", "$.signals.top_rss"],
         // A holder's executable and chain depend on which processes were seen.
         "owner.report" => &["$.holders[].executable", "$.holders[].chain"],
         // What an idle holder waits on and its descendants depend on which processes were seen.

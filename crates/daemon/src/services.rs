@@ -68,9 +68,13 @@ impl Services for HostServices {
             ..ServiceOptions::default()
         });
         hostwatch::register_methods(server, &watch);
+        let mut collectors = env.collectors.clone();
+        if let Some(build) = &env.whatswrong {
+            collectors.whatswrong = Some(build(Arc::clone(&watch)));
+        }
         start_watch(server, env, watch);
         let host_facts = daemonhost::Service::new(daemonhost::Options {
-            collectors: env.collectors.clone(),
+            collectors,
             clock: Arc::clone(&env.clock),
             timeout: Duration::ZERO,
             answer_within: Duration::ZERO,
@@ -196,4 +200,90 @@ fn start_watch(server: &Server, env: &ServiceEnv, watch: Arc<Service>) {
             logger.warn("watch still running after shutdown wait", &[]);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::disallowed_methods)] // a real socket, temp files and a thread
+
+    use std::sync::Mutex;
+
+    use spectra_base::clock::FakeClock;
+    use spectra_base::env::MapEnv;
+    use spectra_base::fs::RootedFs;
+    use spectra_base::proc::FakeRunner;
+
+    use super::*;
+    use crate::daemonhost::Collectors;
+    use crate::testutil::{RunningServer, ShortDir};
+
+    fn answer(text: &'static str) -> crate::cache::CollectFn {
+        Arc::new(move |_| serde_json::value::RawValue::from_string(text.to_string()).map_err(|e| e.to_string()))
+    }
+
+    fn env(dir: &ShortDir, collectors: Collectors, whatswrong: Option<daemonhost::WatchedFn>) -> ServiceEnv {
+        let db = dir.join("watch.db").to_string_lossy().into_owned();
+        ServiceEnv {
+            paths: crate::Paths::in_dir(&dir.join("d").to_string_lossy()),
+            version: "dev".into(),
+            logger: spectra_base::logger::discard(),
+            watch_interval: Duration::from_secs(3600),
+            no_notify: true,
+            assess_gatekeeper: false,
+            host: hostwatch::Host {
+                os: Kind::Linux,
+                runner: Arc::new(FakeRunner::new()),
+                fs: Arc::new(RootedFs::new(dir.join("root"))),
+                env: Arc::new(MapEnv::new([("SPECTRA_WATCH_DB", db)])),
+                sys: Arc::new(hostwatch::FixedSys::default()),
+                processes: Arc::new(spectra_host::process::FixedProcesses::default()),
+            },
+            clock: Arc::new(FakeClock::new(jiff::Timestamp::from_second(1000).expect("ts"))),
+            collectors,
+            whatswrong,
+            processes: Default::default(),
+            procinfo: Default::default(),
+            jvm: Default::default(),
+            crash: Default::default(),
+            toolchain: None,
+            gatekeeper_apps: None,
+            gatekeeper_refresh: None,
+            timeline: None,
+            snapshot_diff: None,
+            profile: Default::default(),
+            profile_create_perm: 0,
+        }
+    }
+
+    fn whatswrong_current(env: &ServiceEnv) -> String {
+        let dir = ShortDir::new();
+        let server = Server::new(RunningServer::options(&dir));
+        HostServices.register(&server, env).expect("register");
+        let running = RunningServer::start(dir, &server);
+        let params = serde_json::value::RawValue::from_string(r#"{"refresh":true}"#.into()).expect("params");
+        let raw = running.client().call_raw("whatswrong.current", Some(&params), Duration::from_secs(5)).expect("whatswrong.current");
+        raw.expect("a result").get().to_string()
+    }
+
+    // Go: daemonRun registers DefaultWhatswrong(watch) with the host watch it just built. Without
+    // a builder the plain collector answers; with one, the builder is handed the watch once and
+    // its collector replaces the plain one.
+    #[test]
+    fn whatswrong_current_is_built_from_the_host_watch_the_services_start() {
+        let dir = ShortDir::new();
+        let plain = Collectors { whatswrong: Some(answer(r#"{"from":"plain"}"#)), ..Collectors::default() };
+        assert_eq!(whatswrong_current(&env(&dir, plain.clone(), None)), r#"{"from":"plain"}"#);
+
+        let given: Arc<Mutex<Vec<Arc<Service>>>> = Arc::default();
+        let build: daemonhost::WatchedFn = {
+            let given = Arc::clone(&given);
+            Arc::new(move |watch| {
+                given.lock().expect("lock").push(watch);
+                answer(r#"{"from":"watch"}"#)
+            })
+        };
+        let dir = ShortDir::new();
+        assert_eq!(whatswrong_current(&env(&dir, plain, Some(build))), r#"{"from":"watch"}"#);
+        assert_eq!(given.lock().expect("lock").len(), 1, "the builder runs once, at registration");
+    }
 }

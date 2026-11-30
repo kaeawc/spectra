@@ -180,6 +180,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         },
         clock: Arc::clone(&ctx.clock),
         collectors: collectors::host_collectors(ctx),
+        whatswrong: Some(collectors::watched_whatswrong(ctx)),
         processes: collectors::process_collectors(ctx),
         procinfo: procinfo::procinfo_collectors(ctx),
         jvm: jvm::jvm_collectors(ctx),
