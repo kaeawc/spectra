@@ -152,7 +152,7 @@ check "a custom bundle id" pass \
 make_app "$WORK/home" 'echo "$HOME" > "'"$WORK"'/home-seen"; '"$(receipt "$ID" "$ID")"
 passes "$BASH_BIN" "$HERE/release-desktop-launch.sh" "$WORK/home/Spectra.app" 10 >/dev/null
 seen="$(cat "$WORK/home-seen" 2>/dev/null || echo unset)"
-if [[ "$seen" != unset && "$seen" != "$HOME" ]]; then
+if [[ "$seen" != unset && "$seen" != "${HOME:-}" ]]; then
     check "the app runs in its own empty HOME" pass pass
 else
     check "the app runs in its own empty HOME" pass "$seen"
