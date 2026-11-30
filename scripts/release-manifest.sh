@@ -28,9 +28,13 @@ if [[ -z "${SPECTRA_RELEASE_ED25519_KEY:-}" ]]; then
     exit 1
 fi
 
-archives=("$DIST_DIR"/*.tar.gz)
+# The manifest lists one CLI artifact per os and architecture, and the
+# manifest tool accepts only spectra_<version>_<os>_<arch>.tar.gz names, so the
+# desktop archives (spectra-desktop_*) stay out of it. SHA256SUMS and the
+# attestations cover them.
+archives=("$DIST_DIR"/spectra_*.tar.gz)
 if [[ ! -f "${archives[0]}" ]]; then
-    echo "error: no .tar.gz release archives found in $DIST_DIR" >&2
+    echo "error: no spectra_*.tar.gz release archives found in $DIST_DIR" >&2
     exit 1
 fi
 
