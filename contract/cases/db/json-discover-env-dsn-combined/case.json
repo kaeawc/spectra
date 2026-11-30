@@ -1,0 +1,16 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "--json"
+  ],
+  "env": {
+    "DATABASE_URL": "postgres://u@h/db?password=s3cret\u0026application_name=a@tcp(b)",
+    "MONGODB_URI": "mongodb://u@h/db?tlsCertificateKeyFilePassword=k3y\u0026appname=a@unix(b)",
+    "MONGO_URL": "app://s3cret@tcp(db)?parseTime=true",
+    "POSTGRES_DSN": "app:s3/cret@tcp(db)?parseTime=true",
+    "POSTGRES_URL": "app.tenant=7 password=s3cret host=db:5432 user=ops@corp",
+    "REDIS_URL": "app://s/cret@tcp(db)/o"
+  },
+  "root": false
+}

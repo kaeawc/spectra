@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "app:s3/cret@tcp(db)?parseTime=true"
+  ],
+  "root": false
+}

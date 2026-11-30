@@ -128,8 +128,8 @@ func DiscoverEnv(getenv func(string) string) []EnvHint {
 		case hasURLScheme(value):
 			hint.Value = RedactDSN(value)
 			hint.Engine = engineFromScheme(value)
-		case strings.Contains(value, "="):
-			// libpq keyword form: "host=x password=y".
+		case strings.Contains(value, "="), isMySQLDSNWithPassword(value):
+			// libpq keyword form ("host=x password=y") or go-sql-driver's native DSN.
 			hint.Value = RedactDSN(value)
 		default:
 			hint.Value = value
@@ -137,6 +137,13 @@ func DiscoverEnv(getenv func(string) string) []EnvHint {
 		out = append(out, hint)
 	}
 	return out
+}
+
+// isMySQLDSNWithPassword reports whether value is go-sql-driver's native DSN
+// with a password in it, or one whose credentials cannot be bounded.
+func isMySQLDSNWithPassword(value string) bool {
+	_, status := maskMySQLDSN(value, false)
+	return status != mysqlSkip
 }
 
 func engineFromScheme(dsn string) Engine {

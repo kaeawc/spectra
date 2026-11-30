@@ -2,19 +2,49 @@
 
 pub(crate) const REDACTED: &str = "[redacted]";
 
-/// Go's `RedactDSN`: the password in a URL or libpq keyword DSN masked; input that cannot be
-/// parsed is redacted whole rather than passed through.
+/// Go's `RedactDSN`: the password in a URL, libpq keyword or go-sql-driver native DSN masked. It
+/// does not choose one form: every redactor whose pattern appears runs, each leaves `[redacted]`
+/// alone, and a secret it cannot confidently bound redacts the whole DSN.
+///
+/// - a `scheme://` prefix: the URL userinfo password and the secret query keys;
+/// - any `password=` or `sslpassword=` pair, whatever the first key is;
+/// - the native `user:password@net(addr)/db` split.
+///
+/// Input that cannot be parsed is redacted whole rather than passed through.
 pub fn redact_dsn(dsn: &str) -> String {
     if dsn.is_empty() {
         return String::new();
     }
-    if has_url_scheme(dsn) {
-        return redact_url(dsn).unwrap_or_else(|| REDACTED.into());
+    let schemed = has_url_scheme(dsn);
+    let native = schemed && native_url(dsn);
+    let mut out = dsn.to_string();
+    if schemed && !native {
+        if native_marker_in_url_path(dsn) {
+            return REDACTED.into();
+        }
+        match redact_url(dsn) {
+            Some(url) => out = url,
+            None => return REDACTED.into(),
+        }
     }
-    if dsn.contains('=') {
-        return redact_keywords(dsn);
+    let found = match redact_keyword_secrets(&out) {
+        Some(masked) => {
+            out = masked;
+            true
+        }
+        None => false,
+    };
+    if !schemed || native {
+        match mask_mysql(&out, found) {
+            MySqlMask::FailClosed => return REDACTED.into(),
+            MySqlMask::Masked(masked) => return masked,
+            MySqlMask::Skip => {}
+        }
+        if !schemed {
+            return if dsn.contains('=') { redact_keywords(dsn) } else { REDACTED.into() };
+        }
     }
-    REDACTED.into()
+    out
 }
 
 /// Go's `hasURLScheme`: the text starts with a URL scheme and `://`. A keyword DSN that only
@@ -23,6 +53,116 @@ pub(crate) fn has_url_scheme(s: &str) -> bool {
     let Some((scheme, _)) = s.split_once("://") else { return false };
     let mut chars = scheme.chars();
     chars.next().is_some_and(|c| c.is_ascii_alphabetic()) && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+}
+
+/// Go's `nativeMarkers`: the driver networks go-sql-driver's DSN names after the credentials.
+/// Neither a URL nor a libpq DSN has `@tcp(` or `@unix(`.
+const NATIVE_MARKERS: [&str; 2] = ["@tcp(", "@unix("];
+
+/// Go's `lastNativeMarker`: the index of the `@` of the last native marker in `s`.
+fn last_native_marker(s: &str) -> Option<usize> {
+    NATIVE_MARKERS.iter().filter_map(|m| s.rfind(m)).max()
+}
+
+/// Go's `nativeURL`: a `scheme://` text that is really a native DSN whose user name is the scheme
+/// and whose password starts with `//` (`app://s3cret@tcp(db)/o`): it names a driver network, and
+/// either the scheme is no database scheme or the URL host holds a `(`, which no host does.
+fn native_url(dsn: &str) -> bool {
+    if last_native_marker(dsn).is_none() {
+        return false;
+    }
+    let (scheme, rest) = dsn.split_once("://").unwrap_or_default();
+    if !is_database_scheme(scheme) {
+        return true;
+    }
+    let authority = &rest[..authority_end(rest)];
+    authority[authority.rfind('@').map_or(0, |i| i + 1)..].contains('(')
+}
+
+fn is_database_scheme(scheme: &str) -> bool {
+    matches!(
+        scheme.to_ascii_lowercase().as_str(),
+        "postgres" | "postgresql" | "mysql" | "sqlite" | "file" | "mongodb" | "mongodb+srv" | "redis" | "rediss"
+    )
+}
+
+/// Go's `authorityEnd`: where the URL authority in `rest` (the text after `://`) ends.
+fn authority_end(rest: &str) -> usize {
+    rest.find(['/', '?', '#']).unwrap_or(rest.len())
+}
+
+/// Go's `nativeMarkerInURLPath`: a database URL names a driver network where only a credential
+/// could, past the authority and outside a query parameter that has a key
+/// (`?application_name=a@tcp(b)` is a value, while `/cret@tcp(db)/o` is the tail of a native DSN
+/// whose password holds a `/`). `redact_dsn` redacts such a DSN whole.
+fn native_marker_in_url_path(dsn: &str) -> bool {
+    if last_native_marker(dsn).is_none() {
+        return false;
+    }
+    let rest = dsn.split_once("://").unwrap_or_default().1;
+    let end = dsn.len() - rest.len() + authority_end(rest);
+    let query = dsn.find('?');
+    NATIVE_MARKERS.iter().flat_map(|m| dsn.match_indices(m).map(|(at, _)| at)).any(|at| {
+        if at < end {
+            false
+        } else if query.is_none_or(|q| at < q) {
+            true
+        } else {
+            !dsn[dsn[..at].rfind(['?', '&', ';']).map_or(0, |i| i + 1)..at].contains('=')
+        }
+    })
+}
+
+/// Go's `mysqlStatus`.
+#[derive(Debug, PartialEq)]
+enum MySqlMask {
+    /// Not a native DSN, or no password in it.
+    Skip,
+    Masked(String),
+    /// It names a driver network but the credentials cannot be bounded.
+    FailClosed,
+}
+
+/// Go's `maskMySQLDSN`: the password masked in go-sql-driver's native DSN,
+/// `user:password@tcp(host:3306)/db?params`, which has no URL scheme. The split is the driver's
+/// `ParseDSN`: the last `/` ends the address, the last `@` before it ends the credentials, and
+/// the first `:` in them starts the password, so a password may hold `@`, `:` or `/`. Without a
+/// `/` the driver rejects the DSN as missing the slash, but the error still names it, so the last
+/// `@` of the whole text ends the credentials. Everything else is kept as written. The driver has
+/// no password parameter (an unknown one becomes a session variable), so the params are kept.
+///
+/// A text that names a driver network (`@tcp(` or `@unix(`) is native whatever else it looks
+/// like; the driver and the last network must then agree on where the credentials end
+/// (`app:s3/cret@tcp(db)?x=1` does not: the driver would cut inside the password), or it fails
+/// closed. Without a network it is native only when it opens with neither a keyword nor a found
+/// keyword secret (`host=db user=a@b dbname=a/b` is a libpq DSN).
+fn mask_mysql(dsn: &str, keyword_found: bool) -> MySqlMask {
+    let marker = last_native_marker(dsn);
+    if marker.is_none() && (keyword_found || opens_with_keyword(dsn)) {
+        return MySqlMask::Skip;
+    }
+    let head = dsn.rfind('/').map_or(dsn, |slash| &dsn[..slash]);
+    let Some(at) = head.rfind('@').filter(|&at| marker.is_none_or(|m| at >= m)) else {
+        return if marker.is_some() { MySqlMask::FailClosed } else { MySqlMask::Skip };
+    };
+    match head[..at].find(':') {
+        Some(colon) => MySqlMask::Masked(format!("{}{REDACTED}{}", &dsn[..=colon], &dsn[at..])),
+        None => MySqlMask::Skip,
+    }
+}
+
+/// Whether Go's `isMySQLDSNWithPassword` holds: `value` is a native DSN with a password in it, or
+/// one whose credentials cannot be bounded.
+pub(crate) fn mysql_dsn_needs_redaction(value: &str) -> bool {
+    mask_mysql(value, false) != MySqlMask::Skip
+}
+
+/// Go's `opensWithKeyword`: the text starts with `key=` where `key` is a libpq keyword (ASCII
+/// letters, digits and underscores).
+fn opens_with_keyword(dsn: &str) -> bool {
+    let Some((key, _)) = dsn.trim_start_matches(is_keyword_space).split_once('=') else { return false };
+    let key = key.trim_end_matches(is_keyword_space);
+    !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
 /// The libpq keywords whose values are masked (Go's `secretKeywords`).
@@ -109,6 +249,31 @@ fn redact_keywords(dsn: &str) -> String {
         .join(" ")
 }
 
+/// Go's `redactKeywordSecrets`: the value of every `password=` or `sslpassword=` pair masked,
+/// whatever the other words are, and the rest kept as written. `None` when there is none.
+fn redact_keyword_secrets(dsn: &str) -> Option<String> {
+    let base = dsn.as_ptr() as usize;
+    let mut out = String::with_capacity(dsn.len());
+    let mut last = 0;
+    let mut found = false;
+    for t in scan_keywords(dsn) {
+        let Some(value) = t.value else { continue };
+        if !SECRET_KEYWORDS.iter().any(|k| fold_eq(t.key, k)) {
+            continue;
+        }
+        // `value` is a slice of `dsn`, so its offset is the difference of the two addresses.
+        let start = value.as_ptr() as usize - base;
+        out.push_str(&dsn[last..start]);
+        out.push_str(REDACTED);
+        last = start + value.len();
+        found = true;
+    }
+    found.then(|| {
+        out.push_str(&dsn[last..]);
+        out
+    })
+}
+
 /// Go's `splitKeywordValue`: one keyword value cut off the front of `s`, as written with its
 /// quotes, and the text after it. An unterminated quote runs to the end of the string.
 fn split_keyword_value(s: &str) -> (&str, &str) {
@@ -162,7 +327,12 @@ fn redact_url(dsn: &str) -> Option<String> {
         let slashes = if host.is_empty() && path_empty { "" } else { "//" };
         return Some(format!("{lower}:{slashes}{authority}{tail}"));
     };
-    if !userinfo.chars().all(valid_userinfo_char) {
+    // An already masked password has brackets, which no userinfo may hold.
+    let checked = match userinfo.split_once(':') {
+        Some((user, REDACTED)) => user,
+        _ => userinfo,
+    };
+    if !checked.chars().all(valid_userinfo_char) {
         return None;
     }
     match userinfo.split_once(':') {

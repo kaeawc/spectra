@@ -180,6 +180,20 @@ fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
         }
         "allowCleartextPasswords" => cfg.allow_cleartext = read_bool(v).ok_or_else(invalid)?,
         "allowNativePasswords" => cfg.allow_native = read_bool(v).ok_or_else(invalid)?,
+        // Switches this client has no use for, still checked as the driver checks them.
+        "allowAllFiles"
+        | "allowFallbackToPlaintext"
+        | "allowOldPasswords"
+        | "checkConnLiveness"
+        | "clientFoundRows"
+        | "columnsWithAlias"
+        | "compress"
+        | "interpolateParams"
+        | "multiStatements"
+        | "parseTime"
+        | "rejectReadOnly" => {
+            read_bool(v).ok_or_else(invalid)?;
+        }
         _ => {}
     }
     Ok(())
@@ -189,7 +203,8 @@ fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
 /// refuses), statement and lock waits bounded best-effort.
 pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
     let driver = driver_dsn(dsn)?;
-    let cfg = parse_dsn(&driver).map_err(|e| format!("dbinspect: parse dsn {}: {e}", redact_dsn(dsn)))?;
+    // The parse error can echo a fragment of the DSN, so only the redacted DSN is printed.
+    let cfg = parse_dsn(&driver).map_err(|_| format!("dbinspect: parse dsn {}: invalid DSN", redact_dsn(dsn)))?;
     // database/sql connects lazily, so Go reports connect and auth failures from the first SET.
     let mut conn = Client::connect(&cfg, timeout).map_err(|e| format!("dbinspect: force read-only session: {e}"))?;
     setup_session(&mut conn)?;
