@@ -398,8 +398,18 @@ fn a_slow_consumer_sees_the_newest_sample_not_a_backlog() {
     let ctx = Arc::new(ctx(&dir, false));
     let watch = DaemonWatch::new(Arc::clone(&ctx), Arc::new(Link::new(ctx)));
     let mut stream = spectra_mcp::live::HostWatch::connect(&watch).expect("a stream");
+    let mut fast = spectra_mcp::live::HostWatch::connect(&watch).expect("a second stream");
     let cancel = spectra_mcp::Cancel::new();
     let (got_tx, got_rx) = mpsc::channel();
+    let (release, held) = mpsc::channel::<()>();
+    // A subscriber that keeps up tells the test when the daemon has flushed the burst.
+    let (fast_tx, fast_rx) = mpsc::channel();
+    let c = cancel.clone();
+    let observer = std::thread::spawn(move || {
+        let _ = fast.subscribe(&c, &mut || {}, &mut |s| {
+            let _ = fast_tx.send(s.load1);
+        });
+    });
     let c = cancel.clone();
     let consumer = std::thread::spawn(move || {
         let mut seen = Vec::new();
@@ -407,32 +417,52 @@ fn a_slow_consumer_sees_the_newest_sample_not_a_backlog() {
             seen.push(s.load1);
             let _ = got_tx.send(s.load1);
             if seen.len() == 1 {
-                // The consumer stalls on its first sample while the daemon keeps pushing.
-                std::thread::sleep(Duration::from_millis(1000));
+                // The consumer stalls on its first sample until the daemon has flushed the burst.
+                let _ = held.recv_timeout(Duration::from_secs(60));
             }
         });
         seen
     });
-    // The stream connects asynchronously: tick until its first sample arrives.
-    while got_rx.recv_timeout(Duration::from_millis(100)).is_err() {
+    // The streams connect asynchronously: tick until each has its first sample.
+    let (mut stalled, mut observed) = (false, false);
+    while !(stalled && observed) {
         daemon.tick();
+        stalled |= got_rx.recv_timeout(Duration::from_millis(100)).is_ok();
+        observed |= fast_rx.try_iter().count() > 0;
     }
+    // Far more pushes than the daemon's per-subscriber queue holds: when it fills, the newest
+    // sample must be the one kept.
     for i in 0..60 {
         script.set(100.0 + f64::from(i), "normal");
         daemon.tick();
     }
+    let flushed = until_newest(&fast_rx);
+    let _ = release.send(());
+    let last = until_newest(&got_rx);
+    cancel.cancel();
+    let seen = consumer.join().expect("consumer");
+    observer.join().expect("observer");
+    assert!(flushed >= 159.0, "the newest sample never reached a subscriber that keeps up: {flushed}");
+    assert!(last >= 159.0, "the newest sample never arrived: {seen:?}");
+    // A stream that queued for the stalled consumer would hand it every sample of the burst;
+    // one that coalesces skips those that arrived while it stalled. How many still trickle in
+    // after the release depends on how far the daemon's writes to this stream trail the other
+    // stream's (its connection buffers up to 256 notifications), so no tighter count is stable
+    // here. `daemon::mailbox_tests` pins the coalescing itself.
+    assert!(seen.len() <= 60, "the stalled consumer was handed a backlog: {seen:?}");
+    daemon.stop();
+}
+
+/// The last sample received until the newest (159) arrives or none comes for five seconds.
+fn until_newest(rx: &mpsc::Receiver<f64>) -> f64 {
     let mut last = 0.0;
-    while let Ok(load) = got_rx.recv_timeout(Duration::from_secs(5)) {
+    while let Ok(load) = rx.recv_timeout(Duration::from_secs(5)) {
         last = load;
         if load >= 159.0 {
             break;
         }
     }
-    cancel.cancel();
-    let seen = consumer.join().expect("consumer");
-    assert!(last >= 159.0, "the newest sample never arrived: {seen:?}");
-    assert!(seen.len() < 20, "the stalled consumer was handed a backlog: {seen:?}");
-    daemon.stop();
+    last
 }
 
 #[test]

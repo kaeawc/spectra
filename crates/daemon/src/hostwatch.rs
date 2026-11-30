@@ -18,6 +18,7 @@ mod service;
 mod spawn;
 mod spawn_service;
 mod store;
+mod subqueue;
 mod sustained;
 mod sustained_probe;
 mod yaml;

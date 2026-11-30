@@ -8,6 +8,7 @@ mod notify;
 mod origins;
 mod service;
 mod spawn;
+mod subqueue;
 mod sustained;
 mod sustained_service;
 

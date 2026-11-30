@@ -9,7 +9,6 @@ use spectra_base::gojson::GoTime;
 use spectra_base::gojsondecode::{self, Decoder, Field, Value, match_field};
 use spectra_base::logger::Value as LogValue;
 use spectra_host::spawnorigin::{self, Query};
-use tokio::sync::mpsc;
 
 use super::model::{Alert, Sample};
 use super::service::{Notification, Service};
@@ -195,7 +194,7 @@ impl Service {
     /// Sends the caller the alert events (and the samples, when asked) until its connection
     /// closes (Go's `subscribe`). Must run inside the server's runtime.
     pub(super) fn start_subscription(self: &Arc<Service>, notifier: crate::server::Notifier, done: crate::server::Signal, samples: bool) {
-        let (id, mut rx): (u64, mpsc::Receiver<Notification>) = self.add_subscriber(samples);
+        let (id, mut rx) = self.add_subscriber(samples);
         let svc = Arc::clone(self);
         tokio::spawn(async move {
             loop {
