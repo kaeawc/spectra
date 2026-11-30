@@ -49,10 +49,12 @@ pub struct Options {
     pub fresh: bool,
 }
 
-/// The on-disk caches `runSnapshot` uses when the cache root is available (Go's `cacheStores`):
-/// the detect cache behind an async writer, and the footprint cache.
+/// The caches a capture uses (Go's `cacheStores`): the on-disk detect cache behind an async
+/// writer when the cache root resolves, and the footprint cache.
 struct Caches {
-    stores: Stores,
+    /// `None` when the cache root cannot be resolved: only a served capture gets this far, with
+    /// an in-memory footprint cache and no detect cache.
+    stores: Option<Stores>,
     detect_writer: Option<AsyncWriter>,
     footprint: Arc<FootprintCache>,
     policy: FootprintPolicy,
@@ -150,20 +152,24 @@ fn run(ctx: &Ctx, opts: &Options, extras: &Extras, caches: Option<&Caches>) -> S
     spectra_store::snapshot::build(&b, &collectors)
 }
 
-/// Go's `withCLIFootprintCache` and `withCLIDetectCache`: nothing when the cache root cannot be
-/// resolved; the detect cache is bypassed for `--network`, `--fresh` and `extras.no_detect_cache`.
-/// The footprint comes from `served` when a long-lived caller shares one.
+/// Go's `withCLIFootprintCache` and `withCLIDetectCache`: the CLI gets nothing when the cache root
+/// cannot be resolved; the detect cache is bypassed for `--network`, `--fresh` and
+/// `extras.no_detect_cache`. The footprint comes from `served` when a long-lived caller shares
+/// one, kept in memory alone when there is no cache root (Go's MCP `newFootprintCache(nil)`).
 fn open_caches(ctx: &Ctx, opts: &Options, extras: &Extras, served: Option<&ServedFootprint>) -> Option<Caches> {
-    let (stores, _) = crate::cache::open(ctx).ok()?;
+    let stores = crate::cache::open(ctx).ok().map(|(stores, _)| stores);
+    if stores.is_none() && served.is_none() {
+        return None;
+    }
     let use_detect_cache = !(opts.scan_network || opts.fresh || extras.no_detect_cache);
-    let detect_writer = use_detect_cache.then(|| AsyncWriter::new(Arc::clone(&stores.detect), 64, 2));
+    let detect_writer = stores.as_ref().filter(|_| use_detect_cache).map(|stores| AsyncWriter::new(Arc::clone(&stores.detect), 64, 2));
     let footprint = match served {
-        Some(s) => s.cache(ctx, &stores),
+        Some(s) => s.cache(ctx, stores.as_ref()),
         None => {
             let (fs, env) = (Arc::clone(&ctx.fs), Arc::clone(&ctx.env));
             footprint_cache(
                 ctx,
-                &stores,
+                stores.as_ref(),
                 Arc::new(move |os, home, now| storagestate::collect_footprint(fs.as_ref(), env.as_ref(), os, home, now)),
             )
         }
@@ -173,11 +179,14 @@ fn open_caches(ctx: &Ctx, opts: &Options, extras: &Extras, served: Option<&Serve
     Some(Caches { stores, detect_writer, footprint, policy })
 }
 
-/// The footprint cache over the storage store, walking with `walk`.
-fn footprint_cache(ctx: &Ctx, stores: &Stores, walk: Arc<CollectFn>) -> Arc<FootprintCache> {
-    let ttl = TtlStore::new(Arc::clone(&stores.storage), None);
-    ttl.set_clock(Arc::clone(&ctx.clock));
-    Arc::new(FootprintCache::new(Some(Arc::new(ttl)), Arc::clone(&ctx.clock), Arc::clone(&ctx.env), walk))
+/// The footprint cache over the storage store (in memory only without one), walking with `walk`.
+fn footprint_cache(ctx: &Ctx, stores: Option<&Stores>, walk: Arc<CollectFn>) -> Arc<FootprintCache> {
+    let ttl = stores.map(|stores| {
+        let ttl = TtlStore::new(Arc::clone(&stores.storage), None);
+        ttl.set_clock(Arc::clone(&ctx.clock));
+        Arc::new(ttl)
+    });
+    Arc::new(FootprintCache::new(ttl, Arc::clone(&ctx.clock), Arc::clone(&ctx.env), walk))
 }
 
 /// Every collector on `ctx`'s seams.
@@ -250,8 +259,8 @@ impl Collectors for CtxCollectors<'_> {
         let dopts = detect::Options { scan_network: self.opts.scan_network, assess_gatekeeper: self.opts.assess_gatekeeper, os: ctx.os };
         let live = || detect::detect_with(app_path, &dopts, &deps).map_err(|e| e.to_string());
         let cache = self.caches.and_then(|c| {
-            c.detect_writer.as_ref().map(|w| DetectCache {
-                store: &c.stores.detect,
+            c.stores.as_ref().zip(c.detect_writer.as_ref()).map(|(stores, w)| DetectCache {
+                store: &stores.detect,
                 writer: Some(w),
                 fs: ctx.fs.as_ref(),
                 runner: ctx.runner.as_ref(),

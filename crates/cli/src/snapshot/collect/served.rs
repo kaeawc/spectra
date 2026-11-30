@@ -73,8 +73,9 @@ impl ServedFootprint {
         served
     }
 
-    /// The shared cache, opened on `stores` and `ctx`'s seams by the first caller.
-    pub(super) fn cache(&self, ctx: &Ctx, stores: &Stores) -> Arc<FootprintCache> {
+    /// The shared cache, opened on `stores` and `ctx`'s seams by the first caller; without
+    /// `stores` (no cache root) it lives in memory for the session.
+    pub(super) fn cache(&self, ctx: &Ctx, stores: Option<&Stores>) -> Arc<FootprintCache> {
         Arc::clone(self.cache.get_or_init(|| {
             let walk = self.walk.clone().unwrap_or_else(|| {
                 let (fs, env) = (Arc::clone(&ctx.fs), Arc::clone(&ctx.env));

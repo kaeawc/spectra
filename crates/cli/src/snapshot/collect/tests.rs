@@ -269,3 +269,56 @@ fn dropping_an_idle_session_returns_at_once() {
     assert!(served.close(Duration::ZERO), "nothing runs once the foreground walk returned");
     drop(served);
 }
+
+// --- without a cache root ------------------------------------------------------------------------
+
+/// A `scratch` context whose environment has neither `HOME` nor `XDG_CACHE_HOME`, so no cache root
+/// resolves.
+fn rootless(name: &str, os: Kind) -> Scratch {
+    let mut s = scratch(name);
+    s.ctx.os = os;
+    s.ctx.env = Arc::new(MapEnv::new::<&str, &str>([]));
+    s
+}
+
+#[test]
+fn without_a_cache_root_the_cli_capture_gets_no_caches() {
+    for os in [Kind::Darwin, Kind::Linux] {
+        let s = rootless(&format!("cli-rootless-{os:?}"), os);
+        assert!(crate::cache::open(&s.ctx).is_err(), "{os:?}: no cache root resolves");
+        for extras in [Extras::default(), Extras::rules(vec![7])] {
+            assert!(open_caches(&s.ctx, &Options::default(), &extras, None).is_none(), "{os:?}: the CLI path does not change");
+        }
+    }
+}
+
+#[test]
+fn without_a_cache_root_served_captures_share_one_in_memory_footprint() {
+    for os in [Kind::Darwin, Kind::Linux] {
+        let s = rootless(&format!("served-rootless-{os:?}"), os);
+        let walks = Arc::new(Walks::default());
+        let served = ServedFootprint::with_walk(walks.walk());
+        let extras = Extras::served(FootprintPolicy::ServeStale);
+        let capture = || {
+            let c = caches(&s, &Options::default(), &extras, Some(&served));
+            assert!(c.stores.is_none() && c.detect_writer.is_none(), "{os:?}: no on-disk caches");
+            assert!(c.footprint.store.is_none(), "{os:?}: the footprint lives in memory");
+            assert_eq!(c.policy, FootprintPolicy::ServeStale);
+            c.footprint.footprint(s.ctx.os, "", c.policy)
+        };
+
+        // Two captures: one walk, the second served from memory.
+        let (first, stale) = capture();
+        assert_eq!((first.library_bytes, stale, walks.calls()), (1, false, 1), "{os:?}");
+        let (second, stale) = capture();
+        assert_eq!((second, stale, walks.calls()), (first.clone(), false, 1), "{os:?}");
+
+        // Aged out, the in-memory entry is served stale while one background walk refreshes it.
+        s.clock.advance(FOOTPRINT_FRESH_FOR + Duration::from_secs(60));
+        let (aged, stale) = capture();
+        assert_eq!((aged.library_bytes, stale), (1, true), "{os:?}");
+        idle(&s, &served);
+        let (fresh, stale) = capture();
+        assert_eq!((fresh.library_bytes, stale, walks.calls()), (2, false, 2), "{os:?}");
+    }
+}
