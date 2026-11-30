@@ -14,7 +14,8 @@
       "MYSQL_PWD": "hunter2",
       "PGHOST": "db.internal",
       "PGPASSWORD": "s3cret",
-      "POSTGRES_DSN": "host=db user=app password=x dbname=orders",
+      "POSTGRES_DSN": "host=db user=app password='p w' dbname=orders",
+      "POSTGRES_URL": "host=db user=app password=x dbname=orders",
       "REDIS_URL": "redis://:p%40ss@cache:6379/0"
     }
   }
