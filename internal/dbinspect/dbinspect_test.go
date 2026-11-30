@@ -80,6 +80,23 @@ func TestRedactDSN(t *testing.T) {
 			"postgres://user@db/app?passfile=/x/.pgpass&password_encryption=scram"},
 		{"url query key bad percent-encoding", "postgres://user@db/app?pass%zzword=s3cret", "[redacted]"},
 		{"url query value bad percent-encoding still masked", "postgres://user@db/app?password=%zz", "postgres://user@db/app?password=[redacted]"},
+		{"mysql native tcp", "app:s3cret@tcp(db:3306)/orders?parseTime=true&loc=UTC",
+			"app:[redacted]@tcp(db:3306)/orders?parseTime=true&loc=UTC"},
+		{"mysql native tcp with an invalid param", "app:s3cret@tcp(db)/o?parseTime=maybe",
+			"app:[redacted]@tcp(db)/o?parseTime=maybe"},
+		{"mysql native unix", "app:s3cret@unix(/var/run/mysqld.sock)/o", "app:[redacted]@unix(/var/run/mysqld.sock)/o"},
+		{"mysql native no address", "app:s3cret@/o", "app:[redacted]@/o"},
+		{"mysql native password with at and colon", "app:p@ss:w0rd@tcp(db)/o?tls=true", "app:[redacted]@tcp(db)/o?tls=true"},
+		{"mysql native password with slash", "app:pa/ss@tcp(db)/o", "app:[redacted]@tcp(db)/o"},
+		{"mysql native password with equals", "app:a=b@tcp(db)/o", "app:[redacted]@tcp(db)/o"},
+		{"mysql native empty password", "app:@tcp(db)/o", "app:[redacted]@tcp(db)/o"},
+		{"mysql native slash in params", "app:s3cret@tcp(db)/o?loc=Europe/Berlin", "app:[redacted]@tcp(db)/o?loc=Europe/Berlin"},
+		{"mysql native at in params", "app:s3cret@tcp(db)/o?connectionAttributes=a@b:c", "app:[redacted]@tcp(db)/o?connectionAttributes=a@b:c"},
+		{"mysql native without password", "app@tcp(db)/o?parseTime=true", "app@tcp(db)/o?parseTime=true"},
+		{"mysql native password query key is a session variable", "app@tcp(db)/o?password=x", "app@tcp(db)/o?password=x"},
+		{"keyword form with at and slash is not mysql", "host=db:5432 user=a@b.c password=s3cret dbname=x/y",
+			"host=db:5432 user=a@b.c password=[redacted] dbname=x/y"},
+		{"keyword form password with at colon slash", "password=a:b@c/d host=db", "password=[redacted] host=db"},
 		{"bare string", "s3cret", "[redacted]"},
 		{"empty", "", ""},
 	}
@@ -148,6 +165,26 @@ func TestDiscoverEnvRedactsKeywordDSN(t *testing.T) {
 		{Name: "DATABASE_URL", Value: "host=/var/run/postgresql password=[redacted] application_name=svc://x"},
 		{Name: "POSTGRES_URL", Engine: EnginePostgres, Value: "host=db password=[redacted]"},
 		{Name: "POSTGRES_DSN", Engine: EnginePostgres, Value: "host=db user=app password=[redacted] dbname=orders"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("DiscoverEnv = %+v, want %+v", got, want)
+	}
+}
+
+func TestDiscoverEnvRedactsMySQLDSN(t *testing.T) {
+	t.Parallel()
+	env := map[string]string{
+		"DATABASE_URL": "app:s3cret@tcp(db)/o?parseTime=maybe",
+		"POSTGRES_URL": "app:s3cret@unix(/var/run/mysqld.sock)/o",
+		"POSTGRES_DSN": "app:p@ss:w0rd@/o",
+		"MONGO_URL":    "app@tcp(db)/o",
+	}
+	got := DiscoverEnv(func(k string) string { return env[k] })
+	want := []EnvHint{
+		{Name: "DATABASE_URL", Value: "app:[redacted]@tcp(db)/o?parseTime=maybe"},
+		{Name: "POSTGRES_URL", Engine: EnginePostgres, Value: "app:[redacted]@unix(/var/run/mysqld.sock)/o"},
+		{Name: "POSTGRES_DSN", Engine: EnginePostgres, Value: "app:[redacted]@/o"},
+		{Name: "MONGO_URL", Engine: EngineMongo, Value: "app@tcp(db)/o"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("DiscoverEnv = %+v, want %+v", got, want)

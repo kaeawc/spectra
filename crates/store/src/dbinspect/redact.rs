@@ -11,6 +11,9 @@ pub fn redact_dsn(dsn: &str) -> String {
     if has_url_scheme(dsn) {
         return redact_url(dsn).unwrap_or_else(|| REDACTED.into());
     }
+    if let Some(out) = redact_mysql(dsn) {
+        return out;
+    }
     if dsn.contains('=') {
         return redact_keywords(dsn);
     }
@@ -23,6 +26,32 @@ pub(crate) fn has_url_scheme(s: &str) -> bool {
     let Some((scheme, _)) = s.split_once("://") else { return false };
     let mut chars = scheme.chars();
     chars.next().is_some_and(|c| c.is_ascii_alphabetic()) && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+}
+
+/// Go's `redactMySQLDSN`: the password masked in go-sql-driver's native DSN,
+/// `user:password@tcp(host:3306)/db?params`, which has no URL scheme. `None` when `dsn` is not
+/// that form or carries no password. The split is the driver's `ParseDSN`: the last `/` ends the
+/// address, the last `@` before it ends the credentials, and the first `:` in them starts the
+/// password, so a password may hold `@`, `:` or `/`. The params are kept as written: the driver
+/// has no password parameter (an unknown one becomes a session variable).
+pub(crate) fn redact_mysql(dsn: &str) -> Option<String> {
+    // "host=db user=a@b password=x dbname=a/b" has the same punctuation; the keyword reading
+    // wins whenever the text opens with a libpq keyword.
+    if opens_with_keyword(dsn) {
+        return None;
+    }
+    let slash = dsn.rfind('/').filter(|&i| i > 0)?;
+    let at = dsn[..slash].rfind('@')?;
+    let colon = dsn[..at].find(':')?;
+    Some(format!("{}{REDACTED}{}", &dsn[..=colon], &dsn[at..]))
+}
+
+/// Go's `opensWithKeyword`: the text starts with `key=` where `key` is a libpq keyword (ASCII
+/// letters, digits and underscores).
+fn opens_with_keyword(dsn: &str) -> bool {
+    let Some((key, _)) = dsn.trim_start_matches(is_keyword_space).split_once('=') else { return false };
+    let key = key.trim_end_matches(is_keyword_space);
+    !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
 /// The libpq keywords whose values are masked (Go's `secretKeywords`).

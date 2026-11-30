@@ -1,0 +1,15 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "--json"
+  ],
+  "env": {
+    "DATABASE_URL": "app:s3cret@tcp(db)/o?parseTime=maybe",
+    "MONGO_URL": "app:p@ss:w0rd@tcp(db:3306)/o?tls=true",
+    "POSTGRES_DSN": "app:s3cret@/o",
+    "POSTGRES_URL": "app:s3cret@unix(/var/run/mysqld.sock)/o",
+    "REDIS_URL": "app@tcp(db)/o"
+  },
+  "root": false
+}

@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "app:s3cret@tcp(db)/o?parseTime=maybe"
+  ],
+  "root": false
+}

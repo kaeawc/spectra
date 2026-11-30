@@ -17,7 +17,7 @@ use spectra_base::hostos::Kind;
 use spectra_cli::Ctx;
 use spectra_contract::Case;
 use spectra_store::dbinspect::{
-    self, Bson, Conn, Connector, Doc, Engine, Error, MongoRunner, RedisRunner, RedisValue, Rows, SqlitePaths, Value,
+    self, Bson, Conn, Connector, Doc, Engine, Error, MongoRunner, RedisRunner, RedisValue, Rows, SqlitePaths, Value, redact_dsn,
 };
 
 use super::{assert_case, ctx, run};
@@ -74,6 +74,14 @@ impl Connector for FixtureConnector {
             (Some(c), _) if !c.connect_error.is_empty() => Err(Error::Msg(c.connect_error.clone())),
             (Some(c), _) => Ok(Box::new(FakeConn(c.queries.clone().unwrap_or_default()))),
             (None, Engine::Sqlite) => dbinspect::connect_sqlite(dsn, self),
+            // The real connector parses the DSN before it dials, so a DSN the driver rejects
+            // reports the same error; one it accepts has no server to reach.
+            (None, Engine::MySql) => {
+                let parsed = spectra_store::dbwire::mysql::driver_dsn(dsn).and_then(|d| {
+                    spectra_store::dbwire::mysql::parse_dsn(&d).map_err(|e| format!("dbinspect: parse dsn {}: {e}", redact_dsn(dsn)))
+                });
+                Err(Error::Msg(parsed.err().unwrap_or_else(|| "no fixture server for mysql".into())))
+            }
             (None, e) => Err(Error::Msg(format!("no fixture server for {e}"))),
         }
     }
@@ -409,7 +417,7 @@ fn replay(kind: &str, want: usize) {
 
 #[test]
 fn db_matches_go_through_dispatch() {
-    replay("db", 169);
+    replay("db", 172);
 }
 
 #[test]

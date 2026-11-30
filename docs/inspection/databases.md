@@ -100,7 +100,9 @@ the SQL engines) resolves the name through the catalog first
   `POSTGRES_URL`, `PGHOST`, `PGUSER`, `PGPASSWORD`, ...), never the full
   environment. Passwords and URL credentials are redacted before they reach
   output or logs, including `password=` in libpq keyword form (bare or
-  single-quoted).
+  single-quoted) and the password of go-sql-driver's native MySQL DSN
+  (`user:password@tcp(host:3306)/db`, split the way the driver does, so the
+  password may hold `@`, `:` or `/`).
 - **Open SQLite files** — regular-file handles whose path ends in a
   database suffix (`.db`, `.sqlite`, `.sqlite3`), from one host-wide
   `lsof` pass, with WAL/SHM/journal sidecars folded into their database

@@ -43,6 +43,8 @@ fn parses_native_dsns() {
     assert!(parse_dsn("a@tcp(db/x").is_err());
     assert_eq!(parse_dsn("/x?tls=custom").expect_err("an error"), "invalid value / unknown config name: custom");
     assert!(parse_dsn("/x?transaction_read_only=0").is_ok(), "unknown params are accepted and never sent");
+    assert_eq!(parse_dsn("/x?parseTime=maybe").expect_err("an error"), "invalid bool value: maybe");
+    assert!(parse_dsn("/x?parseTime=true&compress=0&rejectReadOnly=False").is_ok());
 }
 
 #[test]

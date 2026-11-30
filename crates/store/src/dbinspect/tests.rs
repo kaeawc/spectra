@@ -112,6 +112,24 @@ fn redact_dsn_masks_passwords() {
         ("host=db application_name='a b' password=x", "host=db application_name='a b' password=[redacted]"),
         ("host=db sslpassword=k3y", "host=db sslpassword=[redacted]"),
         ("host=db dbname=orders", "host=db dbname=orders"),
+        // go-sql-driver's native DSN has no scheme: the password is what ParseDSN reads, from
+        // the first `:` of the credentials to the last `@` before the last `/`.
+        ("app:s3cret@tcp(db:3306)/orders?parseTime=true&loc=UTC", "app:[redacted]@tcp(db:3306)/orders?parseTime=true&loc=UTC"),
+        ("app:s3cret@tcp(db)/o?parseTime=maybe", "app:[redacted]@tcp(db)/o?parseTime=maybe"),
+        ("app:s3cret@unix(/var/run/mysqld.sock)/o", "app:[redacted]@unix(/var/run/mysqld.sock)/o"),
+        ("app:s3cret@/o", "app:[redacted]@/o"),
+        ("app:p@ss:w0rd@tcp(db)/o?tls=true", "app:[redacted]@tcp(db)/o?tls=true"),
+        ("app:pa/ss@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("app:a=b@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("app:@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("app:s3cret@tcp(db)/o?loc=Europe/Berlin", "app:[redacted]@tcp(db)/o?loc=Europe/Berlin"),
+        ("app:s3cret@tcp(db)/o?connectionAttributes=a@b:c", "app:[redacted]@tcp(db)/o?connectionAttributes=a@b:c"),
+        ("app@tcp(db)/o?parseTime=true", "app@tcp(db)/o?parseTime=true"),
+        // The driver has no password parameter: an unknown one is a session variable.
+        ("app@tcp(db)/o?password=x", "app@tcp(db)/o?password=x"),
+        // The same punctuation in a keyword DSN stays keyword form.
+        ("host=db:5432 user=a@b.c password=s3cret dbname=x/y", "host=db:5432 user=a@b.c password=[redacted] dbname=x/y"),
+        ("password=a:b@c/d host=db", "password=[redacted] host=db"),
         // `://` inside a value does not make the DSN a URL.
         (
             "host=/var/run/postgresql password=s3cret application_name=svc://x",
@@ -183,6 +201,29 @@ fn discover_env_redacts_keyword_dsns() {
         [
             ("DATABASE_URL", "host=/var/run/postgresql password=[redacted] application_name=svc://x", Engine::None),
             ("POSTGRES_DSN", "host=db user=app password=[redacted] dbname=orders", Engine::Postgres),
+        ]
+    );
+}
+
+#[test]
+fn discover_env_redacts_mysql_dsns() {
+    let env: BTreeMapEnv = [
+        ("DATABASE_URL", "app:s3cret@tcp(db)/o?parseTime=maybe"),
+        ("POSTGRES_URL", "app:s3cret@unix(/var/run/mysqld.sock)/o"),
+        ("POSTGRES_DSN", "app:p@ss:w0rd@/o"),
+        ("MONGO_URL", "app@tcp(db)/o"),
+    ]
+    .into_iter()
+    .collect();
+    let got = discover_env(|k| env.get(k).map(|v| (*v).to_string()).unwrap_or_default());
+    let pairs: Vec<(&str, &str, Engine)> = got.iter().map(|h| (h.name.as_str(), h.value.as_str(), h.engine)).collect();
+    assert_eq!(
+        pairs,
+        [
+            ("DATABASE_URL", "app:[redacted]@tcp(db)/o?parseTime=maybe", Engine::None),
+            ("POSTGRES_URL", "app:[redacted]@unix(/var/run/mysqld.sock)/o", Engine::Postgres),
+            ("POSTGRES_DSN", "app:[redacted]@/o", Engine::Postgres),
+            ("MONGO_URL", "app@tcp(db)/o", Engine::Mongo),
         ]
     );
 }

@@ -492,6 +492,13 @@ func TestContractDbCases(t *testing.T) {
 			"MONGO_URL":    "mongodb://ops@mongo.internal/admin?tls=true&tlsCertificateKeyFilePassword=ab#cd",
 			"POSTGRES_DSN": "mongodb://ops@mongo.internal/admin?tls=true#&tlsCertificateKeyFilePassword=k3y&tlsCertificate%E2%84%AAeyFilePassword=k4y",
 		}, cmds: failing})
+		ctDbRun(t, "db", mode+"-discover-env-mysql-dsn", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "app:s3cret@tcp(db)/o?parseTime=maybe",
+			"POSTGRES_URL": "app:s3cret@unix(/var/run/mysqld.sock)/o",
+			"POSTGRES_DSN": "app:s3cret@/o",
+			"MONGO_URL":    "app:p@ss:w0rd@tcp(db:3306)/o?tls=true",
+			"REDIS_URL":    "app@tcp(db)/o",
+		}, cmds: failing})
 		ctDbRun(t, "db", mode+"-discover-env-only", ctDbCase{args: with("db", "discover"), env: map[string]string{"PGHOST": "localhost", "PGPORT": "5433"}, cmds: failing})
 		for _, sub := range []string{"overview", "schema", "relations", "stats"} {
 			ctDbRun(t, "db", mode+"-pg-"+sub, ctDbCase{args: with("db", sub, "--dsn", "postgres://app:pw@db/orders"), conn: ctDbCatalog()})
@@ -530,6 +537,7 @@ func TestContractDbCases(t *testing.T) {
 		"pg-sample-resolve-rows": {args: []string{"db", "sample", "orders"}, conn: ctDbWith(ctDbAnswer{Match: "to_regclass", RowsError: "conn reset"})},
 		"pg-sample-query-error":  {args: []string{"db", "sample", "orders"}, conn: ctDbWith(ctDbAnswer{Match: "SELECT * FROM", Error: "ERROR: permission denied for table orders"})},
 		"pg-sample-rows-error":   {args: []string{"db", "sample", "--limit", "-3", "orders"}, conn: ctDbWith(ctDbAnswer{Match: "SELECT * FROM", Columns: []string{"id"}, RowsError: "conn reset"})},
+		"mysql-dsn-parse-error":  {args: []string{"db", "overview", "--dsn", "app:s3cret@tcp(db)/o?parseTime=maybe"}},
 		"sqlite-sample-missing":  {args: []string{"db", "sample", "--dsn", "data/app.db", "nope"}, root: true},
 		"sqlite-dsn-no-path":     {args: []string{"db", "schema", "--dsn", "sqlite://"}, root: true},
 		"sqlite-open-missing":    {args: []string{"db", "schema", "--dsn", "data/missing.db"}, root: true},

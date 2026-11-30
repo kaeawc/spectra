@@ -180,6 +180,20 @@ fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
         }
         "allowCleartextPasswords" => cfg.allow_cleartext = read_bool(v).ok_or_else(invalid)?,
         "allowNativePasswords" => cfg.allow_native = read_bool(v).ok_or_else(invalid)?,
+        // Switches this client has no use for, still checked as the driver checks them.
+        "allowAllFiles"
+        | "allowFallbackToPlaintext"
+        | "allowOldPasswords"
+        | "checkConnLiveness"
+        | "clientFoundRows"
+        | "columnsWithAlias"
+        | "compress"
+        | "interpolateParams"
+        | "multiStatements"
+        | "parseTime"
+        | "rejectReadOnly" => {
+            read_bool(v).ok_or_else(invalid)?;
+        }
         _ => {}
     }
     Ok(())

@@ -17,6 +17,9 @@ func RedactDSN(dsn string) string {
 	if hasURLScheme(dsn) {
 		return redactURLDSN(dsn)
 	}
+	if out, ok := redactMySQLDSN(dsn); ok {
+		return out
+	}
 	if strings.Contains(dsn, "=") {
 		return redactKeywordDSN(dsn)
 	}
@@ -36,6 +39,54 @@ func hasURLScheme(s string) bool {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
 		case i > 0 && (r >= '0' && r <= '9' || r == '+' || r == '-' || r == '.'):
 		default:
+			return false
+		}
+	}
+	return true
+}
+
+// redactMySQLDSN masks the password of go-sql-driver's native DSN,
+// "user:password@tcp(host:3306)/db?params", which has no URL scheme. It reports
+// false when dsn is not that form or carries no password. The split follows
+// the driver's ParseDSN: the last "/" ends the address, the last "@" before it
+// ends the credentials, and the first ":" in them starts the password, so a
+// password may itself hold "@", ":" or "/". Everything else is kept as written.
+// The driver has no password query parameter (an unknown one becomes a session
+// variable), so the params are left alone.
+func redactMySQLDSN(dsn string) (string, bool) {
+	// "host=db user=a@b password=x dbname=a/b" has the same punctuation; the
+	// keyword reading wins whenever the text opens with a libpq keyword.
+	if opensWithKeyword(dsn) {
+		return "", false
+	}
+	slash := strings.LastIndexByte(dsn, '/')
+	if slash <= 0 {
+		return "", false
+	}
+	at := strings.LastIndexByte(dsn[:slash], '@')
+	if at < 0 {
+		return "", false
+	}
+	colon := strings.IndexByte(dsn[:at], ':')
+	if colon < 0 {
+		return "", false
+	}
+	return dsn[:colon+1] + redacted + dsn[at:], true
+}
+
+// opensWithKeyword reports whether dsn starts with "key=" where key is a libpq
+// keyword (letters, digits and underscores). A native MySQL DSN cannot: its
+// first "=" comes after the ":" or "@" of the credentials or the "/" of the
+// database, except for a user name that itself contains "=".
+func opensWithKeyword(dsn string) bool {
+	key, _, ok := strings.Cut(strings.TrimLeftFunc(dsn, isKeywordSpace), "=")
+	key = strings.TrimRightFunc(key, isKeywordSpace)
+	if !ok || key == "" {
+		return false
+	}
+	for i := 0; i < len(key); i++ {
+		c := key[i]
+		if c != '_' && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
 			return false
 		}
 	}
