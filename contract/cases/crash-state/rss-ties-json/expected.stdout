@@ -1,0 +1,16 @@
+{
+  "process": "MyApp",
+  "exception": "EXC_BAD_ACCESS (SIGSEGV)",
+  "crash_time": "2026-11-22 04:00:10.00 -0500",
+  "snapshot_id": "snap-ties",
+  "delta_seconds": -160,
+  "thermal_pressure": "nominal",
+  "thermal_throttled": false,
+  "top_by_rss": [
+    "proc-12 878MB",
+    "proc-02 878MB",
+    "proc-03 878MB",
+    "proc-18 878MB",
+    "proc-05 878MB"
+  ]
+}

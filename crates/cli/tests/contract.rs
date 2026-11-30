@@ -3767,7 +3767,7 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 /// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 25)] {
+    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 27)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
@@ -3821,7 +3821,7 @@ struct PlaybookInput {
 #[test]
 fn playbook_matches_go() {
     let cases = spectra_contract::cases("playbook");
-    assert_eq!(cases.len(), 35, "playbook cases");
+    assert_eq!(cases.len(), 36, "playbook cases");
     for case in &cases {
         let input: PlaybookInput = case.input();
         let snapshot = spectra_store::snapshotquery::decode_snapshot(input.snapshot.as_bytes()).expect("snapshot");
