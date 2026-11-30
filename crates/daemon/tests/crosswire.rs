@@ -58,6 +58,8 @@ impl Tree {
             ("jcmd", "echo 'stub: no JVM' >&2; exit 1"),
             ("jstat", "echo 'stub: no JVM' >&2; exit 1"),
             ("atos", "echo 'stub_symbol (in stub) (stub.c:1)'"),
+            ("sample", "echo 'stub: no such process' >&2; exit 1"),
+            ("spindump", "echo 'stub: no such process' >&2; exit 1"),
         ] {
             let path = bin.join(tool);
             std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("stub tool");
