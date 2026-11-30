@@ -1,0 +1,15 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"host_health\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"host_health\",\"arguments\":{\"samples\":3}}}"
+  ],
+  "host": {
+    "daemon": {
+      "up": true,
+      "current": "{\"result\":{\"active_alerts\":null,\"sample\":{\"at\":\"0001-01-01T00:00:00Z\",\"ncpu\":0,\"load1\":0,\"load5\":0,\"load15\":0,\"memory_pressure\":\"\",\"swap_used_mb\":0,\"mem_free_pct\":0,\"limits\":null,\"data_free_gb\":0,\"thermal_throttled\":false,\"kinds\":null,\"top_cpu\":null,\"self_cpu_pct\":0}}}",
+      "samples": "{\"result\":null}"
+    }
+  }
+}

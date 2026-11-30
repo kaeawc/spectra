@@ -17,7 +17,8 @@ use spectra_store::store::{self, Db};
 use crate::artifacts::{self, SnapshotSource};
 use crate::completion::{BUDGET, Caches};
 use crate::ctx::Cancel;
-use crate::live::{Alert, HostWatch, Hub, Sample, Stream, Timing, WatchError};
+use crate::daemon::DaemonWatch;
+use crate::live::{HostWatch, Hub, Timing};
 use crate::registry::Registry;
 use crate::resources::{self, FIRING_ALERTS_URI, HOST_HEALTH_URI, Read};
 use crate::tools::Deps;
@@ -51,47 +52,6 @@ impl SnapshotSource for StoreSnapshots {
     }
 }
 
-/// The live resources' source when the Rust build has no daemon watch client: it can tell
-/// whether a daemon runs (so a host without one answers as Go does), but cannot ask a running
-/// one for alerts or samples, or sample the host itself.
-pub struct DaemonProbe {
-    ctx: Arc<Ctx>,
-}
-
-impl DaemonProbe {
-    pub fn new(ctx: Arc<Ctx>) -> DaemonProbe {
-        DaemonProbe { ctx }
-    }
-
-    /// Go's `connect` failing: no daemon answers on its socket.
-    fn running(&self) -> bool {
-        let Ok(paths) = spectra_cli::daemon::daemon_paths(&self.ctx, self.ctx.os.resolve()) else { return false };
-        self.ctx.daemon.discover(&paths).is_some()
-    }
-
-    fn ask(&self) -> WatchError {
-        if self.running() { WatchError::NotPorted } else { WatchError::Unavailable }
-    }
-}
-
-impl HostWatch for DaemonProbe {
-    fn current(&self, _: &Cancel) -> Result<(Sample, Vec<Alert>), WatchError> {
-        Err(self.ask())
-    }
-
-    fn alerts(&self, _: &Cancel, _: &str, _: i64) -> Result<Option<Vec<Alert>>, WatchError> {
-        Err(self.ask())
-    }
-
-    fn connect(&self) -> Option<Box<dyn Stream>> {
-        None
-    }
-
-    fn local_sample(&self, _: &Cancel) -> Result<Sample, String> {
-        Err("the host sampler is not yet ported to the Rust build of spectra-mcp".to_string())
-    }
-}
-
 /// The seams of the non-tool methods.
 pub struct Protocol {
     pub(crate) deps: Deps,
@@ -116,7 +76,11 @@ impl Protocol {
             budget: BUDGET,
             warm: true,
             caches: Caches::default(),
-            hub: Arc::new(Hub::new(Arc::new(DaemonProbe::new(Arc::clone(&deps.cli))), Arc::clone(&deps.cli.clock), Timing::default())),
+            hub: Arc::new(Hub::new(
+                Arc::new(DaemonWatch::new(Arc::clone(&deps.cli), Arc::clone(&deps.link))),
+                Arc::clone(&deps.cli.clock),
+                Timing::default(),
+            )),
         }
     }
 

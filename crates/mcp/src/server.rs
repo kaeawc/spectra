@@ -507,7 +507,8 @@ impl Session {
             | "resources/subscribe"
             | "resources/unsubscribe"
             | "subscriptions/listen" => self.proto_call(req, params, sessionless),
-            _ => Some(rpc(0, format!("method {} is not yet ported to the Rust build of spectra-mcp; use the Go build", quote(method)))),
+            // Every method `method_info` lists is matched above.
+            _ => Some(rpc(CODE_METHOD_NOT_FOUND, format!("method not found: {}", quote(method)))),
         }
     }
 

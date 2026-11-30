@@ -18,8 +18,7 @@
 //! | [`diagnose`] | `diagnose` |
 //! | [`db`] | `db` (PostgreSQL, MySQL, SQLite, MongoDB and Redis) |
 //!
-//! Not registered yet, because they read the running daemon, whose RPCs are not all ported
-//! (#809): `host_health` and `alerts`.
+//! | [`watch`] | `host_health`, `alerts` (the running daemon's host monitoring) |
 
 use std::sync::Arc;
 
@@ -29,6 +28,7 @@ use spectra_base::hostos::{Kind, Unsupported};
 use spectra_cli::api::Ctx;
 
 use crate::artifacts::Artifacts;
+use crate::daemon::Link;
 use crate::registry::Registry;
 use crate::result::{ToolResult, tool_error, tool_text, tool_text_error};
 
@@ -43,6 +43,7 @@ pub mod report;
 mod rules;
 pub mod state;
 mod store;
+pub mod watch;
 
 /// What every handler shares: the command layer's seams.
 #[derive(Clone)]
@@ -51,12 +52,16 @@ pub struct Deps {
     /// The artifact store tool results link into (heap dumps, flamegraphs, process samples);
     /// [`Artifacts::host`] unless [`Deps::with_artifacts`] replaced it.
     pub artifacts: Arc<Artifacts>,
+    /// The request connection to the running daemon, shared by the tools and live resources.
+    pub link: Arc<Link>,
 }
 
 impl Deps {
     pub fn new(cli: Ctx) -> Deps {
         let artifacts = Arc::new(Artifacts::host(&cli));
-        Deps { cli: Arc::new(cli), artifacts }
+        let cli = Arc::new(cli);
+        let link = Arc::new(Link::new(Arc::clone(&cli)));
+        Deps { cli, artifacts, link }
     }
 
     /// The same seams with another artifact store (tests point it at a temporary directory or
@@ -84,7 +89,12 @@ impl Deps {
 
     /// `{"summary":...,"raw":...,"timestamp":...}` as an indented tool result.
     pub fn envelope<R: Serialize>(&self, summary: impl Into<String>, raw: Option<R>) -> ToolResult {
-        tool_text(&Envelope { summary: summary.into(), evidence: Vec::new(), next_actions: Vec::new(), raw, timestamp: self.now() })
+        self.envelope_with(summary, Vec::new(), raw)
+    }
+
+    /// [`Deps::envelope`] with next actions.
+    pub fn envelope_with<R: Serialize>(&self, summary: impl Into<String>, next_actions: Vec<String>, raw: Option<R>) -> ToolResult {
+        tool_text(&Envelope { summary: summary.into(), evidence: Vec::new(), next_actions, raw, timestamp: self.now() })
     }
 }
 
@@ -139,6 +149,7 @@ pub fn register_all(reg: &mut Registry, deps: &Deps) {
     issues::register(reg, deps);
     diagnose::register(reg, deps);
     db::register(reg, deps);
+    watch::register(reg, deps);
 }
 
 /// The registry of every served tool over `cli`'s seams.

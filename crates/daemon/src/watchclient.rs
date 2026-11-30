@@ -2,6 +2,7 @@
 //! `internal/watchclient`): the host-watch methods as functions that return the daemon's own
 //! types.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
@@ -22,6 +23,11 @@ use crate::stop::Stop;
 /// No deadline: Go's `context.Background()`.
 const FOREVER: Duration = Duration::MAX;
 
+/// A duration as nanoseconds, saturating (about 584 years is as good as no deadline).
+fn nanos(d: Duration) -> u64 {
+    u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
+}
+
 /// Whether daemon access is turned off: `SPECTRA_NO_DAEMON` is `1` or `true` in any case (Go's
 /// `Disabled`).
 pub fn disabled(env: &dyn Env) -> bool {
@@ -32,7 +38,7 @@ pub fn disabled(env: &dyn Env) -> bool {
 pub struct WatchClient {
     c: Client,
     /// How long each call waits for its answer.
-    timeout: Duration,
+    timeout: AtomicU64,
 }
 
 #[derive(Default, Deserialize)]
@@ -54,13 +60,23 @@ impl WatchClient {
 
     /// A client over an existing connection.
     pub fn new(c: Client) -> WatchClient {
-        WatchClient { c, timeout: FOREVER }
+        WatchClient { c, timeout: AtomicU64::new(nanos(FOREVER)) }
     }
 
     /// The same client with every call limited to `timeout` (Go's per-call context deadline).
-    pub fn with_timeout(mut self, timeout: Duration) -> WatchClient {
-        self.timeout = timeout;
+    pub fn with_timeout(self, timeout: Duration) -> WatchClient {
+        self.set_timeout(timeout);
         self
+    }
+
+    /// Limits the calls that follow to `timeout`, for a caller that shares one deadline among
+    /// several calls (Go's one context per tool call).
+    pub fn set_timeout(&self, timeout: Duration) {
+        self.timeout.store(nanos(timeout), Ordering::SeqCst);
+    }
+
+    fn timeout(&self) -> Duration {
+        Duration::from_nanos(self.timeout.load(Ordering::SeqCst))
     }
 
     /// Refuses a daemon whose protocol or release version differs from `version`.
@@ -71,7 +87,7 @@ impl WatchClient {
 
     /// `watch.current`. A `null` list of alerts is `None`, as Go's nil slice.
     pub fn current(&self) -> Result<(Sample, Option<Vec<Alert>>), CallError> {
-        let r: Current = self.c.call::<(), Current>("watch.current", None, self.timeout)?;
+        let r: Current = self.c.call::<(), Current>("watch.current", None, self.timeout())?;
         Ok((r.sample, r.active_alerts))
     }
 
@@ -83,7 +99,7 @@ impl WatchClient {
             limit: i64,
         }
         let since = since.filter(|t| !t.is_zero()).map(|t| crate::hostwatch::rfc3339_utc(t.instant)).unwrap_or_default();
-        self.c.call("watch.samples", Some(&Params { since, limit }), self.timeout)
+        self.c.call("watch.samples", Some(&Params { since, limit }), self.timeout())
     }
 
     /// `alerts.list`; `None` is the daemon's `null`.
@@ -93,7 +109,7 @@ impl WatchClient {
             state: &'a str,
             limit: i64,
         }
-        self.c.call("alerts.list", Some(&Params { state, limit }), self.timeout)
+        self.c.call("alerts.list", Some(&Params { state, limit }), self.timeout())
     }
 
     /// `alerts.ack`.
@@ -102,7 +118,7 @@ impl WatchClient {
         struct Params<'a> {
             id: &'a str,
         }
-        self.c.call("alerts.ack", Some(&Params { id }), self.timeout)
+        self.c.call("alerts.ack", Some(&Params { id }), self.timeout())
     }
 
     /// `process.history`.
@@ -112,7 +128,7 @@ impl WatchClient {
             pid: i64,
             limit: i64,
         }
-        let r: Option<Vec<metrics::Sample>> = self.c.call("process.history", Some(&Params { pid, limit }), self.timeout)?;
+        let r: Option<Vec<metrics::Sample>> = self.c.call("process.history", Some(&Params { pid, limit }), self.timeout())?;
         Ok(r.unwrap_or_default())
     }
 
@@ -123,7 +139,7 @@ impl WatchClient {
         struct Params<'a> {
             processes: &'a [Query],
         }
-        let r: Result<Response, CallError> = self.c.call(METHOD_PROCESS_ORIGINS, Some(&Params { processes: queries }), self.timeout);
+        let r: Result<Response, CallError> = self.c.call(METHOD_PROCESS_ORIGINS, Some(&Params { processes: queries }), self.timeout());
         match r {
             Ok(mut resp) => {
                 resp.resolve();
@@ -182,7 +198,7 @@ impl WatchClient {
                 Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {}
             }
             let now = clock.now();
-            if crate::hostwatch::elapsed_nanos(last_probe, now) >= 1_000_000_000 {
+            if crate::hostwatch::elapsed_nanos(now, last_probe) >= 1_000_000_000 {
                 last_probe = now;
                 let probe = self.c.status(Duration::from_secs(1));
                 if stop.is_stopped() {
@@ -213,4 +229,35 @@ fn deliver(
         _ => {}
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::disallowed_methods)] // a real socket, thread and wait
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::server::{Server, reply};
+    use crate::testutil::{RunningServer, ShortDir};
+
+    #[test]
+    fn a_subscription_ends_when_the_daemon_goes_away() {
+        let dir = ShortDir::new();
+        let server = Server::new(RunningServer::options(&dir));
+        server.register_blocking("alerts.subscribe", |_| reply(&BTreeMap::from([("subscribed", true)])));
+        let mut running = RunningServer::start(dir, &server);
+        let client = WatchClient::new(running.client());
+        let (tx, rx) = mpsc::channel();
+        let stop = Stop::new();
+        let s = stop.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(client.subscribe(&s, true, |_| {}, |_| {}));
+        });
+        std::thread::sleep(Duration::from_millis(200));
+        running.stop().expect("server stops");
+        // The once-a-second connection probe notices the daemon is gone.
+        let end = rx.recv_timeout(Duration::from_secs(10)).expect("the subscription ended");
+        assert!(end.as_ref().is_err_and(|e| e.starts_with("subscription connection:")), "{end:?}");
+        stop.stop();
+    }
 }

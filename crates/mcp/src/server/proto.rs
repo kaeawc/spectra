@@ -95,7 +95,7 @@ impl Session {
     pub(super) fn proto_call(self: &Arc<Self>, req: &Request, params: Option<&RawValue>, sessionless: bool) -> Option<Reply> {
         let Some(proto) = self.registry.protocol().cloned() else {
             let method = req.method.as_str();
-            return Some(rpc(0, format!("method {} is not yet ported to the Rust build of spectra-mcp; use the Go build", quote(method))));
+            return Some(rpc(CODE_METHOD_NOT_FOUND, format!("method not found: {}", quote(method))));
         };
         let method = req.method.as_str();
         let go_type = method_info(method).map_or("", |i| i.go_type);

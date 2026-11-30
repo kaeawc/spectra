@@ -1,0 +1,27 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"action\":\"list\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"state\":\"resolved\",\"limit\":5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"state\":\"all\",\"limit\":2000}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"action\":\"ack\",\"id\":\"a1\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"action\":\"ack\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"action\":\"ack\",\"id\":\"a1\",\"state\":\"nope\",\"limit\":9999}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"action\":\"purge\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"state\":\"later\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"limit\":-1}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"limit\":2001}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":{\"limit\":\"x\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":[1]}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"alerts\",\"arguments\":null}}"
+  ],
+  "host": {
+    "daemon": {
+      "up": true,
+      "alerts": "{\"result\":[{\"id\":\"a1\",\"key\":\"cpu.high\",\"severity\":\"warn\",\"title\":\"High load\",\"detail\":\"load 7.5 on 4 CPUs \\u003chot\\u003e \\u0026 \\\"loud\\\"\",\"state\":\"firing\",\"fired_at\":\"2026-11-20T11:30:00.123Z\"},{\"id\":\"a2\",\"key\":\"cpu.high\",\"severity\":\"warn\",\"title\":\"Memory low\",\"detail\":\"free 3%\",\"state\":\"firing\",\"fired_at\":\"2026-11-20T11:30:00.123Z\"}]}",
+      "ack": "{\"result\":{\"id\":\"a1\",\"key\":\"cpu.high\",\"severity\":\"warn\",\"title\":\"High load\",\"detail\":\"load 7.5 on 4 CPUs \\u003chot\\u003e \\u0026 \\\"loud\\\"\",\"state\":\"firing\",\"fired_at\":\"2026-11-20T11:30:00.123Z\",\"acked_at\":\"2026-11-20T11:59:59Z\"}}"
+    }
+  }
+}
