@@ -102,7 +102,12 @@ the SQL engines) resolves the name through the catalog first
   output or logs, including `password=` in libpq keyword form (bare or
   single-quoted) and the password of go-sql-driver's native MySQL DSN
   (`user:password@tcp(host:3306)/db`, split the way the driver does, so the
-  password may hold `@`, `:` or `/`).
+  password may hold `@`, `:` or `/`). A DSN is not classified as one form:
+  the URL userinfo and secret query keys, every `password=` pair, and the
+  native split each run when their pattern appears. A DSN that names a driver
+  network (`@tcp(`, `@unix(`) whose credentials cannot be bounded is shown as
+  `[redacted]` whole, and MySQL parse errors name the redacted DSN with
+  `invalid DSN` rather than the driver's text, which can echo DSN fragments.
 - **Open SQLite files** — regular-file handles whose path ends in a
   database suffix (`.db`, `.sqlite`, `.sqlite3`), from one host-wide
   `lsof` pass, with WAL/SHM/journal sidecars folded into their database
