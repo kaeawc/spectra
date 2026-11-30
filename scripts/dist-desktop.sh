@@ -95,8 +95,10 @@ SPECTRA_DESKTOP_BIN="$TARGET_DIR/$TRIPLE/dist/spectra-desktop" \
     bash "$ROOT/desktop/scripts/desktop-app.sh" >/dev/null
 APP="$STAGE/Spectra.app"
 
-# --list-scenes names the headless scenes and opens no window.
-if ! "$APP/Contents/MacOS/spectra-desktop" --list-scenes | grep -q '^sample'; then
+# --list-scenes names the headless scenes and opens no window. Read it whole:
+# grep -q closing the pipe early makes the app panic on a broken pipe.
+scenes="$("$APP/Contents/MacOS/spectra-desktop" --list-scenes)"
+if ! grep -q '^sample$' <<<"$scenes"; then
     echo "error: the built spectra-desktop does not list its scenes" >&2
     exit 1
 fi

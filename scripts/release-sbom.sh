@@ -65,17 +65,19 @@ for rel in $BIN_FILES; do
 done
 
 # Component bom-refs embed the checkout path for workspace crates
-# (path+file:///<runner path>#...); strip it so the SBOM names no build host.
+# (path+file:///<runner path>#...), and so do the purls of path dependencies
+# outside the SBOM's own workspace (the desktop's); strip it so the SBOM names
+# no build host.
 python3 -I - "$PRODUCT" "$TAG" "$ROOT" "$OUT" "${files[@]}" <<'PY'
 import json
 import sys
 
 product, tag, root, out, *paths = sys.argv[1:]
-prefix = "path+file://" + root
+prefix = "file://" + root
 
 
 def clean(text):
-    return text.replace(prefix, "path+file://.")
+    return text.replace(prefix, "file://.")
 
 
 boms = [json.loads(clean(open(p, encoding="utf-8").read())) for p in paths]
