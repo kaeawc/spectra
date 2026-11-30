@@ -8,13 +8,21 @@ pub fn redact_dsn(dsn: &str) -> String {
     if dsn.is_empty() {
         return String::new();
     }
-    if dsn.contains("://") {
+    if has_url_scheme(dsn) {
         return redact_url(dsn).unwrap_or_else(|| REDACTED.into());
     }
     if dsn.contains('=') {
         return redact_keywords(dsn);
     }
     REDACTED.into()
+}
+
+/// Go's `hasURLScheme`: the text starts with a URL scheme and `://`. A keyword DSN that only
+/// has `://` inside a value (`application_name=svc://x`) is not a URL.
+pub(crate) fn has_url_scheme(s: &str) -> bool {
+    let Some((scheme, _)) = s.split_once("://") else { return false };
+    let mut chars = scheme.chars();
+    chars.next().is_some_and(|c| c.is_ascii_alphabetic()) && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
 }
 
 /// The libpq keywords whose values are masked (Go's `secretKeywords`).

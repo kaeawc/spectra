@@ -41,7 +41,7 @@
     },
     {
       "name": "POSTGRES_URL",
-      "value": "host=db user=app password=[redacted] dbname=orders",
+      "value": "host=/var/run/postgresql password=[redacted] application_name=svc://x",
       "engine": "postgres"
     },
     {

@@ -11,7 +11,7 @@ use super::value::rfc3339_nano_utc;
 type BoxError = Box<dyn std::error::Error + Sync + Send>;
 
 /// Microseconds from the Unix epoch to PostgreSQL's (2000-01-01).
-pub(crate) const PG_EPOCH_MICROS: i64 = 946_684_800_000_000;
+const PG_EPOCH_MICROS: i64 = 946_684_800_000_000;
 const PG_EPOCH_SECONDS: i64 = PG_EPOCH_MICROS / 1_000_000;
 
 /// The kind of a range's elements.
@@ -140,16 +140,41 @@ fn element_json(element: Element, raw: &[u8]) -> Result<String, BoxError> {
         Element::Int4 => i32::from_be_bytes(array(raw)?).to_string(),
         Element::Int8 => i64::from_be_bytes(array(raw)?).to_string(),
         Element::Numeric => numeric_json(&numeric_text(raw)?),
-        Element::Date => {
-            let days = i32::from_be_bytes(array(raw)?);
-            let ts = jiff::Timestamp::from_second(i64::from(days) * 86_400 + PG_EPOCH_SECONDS)?;
-            format!("\"{}\"", rfc3339_nano_utc(ts))
-        }
-        Element::Timestamp => {
-            let micros = i64::from_be_bytes(array(raw)?);
-            let ts = jiff::Timestamp::from_microsecond(micros.saturating_add(PG_EPOCH_MICROS))?;
-            format!("\"{}\"", rfc3339_nano_utc(ts))
-        }
+        Element::Date => match date(i32::from_be_bytes(array(raw)?))? {
+            Value::Time(ts) => format!("\"{}\"", rfc3339_nano_utc(ts)),
+            v => json_of(&v),
+        },
+        Element::Timestamp => match timestamp(i64::from_be_bytes(array(raw)?))? {
+            Value::Time(ts) => format!("\"{}\"", rfc3339_nano_utc(ts)),
+            v => json_of(&v),
+        },
+    })
+}
+
+fn json_of(v: &Value) -> String {
+    match v {
+        Value::Json(j) => j.clone(),
+        _ => "null".into(),
+    }
+}
+
+/// A `date` from its day count. `infinity` and `-infinity` are pgx's `InfinityModifier`, which
+/// `encoding/json` writes as the number 1 or -1.
+pub(crate) fn date(days: i32) -> Result<Value, BoxError> {
+    Ok(match days {
+        i32::MAX => Value::Json("1".into()),
+        i32::MIN => Value::Json("-1".into()),
+        days => Value::Time(jiff::Timestamp::from_second(i64::from(days) * 86_400 + PG_EPOCH_SECONDS)?),
+    })
+}
+
+/// A `timestamp` or `timestamptz` from microseconds since 2000-01-01; the infinities as in
+/// [`date`].
+pub(crate) fn timestamp(micros: i64) -> Result<Value, BoxError> {
+    Ok(match micros {
+        i64::MAX => Value::Json("1".into()),
+        i64::MIN => Value::Json("-1".into()),
+        micros => Value::Time(jiff::Timestamp::from_microsecond(micros.saturating_add(PG_EPOCH_MICROS))?),
     })
 }
 
@@ -287,6 +312,28 @@ mod tests {
         for t in [Type::TS_RANGE, Type::TSTZ_RANGE] {
             assert_eq!(json(&t, &raw), r#"{"Lower":"2000-01-01T00:00:01.5Z","Upper":null,"LowerType":105,"UpperType":85,"Valid":true}"#);
         }
+    }
+
+    #[test]
+    fn infinite_dates_and_timestamps_are_pgx_infinity_modifiers() {
+        // [2024-01-01,infinity) and (-infinity,2000-01-01 00:00:01].
+        let mut raw = vec![LOWER_INCLUSIVE];
+        raw.extend(bound(&8766i32.to_be_bytes()));
+        raw.extend(bound(&i32::MAX.to_be_bytes()));
+        assert_eq!(
+            json(&Type::DATE_RANGE, &raw),
+            r#"{"Lower":"2024-01-01T00:00:00Z","Upper":1,"LowerType":105,"UpperType":101,"Valid":true}"#
+        );
+        let mut raw = vec![UPPER_INCLUSIVE];
+        raw.extend(bound(&i64::MIN.to_be_bytes()));
+        raw.extend(bound(&1_000_000i64.to_be_bytes()));
+        for t in [Type::TS_RANGE, Type::TSTZ_RANGE] {
+            assert_eq!(json(&t, &raw), r#"{"Lower":-1,"Upper":"2000-01-01T00:00:01Z","LowerType":101,"UpperType":105,"Valid":true}"#);
+        }
+        // The same modifiers for a bare date, timestamp and timestamptz.
+        assert_eq!(date(i32::MIN).expect("date"), Value::Json("-1".into()));
+        assert_eq!(timestamp(i64::MAX).expect("timestamp"), Value::Json("1".into()));
+        assert!(matches!(timestamp(0).expect("timestamp"), Value::Time(_)));
     }
 
     #[test]

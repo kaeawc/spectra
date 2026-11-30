@@ -15,7 +15,7 @@
       "PGHOST": "db.internal",
       "PGPASSWORD": "s3cret",
       "POSTGRES_DSN": "host=db user=app password='p w' dbname=orders",
-      "POSTGRES_URL": "host=db user=app password=x dbname=orders",
+      "POSTGRES_URL": "host=/var/run/postgresql password=x application_name=svc://x",
       "REDIS_URL": "redis://:p%40ss@cache:6379/0"
     }
   }

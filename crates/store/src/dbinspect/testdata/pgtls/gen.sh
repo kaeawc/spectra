@@ -18,3 +18,5 @@ leaf server "DNS:localhost,IP:127.0.0.1"
 leaf other "DNS:other.example"
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout selfsigned.key.pem -out selfsigned.pem -days 36500 \
   -subj "/CN=localhost" -addext subjectAltName=DNS:localhost,IP:127.0.0.1 2>/dev/null
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout selfother.key.pem -out selfother.pem -days 36500 \
+  -subj "/CN=other.example" -addext subjectAltName=DNS:other.example 2>/dev/null

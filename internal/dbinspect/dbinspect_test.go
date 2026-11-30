@@ -36,6 +36,10 @@ func TestRedactDSN(t *testing.T) {
 			"host=db application_name='a b' password=[redacted]"},
 		{"keyword form ssl key passphrase", "host=db sslpassword=k3y", "host=db sslpassword=[redacted]"},
 		{"keyword form no password", "host=db dbname=orders", "host=db dbname=orders"},
+		{"keyword form with a url-looking value", "host=/var/run/postgresql password=s3cret application_name=svc://x",
+			"host=/var/run/postgresql password=[redacted] application_name=svc://x"},
+		{"keyword form quoted url-looking value", "application_name='a://b c' password='s 3'",
+			"application_name='a://b c' password=[redacted]"},
 		{"bare string", "s3cret", "[redacted]"},
 		{"empty", "", ""},
 	}
@@ -97,9 +101,11 @@ func TestDiscoverEnvRedactsKeywordDSN(t *testing.T) {
 	env := map[string]string{
 		"POSTGRES_DSN": "host=db user=app password='s3 cret' dbname=orders",
 		"POSTGRES_URL": "host=db password=s3cret",
+		"DATABASE_URL": "host=/var/run/postgresql password=s3cret application_name=svc://x",
 	}
 	got := DiscoverEnv(func(k string) string { return env[k] })
 	want := []EnvHint{
+		{Name: "DATABASE_URL", Value: "host=/var/run/postgresql password=[redacted] application_name=svc://x"},
 		{Name: "POSTGRES_URL", Engine: EnginePostgres, Value: "host=db password=[redacted]"},
 		{Name: "POSTGRES_DSN", Engine: EnginePostgres, Value: "host=db user=app password=[redacted] dbname=orders"},
 	}

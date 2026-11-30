@@ -125,7 +125,7 @@ func DiscoverEnv(getenv func(string) string) []EnvHint {
 		switch {
 		case v.secret:
 			hint.Value = redacted
-		case strings.Contains(value, "://"):
+		case hasURLScheme(value):
 			hint.Value = RedactDSN(value)
 			hint.Engine = engineFromScheme(value)
 		case strings.Contains(value, "="):

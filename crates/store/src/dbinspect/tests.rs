@@ -63,6 +63,12 @@ fn redact_dsn_masks_passwords() {
         ("host=db application_name='a b' password=x", "host=db application_name='a b' password=[redacted]"),
         ("host=db sslpassword=k3y", "host=db sslpassword=[redacted]"),
         ("host=db dbname=orders", "host=db dbname=orders"),
+        // `://` inside a value does not make the DSN a URL.
+        (
+            "host=/var/run/postgresql password=s3cret application_name=svc://x",
+            "host=/var/run/postgresql password=[redacted] application_name=svc://x",
+        ),
+        ("application_name='a://b c' password='s 3'", "application_name='a://b c' password=[redacted]"),
     ];
     for (input, want) in cases {
         assert_eq!(redact_dsn(input), want, "{input}");
@@ -115,16 +121,18 @@ fn discover_env_redacts() {
 
 #[test]
 fn discover_env_redacts_keyword_dsns() {
-    let env: BTreeMapEnv =
-        [("POSTGRES_DSN", "host=db user=app password='s3 cret' dbname=orders"), ("POSTGRES_URL", "host=db password=s3cret")]
-            .into_iter()
-            .collect();
+    let env: BTreeMapEnv = [
+        ("POSTGRES_DSN", "host=db user=app password='s3 cret' dbname=orders"),
+        ("DATABASE_URL", "host=/var/run/postgresql password=s3cret application_name=svc://x"),
+    ]
+    .into_iter()
+    .collect();
     let got = discover_env(|k| env.get(k).map(|v| (*v).to_string()).unwrap_or_default());
     let pairs: Vec<(&str, &str, Engine)> = got.iter().map(|h| (h.name.as_str(), h.value.as_str(), h.engine)).collect();
     assert_eq!(
         pairs,
         [
-            ("POSTGRES_URL", "host=db password=[redacted]", Engine::Postgres),
+            ("DATABASE_URL", "host=/var/run/postgresql password=[redacted] application_name=svc://x", Engine::None),
             ("POSTGRES_DSN", "host=db user=app password=[redacted] dbname=orders", Engine::Postgres),
         ]
     );

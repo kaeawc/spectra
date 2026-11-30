@@ -8,7 +8,7 @@ use spectra_base::gojson;
 use spectra_base::proc::{Cmd, Runner};
 use spectra_host::netstate::Connection;
 
-use super::redact::REDACTED as REDACTED_VALUE;
+use super::redact::{REDACTED as REDACTED_VALUE, has_url_scheme};
 use super::{Engine, SQLITE_FILE_SUFFIXES, engine_from_scheme, redact_dsn};
 
 /// One live socket that looks like an app talking to a database server (Go's `Candidate`).
@@ -133,7 +133,7 @@ pub fn discover_env(getenv: impl Fn(&str) -> String) -> Vec<EnvHint> {
         let mut hint = EnvHint { name: name.into(), engine, value: String::new() };
         if secret {
             hint.value = REDACTED_VALUE.into();
-        } else if value.contains("://") {
+        } else if has_url_scheme(&value) {
             hint.value = redact_dsn(&value);
             hint.engine = engine_from_scheme(&value);
         } else if value.contains('=') {

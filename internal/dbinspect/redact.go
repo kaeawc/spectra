@@ -14,13 +14,32 @@ func RedactDSN(dsn string) string {
 	if dsn == "" {
 		return ""
 	}
-	if strings.Contains(dsn, "://") {
+	if hasURLScheme(dsn) {
 		return redactURLDSN(dsn)
 	}
 	if strings.Contains(dsn, "=") {
 		return redactKeywordDSN(dsn)
 	}
 	return redacted
+}
+
+// hasURLScheme reports whether s starts with a URL scheme and "://". A keyword
+// DSN that merely contains "://" in a value (application_name=svc://x) does
+// not, so it takes the keyword path instead of being read as a path-only URL.
+func hasURLScheme(s string) bool {
+	scheme, _, ok := strings.Cut(s, "://")
+	if !ok || scheme == "" {
+		return false
+	}
+	for i, r := range scheme {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
+		case i > 0 && (r >= '0' && r <= '9' || r == '+' || r == '-' || r == '.'):
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func redactURLDSN(dsn string) string {

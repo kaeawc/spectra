@@ -9,7 +9,7 @@ live connections (4):
 
 connection env vars (9):
   DATABASE_URL     postgres://app:[redacted]@db.internal:5432/orders?sslmode=require (postgres)
-  POSTGRES_URL     host=db user=app password=[redacted] dbname=orders (postgres)
+  POSTGRES_URL     host=/var/run/postgresql password=[redacted] application_name=svc://x (postgres)
   POSTGRES_DSN     host=db user=app password=[redacted] dbname=orders (postgres)
   PGHOST           db.internal (postgres)
   PGPASSWORD       [redacted] (postgres)

@@ -14,7 +14,7 @@ use tokio_postgres::types::{FromSql, ToSql, Type};
 use tokio_postgres::{Client, Config};
 
 use super::pg_tls::{self, PgTls};
-use super::pg_types::{self, PG_EPOCH_MICROS, numeric_json};
+use super::pg_types::{self, numeric_json};
 use super::{Conn, Error, Rows, Value, quote_ident, redact_dsn};
 
 /// Forced onto every session in the startup packet, as Go's `readOnlyParams` are pgx
@@ -28,7 +28,7 @@ const APPLICATION_NAME: &str = "spectra-dbinspect";
 /// budget: the connect takes its share and the queries on the session get what is left.
 pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
     let deadline = Instant::now() + timeout;
-    let (cfg, tls) = config(dsn, env)?;
+    let (cfg, tls, mode) = config(dsn, env)?;
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -42,26 +42,42 @@ pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box
             Ok::<_, String>((client, task))
         })
     };
-    let mut connected = attempt(&cfg);
-    // `prefer` and `allow` go on without TLS when the handshake fails (pgx's fallback configs).
-    if let Err(e) = &connected
-        && cfg.get_ssl_mode() == SslMode::Prefer
-        && e.contains(TLS_HANDSHAKE_FAILED)
-    {
-        let mut plain = cfg.clone();
-        plain.ssl_mode(SslMode::Disable);
-        connected = attempt(&plain);
+    let with_mode = |m: SslMode| {
+        let mut c = cfg.clone();
+        c.ssl_mode(m);
+        c
+    };
+    // pgx's fallback configs: `allow` tries plain first and TLS next; `prefer` tries TLS first
+    // and goes on without it when the handshake fails.
+    let mut connected = if mode == pg_tls::SslMode::Allow { attempt(&with_mode(SslMode::Disable)) } else { attempt(&cfg) };
+    if let Err(e) = &connected {
+        let retry = match mode {
+            pg_tls::SslMode::Prefer if e.contains(TLS_HANDSHAKE_FAILED) => Some(SslMode::Disable),
+            pg_tls::SslMode::Allow if !e.contains(INVALID_PASSWORD) => Some(SslMode::Require),
+            _ => None,
+        };
+        if let Some(m) = retry {
+            connected = attempt(&with_mode(m));
+        }
     }
-    let (client, task) = connected.map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
-    Ok(Box::new(PgConn { rt, client: Some(client), task: Some(task), deadline }))
+    match connected {
+        Ok((client, task)) => Ok(Box::new(PgConn { rt: Some(rt), client: Some(client), task: Some(task), deadline })),
+        Err(e) => {
+            // A name lookup still running on a blocking thread must not outlast the deadline.
+            rt.shutdown_background();
+            Err(Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))
+        }
+    }
 }
 
 /// How tokio-postgres starts the error of a failed TLS handshake.
 const TLS_HANDSHAKE_FAILED: &str = "error performing TLS handshake";
+/// The SQLSTATE of a wrong password, which no other TLS setting would fix.
+const INVALID_PASSWORD: &str = "SQLSTATE 28P01";
 
 /// The DSN parsed, with libpq's environment fallbacks for what it leaves unset, and the TLS
 /// connector its `ssl*` settings call for.
-fn config(dsn: &str, env: &dyn Env) -> Result<(Config, PgTls), Error> {
+fn config(dsn: &str, env: &dyn Env) -> Result<(Config, PgTls, pg_tls::SslMode), Error> {
     let tls_error = |e: String| Error::Msg(format!("dbinspect: parse dsn: failed to configure TLS ({e})"));
     let (rest, ssl) = pg_tls::split_ssl(dsn, env).map_err(tls_error)?;
     let tls = pg_tls::connector(&ssl).map_err(tls_error)?;
@@ -102,11 +118,11 @@ fn config(dsn: &str, env: &dyn Env) -> Result<(Config, PgTls), Error> {
     };
     cfg.options(options);
     cfg.application_name(APPLICATION_NAME);
-    Ok((cfg, tls))
+    Ok((cfg, tls, ssl.mode))
 }
 
 struct PgConn {
-    rt: Runtime,
+    rt: Option<Runtime>,
     client: Option<Client>,
     /// The connection task; it sends Terminate once the client is gone.
     task: Option<tokio::task::JoinHandle<()>>,
@@ -119,12 +135,14 @@ impl Drop for PgConn {
     /// sent Terminate and closed the socket, before the runtime is dropped.
     fn drop(&mut self) {
         drop(self.client.take());
+        let Some(rt) = self.rt.take() else { return };
         if let Some(task) = self.task.take() {
             let deadline = self.deadline;
-            self.rt.block_on(async {
+            rt.block_on(async {
                 let _ = tokio::time::timeout_at(deadline, task).await;
             });
         }
+        rt.shutdown_background();
     }
 }
 
@@ -134,7 +152,8 @@ impl Conn for PgConn {
         let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|p| p.as_ref() as &(dyn ToSql + Sync)).collect();
         let Some(client) = &self.client else { return Err("conn closed".into()) };
         let deadline = self.deadline;
-        self.rt.block_on(async {
+        let Some(rt) = &self.rt else { return Err("conn closed".into()) };
+        rt.block_on(async {
             let mut stmt = within(deadline, client.prepare(sql)).await?;
             // numeric is shown as the JSON number pgx's Numeric marshals to.
             let numeric: Vec<bool> = stmt.columns().iter().map(|c| *c.type_() == Type::NUMERIC).collect();
@@ -249,16 +268,8 @@ impl<'a> FromSql<'a> for PgValue {
             Type::JSON => Value::Json(String::from_utf8_lossy(raw).into_owned()),
             // jsonb's binary form is a version byte, then the text.
             Type::JSONB => Value::Json(String::from_utf8_lossy(raw.get(1..).unwrap_or_default()).into_owned()),
-            Type::TIMESTAMP | Type::TIMESTAMPTZ => {
-                let micros = i64::from_sql(&Type::INT8, raw)?;
-                let ts = jiff::Timestamp::from_microsecond(micros.saturating_add(PG_EPOCH_MICROS))?;
-                Value::Time(ts)
-            }
-            Type::DATE => {
-                let days = i32::from_sql(&Type::INT4, raw)?;
-                let ts = jiff::Timestamp::from_second(i64::from(days) * 86_400 + PG_EPOCH_MICROS / 1_000_000)?;
-                Value::Time(ts)
-            }
+            Type::TIMESTAMP | Type::TIMESTAMPTZ => pg_types::timestamp(i64::from_sql(&Type::INT8, raw)?)?,
+            Type::DATE => pg_types::date(i32::from_sql(&Type::INT4, raw)?)?,
             Type::TEXT_ARRAY | Type::NAME_ARRAY | Type::VARCHAR_ARRAY => {
                 let list: Vec<Option<String>> = Vec::from_sql(ty, raw)?;
                 Value::Strings(list.into_iter().map(Option::unwrap_or_default).collect())

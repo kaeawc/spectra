@@ -20,6 +20,7 @@ const CA: &str = include_str!("testdata/pgtls/ca.pem");
 const SERVER: (&str, &str) = (include_str!("testdata/pgtls/server.pem"), include_str!("testdata/pgtls/server.key.pem"));
 const OTHER: (&str, &str) = (include_str!("testdata/pgtls/other.pem"), include_str!("testdata/pgtls/other.key.pem"));
 const SELF_SIGNED: (&str, &str) = (include_str!("testdata/pgtls/selfsigned.pem"), include_str!("testdata/pgtls/selfsigned.key.pem"));
+const SELF_OTHER: (&str, &str) = (include_str!("testdata/pgtls/selfother.pem"), include_str!("testdata/pgtls/selfother.key.pem"));
 
 fn env(vars: &[(&str, &str)]) -> MapEnv {
     MapEnv(vars.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect())
@@ -43,13 +44,17 @@ fn tls_config((cert, key): (&str, &str)) -> Arc<ServerConfig> {
     Arc::new(config)
 }
 
-/// A temp file holding the test CA, removed on drop.
+/// A temp file holding a CA bundle (the test CA unless told otherwise), removed on drop.
 struct CaFile(std::path::PathBuf);
 
 impl CaFile {
     fn new(tag: &str) -> CaFile {
+        CaFile::with(tag, CA)
+    }
+
+    fn with(tag: &str, pem: &str) -> CaFile {
         let path = std::env::temp_dir().join(format!("spectra-pgtls-{}-{tag}.pem", std::process::id()));
-        std::fs::write(&path, CA).expect("write ca");
+        std::fs::write(&path, pem).expect("write ca");
         CaFile(path)
     }
 
@@ -76,6 +81,10 @@ struct Fake {
     /// Answers the first SSL request with `S` and hangs up, so the TLS handshake fails; a second
     /// connection is served as configured.
     broken_tls_first: bool,
+    /// Answers a startup message sent in the clear with this SQLSTATE's error and hangs up.
+    reject_plain: Option<&'static str>,
+    /// How many connections the server takes (default 1).
+    conns: usize,
 }
 
 /// One connection's worth of the PostgreSQL protocol: SSLRequest, startup, then `SELECT 1`
@@ -84,16 +93,16 @@ fn spawn(fake: Fake) -> (u16, JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let port = listener.local_addr().expect("addr").port();
     let handle = std::thread::spawn(move || {
-        let Ok((mut sock, _)) = listener.accept() else { return };
-        if fake.broken_tls_first {
-            let mut head = [0u8; 8];
-            let _ = sock.read_exact(&mut head);
-            let _ = sock.write_all(b"S");
-            drop(sock);
-            let Ok((s, _)) = listener.accept() else { return };
-            sock = s;
+        for n in 0..fake.conns.max(1) {
+            let Ok((mut sock, _)) = listener.accept() else { return };
+            if fake.broken_tls_first && n == 0 {
+                let mut head = [0u8; 8];
+                let _ = sock.read_exact(&mut head);
+                let _ = sock.write_all(b"S");
+                continue;
+            }
+            let _ = serve(&mut sock, &fake);
         }
-        let _ = serve(&mut sock, &fake);
     });
     (port, handle)
 }
@@ -117,6 +126,18 @@ fn serve(sock: &mut TcpStream, fake: &Fake) -> std::io::Result<()> {
                 sock.read_exact(&mut head)?;
             }
         }
+    }
+    if let Some(code) = fake.reject_plain {
+        let mut rest = vec![0u8; (u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize).saturating_sub(8)];
+        sock.read_exact(&mut rest)?;
+        let mut body = Vec::new();
+        for (k, v) in [(b'S', "FATAL"), (b'V', "FATAL"), (b'C', code), (b'M', "no encryption")] {
+            body.push(k);
+            body.extend_from_slice(v.as_bytes());
+            body.push(0);
+        }
+        body.push(0);
+        return sock.write_all(&message(b'E', &body));
     }
     session(sock, head, fake)
 }
@@ -216,10 +237,63 @@ fn prefer_goes_on_without_tls_and_require_does_not() {
 
 #[test]
 fn prefer_falls_back_to_plain_when_the_handshake_fails_and_require_does_not() {
-    let broken = Fake { broken_tls_first: true, ..Fake::default() };
+    let broken = Fake { broken_tls_first: true, conns: 2, ..Fake::default() };
     assert_eq!(select_one(broken.clone(), "sslmode=prefer").expect("prefer falls back").len(), 1);
     let e = select_one(broken, "sslmode=require").expect_err("require does not");
     assert!(e.contains("TLS handshake"), "{e}");
+}
+
+#[test]
+fn allow_tries_plain_first_then_tls() {
+    let tls_only = Fake { tls: Some(SELF_SIGNED), reject_plain: Some("28000"), conns: 2, ..Fake::default() };
+    assert_eq!(select_one(tls_only.clone(), "sslmode=allow").expect("allow retries with TLS").len(), 1);
+    // A wrong password is final; TLS would not change it.
+    let wrong_password = Fake { reject_plain: Some("28P01"), conns: 2, ..tls_only.clone() };
+    let e = select_one(wrong_password, "sslmode=allow").expect_err("password");
+    assert!(e.contains("28P01"), "{e}");
+    // The other modes do not try plain after a refusal: prefer starts with TLS and takes the server's word.
+    assert_eq!(select_one(tls_only, "sslmode=prefer").expect("prefer uses TLS first").len(), 1);
+}
+
+#[test]
+fn a_self_signed_ca_certificate_used_as_the_servers_is_trusted_when_it_is_the_root() {
+    // `openssl req -x509` makes a CA:TRUE certificate; webpki refuses those as end entities, Go accepts
+    // one that is in the roots.
+    let root = CaFile::with("self-root", SELF_SIGNED.0);
+    for mode in ["verify-ca", "verify-full", "require"] {
+        let params = format!("sslmode={mode} sslrootcert={}", root.path());
+        assert_eq!(select_one(tls(SELF_SIGNED), &params).unwrap_or_else(|e| panic!("{mode}: {e}")).len(), 1);
+    }
+    // Only that exact certificate: another self-signed one, or a CA-signed leaf, is still untrusted.
+    let e = select_one(tls(SELF_OTHER), &format!("sslmode=verify-ca sslrootcert={}", root.path())).expect_err("other self-signed");
+    assert!(e.contains("TLS handshake"), "{e}");
+    let e = select_one(tls(SERVER), &format!("sslmode=verify-ca sslrootcert={}", root.path())).expect_err("leaf of another CA");
+    assert!(e.contains("TLS handshake"), "{e}");
+}
+
+#[test]
+fn a_trusted_self_signed_certificate_still_has_its_name_checked_for_verify_full() {
+    let root = CaFile::with("self-other", SELF_OTHER.0);
+    let params = format!("sslmode=verify-full sslrootcert={}", root.path());
+    let e = select_one(tls(SELF_OTHER), &params).expect_err("name mismatch");
+    assert!(e.contains("TLS handshake") && e.contains("not valid for name"), "{e}");
+    let params = format!("sslmode=verify-ca sslrootcert={}", root.path());
+    assert_eq!(select_one(tls(SELF_OTHER), &params).expect("verify-ca ignores the name").len(), 1);
+}
+
+#[test]
+fn a_trusted_self_signed_certificate_must_be_within_its_validity_period() {
+    use rustls::pki_types::{ServerName, UnixTime};
+
+    let root = CaFile::with("self-expiry", SELF_SIGNED.0);
+    let verifier = super::pg_tls::verifier_for_tests(root.path());
+    let der = CertificateDer::from(der(SELF_SIGNED.0));
+    let name = ServerName::try_from("127.0.0.1").expect("name");
+    let at = |secs: u64| verifier.verify_server_cert(&der, &[], &name, &[], UnixTime::since_unix_epoch(Duration::from_secs(secs)));
+    // 2030 is inside the 100 years; 2000 is before the certificate existed and 2200 is after.
+    assert!(at(1_900_000_000).is_ok());
+    assert!(matches!(at(946_684_800), Err(rustls::Error::InvalidCertificate(rustls::CertificateError::NotValidYet))));
+    assert!(matches!(at(7_258_118_400), Err(rustls::Error::InvalidCertificate(rustls::CertificateError::Expired))));
 }
 
 #[test]
