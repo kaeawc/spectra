@@ -314,10 +314,11 @@ mod tests {
     }
 
     /// The table entry an advertised interface runs: its argv's first word, or `inspect` when the
-    /// argv starts with a flag (Go's fallback). None when the table has no such entry.
+    /// argv starts with a flag (Go's fallback). None when the interface has no argv or the table
+    /// has no such entry.
     fn entry_for<'a>(table: &'a [Subcommand], iface: &spectra_protocol::SpectraInterface) -> Option<&'a Subcommand> {
-        let first = iface.argv.as_deref().and_then(<[String]>::first).map(String::as_str);
-        let name = first.filter(|w| !w.starts_with('-')).unwrap_or("inspect");
+        let first = iface.argv.as_deref()?.first()?.as_str();
+        let name = if first.starts_with('-') { "inspect" } else { first };
         table.iter().find(|sc| sc.name == name)
     }
 
