@@ -40,7 +40,7 @@ unsigned archives only and uploads them as a workflow artifact.
 
 For tag pushes, a `codesign` job on macOS, inside the `release` environment,
 Developer ID signs `spectra`, `spectra-mcp` and `spectra-helper` in both
-darwin archives with the hardened runtime and a secure timestamp
+darwin archives (and `Spectra.app` in the desktop ones) with the hardened runtime and a secure timestamp
 (`scripts/sign-darwin-archives.sh`), and notarizes them with an App Store
 Connect API key (`scripts/notarize-archives.sh`). notarytool accepts only zip,
 dmg and pkg files, so the binaries go up in one zip; Apple records each
@@ -68,12 +68,31 @@ manifest over the real archives with a throwaway key as a dry run. A manual
 `workflow_dispatch` run stops there. After `codesign` and `sign`, the `attest`
 job attaches SLSA build provenance and the SBOM to each final archive as GitHub
 artifact attestations; check one with
-`gh attestation verify spectra_<tag>_<os>_<arch>.tar.gz --repo kaeawc/spectra`.
+`gh attestation verify spectra_<tag>_<os>_<arch>.tar.gz --repo kaeawc/spectra`
+(`spectra-desktop_<tag>_darwin_<arch>.tar.gz` the same way).
+
+The desktop app (`desktop/`, its own cargo workspace and lockfile) ships on the same
+release. The `desktop` matrix runs `scripts/dist-desktop.sh` on the same two native darwin
+runners with `cargo build --locked --profile dist` (desktop's own `[profile.dist]`, matching the
+root one), bundles `Spectra.app` with `desktop/scripts/desktop-app.sh`, and writes
+`spectra-desktop_<tag>_darwin_<arch>.tar.gz` and its SBOM. Each job checks the bundle's version,
+then launches it and waits for Rune's ready receipt
+(`scripts/release-desktop-launch.sh`). The `codesign` job signs and notarizes the bundles with
+the same identity, options and notarytool submission as the CLI binaries (the list of what is
+signed in each archive is `scripts/release-darwin-targets.sh`), assesses them with `spctl`, and
+launches the signed `arm64` bundle to the ready receipt again, where a hardened runtime the app
+cannot run under would show. `SHA256SUMS`, the attestations and the SBOMs cover the desktop
+archives; the signed manifest does not, because the manifest format lists one `spectra_<tag>_<os>_<arch>`
+artifact per platform. The desktop's version must equal the workspace version
+(`scripts/release-desktop-version.sh`, run by the `ci.yml` `validate-workflows` job and by the
+desktop build): after bumping the root `[workspace.package]` version, set `desktop/Cargo.toml`'s
+`[package]` version to it and run `cargo update --workspace` in `desktop/`.
 
 Published release assets are the four platform archives
 (`spectra_<tag>_{darwin,linux}_{arm64,amd64}.tar.gz`, each with `spectra`,
-`spectra-mcp` and `spectra-helper`), the per-archive `spectra_<tag>_<os>_<arch>.cdx.json`
-SBOMs, `SHA256SUMS`, `checksums.txt` (the same file under the name the install
+`spectra-mcp` and `spectra-helper`), the two desktop archives
+(`spectra-desktop_<tag>_darwin_{arm64,amd64}.tar.gz`, each with `Spectra.app`), the
+per-archive `.cdx.json` SBOMs, `SHA256SUMS`, `checksums.txt` (the same file under the name the install
 script and formula render read), `spectra-release.json`,
 `spectra-release.json.sig`, and the rendered Homebrew formula `spectra.rb`.
 The formula is kept outside the signed manifest, which covers the archives.
