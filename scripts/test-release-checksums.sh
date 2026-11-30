@@ -35,7 +35,7 @@ for platform in linux_arm64 darwin_amd64 linux_amd64 darwin_arm64; do
     echo '{}' > "$D/spectra_${TAG}_${platform}.cdx.json"
 done
 
-check "checksums are written" pass "$(passes "$BASH_BIN" "$HERE/release-checksums.sh" "$D")"
+check "checksums are written" pass "$(passes "$BASH_BIN" "$HERE/release-checksums.sh" "$D" "$TAG")"
 check "SHA256SUMS equals checksums.txt" pass "$(passes cmp "$D/SHA256SUMS" "$D/checksums.txt")"
 check "archives only, sorted" \
     "spectra_${TAG}_darwin_amd64.tar.gz spectra_${TAG}_darwin_arm64.tar.gz spectra_${TAG}_linux_amd64.tar.gz spectra_${TAG}_linux_arm64.tar.gz" \
@@ -49,14 +49,20 @@ check "formula renders from the checksums" pass \
     "$(passes "$BASH_BIN" "$HERE/release-formula.sh" "$TAG" "$D" "$WORK/spectra.rb")"
 check "formula carries the linux arm64 sum" 1 "$(grep -c "sha256 \"$want\"" "$WORK/spectra.rb")"
 
+# Archives of another version in the same directory stay out of the files.
+echo stale > "$D/spectra_v0.0.1_linux_amd64.tar.gz"
+"$BASH_BIN" "$HERE/release-checksums.sh" "$D" "$TAG"
+check "other versions are not listed" 0 "$(grep -c v0.0.1 "$D/SHA256SUMS" || true)"
+rm "$D/spectra_v0.0.1_linux_amd64.tar.gz"
+
 # A rerun after an archive changes (the codesign step) replaces both files.
 echo "signed" >> "$D/spectra_${TAG}_darwin_arm64.tar.gz"
-"$BASH_BIN" "$HERE/release-checksums.sh" "$D"
+"$BASH_BIN" "$HERE/release-checksums.sh" "$D" "$TAG"
 check "rerun covers the changed archive" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c checksums.txt")"
 
 E="$WORK/empty"
 mkdir -p "$E"
-check "empty dist fails" fail "$(passes "$BASH_BIN" "$HERE/release-checksums.sh" "$E")"
+check "empty dist fails" fail "$(passes "$BASH_BIN" "$HERE/release-checksums.sh" "$E" "$TAG")"
 check "usage error" fail "$(passes "$BASH_BIN" "$HERE/release-checksums.sh")"
 
 exit "$fail"

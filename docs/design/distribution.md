@@ -6,7 +6,7 @@ Spectra can do. This page captures the analysis behind the current
 release packaging now present in-tree, and why the Mac App Store is out
 of scope for the full product.
 
-Spectra also ships Linux archives. the release workflow builds
+Spectra also ships Linux archives. The release workflow builds
 `linux_amd64` and `linux_arm64` tarballs (static musl, on native runners)
 alongside the macOS ones, and each Linux archive includes the systemd unit
 templates in `packaging/systemd/`. On Linux the daemon installs as a

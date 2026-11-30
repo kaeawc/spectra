@@ -188,7 +188,7 @@ for triple in "${targets[@]}"; do
     build_one "$triple"
 done
 
-bash "$ROOT/scripts/release-checksums.sh" "$DIST_DIR"
+bash "$ROOT/scripts/release-checksums.sh" "$DIST_DIR" "$VERSION"
 
 rm -rf "$DIST_DIR/stage"
 echo "Wrote release archives to $DIST_DIR"

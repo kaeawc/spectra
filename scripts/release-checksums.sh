@@ -3,26 +3,27 @@ set -euo pipefail
 
 # Write the release checksums for every archive in a dist directory.
 #
-# Usage: scripts/release-checksums.sh <dist_dir>
+# Usage: scripts/release-checksums.sh <dist_dir> <tag>
 #
-# Hashes dist/spectra_*.tar.gz into dist/SHA256SUMS and an identical
+# Hashes dist/spectra_<tag>_*.tar.gz into dist/SHA256SUMS and an identical
 # dist/checksums.txt. SHA256SUMS is the conventional name and the file the
 # release attestation subjects come from; checksums.txt is the name that
 # scripts/install.sh, scripts/release-formula.sh and the sign step already
 # read, so both are published until those move.
 
-if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 <dist_dir>" >&2
+if [[ $# -ne 2 ]]; then
+    echo "Usage: $0 <dist_dir> <tag>" >&2
     exit 2
 fi
 DIST_DIR="$(cd "$1" && pwd)"
+TAG="$2"
 
 # Sorted names keep the file stable no matter which runner merged the archives.
 export LC_ALL=C
 cd "$DIST_DIR"
-archives=(spectra_*.tar.gz)
+archives=(spectra_"${TAG}"_*.tar.gz)
 if [[ ! -f "${archives[0]}" ]]; then
-    echo "error: no spectra_*.tar.gz archives in $DIST_DIR" >&2
+    echo "error: no spectra_${TAG}_*.tar.gz archives in $DIST_DIR" >&2
     exit 1
 fi
 

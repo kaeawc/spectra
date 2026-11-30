@@ -138,7 +138,7 @@ make_dist() {
         done
     done
     rm -rf "$dir/stage"
-    "$BASH_BIN" "$HERE/release-checksums.sh" "$dir"
+    "$BASH_BIN" "$HERE/release-checksums.sh" "$dir" "$TAG"
 }
 
 check() {

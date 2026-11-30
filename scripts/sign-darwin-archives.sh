@@ -62,5 +62,5 @@ for arch in arm64 amd64; do
     echo "Signed $name"
 done
 
-bash "$ROOT/scripts/release-checksums.sh" "$DIST_DIR"
+bash "$ROOT/scripts/release-checksums.sh" "$DIST_DIR" "$TAG"
 echo "Rewrote $DIST_DIR/SHA256SUMS and $DIST_DIR/checksums.txt"

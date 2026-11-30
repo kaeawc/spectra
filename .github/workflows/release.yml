@@ -168,7 +168,7 @@ jobs:
               fi
             done
           done
-          bash scripts/release-checksums.sh dist
+          bash scripts/release-checksums.sh dist "$VERSION"
           (cd dist && shasum -a 256 -c SHA256SUMS)
       # The formula lives outside dist/ so the signed manifest covers exactly
       # the archives. Tag pushes re-render it in the codesign job, after the
