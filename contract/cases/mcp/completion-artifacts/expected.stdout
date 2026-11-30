@@ -4,7 +4,7 @@
 {"jsonrpc":"2.0","id":3,"result":{"completion":{"values":["sample-21-20260102T000000Z-bb.txt","sample-20-20260101T000000Z-aa.txt"]}}}
 {"jsonrpc":"2.0","id":4,"result":{"completion":{"values":["flame-20-20260101T000000Z-dd.collapsed","flame-20-20260101T000000Z-cc.jfr","flame-20-20260101T000000Z-bb.html","flame-20-20260101T000000Z-aa.svg"]}}}
 {"jsonrpc":"2.0","id":5,"result":{"completion":{"values":["flame-20-20260101T000000Z-dd.collapsed"]}}}
-{"jsonrpc":"2.0","id":6,"result":{"completion":{"values":["heap-23-20260101T000000Z-dd.json","heap-22-20260101T000000Z-cc.json","heap-21-20260101T000000Z-bb.json","heap-20-20260101T000000Z-aa.json"]}}}
+{"jsonrpc":"2.0","id":6,"result":{"completion":{"values":["heap-26-20260101T000000Z-gg.json","heap-25-20260101T000000Z-ff.json","heap-24-20260101T000000Z-ee.json","heap-23-20260101T000000Z-dd.json","heap-22-20260101T000000Z-cc.json","heap-21-20260101T000000Z-bb.json","heap-20-20260101T000000Z-aa.json"]}}}
 {"jsonrpc":"2.0","id":7,"result":{"completion":{"values":[]}}}
 {"jsonrpc":"2.0","id":8,"result":{"completion":{"values":[]}}}
 {"jsonrpc":"2.0","id":9,"result":{"completion":{"values":[]}}}

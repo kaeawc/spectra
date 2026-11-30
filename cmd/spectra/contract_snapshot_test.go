@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -211,6 +212,30 @@ func ctSnapshotStore(t *testing.T) *ctSnapshotSeed {
 	}}
 }
 
+// ctSnapshotOddTimes is a database whose stored blobs spell taken_at in forms
+// Go's time.Parse takes and a strict RFC 3339 reader does not: a one-digit
+// hour with a comma fraction, and a ten-digit fraction (Go keeps nine).
+func ctSnapshotOddTimes(t *testing.T) *ctSnapshotSeed {
+	t.Helper()
+	mac := "00000000-0000-4000-8000-0000000000AA"
+	blob := func(id, canonical, odd string) string {
+		b := ctSnapshotDarwinBlob(t, id, "live", "", canonical)
+		from := `"taken_at":"` + canonical + `"`
+		if !strings.Contains(b, from) {
+			t.Fatalf("blob %s has no %s", id, from)
+		}
+		return strings.Replace(b, from, `"taken_at":"`+odd+`"`, 1)
+	}
+	row := func(id, canonical, odd string) ctSnapshotSeedRow {
+		return ctSnapshotSeedRow{ID: id, MachineUUID: mac, TakenAt: odd, Kind: "live", SpectraVer: "0.9.0", Hostname: "build-mac", OSName: "macOS", OSVersion: "15.6.1",
+			SnapshotJSON: blob(id, canonical, odd)}
+	}
+	return &ctSnapshotSeed{Snapshots: []ctSnapshotSeedRow{
+		row("snap-odd-hour", "2026-11-24T09:30:00.5Z", "2026-11-24T9:30:00,5Z"),
+		row("snap-odd-frac", "2026-11-25T09:30:00.123456789Z", "2026-11-25T09:30:00.1234567891Z"),
+	}}
+}
+
 // ctSnapshotLiveOnly is a database with live snapshots only.
 func ctSnapshotLiveOnly() *ctSnapshotSeed {
 	row := func(id, at string) ctSnapshotSeedRow {
@@ -323,6 +348,14 @@ func TestContractSnapshotQueryCases(t *testing.T) {
 		{"usage-baseline-name-twice", home, nil, []string{"snapshot", "--baseline", "--name", "x", "rel"}},
 		{"usage-create-extra-args", home, nil, []string{"snapshot", "create", "a"}},
 	}
+	odd := ctSnapshotOddTimes(t)
+	runs = append(runs,
+		run{"show-odd-time-json", home, odd, []string{"snapshot", "show", "--json", "snap-odd-hour"}},
+		run{"show-odd-time-text", home, odd, []string{"snapshot", "show", "snap-odd-hour"}},
+		run{"show-odd-fraction-json", home, odd, []string{"snapshot", "show", "--json", "snap-odd-frac"}},
+		run{"diff-odd-times-text", home, odd, []string{"snapshot", "diff", "snap-odd-hour", "snap-odd-frac"}},
+		run{"diff-odd-times-json", home, odd, []string{"snapshot", "diff", "--json", "snap-odd-hour", "snap-odd-frac"}},
+	)
 	for _, sub := range [][]string{{"snapshot"}, {"snapshot", "create"}, {"snapshot", "list"}, {"snapshot", "show"}, {"snapshot", "diff"}, {"snapshot", "prune"}, {"snapshot", "baseline", "list"}, {"snapshot", "baseline", "drop"}} {
 		name := "flag"
 		for _, s := range sub[1:] {
