@@ -315,6 +315,7 @@ func TestContractMallocHistoryCases(t *testing.T) {
 	sudoCall := []string{"/usr/bin/sudo", bin, "4012", "-allBySize"}
 	sites, traces := ctOK(ctMallocHistoryAllBySize), ctOK(ctMallocHistoryAddress)
 	disabled := ctExit(1, "", "malloc_history[9001]: process 4012 is not being recorded: Malloc stack logging was not enabled\n")
+	noStackLogs := ctExit(249, "", "The target process has no stack logs.  Run it with the MallocStackLogging environment variable set to get stack logs.\n")
 	scenarios := []ctVmmapScenario{
 		{name: "text", args: []string{"malloc-history", "4012"}, call: call, resp: sites},
 		{name: "json", args: []string{"malloc-history", "--json", "4012"}, call: call, resp: sites},
@@ -336,10 +337,10 @@ func TestContractMallocHistoryCases(t *testing.T) {
 		{name: "logging-disabled-exit0", args: []string{"malloc-history", "--address", addr, "4012"}, call: addrCall,
 			resp: ctOK("STACK LOGGING is NOT RECORDING for this process\n")},
 		// What malloc_history on macOS 26 prints for a target without
-		// MallocStackLogging: StackLoggingDisabled does not match it, so
-		// this is the generic failure.
-		{name: "no-stack-logs-macos26", args: []string{"malloc-history", "4012"}, call: call,
-			resp: ctExit(249, "", "The target process has no stack logs.  Run it with the MallocStackLogging environment variable set to get stack logs.\n")},
+		// MallocStackLogging: it never says "stack logging", so
+		// StackLoggingDisabled matches the "no stack logs" text on its own.
+		{name: "no-stack-logs-macos26", args: []string{"malloc-history", "4012"}, call: call, resp: noStackLogs},
+		{name: "no-stack-logs-macos26-json", args: []string{"malloc-history", "--json", "4012"}, call: call, resp: noStackLogs},
 		{name: "exit-error", args: []string{"malloc-history", "4012"}, call: call, resp: ctExit(1, "", "malloc_history: no process with pid 4012\n")},
 		{name: "killed", args: []string{"malloc-history", "4012"}, call: call, resp: ctExit(-1, "", "")},
 		{name: "spawn-error", args: []string{"malloc-history", "4012"}, call: call, resp: ctVmmapSpawnErr(bin)},

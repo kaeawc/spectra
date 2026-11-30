@@ -48,7 +48,9 @@ impl Tree {
     /// Stand-ins for the external tools a daemon would run, first on the tree's `PATH`: `jps` lists
     /// no JVM and `jcmd` and `jstat` fail, so a daemon in this tree never discovers, or attaches
     /// to, a JVM the test did not start; `atos` answers one fixed frame per call, so no binary on
-    /// the machine is symbolicated.
+    /// the machine is symbolicated. `sample` and `lsmp` fail the same way, and [`Tree::command`]
+    /// points `SPECTRA_SAMPLE_BIN` and `SPECTRA_LSMP_BIN` at them, since whatswrong runs those two
+    /// by absolute path unless told otherwise.
     fn stub_external_tools(&self) {
         use std::os::unix::fs::PermissionsExt;
         let bin = self.0.join("bin");
@@ -60,6 +62,7 @@ impl Tree {
             ("atos", "echo 'stub_symbol (in stub) (stub.c:1)'"),
             ("sample", "echo 'stub: no such process' >&2; exit 1"),
             ("spindump", "echo 'stub: no such process' >&2; exit 1"),
+            ("lsmp", "echo 'stub: no such process' >&2; exit 1"),
         ] {
             let path = bin.join(tool);
             std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("stub tool");
@@ -72,11 +75,13 @@ impl Tree {
     fn command(&self, exe: &Path) -> Command {
         let mut c = Command::new(exe);
         let mut path = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect::<Vec<_>>();
-        if self.0.join("bin").is_dir() {
-            path.insert(0, self.0.join("bin"));
+        c.env_clear();
+        let stubs = self.0.join("bin");
+        if stubs.is_dir() {
+            c.env("SPECTRA_SAMPLE_BIN", stubs.join("sample")).env("SPECTRA_LSMP_BIN", stubs.join("lsmp"));
+            path.insert(0, stubs);
         }
-        c.env_clear()
-            .env("PATH", std::env::join_paths(path).expect("PATH"))
+        c.env("PATH", std::env::join_paths(path).expect("PATH"))
             .env("HOME", self.0.join("home"))
             .env("TMPDIR", self.0.join("tmp"))
             .env("SPECTRA_DAEMON_DIR", self.0.join("d"))
@@ -456,7 +461,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     // reaches for pid 1, whose lineage and owner depend on how the host was booted.
     let sleeper = ChildDaemon(Command::new("sleep").arg("300").stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn sleep"));
     let me = sleeper.0.id();
-    let mut calls: Vec<(&str, String)> = vec![
+    let calls: Vec<(&str, String)> = vec![
         ("memory.current", r#"{"refresh":true}"#.to_string()),
         ("thermal.current", r#"{"refresh":true}"#.to_string()),
         ("power.current", r#"{"refresh":true}"#.to_string()),
@@ -480,13 +485,9 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
             "idle.report",
             format!(r#"{{"roots":["/tmp"],"min_age_ms":600000,"max_cpu":1,"window_ms":200,"timeout_ms":20000,"exclude_pid":{me}}}"#),
         ),
+        // On macOS this may run `sample` and `lsmp` on a busy XPC service; the stubs stand in.
+        ("whatswrong.current", r#"{"refresh":true}"#.to_string()),
     ];
-    // On macOS whatswrong attributes a busy XPC service by running `/usr/bin/sample` (and
-    // `/usr/bin/lsmp`) on it. Both builds use those absolute paths, so no stub on `PATH` stands in,
-    // and the call would sample a live system process. Elsewhere the attribution never runs.
-    if !cfg!(target_os = "macos") {
-        calls.push(("whatswrong.current", r#"{"refresh":true}"#.to_string()));
-    }
     let mut differ = Vec::new();
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));

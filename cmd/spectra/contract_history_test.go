@@ -603,7 +603,7 @@ func ctTimelineSources(t *testing.T, env *contractProcEnv) []timeline.Source {
 			q.Runner = logquery.RunnerFunc(run)
 			q.Now = func() time.Time { return now }
 			return logquery.Run(ctx, q)
-		}},
+		}, Now: func() time.Time { return now }},
 		timeline.InstallSource{Fetch: func(ctx context.Context) ([]updates.InstallEntry, error) {
 			out := func(ctx context.Context, name string, args ...string) ([]byte, error) {
 				stdout, _, err := run(ctx, name, args...)
@@ -664,9 +664,9 @@ func TestContractTimelineCases(t *testing.T) {
 			defer func() { timelineHost = orig }()
 			now := contractProcTime(t)
 			timelineHost.now = func() time.Time { return now }
-			timelineHost.sources = func(kind hostos.Kind) ([]timeline.Source, string) {
+			timelineHost.sources = func(kind hostos.Kind, _ func() time.Time) ([]timeline.Source, string) {
 				if env.os == hostos.Linux {
-					return timeline.HostSources(kind, env.opts)
+					return timeline.HostSources(kind, env.opts, func() time.Time { return now })
 				}
 				return ctTimelineSources(t, env), ""
 			}

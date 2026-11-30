@@ -1,1 +1,1 @@
-malloc-history failed for PID 4012: malloc_history: exit status 249
+malloc-history: PID 4012 has no malloc stack logging — relaunch the target with MallocStackLogging=1 in its environment

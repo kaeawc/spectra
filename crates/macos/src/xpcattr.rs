@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use serde::Serialize;
+use spectra_base::env::Env;
 use spectra_base::gojson::{self, GoDuration};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_base::proc::{Cmd, RunError, Runner};
@@ -253,6 +254,32 @@ pub struct Options {
     pub os: Kind,
     /// How long each tool may run (Go's context deadline); `None` is no limit.
     pub timeout: Option<Duration>,
+    /// The `sample` and `lsmp` binaries an unprivileged run uses instead of [`SAMPLE_BIN`] and
+    /// [`LSMP_BIN`]; empty keeps the default. See [`Options::with_tool_overrides`].
+    pub sample_bin: String,
+    pub lsmp_bin: String,
+}
+
+/// The tools' default paths, and the variables that point an unprivileged run at another binary
+/// (a test's stub, or a `sample` or `lsmp` installed elsewhere).
+pub const SAMPLE_BIN: &str = "/usr/bin/sample";
+pub const LSMP_BIN: &str = "/usr/bin/lsmp";
+pub const ENV_SAMPLE_BIN: &str = "SPECTRA_SAMPLE_BIN";
+pub const ENV_LSMP_BIN: &str = "SPECTRA_LSMP_BIN";
+
+impl Options {
+    /// Reads the tool overrides from `env`, as Go's `Capture` reads them from `Options.Getenv`.
+    pub fn with_tool_overrides(mut self, env: &dyn Env) -> Self {
+        self.sample_bin = env.var(ENV_SAMPLE_BIN).unwrap_or_default();
+        self.lsmp_bin = env.var(ENV_LSMP_BIN).unwrap_or_default();
+        self
+    }
+
+    /// The binary to run for a capture tool: the override when set, else `default`. Under sudo it
+    /// is always `default`, so the environment never picks what runs as root.
+    fn tool_path<'a>(&'a self, over: &'a str, default: &'a str) -> &'a str {
+        if self.sudo || over.is_empty() { default } else { over }
+    }
 }
 
 /// Go's `Capture`: samples the service (and, when the sample names no clients, reads its Mach
@@ -273,10 +300,11 @@ pub fn capture(o: &Options, runner: &dyn Runner, procs: &dyn Fn() -> Vec<Info>) 
     let table = procs();
     let pid = o.pid.to_string();
     // -file /dev/stdout stops sample from also leaving a report in /tmp.
-    let sample_out = run_tool(o, runner, "sample", "/usr/bin/sample", &[&pid, &secs.to_string(), "10", "-file", "/dev/stdout"])?;
+    let sample_out =
+        run_tool(o, runner, "sample", o.tool_path(&o.sample_bin, SAMPLE_BIN), &[&pid, &secs.to_string(), "10", "-file", "/dev/stdout"])?;
     let mut lsmp_out = Vec::new();
     if parse_queue_clients(&sample_out).is_empty() {
-        match run_tool(o, runner, "lsmp", "/usr/bin/lsmp", &["-p", &pid]) {
+        match run_tool(o, runner, "lsmp", o.tool_path(&o.lsmp_bin, LSMP_BIN), &["-p", &pid]) {
             Ok(out) => lsmp_out = out,
             Err(e) if o.sudo => return Err(e),
             Err(_) => {}

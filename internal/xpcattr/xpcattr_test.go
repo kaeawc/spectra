@@ -210,6 +210,46 @@ func TestCaptureDarwinFallsBackToLsmp(t *testing.T) {
 	}
 }
 
+// The overrides let a test stand in for sample and lsmp; sudo never takes
+// them, so the environment cannot choose what runs as root.
+func TestCaptureToolOverrides(t *testing.T) {
+	defer hostos.SetForTest(hostos.Darwin)()
+	env := map[string]string{EnvSampleBin: "/tmp/stub/sample", EnvLsmpBin: "/tmp/stub/lsmp"}
+	for _, c := range []struct {
+		name string
+		sudo bool
+		want string
+	}{
+		{"unprivileged", false, "/tmp/stub/sample,/tmp/stub/lsmp"},
+		{"sudo", true, "/usr/bin/sudo -n /usr/bin/sample,/usr/bin/sudo -n /usr/bin/lsmp"},
+	} {
+		var cmds []string
+		fake := runnerFunc(func(cmd proc.Cmd) (proc.Result, error) {
+			// The tool is the command, or sudo's second argument.
+			tool := cmd.Name
+			if cmd.Name == "/usr/bin/sudo" {
+				tool = cmd.Args[1]
+				cmds = append(cmds, cmd.Name+" "+cmd.Args[0]+" "+tool)
+			} else {
+				cmds = append(cmds, tool)
+			}
+			if strings.HasSuffix(tool, "/sample") {
+				return proc.Result{Stdout: []byte(fixture(t, "sample_no_pid.txt"))}, nil
+			}
+			return proc.Result{Stdout: []byte(fixture(t, "lsmp_holders.txt"))}, nil
+		})
+		_, err := Capture(context.Background(), Options{PID: 17874, Sudo: c.sudo, Runner: fake,
+			Getenv: func(k string) string { return env[k] },
+			Procs:  func(context.Context) []process.Info { return testProcs() }})
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := strings.Join(cmds, ","); got != c.want {
+			t.Errorf("%s: ran %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
 type runnerFunc func(proc.Cmd) (proc.Result, error)
 
 func (f runnerFunc) Run(_ context.Context, c proc.Cmd) (proc.Result, error) { return f(c) }
