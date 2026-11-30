@@ -3,9 +3,9 @@
 //!
 //! Every Spectra call still goes through [`crate::run::run_until`]; it asks [`answer`] first,
 //! and [`route`] decides, in one table, whether the daemon answers that call or the CLI runs.
-//! The Machine page's readings, a page's Logs and the Startup page's services ask through
-//! [`crate::run::ask_daemon`] instead: when the daemon doesn't answer one, the command layer
-//! reads it in-process rather than the CLI.
+//! The Machine page's readings, a page's Logs, the Startup page's services and the Overview's
+//! "Right now" ask through [`crate::run::ask_daemon`] instead: when the daemon doesn't answer
+//! one, the command layer reads it in-process rather than the CLI.
 //! Each entry applies only while `daemon.status` lists its method, so a newer daemon's methods
 //! switch on by themselves.
 //!
@@ -363,7 +363,8 @@ pub static TABLE: &[Entry] = &[
         method: NETWORK,
         answer: network,
     },
-    // The Overview's "Right now", from the daemon's cached look (stale by at most minutes).
+    // The Overview's "Right now", from the daemon's cached look (stale by at most minutes). One
+    // the daemon doesn't answer is read in-process, never by the CLI.
     Entry {
         cli: &["whatswrong", "--json"],
         method: WHATSWRONG,

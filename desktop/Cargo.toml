@@ -24,6 +24,11 @@ kae-spectra-macos = { path = "../crates/macos" }
 # The JVM inspection types (running JVMs, thread dumps, heap histograms and dumps, GC, NMT,
 # flight recordings) the command layer answers in.
 kae-spectra-jvm = { path = "../crates/jvm" }
+# The stored-history types the command layer answers in: snapshot rows, a snapshot diff, memory
+# anomalies and the timeline. Without `db`, as the command layer is built here.
+kae-spectra-store = { path = "../crates/store", default-features = false }
+# The ranked "what's wrong" report the command layer answers in.
+kae-spectra-rules = { path = "../crates/rules" }
 # The seams a command-layer call runs on (its subprocess runner, sleeper and environment), which
 # the desktop wraps so a reading stops at its deadline or when the app quits.
 kae-spectra-base = { path = "../crates/base" }
