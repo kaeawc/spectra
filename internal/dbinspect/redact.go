@@ -52,6 +52,13 @@ func redactURLDSN(dsn string) string {
 			u.User = url.UserPassword(u.User.Username(), redacted)
 		}
 	}
+	if u.RawQuery != "" {
+		q, ok := redactQuery(u.RawQuery)
+		if !ok {
+			return redacted
+		}
+		u.RawQuery = q
+	}
 	// url.UserPassword escapes the placeholder's brackets; undo that so the
 	// output reads as [redacted] rather than %5Bredacted%5D.
 	return strings.Replace(u.String(), url.QueryEscape(redacted), redacted, 1)
@@ -59,6 +66,76 @@ func redactURLDSN(dsn string) string {
 
 // secretKeywords are the libpq keywords whose values are masked.
 var secretKeywords = []string{"password", "sslpassword"}
+
+// secretQueryKeys are the URL query parameters whose values are masked: the
+// libpq URI form's password and sslpassword (Connector/J and redis-py style
+// URLs spell the first the same way), plus the two spellings the MongoDB
+// driver accepts for the client key file's passphrase. go-redis and the MySQL
+// driver take no password from the query, so nothing more is listed for them.
+var secretQueryKeys = []string{"password", "sslpassword", "tlscertificatekeyfilepassword", "sslclientcertificatekeypassword"}
+
+// redactQuery masks the value of each secret parameter in a raw URL query,
+// keeping every other parameter, the order and the separators as written.
+// Parameters are separated by "&" or ";" (the MongoDB driver splits on both),
+// and keys are percent-decoded and compared case-insensitively, as the libpq
+// and MongoDB URI parsers do. It reports false when a key is not valid
+// percent-encoding, so the caller redacts the whole DSN.
+func redactQuery(query string) (string, bool) {
+	var b strings.Builder
+	for query != "" {
+		end := strings.IndexAny(query, "&;")
+		if end < 0 {
+			end = len(query)
+		}
+		param := query[:end]
+		if rawKey, _, hasValue := strings.Cut(param, "="); hasValue {
+			key, err := url.PathUnescape(rawKey)
+			if err != nil {
+				return "", false
+			}
+			if isSecretQueryKey(key) {
+				param = rawKey + "=" + redacted
+			}
+		}
+		b.WriteString(param)
+		if end < len(query) {
+			b.WriteByte(query[end])
+			end++
+		}
+		query = query[end:]
+	}
+	return b.String(), true
+}
+
+func isSecretQueryKey(key string) bool {
+	for _, k := range secretQueryKeys {
+		if asciiEqualFold(key, k) {
+			return true
+		}
+	}
+	return false
+}
+
+// asciiEqualFold is strings.EqualFold limited to ASCII, so Go and the Rust
+// port agree: EqualFold also folds "ſ" (U+017F) to "s".
+func asciiEqualFold(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := 0; i < len(a); i++ {
+		x, y := a[i], b[i]
+		if 'A' <= x && x <= 'Z' {
+			x += 'a' - 'A'
+		}
+		if 'A' <= y && y <= 'Z' {
+			y += 'a' - 'A'
+		}
+		if x != y {
+			return false
+		}
+	}
+	return true
+}
 
 // redactKeywordDSN handles libpq keyword form: "host=x password=y dbname=z".
 // Values follow libpq's rules: whitespace may surround "=", a value is bare
@@ -98,7 +175,7 @@ func isKeywordSpace(r rune) bool {
 
 func isSecretKeyword(key string) bool {
 	for _, k := range secretKeywords {
-		if strings.EqualFold(key, k) {
+		if asciiEqualFold(key, k) {
 			return true
 		}
 	}

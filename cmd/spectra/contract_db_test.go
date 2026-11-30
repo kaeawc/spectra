@@ -484,6 +484,12 @@ func TestContractDbCases(t *testing.T) {
 		ctDbRun(t, "db", mode+"-discover", ctDbCase{args: with("db", "discover"), env: env, cmds: host})
 		ctDbRun(t, "db", mode+"-discover-empty", ctDbCase{args: with("db", "discover"), cmds: failing})
 		ctDbRun(t, "db", mode+"-discover-netstat", ctDbCase{args: with("db", "discover"), cmds: fallback})
+		ctDbRun(t, "db", mode+"-discover-env-query-secrets", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "postgres://user@db.internal/app?password=s3cret&sslmode=require",
+			"POSTGRES_URL": "postgresql://app:pw@db.internal/orders?sslpassword=k3y&PASSWORD=other&application_name=svc",
+			"MONGODB_URI":  "mongodb://ops@mongo.internal/admin?tls=true&tlsCertificateKeyFilePassword=k3y",
+			"REDIS_URL":    "redis://cache:6379/0?password=s3cret&dial_timeout=3",
+		}, cmds: failing})
 		ctDbRun(t, "db", mode+"-discover-env-only", ctDbCase{args: with("db", "discover"), env: map[string]string{"PGHOST": "localhost", "PGPORT": "5433"}, cmds: failing})
 		for _, sub := range []string{"overview", "schema", "relations", "stats"} {
 			ctDbRun(t, "db", mode+"-pg-"+sub, ctDbCase{args: with("db", sub, "--dsn", "postgres://app:pw@db/orders"), conn: ctDbCatalog()})

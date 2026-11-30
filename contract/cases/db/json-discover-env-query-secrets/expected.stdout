@@ -1,0 +1,24 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "postgres://user@db.internal/app?password=[redacted]\u0026sslmode=require",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "postgresql://app:[redacted]@db.internal/orders?sslpassword=[redacted]\u0026PASSWORD=[redacted]\u0026application_name=svc",
+      "engine": "postgres"
+    },
+    {
+      "name": "MONGODB_URI",
+      "value": "mongodb://ops@mongo.internal/admin?tls=true\u0026tlsCertificateKeyFilePassword=[redacted]",
+      "engine": "mongodb"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "redis://cache:6379/0?password=[redacted]\u0026dial_timeout=3",
+      "engine": "redis"
+    }
+  ]
+}

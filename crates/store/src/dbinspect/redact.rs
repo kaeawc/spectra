@@ -143,6 +143,8 @@ fn redact_url(dsn: &str) -> Option<String> {
         return None;
     }
     let lower = scheme.to_ascii_lowercase();
+    let tail = redact_tail(tail)?;
+    let tail = tail.as_str();
     let Some(userinfo) = userinfo else {
         // url.String writes "//" only before a host or a path.
         let path_empty = tail.split(['?', '#']).next().unwrap_or_default().is_empty();
@@ -163,6 +165,48 @@ fn redact_url(dsn: &str) -> Option<String> {
             Some(format!("{lower}://{user}@{host}{tail}"))
         }
     }
+}
+
+/// The URL query parameters whose values are masked (Go's `secretQueryKeys`).
+const SECRET_QUERY_KEYS: [&str; 4] = ["password", "sslpassword", "tlscertificatekeyfilepassword", "sslclientcertificatekeypassword"];
+
+/// The text after the authority (`/path?query#fragment`) with the query's secret values masked.
+/// `None` is a key that is not valid percent-encoding, which redacts the whole DSN.
+fn redact_tail(tail: &str) -> Option<String> {
+    let (before_fragment, fragment) = tail.split_at(tail.find('#').unwrap_or(tail.len()));
+    let Some((path, query)) = before_fragment.split_once('?') else {
+        return Some(tail.to_string());
+    };
+    Some(format!("{path}?{}{fragment}", redact_query(query)?))
+}
+
+/// Go's `redactQuery`: the value of each secret parameter masked, every other parameter, the
+/// order and the separators kept as written. Parameters end at `&` or `;`, keys are
+/// percent-decoded and compared ASCII case-insensitively.
+fn redact_query(query: &str) -> Option<String> {
+    let mut out = String::with_capacity(query.len());
+    let mut rest = query;
+    while !rest.is_empty() {
+        let end = rest.find(['&', ';']).unwrap_or(rest.len());
+        let (param, after) = rest.split_at(end);
+        match param.split_once('=') {
+            Some((raw_key, _)) => {
+                let key = unescape(raw_key)?;
+                out.push_str(raw_key);
+                if SECRET_QUERY_KEYS.iter().any(|k| key.eq_ignore_ascii_case(k)) {
+                    out.push('=');
+                    out.push_str(REDACTED);
+                } else {
+                    out.push_str(&param[raw_key.len()..]);
+                }
+            }
+            None => out.push_str(param),
+        }
+        let sep_len = after.chars().next().map_or(0, char::len_utf8);
+        out.push_str(&after[..sep_len]);
+        rest = &after[sep_len..];
+    }
+    Some(out)
 }
 
 fn valid_userinfo_char(c: char) -> bool {
@@ -195,6 +239,10 @@ pub(crate) fn unescape(s: &str) -> Option<String> {
     while i < b.len() {
         if b[i] == b'%' {
             let hex = s.get(i + 1..i + 3)?;
+            // from_str_radix would also take a leading "+".
+            if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
             out.push(u8::from_str_radix(hex, 16).ok()?);
             i += 3;
         } else {
