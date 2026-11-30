@@ -175,6 +175,14 @@ Signed archives can be submitted with:
 NOTARY_PROFILE=spectra-notary make notarize
 ```
 
+The desktop app (`desktop/`) ships in the same release as
+`spectra-desktop_<tag>_darwin_<arch>.tar.gz`, holding a `Spectra.app` bundle rather than bare
+binaries. `scripts/dist-desktop.sh` builds it, and the release workflow signs and notarizes it
+with the same identity and the same notary submission as the CLI binaries
+(`scripts/release-darwin-targets.sh` says what is signed in each archive kind). Its checksums,
+attestations and SBOM sit beside the CLI archives'; it is not in the signed release manifest,
+which lists one CLI artifact per platform.
+
 The repo cannot provide Developer ID credentials or a notary keychain
 profile. Those remain release-owner inputs. A future cask can either
 point at these signed archives or wrap the same binaries in a pkg/app

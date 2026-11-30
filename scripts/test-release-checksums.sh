@@ -42,6 +42,20 @@ check "archives only, sorted" \
     "$(awk '{ printf "%s%s", sep, $2; sep = " " }' "$D/SHA256SUMS")"
 check "checksums verify" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c SHA256SUMS")"
 
+# The desktop app's archives are listed beside the CLI ones, sorted with them.
+for arch in arm64 amd64; do
+    echo "desktop $arch" > "$D/spectra-desktop_${TAG}_darwin_${arch}.tar.gz"
+    echo '{}' > "$D/spectra-desktop_${TAG}_darwin_${arch}.cdx.json"
+done
+"$BASH_BIN" "$HERE/release-checksums.sh" "$D" "$TAG"
+check "desktop archives are listed with the CLI ones" \
+    "spectra-desktop_${TAG}_darwin_amd64.tar.gz spectra-desktop_${TAG}_darwin_arm64.tar.gz spectra_${TAG}_darwin_amd64.tar.gz spectra_${TAG}_darwin_arm64.tar.gz spectra_${TAG}_linux_amd64.tar.gz spectra_${TAG}_linux_arm64.tar.gz" \
+    "$(awk '{ printf "%s%s", sep, $2; sep = " " }' "$D/SHA256SUMS")"
+check "checksums verify with the desktop archives" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c SHA256SUMS")"
+check "SBOMs are not checksummed" 0 "$(grep -c cdx.json "$D/SHA256SUMS" || true)"
+check "formula still renders with the desktop archives" pass \
+    "$(passes "$BASH_BIN" "$HERE/release-formula.sh" "$TAG" "$D" "$WORK/with-desktop.rb")"
+
 want="$(shasum -a 256 "$D/spectra_${TAG}_linux_arm64.tar.gz" | awk '{ print $1 }')"
 check "install lookup finds the entry" "$want" \
     "$(awk -v name="spectra_${TAG}_linux_arm64.tar.gz" '$2 == name || $2 == "*" name { print $1 }' "$D/checksums.txt")"
@@ -51,9 +65,10 @@ check "formula carries the linux arm64 sum" 1 "$(grep -c "sha256 \"$want\"" "$WO
 
 # Archives of another version in the same directory stay out of the files.
 echo stale > "$D/spectra_v0.0.1_linux_amd64.tar.gz"
+echo stale > "$D/spectra-desktop_v0.0.1_darwin_arm64.tar.gz"
 "$BASH_BIN" "$HERE/release-checksums.sh" "$D" "$TAG"
 check "other versions are not listed" 0 "$(grep -c v0.0.1 "$D/SHA256SUMS" || true)"
-rm "$D/spectra_v0.0.1_linux_amd64.tar.gz"
+rm "$D/spectra_v0.0.1_linux_amd64.tar.gz" "$D/spectra-desktop_v0.0.1_darwin_arm64.tar.gz"
 
 # A rerun after an archive changes (the codesign step) replaces both files.
 echo "signed" >> "$D/spectra_${TAG}_darwin_arm64.tar.gz"

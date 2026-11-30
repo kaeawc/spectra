@@ -49,8 +49,9 @@ host_platform() {
     echo "${os}_${arch}"
 }
 
-# synthetic_dist <dir> <tag> writes four archives; the host's has a spectra
-# stub that answers `capabilities --json` the way the real binary does.
+# synthetic_dist <dir> <tag> writes four CLI archives and one desktop archive;
+# the host's CLI archive has a spectra stub that answers `capabilities --json`
+# the way the real binary does.
 synthetic_dist() {
     local dir="$1" tag="$2" platform name
     mkdir -p "$dir/stage"
@@ -68,6 +69,11 @@ STUB
         chmod +x "$dir/stage/$name/bin/spectra"
         tar -C "$dir/stage" -czf "$dir/$name.tar.gz" "$name"
     done
+    # The desktop app ships beside the CLI archives; the manifest must not list it.
+    name="spectra-desktop_${tag}_darwin_arm64"
+    mkdir -p "$dir/stage/$name/Spectra.app/Contents/MacOS"
+    echo "desktop" > "$dir/stage/$name/Spectra.app/Contents/MacOS/spectra-desktop"
+    tar -C "$dir/stage" -czf "$dir/$name.tar.gz" "$name"
     rm -rf "$dir/stage"
 }
 
@@ -97,6 +103,8 @@ check "manifest written" pass "$(passes test -s "$D/spectra-release.json")"
 check "signature written" pass "$(passes test -s "$D/spectra-release.json.sig")"
 check "manifest lists the host archive" pass \
     "$(passes grep -q "spectra_${TAG}_$(host_platform).tar.gz" "$D/spectra-release.json")"
+check "manifest leaves the desktop archives out" 0 \
+    "$(grep -c 'spectra-desktop' "$D/spectra-release.json" || true)"
 
 if [[ $# -eq 0 ]]; then
     D2="$WORK/dist-stale"

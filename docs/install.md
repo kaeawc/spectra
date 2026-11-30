@@ -55,6 +55,22 @@ privileged helper automatically. Its template lives at
 `packaging/homebrew/spectra.rb`; each release attaches a rendered copy
 (`spectra.rb`) that a maintainer copies into the tap.
 
+## Desktop app
+
+Each release also has the desktop app for macOS, `spectra-desktop_<tag>_darwin_<arch>.tar.gz`
+(`arm64` or `amd64`), listed in `SHA256SUMS` and attested like the CLI archives. It unpacks to
+`Spectra.app`, signed with the same Developer ID as the CLI binaries and notarized when the
+release was cut with the signing secrets:
+
+```bash
+tar xzf spectra-desktop_vX.Y.Z_darwin_arm64.tar.gz
+open spectra-desktop_vX.Y.Z_darwin_arm64/Spectra.app
+```
+
+Its version equals the Spectra version. `scripts/dist-desktop.sh` builds the archive locally on
+a Mac (`VERSION=vX.Y.Z bash scripts/dist-desktop.sh`, ad-hoc signed unless `CODESIGN_ID` is
+set); `scripts/notarize-archives.sh` submits the desktop archives with the CLI ones.
+
 ## Building archives locally
 
 Release owners can build unsigned local archives with:

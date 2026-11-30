@@ -8,20 +8,21 @@ expands into its evidence and a fix. Next to that is a list of everything runnin
 way people think of it: an app with all its helpers is one row, twelve `zsh` are one row, and
 each opens onto its processes.
 
-**Install.** Each [release](https://github.com/kaeawc/spectra-desktop/releases) has a macOS
-binary for Apple silicon (`aarch64-apple-darwin`) and Intel (`x86_64-apple-darwin`), with a
-SHA-256 beside each. The binaries are not signed or notarized yet: one downloaded in a browser
-is quarantined, so clear that before running it, or download it with `curl`:
+**Install.** Each [Spectra release](https://github.com/kaeawc/spectra/releases) has the app as
+`spectra-desktop_<tag>_darwin_arm64.tar.gz` (Apple silicon) and `..._darwin_amd64.tar.gz` (Intel),
+listed in the release's `SHA256SUMS` and attested like the CLI archives. Each holds `Spectra.app`,
+signed with Spectra's Developer ID and notarized (as the CLI binaries are, when the release was
+cut with the signing secrets), so it opens without clearing the quarantine flag:
 
 ```bash
-tar xzf spectra-desktop-v*-aarch64-apple-darwin.tar.gz
-xattr -d com.apple.quarantine spectra-desktop-v*-aarch64-apple-darwin/spectra-desktop
+tar xzf spectra-desktop_v*_darwin_arm64.tar.gz
+open spectra-desktop_v*_darwin_arm64/Spectra.app
 ```
 
-It isn't on crates.io (Rune comes from git); `cargo install --git
-https://github.com/kaeawc/spectra-desktop --locked` builds it from source. To cut a release,
-`scripts/release.sh 0.1.0` opens the version-bump PR; merging it builds the binaries and
-creates the tag and the release.
+It isn't on crates.io (Rune comes from git); build it from source with `cargo build --release`
+in this repository's `desktop/` directory. Its version equals the Spectra workspace version (`scripts/release-desktop-version.sh` checks
+it), and the release workflow builds, signs and notarizes it with the CLI's archives when a `v*`
+tag is pushed (`docs/operations/releasing.md` at the repository root).
 
 It reads two feeds from the [Spectra](https://github.com/kaeawc/spectra) CLI, each on its own
 thread, so nothing needs setting up:

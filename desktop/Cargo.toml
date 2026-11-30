@@ -3,7 +3,9 @@
 
 [package]
 name = "spectra-desktop"
-version = "0.1.0"
+# Equals the root workspace version: scripts/release-desktop-version.sh checks it, because this
+# workspace cannot inherit it.
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 description = "Diagnosis-first JVM desktop app for Spectra, built with Rune"
@@ -49,3 +51,12 @@ accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89
 accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
 accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
 naga = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
+
+# What ships (the release archives): slowest to build, smallest and fastest binary. The same
+# settings as the root workspace's `dist` profile, so a desktop archive is built like a CLI one.
+[profile.dist]
+inherits = "release"
+codegen-units = 1
+incremental = false
+lto = "thin"
+strip = true
