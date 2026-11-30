@@ -1,0 +1,1 @@
+rules: --thread-dump-pid: invalid pid "nope"

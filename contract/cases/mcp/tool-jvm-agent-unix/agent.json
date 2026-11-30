@@ -1,0 +1,46 @@
+[
+  {
+    "endpoint": "unix:/var/folders/xx/T/spectra-agent-4016.sock",
+    "method": "GET",
+    "url": "http://spectra-agent/mbeans",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbeans\":null}",
+    "error": ""
+  },
+  {
+    "endpoint": "unix:/var/folders/xx/T/spectra-agent-4016.sock",
+    "method": "POST",
+    "url": "http://spectra-agent/mbean-operation",
+    "token": "t0ken-fixture",
+    "content_type": "application/json",
+    "body": "{\"name\":\"com.example:type=Cache\",\"operation\":\"size\"}",
+    "status": 200,
+    "response": "{\"mbean\":\"com.example:type=Cache\",\"operation\":\"size\",\"type\":\"java.lang.Long\",\"value\":1234567}",
+    "error": ""
+  },
+  {
+    "endpoint": "unix:/var/folders/xx/T/spectra-agent-4016.sock",
+    "method": "GET",
+    "url": "http://spectra-agent/mbean-attribute?name=java.lang%3Atype%3DMemory\u0026attribute=X",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 401,
+    "response": " {\"error\":\"unauthorized\"} \n",
+    "error": ""
+  },
+  {
+    "endpoint": "unix:/var/folders/xx/T/spectra-agent-4016.sock",
+    "method": "GET",
+    "url": "http://spectra-agent/probes",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"runtime\":{\"available_processors\":1},\"threads\":{}}",
+    "error": ""
+  }
+]

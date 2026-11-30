@@ -1,0 +1,10 @@
+[
+  {
+    "method": "helper.firewall.rules",
+    "params": null,
+    "error": {
+      "kind": "other",
+      "message": "helper: read header: EOF"
+    }
+  }
+]

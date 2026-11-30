@@ -1,0 +1,18 @@
+[
+  {
+    "method": "helper.net_capture.start",
+    "params": {
+      "duration_ms": 30000,
+      "host": "",
+      "interface": "en0;rm",
+      "port": 0,
+      "proto": "",
+      "snap_len": 0
+    },
+    "error": {
+      "kind": "rpc",
+      "code": -32602,
+      "message": "invalid interface"
+    }
+  }
+]

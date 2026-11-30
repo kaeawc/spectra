@@ -13,13 +13,13 @@ use crate::sample_timeline::{
     climbing_load, timeline_empty_scene, timeline_failed_scene, timeline_reading_scene,
     timeline_scene,
 };
-use crate::timeline::tests::{Fake, TIMELINE, UPDATES};
-use crate::timeline::{Filter, Kind, Window, timeline_args, updates_args};
+use crate::timeline::tests::{Asked, Fake, TIMELINE, UPDATES};
+use crate::timeline::{Filter, Kind, Window};
 
 fn scene_with(f: fn(&mut App), fake: Fake) -> (Runtime<App>, Arc<Fake>) {
     let fake = Arc::new(fake);
     let mut s = init();
-    s.timeline.spectra = fake.clone();
+    s.timeline.source = fake.clone();
     s.timeline.threaded = false;
     f(&mut s);
     let env = Env {
@@ -97,7 +97,7 @@ fn the_sidebar_row_opens_the_page_and_reads_both_once() {
     assert_eq!(rt.state.nav, Nav::Timeline);
     assert_eq!(
         fake.calls(),
-        [timeline_args(Window::Hour), updates_args(Window::Hour)]
+        [Asked::Timeline(Window::Hour), Asked::Updates(Window::Hour)]
     );
     // Frames alone read nothing more: no timer.
     for _ in 0..120 {
@@ -114,11 +114,8 @@ fn a_window_change_and_refresh_read_again() {
     opened(&mut rt);
     rt.update(|s, _| s.set_timeline_window(Window::Day));
     land(&mut rt);
-    assert_eq!(fake.calls()[2], timeline_args(Window::Day));
-    assert_eq!(
-        fake.calls()[3],
-        ["updates", "--history", "--since", "24h", "--json"]
-    );
+    assert_eq!(fake.calls()[2], Asked::Timeline(Window::Day));
+    assert_eq!(fake.calls()[3], Asked::Updates(Window::Day));
     // Picking the same window again reads nothing.
     rt.update(|s, _| s.set_timeline_window(Window::Day));
     assert_eq!(fake.calls().len(), 4);

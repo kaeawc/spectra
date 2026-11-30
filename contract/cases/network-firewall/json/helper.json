@@ -1,0 +1,7 @@
+[
+  {
+    "method": "helper.firewall.rules",
+    "params": null,
+    "result": "{\"count\":2,\"raw_rules\":\"block drop in all\\npass out quick all keep state\\n\"}"
+  }
+]

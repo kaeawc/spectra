@@ -1,0 +1,3 @@
+Usage of spectra network firewall:
+  -json
+    	Emit JSON instead of raw pf rules

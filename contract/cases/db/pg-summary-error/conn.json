@@ -1,0 +1,675 @@
+{
+  "queries": [
+    {
+      "match": "GROUP BY n.nspname",
+      "error": "conn closed"
+    },
+    {
+      "match": "pg_database_size",
+      "rows": [
+        [
+          {
+            "text": "16.3 (Debian 16.3-1.pgdg120+1)"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "app_ro"
+          },
+          {
+            "bool": true
+          },
+          {
+            "int": 52428800
+          },
+          {
+            "int": 7
+          },
+          {
+            "int": 100
+          }
+        ]
+      ]
+    },
+    {
+      "match": "GROUP BY n.nspname",
+      "rows": [
+        [
+          {
+            "text": "billing"
+          },
+          {
+            "int": 4
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "int": 12
+          }
+        ],
+        [
+          {
+            "text": "a_schema_name_that_is_longer_than_thirty"
+          },
+          {
+            "int": 0
+          }
+        ]
+      ]
+    },
+    {
+      "match": "CASE c.relkind",
+      "rows": [
+        [
+          {
+            "text": "billing"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "partitioned table"
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 0
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "order_emails"
+          },
+          {
+            "text": "view"
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 0
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "table"
+          },
+          {
+            "int": 1500
+          },
+          {
+            "int": 8192000
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "very_long_table_name_for_the_stats_column_width"
+          },
+          {
+            "text": "table"
+          },
+          {
+            "int": 3
+          },
+          {
+            "int": 1610612736
+          }
+        ]
+      ]
+    },
+    {
+      "match": "NOT a.attisdropped",
+      "rows": [
+        [
+          {
+            "text": "billing"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "text": "id"
+          },
+          {
+            "text": "uuid"
+          },
+          {
+            "bool": false
+          },
+          {
+            "text": "gen_random_uuid()"
+          },
+          {
+            "bool": true
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "id"
+          },
+          {
+            "text": "bigint"
+          },
+          {
+            "bool": false
+          },
+          {
+            "text": "nextval('orders_id_seq'::regclass)"
+          },
+          {
+            "bool": true
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "customer_email"
+          },
+          {
+            "text": "text"
+          },
+          {
+            "bool": true
+          },
+          {
+            "text": ""
+          },
+          {
+            "bool": false
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "status"
+          },
+          {
+            "text": "character varying(32)"
+          },
+          {
+            "bool": false
+          },
+          {
+            "text": "'pending'::character varying -- a default longer than forty characters"
+          },
+          {
+            "bool": false
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "missing"
+          },
+          {
+            "text": "ghost"
+          },
+          {
+            "text": "int"
+          },
+          {
+            "bool": true
+          },
+          {
+            "text": ""
+          },
+          {
+            "bool": false
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "order_emails"
+          },
+          {
+            "text": "email"
+          },
+          {
+            "text": "text"
+          },
+          {
+            "bool": true
+          },
+          {
+            "text": ""
+          },
+          {
+            "bool": false
+          }
+        ]
+      ]
+    },
+    {
+      "match": "pg_get_indexdef",
+      "rows": [
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "orders_customer_email_key"
+          },
+          {
+            "text": "CREATE UNIQUE INDEX orders_customer_email_key ON public.orders USING btree (customer_email)"
+          },
+          {
+            "bool": true
+          },
+          {
+            "bool": false
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "orders_pkey"
+          },
+          {
+            "text": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+          },
+          {
+            "bool": true
+          },
+          {
+            "bool": true
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "text": "orders_status_idx"
+          },
+          {
+            "text": "CREATE INDEX orders_status_idx ON public.orders USING btree (status)"
+          },
+          {
+            "bool": false
+          },
+          {
+            "bool": false
+          }
+        ]
+      ]
+    },
+    {
+      "match": "pg_constraint",
+      "rows": [
+        [
+          {
+            "text": "invoices_order_fk"
+          },
+          {
+            "text": "billing"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "strings": [
+              "order_id",
+              "order_line"
+            ]
+          },
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "strings": [
+              "id",
+              "line"
+            ]
+          },
+          {
+            "text": "r"
+          },
+          {
+            "text": "c"
+          }
+        ],
+        [
+          {
+            "text": "orders_customer_fk"
+          },
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "strings": [
+              "customer_id"
+            ]
+          },
+          {
+            "text": "public"
+          },
+          {
+            "text": "customers"
+          },
+          {
+            "strings": [
+              "id"
+            ]
+          },
+          {
+            "text": "a"
+          },
+          {
+            "text": "a"
+          }
+        ],
+        [
+          {
+            "text": "orders_dangling_fk"
+          },
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "null": true
+          },
+          {
+            "text": "public"
+          },
+          {
+            "text": "gone"
+          },
+          {
+            "null": true
+          },
+          {
+            "text": "n"
+          },
+          {
+            "text": "x"
+          }
+        ],
+        [
+          {
+            "text": "orders_default_fk"
+          },
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "strings": [
+              "region"
+            ]
+          },
+          {
+            "text": "public"
+          },
+          {
+            "text": "regions"
+          },
+          {
+            "strings": [
+              "code"
+            ]
+          },
+          {
+            "text": "d"
+          },
+          {
+            "text": "r"
+          }
+        ]
+      ]
+    },
+    {
+      "match": "pg_stat_user_tables",
+      "rows": [
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "very_long_table_name_for_the_stats_column_width"
+          },
+          {
+            "int": 1
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 3
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 1610612736
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "orders"
+          },
+          {
+            "int": 12000
+          },
+          {
+            "int": 340
+          },
+          {
+            "int": 1500
+          },
+          {
+            "int": 90
+          },
+          {
+            "int": 8192000
+          },
+          {
+            "text": "2026-08-29T02:11:00Z"
+          },
+          {
+            "text": "2026-08-30T01:00:00Z"
+          }
+        ],
+        [
+          {
+            "text": "billing"
+          },
+          {
+            "text": "invoices"
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 0
+          },
+          {
+            "int": 0
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "2026-08-01T00:00:00Z"
+          }
+        ]
+      ]
+    },
+    {
+      "match": "to_regclass",
+      "rows": [
+        [
+          {
+            "text": "public"
+          },
+          {
+            "text": "weird\"name"
+          }
+        ]
+      ]
+    },
+    {
+      "match": "SELECT * FROM",
+      "columns": [
+        "id",
+        "payload",
+        "created_at",
+        "price",
+        "tags",
+        "ok",
+        "note",
+        "ratio",
+        "big",
+        "small"
+      ],
+      "rows": [
+        [
+          {
+            "int": 1
+          },
+          {
+            "bytes": "dead"
+          },
+          {
+            "time": "2026-08-30T12:00:00.120Z"
+          },
+          {
+            "json": 12.50
+          },
+          {
+            "strings": [
+              "a",
+              "\u003cb\u003e"
+            ]
+          },
+          {
+            "bool": true
+          },
+          {
+            "text": "\u003ctag\u003e \u0026 \"quotes\" — and a note longer than sixty runes, cut"
+          },
+          {
+            "float": 0.5
+          },
+          {
+            "float": 1e+21
+          },
+          {
+            "float": 1e-7
+          }
+        ],
+        [
+          {
+            "int": 2
+          },
+          {
+            "null": true
+          },
+          {
+            "time": "2026-01-02T03:04:05+05:30"
+          },
+          {
+            "json": {
+              "a": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "strings": []
+          },
+          {
+            "bool": false
+          },
+          {
+            "text": ""
+          },
+          {
+            "float": 100000
+          },
+          {
+            "float": 1234567
+          },
+          {
+            "float": -0.0001
+          }
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+Rule:     yaml-host
+Severity: info
+Source:   rules/host.yml
+Message:  host {{ .host.hostname }} checked
+Fix:      nothing to do

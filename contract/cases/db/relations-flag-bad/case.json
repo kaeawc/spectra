@@ -1,0 +1,8 @@
+{
+  "args": [
+    "db",
+    "relations",
+    "--json=maybe"
+  ],
+  "root": false
+}

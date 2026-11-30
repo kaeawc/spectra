@@ -197,6 +197,10 @@ func TestContractDaemonHostCases(t *testing.T) {
 			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":5000}`),
 			ctHostCall(MethodIdle, `{"pids":[20,0],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
 			ctHostCall(MethodIdle, `{"pids":[20,-4],"min_age_ms":-1,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
+			// Milliseconds past int64 nanoseconds wrap, as time.Duration(v) * time.Millisecond does.
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":1,"window_ms":5000,"timeout_ms":10000000000000}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":10000000000000,"max_cpu":1,"window_ms":5000,"timeout_ms":60000}`),
+			ctHostCall(MethodIdle, `{"pids":[20],"min_age_ms":600000,"max_cpu":1,"window_ms":10000000000000,"timeout_ms":60000}`),
 		}},
 	}
 	for name, in := range cases {

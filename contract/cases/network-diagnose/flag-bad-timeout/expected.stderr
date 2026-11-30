@@ -1,0 +1,14 @@
+invalid value "soon" for flag -timeout: parse error
+Usage of spectra network diagnose:
+  -app string
+    	App bundle path to diagnose
+  -command string
+    	Process command/name to diagnose
+  -json
+    	Emit JSON instead of a human summary
+  -pid int
+    	PID to diagnose
+  -ports string
+    	Comma-separated remote ports to include (filters inferred app endpoints)
+  -timeout duration
+    	Per-probe timeout (default 3s)

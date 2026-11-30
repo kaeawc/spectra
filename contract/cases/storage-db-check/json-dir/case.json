@@ -1,0 +1,9 @@
+{
+  "args": [
+    "storage",
+    "db-check",
+    "--json",
+    "data"
+  ],
+  "root": true
+}

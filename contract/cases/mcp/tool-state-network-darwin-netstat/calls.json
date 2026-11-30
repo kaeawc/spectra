@@ -1,0 +1,192 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stderr": "lsof: boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  192.168.1.42.50000     142.250.80.46.443      ESTABLISHED\ntcp6       0      0  2001:db8::42.51000     2606:4700::1111.443    ESTABLISHED\ntcp4       0      0  *.7000                 *.*                    LISTEN\ntcp4       0      0  192.168.1.42.51001     104.16.0.1.443         CLOSE_WAIT\nudp4       0      0  *.5353                 *.*\nudp4       0      0  192.168.1.42.53001     192.168.1.1.53\n",
+    "exit_code": 0
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "stdout": "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n  interface: en0\n      flags: \u003cUP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "stdout": "DNS configuration\n\nresolver #1\n  search domain[0] : corp.example\n  nameserver[0] : 192.168.1.1\n  nameserver[1] : 1.1.1.1\n  flags    : Request A records\n\nresolver #2\n  domain   : local\n  nameserver[0] : 1.1.1.1\n  nameserver[1] : 2606:4700:4700::1111\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "stdout": "\u003cdictionary\u003e {\n  HTTPEnable : 0\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nlaunchd       1   root   11u  IPv6 0x1111111111111111      0t0  TCP *:22 (LISTEN)\nControlCe   512   user    9u  IPv4 0x2222222222222221      0t0  TCP *:7000 (LISTEN)\nnode        730   user   21u  IPv4 0x3333333333333331      0t0  TCP 127.0.0.1:3000 (LISTEN)\npostgres    810   user    7u  IPv4 0x4444444444444441      0t0  TCP 127.0.0.1:5432 (LISTEN)\ncom.docke   900   user   40u  IPv6 0x5555555555555551      0t0  TCP *:8080 (LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "stdout": "lo0: flags=8049\u003cUP,LOOPBACK,RUNNING,MULTICAST\u003e mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\nen0: flags=8863\u003cUP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST\u003e mtu 1500\n\tinet 192.168.1.42 netmask 0xffffff00 broadcast 192.168.1.255\nutun3: flags=8051\u003cUP,POINTOPOINT,RUNNING,MULTICAST\u003e mtu 1280\n\tinet 100.64.0.1 --\u003e 100.64.0.1 netmask 0xffffffff\nutun4: flags=8051\u003cUP,POINTOPOINT,RUNNING,MULTICAST\u003e mtu 1400\n\tinet 10.8.0.2 --\u003e 10.8.0.1 netmask 0xffffff00\n",
+    "exit_code": 0
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "stdout": ",bytes_in,bytes_out,\nGoogle Chrome H.400,999999,999999,\n,bytes_in,bytes_out,\nGoogle Chrome H.400,52000,4100,\nnode.730,700,300,\nssh.820,1000,0,\nmDNSResponder.300,0,1000,\napsd.376,0,0,\nbad-row,1,2,\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stderr": "lsof: boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  192.168.1.42.50000     142.250.80.46.443      ESTABLISHED\ntcp6       0      0  2001:db8::42.51000     2606:4700::1111.443    ESTABLISHED\ntcp4       0      0  *.7000                 *.*                    LISTEN\ntcp4       0      0  192.168.1.42.51001     104.16.0.1.443         CLOSE_WAIT\nudp4       0      0  *.5353                 *.*\nudp4       0      0  192.168.1.42.53001     192.168.1.1.53\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stderr": "lsof: boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  192.168.1.42.50000     142.250.80.46.443      ESTABLISHED\ntcp6       0      0  2001:db8::42.51000     2606:4700::1111.443    ESTABLISHED\ntcp4       0      0  *.7000                 *.*                    LISTEN\ntcp4       0      0  192.168.1.42.51001     104.16.0.1.443         CLOSE_WAIT\nudp4       0      0  *.5353                 *.*\nudp4       0      0  192.168.1.42.53001     192.168.1.1.53\n",
+    "exit_code": 0
+  },
+  {
+    "name": "route",
+    "args": [
+      "-n",
+      "get",
+      "default"
+    ],
+    "stdout": "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n  interface: en0\n      flags: \u003cUP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--dns"
+    ],
+    "stdout": "DNS configuration\n\nresolver #1\n  search domain[0] : corp.example\n  nameserver[0] : 192.168.1.1\n  nameserver[1] : 1.1.1.1\n  flags    : Request A records\n\nresolver #2\n  domain   : local\n  nameserver[0] : 1.1.1.1\n  nameserver[1] : 2606:4700:4700::1111\n",
+    "exit_code": 0
+  },
+  {
+    "name": "scutil",
+    "args": [
+      "--proxy"
+    ],
+    "stdout": "\u003cdictionary\u003e {\n  HTTPEnable : 0\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n",
+      "-sTCP:LISTEN"
+    ],
+    "stdout": "COMMAND     PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nlaunchd       1   root   11u  IPv6 0x1111111111111111      0t0  TCP *:22 (LISTEN)\nControlCe   512   user    9u  IPv4 0x2222222222222221      0t0  TCP *:7000 (LISTEN)\nnode        730   user   21u  IPv4 0x3333333333333331      0t0  TCP 127.0.0.1:3000 (LISTEN)\npostgres    810   user    7u  IPv4 0x4444444444444441      0t0  TCP 127.0.0.1:5432 (LISTEN)\ncom.docke   900   user   40u  IPv6 0x5555555555555551      0t0  TCP *:8080 (LISTEN)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ifconfig",
+    "args": [],
+    "stdout": "lo0: flags=8049\u003cUP,LOOPBACK,RUNNING,MULTICAST\u003e mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\nen0: flags=8863\u003cUP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST\u003e mtu 1500\n\tinet 192.168.1.42 netmask 0xffffff00 broadcast 192.168.1.255\nutun3: flags=8051\u003cUP,POINTOPOINT,RUNNING,MULTICAST\u003e mtu 1280\n\tinet 100.64.0.1 --\u003e 100.64.0.1 netmask 0xffffffff\nutun4: flags=8051\u003cUP,POINTOPOINT,RUNNING,MULTICAST\u003e mtu 1400\n\tinet 10.8.0.2 --\u003e 10.8.0.1 netmask 0xffffff00\n",
+    "exit_code": 0
+  },
+  {
+    "name": "nettop",
+    "args": [
+      "-P",
+      "-L",
+      "2",
+      "-x",
+      "-d",
+      "-J",
+      "bytes_in,bytes_out",
+      "-t",
+      "external"
+    ],
+    "stdout": ",bytes_in,bytes_out,\nGoogle Chrome H.400,999999,999999,\n,bytes_in,bytes_out,\nGoogle Chrome H.400,52000,4100,\nnode.730,700,300,\nssh.820,1000,0,\nmDNSResponder.300,0,1000,\napsd.376,0,0,\nbad-row,1,2,\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "stderr": "lsof: boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "stdout": "Active Internet connections (including servers)\nProto Recv-Q Send-Q  Local Address          Foreign Address        (state)\ntcp4       0      0  192.168.1.42.50000     142.250.80.46.443      ESTABLISHED\ntcp6       0      0  2001:db8::42.51000     2606:4700::1111.443    ESTABLISHED\ntcp4       0      0  *.7000                 *.*                    LISTEN\ntcp4       0      0  192.168.1.42.51001     104.16.0.1.443         CLOSE_WAIT\nudp4       0      0  *.5353                 *.*\nudp4       0      0  192.168.1.42.53001     192.168.1.1.53\n",
+    "exit_code": 0
+  }
+]

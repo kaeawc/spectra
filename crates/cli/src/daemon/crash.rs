@@ -94,3 +94,105 @@ pub fn crash_collectors(ctx: &Ctx) -> Collectors {
     });
     Collectors { list: Some(list), signatures: Some(signatures), oom: Some(oom), inspect: Some(inspect), symbolicate: Some(symbolicate) }
 }
+
+#[cfg(test)]
+mod tests {
+    use spectra_base::env::MapEnv;
+    use spectra_base::fs::RootedFs;
+    use spectra_base::proc::{CancelToken, FakeRunner, Output, match_prefix};
+    use spectra_daemon::daemoncrash::SymbolicateRequest;
+
+    use super::*;
+
+    /// A context that touches nothing on the machine: a fake runner, files served from `root`, an
+    /// environment of `home` only, and no reachable daemon.
+    fn ctx_with(os: Kind, home: Option<&str>, runner: &Arc<FakeRunner>, root: &std::path::Path) -> Ctx {
+        Ctx {
+            os,
+            runner: runner.clone(),
+            fs: Arc::new(RootedFs::new(root)),
+            env: Arc::new(home.map_or_else(MapEnv::default, |h| MapEnv::new([("HOME", h)]))),
+            reports: Arc::new(crate::reports::NoDaemon),
+            ..Ctx::system("test")
+        }
+    }
+
+    /// A directory removed on drop.
+    struct Temp(std::path::PathBuf);
+
+    impl Temp {
+        fn path(&self) -> &std::path::Path {
+            &self.0
+        }
+    }
+
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn temp() -> Temp {
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "spectra-daemon-crash-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        ));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        Temp(dir)
+    }
+
+    #[test]
+    fn an_explicit_dir_is_used_as_given_on_any_host() {
+        let dir = temp();
+        for os in [Kind::Linux, Kind::Darwin] {
+            let ctx = ctx_with(os, None, &Arc::new(FakeRunner::new()), dir.path());
+            assert_eq!(sweep_dir(&ctx, "crash list", "/reports").expect("dir"), "/reports");
+        }
+    }
+
+    #[test]
+    fn without_a_dir_linux_is_unsupported_and_darwin_needs_a_home() {
+        let dir = temp();
+        let linux = ctx_with(Kind::Linux, Some("/home/me"), &Arc::new(FakeRunner::new()), dir.path());
+        let err = sweep_dir(&linux, "crash list", "").expect_err("unsupported");
+        assert!(format!("{err:?}").contains(DIR_HINT), "{err:?}");
+        let darwin = ctx_with(Kind::Darwin, None, &Arc::new(FakeRunner::new()), dir.path());
+        let err = sweep_dir(&darwin, "crash list", "").expect_err("no home");
+        assert!(format!("{err:?}").contains("crash list: cannot resolve the home directory; pass dir"), "{err:?}");
+        let homed = ctx_with(Kind::Darwin, Some("/Users/me"), &Arc::new(FakeRunner::new()), dir.path());
+        assert_eq!(sweep_dir(&homed, "crash list", "").expect("default dir"), "/Users/me/Library/Logs/DiagnosticReports");
+    }
+
+    #[test]
+    fn symbolication_is_macos_only_and_runs_atos_there() {
+        let dir = temp();
+        let request = SymbolicateRequest {
+            binary: "/App".into(),
+            load_address: "0x1000".into(),
+            arch: String::new(),
+            addresses: vec!["0x1010".into()],
+        };
+        let linux = ctx_with(Kind::Linux, None, &Arc::new(FakeRunner::new()), dir.path());
+        let err = crash_collectors(&linux).symbolicate.expect("symbolicate")(&request, &CancelToken::new()).expect_err("unsupported");
+        assert!(format!("{err:?}").contains(symbolicate::FEATURE), "{err:?}");
+
+        let runner = Arc::new(FakeRunner::new());
+        runner.on(match_prefix("atos", &[]), Output { stdout: b"main (in App) (main.swift:3)\n".to_vec(), ..Output::default() });
+        let darwin = ctx_with(Kind::Darwin, None, &runner, dir.path());
+        let answer = crash_collectors(&darwin).symbolicate.expect("symbolicate")(&request, &CancelToken::new()).expect("symbolicated");
+        assert!(answer.get().contains("main"), "{}", answer.get());
+        assert!(runner.calls().iter().all(|c| c.name == "atos"), "{:?}", runner.calls());
+    }
+
+    #[test]
+    fn an_oom_sweep_of_an_empty_dir_answers_null() {
+        let dir = temp();
+        std::fs::create_dir(dir.path().join("reports")).expect("reports dir");
+        let ctx = ctx_with(Kind::Darwin, Some("/Users/me"), &Arc::new(FakeRunner::new()), dir.path());
+        let answer = crash_collectors(&ctx).oom.expect("oom")(&SweepRequest { dir: "/reports".into(), limit: 0 }, &CancelToken::new())
+            .expect("oom sweep");
+        assert_eq!(answer.get(), "null");
+    }
+}

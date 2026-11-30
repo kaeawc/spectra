@@ -186,3 +186,26 @@ fn list_sorts_newest_first_and_limits() {
     assert_eq!(list(&src, 1).expect("list").summaries.len(), 1);
     assert_eq!(list(&src, -1).expect("list").summaries.len(), 2);
 }
+
+// Go's `Sweep` returns the context's error between files.
+#[test]
+fn a_sweep_stops_between_files_once_cancelled() {
+    let read = |_: &str| Ok(ips_report("App", "2026-08-05 10:00:00.00 -0500", "EXC_BAD_ACCESS").into_bytes());
+    let files: Vec<String> = ["a.ips", "b.ips", "c.ips"].iter().map(|s| (*s).to_string()).collect();
+    let seen = std::cell::Cell::new(0);
+    let canceled = || {
+        seen.set(seen.get() + 1);
+        seen.get() > 2
+    };
+    assert_eq!(sweep_until(&files, &read, &canceled).expect_err("cancelled"), "context canceled");
+    assert_eq!(sweep_until(&files, &read, &|| false).expect("runs to the end").0.len(), 3);
+}
+
+#[test]
+fn the_walk_stops_once_cancelled() {
+    let fs = MemFs::new();
+    fs.file("/r/a.ips", "x");
+    fs.file("/r/b.ips", "x");
+    assert_eq!(find_ips_files_until(&fs, "/r", &|| false).len(), 2);
+    assert!(find_ips_files_until(&fs, "/r", &|| true).is_empty());
+}

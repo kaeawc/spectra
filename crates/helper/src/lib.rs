@@ -17,6 +17,7 @@ pub mod random;
 pub mod serve;
 pub mod session;
 mod sha256;
+pub mod version;
 
 #[cfg(test)]
 mod testworld;

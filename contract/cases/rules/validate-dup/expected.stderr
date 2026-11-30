@@ -1,0 +1,1 @@
+rules validate: broken/dup.yml: app-unsigned: duplicate rule ID, already defined in built-in

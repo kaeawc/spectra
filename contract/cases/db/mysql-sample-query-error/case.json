@@ -1,0 +1,10 @@
+{
+  "args": [
+    "db",
+    "sample",
+    "--dsn",
+    "mysql://app:pw@db/orders",
+    "invoices"
+  ],
+  "root": false
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "list"
+    ],
+    "stderr": "Could not list services",
+    "exit_code": 1
+  }
+]

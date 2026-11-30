@@ -1,0 +1,11 @@
+Engine          mysql
+Server version  8.4.0
+Database        orders
+User            app@%
+Read-only       false
+Size            50 MB
+Connections     4 / 151
+
+Schemas:
+  billing                         2 tables
+  orders                          9 tables

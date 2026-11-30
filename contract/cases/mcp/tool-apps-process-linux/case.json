@@ -1,0 +1,27 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"list\",\"limit\":3,\"include_raw\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"list\",\"limit\":-2,\"bundles\":[\"/opt/x.app\"],\"paths\":[\"/opt/y.app\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"tree\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"by_app\",\"paths\":[\"/opt/app.app\"]}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":100,\"duration_seconds\":61}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":100,\"duration_seconds\":-1}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"sample\",\"pid\":100,\"duration_seconds\":5,\"interval_millis\":20}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"history\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"history\",\"pid\":-3,\"limit\":5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"nope\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"pid\":\"x\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":[1]}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":{\"operation\":\"list\",\"limit\":\"two\",\"deep\":\"yes\",\"pid\":1.5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{\"name\":\"process\",\"arguments\":null}}"
+  ],
+  "host": {
+    "now": "2026-11-23T10:00:00Z",
+    "page_size": 4096,
+    "tz_offset": -21600
+  }
+}

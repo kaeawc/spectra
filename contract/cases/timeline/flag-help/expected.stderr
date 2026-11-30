@@ -1,0 +1,5 @@
+Usage of spectra timeline:
+  -json
+    	Emit JSON instead of a text timeline
+  -since duration
+    	Only show events within this window (e.g. 30m, 2h) (default 1h0m0s)

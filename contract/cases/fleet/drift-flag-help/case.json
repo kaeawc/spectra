@@ -1,0 +1,12 @@
+{
+  "args": [
+    "fleet",
+    "drift",
+    "-h"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "hostname": "build-mac",
+  "seed": null
+}

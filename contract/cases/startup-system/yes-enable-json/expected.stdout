@@ -1,0 +1,49 @@
+{
+  "action": "enable",
+  "label": "com.example.daemon",
+  "domain": "system",
+  "via": "spectra-helper",
+  "refused": false,
+  "target": {
+    "plist_path": "/Library/LaunchDaemons/com.example.daemon.plist",
+    "plist_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "program": "/Applications/Widget.app/Contents/MacOS/daemon",
+    "bundle_path": "/Applications/Widget.app",
+    "bundle_id": "com.example.widget",
+    "team_id": "ABCDE12345"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/bin/launchctl",
+        "enable",
+        "system/com.example.daemon"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/bin/launchctl",
+        "bootstrap",
+        "system",
+        "/Library/LaunchDaemons/com.example.daemon.plist"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "pending": false,
+  "before": {
+    "loaded": true,
+    "running": true,
+    "disabled": false,
+    "pid": 9
+  },
+  "after": {
+    "loaded": true,
+    "running": false,
+    "disabled": false,
+    "pid": 0
+  },
+  "mismatch": "",
+  "outcome": "ok"
+}

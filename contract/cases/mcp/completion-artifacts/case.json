@@ -1,0 +1,23 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"sample-2\"},\"context\":{\"arguments\":{\"kind\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"s\"},\"context\":{\"arguments\":{\"kind\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"flamegraph\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"flame-20-20260101T000000Z-d\"},\"context\":{\"arguments\":{\"kind\":\"flamegraph\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"heap\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"../x\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"snapshot\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"other\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"sample\"}}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"kind\",\"value\":\"h\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"completion/complete\",\"params\":{\"ref\":{\"type\":\"ref/resource\",\"uri\":\"spectra://artifact/{kind}/{id}\"},\"argument\":{\"name\":\"id\",\"value\":\"\"},\"context\":{\"arguments\":{\"kind\":\"sample\"}}}}"
+  ],
+  "host": {
+    "artifact_dir": "/art",
+    "home": "/home/user"
+  }
+}

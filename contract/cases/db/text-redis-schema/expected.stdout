@@ -1,0 +1,15 @@
+Tables: 7
+
+db0.session:* (hash, ~2 rows, 0 B)
+
+db0.board (zset, ~1 rows, 0 B)
+
+db0.doc:* (ReJSON-RL, ~1 rows, 0 B)
+
+db0.events (stream, ~1 rows, 0 B)
+
+db0.queue:jobs (list, ~1 rows, 0 B)
+
+db0.tags (set, ~1 rows, 0 B)
+
+db0.user:*:name (string, ~1 rows, 0 B)

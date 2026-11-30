@@ -73,10 +73,18 @@ fn replay(case: &Case) {
     let os = if input.os == "darwin" { Kind::Darwin } else { Kind::Linux };
     // No command is run: every request is answered before the host is asked anything.
     let env = if input.no_home { MapEnv::default() } else { MapEnv::new([("HOME", "/Users/me")]) };
-    let ctx = Ctx { os, runner: Arc::new(FakeRunner::new()), env: Arc::new(env), ..Ctx::system("dev") };
     let dir = format!("/tmp/spdc-c-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst));
     std::fs::create_dir_all(&dir).expect("temp dir");
     let _cleanup = Cleanup(dir.clone());
+    // Files are served from the temp dir, and no daemon is reachable: nothing here touches the machine.
+    let ctx = Ctx {
+        os,
+        runner: Arc::new(FakeRunner::new()),
+        env: Arc::new(env),
+        fs: Arc::new(spectra_base::fs::RootedFs::new(&dir)),
+        reports: Arc::new(spectra_cli::reports::NoDaemon),
+        ..Ctx::system("dev")
+    };
     let svc = Service::new(Options { collectors: crash_collectors(&ctx), ..Options::default() });
     let paths = Paths::in_dir(&dir);
     let server = Server::new(ServerOptions { paths: paths.clone(), version: "dev".into(), ..ServerOptions::default() });

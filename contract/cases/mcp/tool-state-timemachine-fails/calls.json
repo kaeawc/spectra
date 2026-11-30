@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "destinationinfo",
+      "-X"
+    ],
+    "stderr": "tmutil: unexpected failure\n",
+    "exit_code": 2
+  }
+]

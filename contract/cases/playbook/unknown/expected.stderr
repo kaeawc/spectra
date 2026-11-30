@@ -1,0 +1,4 @@
+unknown playbook "nope"
+usage: spectra playbook [--json] [list|<id>]
+   or: spectra playbook --commands <id>
+   or: spectra playbook fseventsd-leak [--auto-fix] [--non-interactive --yes]

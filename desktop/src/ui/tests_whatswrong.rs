@@ -10,6 +10,7 @@ use crate::groups::Nav;
 use crate::inspect::tests::Fake;
 use crate::sample::sample_scene;
 use crate::sample_whatswrong::{SAMPLE, right_now_clear_scene, right_now_scene};
+use crate::whatswrong::tests::Looked;
 
 fn scene(f: fn(&mut App)) -> Runtime<App> {
     let mut s = init();
@@ -157,10 +158,10 @@ fn nothing_wrong_is_one_short_line() {
 #[test]
 fn a_look_shows_it_is_asking_then_lands() {
     let mut rt = scene(sample_scene);
-    let fake = Arc::new(Fake::with(&[("whatswrong", Ok(SAMPLE))]));
+    let fake = Arc::new(Looked::with(Ok(SAMPLE)));
     let f = fake.clone();
     rt.update(move |s, _| {
-        s.whatswrong.spectra = f;
+        s.whatswrong.source = f;
         s.whatswrong.held = Some(Arc::new(Mutex::new(Vec::new())));
         s.whatswrong.auto = true;
         s.tick_whatswrong();
@@ -174,18 +175,15 @@ fn a_look_shows_it_is_asking_then_lands() {
     settle(&mut rt);
     assert!(has(&mut rt, "ww-0"));
     assert!(!has(&mut rt, "right-now-checking"));
-    assert_eq!(fake.calls(), [vec!["whatswrong", "--json"]]);
+    assert_eq!(fake.calls(), 1);
 }
 
 #[test]
 fn a_first_look_that_fails_says_why() {
     let mut rt = scene(sample_scene);
-    let fake = Arc::new(Fake::with(&[(
-        "whatswrong",
-        Err("spectra: unknown command \"whatswrong\""),
-    )]));
+    let fake = Arc::new(Looked::with(Err("Spectra's daemon: busy")));
     rt.update(move |s, _| {
-        s.whatswrong.spectra = fake;
+        s.whatswrong.source = fake;
         s.whatswrong.held = Some(Arc::new(Mutex::new(Vec::new())));
         s.whatswrong.auto = true;
         s.tick_whatswrong();
@@ -194,22 +192,21 @@ fn a_first_look_that_fails_says_why() {
     settle(&mut rt);
     assert_eq!(
         text_of(&mut rt, "right-now-error").as_deref(),
-        Some("Couldn't check what's slowing this Mac: spectra: unknown command \"whatswrong\"")
+        Some("Couldn't check what's slowing this Mac: Spectra's daemon: busy")
     );
 }
 
-/// The neighbour that must not change: "Right now" is still Spectra's CLI (`whatswrong`, wave 7)
-/// while a page's tools beside it go to the command layer in-process.
+/// "Right now" and a page's tools beside it go through seams of their own: neither asks the
+/// other's.
 #[test]
-fn right_now_still_asks_the_cli_while_a_pages_tools_run_in_process() {
+fn right_now_and_a_pages_tools_each_ask_their_own_seam() {
     let mut s = init();
     sample_scene(&mut s);
-    let mut fake = Fake::all();
-    fake.replies.insert("whatswrong", Ok(SAMPLE.to_owned()));
-    let fake = Arc::new(fake);
+    let fake = Arc::new(Fake::all());
+    let looked = Arc::new(Looked::with(Ok(SAMPLE)));
     s.inspect.host = fake.clone();
     s.inspect.exec = crate::inspect::Exec::Held(Default::default());
-    s.whatswrong.spectra = fake.clone();
+    s.whatswrong.source = looked.clone();
     s.whatswrong.held = Some(Arc::new(Mutex::new(Vec::new())));
     s.show(Nav::All);
     s.open(1300);
@@ -218,5 +215,6 @@ fn right_now_still_asks_the_cli_while_a_pages_tools_run_in_process() {
     s.start_whatswrong();
     s.run_held_whatswrong();
     assert_eq!(fake.steps(), [crate::tools::Step::Sample(1300)]);
-    assert_eq!(fake.calls(), [vec!["whatswrong", "--json"]]);
+    assert!(fake.calls().is_empty(), "nothing ran Spectra");
+    assert_eq!(looked.calls(), 1);
 }

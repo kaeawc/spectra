@@ -1,0 +1,12 @@
+Engine          mongodb
+Server version  7.0.12
+Database        -
+User            -
+Read-only       false
+Size            6 KB
+Connections     12 / 838860
+
+Schemas:
+  admin                           1 tables
+  analytics                       1 tables
+  app                             3 tables

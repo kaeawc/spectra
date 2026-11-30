@@ -1,0 +1,27 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2026-07-28\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://capabilities\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://capabilities\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://workflows/debugging\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://nope\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"\u003ca\u0026b\u003e\u2028é\\\"x\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://artifact/sample/x.txt\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"resources/subscribe\",\"params\":{}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"resources/subscribe\",\"params\":{\"uri\":5}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"resources/subscribe\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"resources/subscribe\",\"params\":null}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"resources/subscribe\",\"params\":[]}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":\"spectra://capabilities\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":\"spectra://capabilities\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":\"spectra://nope\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"resources/unsubscribe\",\"params\":{}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"resources/unsubscribe\",\"params\":{\"uri\":5}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"resources/unsubscribe\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"resources/unsubscribe\",\"params\":null}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"spectra://capabilities\"}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"ping\"}"
+  ]
+}

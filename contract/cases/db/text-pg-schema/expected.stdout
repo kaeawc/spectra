@@ -1,0 +1,17 @@
+Tables: 4
+
+billing.invoices (partitioned table, ~0 rows, 0 B)
+  id                             uuid  (pk, not null, default gen_random_uuid())
+
+public.order_emails (view, ~0 rows, 0 B)
+  email                          text
+
+public.orders (table, ~1500 rows, 8 MB)
+  id                             bigint  (pk, not null, default nextval('orders_id_seq'::regclass))
+  customer_email                 text
+  status                         character varying(32)  (not null, default 'pending'::character varying -- a defau…)
+  index orders_customer_email_key [unique]
+  index orders_pkey [primary]
+  index orders_status_idx
+
+public.very_long_table_name_for_the_stats_column_width (table, ~3 rows, 1.5 GB)

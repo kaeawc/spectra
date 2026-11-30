@@ -1,6 +1,7 @@
-//! What changed before it got slow: `spectra timeline` (processes that started and are still
-//! running, error lines in the system log, installs) merged with `spectra updates --history`
-//! (installs and updates, with who made them) over a chosen window, newest first. Error lines
+//! What changed before it got slow: the command layer's `timeline` (processes that started and
+//! are still running, error lines in the system log, installs) merged with its `updates
+//! --history` (installs and updates, with who made them) over a chosen window, newest first,
+//! both called in-process ([`spectra_cli::api`]) on a reading thread. Error lines
 //! from one process close together read as one burst. Read when the Timeline page opens, when
 //! its window changes and on Refresh; never on a timer.
 
@@ -10,21 +11,22 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
-use serde::Deserialize;
+use spectra_base::gojson::GoDuration;
+use spectra_cli::updates::HistoryOptions;
+use spectra_cli::{Ctx, api};
+use spectra_store::timeline::Severity;
 
 use crate::app::App;
+use crate::direct;
 use crate::groups::Nav;
-use crate::inspect::{Failure, Spectra};
-use crate::procs::{ProcRow, parse_rfc3339};
+use crate::inspect::Failure;
+use crate::procs::ProcRow;
+use crate::run::Ended;
 
 /// How long `spectra timeline` may take: a week of the system log can be slow to read.
 pub const DEADLINE: Duration = Duration::from_secs(90);
 /// How long `spectra updates --history` may take.
 pub const UPDATES_DEADLINE: Duration = Duration::from_secs(45);
-/// The most `spectra timeline` may print; a week here was 1.5 MB.
-const MAX_OUTPUT: usize = 32 << 20;
-/// The most `spectra updates --history` may print.
-const UPDATES_OUTPUT: usize = 4 << 20;
 /// Error lines one process wrote no further apart than this, in seconds, are one burst.
 pub const BURST_GAP: i64 = 60;
 /// Spectra keeps this many error lines of a window, the earliest first.
@@ -53,16 +55,6 @@ impl Window {
             Window::Hours6 => "6 h",
             Window::Day => "24 h",
             Window::Week => "7 days",
-        }
-    }
-
-    /// Spectra's `--since`.
-    pub fn arg(self) -> &'static str {
-        match self {
-            Window::Hour => "1h",
-            Window::Hours6 => "6h",
-            Window::Day => "24h",
-            Window::Week => "168h",
         }
     }
 
@@ -275,97 +267,40 @@ impl Timeline {
     }
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawTimeline {
-    events: Option<Vec<RawEvent>>,
+/// The install history the command layer reads (`spectra updates --history`).
+pub use spectra_macos::updates::InstallHistory;
+/// One event of the command layer's timeline: when (in the offset it was written in), its
+/// source (`process`, `log` or `update`), severity and summary.
+pub use spectra_store::timeline::Event;
+
+/// When an event happened, in Unix seconds.
+pub fn at(e: &Event) -> i64 {
+    e.time.instant.as_second()
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawEvent {
-    time: String,
-    source: String,
-    severity: String,
-    summary: String,
+/// Seconds east of UTC an event's time was written in; None for UTC.
+pub fn offset(e: &Event) -> Option<i64> {
+    let secs = i64::from(e.time.offset.seconds());
+    (secs != 0).then_some(secs)
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawUpdates {
-    entries: Option<Vec<RawInstall>>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawInstall {
-    name: String,
-    version: String,
-    source: String,
-    install_date: String,
-}
-
-/// One event as Spectra's timeline has it, its time read.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Event {
-    pub at: i64,
-    /// Seconds east of UTC its time was written in, when not `Z`.
-    pub offset: Option<i64>,
-    pub source: String,
-    pub severity: String,
-    pub summary: String,
-}
-
-/// The offset an RFC 3339 time was written in, in seconds east; None for `Z` or a bad one.
-fn offset_of(s: &str) -> Option<i64> {
-    let tail = s.get(19..)?;
-    let i = tail.find(['+', '-'])?;
-    let sign = if tail.as_bytes()[i] == b'-' { -1 } else { 1 };
-    let hh: i64 = tail.get(i + 1..i + 3)?.parse().ok()?;
-    let mm: i64 = tail.get(i + 4..i + 6)?.parse().ok()?;
-    Some(sign * (hh * 3600 + mm * 60))
-}
-
-/// `spectra timeline --json`. An event whose time can't be read is left out.
-pub fn parse_timeline(json: &str) -> Result<Vec<Event>, String> {
-    let raw: RawTimeline = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's timeline couldn't be read: {e}"))?;
-    Ok(raw
-        .events
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|e| {
-            Some(Event {
-                at: parse_rfc3339(&e.time)?,
-                offset: offset_of(&e.time),
-                source: e.source,
-                severity: e.severity,
-                summary: e.summary,
-            })
-        })
-        .collect())
-}
-
-/// `spectra updates --history --json`: each install and when. One without a time is left out.
-pub fn parse_updates(json: &str) -> Result<Vec<(i64, Install)>, String> {
-    let raw: RawUpdates = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's install history couldn't be read: {e}"))?;
-    Ok(raw
-        .entries
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|e| !e.name.trim().is_empty())
-        .filter_map(|e| {
-            Some((
-                parse_rfc3339(&e.install_date)?,
+/// Each install in the history and when; one without a name or a time is left out.
+pub fn installs(h: &InstallHistory) -> Vec<(i64, Install)> {
+    h.entries
+        .iter()
+        .flatten()
+        .filter(|e| !e.name.trim().is_empty() && !e.install_date.is_zero())
+        .map(|e| {
+            (
+                e.install_date.instant.as_second(),
                 Install {
                     name: e.name.trim().to_owned(),
                     version: e.version.trim().to_owned(),
                     source: e.source.trim().to_owned(),
                 },
-            ))
+            )
         })
-        .collect())
+        .collect()
 }
 
 /// `name [pid] started` as its name and pid.
@@ -402,16 +337,17 @@ pub fn merge(events: &[Event], installs: Option<&[(i64, Install)]>, since: i64) 
     let mut rows = Vec::new();
     let offset = events
         .iter()
-        .filter(|e| e.offset.is_some())
-        .max_by_key(|e| e.at)
-        .and_then(|e| e.offset);
+        .filter(|e| offset(e).is_some())
+        .max_by_key(|e| at(e))
+        .and_then(offset);
     let mut logs: Vec<&Event> = Vec::new();
-    for e in events.iter().filter(|e| e.at >= since) {
+    for e in events.iter().filter(|e| at(e) >= since) {
+        let when = at(e);
         match e.source.as_str() {
             "process" => match read_start(&e.summary) {
                 Some((name, pid)) => rows.push(Row {
-                    at: e.at,
-                    until: e.at,
+                    at: when,
+                    until: when,
                     kind: Kind::Start,
                     process: name,
                     pid: Some(pid),
@@ -421,8 +357,8 @@ pub fn merge(events: &[Event], installs: Option<&[(i64, Install)]>, since: i64) 
                     install: None,
                 }),
                 None => rows.push(Row {
-                    at: e.at,
-                    until: e.at,
+                    at: when,
+                    until: when,
                     kind: Kind::Start,
                     process: e.summary.trim().trim_end_matches(" started").to_owned(),
                     pid: None,
@@ -434,7 +370,7 @@ pub fn merge(events: &[Event], installs: Option<&[(i64, Install)]>, since: i64) 
             },
             "log" => logs.push(e),
             "update" if installs.is_none() => {
-                rows.push(install_row(e.at, read_install(&e.summary)))
+                rows.push(install_row(when, read_install(&e.summary)))
             }
             _ => {}
         }
@@ -472,7 +408,7 @@ fn install_row(at: i64, install: Install) -> Row {
 
 /// Error lines as bursts: one process's lines no more than [`BURST_GAP`] apart are one row.
 fn bursts(logs: &mut [&Event]) -> Vec<Row> {
-    logs.sort_by_key(|e| e.at);
+    logs.sort_by_key(|e| at(e));
     let mut open: HashMap<String, Row> = HashMap::new();
     let mut out = Vec::new();
     for e in logs.iter() {
@@ -482,17 +418,18 @@ fn bursts(logs: &mut [&Event]) -> Vec<Row> {
             }
             _ => (String::new(), e.summary.clone()),
         };
-        let loud = !e.severity.eq_ignore_ascii_case("warn");
+        let loud = e.severity != Severity::Warn;
+        let when = at(e);
         match open.get_mut(&who) {
-            Some(r) if e.at - r.until <= BURST_GAP => {
-                r.until = e.at;
+            Some(r) if when - r.until <= BURST_GAP => {
+                r.until = when;
                 r.count += 1;
                 r.loud |= loud;
             }
             _ => {
                 let row = Row {
-                    at: e.at,
-                    until: e.at,
+                    at: when,
+                    until: when,
                     kind: Kind::Errors,
                     process: who.clone(),
                     pid: None,
@@ -730,31 +667,90 @@ pub fn around(row: &Row, onset: i64) -> bool {
     row.until >= onset - SLOW_BEFORE && row.at <= onset + SLOW_AFTER
 }
 
-/// Both commands, as the page runs them.
-pub fn timeline_args(w: Window) -> Vec<String> {
-    ["timeline", "--since", w.arg(), "--json"]
-        .map(String::from)
-        .to_vec()
+/// What `spectra timeline --since <w>` reads.
+pub fn timeline_options(w: Window) -> spectra_cli::timeline::Options {
+    spectra_cli::timeline::Options { since: since(w) }
 }
 
-pub fn updates_args(w: Window) -> Vec<String> {
-    ["updates", "--history", "--since", w.arg(), "--json"]
-        .map(String::from)
-        .to_vec()
+/// What `spectra updates --history --since <w>` reads.
+pub fn updates_options(w: Window) -> HistoryOptions {
+    HistoryOptions {
+        since: since(w),
+        ..HistoryOptions::default()
+    }
+}
+
+fn since(w: Window) -> GoDuration {
+    GoDuration(w.secs() * 1_000_000_000)
+}
+
+/// The timeline and the install history for a window, each stopping at `deadline` or once
+/// `cancel` is set. Tests swap in a fake that answers from a script.
+pub trait Timelines: Send + Sync {
+    /// The events. A source that failed (the log, say) leaves its events out.
+    fn timeline(
+        &self,
+        w: Window,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<Event>, Failure>;
+    fn updates(
+        &self,
+        w: Window,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<InstallHistory, Failure>;
+}
+
+/// The command layer's `timeline` and `updates --history`, in-process.
+pub struct Direct(pub Arc<Ctx>);
+
+fn ended<T>(r: Result<T, Ended>) -> Result<T, Failure> {
+    r.map_err(|e| match e {
+        Ended::Cancelled => Failure::Cancelled,
+        e => Failure::Failed(direct::ended(e)),
+    })
+}
+
+impl Timelines for Direct {
+    fn timeline(
+        &self,
+        w: Window,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<Event>, Failure> {
+        let opts = timeline_options(w);
+        ended(direct::call(&self.0, deadline, cancel, |ctx| {
+            api::timeline(ctx, opts)
+        }))
+        .map(|r| r.timeline.events)
+    }
+
+    fn updates(
+        &self,
+        w: Window,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<InstallHistory, Failure> {
+        let opts = updates_options(w);
+        ended(direct::call(&self.0, deadline, cancel, |ctx| {
+            api::updates_history(ctx, opts)
+        }))?
+        .map_err(|e| Failure::Failed(format!("updates: {}", e.message)))
+    }
 }
 
 /// Reads the timeline and the install history for `w`, as of `wall`.
 pub fn read(
-    spectra: &dyn Spectra,
+    source: &dyn Timelines,
     w: Window,
     wall: i64,
     cancel: &AtomicBool,
 ) -> Result<Timeline, Failure> {
-    let out = spectra.run_capped(&timeline_args(w), DEADLINE, MAX_OUTPUT, cancel)?;
-    let events = parse_timeline(&out).map_err(Failure::Failed)?;
-    let installs = spectra
-        .run_capped(&updates_args(w), UPDATES_DEADLINE, UPDATES_OUTPUT, cancel)
-        .and_then(|o| parse_updates(&o).map_err(Failure::Failed));
+    let events = source.timeline(w, DEADLINE, cancel)?;
+    let installs = source
+        .updates(w, UPDATES_DEADLINE, cancel)
+        .map(|h| installs(&h));
     let since = wall - w.secs();
     Ok(match installs {
         Ok(i) => merge(&events, Some(&i), since),
@@ -765,6 +761,19 @@ pub fn read(
         },
     })
 }
+
+/// Sample scenes never read.
+impl Timelines for crate::inspect::Inert {
+    fn timeline(&self, _: Window, _: Duration, _: &AtomicBool) -> Result<Vec<Event>, Failure> {
+        Err(Failure::Failed(SAMPLE.into()))
+    }
+
+    fn updates(&self, _: Window, _: Duration, _: &AtomicBool) -> Result<InstallHistory, Failure> {
+        Err(Failure::Failed(SAMPLE.into()))
+    }
+}
+
+const SAMPLE: &str = "This is sample data; there is no timeline to read.";
 
 /// One reading's answer.
 pub struct Landed {
@@ -785,7 +794,7 @@ pub struct TimelinePage {
     /// The last good reading, its window, and the wall clock when it was asked for.
     pub data: Option<(Timeline, Window, i64)>,
     pub error: Option<String>,
-    pub spectra: Arc<dyn Spectra>,
+    pub source: Arc<dyn Timelines>,
     /// False in tests: a reading runs on the calling thread.
     pub threaded: bool,
     /// The Mac's offset from UTC at a time; sample scenes fix it so they render the same anywhere.
@@ -815,7 +824,7 @@ impl TimelinePage {
             filter: Filter::default(),
             data: None,
             error: None,
-            spectra: Arc::new(crate::inspect::System),
+            source: Arc::new(Direct(direct::host())),
             threaded: true,
             local: local_offset,
             anchor: None,
@@ -864,19 +873,19 @@ impl App {
             cancel: Arc::clone(&cancel),
             window,
         });
-        let (spectra, tx) = (Arc::clone(&t.spectra), t.tx.clone());
+        let (source, tx) = (Arc::clone(&t.source), t.tx.clone());
         if !t.threaded {
-            let result = read(spectra.as_ref(), window, wall, &cancel);
+            let result = read(source.as_ref(), window, wall, &cancel);
             let _ = tx.send(Landed { job, result });
             return;
         }
-        // Quit waits for this from now until it's done, even before Spectra starts.
+        // Quit waits for this from now until it's done, even before the reading starts.
         let hold = crate::run::pending();
         let thread_tx = tx.clone();
         let started = std::thread::Builder::new()
             .name("spectra-timeline".into())
             .spawn(move || {
-                let result = read(spectra.as_ref(), window, wall, &cancel);
+                let result = read(source.as_ref(), window, wall, &cancel);
                 let _ = thread_tx.send(Landed { job, result });
                 drop(hold);
                 if let Some(wake) = wake {
@@ -1013,6 +1022,7 @@ impl App {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::sample_timeline::{events, history};
     use std::sync::Mutex;
 
     pub const TIMELINE: &str = include_str!("../tests/fixtures/timeline/timeline.json");
@@ -1026,61 +1036,86 @@ pub(crate) mod tests {
     /// 2026-11-20T12:00:00Z, the sample's clock.
     pub const NOW: i64 = 1_795_176_000;
 
-    /// Spectra standing in with set answers by subcommand, recording what it was asked.
+    /// What the fake was asked for.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Asked {
+        Timeline(Window),
+        Updates(Window),
+    }
+
+    /// The command layer standing in with set answers (the fixtures' JSON, decoded), recording
+    /// what it was asked.
     pub struct Fake {
-        pub replies: HashMap<&'static str, Result<String, String>>,
-        pub calls: Mutex<Vec<Vec<String>>>,
+        pub timeline: Result<Vec<Event>, String>,
+        pub updates: Result<InstallHistory, String>,
+        pub calls: Mutex<Vec<Asked>>,
     }
 
     impl Fake {
         pub fn new(timeline: Result<&str, &str>, updates: Result<&str, &str>) -> Fake {
-            let own = |r: Result<&str, &str>| r.map(str::to_owned).map_err(str::to_owned);
             Fake {
-                replies: HashMap::from([("timeline", own(timeline)), ("updates", own(updates))]),
+                timeline: timeline.map(events).map_err(str::to_owned),
+                updates: updates.map(history).map_err(str::to_owned),
                 calls: Mutex::new(Vec::new()),
             }
         }
 
-        pub fn calls(&self) -> Vec<Vec<String>> {
+        pub fn calls(&self) -> Vec<Asked> {
             self.calls.lock().unwrap().clone()
         }
-    }
 
-    impl Spectra for Fake {
-        fn run(
+        fn answer<T: Clone>(
             &self,
-            args: &[String],
-            _: Duration,
+            asked: Asked,
+            reply: &Result<T, String>,
             cancel: &AtomicBool,
-        ) -> Result<String, Failure> {
-            self.calls.lock().unwrap().push(args.to_vec());
+        ) -> Result<T, Failure> {
+            self.calls.lock().unwrap().push(asked);
             if cancel.load(Ordering::Relaxed) {
                 return Err(Failure::Cancelled);
             }
-            match self.replies.get(args[0].as_str()) {
-                Some(Ok(out)) => Ok(out.clone()),
-                Some(Err(why)) => Err(Failure::Failed(why.clone())),
-                None => Err(Failure::Failed(format!("no fake for {}", args[0]))),
-            }
+            reply.clone().map_err(Failure::Failed)
+        }
+    }
+
+    impl Timelines for Fake {
+        fn timeline(
+            &self,
+            w: Window,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<Vec<Event>, Failure> {
+            self.answer(Asked::Timeline(w), &self.timeline, cancel)
+        }
+
+        fn updates(
+            &self,
+            w: Window,
+            _: Duration,
+            cancel: &AtomicBool,
+        ) -> Result<InstallHistory, Failure> {
+            self.answer(Asked::Updates(w), &self.updates, cancel)
         }
     }
 
     fn sample() -> Timeline {
-        let events = parse_timeline(TIMELINE).unwrap();
-        let installs = parse_updates(UPDATES).unwrap();
-        merge(&events, Some(&installs), NOW - Window::Day.secs())
+        merge(
+            &events(TIMELINE),
+            Some(&installs(&history(UPDATES))),
+            NOW - Window::Day.secs(),
+        )
     }
 
     #[test]
     fn a_mixed_reading_parses_every_kind() {
-        let events = parse_timeline(MIXED).unwrap();
+        let events = events(MIXED);
         assert_eq!(events.len(), 6);
         let kinds = |s: &str| events.iter().filter(|e| e.source == s).count();
         assert_eq!((kinds("process"), kinds("log"), kinds("update")), (3, 2, 1));
         // 05:42:05 at -06:00 and 11:45:00.25Z are both read as UTC seconds.
-        assert_eq!(events[2].at - events[0].at, 2 * 60 + 55);
+        assert_eq!(at(&events[2]) - at(&events[0]), 2 * 60 + 55);
         assert_eq!(
-            (events[0].offset, events[2].offset),
+            (offset(&events[0]), offset(&events[2])),
             (Some(-6 * 3600), None)
         );
         assert_eq!(
@@ -1095,8 +1130,8 @@ pub(crate) mod tests {
             .find(|r| r.pid.is_none() && r.kind == Kind::Start);
         assert_eq!(odd.unwrap().sentence(), "a name without a pid started.");
         assert_eq!(t.rows.iter().filter(|r| r.kind == Kind::Errors).count(), 2);
-        // A blank name or an unreadable time is left out.
-        let installs = parse_updates(UPDATES_MIXED).unwrap();
+        // A blank name is left out.
+        let installs = installs(&history(UPDATES_MIXED));
         assert_eq!(installs.len(), 2);
         assert_eq!(installs[1].1.name, "Example Audio Driver 0.7.1");
         assert_eq!(installs[1].1.version, "");
@@ -1104,21 +1139,47 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn missing_fields_and_null_lists_dont_fail() {
-        assert!(parse_timeline(EMPTY).unwrap().is_empty());
-        assert!(parse_timeline("{}").unwrap().is_empty());
-        assert!(parse_updates(UPDATES_EMPTY).unwrap().is_empty());
-        // An event without a time, or an install without a name, is left out; the rest stay.
-        let evs = parse_timeline(
-            r#"{"events": [{"summary": "x"}, {"time": "2026-11-20T06:00:00Z", "source": "process", "summary": "a [1] started", "extra": 1}]}"#,
-        )
-        .unwrap();
-        assert_eq!(evs.len(), 1);
-        assert_eq!(evs[0].offset, None);
-        let ups =
-            parse_updates(r#"{"entries": [{"install_date": "2026-11-20T06:00:00Z"}]}"#).unwrap();
+    fn empty_readings_and_installs_without_a_name_or_time_are_nothing() {
+        assert!(events(EMPTY).is_empty());
+        assert!(installs(&history(UPDATES_EMPTY)).is_empty());
+        assert!(merge(&[], Some(&[]), 0).rows.is_empty());
+        // An install without a name, or without a time, is left out.
+        let ups = installs(&history(
+            r#"{"entries": [{"install_date": "2026-11-20T06:00:00Z"}, {"name": "x"}]}"#,
+        ));
         assert!(ups.is_empty());
-        assert!(parse_timeline("not json").is_err());
+        let evs = events(
+            r#"{"events": [{"time": "2026-11-20T06:00:00Z", "source": "process", "summary": "a [1] started"}]}"#,
+        );
+        assert_eq!(offset(&evs[0]), None, "UTC");
+    }
+
+    #[test]
+    fn the_window_is_what_the_cli_would_pass_as_since() {
+        assert_eq!(
+            timeline_options(Window::Day).since,
+            GoDuration(86_400_000_000_000)
+        );
+        let u = updates_options(Window::Hour);
+        assert_eq!(u.since, GoDuration(3_600_000_000_000));
+        assert!(u.source.is_empty() && u.grep.is_empty());
+    }
+
+    /// The real calls, in-process on Linux with a fixed process table: the timeline answers
+    /// with process starts only, and the install history, macOS-only, says why it can't.
+    #[test]
+    fn the_timeline_is_read_in_process_through_the_command_layer() {
+        use crate::direct::fixed;
+        let root = fixed::root("timeline");
+        let ctx = Ctx {
+            os: spectra_base::hostos::Kind::Linux,
+            ..(*fixed::ctx(&root, fixed::runner())).clone()
+        };
+        let direct = Direct(Arc::new(ctx));
+        let never = AtomicBool::new(false);
+        let t = read(&direct, Window::Hour, NOW, &never).unwrap();
+        assert!(t.updates_error.is_some(), "no install history off macOS");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1169,7 +1230,7 @@ pub(crate) mod tests {
             ]
         );
         // Without the history, the timeline's own install stands.
-        let events = parse_timeline(TIMELINE).unwrap();
+        let events = events(TIMELINE);
         let alone = merge(&events, None, NOW - Window::Day.secs());
         let own: Vec<String> = alone
             .rows
@@ -1182,8 +1243,8 @@ pub(crate) mod tests {
 
     #[test]
     fn a_window_keeps_only_what_happened_in_it() {
-        let events = parse_timeline(TIMELINE).unwrap();
-        let installs = parse_updates(UPDATES).unwrap();
+        let events = events(TIMELINE);
+        let installs = installs(&history(UPDATES));
         let hour = merge(&events, Some(&installs), NOW - Window::Hour.secs());
         assert!(hour.rows.iter().all(|r| r.at >= NOW - 3600));
         assert!(hour.rows.len() < sample().rows.len());
@@ -1215,11 +1276,17 @@ pub(crate) mod tests {
         assert_eq!(ago(3 * 3600 + 5), "3 h ago");
         assert_eq!(ago(30 * 3600), "1 day ago");
         assert_eq!(ago(3 * 86_400), "3 days ago");
+        let e = |time: &str| {
+            events(&format!(
+                r#"{{"events": [{{"time": "{time}", "source": "log", "summary": "x"}}]}}"#
+            ))
+            .remove(0)
+        };
         assert_eq!(
-            offset_of("2026-11-20T06:50:03.5-05:30"),
+            offset(&e("2026-11-20T06:50:03.5-05:30")),
             Some(-(5 * 3600 + 1800))
         );
-        assert_eq!(offset_of("2026-11-20T06:50:03Z"), None);
+        assert_eq!(offset(&e("2026-11-20T06:50:03Z")), None);
     }
 
     #[test]
@@ -1308,9 +1375,8 @@ pub(crate) mod tests {
         let t = read(&fake, Window::Day, NOW, &AtomicBool::new(false)).unwrap();
         assert_eq!(
             fake.calls(),
-            [timeline_args(Window::Day), updates_args(Window::Day)]
+            [Asked::Timeline(Window::Day), Asked::Updates(Window::Day)]
         );
-        assert_eq!(fake.calls()[0], ["timeline", "--since", "24h", "--json"]);
         assert_eq!(
             t.updates_error.as_deref(),
             Some("updates: system_profiler failed")
@@ -1385,10 +1451,9 @@ pub(crate) mod tests {
         assert!(read_zone(None, only("/etc/localtime")).is_some());
         assert!(read_zone(rule, |_| None).is_none());
         // A reading with only UTC times still shows the Mac's clock.
-        let events = parse_timeline(
+        let events = events(
             r#"{"events": [{"time": "2026-11-20T11:52:00Z", "source": "update", "summary": "installed Slack 4.41.105"}]}"#,
-        )
-        .unwrap();
+        );
         let mut s = crate::app::init();
         s.timeline.data = Some((merge(&events, None, 0), Window::Day, NOW));
         assert_eq!(s.timeline.data.as_ref().unwrap().0.offset, None);

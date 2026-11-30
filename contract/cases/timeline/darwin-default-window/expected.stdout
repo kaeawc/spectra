@@ -1,0 +1,6 @@
+2026-11-23 03:30:00  error  log       a-process-with-a-very-long-name: 
+2026-11-23 03:40:00  info   process   xcodebuild [510] started
+2026-11-23 03:45:10  error  log       backupd: fs_snapshot_list failed <disk3> & more
+2026-11-23 03:50:00  error  log       WindowServer: gpu hang detected[31m
+2026-11-23 03:58:00  warn   log       .: from the log type
+2026-11-23 03:58:00  info   process   clang [720] started

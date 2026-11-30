@@ -1,0 +1,12 @@
+Engine          postgres
+Server version  16.3 (Debian 16.3-1.pgdg120+1)
+Database        orders
+User            app_ro
+Read-only       true
+Size            50 MB
+Connections     7 / 100
+
+Schemas:
+  billing                         4 tables
+  public                          12 tables
+  a_schema_name_that_is_longer_than_thirty  0 tables

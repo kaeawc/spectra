@@ -1,0 +1,54 @@
+{
+  "engine": "redis",
+  "tables": [
+    {
+      "schema": "db0",
+      "name": "session:*",
+      "kind": "hash",
+      "estimated_rows": 2,
+      "total_bytes": 0
+    },
+    {
+      "schema": "db0",
+      "name": "board",
+      "kind": "zset",
+      "estimated_rows": 1,
+      "total_bytes": 0
+    },
+    {
+      "schema": "db0",
+      "name": "doc:*",
+      "kind": "ReJSON-RL",
+      "estimated_rows": 1,
+      "total_bytes": 0
+    },
+    {
+      "schema": "db0",
+      "name": "events",
+      "kind": "stream",
+      "estimated_rows": 1,
+      "total_bytes": 0
+    },
+    {
+      "schema": "db0",
+      "name": "queue:jobs",
+      "kind": "list",
+      "estimated_rows": 1,
+      "total_bytes": 0
+    },
+    {
+      "schema": "db0",
+      "name": "tags",
+      "kind": "set",
+      "estimated_rows": 1,
+      "total_bytes": 0
+    },
+    {
+      "schema": "db0",
+      "name": "user:*:name",
+      "kind": "string",
+      "estimated_rows": 1,
+      "total_bytes": 0
+    }
+  ]
+}

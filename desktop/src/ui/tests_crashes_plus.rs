@@ -22,7 +22,7 @@ fn scene(f: fn(&mut App)) -> Runtime<App> {
     let mut s = init();
     s.crashes.source = Arc::new(Fake::ok());
     s.crashes.threaded = false;
-    s.timeline.spectra = Arc::new(crate::inspect::Inert);
+    s.timeline.source = Arc::new(crate::inspect::Inert);
     s.timeline.threaded = false;
     f(&mut s);
     let env = Env {
