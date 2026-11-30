@@ -3852,6 +3852,8 @@ struct WhatswrongHost {
     procs: Option<Vec<spectra_host::process::Info>>,
     cpus: i64,
     self_pid: i64,
+    xpc: Option<spectra_cli::whatswrong::FixedXpc>,
+    watch: Option<spectra_cli::whatswrong::FixedWatch>,
 }
 
 #[derive(Deserialize)]
@@ -3862,8 +3864,9 @@ struct WhatswrongInput {
     host: WhatswrongHost,
 }
 
-/// `spectra whatswrong --no-daemon`, JSON and text, over recorded load, power and process
-/// signals on Darwin and Linux (no XPC attribution, no daemon), and its flag errors.
+/// `spectra whatswrong`, JSON and text, over recorded load, power and process signals on Darwin
+/// and Linux, its flag errors, the enrichment from a scripted daemon, and the XPC attribution
+/// of a busy service from scripted `sample` and `lsmp` output.
 #[test]
 fn whatswrong_matches_go() {
     let cases = spectra_contract::cases("whatswrong");
@@ -3882,6 +3885,8 @@ fn whatswrong_matches_go() {
             procs: h.procs.unwrap_or_default(),
             cpus: h.cpus,
             self_pid: h.self_pid,
+            xpc: h.xpc,
+            watch: h.watch,
         };
         let os = if input.os == "darwin" { Kind::Darwin } else { Kind::Linux };
         let ctx = Ctx {
