@@ -3769,7 +3769,7 @@ fn rules_write_issues(path: &std::path::Path, seed: &RulesIssuesSeed) {
 /// case's clock and `Sequence::new("issue")`: stdout, stderr and exit code, byte for byte.
 #[test]
 fn rules_and_issues_match_go() {
-    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 25)] {
+    for (kind, want) in [("rules", 39), ("issues", 44), ("crash-state", 27)] {
         let cases = spectra_contract::cases(kind);
         assert_eq!(cases.len(), want, "{kind} cases");
         for case in &cases {
@@ -3823,7 +3823,7 @@ struct PlaybookInput {
 #[test]
 fn playbook_matches_go() {
     let cases = spectra_contract::cases("playbook");
-    assert_eq!(cases.len(), 35, "playbook cases");
+    assert_eq!(cases.len(), 36, "playbook cases");
     for case in &cases {
         let input: PlaybookInput = case.input();
         let snapshot = spectra_store::snapshotquery::decode_snapshot(input.snapshot.as_bytes()).expect("snapshot");
@@ -3854,6 +3854,8 @@ struct WhatswrongHost {
     procs: Option<Vec<spectra_host::process::Info>>,
     cpus: i64,
     self_pid: i64,
+    xpc: Option<spectra_cli::whatswrong::FixedXpc>,
+    watch: Option<spectra_cli::whatswrong::FixedWatch>,
 }
 
 #[derive(Deserialize)]
@@ -3864,12 +3866,13 @@ struct WhatswrongInput {
     host: WhatswrongHost,
 }
 
-/// `spectra whatswrong --no-daemon`, JSON and text, over recorded load, power and process
-/// signals on Darwin and Linux (no XPC attribution, no daemon), and its flag errors.
+/// `spectra whatswrong`, JSON and text, over recorded load, power and process signals on Darwin
+/// and Linux, its flag errors, the enrichment from a scripted daemon, and the XPC attribution
+/// of a busy service from scripted `sample` and `lsmp` output.
 #[test]
 fn whatswrong_matches_go() {
     let cases = spectra_contract::cases("whatswrong");
-    assert_eq!(cases.len(), 12, "whatswrong cases");
+    assert_eq!(cases.len(), 23, "whatswrong cases");
     for case in &cases {
         let input: WhatswrongInput = case.input();
         let h = input.host;
@@ -3884,6 +3887,8 @@ fn whatswrong_matches_go() {
             procs: h.procs.unwrap_or_default(),
             cpus: h.cpus,
             self_pid: h.self_pid,
+            xpc: h.xpc,
+            watch: h.watch,
         };
         let os = if input.os == "darwin" { Kind::Darwin } else { Kind::Linux };
         let ctx = Ctx {

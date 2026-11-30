@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/kaeawc/spectra/internal/process"
@@ -56,10 +57,26 @@ func ctCrashStateSeed(t *testing.T) *ctRulesSeed {
 	}}}
 }
 
+// ctCrashStateTies is one snapshot of 20 processes, most of them holding the
+// same RSS: past 12 rows Go's sort.Slice is pattern-defeating quicksort, which
+// does not keep equal rows in input order, so which five lead is Go's.
+func ctCrashStateTies(t *testing.T) *ctRulesSeed {
+	t.Helper()
+	rss := []int64{500000, 900000, 900000, 300000, 900000, 500000, 900000, 900000, 100000, 900000,
+		500000, 900000, 300000, 900000, 900000, 500000, 100000, 900000, 500000, 300000}
+	var procs []process.Info
+	for i, r := range rss {
+		procs = append(procs, process.Info{PID: 20 + i, Command: fmt.Sprintf("proc-%02d", i+1), RSSKiB: r})
+	}
+	return &ctRulesSeed{ctSnapshotSeed: ctSnapshotSeed{Snapshots: []ctSnapshotSeedRow{
+		ctFleetRow("snap-ties", ctFleetMacUUID, "2026-11-22T08:57:30Z", "build-mac", ctCrashStateBlob(t, "snap-ties", "2026-11-22T08:57:30Z", "nominal", false, procs)),
+	}}}
+}
+
 // TestContractCrashStateCases records `spectra crash state`, JSON and text,
 // over a seeded store: the nearest snapshot before and after the crash,
 // --host and --window, a snapshot without JSON, reports without a timestamp
-// or that do not parse, and the usage and flag errors. Replayed by
+// or that do not parse, processes tied on RSS, and the usage and flag errors. Replayed by
 // crates/cli/tests/contract.rs.
 func TestContractCrashStateCases(t *testing.T) {
 	const home = "/Users/user"
@@ -98,6 +115,8 @@ func TestContractCrashStateCases(t *testing.T) {
 		{"missing-file", home, single, files, []string{"crash", "state", "nope.ips"}},
 		{"empty-store", home, nil, files, []string{"crash", "state", "crash.ips"}},
 		{"no-home", "", nil, files, []string{"crash", "state", "crash.ips"}},
+		{"rss-ties-text", home, ctCrashStateTies(t), files, []string{"crash", "state", "crash.ips"}},
+		{"rss-ties-json", home, ctCrashStateTies(t), files, []string{"crash", "state", "--json", "crash.ips"}},
 		{"usage", home, nil, nil, []string{"crash", "state"}},
 		{"usage-two", home, nil, nil, []string{"crash", "state", "a.ips", "b.ips"}},
 		{"flag-help", home, nil, nil, []string{"crash", "state", "-h"}},

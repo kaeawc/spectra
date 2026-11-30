@@ -112,3 +112,111 @@ fn the_daemon_calls_share_one_budget() {
     clock.advance(std::time::Duration::from_millis(400));
     assert_eq!(budget.left(), Err("context deadline exceeded".to_string()));
 }
+
+/// Probes that each wait for the other two, and a load probe that panics after it has met them.
+#[derive(Default)]
+struct Rendezvous {
+    arrived: std::sync::Mutex<usize>,
+    all_here: std::sync::Condvar,
+}
+
+impl Rendezvous {
+    /// Whether all three probes were running at once within a few seconds.
+    fn meet(&self) -> bool {
+        let mut arrived = self.arrived.lock().expect("lock");
+        *arrived += 1;
+        self.all_here.notify_all();
+        let (arrived, wait) = self.all_here.wait_timeout_while(arrived, Duration::from_secs(5), |n| *n < 3).expect("lock");
+        drop(arrived);
+        !wait.timed_out()
+    }
+}
+
+impl Source for Rendezvous {
+    fn load(&self, _: &Ctx) -> Load {
+        self.meet();
+        panic!("load probe failed");
+    }
+
+    fn power(&self, _: &Ctx) -> PowerState {
+        PowerState { thermal_pressure: if self.meet() { "together" } else { "alone" }.into(), ..PowerState::default() }
+    }
+
+    fn procs(&self, _: &Ctx) -> Vec<ProcessInfo> {
+        let together = self.meet();
+        vec![ProcessInfo { pid: 7, command: if together { "together" } else { "alone" }.into(), ..ProcessInfo::default() }]
+    }
+
+    fn cpus(&self) -> i64 {
+        4
+    }
+
+    fn self_pid(&self) -> i64 {
+        0
+    }
+
+    fn xpc(&self, _: &Ctx, _: i64, _: &[ProcessInfo]) -> Option<Result<Attribution, String>> {
+        None
+    }
+
+    fn connect(&self, _: &Ctx) -> Option<Box<dyn WatchClient>> {
+        None
+    }
+}
+
+// Go: collectSignals runs the probes concurrently and recovers a panicking one.
+#[test]
+fn the_probes_run_at_once_and_a_panicking_one_leaves_its_zero_value() {
+    let ctx = Ctx { whatswrong: Arc::new(Rendezvous::default()), ..Ctx::system("test") };
+    let report = collect(&ctx, Options { no_daemon: true });
+    assert_eq!(report.signals.load, Load { memory_pressure: "unknown".into(), ..Load::default() });
+    assert_eq!(report.signals.power.thermal_pressure, "together");
+    assert_eq!(report.signals.top_cpu.as_ref().map(|p| p.command.as_str()), Some("together"));
+}
+
+/// The commands a runner was asked to run, each with its timeout.
+type Timeouts = Vec<(String, Option<Duration>)>;
+
+/// Answers `sample` with no client after `sample_takes` on the fake clock, and `lsmp` with one
+/// holder, recording each command's timeout.
+struct SlowSample {
+    clock: Arc<spectra_base::clock::FakeClock>,
+    sample_takes: Duration,
+    timeouts: std::sync::Mutex<Timeouts>,
+}
+
+impl Runner for SlowSample {
+    fn run(&self, cmd: &Cmd) -> Result<Output, RunError> {
+        self.timeouts.lock().expect("lock").push((cmd.name.clone(), cmd.timeout));
+        if cmd.name == "/usr/bin/sample" {
+            self.clock.advance(self.sample_takes);
+            return Ok(Output { stdout: b"Process:  OSLogService [40]\n".to_vec(), ..Output::default() });
+        }
+        Ok(Output { stdout: b"  + send 0x1 <- 0x2 (41) Runner\n".to_vec(), ..Output::default() })
+    }
+}
+
+fn attribute_after(sample_takes: Duration) -> (Result<Attribution, String>, Timeouts) {
+    let clock = Arc::new(spectra_base::clock::FakeClock::new(jiff::Timestamp::UNIX_EPOCH));
+    let runner = Arc::new(SlowSample { clock: clock.clone(), sample_takes, timeouts: std::sync::Mutex::new(Vec::new()) });
+    let ctx = Ctx { os: Kind::Darwin, clock, ..Ctx::system("test") };
+    let procs = [ProcessInfo { pid: 41, command: "Runner".into(), ..ProcessInfo::default() }];
+    let got = xpc_attribute(&ctx, runner.clone(), 40, &procs);
+    let timeouts = runner.timeouts.lock().expect("lock").clone();
+    (got, timeouts)
+}
+
+// Go puts one 4 s context over the whole attribution, so lsmp gets what sample left.
+#[test]
+fn sample_and_lsmp_share_one_xpc_deadline() {
+    let (got, timeouts) = attribute_after(Duration::from_secs(3));
+    let secs = |s: u64| Some(Duration::from_secs(s));
+    assert_eq!(timeouts, [("/usr/bin/sample".to_string(), secs(4)), ("/usr/bin/lsmp".to_string(), secs(1))]);
+    assert_eq!(got.expect("attribution").clients.first().map(|c| c.pid), Some(41));
+
+    // Past the deadline lsmp never starts; without --sudo its failure leaves the sample's answer.
+    let (got, timeouts) = attribute_after(Duration::from_secs(4));
+    assert_eq!(timeouts.len(), 1, "{timeouts:?}");
+    let got = got.expect("attribution");
+    assert!(got.clients.is_empty() && got.source == "sample", "{got:?}");
+}

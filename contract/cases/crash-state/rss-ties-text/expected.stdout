@@ -1,0 +1,10 @@
+MyApp crashed at 2026-11-22 04:00:10 (EXC_BAD_ACCESS (SIGSEGV))
+Nearest snapshot on build-mac: snap-ties at 2026-11-22 08:57:30 (2m40s before the crash)
+Machine context at that snapshot (correlational, bounded by capture cadence):
+  thermal: nominal
+  top processes by RSS:
+    proc-12                      878MB
+    proc-02                      878MB
+    proc-03                      878MB
+    proc-18                      878MB
+    proc-05                      878MB

@@ -1,0 +1,27 @@
+{
+  "args": [
+    "whatswrong"
+  ],
+  "host": {
+    "load": {
+      "memory_pressure": "normal",
+      "pressure_level": 1,
+      "swap_used_mb": 0,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "nominal",
+      "thermal_throttled": false
+    },
+    "procs": null,
+    "cpus": 0,
+    "self_pid": 0,
+    "watch": {
+      "current_error": "context deadline exceeded"
+    }
+  },
+  "now": "2026-11-22T09:00:00Z",
+  "os": "darwin"
+}

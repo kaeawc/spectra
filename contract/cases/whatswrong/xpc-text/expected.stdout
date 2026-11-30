@@ -1,0 +1,5 @@
+Why this Mac may be slow right now:
+1) [medium] A process is using heavy CPU
+     OSLogService (pid 17874) at 95% CPU
+2) [medium] A busy service is being driven by another process
+     OSLogService (17874) busy, driven by Runner (17649), launched by xcodebuild (17491)

@@ -6,16 +6,21 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
+use spectra_base::gojson::GoTime;
 use spectra_base::proc::CancelToken;
 use spectra_daemon::cache::CollectFn;
 use spectra_daemon::cancel::{CancelRunner, CancelSleeper};
 use spectra_daemon::daemonhost::{Collectors, IdleFn, LoadFn};
 use spectra_daemon::daemonprocess;
+use spectra_daemon::hostwatch;
 use spectra_daemon::jsonrpc::to_raw;
 use spectra_host::classify::Classifier;
 use spectra_host::hostload::{Baseline, Tracker};
 use spectra_host::process::{self, CollectOptions};
+use spectra_rules::whatswrong::WatchClient;
+use spectra_rules::whatswrong::watch::{Alert, Sample};
 
 use crate::api::Ctx;
 
@@ -38,7 +43,10 @@ fn collect<T: Serialize>(ctx: &Ctx, f: impl Fn(&Ctx) -> Result<T, String> + Send
     Arc::new(move |token| f(&bound(&ctx, token)).and_then(|v| encode(&v)))
 }
 
-/// The collectors of this host. `spectra whatswrong` is not ported, so that method has none.
+/// The collectors of this host. `whatswrong.current` skips the host-watch enrichment (Go's
+/// `DefaultWhatswrong(nil)`, `daemonhost`'s default): `spectra daemon run` builds its host-watch
+/// service inside `spectra_daemon::services`, which does not hand it out yet, so
+/// [`whatswrong`]`(ctx, Some(watch))` has nothing to be given.
 pub fn host_collectors(ctx: &Ctx) -> Collectors {
     let tracker = Arc::new(Tracker::new(ctx.os, Arc::clone(&ctx.fs), Arc::clone(&ctx.clock), Arc::clone(&ctx.sleeper)));
     Collectors {
@@ -46,10 +54,47 @@ pub fn host_collectors(ctx: &Ctx) -> Collectors {
         thermal: Some(collect(ctx, |c| crate::api::thermal(c, crate::thermal::Options::default()).map_err(|e| e.to_string()))),
         power: Some(collect(ctx, |c| crate::api::power(c, crate::power::Options::default()).map_err(|e| e.to_string()))),
         network: Some(collect(ctx, |c| Ok(crate::api::network(c)))),
-        whatswrong: None,
+        whatswrong: Some(whatswrong(ctx, None)),
         load: Some(load(ctx, &tracker)),
         idle: Some(idle(ctx, &tracker)),
     }
+}
+
+/// Go's `DefaultWhatswrong(watch)`: `spectra whatswrong --json` from this host's probes, its
+/// alerts and trend read from `watch`, the daemon's own host-watch service (Go's `LocalWatch`), so
+/// the daemon never dials its own socket. `None` skips the enrichment.
+pub fn whatswrong(ctx: &Ctx, watch: Option<Arc<hostwatch::Service>>) -> CollectFn {
+    let ctx = ctx.clone();
+    Arc::new(move |token| {
+        let c = bound(&ctx, token);
+        let report = match &watch {
+            Some(w) => {
+                let connect = || Some(Box::new(LocalWatch(Arc::clone(w))) as Box<dyn WatchClient>);
+                crate::whatswrong::collect_with(&c, Some(&connect))
+            }
+            None => crate::whatswrong::collect_with(&c, None),
+        };
+        encode(&report)
+    })
+}
+
+/// The daemon's in-process host watch as the whatswrong enrichment reads it (Go's `localWatch`).
+struct LocalWatch(Arc<hostwatch::Service>);
+
+impl WatchClient for LocalWatch {
+    fn current(&self) -> Result<Vec<Alert>, String> {
+        retype(&self.0.current().1)
+    }
+
+    fn samples(&self, since: GoTime, limit: i64) -> Result<Vec<Sample>, String> {
+        retype(&self.0.samples(Some(since), limit)?.unwrap_or_default())
+    }
+}
+
+/// The daemon's host-watch values as the report's client-side types, through the JSON both
+/// encode (Go has one type for both).
+fn retype<A: Serialize, B: DeserializeOwned>(v: &A) -> Result<B, String> {
+    serde_json::to_value(v).and_then(serde_json::from_value).map_err(|e| format!("json: {e}"))
 }
 
 fn load(ctx: &Ctx, tracker: &Arc<Tracker>) -> LoadFn {
@@ -163,6 +208,66 @@ mod tests {
     use spectra_base::clock::FakeClock;
 
     use super::*;
+
+    /// One host-watch sample whose data disk is nearly full, so `disk.free` fires on the first tick.
+    struct FullDisk;
+
+    impl hostwatch::Sampler for FullDisk {
+        fn collect(&self, _: &CancelToken) -> Result<hostwatch::Sample, String> {
+            Ok(hostwatch::Sample {
+                at: GoTime::utc("2026-11-22T08:59:00Z".parse().expect("at")),
+                ncpu: 4,
+                load1: 2.5,
+                load5: 1.25,
+                load15: 1.0,
+                memory_pressure: "warn".into(),
+                data_free_gb: 4.0,
+                kinds: Some(Default::default()),
+                limits: Some(Default::default()),
+                ..hostwatch::Sample::default()
+            })
+        }
+    }
+
+    fn whatswrong_ctx() -> Ctx {
+        let source = crate::whatswrong::FixedSource {
+            load: spectra_host::sysload::Load { memory_pressure: "normal".into(), ..Default::default() },
+            ..Default::default()
+        };
+        Ctx {
+            os: spectra_base::hostos::Kind::Linux,
+            clock: Arc::new(FakeClock::new("2026-11-22T09:00:00Z".parse().expect("now"))),
+            whatswrong: Arc::new(source),
+            ..Ctx::system("test")
+        }
+    }
+
+    // Go: DefaultWhatswrong(nil) skips the enrichment; DefaultWhatswrong(watch) reads the
+    // daemon's own host watch (LocalWatch).
+    #[test]
+    fn the_whatswrong_collector_reads_the_daemons_own_host_watch() {
+        let ctx = whatswrong_ctx();
+        let plain = host_collectors(&ctx).whatswrong.expect("whatswrong.current is served")(&CancelToken::new()).expect("a report");
+        let v: serde_json::Value = serde_json::from_str(plain.get()).expect("JSON");
+        assert!(v.get("daemon_alerts").is_none() && v.get("trend").is_none(), "{v}");
+
+        let dir = std::env::temp_dir().join(format!("spectra-whatswrong-collector-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let db = Arc::new(spectra_store::store::Db::open(&dir.join("watch.db")).expect("database"));
+        let watch = hostwatch::Service::new(hostwatch::ServiceOptions {
+            store: Some(db),
+            collector: Some(Arc::new(FullDisk)),
+            clock: Some(ctx.clock.clone()),
+            ..hostwatch::ServiceOptions::default()
+        });
+        watch.tick(&CancelToken::new()).expect("tick");
+        let raw = whatswrong(&ctx, Some(watch))(&CancelToken::new()).expect("a report");
+        std::fs::remove_dir_all(&dir).expect("remove temp dir");
+        let v: serde_json::Value = serde_json::from_str(raw.get()).expect("JSON");
+        assert_eq!(v["daemon_alerts"][0]["key"], "disk.free", "{v}");
+        assert_eq!(v["causes"][0]["title"], v["daemon_alerts"][0]["title"], "{v}");
+        assert_eq!(v["trend"], "load 2.50/1.25/1.00; memory pressure elevated in the last 5 min", "{v}");
+    }
 
     // Go: TestClassifierRotates.
     #[test]

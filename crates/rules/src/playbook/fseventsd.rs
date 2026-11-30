@@ -168,9 +168,10 @@ fn process_name_matches(p: &ProcessInfo, name: &str) -> bool {
     p.command == name || p.bsd_name == name || p.full_command_line.contains(name)
 }
 
+/// Go's `processInTopRSS`, through Go's unstable `sort.Slice` so equal RSS rows rank as Go's do.
 fn process_in_top_rss(procs: &[ProcessInfo], name: &str, n: usize) -> bool {
     let mut rows: Vec<&ProcessInfo> = procs.iter().collect();
-    rows.sort_by_key(|p| std::cmp::Reverse(p.rss_kib));
+    spectra_host::gosort::slice(&mut rows, |a, b| a.rss_kib > b.rss_kib);
     rows.iter().take(n).any(|p| process_name_matches(p, name))
 }
 

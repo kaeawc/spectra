@@ -1821,6 +1821,51 @@
       }
     },
     {
+      "label": "crash-state/rss-ties-json:snap-ties",
+      "case": "crash-state/rss-ties-json",
+      "id": "snap-ties",
+      "findings": {
+        "built-in": [],
+        "rules/cel-semantics.yaml": [
+          {
+            "rule_id": "cc-conversions",
+            "severity": "low",
+            "message": "conversions"
+          },
+          {
+            "rule_id": "cc-lists",
+            "severity": "low",
+            "message": "lists"
+          },
+          {
+            "rule_id": "cc-opaque-or-true",
+            "severity": "low",
+            "message": "error absorbed by ||"
+          },
+          {
+            "rule_id": "cc-type",
+            "severity": "low",
+            "message": "types"
+          },
+          {
+            "rule_id": "cc-has",
+            "severity": "info",
+            "message": "has works"
+          }
+        ],
+        "rules/collections.yaml": [],
+        "rules/docs-examples.yaml": [],
+        "rules/host-level.yaml": [
+          {
+            "rule_id": "cc-counts",
+            "severity": "info",
+            "message": "apps=0 procs=20 jvms=0 jdks=0 node=0 managers=[] active=",
+            "fix": "neither true false true true true false"
+          }
+        ]
+      }
+    },
+    {
       "label": "diff/baseline-by-name-json:snap-hist-a",
       "case": "diff/baseline-by-name-json",
       "id": "snap-hist-a",

@@ -456,7 +456,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     // reaches for pid 1, whose lineage and owner depend on how the host was booted.
     let sleeper = ChildDaemon(Command::new("sleep").arg("300").stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn sleep"));
     let me = sleeper.0.id();
-    let calls: [(&str, String); 16] = [
+    let mut calls: Vec<(&str, String)> = vec![
         ("memory.current", r#"{"refresh":true}"#.to_string()),
         ("thermal.current", r#"{"refresh":true}"#.to_string()),
         ("power.current", r#"{"refresh":true}"#.to_string()),
@@ -481,6 +481,12 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
             format!(r#"{{"roots":["/tmp"],"min_age_ms":600000,"max_cpu":1,"window_ms":200,"timeout_ms":20000,"exclude_pid":{me}}}"#),
         ),
     ];
+    // On macOS whatswrong attributes a busy XPC service by running `/usr/bin/sample` (and
+    // `/usr/bin/lsmp`) on it. Both builds use those absolute paths, so no stub on `PATH` stands in,
+    // and the call would sample a live system process. Elsewhere the attribution never runs.
+    if !cfg!(target_os = "macos") {
+        calls.push(("whatswrong.current", r#"{"refresh":true}"#.to_string()));
+    }
     let mut differ = Vec::new();
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));
@@ -608,6 +614,11 @@ fn live_only_paths(method: &str) -> Vec<String> {
         // Both daemons set `warning` on the same condition (the classifier errors or outlasts its
         // timeout), and on a loaded runner either may: its presence is the machine's.
         "process.list" => &["$.warning"],
+        // Which causes fire (`null` when none), the process families, and which process leads
+        // CPU and RSS (each with its own omitempty fields) are the machine's at that moment. The
+        // alerts and trend are the daemon's host watch at that moment; the Rust daemon does not
+        // read its host watch for this report yet (#897), so it leaves both out.
+        "whatswrong.current" => &["$.causes", "$.families", "$.daemon_alerts", "$.trend", "$.signals.top_cpu", "$.signals.top_rss"],
         // A holder's executable and chain depend on which processes were seen.
         "owner.report" => &["$.holders[].executable", "$.holders[].chain"],
         // What an idle holder waits on and its descendants depend on which processes were seen.

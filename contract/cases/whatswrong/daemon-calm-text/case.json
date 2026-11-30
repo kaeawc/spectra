@@ -1,0 +1,60 @@
+{
+  "args": [
+    "whatswrong"
+  ],
+  "host": {
+    "load": {
+      "memory_pressure": "normal",
+      "pressure_level": 1,
+      "swap_used_mb": 0,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "nominal",
+      "thermal_throttled": false
+    },
+    "procs": [
+      {
+        "pid": 300,
+        "ppid": 1,
+        "uid": 0,
+        "command": "Finder",
+        "full_command_line": "",
+        "rss_kib": 150000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 2,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      }
+    ],
+    "cpus": 8,
+    "self_pid": 999,
+    "watch": {
+      "samples": [
+        {
+          "at": "2026-11-22T08:55:00Z",
+          "ncpu": 0,
+          "load1": 0.5,
+          "load5": 0.25,
+          "load15": 0.125,
+          "memory_pressure": "normal",
+          "swap_used_mb": 0,
+          "mem_free_pct": 0,
+          "limits": null,
+          "data_free_gb": 0,
+          "thermal_throttled": false,
+          "kinds": null,
+          "top_cpu": null,
+          "self_cpu_pct": 0
+        }
+      ]
+    }
+  },
+  "now": "2026-11-22T09:00:00Z",
+  "os": "linux"
+}

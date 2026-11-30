@@ -1,0 +1,78 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "method": "whatswrong.current",
+      "outcomes": [
+        {
+          "json": "{\"causes\":[{\"severity\":\"high\",\"title\":\"Memory pressure is critical\",\"detail\":\"swap in use: 6000 MB of 8192 MB\"}],\"daemon_alerts\":[{\"id\":\"a1\",\"key\":\"disk.free\",\"severity\":\"critical\",\"title\":\"Data disk nearly full\",\"detail\":\"\",\"state\":\"firing\",\"fired_at\":\"2026-11-28T09:55:00Z\"}],\"trend\":\"load 1.00/0.50/0.25; memory pressure normal\",\"signals\":{\"load\":{\"memory_pressure\":\"critical\",\"pressure_level\":4,\"swap_used_mb\":6000,\"swap_total_mb\":8192},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_pressure\":\"nominal\",\"thermal_throttled\":false,\"percent_thermal_throttled\":0}}}"
+        },
+        {
+          "json": "{\"causes\":null,\"signals\":{\"load\":{\"memory_pressure\":\"normal\",\"pressure_level\":1,\"swap_used_mb\":0,\"swap_total_mb\":0},\"power\":{\"on_battery\":false,\"battery_pct\":0,\"thermal_pressure\":\"nominal\",\"thermal_throttled\":false,\"percent_thermal_throttled\":0}}}",
+          "block": "g"
+        },
+        {
+          "error": "whatswrong: probes timed out"
+        },
+        {
+          "json": "{\"causes\":null,\"trend\":\"load 0.10/0.10/0.10; memory pressure normal\",\"signals\":{}}"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "whatswrong.current"
+    },
+    {
+      "op": "advance",
+      "ms": 14999
+    },
+    {
+      "op": "request",
+      "method": "whatswrong.current"
+    },
+    {
+      "op": "advance",
+      "ms": 1
+    },
+    {
+      "op": "request",
+      "method": "whatswrong.current"
+    },
+    {
+      "op": "release",
+      "gate": "g"
+    },
+    {
+      "op": "settle",
+      "method": "whatswrong.current"
+    },
+    {
+      "op": "request",
+      "method": "whatswrong.current"
+    },
+    {
+      "op": "advance",
+      "ms": 315000
+    },
+    {
+      "op": "request",
+      "method": "whatswrong.current"
+    },
+    {
+      "op": "request",
+      "method": "whatswrong.current",
+      "params": {
+        "refresh": true
+      }
+    },
+    {
+      "op": "request",
+      "method": "whatswrong.current",
+      "params": {
+        "refresh": "yes"
+      }
+    }
+  ]
+}

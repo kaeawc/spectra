@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -61,6 +62,27 @@ func ctPlaybookIncident(t *testing.T, pressure bool, destinations int, msu bool)
 	}
 }
 
+// ctPlaybookRSSTie is the matching incident with fseventsd tied on RSS with
+// ten other processes among twenty: past 12 rows Go's sort.Slice does not
+// keep equal rows in input order, so whether fseventsd ranks in the top three
+// is Go's pattern-defeating quicksort's call (a stable sort would rank it
+// eighth).
+func ctPlaybookRSSTie(t *testing.T) snapshot.Snapshot {
+	t.Helper()
+	snap := ctPlaybookIncident(t, true, 0, true)
+	rss := []int64{500000, 900000, 900000, 300000, 900000, 500000, 900000, 900000, 100000, 900000,
+		500000, 900000, 300000, 900000, 900000, 500000, 100000, 900000, 500000, 300000}
+	snap.Processes = nil
+	for i, r := range rss {
+		p := process.Info{PID: 500 + i, Command: fmt.Sprintf("proc-%02d", i+1), RSSKiB: r}
+		if i == 11 {
+			p.Command, p.FullCommandLine = "fseventsd", "/System/Library/PrivateFrameworks/FSEvents.framework/Versions/A/Support/fseventsd"
+		}
+		snap.Processes = append(snap.Processes, p)
+	}
+	return snap
+}
+
 func ctPlaybookLogs(t *testing.T, n int) logquery.Result {
 	t.Helper()
 	var r logquery.Result
@@ -110,7 +132,8 @@ func ctPlaybookRun(t *testing.T, name string, in ctPlaybookInputs, args []string
 
 // TestContractPlaybookCases records `spectra playbook`: the catalog listed,
 // each playbook shown, as JSON and as a command plan, the fseventsd-leak
-// analysis over matching, partial and healthy snapshots (JSON and text, log
+// analysis over matching, partial and healthy snapshots (and fseventsd tied
+// on RSS) (JSON and text, log
 // failures included) with its --auto-fix confirmation, and the usage and flag
 // errors. Replayed by crates/cli/tests/contract.rs.
 func TestContractPlaybookCases(t *testing.T) {
@@ -152,6 +175,7 @@ func TestContractPlaybookCases(t *testing.T) {
 		{"fseventsd-log-error-text", logErr, []string{"playbook", "fseventsd-leak"}},
 		{"fseventsd-log-error-json", logErr, []string{"playbook", "fseventsd-leak", "--json"}},
 		{"fseventsd-empty-snapshot", none, []string{"playbook", "fseventsd-leak"}},
+		{"fseventsd-rss-tie-text", ctPlaybookInputs{snap: ctPlaybookRSSTie(t), logs: match.logs}, []string{"playbook", "fseventsd-leak"}},
 		{"auto-fix-yes", match, []string{"playbook", "fseventsd-leak", "--auto-fix", "--yes"}},
 		{"auto-fix-y-non-interactive", match, []string{"playbook", "--non-interactive", "-y", "--auto-fix", "fseventsd-leak"}},
 		{"auto-fix-confirm", ctPlaybookInputs{snap: match.snap, logs: match.logs, stdin: " Yes \n"}, []string{"playbook", "fseventsd-leak", "--auto-fix"}},
