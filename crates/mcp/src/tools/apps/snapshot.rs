@@ -2,8 +2,8 @@
 //! `saveSnapshot` and `validateSnapshotArgs`).
 
 use serde_json::value::RawValue;
-use spectra_cli::snapshot::collect::{self, Options as CollectOptions};
-use spectra_store::snapshot::{KIND_BASELINE, Snapshot};
+use spectra_cli::snapshot::collect::{Extras, Options as CollectOptions};
+use spectra_store::snapshot::{FootprintPolicy, KIND_BASELINE, Snapshot};
 use spectra_store::store::{self, SnapshotRows};
 
 use super::{envelope, nil_if_empty};
@@ -55,7 +55,8 @@ fn operation(a: &Args) -> String {
 fn create(deps: &Deps, ctx: &CallCtx, a: &Args, baseline: bool) -> ToolResult {
     ctx.step("building snapshot");
     let opts = CollectOptions { scan_network: a.bool("network"), assess_gatekeeper: false, skip_apps: a.bool("skip_apps"), fresh: false };
-    let mut snap = collect::build(&deps.cli, &opts);
+    // It may be persisted, so the footprint is read fresh-only (Go's zero `FootprintPolicy`).
+    let mut snap = deps.cli.live_snapshot.capture_served(&deps.cli, &opts, &Extras::served(FootprintPolicy::FreshOnly));
     if baseline {
         snap.kind = KIND_BASELINE.to_string();
     }

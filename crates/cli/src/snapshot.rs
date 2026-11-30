@@ -117,6 +117,14 @@ pub trait LiveSnapshot: Send + Sync {
         let _ = opts;
         self.capture(ctx)
     }
+
+    /// A long-lived server's capture (Go's MCP `defaultSnapshotCollector`): `extras` says how old
+    /// a `~/Library` footprint may be and whether the detect cache is skipped, and the footprint
+    /// cache is kept across calls so one background walk refreshes it.
+    fn capture_served(&self, ctx: &Ctx, opts: &collect::Options, extras: &collect::Extras) -> Snapshot {
+        let _ = (opts, extras);
+        self.capture(ctx)
+    }
 }
 
 /// What `spectra rules` asks of a live snapshot.
@@ -129,8 +137,11 @@ pub struct RulesLiveOptions {
 }
 
 /// The real capture: `snapshot.Build` with only the version set, through `ctx`'s seams.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct HostLive;
+#[derive(Debug, Default)]
+pub struct HostLive {
+    /// The footprint cache [`LiveSnapshot::capture_served`] keeps across calls.
+    served: collect::ServedFootprint,
+}
 
 impl LiveSnapshot for HostLive {
     fn capture(&self, ctx: &Ctx) -> Snapshot {
@@ -138,9 +149,12 @@ impl LiveSnapshot for HostLive {
     }
 
     fn capture_for_rules(&self, ctx: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
-        let extras =
-            collect::Extras { thread_dump_pids: opts.thread_dump_pids.clone(), footprint_accept_stale: true, ..collect::Extras::default() };
+        let extras = collect::Extras::rules(opts.thread_dump_pids.clone());
         collect::build_with(ctx, &collect::Options { assess_gatekeeper: opts.assess_gatekeeper, ..collect::Options::default() }, &extras)
+    }
+
+    fn capture_served(&self, ctx: &Ctx, opts: &collect::Options, extras: &collect::Extras) -> Snapshot {
+        collect::build_served(ctx, &self.served, opts, extras)
     }
 }
 

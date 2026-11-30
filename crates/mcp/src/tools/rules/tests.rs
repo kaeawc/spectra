@@ -8,10 +8,11 @@ use serde_json::value::RawValue;
 use spectra_base::env::MapEnv;
 use spectra_base::fs::RootedFs;
 use spectra_cli::api::Ctx;
-use spectra_cli::snapshot::{LiveSnapshot, RulesLiveOptions};
+use spectra_cli::snapshot::LiveSnapshot;
+use spectra_cli::snapshot::collect::{Extras, Options as CollectOptions};
 use spectra_rules::rules::{Finding, Severity};
 use spectra_store::RootedDisk;
-use spectra_store::snapshot::Snapshot;
+use spectra_store::snapshot::{FootprintPolicy, Snapshot};
 use spectra_store::store::{Db, default_path};
 
 use super::summarize_findings;
@@ -20,7 +21,7 @@ use crate::tools::registry;
 
 /// A live capture that records what it was asked for.
 #[derive(Default)]
-struct Asked(Mutex<Vec<RulesLiveOptions>>);
+struct Asked(Mutex<Vec<(CollectOptions, Extras)>>);
 
 struct Capture(Arc<Asked>);
 
@@ -29,8 +30,8 @@ impl LiveSnapshot for Capture {
         Snapshot::default()
     }
 
-    fn capture_for_rules(&self, _: &Ctx, opts: &RulesLiveOptions) -> Snapshot {
-        self.0.0.lock().expect("asked").push(opts.clone());
+    fn capture_served(&self, _: &Ctx, opts: &CollectOptions, extras: &Extras) -> Snapshot {
+        self.0.0.lock().expect("asked").push((opts.clone(), extras.clone()));
         Snapshot { id: "snap-live".into(), ..Snapshot::default() }
     }
 }
@@ -74,12 +75,15 @@ fn findings_summarize_with_the_host_standing_in_for_no_subject() {
 }
 
 #[test]
-fn a_live_diagnose_asks_for_the_thread_dumps_named_and_no_gatekeeper_assessment() {
+fn a_live_diagnose_asks_for_the_thread_dumps_named_and_the_servers_capture_policy() {
     let f = fixture("live-opts");
     let res = call(f.ctx, &CallCtx::default(), "diagnose", r#"{"thread_dump_pids":[7,9]}"#);
     assert!(!res.is_error, "{}", res.text());
     let asked = f.asked.0.lock().expect("asked").clone();
-    assert_eq!(asked, [RulesLiveOptions { thread_dump_pids: vec![7, 9], assess_gatekeeper: false }]);
+    // No Gatekeeper assessment, no detect cache, a stale footprint served while one walk refreshes it.
+    let extras = Extras { thread_dump_pids: vec![7, 9], ..Extras::served(FootprintPolicy::ServeStale) };
+    assert!(extras.no_detect_cache);
+    assert_eq!(asked, [(CollectOptions::default(), extras)]);
     let _ = std::fs::remove_dir_all(&f.home);
 }
 
@@ -89,7 +93,7 @@ fn an_issues_check_takes_one_live_snapshot_without_thread_dumps() {
     let res = call(f.ctx, &CallCtx::default(), "issues", r#"{"operation":"check"}"#);
     assert!(!res.is_error, "{}", res.text());
     let asked = f.asked.0.lock().expect("asked").clone();
-    assert_eq!(asked, [RulesLiveOptions::default()]);
+    assert_eq!(asked, [(CollectOptions::default(), Extras::served(FootprintPolicy::ServeStale))]);
     let _ = std::fs::remove_dir_all(&f.home);
 }
 

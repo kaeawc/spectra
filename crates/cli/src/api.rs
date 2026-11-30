@@ -315,7 +315,7 @@ impl Ctx {
             reports: Arc::new(crate::reports::HostReports),
             local: Arc::new(spectra_store::HostDisk),
             snapshot_host: Arc::new(spectra_store::snapshot::host::LiveHost),
-            live_snapshot: Arc::new(crate::snapshot::HostLive),
+            live_snapshot: Arc::new(crate::snapshot::HostLive::default()),
             ids: Arc::new(spectra_base::idgen::default_generator()),
             playbook: Arc::new(crate::playbook::HostSource),
             whatswrong: Arc::new(crate::whatswrong::HostSource),

@@ -6,20 +6,18 @@
 //! It is not the command layer's `whatswrong`: Go's handler never calls the what's-wrong engine,
 //! it composes the same collectors `inspect_app`, `process`, `jvm` and `diagnose` use, so this
 //! does too.
-//!
-//! Known gap against the Go server: a `bundle_id` builds its snapshot through the CLI's capture,
-//! which keeps the detect cache Go's MCP does not (#921).
 
 use serde::Serialize;
 use serde_json::value::RawValue;
 use spectra_cli::api;
 use spectra_cli::inspect::Options as InspectOptions;
 use spectra_cli::jvm::Options as JvmOptions;
-use spectra_cli::snapshot::collect::{self, Extras};
+use spectra_cli::snapshot::collect::{Extras, Options as SnapshotOptions};
 use spectra_host::process::{self, CollectOptions, Info};
 use spectra_jvm::jvm::Info as JvmInfo;
 use spectra_macos::detect::Result as Inspection;
 use spectra_rules::rules::Finding;
+use spectra_store::snapshot::FootprintPolicy;
 
 use super::inspect::{inspect_one, summarize_app};
 use super::{envelope, sort_processes, summarize_processes};
@@ -198,8 +196,9 @@ fn triage_pid(deps: &Deps, ctx: &CallCtx, pid: i64, g: &mut Gathered) -> Option<
 /// Go's `collectTriageBundle`: the app of a fresh snapshot with this bundle id.
 fn triage_bundle(deps: &Deps, ctx: &CallCtx, bundle_id: &str, network: bool, g: &mut Gathered) {
     ctx.step(&format!("building snapshot for {bundle_id}"));
-    let opts = collect::Options { scan_network: network, ..collect::Options::default() };
-    let snap = collect::build_with(&deps.cli, &opts, &Extras { footprint_accept_stale: true, ..Extras::default() });
+    let opts = SnapshotOptions { scan_network: network, ..SnapshotOptions::default() };
+    // Not persisted, so an aging footprint is fine here.
+    let snap = deps.cli.live_snapshot.capture_served(&deps.cli, &opts, &Extras::served(FootprintPolicy::ServeStale));
     if let Some(app) = snap.apps.into_iter().flatten().find(|a| a.bundle_id == bundle_id) {
         g.evidence.extend(summarize_app(&app));
         g.raw.matched_app = Some(app);
