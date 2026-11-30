@@ -38,8 +38,11 @@ fn collect_blobs(case: &Path, out: &mut Vec<(String, String)>) {
     let Some(rows) = doc.pointer("/seed/snapshots").and_then(|v| v.as_array()) else { return };
     let label = case.parent().map(|p| p.strip_prefix(cases_root()).unwrap_or(p).display().to_string()).unwrap_or_default();
     for row in rows {
-        // Cases that exercise a corrupt stored blob hold text that is not a snapshot object.
-        if let Some(blob) = row.get("snapshot_json").and_then(|v| v.as_str()).filter(|b| b.starts_with('{')) {
+        // Cases that exercise a corrupt stored blob hold text that is not a snapshot object, or one
+        // with a field of the wrong type.
+        if let Some(blob) =
+            row.get("snapshot_json").and_then(|v| v.as_str()).filter(|b| b.starts_with('{') && super::gotypes::check(b.as_bytes()).is_ok())
+        {
             let id = row.get("id").and_then(|v| v.as_str()).unwrap_or("?");
             out.push((format!("{label}:{id}"), blob.to_string()));
         }

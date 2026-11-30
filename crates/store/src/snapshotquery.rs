@@ -178,27 +178,22 @@ pub fn load(r: &dyn Reader, id: &str) -> Result<Vec<u8>, String> {
         Err(Error::NotFound) => return Err("not found".into()),
         Err(e) => return Err(e.to_string()),
     };
-    decodes_as_snapshot(&raw).map_err(|e| format!("unmarshal: {e}"))?;
-    // Go unmarshals into the typed snapshot, so a field of the wrong type fails here too.
-    serde_json::from_slice::<Option<Snapshot>>(&raw).map_err(|e| format!("unmarshal: {e}"))?;
+    decode_snapshot(&raw).map_err(|e| format!("unmarshal: {e}"))?;
     Ok(raw)
 }
 
 /// [`decode`] of a stored snapshot's JSON into the typed [`Snapshot`]: `null` reads as the zero
-/// snapshot, as Go's `json.Unmarshal` leaves it.
+/// snapshot, as Go's `json.Unmarshal` leaves it. A blob Go rejects fails with Go's text.
 pub fn decode_snapshot(raw: &[u8]) -> Result<Snapshot, String> {
+    decodes_as_snapshot(raw)?;
     decode(raw)
 }
 
-/// Whether Go's `json.Unmarshal` into a `snapshot.Snapshot` accepts `raw`: an object (or
-/// `null`). The error approximates Go's text.
+/// Whether Go's `json.Unmarshal` into a `snapshot.Snapshot` accepts `raw`, and Go's error text
+/// when it does not: a syntax error, a value that is not an object (or `null`), or a field of
+/// the wrong type ([`crate::snapshot::gotypes`]).
 pub fn decodes_as_snapshot(raw: &[u8]) -> Result<(), String> {
-    match serde_json::from_slice::<serde_json::Value>(raw) {
-        Ok(serde_json::Value::Object(_) | serde_json::Value::Null) => Ok(()),
-        Ok(v) => Err(format!("json: cannot unmarshal {} into Go value of type snapshot.Snapshot", json_kind(&v))),
-        Err(e) if e.is_eof() => Err("unexpected end of JSON input".into()),
-        Err(e) => Err(e.to_string()),
-    }
+    crate::snapshot::gotypes::check(raw)
 }
 
 /// Decodes a stored snapshot's JSON into a caller's view of it (a struct of just the fields it
@@ -206,16 +201,6 @@ pub fn decodes_as_snapshot(raw: &[u8]) -> Result<(), String> {
 pub fn decode<T: serde::de::DeserializeOwned + Default>(raw: &[u8]) -> Result<T, String> {
     let v: Option<T> = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
     Ok(v.unwrap_or_default())
-}
-
-fn json_kind(v: &serde_json::Value) -> &'static str {
-    match v {
-        serde_json::Value::Array(_) => "array",
-        serde_json::Value::String(_) => "string",
-        serde_json::Value::Number(_) => "number",
-        serde_json::Value::Bool(_) => "bool",
-        _ => "object",
-    }
 }
 
 fn quote(s: &str) -> String {

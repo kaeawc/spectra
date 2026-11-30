@@ -15,6 +15,7 @@ pub mod cached;
 mod decode_tests;
 pub mod detect_cache;
 pub mod footprint_cache;
+pub mod gotypes;
 pub mod history;
 pub mod host;
 pub mod jvmdata;
