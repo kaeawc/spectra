@@ -1,0 +1,10 @@
+[
+  {
+    "method": "helper.launchd.system.prepare",
+    "params": {
+      "action": "disable",
+      "label": "com.example.daemon"
+    },
+    "result": "{\"label\":7}"
+  }
+]

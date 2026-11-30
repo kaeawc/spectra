@@ -5,6 +5,7 @@
 //! The framing ([`write_message`], [`read_message`]) and the launchd result types ([`wire`]) are
 //! shared with the helper itself (`kae-spectra-helper`), which depends on this crate.
 
+mod decode;
 pub mod recorded;
 pub mod wire;
 
@@ -14,7 +15,6 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 
 use serde::Deserialize;
-use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use spectra_base::gojson;
@@ -309,7 +309,7 @@ fn net_capture_stop_via(c: &(impl Call + ?Sized), handle: &str) -> Result<Option
 fn launchd_system_prepare_via(c: &(impl Call + ?Sized), label: &str, action: &str) -> Result<LaunchdPrepareResult, HelperError> {
     let params = serde_json::json!({"label": label, "action": action});
     let raw = c.call_raw(wire::METHOD_LAUNCHD_PREPARE, &params, LAUNCHD_TIMEOUT)?;
-    typed_result(raw, "helperclient: parse prepare result")
+    go_result(raw, "helperclient: parse prepare result", decode::prepare_result)
 }
 
 fn launchd_system_change_via(c: &(impl Call + ?Sized), action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
@@ -319,7 +319,7 @@ fn launchd_system_change_via(c: &(impl Call + ?Sized), action: &str, token: &str
         _ => return Err(HelperError::Other(format!("helperclient: unknown launchd action {}", crate::goerr::quote(action)))),
     };
     let raw = c.call_raw(method, &serde_json::json!({"token": token}), LAUNCHD_TIMEOUT)?;
-    typed_result(raw, "helperclient: parse change result")
+    go_result(raw, "helperclient: parse change result", decode::change_result)
 }
 
 fn powermetrics_tasks_via(c: &(impl Call + ?Sized), duration_ms: i64) -> Result<Vec<u8>, HelperError> {
@@ -440,12 +440,10 @@ fn map_result(raw: Option<Box<RawValue>>) -> Result<Option<ResultMap>, HelperErr
     Err(HelperError::Other(format!("json: cannot unmarshal {kind} into Go value of type map[string]interface {{}}")))
 }
 
-fn typed_result<T: DeserializeOwned + Default>(raw: Option<Box<RawValue>>, context: &str) -> Result<T, HelperError> {
-    let Some(raw) = raw else { return Err(HelperError::Other(format!("{context}: unexpected end of JSON input"))) };
-    if raw.get() == "null" {
-        return Ok(T::default());
-    }
-    serde_json::from_str(raw.get()).map_err(|e| HelperError::Other(format!("{context}: {e}")))
+/// Go's `json.Unmarshal` of a result into its type, with Go's error text after `context`.
+fn go_result<T>(raw: Option<Box<RawValue>>, context: &str, decode: fn(&[u8]) -> Result<T, String>) -> Result<T, HelperError> {
+    let raw = raw.as_deref().map_or(&b""[..], |r| r.get().as_bytes());
+    decode(raw).map_err(|e| HelperError::Other(format!("{context}: {e}")))
 }
 
 fn tasks_plist(raw: Option<Box<RawValue>>) -> Result<Vec<u8>, HelperError> {

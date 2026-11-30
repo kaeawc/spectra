@@ -176,7 +176,7 @@ pub fn write_change(w: &mut dyn Write, res: &LaunchdChangeResult) -> std::io::Re
     if res.refused {
         return write_refusal(w, &res.message, &res.suggested);
     }
-    for c in &res.commands {
+    for c in res.commands.iter().flatten() {
         writeln!(w, "ran: {} (exit {}) via {}", c.argv.join(" "), c.exit_code, res.via)?;
         if !c.stderr.is_empty() {
             writeln!(w, "     {}", c.stderr)?;

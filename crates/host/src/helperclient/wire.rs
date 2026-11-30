@@ -101,8 +101,8 @@ pub struct LaunchdChangeResult {
     pub suggested: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target: Option<LaunchdTarget>,
-    #[serde(deserialize_with = "gojson::null_as_zero")]
-    pub commands: Vec<Command>,
+    /// `None` is Go's nil slice, which encodes as `null`.
+    pub commands: Option<Vec<Command>>,
     /// Planned commands left out because they were no longer needed (a bootstrap for a job
     /// something else loaded meanwhile).
     #[serde(skip_serializing_if = "gojson::is_empty")]

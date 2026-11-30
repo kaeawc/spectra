@@ -2284,7 +2284,7 @@ struct StartupSystemInput {
 #[test]
 fn startup_system_matches_go_through_dispatch() {
     let cases = spectra_contract::cases("startup-system");
-    assert_eq!(cases.len(), 27, "startup-system: a case was added or removed");
+    assert_eq!(cases.len(), 31, "startup-system: a case was added or removed");
     let failed: Vec<String> = cases
         .iter()
         .filter_map(|case| {

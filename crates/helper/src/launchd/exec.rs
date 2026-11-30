@@ -38,7 +38,7 @@ impl Service {
             Err(e) => (0, String::new(), Some(e)),
         };
         let cmd = Command { argv: argv.to_vec(), exit_code, stderr };
-        res.commands.push(cmd.clone());
+        res.commands.get_or_insert_with(Vec::new).push(cmd.clone());
         (cmd, err)
     }
 
