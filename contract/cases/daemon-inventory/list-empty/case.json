@@ -1,0 +1,13 @@
+{
+  "requests": [
+    {
+      "method": "snapshot.list"
+    },
+    {
+      "method": "snapshot.list",
+      "params": {
+        "kind": "baseline"
+      }
+    }
+  ]
+}

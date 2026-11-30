@@ -114,7 +114,8 @@ The host-facts methods (`memory.current`, `thermal.current`, `power.current`, `n
 `load.report`, `idle.report`) are recorded the same way as `contract/cases/daemon-host/`
 (`internal/daemonhost/contract_test.go`, replayed by `crates/daemon/tests/contract_host.rs`), the process methods as `contract/cases/daemon-process/`
 (`contract_process.rs`), the JVM methods as `contract/cases/daemon-jvm/` (`contract_jvm.rs`), the crash and symbolicate methods as
-`daemon-crash/` and `daemon-crash-host/` (`contract_crash.rs` in the daemon and cli crates), and lineage/owner/services/logs
+`daemon-crash/` and `daemon-crash-host/` (`contract_crash.rs` in the daemon and cli crates), the inventory
+methods as `daemon-inventory/` (`contract_inventory.rs`), and lineage/owner/services/logs
 as `contract/cases/daemon-procinfo/` and
 `daemon-procinfo-host/` (`contract_procinfo.rs` in the daemon and cli crates), but the scripted part is the collector (and the classifier) behind each method: a case says what each collection
 returns, fails with, panics with or waits for, and moves the clock by hand, so the cache, the

@@ -1,0 +1,8 @@
+{
+  "store_error": "database is locked",
+  "requests": [
+    {
+      "method": "snapshot.list"
+    }
+  ]
+}

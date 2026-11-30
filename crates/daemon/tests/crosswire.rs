@@ -407,6 +407,13 @@ fn rpc_data(e: &spectra_daemon::client::CallError) -> Option<String> {
     }
 }
 
+/// Both daemons answered with something: more than `{}` or `[]`, except for `snapshot.list`, which
+/// an empty temp store answers as `[]`.
+fn assert_answered(method: &str, go: &[u8], rust: &[u8]) {
+    let least = if method == "snapshot.list" { 2 } else { 3 };
+    assert!(go.len() >= least && rust.len() >= least, "{method}: Go {} bytes, Rust {} bytes", go.len(), rust.len());
+}
+
 /// What a daemon's answer to `method` looks like: the JSON structure, with no values.
 fn answer(c: &Client, method: &str, params: &str) -> Vec<u8> {
     let params = jsonrpc_params(params);
@@ -447,11 +454,14 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     // reaches for pid 1, whose lineage and owner depend on how the host was booted.
     let sleeper = ChildDaemon(Command::new("sleep").arg("300").stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("spawn sleep"));
     let me = sleeper.0.id();
-    let calls: [(&str, String); 11] = [
+    let calls: [(&str, String); 14] = [
         ("memory.current", r#"{"refresh":true}"#.to_string()),
         ("thermal.current", r#"{"refresh":true}"#.to_string()),
         ("power.current", r#"{"refresh":true}"#.to_string()),
         ("network.current", r#"{"refresh":true}"#.to_string()),
+        ("toolchain.current", "{}".to_string()),
+        ("snapshot.list", "{}".to_string()),
+        ("snapshot.list", r#"{"kind":"baseline"}"#.to_string()),
         ("lineage.report", format!(r#"{{"pid":{me}}}"#)),
         ("owner.report", format!(r#"{{"target":"{me}"}}"#)),
         ("owner.report", format!(r#"{{"under":true,"dirs":["/tmp"],"exclude_pid":{me}}}"#)),
@@ -470,7 +480,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
     let mut differ = Vec::new();
     for (method, params) in calls {
         let (g, r) = (answer(&go_client, method, &params), answer(&rust_client, method, &params));
-        assert!(g.len() > 2 && r.len() > 2, "{method}: Go {} bytes, Rust {} bytes", g.len(), r.len());
+        assert_answered(method, &g, &r);
         if method == "process.list" {
             assert_classify_warnings_read_like_go(&[("Go", &g), ("Rust", &r)]);
         }
@@ -511,6 +521,7 @@ fn the_host_facts_methods_have_the_go_daemons_shape() {
         ("jvm.thread_dump", r#"{"pid":99999999}"#),
         ("jvm.explain", r#"{"pid":99999999}"#),
         ("jvm.findings", r#"{"pid":99999999}"#),
+        ("snapshot.list", r#"{"kind":"weird"}"#),
         ("crash.list", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.signatures", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),
         ("crash.oom", r#"{"dir":"/tmp/spectra-xw-no-such-dir"}"#),

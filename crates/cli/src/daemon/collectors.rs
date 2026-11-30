@@ -131,6 +131,12 @@ pub fn process_collectors(ctx: &Ctx) -> daemonprocess::Collectors {
     daemonprocess::Collectors { collect: Some(collect), classify: Some(classify) }
 }
 
+/// `spectra toolchain --json`, with its commands tied to the call's cancel token.
+pub fn toolchain_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::ToolchainFn {
+    let c = ctx.clone();
+    Arc::new(move |token| encode(&crate::api::toolchain(&bound(&c, token), crate::toolchain::Options::default())))
+}
+
 #[cfg(test)]
 mod tests {
     use spectra_base::clock::FakeClock;
@@ -148,5 +154,24 @@ mod tests {
         assert!(Arc::ptr_eq(&r.current(), &a), "rebuilt too early");
         clock.advance(Duration::from_secs(1));
         assert!(!Arc::ptr_eq(&r.current(), &a), "not rebuilt after the max age");
+    }
+
+    /// The toolchain answer is the CLI's report, built from this context's seams only: a runner
+    /// that finds no tool, an empty tree and no daemon give an empty but well-formed report.
+    #[test]
+    fn the_toolchain_collector_reads_only_through_the_contexts_seams() {
+        let dir = std::env::temp_dir().join(format!("spectra-toolchain-collector-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let ctx = Ctx {
+            runner: Arc::new(spectra_base::proc::FakeRunner::new()),
+            fs: Arc::new(spectra_base::fs::RootedFs::new(&dir)),
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            reports: Arc::new(crate::reports::NoDaemon),
+            ..Ctx::system("test")
+        };
+        let raw = toolchain_collector(&ctx)(&CancelToken::new()).expect("a report");
+        let v: serde_json::Value = serde_json::from_str(raw.get()).expect("JSON");
+        std::fs::remove_dir_all(&dir).expect("remove temp dir");
+        assert!(v.is_object(), "{v}");
     }
 }
