@@ -1,0 +1,15 @@
+{
+  "args": [
+    "db",
+    "discover"
+  ],
+  "env": {
+    "DATABASE_URL": "postgres://user@db.internal/app?password=s3cret\u0026sslmode=require",
+    "MONGODB_URI": "mongodb://ops@mongo.internal/admin?tls=true\u0026tlsCertificateKeyFilePassword=k3y",
+    "MONGO_URL": "mongodb://ops@mongo.internal/admin?tls=true\u0026tlsCertificateKeyFilePassword=ab#cd",
+    "POSTGRES_DSN": "mongodb://ops@mongo.internal/admin?tls=true#\u0026tlsCertificateKeyFilePassword=k3y\u0026tlsCertificate%E2%84%AAeyFilePassword=k4y",
+    "POSTGRES_URL": "postgresql://app:pw@db.internal/orders?sslpassword=k3y\u0026PASSWORD=other\u0026application_name=svc",
+    "REDIS_URL": "redis://cache:6379/0?password=s3cret\u0026dial_timeout=3"
+  },
+  "root": false
+}

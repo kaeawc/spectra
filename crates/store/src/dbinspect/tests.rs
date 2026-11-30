@@ -45,6 +45,55 @@ fn redact_dsn_masks_passwords() {
         ("host=db.internal user=app password=s3cret dbname=orders", "host=db.internal user=app password=[redacted] dbname=orders"),
         ("s3cret", "[redacted]"),
         ("", ""),
+        // Query-string secrets: values masked, other parameters and their order kept; keys match
+        // case-insensitively after percent-decoding; `&` and `;` both separate parameters.
+        ("postgres://user@db/app?password=s3cret&sslmode=require", "postgres://user@db/app?password=[redacted]&sslmode=require"),
+        (
+            "postgres://user@db/app?sslmode=require&sslpassword=k3y&connect_timeout=5",
+            "postgres://user@db/app?sslmode=require&sslpassword=[redacted]&connect_timeout=5",
+        ),
+        (
+            "postgres://user@db/app?sslpassword=k3y&application_name=x&password=s3cret",
+            "postgres://user@db/app?sslpassword=[redacted]&application_name=x&password=[redacted]",
+        ),
+        ("postgres://user@db/app?PassWord=s3cret&SSLPASSWORD=k3y", "postgres://user@db/app?PassWord=[redacted]&SSLPASSWORD=[redacted]"),
+        ("postgres://user@db/app?pass%77ord=s3cret", "postgres://user@db/app?pass%77ord=[redacted]"),
+        ("postgres://app:s3cret@db/orders?password=other", "postgres://app:[redacted]@db/orders?password=[redacted]"),
+        ("postgres://user@db/app?password=&sslmode=disable", "postgres://user@db/app?password=[redacted]&sslmode=disable"),
+        ("postgres://user@db/app?password&sslmode=disable", "postgres://user@db/app?password&sslmode=disable"),
+        ("postgres://?host=/tmp&password=s3cret", "postgres:?host=/tmp&password=[redacted]"),
+        (
+            "mongodb://db/app?tls=true&tlsCertificateKeyFilePassword=ab#cd",
+            "mongodb://db/app?tls=true&tlsCertificateKeyFilePassword=[redacted]",
+        ),
+        (
+            "mongodb://db/app?tls=true#&tlsCertificateKeyFilePassword=k3y",
+            "mongodb://db/app?tls=true#&tlsCertificateKeyFilePassword=[redacted]",
+        ),
+        ("postgres://user@db/app#frag?password=s3cret", "postgres://user@db/app#frag?password=[redacted]"),
+        (
+            "mongodb://db/app?tlsCertificate%E2%84%AAeyFilePassword=k3y&tls=true",
+            "mongodb://db/app?tlsCertificate%E2%84%AAeyFilePassword=[redacted]&tls=true",
+        ),
+        ("postgres://user@db/app?password=a\nb", "[redacted]"),
+        ("host=db pa\u{17f}\u{17f}word=x", "host=db pa\u{17f}\u{17f}word=[redacted]"),
+        (
+            "mongodb://db/app?authSource=admin;tlsCertificateKeyFilePassword=k3y",
+            "mongodb://db/app?authSource=admin;tlsCertificateKeyFilePassword=[redacted]",
+        ),
+        (
+            "mongodb://u:p@h1,h2/app?tls=true&tlsCertificateKeyFilePassword=k3y&sslClientCertificateKeyPassword=k4y",
+            "mongodb://u:[redacted]@h1,h2/app?tls=true&tlsCertificateKeyFilePassword=[redacted]&sslClientCertificateKeyPassword=[redacted]",
+        ),
+        ("mysql://app@db:3306/orders?password=s3cret&tls=true", "mysql://app@db:3306/orders?password=[redacted]&tls=true"),
+        ("redis://cache:6379/0?password=s3cret&dial_timeout=3", "redis://cache:6379/0?password=[redacted]&dial_timeout=3"),
+        (
+            "postgres://user@db/app?passfile=/x/.pgpass&password_encryption=scram",
+            "postgres://user@db/app?passfile=/x/.pgpass&password_encryption=scram",
+        ),
+        ("postgres://user@db/app?pass%zzword=s3cret", "[redacted]"),
+        ("postgres://user@db/app?pass%+1word=s3cret", "[redacted]"),
+        ("postgres://user@db/app?password=%zz", "postgres://user@db/app?password=[redacted]"),
         // Beyond Go's table: what url.Parse and url.String do at the edges.
         ("POSTGRES://u:p@h/x", "postgres://u:[redacted]@h/x"),
         ("redis://:p%40ss@cache:6379/0", "redis://:[redacted]@cache:6379/0"),

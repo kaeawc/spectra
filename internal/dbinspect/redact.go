@@ -43,7 +43,11 @@ func hasURLScheme(s string) bool {
 }
 
 func redactURLDSN(dsn string) string {
-	u, err := url.Parse(dsn)
+	// The query is cut off before parsing and never handed to url.Parse: the
+	// MongoDB driver has no fragment handling, so a "#" in it belongs to a value
+	// or key, and url.Parse would split it off and print it back unmasked.
+	head, query, hasQuery := strings.Cut(dsn, "?")
+	u, err := url.Parse(head)
 	if err != nil {
 		return redacted
 	}
@@ -54,11 +58,75 @@ func redactURLDSN(dsn string) string {
 	}
 	// url.UserPassword escapes the placeholder's brackets; undo that so the
 	// output reads as [redacted] rather than %5Bredacted%5D.
-	return strings.Replace(u.String(), url.QueryEscape(redacted), redacted, 1)
+	out := strings.Replace(u.String(), url.QueryEscape(redacted), redacted, 1)
+	if !hasQuery {
+		return out
+	}
+	// url.Parse rejects control characters anywhere in the string.
+	if strings.IndexFunc(query, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
+		return redacted
+	}
+	q, ok := redactQuery(query)
+	if !ok {
+		return redacted
+	}
+	return out + "?" + q
 }
 
 // secretKeywords are the libpq keywords whose values are masked.
 var secretKeywords = []string{"password", "sslpassword"}
+
+// secretQueryKeys are the URL query parameters whose values are masked: the
+// libpq URI form's password and sslpassword (Connector/J and redis-py style
+// URLs spell the first the same way), plus the two spellings the MongoDB
+// driver accepts for the client key file's passphrase. go-redis and the MySQL
+// driver take no password from the query, so nothing more is listed for them.
+var secretQueryKeys = []string{"password", "sslpassword", "tlscertificatekeyfilepassword", "sslclientcertificatekeypassword"}
+
+// redactQuery masks the value of each secret parameter in a raw URL query,
+// keeping every other parameter, the order and the separators as written.
+// Parameters are separated by "&" or ";" (the MongoDB driver splits on both),
+// and keys are percent-decoded and compared with Unicode case folding, which
+// covers the lower-casing the MongoDB driver applies (the Kelvin sign U+212A
+// reads as "k"). A "#" is not a separator: a secret value runs to the next
+// separator or the end, "#" included, and a key after "#" is still checked.
+// It reports false when a key is not valid percent-encoding, so the caller
+// redacts the whole DSN.
+func redactQuery(query string) (string, bool) {
+	var b strings.Builder
+	for query != "" {
+		end := strings.IndexAny(query, "&;")
+		if end < 0 {
+			end = len(query)
+		}
+		param := query[:end]
+		if rawKey, _, hasValue := strings.Cut(param, "="); hasValue {
+			key, err := url.PathUnescape(rawKey)
+			if err != nil {
+				return "", false
+			}
+			if isSecretQueryKey(key) {
+				param = rawKey + "=" + redacted
+			}
+		}
+		b.WriteString(param)
+		if end < len(query) {
+			b.WriteByte(query[end])
+			end++
+		}
+		query = query[end:]
+	}
+	return b.String(), true
+}
+
+func isSecretQueryKey(key string) bool {
+	for _, k := range secretQueryKeys {
+		if strings.EqualFold(key, k) {
+			return true
+		}
+	}
+	return false
+}
 
 // redactKeywordDSN handles libpq keyword form: "host=x password=y dbname=z".
 // Values follow libpq's rules: whitespace may surround "=", a value is bare
