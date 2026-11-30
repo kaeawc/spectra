@@ -182,7 +182,7 @@ impl WatchClient {
                 Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {}
             }
             let now = clock.now();
-            if crate::hostwatch::elapsed_nanos(last_probe, now) >= 1_000_000_000 {
+            if crate::hostwatch::elapsed_nanos(now, last_probe) >= 1_000_000_000 {
                 last_probe = now;
                 let probe = self.c.status(Duration::from_secs(1));
                 if stop.is_stopped() {
@@ -213,4 +213,35 @@ fn deliver(
         _ => {}
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::disallowed_methods)] // a real socket, thread and wait
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::server::{Server, reply};
+    use crate::testutil::{RunningServer, ShortDir};
+
+    #[test]
+    fn a_subscription_ends_when_the_daemon_goes_away() {
+        let dir = ShortDir::new();
+        let server = Server::new(RunningServer::options(&dir));
+        server.register_blocking("alerts.subscribe", |_| reply(&BTreeMap::from([("subscribed", true)])));
+        let mut running = RunningServer::start(dir, &server);
+        let client = WatchClient::new(running.client());
+        let (tx, rx) = mpsc::channel();
+        let stop = Stop::new();
+        let s = stop.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(client.subscribe(&s, true, |_| {}, |_| {}));
+        });
+        std::thread::sleep(Duration::from_millis(200));
+        running.stop().expect("server stops");
+        // The once-a-second connection probe notices the daemon is gone.
+        let end = rx.recv_timeout(Duration::from_secs(10)).expect("the subscription ended");
+        assert!(end.as_ref().is_err_and(|e| e.starts_with("subscription connection:")), "{end:?}");
+        stop.stop();
+    }
 }
