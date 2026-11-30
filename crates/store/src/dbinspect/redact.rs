@@ -25,30 +25,69 @@ fn is_keyword_space(c: char) -> bool {
     matches!(c, ' ' | '\t'..='\r')
 }
 
-/// Go's `redactKeywordDSN`: libpq keyword form with whitespace around `=`, bare or single-quoted
-/// values and backslash escapes. Secret values are masked, pairs rejoined with single spaces, and
-/// a bare word with no `=` is kept as written.
-fn redact_keywords(dsn: &str) -> String {
-    let mut out: Vec<String> = Vec::new();
+/// One word of a libpq keyword DSN: `value` is as written (quotes included) and `None` for a bare
+/// word with no `=`.
+pub(crate) struct KeywordToken<'a> {
+    pub(crate) key: &'a str,
+    pub(crate) value: Option<&'a str>,
+}
+
+/// The words of a libpq keyword DSN: whitespace may surround `=`, a value is bare (ending at
+/// whitespace) or single-quoted, and a backslash escapes the next character.
+pub(crate) fn scan_keywords(dsn: &str) -> Vec<KeywordToken<'_>> {
+    let mut out = Vec::new();
     let mut rest = dsn.trim_start_matches(is_keyword_space);
     while !rest.is_empty() {
         let Some(key_end) = rest.find(|c: char| c == '=' || is_keyword_space(c)) else {
-            out.push(rest.to_string());
+            out.push(KeywordToken { key: rest, value: None });
             break;
         };
         let key = &rest[..key_end];
         let after_key = rest[key_end..].trim_start_matches(is_keyword_space);
         let Some(after_eq) = after_key.strip_prefix('=') else {
-            out.push(key.to_string());
+            out.push(KeywordToken { key, value: None });
             rest = rest[key_end..].trim_start_matches(is_keyword_space);
             continue;
         };
         let (value, tail) = split_keyword_value(after_eq.trim_start_matches(is_keyword_space));
-        let secret = SECRET_KEYWORDS.iter().any(|k| key.eq_ignore_ascii_case(k));
-        out.push(format!("{key}={}", if secret { REDACTED } else { value }));
+        out.push(KeywordToken { key, value: Some(value) });
         rest = tail.trim_start_matches(is_keyword_space);
     }
-    out.join(" ")
+    out
+}
+
+/// A keyword value as libpq reads it: quotes dropped and backslash escapes resolved.
+pub(crate) fn unquote_keyword_value(raw: &str) -> String {
+    let (quoted, body) = match raw.strip_prefix('\'') {
+        Some(rest) => (true, rest),
+        None => (false, raw),
+    };
+    let mut out = String::with_capacity(body.len());
+    let mut chars = body.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => out.extend(chars.next()),
+            '\'' if quoted => break,
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Go's `redactKeywordDSN`: secret values masked, pairs rejoined with single spaces; a bare word
+/// with no `=` is kept as written.
+fn redact_keywords(dsn: &str) -> String {
+    scan_keywords(dsn)
+        .into_iter()
+        .map(|t| match t.value {
+            None => t.key.to_string(),
+            Some(v) => {
+                let secret = SECRET_KEYWORDS.iter().any(|k| t.key.eq_ignore_ascii_case(k));
+                format!("{}={}", t.key, if secret { REDACTED } else { v })
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Go's `splitKeywordValue`: one keyword value cut off the front of `s`, as written with its

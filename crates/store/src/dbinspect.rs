@@ -16,6 +16,8 @@ mod mongo;
 mod mysql;
 #[cfg(feature = "db")]
 mod pg;
+#[cfg(feature = "db")]
+mod pg_tls;
 mod postgres;
 pub(crate) mod redact;
 mod redis;
@@ -29,6 +31,8 @@ pub(crate) mod tests;
 mod tests_mongo;
 #[cfg(test)]
 mod tests_mysql;
+#[cfg(all(test, feature = "db"))]
+mod tests_pg_tls;
 #[cfg(test)]
 mod tests_redis;
 

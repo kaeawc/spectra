@@ -33,6 +33,7 @@ spectra-sys = { workspace = true }
 # `spectra db` against PostgreSQL; tokio is the current-thread runtime it runs on.
 tokio = { workspace = true, optional = true }
 tokio-postgres = { workspace = true, optional = true }
+tokio-rustls = { workspace = true, optional = true }
 # The MySQL, MongoDB and Redis wire clients (dbwire): TLS on rustls with ring, and the
 # authentication digests.
 getrandom = { workspace = true, optional = true }
@@ -51,6 +52,7 @@ default = ["db"]
 db = [
     "dep:tokio",
     "dep:tokio-postgres",
+    "dep:tokio-rustls",
     "dep:getrandom",
     "dep:hmac",
     "dep:md-5",
