@@ -253,7 +253,15 @@ fn status_and_stop_against_a_live_daemon() {
     }
     assert!(std::fs::symlink_metadata(&pid).is_err(), "pid file remains after stop");
     // The stale files of a daemon that is gone are cleaned by stop.
-    std::fs::write(&pid, "1\n").expect("stale pid");
+    // A pid nothing runs as: a child that has exited and been reaped. Never pid 1, which a
+    // non-root runner may see as "operation not permitted" instead of gone.
+    let gone = {
+        let mut c = std::process::Command::new("true").spawn().expect("spawn true");
+        let id = c.id();
+        c.wait().expect("wait true");
+        id
+    };
+    std::fs::write(&pid, format!("{gone}\n")).expect("stale pid");
     assert_eq!(run_on(&ctx, &["daemon", "stop"]), (0, "daemon not running (cleaned stale files)\n".into(), String::new()));
     assert!(std::fs::symlink_metadata(&pid).is_err(), "stale pid remains");
 }
