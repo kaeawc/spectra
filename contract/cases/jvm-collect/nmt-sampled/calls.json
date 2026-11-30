@@ -1,0 +1,276 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4101",
+      "Thread.print"
+    ],
+    "stdout": "4101:\n\"main\" #1 prio=5 os_prio=0 tid=0x1 nid=0x1 runnable\n   java.lang.Thread.State: RUNNABLE\n\n\"worker\" #2 prio=5 os_prio=0 tid=0x2 nid=0x2 waiting\n   java.lang.Thread.State: WAITING\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4101",
+      "VM.command_line"
+    ],
+    "stdout": "4101:\nVM Arguments:\njvm_args: -Xmx2g -XX:NativeMemoryTracking=summary\njava_command: com.example.Main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4101",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4101:\n\nNative Memory Tracking:\n\n(Omitting categories weighting less than 1KB)\n\nTotal: reserved=4846176KB, committed=420000KB\n       malloc: 38432KB #61204\n       mmap:   reserved=4807744KB, committed=381568KB\n\n-                 Java Heap (reserved=2097152KB, committed=262144KB)\n                            (mmap: reserved=2097152KB, committed=262144KB)\n\n-                     Class (reserved=1048913KB, committed=1617KB)\n                            (classes #2044)\n                            (  instance classes #1888, array classes #156)\n                            (malloc=337KB #4950)\n                            (mmap: reserved=1048576KB, committed=1280KB)\n\n-                    Thread (reserved=40300KB, committed=40000KB)\n                            (thread #38)\n                            (stack: reserved=39936KB, committed=40000KB)\n\n-                      Code (reserved=247770KB, committed=8326KB)\n\n-                        GC (reserved=139366KB, committed=77978KB)\n\n-                  Internal (reserved=1026KB, committed=1026KB)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4101",
+      "VM.system_properties"
+    ],
+    "stdout": "4101:\njava.home=/opt/jdk-21\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4102",
+      "Thread.print"
+    ],
+    "stdout": "4102:\n\"main\" #1 prio=5 os_prio=0 tid=0x1 nid=0x1 runnable\n   java.lang.Thread.State: RUNNABLE\n\n\"worker\" #2 prio=5 os_prio=0 tid=0x2 nid=0x2 waiting\n   java.lang.Thread.State: WAITING\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4102",
+      "VM.command_line"
+    ],
+    "stdout": "4102:\nVM Arguments:\njvm_args: -Xmx2g\njava_command: com.example.Main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4102",
+      "VM.system_properties"
+    ],
+    "stdout": "4102:\njava.home=/opt/jdk-21\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4103",
+      "Thread.print"
+    ],
+    "stdout": "4103:\n\"main\" #1 prio=5 os_prio=0 tid=0x1 nid=0x1 runnable\n   java.lang.Thread.State: RUNNABLE\n\n\"worker\" #2 prio=5 os_prio=0 tid=0x2 nid=0x2 waiting\n   java.lang.Thread.State: WAITING\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4103",
+      "VM.command_line"
+    ],
+    "stdout": "4103:\nVM Arguments:\njvm_args: -XX:NativeMemoryTracking=detail\njava_command: com.example.Main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4103",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4103:\nNative memory tracking is not enabled\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4103",
+      "VM.system_properties"
+    ],
+    "stdout": "4103:\njava.home=/opt/jdk-21\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4104",
+      "Thread.print"
+    ],
+    "stdout": "4104:\n\"main\" #1 prio=5 os_prio=0 tid=0x1 nid=0x1 runnable\n   java.lang.Thread.State: RUNNABLE\n\n\"worker\" #2 prio=5 os_prio=0 tid=0x2 nid=0x2 waiting\n   java.lang.Thread.State: WAITING\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4104",
+      "VM.command_line"
+    ],
+    "stdout": "4104:\nVM Arguments:\njvm_args: -XX:NativeMemoryTracking=summary\njava_command: com.example.Main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4104",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4104:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4104",
+      "VM.system_properties"
+    ],
+    "stdout": "4104:\njava.home=/opt/jdk-21\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4105",
+      "Thread.print"
+    ],
+    "stdout": "4105:\n\"main\" #1 prio=5 os_prio=0 tid=0x1 nid=0x1 runnable\n   java.lang.Thread.State: RUNNABLE\n\n\"worker\" #2 prio=5 os_prio=0 tid=0x2 nid=0x2 waiting\n   java.lang.Thread.State: WAITING\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4105",
+      "VM.command_line"
+    ],
+    "stdout": "4105:\nVM Arguments:\njvm_args: -XX:NativeMemoryTracking=summary -XX:NativeMemoryTracking=off\njava_command: com.example.Main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4105",
+      "VM.system_properties"
+    ],
+    "stdout": "4105:\njava.home=/opt/jdk-21\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jps",
+    "args": [
+      "-l"
+    ],
+    "stdout": "4101 com.example.Main\n4102 com.example.Main\n4103 com.example.Main\n4104 com.example.Main\n4105 com.example.Main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4101"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4102"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4103"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4104"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4105"
+    ],
+    "stdout": "Loaded  Bytes  Unloaded  Bytes     Time\n  9876 18765.4       12    20.1       2.31\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4101"
+    ],
+    "stdout": "    S0C         S1C         S0U         S1U          EC           EU           OC           OU          MC         MU       CCSC      CCSU     YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT\n        0.0         0.0         0.0         0.0      49152.0      12288.0     212992.0      30544.5    56256.0    55523.7    7104.0    6748.9     11     0.042     0     0.000     4     0.003     0.045\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4102"
+    ],
+    "stdout": "    S0C         S1C         S0U         S1U          EC           EU           OC           OU          MC         MU       CCSC      CCSU     YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT\n        0.0         0.0         0.0         0.0      49152.0      12288.0     212992.0      30544.5    56256.0    55523.7    7104.0    6748.9     11     0.042     0     0.000     4     0.003     0.045\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4103"
+    ],
+    "stdout": "    S0C         S1C         S0U         S1U          EC           EU           OC           OU          MC         MU       CCSC      CCSU     YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT\n        0.0         0.0         0.0         0.0      49152.0      12288.0     212992.0      30544.5    56256.0    55523.7    7104.0    6748.9     11     0.042     0     0.000     4     0.003     0.045\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4104"
+    ],
+    "stdout": "    S0C         S1C         S0U         S1U          EC           EU           OC           OU          MC         MU       CCSC      CCSU     YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT\n        0.0         0.0         0.0         0.0      49152.0      12288.0     212992.0      30544.5    56256.0    55523.7    7104.0    6748.9     11     0.042     0     0.000     4     0.003     0.045\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4105"
+    ],
+    "stdout": "    S0C         S1C         S0U         S1U          EC           EU           OC           OU          MC         MU       CCSC      CCSU     YGC     YGCT     FGC    FGCT     CGC    CGCT       GCT\n        0.0         0.0         0.0         0.0      49152.0      12288.0     212992.0      30544.5    56256.0    55523.7    7104.0    6748.9     11     0.042     0     0.000     4     0.003     0.045\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "4101,4102,4103,4104,4105"
+    ],
+    "stdout": "4101 Thu Nov 26 09:00:00 2026\n4102 Thu Nov 26 09:01:00 2026\n4103 Thu Nov 26 09:02:00 2026\n4104 Thu Nov 26 09:03:00 2026\n4105 Thu Nov 26 09:04:00 2026\n",
+    "exit_code": 0
+  }
+]

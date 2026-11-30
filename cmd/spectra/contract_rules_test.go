@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"sort"
 	"testing"
+	"time"
 
 	"github.com/kaeawc/spectra/internal/clock"
 	"github.com/kaeawc/spectra/internal/contracttest"
 	"github.com/kaeawc/spectra/internal/detect"
 	"github.com/kaeawc/spectra/internal/idgen"
+	"github.com/kaeawc/spectra/internal/jvm"
 	"github.com/kaeawc/spectra/internal/rules"
 	"github.com/kaeawc/spectra/internal/snapshot"
 	"github.com/kaeawc/spectra/internal/store"
@@ -54,6 +56,9 @@ type ctRulesSeed struct {
 	ctSnapshotSeed
 	Issues []ctRulesIssue `json:"issues"`
 	Fixes  []ctRulesFix   `json:"fixes"`
+	// JVMSamples is the JVM and NMT history (jvm_samples and jvm_nmt_samples)
+	// the trend rules read.
+	JVMSamples []snapshot.JVMSample `json:"jvm_samples,omitempty"`
 }
 
 func ctRulesWriteSeed(t *testing.T, path string, seed *ctRulesSeed) {
@@ -81,6 +86,9 @@ func ctRulesWriteSeed(t *testing.T, path string, seed *ctRulesSeed) {
 				t.Fatal(err)
 			}
 		}
+	}
+	if err := db.SaveJVMSamples(ctx, seed.JVMSamples); err != nil {
+		t.Fatal(err)
 	}
 	for _, f := range seed.Fixes {
 		clk.Set(ctSnapshotTime(t, f.At))
@@ -445,6 +453,54 @@ func TestContractRulesCases(t *testing.T) {
 	for _, rc := range cases {
 		ctRulesRun(t, "rules", rc, live)
 	}
+	// A live JVM started with NativeMemoryTracking, whose committed Thread
+	// memory the live capture sampled (jcmd VM.native_memory summary), over
+	// five stored samples: attachCLIHistory saves the current sample, loads
+	// the history and the growth rule fires.
+	nmtLive := ctRulesNMTLiveBlob(t)
+	ctRulesRun(t, "rules", ctRulesCase{"live-nmt-growth", home, ctRulesNMTSeed(), nil, []string{"rules"}}, nmtLive)
+	ctRulesRun(t, "rules", ctRulesCase{"live-nmt-growth-json", home, ctRulesNMTSeed(), nil, []string{"rules", "--json"}}, nmtLive)
+	// No stored history: one sample is not a trend.
+	ctRulesRun(t, "rules", ctRulesCase{"live-nmt-no-history", home, nil, nil, []string{"rules", "--json"}}, nmtLive)
+}
+
+// ctRulesNMTLiveBlob is the live snapshot with one JVM that runs with
+// -XX:NativeMemoryTracking=summary and was sampled at capture time.
+func ctRulesNMTLiveBlob(t *testing.T) string {
+	t.Helper()
+	var s snapshot.Snapshot
+	if err := json.Unmarshal([]byte(ctRulesLiveBlob(t)), &s); err != nil {
+		t.Fatal(err)
+	}
+	s.JVMs = []jvm.Info{{
+		PID: 4101, MainClass: "com.example.Server", JavaHome: "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home",
+		JDKVersion: "17.0.10", VMArgs: "-Xmx2g -XX:NativeMemoryTracking=summary", ThreadCount: 120,
+		GC: &jvm.GCStats{EC: 49152, EU: 12288, OC: 212992, OU: 30544.5, FGC: 2, FGCT: 0.5},
+		NMTCommittedKiB: map[string]int64{
+			"Java Heap": 262144, "Thread": 300000, "Class": 82000, "Code": 45000, "GC": 30000,
+		},
+	}}
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// ctRulesNMTSeed stores four samples of pid 4101 that carry NMT categories,
+// 15 minutes apart, with Thread growing from 100 MiB to 250 MiB. The live
+// capture adds a fifth at 300000 KiB.
+func ctRulesNMTSeed() *ctRulesSeed {
+	at := func(m int) time.Time { return time.Date(2026, 11, 29, 10, 30+m, 0, 0, time.UTC) }
+	thread := []int64{102400, 153600, 204800, 256000}
+	seed := &ctRulesSeed{}
+	for i, kib := range thread {
+		seed.JVMSamples = append(seed.JVMSamples, snapshot.JVMSample{
+			PID: 4101, At: at(15 * i), OldGenPct: 14.3, FGC: 2, FGCT: 0.5, HeapMB: 256,
+			NMTCommittedKiB: map[string]int64{"Java Heap": 262144, "Thread": kib, "Class": 82000, "Code": 45000, "GC": 30000},
+		})
+	}
+	return seed
 }
 
 // TestContractIssuesCases records `spectra issues` list, update, acknowledge,

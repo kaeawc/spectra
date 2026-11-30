@@ -59,13 +59,7 @@ pub fn new_jvm_source(host: Host, clock: Arc<dyn Clock>) -> JvmSource {
 /// occurrence wins, matching HotSpot flag processing. Sampling is gated on this so NMT is never
 /// enabled (or probed) implicitly on JVMs that did not opt in (Go's `NMTEnabledInArgs`).
 pub fn nmt_enabled_in_args(vm_args: &str) -> bool {
-    let mut enabled = false;
-    for tok in vm_args.split_whitespace() {
-        if let Some(v) = tok.strip_prefix("-XX:NativeMemoryTracking=") {
-            enabled = v == "summary" || v == "detail";
-        }
-    }
-    enabled
+    nmt::enabled_in_args(vm_args)
 }
 
 /// One bounded `jcmd <pid> VM.native_memory summary`: committed KiB per category, `None` when the

@@ -83,9 +83,10 @@ fn a_call_without_a_pid_takes_one_live_snapshot_and_no_dumps() {
 }
 
 /// The live capture the rules evaluate: the server's, which skips the detect cache and serves a
-/// stale footprint while one walk refreshes it.
+/// stale footprint while one walk refreshes it, with the JVMs' native-memory samples the history
+/// takes.
 fn rules_capture(thread_dump_pids: Vec<i64>) -> (CollectOptions, Extras) {
-    (CollectOptions::default(), Extras { thread_dump_pids, ..Extras::served(FootprintPolicy::ServeStale) })
+    (CollectOptions::default(), Extras { thread_dump_pids, sample_nmt: true, ..Extras::served(FootprintPolicy::ServeStale) })
 }
 
 #[test]
