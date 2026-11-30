@@ -146,6 +146,29 @@ func TestContractDaemonHostCases(t *testing.T) {
 			ctHostCall(mem, ""),
 			ctHostCall(mem, `{"refresh":true}`),
 		}},
+		// whatswrong.current: a 15 s TTL, then five minutes in which the last
+		// report is answered, marked stale, while a refresh runs; past that a
+		// call waits for a fresh one. A failed collection is never cached.
+		"whatswrong-ttl-and-stale-window": {Steps: []ctHostStep{
+			ctHostCollector(MethodWhatswrong,
+				ctHostJSON(`{"causes":[{"severity":"high","title":"Memory pressure is critical","detail":"swap in use: 6000 MB of 8192 MB"}],"daemon_alerts":[{"id":"a1","key":"disk.free","severity":"critical","title":"Data disk nearly full","detail":"","state":"firing","fired_at":"2026-11-28T09:55:00Z"}],"trend":"load 1.00/0.50/0.25; memory pressure normal","signals":{"load":{"memory_pressure":"critical","pressure_level":4,"swap_used_mb":6000,"swap_total_mb":8192},"power":{"on_battery":false,"battery_pct":0,"thermal_pressure":"nominal","thermal_throttled":false,"percent_thermal_throttled":0}}}`),
+				ctHostOutcome{Block: "g", JSON: `{"causes":null,"signals":{"load":{"memory_pressure":"normal","pressure_level":1,"swap_used_mb":0,"swap_total_mb":0},"power":{"on_battery":false,"battery_pct":0,"thermal_pressure":"nominal","thermal_throttled":false,"percent_thermal_throttled":0}}}`},
+				ctHostFail("whatswrong: probes timed out"),
+				ctHostJSON(`{"causes":null,"trend":"load 0.10/0.10/0.10; memory pressure normal","signals":{}}`),
+			),
+			ctHostCall(MethodWhatswrong, ""),
+			ctHostAdvance(14999),
+			ctHostCall(MethodWhatswrong, ""),
+			ctHostAdvance(1),
+			ctHostCall(MethodWhatswrong, ""),
+			ctHostRelease("g"),
+			ctHostSettle(MethodWhatswrong),
+			ctHostCall(MethodWhatswrong, ""),
+			ctHostAdvance(15000 + 300000),
+			ctHostCall(MethodWhatswrong, ""),
+			ctHostCall(MethodWhatswrong, `{"refresh":true}`),
+			ctHostCall(MethodWhatswrong, `{"refresh":"yes"}`),
+		}},
 		"bad-params": {Steps: []ctHostStep{
 			ctHostCollector(mem, ctHostJSON(`{"n":1}`), ctHostJSON(`{"n":2}`)),
 			ctHostCall(mem, `"bad"`),
