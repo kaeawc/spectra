@@ -9,6 +9,7 @@ package xpcattr
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -231,6 +232,35 @@ type Options struct {
 	Sudo     bool // run lsmp under sudo
 	Runner   proc.Runner
 	Procs    func(context.Context) []process.Info
+	// Getenv reads the tool overrides; nil reads the process environment.
+	Getenv func(string) string
+}
+
+// Tool paths, and the variables that point an unprivileged run at another
+// binary (a test's stub, or a sample or lsmp installed elsewhere).
+const (
+	sampleBin = "/usr/bin/sample"
+	lsmpBin   = "/usr/bin/lsmp"
+
+	EnvSampleBin = "SPECTRA_SAMPLE_BIN"
+	EnvLsmpBin   = "SPECTRA_LSMP_BIN"
+)
+
+// toolPath is the binary to run for a capture tool: the override in envKey
+// when set, else def. Under sudo it is always def, so the environment never
+// picks what runs as root.
+func (o Options) toolPath(envKey, def string) string {
+	if o.Sudo {
+		return def
+	}
+	getenv := o.Getenv
+	if getenv == nil {
+		getenv = os.Getenv
+	}
+	if p := getenv(envKey); p != "" {
+		return p
+	}
+	return def
 }
 
 // Capture samples the service (and, if the sample names no clients, reads its
@@ -261,7 +291,7 @@ func Capture(ctx context.Context, o Options) (Attribution, error) {
 		procs = process.CollectAll(ctx, process.CollectOptions{})
 	}
 	// -file /dev/stdout stops sample from also leaving a report in /tmp.
-	sampleOut, err := o.run(ctx, "sample", "/usr/bin/sample", strconv.Itoa(o.PID), strconv.Itoa(secs), "10", "-file", "/dev/stdout")
+	sampleOut, err := o.run(ctx, "sample", o.toolPath(EnvSampleBin, sampleBin), strconv.Itoa(o.PID), strconv.Itoa(secs), "10", "-file", "/dev/stdout")
 	if err != nil {
 		return Attribution{}, err
 	}
@@ -277,7 +307,7 @@ func Capture(ctx context.Context, o Options) (Attribution, error) {
 }
 
 func (o Options) lsmp(ctx context.Context) (string, error) {
-	return o.run(ctx, "lsmp", "/usr/bin/lsmp", "-p", strconv.Itoa(o.PID))
+	return o.run(ctx, "lsmp", o.toolPath(EnvLsmpBin, lsmpBin), "-p", strconv.Itoa(o.PID))
 }
 
 // run executes a capture tool, under non-interactive sudo when o.Sudo is set,
