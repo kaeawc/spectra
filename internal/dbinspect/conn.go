@@ -23,7 +23,8 @@ var readOnlyParams = map[string]string{
 func ConnectPostgres(ctx context.Context, dsn string) (Conn, error) {
 	cfg, err := pgx.ParseConfig(dsn)
 	if err != nil {
-		return nil, fmt.Errorf("dbinspect: parse dsn: %w", err)
+		// pgx's error quotes the DSN and masks only some keyword forms of the password.
+		return nil, fmt.Errorf("dbinspect: parse dsn %s: invalid DSN", RedactDSN(dsn))
 	}
 	if cfg.RuntimeParams == nil {
 		cfg.RuntimeParams = map[string]string{}

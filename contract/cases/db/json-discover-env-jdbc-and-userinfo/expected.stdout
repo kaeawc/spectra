@@ -1,0 +1,33 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "jdbc:postgresql://db:5432/app?user=u\u0026password=[redacted]"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "jdbc:postgresql://u:[redacted]@db/app",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_DSN",
+      "value": "postgres://u:[redacted]@db/app",
+      "engine": "postgres"
+    },
+    {
+      "name": "MONGODB_URI",
+      "value": "postgres://u:[redacted]@db/app",
+      "engine": "postgres"
+    },
+    {
+      "name": "MONGO_URL",
+      "value": "[redacted]",
+      "engine": "mysql"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "jdbc:sqlserver://h;user=a;password=[redacted]",
+      "engine": "redis"
+    }
+  ]
+}

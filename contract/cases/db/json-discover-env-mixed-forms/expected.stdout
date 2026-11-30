@@ -1,0 +1,31 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "app:[redacted]@/db password=[redacted]"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "a=b:[redacted]@/db",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_DSN",
+      "value": "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/\u0026password=[redacted]"
+    },
+    {
+      "name": "MONGODB_URI",
+      "value": "jdbc:[redacted]",
+      "engine": "mongodb"
+    },
+    {
+      "name": "MONGO_URL",
+      "value": "foo:[redacted]@tcp(b)/\u0026password=[redacted]"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "jdbc:mysql://db/app?password=[redacted];sslpassword=[redacted]",
+      "engine": "redis"
+    }
+  ]
+}

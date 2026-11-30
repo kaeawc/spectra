@@ -215,6 +215,13 @@ impl SqlitePaths for HostConnector {
     }
 }
 
+/// Whether `dsn` parses as a postgres DSN: the error the connector prints before it dials, for the
+/// contract fixtures' connector, which reports that and never connects.
+#[cfg(feature = "db")]
+pub fn check_postgres_dsn(dsn: &str, env: &dyn Env) -> Result<(), Error> {
+    pg::config(dsn, env).map(|_| ())
+}
+
 #[cfg(feature = "db")]
 fn connect_postgres(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
     pg::connect(dsn, env, timeout)

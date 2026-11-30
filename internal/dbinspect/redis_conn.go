@@ -2,7 +2,9 @@ package dbinspect
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -35,7 +37,7 @@ type RedisConnectFn func(ctx context.Context, dsn string) (RedisRunner, error)
 func ConnectRedis(ctx context.Context, dsn string) (RedisRunner, error) {
 	opts, err := redis.ParseURL(dsn)
 	if err != nil {
-		return nil, fmt.Errorf("dbinspect: parse dsn %s: %w", RedactDSN(dsn), err)
+		return nil, fmt.Errorf("dbinspect: parse dsn %s: %s", RedactDSN(dsn), redisParseReason(err))
 	}
 	opts.ClientName = "spectra-dbinspect"
 	opts.DialTimeout = 5 * time.Second
@@ -48,6 +50,17 @@ func ConnectRedis(ctx context.Context, dsn string) (RedisRunner, error) {
 		return nil, fmt.Errorf("dbinspect: ping %s: %w", RedactDSN(dsn), err)
 	}
 	return redisRunner{client}, nil
+}
+
+// redisParseReason is the text for a go-redis parse error. url.Parse's error
+// quotes the whole URL, password included, so it is replaced; go-redis's own
+// errors name only the scheme, the database number or one option.
+func redisParseReason(err error) string {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return "redis: invalid URL"
+	}
+	return err.Error()
 }
 
 type redisRunner struct{ client *redis.Client }

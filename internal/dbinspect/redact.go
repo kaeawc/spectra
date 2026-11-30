@@ -13,6 +13,8 @@ const redacted = "[redacted]"
 // leaves "[redacted]" alone, and a secret it cannot confidently bound redacts
 // the whole DSN.
 //
+//   - a "jdbc:" prefix: the rest is redacted as its own DSN, and the
+//     ";key=value" properties some JDBC drivers use are masked too;
 //   - a "scheme://" prefix: the URL userinfo password and the secret query keys;
 //   - any "password=" or "sslpassword=" pair, whatever the first key is;
 //   - the native "user:password@net(addr)/db" split.
@@ -22,6 +24,9 @@ func RedactDSN(dsn string) string {
 	if dsn == "" {
 		return ""
 	}
+	if rest, ok := cutJDBCPrefix(dsn); ok {
+		return dsn[:len(dsn)-len(rest)] + redactJDBCRest(rest)
+	}
 	schemed := hasURLScheme(dsn)
 	native := schemed && nativeURL(dsn)
 	out := dsn
@@ -30,13 +35,24 @@ func RedactDSN(dsn string) string {
 			return redacted
 		}
 		var ok bool
-		if out, ok = redactURLDSN(dsn); !ok {
+		if out, ok = bindUserinfo(dsn); !ok {
+			return redacted
+		}
+		if out, ok = redactURLDSN(out); !ok {
 			return redacted
 		}
 	}
-	out, found := redactKeywordSecrets(out)
+	out, _ = redactKeywordSecrets(out)
 	if !schemed || native {
-		masked, status := maskMySQLDSN(out, found)
+		if native {
+			// The URL redactor skipped this text, so its "?key=value" tail gets
+			// the secret keys masked here.
+			var ok bool
+			if out, ok = redactTrailingQuery(out); !ok {
+				return redacted
+			}
+		}
+		masked, status := maskMySQLDSN(out)
 		switch status {
 		case mysqlFailClosed:
 			return redacted
@@ -45,12 +61,82 @@ func RedactDSN(dsn string) string {
 		}
 		if !schemed {
 			if strings.Contains(dsn, "=") {
-				return redactKeywordDSN(dsn)
+				return redactKeywordDSN(out)
 			}
 			return redacted
 		}
 	}
 	return out
+}
+
+// cutJDBCPrefix reports the text after a case-insensitive "jdbc:" prefix.
+func cutJDBCPrefix(s string) (string, bool) {
+	if len(s) >= len("jdbc:") && strings.EqualFold(s[:len("jdbc:")], "jdbc:") {
+		return s[len("jdbc:"):], true
+	}
+	return "", false
+}
+
+// redactJDBCRest redacts the text after a "jdbc:" prefix as its own DSN. Some
+// JDBC URLs append ";key=value" properties to the host
+// ("sqlserver://h:1433;databaseName=x;password=s3cret"): the text before the
+// first ";" is redacted as a DSN and the properties get their secret keys
+// masked. An "@" among the properties could belong to a password holding ";",
+// so that redacts the whole text, as does a key that is not valid
+// percent-encoding.
+func redactJDBCRest(rest string) string {
+	head, props, hasProps := strings.Cut(rest, ";")
+	if !hasProps {
+		return RedactDSN(rest)
+	}
+	if strings.Contains(props, "@") {
+		return redacted
+	}
+	masked, ok := redactQuery(props)
+	if !ok {
+		return redacted
+	}
+	return RedactDSN(head) + ";" + masked
+}
+
+// redactTrailingQuery masks the secret keys of the "?key=value&..." tail of a
+// "scheme://" text that is not read as a URL. It reports false for a key that is not valid
+// percent-encoding.
+func redactTrailingQuery(s string) (string, bool) {
+	i := strings.IndexByte(s, '?')
+	if i < 0 {
+		return s, true
+	}
+	query, ok := redactQuery(s[i+1:])
+	if !ok {
+		return "", false
+	}
+	return s[:i+1] + query, true
+}
+
+// bindUserinfo reads the userinfo of a "scheme://" DSN as libpq does, with "#"
+// and "?" as ordinary characters, where url.Parse would end the authority at
+// either. libpq stops at the first "@"; this runs to the last one before the
+// first "/", which masks at least as much. A password such as
+// "2024#s3cret" or "?s3cret" is then masked instead of being read as a port
+// plus a fragment or query. When the user name itself holds "#" or "?", or
+// there is no password to mask ("mysql://a?x=b@tcp(db)/o"), the credentials
+// cannot be bounded and it reports false.
+func bindUserinfo(dsn string) (string, bool) {
+	_, rest, _ := strings.Cut(dsn, "://")
+	span := rest
+	if i := strings.IndexByte(rest, '/'); i >= 0 {
+		span = rest[:i]
+	}
+	at := strings.LastIndexByte(span, '@')
+	if at < 0 || !strings.ContainsAny(span[:at], "?#") {
+		return dsn, true
+	}
+	user, _, hasPassword := strings.Cut(span[:at], ":")
+	if !hasPassword || strings.ContainsAny(user, "?#") {
+		return "", false
+	}
+	return dsn[:len(dsn)-len(rest)] + user + ":" + redacted + rest[at:], true
 }
 
 // hasURLScheme reports whether s starts with a URL scheme and "://". A keyword
@@ -104,9 +190,12 @@ func nativeURL(dsn string) bool {
 	return strings.Contains(host, "(")
 }
 
+// isDatabaseScheme reports whether scheme names a database URL, with or without
+// a SQLAlchemy style driver suffix ("postgresql+psycopg", "mysql+pymysql").
 func isDatabaseScheme(scheme string) bool {
-	switch strings.ToLower(scheme) {
-	case "postgres", "postgresql", "mysql", "sqlite", "file", "mongodb", "mongodb+srv", "redis", "rediss":
+	base, _, _ := strings.Cut(strings.ToLower(scheme), "+")
+	switch base {
+	case "postgres", "postgresql", "mysql", "sqlite", "file", "mongodb", "redis", "rediss":
 		return true
 	}
 	return false
@@ -171,19 +260,19 @@ const (
 // driver rejects the DSN as missing the slash, but the error still names it,
 // so the last "@" of the whole text ends the credentials. Everything else is
 // kept as written. The driver has no password query parameter (an unknown one
-// becomes a session variable), so the params are left alone.
+// becomes a session variable), so RedactDSN masks the params on its own.
 //
 // A text that names a driver network ("@tcp(" or "@unix(") is native whatever
 // else it looks like; the driver and the last network must then agree on where
 // the credentials end ("app:s3/cret@tcp(db)?x=1" does not: the driver would cut
-// inside the password), or it fails closed. Without a network it is native only
-// when it opens with neither a keyword nor a found keyword secret
-// ("host=db user=a@b dbname=a/b" is a libpq DSN).
-func maskMySQLDSN(dsn string, keywordFound bool) (string, mysqlStatus) {
+// inside the password), or it fails closed. Any other text is native when a
+// ":" comes before the "@" that ends the credentials. That also masks a user
+// name holding "=" ("a=b:s3cret@/db") and the credentials of a DSN that also
+// has a "password=" pair ("app:s3cret@/db password=x"); a libpq DSN with a
+// ":" before an "@" in a value is masked from there, which hides more, never
+// less.
+func maskMySQLDSN(dsn string) (string, mysqlStatus) {
 	marker := lastNativeMarker(dsn)
-	if marker < 0 && (keywordFound || opensWithKeyword(dsn)) {
-		return dsn, mysqlSkip
-	}
 	head := dsn
 	if slash := strings.LastIndexByte(dsn, '/'); slash >= 0 {
 		head = dsn[:slash]
@@ -199,26 +288,22 @@ func maskMySQLDSN(dsn string, keywordFound bool) (string, mysqlStatus) {
 	if colon < 0 {
 		return dsn, mysqlSkip
 	}
+	if marker < 0 && strings.IndexFunc(head[colon:at], isKeywordSpace) >= 0 && keywordShaped(dsn) {
+		return dsn, mysqlSkip
+	}
 	return dsn[:colon+1] + redacted + dsn[at:], mysqlMasked
 }
 
-// opensWithKeyword reports whether dsn starts with "key=" where key is a libpq
-// keyword (letters, digits and underscores). A native MySQL DSN cannot: its
-// first "=" comes after the ":" or "@" of the credentials or the "/" of the
-// database, except for a user name that itself contains "=".
-func opensWithKeyword(dsn string) bool {
-	key, _, ok := strings.Cut(strings.TrimLeftFunc(dsn, isKeywordSpace), "=")
-	key = strings.TrimRightFunc(key, isKeywordSpace)
-	if !ok || key == "" {
-		return false
-	}
-	for i := 0; i < len(key); i++ {
-		c := key[i]
-		if c != '_' && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
+// keywordShaped reports whether every word of dsn is "key=value" with a key that
+// holds none of the characters of a native DSN's credentials.
+func keywordShaped(dsn string) bool {
+	words := scanKeywords(dsn)
+	for _, w := range words {
+		if !w.hasValue || strings.ContainsAny(w.key, ":@/") {
 			return false
 		}
 	}
-	return true
+	return len(words) > 0
 }
 
 // redactURLDSN masks the userinfo password and the secret query keys of a

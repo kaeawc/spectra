@@ -77,15 +77,13 @@ const INVALID_PASSWORD: &str = "SQLSTATE 28P01";
 
 /// The DSN parsed, with libpq's environment fallbacks for what it leaves unset, and the TLS
 /// connector its `ssl*` settings call for.
-fn config(dsn: &str, env: &dyn Env) -> Result<(Config, PgTls, pg_tls::SslMode), Error> {
-    let tls_error = |e: String| Error::Msg(format!("dbinspect: parse dsn: failed to configure TLS ({e})"));
-    let (rest, ssl) = pg_tls::split_ssl(dsn, env).map_err(tls_error)?;
-    let tls = pg_tls::connector(&ssl).map_err(tls_error)?;
-    let mut cfg = if rest.trim().is_empty() {
-        Config::new()
-    } else {
-        Config::from_str(&rest).map_err(|e| Error::Msg(format!("dbinspect: parse dsn: {e}")))?
-    };
+pub(crate) fn config(dsn: &str, env: &dyn Env) -> Result<(Config, PgTls, pg_tls::SslMode), Error> {
+    // Go prints no pgx text: its parse error quotes the DSN and masks only some keyword forms of the
+    // password, so every parse failure reads the same.
+    let parse_error = |_: String| Error::Msg(format!("dbinspect: parse dsn {}: invalid DSN", redact_dsn(dsn)));
+    let (rest, ssl) = pg_tls::split_ssl(dsn, env).map_err(parse_error)?;
+    let tls = pg_tls::connector(&ssl).map_err(parse_error)?;
+    let mut cfg = if rest.trim().is_empty() { Config::new() } else { Config::from_str(&rest).map_err(|e| parse_error(e.to_string()))? };
     cfg.ssl_mode(ssl.transport_mode());
     let var = |k: &str| env.var(k).filter(|v| !v.is_empty());
     if cfg.get_hosts().is_empty() {
@@ -330,8 +328,14 @@ mod tests {
     #[test]
     fn a_bad_dsn_is_a_parse_error_without_the_password() {
         let e = config("host=h password=s3cret bogus_key=1", &env(&[])).expect_err("parse");
-        assert!(e.to_string().starts_with("dbinspect: parse dsn: "), "{e}");
-        assert!(!e.to_string().contains("s3cret"), "{e}");
+        assert_eq!(e.to_string(), "dbinspect: parse dsn host=h password=[redacted] bogus_key=1: invalid DSN");
+        // pgx's own error quotes the DSN and masks only some keyword forms of the password.
+        for dsn in ["host=db port=x password = s3cret", "host=db port=x password= s3cret", r"host=db port=x password='a\' s3cret'"] {
+            let e = config(dsn, &env(&[])).expect_err("parse").to_string();
+            assert_eq!(e, "dbinspect: parse dsn host=db port=x password=[redacted]: invalid DSN", "{dsn}");
+        }
+        let e = config("postgres://u:s3cret@db:port/app", &env(&[])).expect_err("parse").to_string();
+        assert_eq!(e, "dbinspect: parse dsn [redacted]: invalid DSN");
     }
 
     #[test]

@@ -8,7 +8,7 @@ use spectra_base::gojson;
 use spectra_base::proc::{Cmd, Runner};
 use spectra_host::netstate::Connection;
 
-use super::redact::{REDACTED as REDACTED_VALUE, has_url_scheme, mysql_dsn_needs_redaction};
+use super::redact::{REDACTED as REDACTED_VALUE, cut_jdbc_prefix, has_url_scheme, mysql_dsn_needs_redaction};
 use super::{Engine, SQLITE_FILE_SUFFIXES, engine_from_scheme, redact_dsn};
 
 /// One live socket that looks like an app talking to a database server (Go's `Candidate`).
@@ -136,8 +136,8 @@ pub fn discover_env(getenv: impl Fn(&str) -> String) -> Vec<EnvHint> {
         } else if has_url_scheme(&value) {
             hint.value = redact_dsn(&value);
             hint.engine = engine_from_scheme(&value);
-        } else if value.contains('=') || mysql_dsn_needs_redaction(&value) {
-            // libpq keyword form ("host=x password=y") or go-sql-driver's native DSN.
+        } else if value.contains('=') || mysql_dsn_needs_redaction(&value) || cut_jdbc_prefix(&value).is_some() {
+            // libpq keyword form ("host=x password=y"), go-sql-driver's native DSN or a JDBC URL.
             hint.value = redact_dsn(&value);
         } else {
             hint.value = value;

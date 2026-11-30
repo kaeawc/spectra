@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "sqlite://:s3cret@h/x%zz.db"
+  ],
+  "root": false
+}

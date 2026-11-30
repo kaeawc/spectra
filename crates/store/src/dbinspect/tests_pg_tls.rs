@@ -368,22 +368,20 @@ fn the_environment_supplies_sslmode_and_sslrootcert() {
 #[test]
 fn a_bad_root_cert_file_is_a_configuration_error() {
     let missing = select_one(Fake::default(), "sslmode=verify-ca sslrootcert=/nonexistent/root.crt").expect_err("missing file");
-    assert_eq!(
-        missing,
-        "dbinspect: parse dsn: failed to configure TLS (unable to read CA file: open /nonexistent/root.crt: no such file or directory)"
-    );
+    assert!(missing.starts_with("dbinspect: parse dsn host=127.0.0.1 port="), "{missing}");
+    assert!(missing.ends_with(" sslmode=verify-ca sslrootcert=/nonexistent/root.crt: invalid DSN"), "{missing}");
     let empty = CaFile::new("empty");
     std::fs::write(&empty.0, "not a certificate").expect("write");
     let e = select_one(Fake::default(), &format!("sslmode=verify-ca sslrootcert={}", empty.path())).expect_err("no certificates");
-    assert_eq!(e, "dbinspect: parse dsn: failed to configure TLS (unable to add CA to cert pool)");
+    assert!(e.ends_with(&format!(" sslmode=verify-ca sslrootcert={}: invalid DSN", empty.path())), "{e}");
 }
 
 #[test]
 fn a_bad_sslmode_or_client_certificate_is_refused_before_connecting() {
     let e = connect("host=h sslmode=sometimes", &env(&[]), Duration::from_secs(1)).err().expect("bad mode").to_string();
-    assert_eq!(e, "dbinspect: parse dsn: failed to configure TLS (sslmode is invalid)");
+    assert_eq!(e, "dbinspect: parse dsn host=h sslmode=sometimes: invalid DSN");
     let e = connect("host=h sslcert=/c.pem sslkey=/k.pem", &env(&[]), Duration::from_secs(1)).err().expect("client cert").to_string();
-    assert_eq!(e, "dbinspect: parse dsn: failed to configure TLS (sslcert (client certificates) is not supported)");
+    assert_eq!(e, "dbinspect: parse dsn host=h sslcert=/c.pem sslkey=/k.pem: invalid DSN");
 }
 
 #[test]
