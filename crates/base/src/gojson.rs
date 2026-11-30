@@ -410,8 +410,16 @@ impl GoTime {
         self.instant == GoTime::zero().instant
     }
 
-    /// Go's `Time.UnmarshalJSON` text: RFC 3339, kept in the UTC offset it was written in.
+    /// Go's `time.Parse(time.RFC3339, s)`, kept in the UTC offset it was written in. Go's layout
+    /// takes a one-digit hour, a `,` before the fraction and more than nine fraction digits, and
+    /// wants an upper-case `T` and `Z`; the error is Go's text.
     pub fn parse_rfc3339(s: &str) -> Result<GoTime, String> {
+        crate::gojsondecode::go_parse_rfc3339(s)?;
+        GoTime::parse_strict_rfc3339(&crate::gojsondecode::canonical_rfc3339(s))
+    }
+
+    /// A time already in the strict form jiff reads.
+    fn parse_strict_rfc3339(s: &str) -> Result<GoTime, String> {
         let instant: jiff::Timestamp = s.parse().map_err(|e| format!("parsing time {s:?}: {e}"))?;
         let offset = rfc3339_offset(s).ok_or_else(|| format!("parsing time {s:?}: no UTC offset"))?;
         Ok(GoTime { instant, offset })
@@ -477,7 +485,9 @@ impl Serialize for GoTime {
 
 impl<'de> Deserialize<'de> for GoTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        // `Time.UnmarshalJSON` takes `null` as a no-op: the field keeps its zero time.
+        // `Time.UnmarshalJSON` takes `null` as a no-op: the field keeps its zero time. serde hands
+        // over the unescaped text, where Go reads the raw bytes; decoders that must reject an
+        // escape go through `gojsondecode::time` instead.
         let Some(s) = Option::<std::borrow::Cow<str>>::deserialize(deserializer)? else {
             return Ok(GoTime::zero());
         };
@@ -575,6 +585,28 @@ mod tests {
         assert!(GoTime::parse_rfc3339("2026-11-21").is_err(), "a date alone has no instant");
         assert!(GoTime::parse_rfc3339("2026-11-21T00:00:00z").is_err(), "Go's Z07:00 wants an upper-case Z");
         assert!(serde_json::from_str::<GoTime>("12").is_err());
+    }
+
+    #[test]
+    fn go_time_parses_as_go_time_parse_does() {
+        // Go's layout wants an upper-case T; jiff alone would take a `t` or a space.
+        for text in ["2026-11-20t09:00:00Z", "2026-11-20 09:00:00Z"] {
+            let err = GoTime::parse_rfc3339(text).expect_err(text);
+            assert!(err.ends_with(r#"as "T""#), "{err}");
+        }
+        // Forms Go takes and jiff does not, through serde too.
+        let cases =
+            [("2026-11-24T9:30:00,5Z", "2026-11-24T09:30:00.5Z"), ("2026-11-25T09:30:00.1234567891Z", "2026-11-25T09:30:00.123456789Z")];
+        for (text, want) in cases {
+            assert_eq!(GoTime::parse_rfc3339(text).expect(text).to_string(), want);
+            let t: GoTime = serde_json::from_str(&format!("{text:?}")).expect(text);
+            assert_eq!(t.to_string(), want);
+        }
+        let err = serde_json::from_str::<GoTime>(r#""2026-01-01T00:00:00z""#).expect_err("lower z").to_string();
+        assert!(
+            err.starts_with(r#"parsing time "2026-01-01T00:00:00z" as "2006-01-02T15:04:05Z07:00": cannot parse "z" as "Z07:00""#),
+            "{err}"
+        );
     }
 
     #[test]
