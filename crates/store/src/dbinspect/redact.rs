@@ -8,11 +8,11 @@ pub fn redact_dsn(dsn: &str) -> String {
     if dsn.is_empty() {
         return String::new();
     }
-    if has_url_scheme(dsn) {
-        return redact_url(dsn).unwrap_or_else(|| REDACTED.into());
-    }
     if let Some(out) = redact_mysql(dsn) {
         return out;
+    }
+    if has_url_scheme(dsn) {
+        return redact_url(dsn).unwrap_or_else(|| REDACTED.into());
     }
     if dsn.contains('=') {
         return redact_keywords(dsn);
@@ -32,17 +32,36 @@ pub(crate) fn has_url_scheme(s: &str) -> bool {
 /// `user:password@tcp(host:3306)/db?params`, which has no URL scheme. `None` when `dsn` is not
 /// that form or carries no password. The split is the driver's `ParseDSN`: the last `/` ends the
 /// address, the last `@` before it ends the credentials, and the first `:` in them starts the
-/// password, so a password may hold `@`, `:` or `/`. The params are kept as written: the driver
-/// has no password parameter (an unknown one becomes a session variable).
+/// password, so a password may hold `@`, `:` or `/`. Without a `/` the driver rejects the DSN as
+/// missing the slash, but the error still names it, so the last `@` of the whole text ends the
+/// credentials. The params are kept as written: the driver has no password parameter (an unknown
+/// one becomes a session variable).
+///
+/// Two shapes share this punctuation and are left to their own redactors unless the text names a
+/// driver network (`@tcp(` or `@unix(`), which neither a URL nor a libpq DSN has:
+/// `postgres://u@db/x` and `host=db user=a@b dbname=a/b`. A native DSN that parses as a URL
+/// (`app://s3cret@tcp(db)/o`, password `//s3cret`) is then read as native; a keyword-looking one
+/// (`a=b:pw@tcp(db)/o`, user `a=b`) has its keyword secrets masked first.
 pub(crate) fn redact_mysql(dsn: &str) -> Option<String> {
-    // "host=db user=a@b password=x dbname=a/b" has the same punctuation; the keyword reading
-    // wins whenever the text opens with a libpq keyword.
-    if opens_with_keyword(dsn) {
+    let native = dsn.contains("@tcp(") || dsn.contains("@unix(");
+    let keyword = opens_with_keyword(dsn);
+    if !native && (keyword || has_url_scheme(dsn)) {
         return None;
     }
-    let slash = dsn.rfind('/').filter(|&i| i > 0)?;
-    let at = dsn[..slash].rfind('@')?;
-    let colon = dsn[..at].find(':')?;
+    let masked;
+    let dsn = if keyword {
+        masked = redact_keywords(dsn);
+        masked.as_str()
+    } else {
+        dsn
+    };
+    let head = match dsn.rfind('/') {
+        Some(0) => return None,
+        Some(slash) => &dsn[..slash],
+        None => dsn,
+    };
+    let at = head.rfind('@')?;
+    let colon = head[..at].find(':')?;
     Some(format!("{}{REDACTED}{}", &dsn[..=colon], &dsn[at..]))
 }
 

@@ -1,0 +1,16 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "--json"
+  ],
+  "env": {
+    "DATABASE_URL": "app:s3cret@tcp(db)",
+    "MONGODB_URI": "app:s3cret@tcp(db)?parseTime=true",
+    "MONGO_URL": "app:s3cret@db",
+    "POSTGRES_DSN": "a=b:pw@tcp(db)/o",
+    "POSTGRES_URL": "app://s3cret@tcp(db)/o",
+    "REDIS_URL": "host=x password=a@tcp(b/c"
+  },
+  "root": false
+}

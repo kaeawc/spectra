@@ -127,6 +127,17 @@ fn redact_dsn_masks_passwords() {
         ("app@tcp(db)/o?parseTime=true", "app@tcp(db)/o?parseTime=true"),
         // The driver has no password parameter: an unknown one is a session variable.
         ("app@tcp(db)/o?password=x", "app@tcp(db)/o?password=x"),
+        // Without a `/` the driver errors with "missing the slash", still naming the DSN.
+        ("app:s3cret@tcp(db)?parseTime=true", "app:[redacted]@tcp(db)?parseTime=true"),
+        ("app:s3cret@tcp(db)", "app:[redacted]@tcp(db)"),
+        ("app:s3cret@db", "app:[redacted]@db"),
+        ("app:p@ss@tcp(db:3306)", "app:[redacted]@tcp(db:3306)"),
+        ("app@tcp(db)?parseTime=true", "app@tcp(db)?parseTime=true"),
+        // A driver network makes it native even when it also looks like a URL or a keyword DSN.
+        ("app://s3cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("app://u:s3cret@unix(/var/run/mysqld.sock)/o", "app:[redacted]@unix(/var/run/mysqld.sock)/o"),
+        ("a=b:pw@tcp(db)/o", "a=b:[redacted]@tcp(db)/o"),
+        ("host=db:5432 password=a@tcp(b/c", "host=db:5432 password=[redacted]"),
         // The same punctuation in a keyword DSN stays keyword form.
         ("host=db:5432 user=a@b.c password=s3cret dbname=x/y", "host=db:5432 user=a@b.c password=[redacted] dbname=x/y"),
         ("password=a:b@c/d host=db", "password=[redacted] host=db"),
@@ -212,6 +223,7 @@ fn discover_env_redacts_mysql_dsns() {
         ("POSTGRES_URL", "app:s3cret@unix(/var/run/mysqld.sock)/o"),
         ("POSTGRES_DSN", "app:p@ss:w0rd@/o"),
         ("MONGO_URL", "app@tcp(db)/o"),
+        ("REDIS_URL", "app:s3cret@tcp(db)"),
     ]
     .into_iter()
     .collect();
@@ -224,6 +236,7 @@ fn discover_env_redacts_mysql_dsns() {
             ("POSTGRES_URL", "app:[redacted]@unix(/var/run/mysqld.sock)/o", Engine::Postgres),
             ("POSTGRES_DSN", "app:[redacted]@/o", Engine::Postgres),
             ("MONGO_URL", "app@tcp(db)/o", Engine::Mongo),
+            ("REDIS_URL", "app:[redacted]@tcp(db)", Engine::Redis),
         ]
     );
 }

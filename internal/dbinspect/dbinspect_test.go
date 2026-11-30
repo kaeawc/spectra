@@ -94,6 +94,15 @@ func TestRedactDSN(t *testing.T) {
 		{"mysql native at in params", "app:s3cret@tcp(db)/o?connectionAttributes=a@b:c", "app:[redacted]@tcp(db)/o?connectionAttributes=a@b:c"},
 		{"mysql native without password", "app@tcp(db)/o?parseTime=true", "app@tcp(db)/o?parseTime=true"},
 		{"mysql native password query key is a session variable", "app@tcp(db)/o?password=x", "app@tcp(db)/o?password=x"},
+		{"mysql native no slash", "app:s3cret@tcp(db)?parseTime=true", "app:[redacted]@tcp(db)?parseTime=true"},
+		{"mysql native no slash no params", "app:s3cret@tcp(db)", "app:[redacted]@tcp(db)"},
+		{"mysql native no slash host only", "app:s3cret@db", "app:[redacted]@db"},
+		{"mysql native no slash password with at", "app:p@ss@tcp(db:3306)", "app:[redacted]@tcp(db:3306)"},
+		{"mysql native no slash no password", "app@tcp(db)?parseTime=true", "app@tcp(db)?parseTime=true"},
+		{"mysql native that parses as a url", "app://s3cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"},
+		{"mysql native that parses as a url with a user", "app://u:s3cret@unix(/var/run/mysqld.sock)/o", "app:[redacted]@unix(/var/run/mysqld.sock)/o"},
+		{"mysql native user with equals", "a=b:pw@tcp(db)/o", "a=b:[redacted]@tcp(db)/o"},
+		{"keyword form password holding a net marker", "host=db:5432 password=a@tcp(b/c", "host=db:5432 password=[redacted]"},
 		{"keyword form with at and slash is not mysql", "host=db:5432 user=a@b.c password=s3cret dbname=x/y",
 			"host=db:5432 user=a@b.c password=[redacted] dbname=x/y"},
 		{"keyword form password with at colon slash", "password=a:b@c/d host=db", "password=[redacted] host=db"},
@@ -178,6 +187,7 @@ func TestDiscoverEnvRedactsMySQLDSN(t *testing.T) {
 		"POSTGRES_URL": "app:s3cret@unix(/var/run/mysqld.sock)/o",
 		"POSTGRES_DSN": "app:p@ss:w0rd@/o",
 		"MONGO_URL":    "app@tcp(db)/o",
+		"REDIS_URL":    "app:s3cret@tcp(db)",
 	}
 	got := DiscoverEnv(func(k string) string { return env[k] })
 	want := []EnvHint{
@@ -185,6 +195,7 @@ func TestDiscoverEnvRedactsMySQLDSN(t *testing.T) {
 		{Name: "POSTGRES_URL", Engine: EnginePostgres, Value: "app:[redacted]@unix(/var/run/mysqld.sock)/o"},
 		{Name: "POSTGRES_DSN", Engine: EnginePostgres, Value: "app:[redacted]@/o"},
 		{Name: "MONGO_URL", Engine: EngineMongo, Value: "app@tcp(db)/o"},
+		{Name: "REDIS_URL", Engine: EngineRedis, Value: "app:[redacted]@tcp(db)"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("DiscoverEnv = %+v, want %+v", got, want)

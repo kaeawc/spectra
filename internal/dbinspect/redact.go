@@ -14,11 +14,11 @@ func RedactDSN(dsn string) string {
 	if dsn == "" {
 		return ""
 	}
-	if hasURLScheme(dsn) {
-		return redactURLDSN(dsn)
-	}
 	if out, ok := redactMySQLDSN(dsn); ok {
 		return out
+	}
+	if hasURLScheme(dsn) {
+		return redactURLDSN(dsn)
 	}
 	if strings.Contains(dsn, "=") {
 		return redactKeywordDSN(dsn)
@@ -50,24 +50,38 @@ func hasURLScheme(s string) bool {
 // false when dsn is not that form or carries no password. The split follows
 // the driver's ParseDSN: the last "/" ends the address, the last "@" before it
 // ends the credentials, and the first ":" in them starts the password, so a
-// password may itself hold "@", ":" or "/". Everything else is kept as written.
+// password may itself hold "@", ":" or "/". Without a "/" the driver rejects
+// the DSN as missing the slash, but the error still names it, so the last "@"
+// of the whole text ends the credentials. Everything else is kept as written.
 // The driver has no password query parameter (an unknown one becomes a session
 // variable), so the params are left alone.
+//
+// Two shapes share this punctuation and are left to their own redactors unless
+// the text names a driver network ("@tcp(" or "@unix("), which neither a URL
+// nor a libpq DSN has: "postgres://u@db/x" and "host=db user=a@b dbname=a/b".
+// A native DSN that parses as a URL ("app://s3cret@tcp(db)/o", password
+// "//s3cret") is then read as native; a keyword-looking one ("a=b:pw@tcp(db)/o",
+// user "a=b") has its keyword secrets masked first.
 func redactMySQLDSN(dsn string) (string, bool) {
-	// "host=db user=a@b password=x dbname=a/b" has the same punctuation; the
-	// keyword reading wins whenever the text opens with a libpq keyword.
-	if opensWithKeyword(dsn) {
+	native := strings.Contains(dsn, "@tcp(") || strings.Contains(dsn, "@unix(")
+	keyword := opensWithKeyword(dsn)
+	if !native && (keyword || hasURLScheme(dsn)) {
 		return "", false
 	}
-	slash := strings.LastIndexByte(dsn, '/')
-	if slash <= 0 {
-		return "", false
+	if keyword {
+		dsn = redactKeywordDSN(dsn)
 	}
-	at := strings.LastIndexByte(dsn[:slash], '@')
+	head := dsn
+	if slash := strings.LastIndexByte(dsn, '/'); slash == 0 {
+		return "", false
+	} else if slash > 0 {
+		head = dsn[:slash]
+	}
+	at := strings.LastIndexByte(head, '@')
 	if at < 0 {
 		return "", false
 	}
-	colon := strings.IndexByte(dsn[:at], ':')
+	colon := strings.IndexByte(head[:at], ':')
 	if colon < 0 {
 		return "", false
 	}

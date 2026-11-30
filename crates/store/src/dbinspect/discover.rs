@@ -136,10 +136,8 @@ pub fn discover_env(getenv: impl Fn(&str) -> String) -> Vec<EnvHint> {
         } else if has_url_scheme(&value) {
             hint.value = redact_dsn(&value);
             hint.engine = engine_from_scheme(&value);
-        } else if value.contains('=') {
-            // libpq keyword form: "host=x password=y".
-            hint.value = redact_dsn(&value);
-        } else if redact_mysql(&value).is_some() {
+        } else if value.contains('=') || redact_mysql(&value).is_some() {
+            // libpq keyword form ("host=x password=y") or go-sql-driver's native DSN.
             hint.value = redact_dsn(&value);
         } else {
             hint.value = value;
