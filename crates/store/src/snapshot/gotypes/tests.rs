@@ -3,7 +3,9 @@
 
 use serde::Deserialize;
 
-use super::{check, fits_int, fits_uint, types};
+use spectra_base::gojsondecode::{parse_int, parse_uint};
+
+use super::{check, types};
 
 #[derive(Deserialize)]
 struct Case {
@@ -35,11 +37,12 @@ fn type_table_loads() {
 
 #[test]
 fn integer_ranges_follow_go() {
-    assert!(fits_int("-2147483648", 32));
-    assert!(!fits_int("2147483648", 32));
-    assert!(fits_int("-0", 64));
-    assert!(!fits_int("1e3", 64));
-    assert!(fits_uint("4294967295", 32));
-    assert!(!fits_uint("4294967296", 32));
-    assert!(!fits_uint("-0", 64));
+    assert_eq!(parse_int("-2147483648", 32), Some(-2_147_483_648));
+    assert_eq!(parse_int("2147483648", 32), None);
+    assert_eq!(parse_int("-0", 64), Some(0));
+    assert_eq!(parse_int("1e3", 64), None);
+    assert_eq!(parse_uint("4294967295", 32), Some(4_294_967_295));
+    assert_eq!(parse_uint("4294967296", 32), None);
+    assert_eq!(parse_uint("-0", 64), None);
+    assert_eq!(parse_uint("+1", 64), None, "ParseUint takes no sign");
 }

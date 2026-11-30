@@ -340,6 +340,66 @@
           null
         ]
       }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1,
+            "start_time": "2026-01-01T00:00:00\u005A"
+          }
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1,
+            "start_time": "\u0032026-01-01T00:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1,
+            "start_time": "2026-01-01T00:00:00Z\/"
+          }
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1,
+            "start_time": "2026-01-01T00:00:00z"
+          }
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1,
+            "start_time": "2026-01-01T00:00:00.5z"
+          }
+        ]
+      }
     }
   ]
 }

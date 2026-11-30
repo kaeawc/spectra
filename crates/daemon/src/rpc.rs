@@ -139,7 +139,7 @@ fn scalars_of(pairs: &[(String, Value<'_>)], spec: &Spec, names: &[&'static str]
             }
             (_, Value::Null) => {}
             (Kind::Str, Value::String(s)) => {
-                out.insert(name, Scalar::Str(s.clone()));
+                out.insert(name, Scalar::Str(s.to_string()));
             }
             (Kind::Bool, Value::Bool(b)) => {
                 out.insert(name, Scalar::Bool(*b));
@@ -154,7 +154,7 @@ fn scalars_of(pairs: &[(String, Value<'_>)], spec: &Spec, names: &[&'static str]
                 let mut list = Vec::with_capacity(items.len());
                 for item in items {
                     match item {
-                        Value::String(s) => list.push(s.clone()),
+                        Value::String(s) => list.push(s.to_string()),
                         Value::Null => list.push(String::new()),
                         other => {
                             first_error.get_or_insert_with(|| mismatch(Kind::Str, other));

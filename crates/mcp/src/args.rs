@@ -215,7 +215,7 @@ fn walk(v: &Value<'_>, raw: &RawValue, args: &[Arg], go: &str, owner: &str) -> R
             }
             Ty::Str => match value {
                 Value::String(s) => {
-                    out.0.insert(arg.key, Val::Str(s.clone()));
+                    out.0.insert(arg.key, Val::Str(s.to_string()));
                 }
                 other => fail(other.kind(), "string"),
             },
@@ -260,7 +260,7 @@ fn strings(items: &[Value<'_>], fail: &mut dyn FnMut(&str, &str)) -> Vec<String>
     items
         .iter()
         .map(|item| match item {
-            Value::String(s) => s.clone(),
+            Value::String(s) => s.to_string(),
             Value::Null => String::new(),
             other => {
                 fail(other.kind(), "string");

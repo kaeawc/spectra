@@ -26,3 +26,8 @@
 {"jsonrpc":"2.0","id":26,"result":{"records":0,"max_records":4096,"answers":[{"pid":3,"start_time":"0001-01-01T00:00:00Z","found":false},{"pid":2,"start_time":"0001-01-01T00:00:00Z","found":false}]}}
 {"jsonrpc":"2.0","id":27,"result":{"records":0,"max_records":4096,"answers":[{"pid":0,"start_time":"0001-01-01T00:00:00Z","found":false}]}}
 {"jsonrpc":"2.0","id":28,"result":{"records":0,"max_records":4096,"answers":[{"pid":0,"start_time":"0001-01-01T00:00:00Z","found":false}]}}
+{"jsonrpc":"2.0","id":29,"error":{"code":-32602,"message":"invalid params: parsing time \"2026-01-01T00:00:00\\\\u005A\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"\\\\u005A\" as \"Z07:00\""}}
+{"jsonrpc":"2.0","id":30,"error":{"code":-32602,"message":"invalid params: parsing time \"\\\\u0032026-01-01T00:00:00Z\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"\\\\u0032026-01-01T00:00:00Z\" as \"2006\""}}
+{"jsonrpc":"2.0","id":31,"error":{"code":-32602,"message":"invalid params: parsing time \"2026-01-01T00:00:00Z\\\\/\": extra text: \"\\\\/\""}}
+{"jsonrpc":"2.0","id":32,"error":{"code":-32602,"message":"invalid params: parsing time \"2026-01-01T00:00:00z\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"z\" as \"Z07:00\""}}
+{"jsonrpc":"2.0","id":33,"error":{"code":-32602,"message":"invalid params: parsing time \"2026-01-01T00:00:00.5z\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"z\" as \"Z07:00\""}}

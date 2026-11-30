@@ -332,6 +332,12 @@ func TestContractDaemonWatchCases(t *testing.T) {
 		ctReq("process.origins", `{"processes":[{"pid":1},{"pid":2}],"processes":[{"pid":3}],"processes":[null,null]}`),
 		ctReq("process.origins", `{"processes":[{"pid":1},{"pid":2}],"processes":[],"processes":[null,null]}`),
 		ctReq("process.origins", `{"processes":[{"pid":1},{"pid":2}],"processes":null,"processes":[null]}`),
+		// time.Time parses the raw string bytes, escapes and all, and wants an upper-case Z.
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"2026-01-01T00:00:00\u005A"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"\u0032026-01-01T00:00:00Z"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"2026-01-01T00:00:00Z\/"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"2026-01-01T00:00:00z"}]}`),
+		ctReq("process.origins", `{"processes":[{"pid":1,"start_time":"2026-01-01T00:00:00.5z"}]}`),
 	}}
 
 	// Too many origin queries.
