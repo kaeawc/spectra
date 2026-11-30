@@ -387,6 +387,42 @@ fn sampler_run_samples_until_stopped() {
     assert!(sleeper.0.load(std::sync::atomic::Ordering::SeqCst) >= 3, "an interval is waited in slices");
 }
 
+/// Cancels its token on the `n`th sleep.
+struct CancellingSleeper {
+    slept: std::sync::atomic::AtomicUsize,
+    n: usize,
+    cancel: spectra_base::proc::CancelToken,
+}
+
+impl Sleeper for CancellingSleeper {
+    fn sleep(&self, _: std::time::Duration) {
+        if self.slept.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1 == self.n {
+            self.cancel.cancel();
+        }
+    }
+}
+
+#[test]
+fn sampler_run_until_stops_on_cancel() {
+    let c = Collector::new();
+    let (env, fs, clock, tz, procs) = (MapEnv::default(), MapFs::default(), FakeClock::new(t0()), TimeZone::UTC, FixedProcesses::default());
+    let runner = FakePs("1 100 200 0.1\n");
+    // 50ms waits in three 20ms slices, so a cancel on the fifth sleep lands mid-way through the
+    // second interval: one sample, and none after it.
+    let s = Sampler::new(&c, std::time::Duration::from_millis(50), seams(Kind::Darwin, &runner, &env, &fs, &clock, &tz, &procs));
+    let cancel = spectra_base::proc::CancelToken::new();
+    let sleeper = CancellingSleeper { slept: Default::default(), n: 5, cancel: cancel.clone() };
+    s.run_until(&sleeper, &cancel);
+    assert_eq!(c.recent(1, 10).expect("test value").len(), 1);
+    assert_eq!(sleeper.slept.load(std::sync::atomic::Ordering::SeqCst), 5);
+
+    // A token cancelled before the run samples nothing.
+    let c = Collector::new();
+    let s = Sampler::new(&c, std::time::Duration::from_millis(50), seams(Kind::Darwin, &runner, &env, &fs, &clock, &tz, &procs));
+    s.run_until(&CountingSleeper(Default::default()), &cancel);
+    assert!(c.is_empty());
+}
+
 #[test]
 fn sampler_reads_procfs_on_linux() {
     let fs = MapFs::new([
