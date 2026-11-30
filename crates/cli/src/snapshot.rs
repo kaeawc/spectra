@@ -21,7 +21,7 @@ use spectra_store::store::{self, AppRow, Db, SnapshotRow};
 
 use crate::api::{Cli, Ctx};
 
-pub use create::CreateOptions;
+pub use create::{CreateOptions, save_named};
 pub use print::{reindent, write_snapshot, write_snapshot_json};
 
 /// What [`crate::api::snapshot`] does.

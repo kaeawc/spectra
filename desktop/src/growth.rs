@@ -1,5 +1,5 @@
-//! "Memory and alerts": processes whose memory jumped past its usual level, from
-//! `spectra anomalies --json`, and the alert history Spectra's daemon keeps, from `alerts.list`.
+//! "Memory and alerts": processes whose memory jumped past its usual level, from the command
+//! layer's `anomalies` (in-process, [`spectra_cli::api`]), and the alert history Spectra's daemon keeps, from `alerts.list`.
 //! Acknowledging an alert (`alerts.ack`) is a write, and happens only when the person presses
 //! its button.
 //!
@@ -7,9 +7,9 @@
 //! finds sudden jumps, not slow creep; the page says so and never calls a row "growing".
 //!
 //! A look runs off the UI thread when the page opens, then at most every [`EVERY`] seconds while
-//! the page is on screen and the window is visible, and never while another page is. Every
-//! Spectra call goes through [`crate::inspect::Spectra`] and so through the daemon seam in
-//! [`crate::daemon`], which answers the alert calls from the daemon.
+//! the page is on screen and the window is visible, and never while another page is. The alert
+//! calls go through [`crate::inspect::Spectra`] and so through the daemon seam in
+//! [`crate::daemon`], which answers them from the daemon.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,12 +19,16 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use spectra_cli::{Ctx, api};
+
 use crate::app::{App, fmt_ago};
 use crate::bundle::nullable;
+use crate::direct;
 use crate::findings::Severity;
 use crate::groups::Nav;
 use crate::inspect::{self, Failure, Spectra};
 use crate::procs::{ProcRow, parse_rfc3339};
+use crate::run::Ended;
 
 /// How long one call may take.
 pub const DEADLINE: Duration = Duration::from_secs(20);
@@ -36,33 +40,36 @@ pub const ALERTS: usize = 100;
 pub const MAX_JUMPS: usize = 20;
 /// A jump smaller than this is noise on a quiet process, whatever its z-score says.
 const MIN_JUMP_KIB: f64 = 1024.0;
-/// What `spectra anomalies` says on stderr before it has stored any process history.
+/// What `anomalies` says before Spectra has stored any process history.
 const NO_HISTORY: &str = "no process metrics stored";
 
-/// One finding of `spectra anomalies --json`. Memory is in KiB. Every field may be missing.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Anomaly {
-    /// The pid, as text.
-    #[serde(deserialize_with = "nullable")]
-    pub key: String,
-    /// The latest reading.
-    #[serde(deserialize_with = "nullable")]
-    pub latest: f64,
-    /// The rolling baseline: what it usually is.
-    #[serde(deserialize_with = "nullable")]
-    pub baseline_mean: f64,
-    /// How many standard deviations from the baseline; negative is below it.
-    #[serde(deserialize_with = "nullable")]
-    pub z: f64,
-    /// Baseline points behind it.
-    #[serde(deserialize_with = "nullable")]
-    pub samples: u64,
+/// One process whose memory is past its usual level, as the command layer's `anomalies` reports
+/// it. Memory is in KiB; `key` is the pid, as text.
+pub use spectra_store::anomaly::Finding as Anomaly;
+
+/// The pid an anomaly is about, when its key is one.
+pub fn pid(a: &Anomaly) -> Option<u32> {
+    a.key.trim().parse().ok().filter(|p| *p > 0)
 }
 
-impl Anomaly {
-    pub fn pid(&self) -> Option<u32> {
-        self.key.trim().parse().ok().filter(|p| *p > 0)
+/// Processes whose memory jumped, stopping at `deadline` or once `cancel` is set. Tests swap in a
+/// fake that answers from a script.
+pub trait Anomalies: Send + Sync {
+    fn anomalies(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Vec<Anomaly>, Failure>;
+}
+
+/// The command layer's `anomalies`, in-process, with its default threshold and baseline.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Anomalies for Direct {
+    fn anomalies(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Vec<Anomaly>, Failure> {
+        let opts = spectra_cli::anomalies::Options::default();
+        match direct::call(&self.0, deadline, cancel, |ctx| api::anomalies(ctx, opts)) {
+            Ok(Ok(r)) => Ok(r.findings),
+            Ok(Err(e)) => Err(Failure::Failed(e.message)),
+            Err(Ended::Cancelled) => Err(Failure::Cancelled),
+            Err(e) => Err(Failure::Failed(direct::ended(e))),
+        }
     }
 }
 
@@ -114,13 +121,6 @@ impl Alert {
     }
 }
 
-/// `spectra anomalies --json`'s findings. Spectra writes `null` for none.
-pub fn parse_anomalies(out: &str) -> Result<Vec<Anomaly>, String> {
-    serde_json::from_str::<Option<Vec<Anomaly>>>(out)
-        .map(Option::unwrap_or_default)
-        .map_err(|e| format!("Spectra's answer didn't read as expected ({e})."))
-}
-
 /// The daemon's alert list, newest first whatever order it came in.
 pub fn parse_alerts(out: &str) -> Result<Vec<Alert>, String> {
     let mut alerts = serde_json::from_str::<Option<Vec<Alert>>>(out)
@@ -135,10 +135,6 @@ pub fn parse_alerts(out: &str) -> Result<Vec<Alert>, String> {
 pub fn parse_alert(out: &str) -> Result<Alert, String> {
     serde_json::from_str(out)
         .map_err(|e| format!("Spectra's answer didn't read as expected ({e})."))
-}
-
-pub fn anomalies_args() -> Vec<String> {
-    vec!["anomalies".into(), "--json".into()]
 }
 
 pub fn list_args() -> Vec<String> {
@@ -249,7 +245,10 @@ pub struct Growth {
     /// The window clock when the next look may start.
     next: f64,
     job: u64,
+    /// The alert history and acknowledgements, through the daemon seam.
     pub spectra: Arc<dyn Spectra>,
+    /// The memory check, in-process.
+    pub anomalies: Arc<dyn Anomalies>,
     /// Tests hold the work here and run it themselves; `None` runs it on threads.
     pub held: Option<Arc<Mutex<Vec<Work>>>>,
     tx: Sender<Landed>,
@@ -279,6 +278,7 @@ impl Growth {
             next: 0.0,
             job: 0,
             spectra: Arc::new(inspect::System),
+            anomalies: Arc::new(Direct(direct::host())),
             held: None,
             tx,
             rx,
@@ -318,6 +318,15 @@ impl Default for Growth {
     }
 }
 
+/// Sample scenes never check.
+impl Anomalies for inspect::Inert {
+    fn anomalies(&self, _: Duration, _: &AtomicBool) -> Result<Vec<Anomaly>, Failure> {
+        Err(Failure::Failed(
+            "This is sample data; there is no process history.".into(),
+        ))
+    }
+}
+
 /// What a call says when it panicked: a failure the page shows, so it never waits forever.
 const INTERNAL: &str = "Spectra Desktop hit an internal error reading it.";
 
@@ -326,9 +335,9 @@ fn guarded(work: impl FnOnce() -> Landed + Send + 'static, failed: Landed) -> Wo
     Box::new(move || std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or(failed))
 }
 
-fn check(spectra: &dyn Spectra, cancel: &AtomicBool) -> Result<Vec<Anomaly>, Note> {
-    match spectra.run(&anomalies_args(), DEADLINE, cancel) {
-        Ok(out) => parse_anomalies(&out).map_err(Note::Failed),
+fn check(source: &dyn Anomalies, cancel: &AtomicBool) -> Result<Vec<Anomaly>, Note> {
+    match source.anomalies(DEADLINE, cancel) {
+        Ok(found) => Ok(found),
         Err(Failure::Cancelled) => Err(Note::Failed("Stopped.".into())),
         Err(Failure::Failed(why)) if why.contains(NO_HISTORY) => Err(Note::NotEnough),
         Err(Failure::Failed(why)) => Err(Note::Failed(why)),
@@ -356,15 +365,15 @@ impl App {
         };
         let mut rows: Vec<Jump> = found
             .iter()
-            .filter(|a| a.z.is_finite() && a.z > 0.0 && a.latest - a.baseline_mean >= MIN_JUMP_KIB)
+            .filter(|a| a.z.is_finite() && a.z > 0.0 && a.latest - a.mean >= MIN_JUMP_KIB)
             .filter_map(|a| {
-                let pid = a.pid()?;
+                let pid = pid(a)?;
                 let p = self.process(pid)?;
                 Some(Jump {
                     pid,
                     name: p.name().into_owned(),
                     now_kib: a.latest,
-                    usual_kib: a.baseline_mean,
+                    usual_kib: a.mean,
                     z: a.z,
                 })
             })
@@ -458,11 +467,11 @@ impl App {
             left: 2,
         });
         let jumps: Work = {
-            let (spectra, cancel) = (Arc::clone(&g.spectra), Arc::clone(&cancel));
+            let (source, cancel) = (Arc::clone(&g.anomalies), Arc::clone(&cancel));
             guarded(
                 move || Landed::Look {
                     job,
-                    part: Part::Jumps(check(&*spectra, &cancel)),
+                    part: Part::Jumps(check(&*source, &cancel)),
                 },
                 Landed::Look {
                     job,
@@ -643,37 +652,58 @@ pub(crate) mod tests {
     use crate::groups::tests::proc;
     use crate::inspect::tests::Fake;
     use crate::procs::Info;
+    use crate::sample_growth::findings;
 
     pub const ANOMALIES: &str = include_str!("../tests/fixtures/growth/anomalies.json");
     pub const ALERTS: &str = include_str!("../tests/fixtures/growth/alerts.json");
     pub const ALERTS_ODD: &str = include_str!("../tests/fixtures/growth/alerts-odd.json");
-    const ANOMALIES_NULL: &str = include_str!("../tests/fixtures/growth/anomalies-null.json");
-    const ANOMALIES_ODD: &str = include_str!("../tests/fixtures/growth/anomalies-odd.json");
+
+    /// Answers the memory check from a script.
+    pub struct Jumps(pub Result<Vec<Anomaly>, Failure>);
+
+    impl Anomalies for Jumps {
+        fn anomalies(&self, _: Duration, _: &AtomicBool) -> Result<Vec<Anomaly>, Failure> {
+            self.0.clone()
+        }
+    }
 
     #[test]
     fn the_captured_anomalies_read() {
-        let a = parse_anomalies(ANOMALIES).unwrap();
+        let a = findings(ANOMALIES);
         assert_eq!(a.len(), 5);
-        assert_eq!(a[0].pid(), Some(2001));
+        assert_eq!(pid(&a[0]), Some(2001));
         assert_eq!(a[0].latest, 2516582.0);
         assert_eq!(a[0].z, 36.7);
         assert_eq!(a[0].samples, 42);
     }
 
     #[test]
-    fn nothing_flagged_and_odd_rows_read_without_failing() {
-        assert!(parse_anomalies(ANOMALIES_NULL).unwrap().is_empty());
-        assert!(parse_anomalies("[]").unwrap().is_empty());
-        let a = parse_anomalies(ANOMALIES_ODD).unwrap();
-        assert_eq!(a.len(), 3);
-        assert_eq!((a[0].pid(), a[0].latest), (Some(4101), 0.0));
-        assert_eq!(a[1].pid(), None, "a key that isn't a pid");
-        assert_eq!(a[2].pid(), None, "no key at all");
-        assert!(
-            parse_anomalies("not json")
-                .unwrap_err()
-                .contains("didn't read")
-        );
+    fn a_key_that_isnt_a_pid_names_no_process() {
+        let with_key = |key: &str| Anomaly {
+            key: key.into(),
+            ..anomaly(1, 0.0, 0.0, 0.0)
+        };
+        assert_eq!(pid(&with_key("4101")), Some(4101));
+        assert_eq!(pid(&with_key(" 7 ")), Some(7));
+        assert_eq!(pid(&with_key("gradle")), None, "a key that isn't a pid");
+        assert_eq!(pid(&with_key("")), None, "no key at all");
+        assert_eq!(pid(&with_key("0")), None);
+    }
+
+    /// The real call, in-process against a store of the test's own: no process history yet.
+    #[test]
+    fn the_memory_check_is_read_in_process_through_the_command_layer() {
+        let home = crate::direct::fixed::root("growth");
+        let ctx = Ctx {
+            env: Arc::new(spectra_base::env::MapEnv::new([(
+                "HOME",
+                home.to_str().unwrap(),
+            )])),
+            ..Ctx::system("test")
+        };
+        let found = check(&Direct(Arc::new(ctx)), &AtomicBool::new(false));
+        assert_eq!(found, Err(Note::NotEnough));
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -726,7 +756,8 @@ pub(crate) mod tests {
         Anomaly {
             key: pid.to_string(),
             latest,
-            baseline_mean: mean,
+            mean,
+            std_dev: 1.0,
             z,
             samples: 10,
         }
@@ -761,13 +792,28 @@ pub(crate) mod tests {
         );
     }
 
+    /// The memory check as `anomalies` answers it: the findings, or what it said when it failed.
+    fn jumps(answer: Result<&str, &str>) -> Arc<Jumps> {
+        Arc::new(Jumps(
+            answer
+                .map(findings)
+                .map_err(|why| Failure::Failed(why.into())),
+        ))
+    }
+
+    /// The `anomalies` reply answers the memory check; the others go to the daemon seam's fake.
     fn faked(replies: &[(&'static str, Result<&str, &str>)]) -> (App, Arc<Fake>) {
         let mut s = app(vec![
             proc(2001, "Editor", 1.0, 100.0),
             proc(2002, "Browser", 1.0, 100.0),
         ]);
-        let fake = Arc::new(Fake::with(replies));
+        let (checks, rest): (Vec<_>, Vec<_>) = replies
+            .iter()
+            .cloned()
+            .partition(|(k, _)| *k == "anomalies");
+        let fake = Arc::new(Fake::with(&rest));
         s.growth.spectra = fake.clone();
+        s.growth.anomalies = jumps(checks.first().map_or(Ok("[]"), |(_, r)| *r));
         s.growth.held = Some(Arc::new(Mutex::new(Vec::new())));
         s.growth.auto = true;
         s.visible = true;
@@ -788,14 +834,14 @@ pub(crate) mod tests {
         s.run_held_growth();
         assert!(!s.growth.running());
         assert!(s.growth.jumps.is_some() && s.growth.alerts.is_some());
-        let mut calls = fake.calls();
-        calls.sort();
         assert_eq!(
-            calls,
-            [
-                vec!["alerts", "--json", "--state", "all", "--limit", "100"],
-                vec!["anomalies", "--json"]
-            ]
+            fake.calls(),
+            [vec!["alerts", "--json", "--state", "all", "--limit", "100"]]
+        );
+        assert_eq!(
+            s.growth.jumps.as_ref().unwrap().0.len(),
+            5,
+            "the memory check landed"
         );
         // Not again for 30 s, then again.
         s.now = 39.0;
@@ -853,10 +899,11 @@ pub(crate) mod tests {
         s.tick_growth();
         s.run_held_growth();
         s.now = 100.0;
-        s.growth.spectra = Arc::new(Fake::with(&[
-            ("anomalies", Err("spectra anomalies: boom")),
-            ("alerts --json", Err("spectra daemon is not running")),
-        ]));
+        s.growth.spectra = Arc::new(Fake::with(&[(
+            "alerts --json",
+            Err("spectra daemon is not running"),
+        )]));
+        s.growth.anomalies = jumps(Err("spectra anomalies: boom"));
         s.tick_growth();
         s.run_held_growth();
         assert!(s.growth.jumps.is_some() && s.growth.alerts.is_some());
@@ -1083,10 +1130,17 @@ pub(crate) mod tests {
         }
     }
 
+    impl Anomalies for Panics {
+        fn anomalies(&self, _: Duration, _: &AtomicBool) -> Result<Vec<Anomaly>, Failure> {
+            panic!("boom")
+        }
+    }
+
     #[test]
     fn a_call_that_panics_lands_a_failure_instead_of_checking_forever() {
         let (mut s, _) = faked(&all_good());
         s.growth.spectra = Arc::new(Panics);
+        s.growth.anomalies = Arc::new(Panics);
         s.tick_growth();
         let quiet = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));

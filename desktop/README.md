@@ -79,15 +79,16 @@ What it shows:
   (from its start time) gets no CPU or memory finding: starting up is busy and grows. JVM
   findings: heap pressure, old-generation growth, slow full GCs, metaspace pressure, no heap
   dump on OOM.
-  - **Right now**, at the top: why this Mac may be slow at this moment, from
-    `spectra whatswrong --json`. Up to three causes, worst first, each with its evidence in plain
+  - **Right now**, at the top: why this Mac may be slow at this moment, from the daemon's
+    cached `whatswrong.current` look when it answers it, else the command layer's `whatswrong`
+    in-process (`spectra_cli::api::whatswrong`); never a `spectra` process. Up to three causes, worst first, each with its evidence in plain
     words and a link to the page that shows more: a process's page, an app's page when a busy
     group (a browser, an editor and what it runs) belongs to an app, or the Machine page for
     memory pressure, swap and heat. A group's busiest process is not listed again on its own. A
     cause that says what a finding already says shows once, up here, with that finding's fix,
     and the finding leaves the list below. When nothing stands out it says so in one line. It
     asks Spectra when the Overview opens and then at most every 30 s while the Overview is on
-    screen, off the UI thread with a 20 s deadline and a cap on what it may print; another page,
+    screen, off the UI thread with a 20 s deadline; another page,
     or quitting, stops a look in flight. The line above it says how old the answer is ("Checked
     12 s ago"), and a failed look keeps the last answer and says why.
 - **Machine**, right under Overview: the whole machine, live. CPU in use (every process summed)
@@ -144,9 +145,10 @@ What it shows:
     spawn storm), opening Activity filtered to that parent. The finding appears only while
     recording is on (the page open, or Keep recording): with both off nothing is watching, so
     there is nothing to find.
-- **Timeline**, under Activity: what changed before it got slow. `spectra timeline` (processes
-  that started in the window and are still running, error lines from the system log, installs)
-  merged with `spectra updates --history` (installs and updates, Apple or third party), newest
+- **Timeline**, under Activity: what changed before it got slow. The command layer's `timeline`
+  (processes that started in the window and are still running, error lines from the system log,
+  installs) merged with its `updates --history` (installs and updates, Apple or third party), both
+  called in-process (`spectra_cli::api::timeline`, `updates_history`), newest
   first, over the last hour, 6 h, 24 h or 7 days. Each row says how long ago and the clock time,
   a glyph for its kind and one sentence; error lines one process wrote less than a minute apart
   read as one burst ("examplesyncd logged 9 errors in 1 min: …").
@@ -317,9 +319,9 @@ What it shows:
   - Quitting from the menu quits the app as ⌘Q does. Closing the window still quits it; there is
     no menu-bar-only mode yet.
 - **Compare**, under Storage: what's different from when it was fine. It lists the snapshots and
-  baselines Spectra has stored (`spectra snapshot list --json`, read when the page opens, newest
-  first), and you pick an earlier one with From, optionally a later one with To (Now by default),
-  then press Compare: `spectra snapshot diff --json <earlier> <later|live>`. Against Now, Spectra
+  baselines Spectra has stored (`snapshot list`, read when the page opens, newest first), and
+  you pick an earlier one with From, optionally a later one with To (Now by default), then press
+  Compare: `snapshot diff <earlier> <later|live>`. Against Now, Spectra
   inspects every app first, which can take a minute; the page says how long it has been going and
   Stop ends it. The differences come back in plain words, grouped by area, each group with its
   counts and its first eight lines (Show all for the rest): apps added, removed, updated or with
@@ -328,23 +330,23 @@ What it shows:
   version, memory); PATH; kernel settings; and software installs. Areas with no change are left
   out. Spectra's diff does not include login items or background services, and the page says
   so; the Startup page shows those as they are now.
-  - Take a snapshot now and Take a baseline run `spectra snapshot create` (with `--baseline` for
-    the second) only on a press, and the page says where it went: Spectra's own store,
-    `~/.spectra/spectra.db`, as the id it printed. Spectra keeps the newest 100 snapshots and
+  - Take a snapshot now and Take a baseline run `snapshot create` (as a baseline for the second)
+    only on a press, and the page says where it went: Spectra's own store,
+    `~/.spectra/spectra.db`, as the id it stored it under. Spectra keeps the newest 100 snapshots and
     never prunes a baseline. Spectra's snapshot code asks for no sudo; if it is refused for lack of access the
     page says so, and the app still never runs sudo. A snapshot is left to finish if you leave the
     page, since stopping it half-way could leave a partly written one.
-  - No daemon method exists for these yet, so they run through the same seam as every other
-    call, which runs the CLI, with a deadline (30 s for the list, 5 min for a diff or snapshot) and
-    a 4 MB output cap, off the UI thread. While the window is hidden nothing is read.
+  - No daemon method exists for these, so all three are the command layer's `snapshot`, called
+    in-process (`spectra_cli::api::snapshot`) on a thread of its own with a deadline (30 s for
+    the list, 5 min for a diff or snapshot). While the window is hidden nothing is read.
 - **Memory and alerts**, under Machine: two sections, read when the page opens and every 30 s
   while it is on screen and the window is visible (nothing while hidden or on another page).
-  - *Memory jumps*, from `spectra anomalies --json` (Spectra has no daemon method for it, so the
-    seam runs the CLI): processes whose memory is above their rolling baseline, each as "now X,
+  - *Memory jumps*, from the command layer's `anomalies`, in-process
+    (`spectra_cli::api::anomalies`; Spectra has no daemon method for it): processes whose memory is above their rolling baseline, each as "now X,
     usually Y" with a plain phrase (above, well above, far above its usual) and a link to its
     process page. Spectra compares the latest reading with a baseline, so this finds sudden
     jumps, not slow creep, and the page never calls a row "growing". Processes that have ended,
-    drops, and rises under 1 MB are left out. With no stored history yet Spectra exits with an
+    drops, and rises under 1 MB are left out. With no stored history yet Spectra answers with an
     error; the page says it hasn't stored enough history, which is neither an error nor "nothing
     is jumping".
   - *Alerts*, from the daemon's `alerts.list` (through the seam, like every Spectra call), newest
@@ -556,21 +558,23 @@ SPECTRA_REMOTE_TARGET=work-mac:7878 cargo test -- --ignored remote_live --nocapt
   Machine read (behind a `TimeMachineSource` trait), the low-space rule and the measurement
   cache; tests replace both with a fake; `src/sample_storage.rs`: its sample data, typed walks
   and Time Machine readings, and the disks from `tests/fixtures/storage`.
-- `src/compare.rs`: the Compare page's snapshot list, diff and snapshot runs, their JSON, and the
-  diff put into grouped plain words, behind `src/storage.rs`'s `Runner` trait; `src/sample_compare.rs`: its
-  sample data, from `tests/fixtures/compare`.
+- `src/compare.rs`: the Compare page's in-process snapshot list, diff and snapshot (behind a
+  `Snapshots` trait that tests replace with a fake answering typed reports), and the diff put
+  into grouped plain words; `src/sample_compare.rs`: its sample data, the captured JSON in
+  `tests/fixtures/compare` read into the command layer's types.
 - `src/toolchains.rs`: the Toolchains page's in-process read (behind a `Source` trait), its
   sections, search and flags; `src/sample_toolchains.rs`: its typed sample data.
-- `src/growth.rs`: the Memory and alerts page's reads and its one write (acknowledge), their
-  JSON, the rows and the 30 s schedule, behind the `Spectra` trait that tests replace with a
-  fake; `src/sample_growth.rs`: its sample data (invented), with the shapes in
-  `tests/fixtures/growth`.
+- `src/growth.rs`: the Memory and alerts page's in-process memory check (behind an `Anomalies`
+  trait), its alert reads and its one write (acknowledge) through the daemon seam (behind the
+  `Spectra` trait), the rows and the 30 s schedule; tests replace both with fakes;
+  `src/sample_growth.rs`: its sample data (invented), with the shapes in `tests/fixtures/growth`.
 - `src/spawns.rs`: the Activity page's in-process recording rounds (behind a `Trace` trait), the
   event buffer, the
   last-minute summary and the spawn-storm rule; `src/sample_activity.rs`: its sample data.
-- `src/timeline.rs`: the Timeline page's `spectra timeline` and `spectra updates --history`
-  runs, their JSON, bursts, the merge and the load-climb marker; `src/sample_timeline.rs`: its
-  sample data, from invented fixtures in `tests/fixtures/timeline`.
+- `src/timeline.rs`: the Timeline page's in-process `timeline` and `updates --history` reads
+  (behind a `Timelines` trait that tests replace with a fake), bursts, the merge and the
+  load-climb marker; `src/sample_timeline.rs`: its sample data, from invented fixtures in
+  `tests/fixtures/timeline` read into the command layer's types.
 - `src/crashes.rs`: the Crashes page's in-process reads (behind a `Source` trait that tests
   replace with a fake), the rows made from the command layer's typed reports, the sort and the
   plain words for exceptions; `src/sample_crashes.rs`: its sample data, from invented fixtures in

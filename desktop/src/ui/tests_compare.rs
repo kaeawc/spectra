@@ -8,6 +8,7 @@ use rune::{Env, Runtime};
 
 use crate::app::{App, init};
 use crate::compare::tests::{Fake, failed};
+use crate::compare::{Options, diff_options, list_options, take_options};
 use crate::groups::Nav;
 use crate::sample::sample_scene;
 use crate::sample_compare::{
@@ -18,7 +19,7 @@ use crate::sample_compare::{
 fn scene_with(f: fn(&mut App), fake: Fake) -> (Runtime<App>, Arc<Fake>) {
     let fake = Arc::new(fake);
     let mut s = init();
-    s.compare.runner = fake.clone();
+    s.compare.snapshots = fake.clone();
     s.compare.threaded = false;
     f(&mut s);
     let env = Env {
@@ -86,7 +87,7 @@ fn the_compare_row_opens_the_page_and_reads_only_the_list() {
     land(&mut rt);
     assert_eq!(
         fake.calls(),
-        vec![vec!["snapshot".to_owned(), "list".into(), "--json".into()]],
+        vec![list_options()],
         "opening the page compares and takes nothing"
     );
     assert!(has(&mut rt, "cmp-list"));
@@ -107,7 +108,7 @@ fn picking_an_earlier_snapshot_and_pressing_compare_shows_the_differences() {
     land(&mut rt);
     assert_eq!(
         fake.calls().last().unwrap(),
-        &["snapshot", "diff", "--json", OLDEST, "live"]
+        &Options::Diff(diff_options(OLDEST, None))
     );
     assert!(has(&mut rt, "cmp-headline"));
     let head = text_of(&mut rt, "cmp-headline").unwrap();
@@ -139,7 +140,7 @@ fn two_stored_snapshots_can_be_compared() {
     land(&mut rt);
     assert_eq!(
         fake.calls().last().unwrap(),
-        &["snapshot", "diff", "--json", OLDEST, NEWEST]
+        &Options::Diff(diff_options(OLDEST, Some(NEWEST)))
     );
     // Back to now.
     press(&mut rt, "cmp-to-now");
@@ -179,7 +180,7 @@ fn a_snapshot_is_taken_only_on_a_press_and_says_where_it_went() {
     assert!(has(&mut rt, "cmp-empty"));
     press(&mut rt, "cmp-take");
     land(&mut rt);
-    assert_eq!(fake.calls()[0], ["snapshot", "create"]);
+    assert_eq!(fake.calls()[0], Options::Create(take_options(false)));
     let said = text_of(&mut rt, "cmp-taken").unwrap();
     assert!(
         said.contains(NEWEST) && said.contains("~/.spectra/spectra.db"),
@@ -195,7 +196,7 @@ fn a_baseline_is_kept_and_named() {
     let (mut rt, fake) = scene(compare_empty_scene);
     press(&mut rt, "cmp-take-baseline");
     land(&mut rt);
-    assert_eq!(fake.calls()[0][..3], ["snapshot", "create", "--baseline"]);
+    assert_eq!(fake.calls()[0], Options::Create(take_options(true)));
     assert!(
         text_of(&mut rt, "cmp-taken")
             .unwrap()
@@ -206,7 +207,7 @@ fn a_baseline_is_kept_and_named() {
 #[test]
 fn a_snapshot_that_failed_says_why_and_that_nothing_changed() {
     let fake = Fake {
-        create: failed(1, "open /Users/me/.spectra/spectra.db: permission denied"),
+        create: failed("open /Users/me/.spectra/spectra.db: permission denied"),
         ..Fake::new()
     };
     let (mut rt, _) = scene_with(compare_empty_scene, fake);

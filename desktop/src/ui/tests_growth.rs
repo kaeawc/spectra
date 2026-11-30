@@ -8,7 +8,7 @@ use rune::{Env, Runtime};
 
 use crate::app::{App, init};
 use crate::groups::Nav;
-use crate::growth::tests::{ALERTS, ANOMALIES};
+use crate::growth::tests::{ALERTS, ANOMALIES, Jumps};
 use crate::inspect::tests::Fake;
 use crate::sample_growth::{
     growth_empty_scene, growth_history_scene, growth_scene, growth_unavailable_scene,
@@ -268,9 +268,10 @@ fn an_unavailable_daemon_says_so_and_the_memory_check_still_shows() {
 fn a_look_lands_on_the_page_from_real_shaped_answers() {
     let (mut rt, fake) = faked(
         crate::sample::sample_scene,
-        Fake::with(&[("anomalies", Ok(ANOMALIES)), ("alerts --json", Ok(ALERTS))]),
+        Fake::with(&[("alerts --json", Ok(ALERTS))]),
     );
     rt.update(|s, _| {
+        s.growth.anomalies = Arc::new(Jumps(Ok(crate::sample_growth::findings(ANOMALIES))));
         s.growth.auto = true;
         s.nav = Nav::Growth;
         s.show(Nav::Growth);
@@ -281,5 +282,9 @@ fn a_look_lands_on_the_page_from_real_shaped_answers() {
     // The captured pids aren't on the sample machine, so no jump rows; the alerts are.
     assert!(has(&mut rt, "gr-jumps-empty"));
     assert!(has(&mut rt, "gr-alert-0"));
-    assert_eq!(fake.calls().len(), 2);
+    assert_eq!(
+        fake.calls().len(),
+        1,
+        "the alerts; the memory check is in-process"
+    );
 }

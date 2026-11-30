@@ -30,8 +30,10 @@ pub fn create(ctx: &Ctx, opts: &CreateOptions) -> Report {
 }
 
 /// Go's `saveSnapshotNamed` and `saveSnapshotToRegistry`: the snapshot, its processes, login
-/// items and grants, then a best-effort prune of old live snapshots.
-fn save_named(ctx: &Ctx, snap: &Snapshot, name: &str) -> Result<(), Error> {
+/// items and grants, then a best-effort prune of old live snapshots. Public so a caller that
+/// builds with `store: false` (the desktop, which bounds the build by a deadline) can store the
+/// snapshot only once the build finished in time.
+pub fn save_named(ctx: &Ctx, snap: &Snapshot, name: &str) -> Result<(), Error> {
     let db = open_db(ctx)?;
     let mut input = store::from_snapshot(snap);
     input.name = name.to_string();

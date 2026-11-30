@@ -8,7 +8,7 @@ use rune_kit::{Button, ButtonVariant, Kit};
 use super::detail::section;
 use super::home::callout;
 use crate::app::{App, fmt_ago};
-use crate::compare::{Compare, Group, Kind, SHOWN, STORE, Stored, groups};
+use crate::compare::{Compare, Group, Kind, SHOWN, STORE, Stored, StoredFigures, groups, total};
 use crate::procs::fmt_count;
 
 pub fn page(s: &App, k: &Kit) -> El {
@@ -248,11 +248,15 @@ fn entry(c: &Compare, st: &Stored, k: &Kit) -> El {
     let id = st.id.clone();
     let is_from = c.from.as_deref() == Some(&st.id);
     let is_to = c.to.as_deref() == Some(&st.id);
-    let kind = if st.baseline { "Baseline" } else { "Snapshot" };
+    let kind = if st.baseline() {
+        "Baseline"
+    } else {
+        "Snapshot"
+    };
     let detail = format!(
         "{kind} · {} app{}{}",
-        fmt_count(st.apps),
-        if st.apps == 1 { "" } else { "s" },
+        fmt_count(st.apps()),
+        if st.apps() == 1 { "" } else { "s" },
         if st.name.is_empty() {
             String::new()
         } else {
@@ -297,7 +301,7 @@ fn entry(c: &Compare, st: &Stored, k: &Kit) -> El {
                 .shrink()
                 .min_w(0.0)
                 .child(
-                    text(st.when.clone())
+                    text(st.when())
                         .font(k.ty.small.features("'tnum' 1"))
                         .color(k.c.text_base)
                         .truncate(),
@@ -372,8 +376,8 @@ fn result(s: &App, k: &Kit) -> El {
     } else {
         format!(
             "{} difference{} in {} area{}, {from} to {to}.",
-            fmt_count(diff.total() as u64),
-            if diff.total() == 1 { "" } else { "s" },
+            fmt_count(total(diff) as u64),
+            if total(diff) == 1 { "" } else { "s" },
             gs.len(),
             if gs.len() == 1 { "" } else { "s" }
         )
