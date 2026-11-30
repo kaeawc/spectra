@@ -4,15 +4,16 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use spectra_base::gojson::GoTime;
-use spectra_base::logger::Value;
+use spectra_base::gojsondecode::{self, Decoder, Field, Value, match_field};
+use spectra_base::logger::Value as LogValue;
 use spectra_host::spawnorigin::{self, Query};
 use tokio::sync::mpsc;
 
 use super::model::{Alert, Sample};
 use super::service::{Notification, Service};
-use crate::rpc::{Kind, Scalar, Spec, decode_object_params, decode_scalars};
+use crate::rpc::{Kind, Scalar, Spec, decode_go_params, decode_scalars};
 use crate::server::{HandlerError, HandlerResult, Request, Server, reply};
 
 /// The method that looks up recorded spawn origins by (pid, start time).
@@ -123,16 +124,71 @@ pub(super) fn history_rpc(svc: &Service, req: &Request) -> HandlerResult {
 }
 
 pub(super) fn origins_rpc(svc: &Service, req: &Request) -> HandlerResult {
-    #[derive(Default, Deserialize)]
-    #[serde(default)]
-    struct Params {
-        processes: Vec<Query>,
-    }
-    let p: Params = decode_object_params(req, "struct { Processes []spawnorigin.Query \"json:\\\"processes\\\"\" }")?;
-    if p.processes.len() > spawnorigin::MAX_QUERIES {
+    let slice: GoSlice = decode_go_params(req, ORIGINS_PARAMS, origins_params)?;
+    let mut processes = slice.backing;
+    processes.truncate(slice.len);
+    if processes.len() > spawnorigin::MAX_QUERIES {
         return Err(HandlerError::invalid_params(format!("at most {} processes per call", spawnorigin::MAX_QUERIES)));
     }
-    reply(&svc.origins(&p.processes))
+    reply(&svc.origins(&processes))
+}
+
+const ORIGINS_PARAMS: &str = "struct { Processes []spawnorigin.Query \"json:\\\"processes\\\"\" }";
+
+/// A Go `[]spawnorigin.Query`: `backing` up to its capacity, of which the first `len` are the
+/// slice. A repeated key decodes into it again, and Go grows within the capacity without zeroing,
+/// so an element cut off by a shorter array comes back when a later, longer one reaches it.
+#[derive(Default)]
+struct GoSlice {
+    backing: Vec<Query>,
+    len: usize,
+}
+
+/// The fields of `process.origins`' params (`struct { Processes []spawnorigin.Query }`), as Go's
+/// `json.Unmarshal` fills them: elements decode into what the slice already holds (a `null`
+/// element keeps it); an empty array or `null` drops the capacity too.
+fn origins_params(d: &mut Decoder, pairs: &[(String, Value<'_>)], out: &mut GoSlice) -> Result<(), String> {
+    for (key, val) in pairs {
+        if match_field(key, &["processes"]).is_none() {
+            continue;
+        }
+        match val {
+            Value::Array(items) if items.is_empty() => *out = GoSlice::default(),
+            Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    if i >= out.backing.len() {
+                        out.backing.push(Query::default());
+                    }
+                    match item {
+                        Value::Object(fields) => query_fields(d, fields, &mut out.backing[i])?,
+                        Value::Null => {}
+                        other => anon_field_error(d, other.kind(), "processes", "spawnorigin.Query"),
+                    }
+                }
+                out.len = items.len();
+            }
+            Value::Null => *out = GoSlice::default(),
+            other => anon_field_error(d, other.kind(), "processes", "[]spawnorigin.Query"),
+        }
+    }
+    Ok(())
+}
+
+fn query_fields(d: &mut Decoder, pairs: &[(String, Value<'_>)], q: &mut Query) -> Result<(), String> {
+    for (key, val) in pairs {
+        match match_field(key, &["pid", "start_time"]) {
+            Some("pid") => d.int(val, &Field { strukt: "Query", path: "processes.pid" }, "int", &mut q.pid),
+            Some(_) => gojsondecode::time(val, &mut q.start_time)?,
+            None => {}
+        }
+    }
+    Ok(())
+}
+
+/// Go's type error for a field of an anonymous struct, which it names with an empty struct name
+/// (`Go struct field .processes`).
+fn anon_field_error(d: &mut Decoder, kind: &str, path: &str, go_type: &str) {
+    d.first_error.get_or_insert_with(|| format!("json: cannot unmarshal {kind} into Go struct field .{path} of type {go_type}"));
 }
 
 impl Service {
@@ -152,7 +208,7 @@ impl Service {
                             Notification::Event(e) => notifier.notify_wait("alerts.event", e).await,
                         };
                         if let Err(e) = sent {
-                            svc.logger.warn("watch subscriber notify failed", &[("error", Value::from(e.to_string()))]);
+                            svc.logger.warn("watch subscriber notify failed", &[("error", LogValue::from(e.to_string()))]);
                             break;
                         }
                     }

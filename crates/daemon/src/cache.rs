@@ -15,6 +15,7 @@ use spectra_base::gojson::{self, GoDuration, GoTime};
 use spectra_base::proc::CancelToken;
 use tokio::sync::watch;
 
+use crate::cancel::CancelOnDrop;
 use crate::goduration::format_duration;
 use crate::server::Signal;
 
@@ -146,6 +147,7 @@ impl Cached {
     /// flight is always cleared.
     async fn run(self: Arc<Self>, tx: watch::Sender<Option<Outcome>>) {
         let token = CancelToken::new();
+        let _stop = CancelOnDrop(token.clone());
         let name = self.policy.name.clone();
         let collect = Arc::clone(&self.collect);
         let t = token.clone();

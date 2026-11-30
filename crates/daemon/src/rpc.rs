@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use serde::de::DeserializeOwned;
-use spectra_base::gojsondecode::{self, Value, match_field};
+use spectra_base::gojsondecode::{self, Decoder, Value, match_field};
 
 use crate::server::{HandlerError, Request};
 
@@ -13,26 +13,39 @@ pub fn raw_params(req: &Request) -> Option<&str> {
     req.params.as_deref().map(|r| r.get()).filter(|r| !r.is_empty() && *r != "null")
 }
 
-/// Go's `decodeParams` for a struct with nested values: no params, or `null`, leave the target
-/// at its zero value; anything else is decoded, and a failure is an invalid-params error.
+/// Go's `decodeParams` through serde: no params, or `null`, leave the target at its zero value;
+/// anything else is decoded, and a failure is an invalid-params error.
 ///
-/// The text after `invalid params: ` is serde's, not Go's `json.Unmarshal`; the methods whose
-/// params are only strings, integers and booleans use [`decode_scalars`], which writes Go's.
+/// The text after `invalid params: ` is serde's, not Go's `json.Unmarshal`: params of only
+/// strings, integers and booleans go through [`decode_scalars`], and nested ones through
+/// [`decode_go_params`], which both write Go's.
 pub fn decode_params<T: DeserializeOwned + Default>(req: &Request) -> Result<T, HandlerError> {
     let Some(raw) = raw_params(req) else { return Ok(T::default()) };
     serde_json::from_str(raw).map_err(|e| HandlerError::invalid_params(format!("invalid params: {}", without_position(&e.to_string()))))
 }
 
-/// [`decode_params`] for a struct Go declares as `go_type`: params that are not an object fail
-/// with Go's text for the whole value; a failure inside the object has serde's text.
-pub fn decode_object_params<T: DeserializeOwned + Default>(req: &Request, go_type: &str) -> Result<T, HandlerError> {
-    if let Some(raw) = raw_params(req)
-        && let Ok(kind) = gojsondecode::decode(raw.as_bytes(), |v| Ok::<_, String>((!matches!(v, Value::Object(_))).then(|| v.kind())))
-        && let Some(kind) = kind
-    {
-        return Err(HandlerError::invalid_params(format!("invalid params: json: cannot unmarshal {kind} into Go value of type {go_type}")));
-    }
-    decode_params(req)
+/// Go's `decodeParams` (`json.Unmarshal`) for a params struct with nested values, which Go
+/// declares as `go_type`: no params, or `null`, leave the target at its zero value; params that
+/// are not an object fail with Go's text for the whole value; otherwise `fields` walks the
+/// object's pairs in document order, recording type errors on the [`Decoder`] (the first one is
+/// reported) and returning an error that ends the decode at once (`time.Time`'s, which replaces
+/// any type error saved before it, as Go's `json.Unmarshal` does).
+pub fn decode_go_params<T, F>(req: &Request, go_type: &str, fields: F) -> Result<T, HandlerError>
+where
+    T: Default + Send,
+    F: FnOnce(&mut Decoder, &[(String, Value<'_>)], &mut T) -> Result<(), String> + Send,
+{
+    let Some(raw) = raw_params(req) else { return Ok(T::default()) };
+    gojsondecode::decode(raw.as_bytes(), |v| {
+        let Value::Object(pairs) = &v else {
+            return Err(format!("json: cannot unmarshal {} into Go value of type {go_type}", v.kind()));
+        };
+        let mut d = Decoder::default();
+        let mut out = T::default();
+        fields(&mut d, pairs, &mut out)?;
+        d.first_error.map_or(Ok(out), Err)
+    })
+    .map_err(|e| HandlerError::invalid_params(format!("invalid params: {e}")))
 }
 
 /// serde's error text without its ` at line N column M` suffix.

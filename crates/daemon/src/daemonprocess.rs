@@ -20,6 +20,7 @@ use spectra_host::gosort;
 use spectra_host::process::Info;
 use tokio::sync::{mpsc, watch};
 
+use crate::cancel::CancelOnDrop;
 use crate::goduration::format_duration;
 use crate::rpc::{Kind, Scalar, Spec, decode_scalars};
 use crate::server::{HandlerError, HandlerResult, Notifier, Request, Server, Signal, Trigger, reply, signal};
@@ -316,6 +317,7 @@ impl Service {
     /// waiters at the deadline and a panic becomes an error. The flight is always cleared.
     async fn run(self: Arc<Self>, tx: watch::Sender<Option<Outcome>>) {
         let token = CancelToken::new();
+        let _stop = CancelOnDrop(token.clone());
         let (collect, t) = (Arc::clone(&self.collect), token.clone());
         let mut job = tokio::task::spawn_blocking(move || catch_unwind(AssertUnwindSafe(|| collect(&t))));
         let result: Result<Vec<Info>, String> = tokio::select! {
@@ -367,6 +369,8 @@ impl Service {
         let Some(classify) = self.classify.clone() else { return (rows.to_vec(), None) };
         let work = Arc::new(Mutex::new(rows.to_vec()));
         let token = CancelToken::new();
+        // Dropped with this future when the runtime shuts down mid-classification.
+        let _stop = CancelOnDrop(token.clone());
         let (w, t) = (Arc::clone(&work), token.clone());
         let mut job = tokio::task::spawn_blocking(move || {
             catch_unwind(AssertUnwindSafe(|| {

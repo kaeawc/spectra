@@ -601,3 +601,64 @@ fn subscribers_get_their_variant_and_the_variants_share_a_snapshot() {
     }
     assert!(cls.load(Ordering::SeqCst) >= 2 && cls.load(Ordering::SeqCst) <= collect.load(Ordering::SeqCst));
 }
+
+// ---- shutdown during a slow cold classification (#922) ----
+
+/// A classifier that runs until its token is cancelled (or `release` is set, so a regression
+/// cannot hang the test binary), recording that it started and whether the token tripped.
+fn slow_classifier(started: &Arc<AtomicBool>, tripped: &Arc<AtomicBool>, release: &Arc<AtomicBool>, honor: bool) -> ClassifyFn {
+    let (started, tripped, release) = (Arc::clone(started), Arc::clone(tripped), Arc::clone(release));
+    Arc::new(move |token, _| {
+        started.store(true, Ordering::SeqCst);
+        let give_up = std::time::Instant::now() + Duration::from_secs(60);
+        while !release.load(Ordering::SeqCst) && std::time::Instant::now() < give_up {
+            if token.is_cancelled() {
+                tripped.store(true, Ordering::SeqCst);
+                if honor {
+                    return Err("context canceled".into());
+                }
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        Ok(())
+    })
+}
+
+/// Starts a classified `process.list` that blocks in the classifier, stops the server the way
+/// SIGTERM does (its cancel future resolves) and returns how long the stop took.
+fn stop_during_classification(honor: bool) -> (Duration, Arc<AtomicBool>, Arc<AtomicBool>) {
+    let (started, tripped, release) =
+        (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+    let classify = slow_classifier(&started, &tripped, &release, honor);
+    let (s, _) = service(Arc::new(|_| Ok(vec![info(1, 1)])), Some(classify), |o| {
+        o.timeout = Duration::from_secs(60);
+        o.clock = Arc::new(SystemClock);
+    });
+    let (mut running, client) = serve(&s);
+    let caller = std::thread::spawn(move || {
+        let _ = client.call::<_, Snapshot2>(METHOD_LIST, Some(&BTreeMap::from([("classify", true)])), Duration::from_secs(30));
+    });
+    assert!(wait_until(T, || started.load(Ordering::SeqCst)), "classification did not start");
+    let begun = std::time::Instant::now();
+    running.stop().expect("clean stop");
+    let took = begun.elapsed();
+    let _ = caller.join();
+    (took, tripped, release)
+}
+
+#[test]
+fn shutdown_cancels_a_slow_classification_and_returns_promptly() {
+    let (took, tripped, release) = stop_during_classification(true);
+    release.store(true, Ordering::SeqCst);
+    assert!(tripped.load(Ordering::SeqCst), "the classifier's token was not cancelled on shutdown");
+    // Well under the runtime's shutdown timeout: the token, not the timeout, ended the job.
+    assert!(took < crate::server::RUNTIME_SHUTDOWN_TIMEOUT, "stop took {took:?}");
+}
+
+#[test]
+fn shutdown_does_not_wait_for_a_classifier_that_ignores_its_token() {
+    let (took, tripped, release) = stop_during_classification(false);
+    release.store(true, Ordering::SeqCst);
+    assert!(tripped.load(Ordering::SeqCst), "the classifier's token was not cancelled on shutdown");
+    assert!(took < crate::server::RUNTIME_SHUTDOWN_TIMEOUT + Duration::from_secs(2), "stop took {took:?}");
+}

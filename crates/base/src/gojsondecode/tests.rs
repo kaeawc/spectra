@@ -91,3 +91,28 @@ fn quote_byte_is_go_percent_q() {
         assert_eq!(quote_byte(b), want, "{b:#x}");
     }
 }
+
+#[test]
+fn rfc3339_parse_errors_match_go() {
+    assert!(go_parse_rfc3339("2026-02-29T00:00:00Z").is_err_and(|e| e.ends_with(": day out of range")));
+    assert!(go_parse_rfc3339("2024-02-29T1:00:00Z").is_ok(), "Go's Parse takes a one-digit hour");
+    assert_eq!(
+        go_parse_rfc3339("2026-01-01T00:00:00+25:00").expect_err("tz"),
+        r#"parsing time "2026-01-01T00:00:00+25:00": time zone offset hour out of range"#
+    );
+}
+
+#[test]
+fn a_time_go_accepts_is_kept_not_zeroed() {
+    let cases = [
+        ("2026-01-01T1:00:00Z", "2026-01-01T01:00:00Z"),
+        ("2026-01-01T00:00:00,5+01:00", "2026-01-01T00:00:00.5+01:00"),
+        ("2026-01-01T00:00:00.1234567891Z", "2026-01-01T00:00:00.123456789Z"),
+        ("2026-01-01T00:00:00.25-07:30", "2026-01-01T00:00:00.25-07:30"),
+    ];
+    for (input, want) in cases {
+        let mut t = GoTime::zero();
+        time(&Value::String(input.into()), &mut t).expect(input);
+        assert_eq!(t, GoTime::parse_rfc3339(want).expect(want), "{input}");
+    }
+}

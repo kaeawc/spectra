@@ -31,6 +31,17 @@ impl Runner for CancelRunner {
     }
 }
 
+/// Cancels its token when dropped, so work on a blocking thread is told to stop when the task
+/// that owns it goes away: on a timeout, or when the runtime shuts down and drops its tasks
+/// (which otherwise waits for every blocking job to finish on its own).
+pub(crate) struct CancelOnDrop(pub CancelToken);
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
+}
+
 /// Sleeps in short slices and returns early once `token` is cancelled.
 pub struct CancelSleeper {
     pub inner: Arc<dyn Sleeper>,
@@ -75,6 +86,15 @@ mod tests {
         let own = Cmd { cancel: Some(CancelToken::new()), ..Cmd::new("a", ["b"]) };
         r.run(&own).expect("run");
         assert_eq!(*seen.lock().expect("lock"), [false, true, false]);
+    }
+
+    #[test]
+    fn dropping_the_guard_cancels_its_token() {
+        let token = CancelToken::new();
+        let guard = CancelOnDrop(token.clone());
+        assert!(!token.is_cancelled());
+        drop(guard);
+        assert!(token.is_cancelled());
     }
 
     #[test]
