@@ -1,0 +1,99 @@
+{
+  "sources": [
+    {
+      "name": "process",
+      "events": [
+        {
+          "time": "2026-11-28T11:59:00Z",
+          "severity": "info",
+          "summary": "started /usr/bin/ssh (pid 4242)"
+        },
+        {
+          "time": "2026-11-28T11:15:00Z",
+          "severity": "info",
+          "summary": "started /bin/zsh -c \"echo \u003chi\u003e \u0026 bye\""
+        },
+        {
+          "time": "2026-11-28T10:30:00Z",
+          "severity": "info",
+          "summary": "started /usr/sbin/cron"
+        },
+        {
+          "time": "2026-11-28T08:00:00Z",
+          "severity": "info",
+          "summary": "started /sbin/launchd"
+        }
+      ]
+    },
+    {
+      "name": "log",
+      "events": [
+        {
+          "time": "2026-11-28T11:15:00Z",
+          "severity": "error",
+          "summary": "kernel: Sandbox deny"
+        },
+        {
+          "time": "2026-11-28T11:15:00Z",
+          "severity": "warn",
+          "summary": "kernel: Sandbox deny"
+        },
+        {
+          "time": "2026-11-28T11:45:30.25-06:00",
+          "severity": "error",
+          "summary": "late entry"
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "method": "timeline.report"
+    },
+    {
+      "method": "timeline.report",
+      "params": null
+    },
+    {
+      "method": "timeline.report",
+      "params": {}
+    },
+    {
+      "method": "timeline.report",
+      "params": {
+        "since_ms": 0
+      }
+    },
+    {
+      "method": "timeline.report",
+      "params": {
+        "since_ms": 1800000
+      }
+    },
+    {
+      "method": "timeline.report",
+      "params": {
+        "since_ms": 60000
+      }
+    },
+    {
+      "method": "timeline.report",
+      "params": {
+        "since_ms": 14400000
+      }
+    },
+    {
+      "method": "timeline.report",
+      "params": {
+        "Since_MS": 3600000,
+        "other": 1
+      }
+    },
+    {
+      "method": "timeline.report",
+      "params": {
+        "since_ms": 9999999999999
+      }
+    }
+  ]
+}

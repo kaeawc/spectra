@@ -183,6 +183,8 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         jvm: jvm::jvm_collectors(ctx),
         crash: crash::crash_collectors(ctx),
         toolchain: Some(collectors::toolchain_collector(ctx)),
+        timeline: Some(collectors::timeline_collector(ctx)),
+        snapshot_diff: Some(collectors::snapshot_diff_collector(ctx)),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())

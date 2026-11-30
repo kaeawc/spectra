@@ -216,9 +216,13 @@ fn drop_baseline(ctx: &Ctx, id: &str) -> Result<Report, Error> {
 
 /// Go's `snapshotquery.Diff`: the two operands `o` names, a `live` one captured now, compared.
 fn diff(ctx: &Ctx, o: &DiffOptions) -> Result<Report, Error> {
-    let db = open_db(ctx)?;
+    diff_with(ctx, &open_db(ctx)?, o)
+}
+
+/// [`diff`] over `reader`, the store the daemon already holds.
+pub fn diff_with(ctx: &Ctx, reader: &dyn snapshotquery::Reader, o: &DiffOptions) -> Result<Report, Error> {
     let now = spectra_base::gojson::GoTime::utc(ctx.clock.now());
-    let (a, b) = snapshotquery::resolve_diff(&db, o, now).map_err(Error::Message)?;
+    let (a, b) = snapshotquery::resolve_diff(reader, o, now).map_err(Error::Message)?;
     let (a, b) = (operand(ctx, a)?, operand(ctx, b)?);
     Ok(Report::Diff(snapshot_diff::compare(&a, &b)))
 }

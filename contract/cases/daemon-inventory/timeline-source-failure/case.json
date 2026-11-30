@@ -1,0 +1,41 @@
+{
+  "sources": [
+    {
+      "name": "log",
+      "error": "log: boom"
+    },
+    {
+      "name": "process",
+      "events": [
+        {
+          "time": "2026-11-28T11:59:00Z",
+          "severity": "info",
+          "summary": "started /usr/bin/ssh (pid 4242)"
+        },
+        {
+          "time": "2026-11-28T11:15:00Z",
+          "severity": "info",
+          "summary": "started /bin/zsh -c \"echo \u003chi\u003e \u0026 bye\""
+        },
+        {
+          "time": "2026-11-28T10:30:00Z",
+          "severity": "info",
+          "summary": "started /usr/sbin/cron"
+        },
+        {
+          "time": "2026-11-28T08:00:00Z",
+          "severity": "info",
+          "summary": "started /sbin/launchd"
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "method": "timeline.report",
+      "params": {
+        "since_ms": 3600000
+      }
+    }
+  ]
+}
