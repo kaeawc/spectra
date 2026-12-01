@@ -89,7 +89,7 @@
       "thread_count": 1,
       "cpu_pct": 0.004444446913581619,
       "cpu_percent": 0.004444446913581619,
-      "mem_percent": 0,
+      "mem_percent": 0.31,
       "start_time": "2026-11-21T02:00:00.1-06:00",
       "started_at": "2026-11-21T02:00:00.1-06:00",
       "elapsed": 180000000000000
@@ -107,7 +107,7 @@
       "thread_count": 1,
       "cpu_pct": 0.0011337868480725624,
       "cpu_percent": 0.0011337868480725624,
-      "mem_percent": 0,
+      "mem_percent": 0.1302,
       "start_time": "2026-11-21T03:00:00-06:00",
       "started_at": "2026-11-21T03:00:00-06:00",
       "elapsed": 176400000000000
@@ -125,7 +125,7 @@
       "thread_count": 3,
       "cpu_pct": 0.25,
       "cpu_percent": 0.25,
-      "mem_percent": 0,
+      "mem_percent": 2.4576000000000002,
       "start_time": "2026-11-22T16:53:20-06:00",
       "started_at": "2026-11-22T16:53:20-06:00",
       "elapsed": 40000000000000
@@ -143,7 +143,7 @@
       "thread_count": 11,
       "cpu_pct": 13.333333333333334,
       "cpu_percent": 13.333333333333334,
-      "mem_percent": 0,
+      "mem_percent": 10.24,
       "start_time": "2026-11-22T19:40:00-06:00",
       "started_at": "2026-11-22T19:40:00-06:00",
       "elapsed": 30000000000000
@@ -161,7 +161,7 @@
       "thread_count": 1,
       "cpu_pct": 0.0002777839507544612,
       "cpu_percent": 0.0002777839507544612,
-      "mem_percent": 0,
+      "mem_percent": 0.0812,
       "start_time": "2026-11-21T02:00:04-06:00",
       "started_at": "2026-11-21T02:00:04-06:00",
       "elapsed": 179996000000000
@@ -179,7 +179,7 @@
       "thread_count": 2,
       "cpu_pct": 0.001,
       "cpu_percent": 0.001,
-      "mem_percent": 0,
+      "mem_percent": 0.20479999999999998,
       "start_time": "2026-11-22T22:26:40-06:00",
       "started_at": "2026-11-22T22:26:40-06:00",
       "elapsed": 20000000000000
@@ -196,7 +196,7 @@
       "thread_count": 1,
       "cpu_pct": 0,
       "cpu_percent": 0,
-      "mem_percent": 0,
+      "mem_percent": 0.00019999999999999998,
       "start_time": "2026-11-22T23:50:00-06:00",
       "started_at": "2026-11-22T23:50:00-06:00",
       "elapsed": 15000000000000
@@ -230,7 +230,7 @@
       "thread_count": 1,
       "cpu_pct": 0.001388889814815432,
       "cpu_percent": 0.001388889814815432,
-      "mem_percent": 0,
+      "mem_percent": 0.00009999999999999999,
       "start_time": "2026-11-21T02:00:00.12-06:00",
       "started_at": "2026-11-21T02:00:00.12-06:00",
       "elapsed": 180000000000000
