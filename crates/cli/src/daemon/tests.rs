@@ -228,7 +228,7 @@ impl Drop for LiveDaemon {
 // Rust daemon through the real host seams.
 #[test]
 fn status_and_stop_against_a_live_daemon() {
-    let live = LiveDaemon::start("2");
+    let mut live = LiveDaemon::start("2");
     let ctx = live.ctx("2");
     let (code, out, err) = run_on(&ctx, &["daemon", "status"]);
     assert_eq!(code, 0, "{err}");
@@ -252,6 +252,11 @@ fn status_and_stop_against_a_live_daemon() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert!(std::fs::symlink_metadata(&pid).is_err(), "pid file remains after stop");
+    // The pid file goes before the server thread drops its lock; until then probe still sees
+    // a running daemon, so wait for the thread to finish.
+    if let Some(d) = live.done.take() {
+        d.join().expect("daemon thread");
+    }
     // The stale files of a daemon that is gone are cleaned by stop.
     // A pid nothing runs as: a child that has exited and been reaped. Never pid 1, which a
     // non-root runner may see as "operation not permitted" instead of gone.
