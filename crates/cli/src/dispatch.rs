@@ -172,7 +172,9 @@ pub fn strip_no_daemon_flag(args: &[String]) -> (Vec<String>, bool) {
 }
 
 /// Go's `dispatch` after the global flags are stripped: the first argument picks a subcommand
-/// when it names one and is not a flag; otherwise every argument goes to `inspect`. No
+/// when it names one and is not a flag. A flag first, or a path (one that exists, or contains
+/// `/`, or ends in `.app`), sends every argument to `inspect`; any other bare word is an
+/// unknown subcommand (#1014): its name and the subcommand list on stderr, exit 2. No
 /// arguments print the help on stderr and exit 2. `--version` (also `-version` and `-V`) first
 /// runs `version`; Go's build sends it to `inspect`, which rejects it (Rust-only, #1001).
 pub fn dispatch(cli: &mut Cli<'_>, args: &[String]) -> i32 {
@@ -188,8 +190,19 @@ pub fn dispatch(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     {
         return run_subcommand(cli, sc, &args[1..]);
     }
-    // No subcommand matched: default to inspect with the full argument list.
+    if !first.starts_with('-') && !is_path_like(cli, first) {
+        let _ = writeln!(cli.stderr, "spectra: unknown subcommand {first:?}");
+        let _ = writeln!(cli.stderr);
+        help::write_subcommands(cli.stderr);
+        return 2;
+    }
+    // A flag or a path: default to inspect with the full argument list.
     run_named(cli, "inspect", args)
+}
+
+/// Whether a bare first argument is a path for `inspect` rather than a mistyped subcommand.
+fn is_path_like(cli: &Cli<'_>, arg: &str) -> bool {
+    arg.contains('/') || arg.ends_with(".app") || cli.ctx.fs.exists(std::path::Path::new(arg))
 }
 
 /// Runs `sc` behind the macOS-only gate.
@@ -309,6 +322,40 @@ mod tests {
         let (code, _, err) = run_on(Kind::Darwin, &["-rules"]);
         assert_eq!(code, 2);
         assert!(err.starts_with("flag provided but not defined: -rules\nUsage of spectra inspect:\n"), "{err}");
+    }
+
+    // #1014: a bare word that names no subcommand and is not a path is a typo, not an app.
+    #[test]
+    fn unknown_bare_word_is_an_unknown_subcommand() {
+        let mut list = Vec::new();
+        crate::help::write_subcommands(&mut list);
+        let want = format!("spectra: unknown subcommand \"foo\"\n\n{}", String::from_utf8(list).expect("utf8"));
+        for os in [Kind::Linux, Kind::Darwin] {
+            assert_eq!(run_on(os, &["foo"]), (2, String::new(), want.clone()), "{os:?}");
+            assert_eq!(run_on(os, &["foo", "--json"]).0, 2, "{os:?}");
+            assert_eq!(run_on(os, &["--no-daemon", "foo"]).0, 2, "{os:?}");
+        }
+        assert!(want.contains("\n  snapshot "), "{want}");
+    }
+
+    // #1014: flag-first and path-like arguments still go to inspect.
+    #[test]
+    fn paths_and_flags_still_route_to_inspect() {
+        let inspect_linux = "spectra inspect: app-bundle inspection: unsupported on host OS (linux)";
+        for args in [&["Slack.app"][..], &["Applications/Slack.app"], &["./foo"], &["/nope"], &["--json", "foo"]] {
+            let (code, _, err) = run_on(Kind::Linux, args);
+            assert_eq!(code, 1, "{args:?}: {err}");
+            assert!(err.starts_with(inspect_linux) || err.is_empty(), "{args:?}: {err}");
+        }
+        // An existing path without a slash or `.app` (here the working directory) is inspect's too.
+        let (code, _, err) = run_on(Kind::Linux, &["."]);
+        assert_eq!(code, 1, "{err}");
+        assert!(err.starts_with(inspect_linux), "{err}");
+        // Subcommands still win over the path test.
+        assert_eq!(run_on(Kind::Linux, &["version"]), (0, "v-test\n".into(), String::new()));
+        let (code, out, _) = run_on(Kind::Linux, &["help"]);
+        assert_eq!(code, 0);
+        assert!(out.starts_with("Spectra"), "{out}");
     }
 
     #[test]
