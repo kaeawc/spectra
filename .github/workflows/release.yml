@@ -72,8 +72,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No build cache: a release builds from scratch, so nothing a pull
-      # request or branch wrote can reach the shipped binaries.
       - name: Install the pinned Rust toolchain and target
         env:
           TARGET: ${{ matrix.target }}
@@ -81,6 +79,14 @@ jobs:
           set -euo pipefail
           rustup show active-toolchain || rustup toolchain install
           rustup target add "$TARGET"
+      # Restores only what this workflow saved under a release-only key from a
+      # tag or main (a tag can read its own ref's caches and main's, never a
+      # pull request's), and saves only on tag pushes and main. dist/ is not
+      # cached: dist.sh writes it fresh after the build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release-dist-${{ matrix.target }}
+          save-if: ${{ startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' }}
       # musl-gcc compiles the C in bundled SQLite and ring against musl's
       # headers; rustc links the static musl libc itself.
       - name: Install musl-tools
@@ -159,7 +165,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No build cache, as in the build job. desktop/ pins its own toolchain.
+      # desktop/ pins its own toolchain.
       - name: Install the pinned Rust toolchain and target
         working-directory: desktop
         env:
@@ -168,6 +174,13 @@ jobs:
           set -euo pipefail
           rustup show active-toolchain || rustup toolchain install
           rustup target add "$TARGET"
+      # Cached as in the build job, under its own key: desktop/ is a separate
+      # workspace with its own lockfile and target directory.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop
+          shared-key: release-desktop-dist-${{ matrix.target }}
+          save-if: ${{ startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-cyclonedx@0.5.10
@@ -262,6 +275,7 @@ jobs:
       - name: Test the release scripts
         run: |
           bash scripts/test-release-checksums.sh
+          bash scripts/test-release-secrets-check.sh
           bash scripts/test-release-tap.sh
           bash scripts/test-release-macos-sign.sh
           bash scripts/test-release-desktop.sh --repo
@@ -287,7 +301,10 @@ jobs:
     # environment, so this tag-only job, not the build job, handles them.
     # Without any of those secrets it passes the archives through with only
     # the linker's ad-hoc signature, unless the SPECTRA_REQUIRE_MACOS_SIGNING
-    # variable is "true".
+    # variable is "true". As the first job in that environment, and before
+    # anything is published, it is also the release's secrets preflight
+    # (scripts/release-secrets-check.sh): it checks the tap deploy key too,
+    # so homebrew-tap skips with a warning instead of failing after publish.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: package
     runs-on: macos-26
@@ -295,6 +312,7 @@ jobs:
     timeout-minutes: 75
     outputs:
       signed: ${{ steps.config.outputs.signed }}
+      tap: ${{ steps.config.outputs.tap }}
     env:
       VERSION: ${{ github.ref_name }}
     steps:
@@ -305,37 +323,16 @@ jobs:
         with:
           name: dist-unsigned
           path: dist
-      - name: Check signing secrets
+      - name: Check release secrets
         id: config
         env:
           HAS_P12: ${{ secrets.MACOS_SIGNING_P12_BASE64 != '' }}
           HAS_P12_PASSWORD: ${{ secrets.MACOS_SIGNING_P12_PASSWORD != '' }}
           HAS_API_KEY: ${{ secrets.APPSTORE_CONNECT_API_KEY_P8 != '' }}
           HAS_API_KEY_ID: ${{ secrets.APPSTORE_CONNECT_API_KEY_ID != '' }}
+          HAS_TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY != '' }}
           REQUIRE_SIGNING: ${{ vars.SPECTRA_REQUIRE_MACOS_SIGNING }}
-        run: |
-          set -euo pipefail
-          present=0
-          missing=""
-          for pair in "MACOS_SIGNING_P12_BASE64=$HAS_P12" \
-            "MACOS_SIGNING_P12_PASSWORD=$HAS_P12_PASSWORD" \
-            "APPSTORE_CONNECT_API_KEY_P8=$HAS_API_KEY" \
-            "APPSTORE_CONNECT_API_KEY_ID=$HAS_API_KEY_ID"; do
-            if [[ "${pair#*=}" == "true" ]]; then
-              present=$((present + 1))
-            else
-              missing="$missing ${pair%%=*}"
-            fi
-          done
-          if [[ "$present" -eq 0 && "$REQUIRE_SIGNING" != "true" ]]; then
-            echo "::warning title=Unsigned macOS binaries::No macOS signing secrets in the release environment; the darwin binaries keep only the linker's ad-hoc signature. See packaging/release/README.md."
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-          elif [[ -n "$missing" ]]; then
-            echo "::error title=macOS signing secrets missing::Missing release environment secrets:$missing. See packaging/release/README.md."
-            exit 1
-          else
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: bash scripts/release-secrets-check.sh "$VERSION"
       - name: Import the Developer ID identity
         id: identity
         if: steps.config.outputs.signed == 'true'
@@ -556,11 +553,12 @@ jobs:
         run: bash scripts/release-brew-check.sh formula/spectra.rb
 
   homebrew-tap:
-    # The tap deploy key exists only in the "release" environment. This job
-    # runs after the GitHub release is published, so a missing or revoked key
-    # fails here without holding back the release itself.
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
-    needs: homebrew-verify
+    # The tap deploy key exists only in the "release" environment. Without
+    # it the codesign job's preflight warned and set tap=false, so this job
+    # skips and the run stays green. It runs after the GitHub release is
+    # published, so a revoked key fails here without holding back the release.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') && needs.codesign.outputs.tap == 'true'
+    needs: [codesign, homebrew-verify]
     runs-on: ubuntu-latest
     environment: release
     steps:
