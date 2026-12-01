@@ -96,8 +96,41 @@ fn parse_proc_mounts_decodes_escaped_spaces() {
     let got = parse_proc_mounts(
         "/dev/nvme0n1p2 / ext4 rw,relatime 0 0\ntmpfs /dev/shm tmpfs rw,nosuid 0 0\n/dev/sdb1 /mnt/my\\040disk xfs rw 0 0\n",
     );
-    assert_eq!(got["/"], "ext4");
-    assert_eq!(got["/mnt/my disk"], "xfs");
+    assert_eq!(got["/"].fs_type, "ext4");
+    assert_eq!(got["/mnt/my disk"].fs_type, "xfs");
+    assert!(!got["/"].read_only);
+}
+
+#[test]
+fn parse_proc_mounts_reads_ro_option_and_octal_escapes() {
+    let got = parse_proc_mounts(
+        "overlay /mnt/ov overlay ro,relatime,lowerdir=/a:/b 0 0\n/dev/sdb1 /mnt/a\\011b\\134c xfs rw,errors=ro 0 0\nx /mnt/rw ext4 rw 0 0\n",
+    );
+    assert!(got["/mnt/ov"].read_only);
+    assert!(!got["/mnt/rw"].read_only);
+    assert!(!got["/mnt/a\tb\\c"].read_only, "only the ro token counts, not errors=ro");
+}
+
+#[test]
+fn parse_df_linux_keeps_boundary_lookalikes_and_spaced_mounts() {
+    let df = "Filesystem 1024-blocks Used Available Capacity Mounted on
+overlay 100 10 90 10% /devel
+/dev/sdb1 100 10 90 10% /runner-data
+/dev/sdc1 100 10 90 10% /mnt/My Disk
+devtmpfs 100 0 100 0% /dev
+/dev/sdd1 100 10 90 10% /run/media
+/dev/sde1 100 10 90 10% /dev/foo
+";
+    let mounts: Vec<String> = parse_df(df, Kind::Linux).into_iter().map(|v| v.mount_point).collect();
+    assert_eq!(mounts, vec!["/devel", "/runner-data", "/mnt/My Disk"]);
+}
+
+#[test]
+fn parse_df_darwin_prefix_filter_unchanged() {
+    let df = "Filesystem 1024-blocks Used Available Capacity Mounted on
+/dev/disk1 100 10 90 10% /devel
+";
+    assert!(parse_df(df, Kind::Darwin).is_empty(), "macOS keeps its raw prefix filter");
 }
 
 // Go: TestParseDF, TestParseDFBytes, TestParseDFEmpty.

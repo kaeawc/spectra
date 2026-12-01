@@ -21,7 +21,7 @@ pub fn collect_volumes(fs: &dyn Fs, run: &RunFn<'_>, os: Kind) -> Vec<Volume> {
         // Linux mount(8) output differs; /proc/mounts needs no subprocess and is the reliable
         // fstype source.
         if let Ok(data) = fs.read(Path::new("/proc/mounts")) {
-            apply_fs_types(&mut volumes, &parse_proc_mounts(&String::from_utf8_lossy(&data)));
+            apply_mount_info(&mut volumes, &parse_proc_mounts(&String::from_utf8_lossy(&data)));
         }
     } else if let Ok(out) = run("mount", &[]) {
         apply_mount_info(&mut volumes, &parse_mount_infos(&String::from_utf8_lossy(&out)));
@@ -30,17 +30,39 @@ pub fn collect_volumes(fs: &dyn Fs, run: &RunFn<'_>, os: Kind) -> Vec<Volume> {
 }
 
 /// Go's `parseProcMounts`: `/proc/mounts` lines (spec mountpoint fstype options dump pass) as a
-/// mount-point to fstype map; the kernel octal-escapes a space in the mount point as `\040`.
-pub fn parse_proc_mounts(out: &str) -> HashMap<String, String> {
-    let mut fs_types = HashMap::new();
+/// mount-point to type and read-only map. The kernel octal-escapes space, tab, newline and
+/// backslash in the mount point (`\040`, `\011`, `\012`, `\134`).
+pub fn parse_proc_mounts(out: &str) -> HashMap<String, MountInfo> {
+    let mut infos = HashMap::new();
     for line in out.split('\n') {
         let fields: Vec<&str> = line.split_whitespace().collect();
         if fields.len() < 3 {
             continue;
         }
-        fs_types.insert(fields[1].replace("\\040", " "), fields[2].to_string());
+        let read_only = fields.get(3).is_some_and(|o| o.split(',').any(|f| f == "ro"));
+        infos.insert(unescape_octal(fields[1]), MountInfo { fs_type: fields[2].to_string(), read_only });
     }
-    fs_types
+    infos
+}
+
+/// Decodes `\NNN` octal escapes as `/proc/mounts` writes them.
+fn unescape_octal(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'\\' && i + 3 < b.len() && b[i + 1..i + 4].iter().all(|c| (b'0'..=b'7').contains(c)) {
+            let v = u32::from(b[i + 1] - b'0') * 64 + u32::from(b[i + 2] - b'0') * 8 + u32::from(b[i + 3] - b'0');
+            if let Ok(byte) = u8::try_from(v) {
+                out.push(byte);
+                i += 4;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// Go's `parseDF`: POSIX `df` output (Filesystem 1024-blocks Used Available Capacity Mounted-on).
@@ -51,7 +73,8 @@ pub fn parse_df(out: &str, os: Kind) -> Vec<Volume> {
         if fields.len() < 6 || fields[0] == "Filesystem" {
             continue;
         }
-        let mount = fields[5];
+        let mount_joined = fields[5..].join(" ");
+        let mount = mount_joined.as_str();
         if skip_df_volume(os, fields[0], mount) {
             continue;
         }
@@ -75,7 +98,7 @@ fn skip_df_volume(os: Kind, source: &str, mount: &str) -> bool {
         if matches!(source, "tmpfs" | "devtmpfs" | "efivarfs" | "devfs") || source.starts_with("/dev/loop") {
             return true;
         }
-        return ["/proc", "/sys", "/dev", "/run"].iter().any(|p| mount.starts_with(p));
+        return ["/proc", "/sys", "/dev", "/run"].iter().any(|p| mount == *p || mount.strip_prefix(p).is_some_and(|r| r.starts_with('/')));
     }
     // macOS (and other): APFS system volumes and devfs/autofs maps.
     source.starts_with("devfs")
@@ -83,14 +106,6 @@ fn skip_df_volume(os: Kind, source: &str, mount: &str) -> bool {
         || ["/dev", "/System/Volumes/Preboot", "/System/Volumes/Recovery", "/System/Volumes/VM", "/System/Volumes/xarts"]
             .iter()
             .any(|p| mount.starts_with(p))
-}
-
-fn apply_fs_types(volumes: &mut [Volume], fs_types: &HashMap<String, String>) {
-    for v in volumes {
-        if let Some(t) = fs_types.get(&v.mount_point).filter(|t| !t.is_empty()) {
-            v.fs_type.clone_from(t);
-        }
-    }
 }
 
 /// The type and read-only flag `mount` reports for one mount point.
