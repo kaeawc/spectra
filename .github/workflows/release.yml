@@ -72,8 +72,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No build cache: a release builds from scratch, so nothing a pull
-      # request or branch wrote can reach the shipped binaries.
       - name: Install the pinned Rust toolchain and target
         env:
           TARGET: ${{ matrix.target }}
@@ -81,6 +79,14 @@ jobs:
           set -euo pipefail
           rustup show active-toolchain || rustup toolchain install
           rustup target add "$TARGET"
+      # Restores only what this workflow saved under a release-only key from a
+      # tag or main (a tag can read its own ref's caches and main's, never a
+      # pull request's), and saves only on tag pushes and main. dist/ is not
+      # cached: dist.sh writes it fresh after the build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release-dist-${{ matrix.target }}
+          save-if: ${{ startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' }}
       # musl-gcc compiles the C in bundled SQLite and ring against musl's
       # headers; rustc links the static musl libc itself.
       - name: Install musl-tools
@@ -159,7 +165,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No build cache, as in the build job. desktop/ pins its own toolchain.
+      # desktop/ pins its own toolchain.
       - name: Install the pinned Rust toolchain and target
         working-directory: desktop
         env:
@@ -168,6 +174,13 @@ jobs:
           set -euo pipefail
           rustup show active-toolchain || rustup toolchain install
           rustup target add "$TARGET"
+      # Cached as in the build job, under its own key: desktop/ is a separate
+      # workspace with its own lockfile and target directory.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop
+          shared-key: release-desktop-dist-${{ matrix.target }}
+          save-if: ${{ startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-cyclonedx@0.5.10
