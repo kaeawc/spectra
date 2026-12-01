@@ -387,7 +387,7 @@ fn system_match(r: &RoleInput) -> Option<String> {
         if r.uid == 0 && has_any_prefix(exe, &["/usr/lib/systemd/", "/lib/systemd/", "/usr/sbin/", "/sbin/"]) {
             return Some("root daemon under a system directory".into());
         }
-        return r.system_daemon.then(|| format!("system account daemon (uid {}) under the service manager with no terminal", r.uid));
+        return r.system_daemon.then(|| "system account daemon under the service manager with no terminal".into());
     }
     if has_any_prefix(exe, &["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"]) {
         return Some("executable under a system directory".into());
