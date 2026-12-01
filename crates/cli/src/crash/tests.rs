@@ -23,7 +23,7 @@ const INSPECT_SAMPLE_IPS: &str = r#"{"app_name":"MyApp","app_version":"2.1","bug
 const RESOURCE_SAMPLE_IPS: &str = r#"{"app_name":"Helper","bug_type":"309","name":"Helper"}
 {"procName":"Helper","pid":900,"exception":{"type":"EXC_RESOURCE","subtype":"CPU (Limit 80% Was 95% over 60s)"},"termination":{"namespace":"RESOURCE","indicator":"CPU"},"faultingThread":0,"threads":[{"queue":"worker","triggered":true,"frames":[{"imageIndex":0,"imageOffset":10,"symbol":"busyLoop","symbolLocation":3}]}],"usedImages":[{"name":"Helper"}]}"#;
 
-const FRAMES_IPS: &[u8] = include_bytes!("../../../../internal/crashreport/testdata/frames.ips");
+const FRAMES_IPS: &[u8] = include_bytes!("../../../macos/testdata/crashreport/frames.ips");
 
 fn on(os: Kind, files: &[(&str, &[u8])], args: &[&str]) -> (i32, String, String) {
     let ctx = Ctx { os, ..ctx_with(MemFs::new(files), FakeRunner::new()) };

@@ -425,6 +425,7 @@ fn proc_fixture() -> std::path::PathBuf {
         write_file_atomic(&p, body.as_bytes(), 0o644).expect("write");
     };
     w("stat", "cpu  1 2 3\nbtime 1600000000\n");
+    w("meminfo", "MemTotal:       1048576 kB\nMemFree:         1000 kB\n");
     // comm contains a space and parentheses.
     w("1234/stat", "1234 (my (proc)) S 1 1234 1234 0 -1 4194560 100 0 0 0 50 30 0 0 20 0 8 0 1000 123456789 2048 0 0 0 0 0 0 0 0\n");
     w("1234/status", "Name:\tmy (proc)\nUid:\t1000\t1000\t1000\t1000\n");
@@ -459,6 +460,20 @@ fn linux_procs_from_procfs() {
     assert_eq!(p.start_time.instant.as_second(), 1_600_000_010);
     let k = procs.iter().find(|p| p.pid == 2).expect("pid 2");
     assert_eq!(k.full_command_line, "[kthreadd]");
+    std::fs::remove_dir_all(root).expect("cleanup");
+}
+
+// #1016: Linux mem_percent is rss / MemTotal from <proc>/meminfo (8192 KiB of 1 GiB = 0.78125%).
+#[test]
+fn linux_mem_percent_from_meminfo() {
+    let root = proc_fixture();
+    let procs = linux_env(&root).collect(&CollectOptions::default());
+    let p = procs.iter().find(|p| p.pid == 1234).expect("pid 1234");
+    assert!((p.mem_percent - 0.78125).abs() < 1e-9, "{}", p.mem_percent);
+    let k = procs.iter().find(|p| p.pid == 2).expect("pid 2");
+    assert_eq!(k.mem_percent, 0.0, "no RSS, no percent");
+    assert_eq!(super::linux::parse_mem_total(b"MemTotal: 16 kB\n"), Some(16384));
+    assert_eq!(super::linux::parse_mem_total(b"MemFree: 1 kB\n"), None);
     std::fs::remove_dir_all(root).expect("cleanup");
 }
 

@@ -202,15 +202,3 @@ fn cel_stdlib_is_the_recorded_one() {
         assert!(names.contains(&f), "{f} missing");
     }
 }
-
-#[test]
-fn electron_table_is_the_go_one() {
-    let go = OsFs.read_to_string(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/rules/electron_releases.json"));
-    if let Ok(go) = go {
-        assert_eq!(
-            go,
-            crate::rules::electron_eol::ELECTRON_RELEASES_JSON,
-            "crates/rules/src/rules/electron_releases.json drifted from Go's"
-        );
-    }
-}

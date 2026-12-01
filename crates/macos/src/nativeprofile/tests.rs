@@ -6,8 +6,8 @@ use spectra_base::proc::{FakeRunner, Output, match_exact, match_prefix};
 use super::*;
 use crate::testfs::MemFs;
 
-/// Go's `cmd/spectra/testdata/sample_report.txt`, shared with the Go tests.
-const SAMPLE_REPORT: &str = include_str!("../../../../cmd/spectra/testdata/sample_report.txt");
+/// Go's `cmd/spectra/testdata/sample_report.txt`, recorded from the Go build (removed).
+const SAMPLE_REPORT: &str = include_str!("../../testdata/nativeprofile/sample_report.txt");
 const TEMP: &str = "/tmp/spectra-1.sample.txt";
 
 fn fixture(fs: MemFs) -> FixtureFiles {

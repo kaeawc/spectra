@@ -225,7 +225,7 @@ pub fn run_with(cli: &mut Cli<'_>, args: &[String], build: &dyn Fn(&Options) -> 
             return EXIT_USAGE;
         }
     }
-    let from_daemon = if no_daemon.get() { None } else { crate::reports::idle_via_daemon(cli.ctx, &opts, cli.stderr) };
+    let from_daemon = if no_daemon.get() || cli.no_daemon { None } else { crate::reports::idle_via_daemon(cli.ctx, &opts, cli.stderr) };
     let rep = match from_daemon {
         Some(r) => r,
         None => match build(&opts) {

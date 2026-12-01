@@ -343,6 +343,9 @@ pub struct Cli<'a> {
     pub logger: Arc<dyn Logger>,
     pub stdout: &'a mut dyn Write,
     pub stderr: &'a mut dyn Write,
+    /// The global `--no-daemon`: the commands that ask the running daemon (alerts, whatswrong,
+    /// load, idle, orphans) treat it as their own `--no-daemon`.
+    pub no_daemon: bool,
     /// The records `logger` has written and `stderr` has not yet seen; `None` when not verbose.
     pending: Option<Arc<Mutex<Vec<u8>>>>,
 }
@@ -377,7 +380,7 @@ impl<'a> Cli<'a> {
         } else {
             (logger::discard(), None)
         };
-        Cli { ctx, os: ctx.os.resolve(), logger, stdout, stderr, pending }
+        Cli { ctx, os: ctx.os.resolve(), logger, stdout, stderr, no_daemon: false, pending }
     }
 
     /// Writes the debug records logged so far to `stderr`. Go's logger writes to stderr as it

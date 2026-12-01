@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use super::*;
 
-/// Go's `testdata/legacy.golden.json`, shared with the Go tests.
-const LEGACY_GOLDEN: &str = include_str!("../../../../internal/spindump/testdata/legacy.golden.json");
+/// Go's `testdata/legacy.golden.json`, recorded from the Go build (removed).
+const LEGACY_GOLDEN: &str = include_str!("../../testdata/spindump/legacy.golden.json");
 
 const SAMPLE_REPORT: &str = "Date/Time:        2026-08-30 12:00:00 -0700
 Duration:         2.01s

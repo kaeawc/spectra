@@ -335,7 +335,8 @@ pub fn collect_all(s: &Seams<'_>, opts: &CollectOptions) -> Vec<Info> {
     if s.os.resolve() == Kind::Linux {
         let root = if s.proc_fs.is_empty() { "/proc" } else { s.proc_fs };
         let mut procs = linux::collect(s, root, now);
-        apply_derived_fields(&mut procs, now, s.source.memory_bytes());
+        let mem = linux::mem_total_bytes(s.fs, root).unwrap_or_else(|| s.source.memory_bytes());
+        apply_derived_fields(&mut procs, now, mem);
         finish(s, opts, &mut procs);
         return procs;
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate internal/rules/electron_releases.json from Electron's public
+# Regenerate crates/rules/src/rules/electron_releases.json from Electron's public
 # release metadata. Manual step — deliberately NOT wired into the build so the
 # build and test paths stay network-free and stdlib-only. Run it when the
 # Electron support window has moved and the electron-chromium-eol rule should
@@ -10,7 +10,7 @@ set -euo pipefail
 
 SRC="https://releases.electronjs.org/releases.json"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-out="$here/../../internal/rules/electron_releases.json"
+out="$here/../../crates/rules/src/rules/electron_releases.json"
 today="$(date -u +%F)"
 
 curl -fsSL "$SRC" \

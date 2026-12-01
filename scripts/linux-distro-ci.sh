@@ -1,77 +1,99 @@
 #!/bin/sh
-# Cross-distro Linux validation (CI job `linux-distros`).
+# Cross-distro Linux validation (CI jobs `linux-distros-build` and `linux-distros`).
 #
-# Each distro runs prebuilt static binaries, so no distro needs a Go
+# Each distro runs prebuilt static (musl) binaries, so no distro needs a Rust
 # toolchain:
 #
-#   scripts/linux-distro-ci.sh build <outdir>
-#       Host (needs go): build the static spectra binary and one static test
-#       binary per Linux-backend package into <outdir>, plus a manifest that
-#       maps each test binary to its package directory.
+#   scripts/linux-distro-ci.sh build <tarball>
+#       Host (needs cargo, the x86_64-unknown-linux-musl target and musl-gcc):
+#       build the static spectra binaries and the test binaries of the
+#       Linux-backend crates, and pack them with a manifest that maps each
+#       test binary to its crate directory into <tarball>, at their paths
+#       under target/. Unpack it at the root of the same checkout path: the
+#       test binaries carry absolute CARGO_MANIFEST_DIR and CARGO_BIN_EXE paths.
 #
-#   scripts/linux-distro-ci.sh container <image> <outdir>
-#       Host (needs docker): start <image> with the repo and <outdir> mounted
-#       read-only, run `install` in it as root, then `run` as an unprivileged
-#       user (several cmd/spectra tests refuse to act as root, and real users
-#       are not root).
+#   scripts/linux-distro-ci.sh container <image>
+#       Host (needs docker), from the repo root with the tarball unpacked:
+#       start <image> with the checkout mounted read-only at its own path,
+#       run `install` in it as root, then `run` as an unprivileged user (real
+#       users are not root, and some tests refuse to act as root).
 #
 #   scripts/linux-distro-ci.sh install
 #       In the container, as root: install the distro's real host tools
 #       (ip/ss, ps, df, jq) and create the unprivileged test user.
 #
-#   scripts/linux-distro-ci.sh run <outdir>
+#   scripts/linux-distro-ci.sh run
 #       In the container, from the repo root: run every test binary from its
-#       package directory (so testdata resolves), then smoke-test the OS-aware
-#       commands.
+#       crate directory (as cargo test does, so test data resolves), then
+#       smoke-test the OS-aware commands.
 #
-# Local example (Docker Desktop on Apple silicon):
-#   GOARCH=arm64 scripts/linux-distro-ci.sh build /tmp/spectra-linux
-#   scripts/linux-distro-ci.sh container alpine:3.20 /tmp/spectra-linux
+# Local example (amd64 Linux with Docker; the musl target is amd64 only):
+#   CC_x86_64_unknown_linux_musl=musl-gcc scripts/linux-distro-ci.sh build /tmp/linux-dist.tar
+#   tar -xf /tmp/linux-dist.tar && scripts/linux-distro-ci.sh container alpine:3.20
 set -eu
+# pipefail is not POSIX; enable it where the shell has it (bash, busybox, dash >= 0.5.12).
+# shellcheck disable=SC3040
+(set -o pipefail) 2>/dev/null && set -o pipefail
 
-# Keep in sync with the `go test (Linux backends)` step of test-linux in
-# .github/workflows/ci.yml.
-PACKAGES="./internal/hostos/... ./internal/process/... ./internal/metrics/...
-./internal/storagestate/... ./internal/netstate/... ./internal/sysinfo/...
-./internal/toolchain/... ./internal/helper/... ./cmd/spectra/
-./internal/detect/ ./internal/netdiag/ ./internal/snapshot/"
+TARGET=x86_64-unknown-linux-musl
+OUT=target/$TARGET/ci
+# The crates with Linux backends: host facts (hostos), processes, network, storage, sysinfo,
+# toolchain (base, host), the snapshot store, the privileged helper, and the CLI with its
+# contract replays.
+CRATES="kae-spectra-base kae-spectra-host kae-spectra-store kae-spectra-helper kae-spectra"
+MANIFEST=$OUT/distro-tests
 
 TEST_USER=spectra-ci
 
 usage() {
-	echo "usage: $0 build <outdir> | container <image> <outdir> | install | run <outdir>" >&2
+	echo "usage: $0 build <tarball> | container <image> | install | run" >&2
 	exit 2
 }
 
 build() {
-	out=$1
-	mkdir -p "$out/tests"
-	: >"$out/manifest"
-	export CGO_ENABLED=0 GOOS=linux
-	go build -o "$out/spectra" ./cmd/spectra/
-	module=$(go list -m)
-	# shellcheck disable=SC2086 # PACKAGES is a word list of patterns.
-	for pkg in $(go list $PACKAGES); do
-		rel=${pkg#"$module"/}
-		name=$(printf '%s' "$rel" | tr '/' '_')
-		go test -c -o "$out/tests/$name.test" "$pkg"
-		# Packages without tests produce no binary.
-		if [ -f "$out/tests/$name.test" ]; then
-			printf '%s %s\n' "$name" "$rel" >>"$out/manifest"
-		fi
-	done
-	echo "built $(wc -l <"$out/manifest" | tr -d " ") test binaries into $out"
+	tarball=$1
+	pkgs=""
+	for c in $CRATES; do pkgs="$pkgs -p $c"; done
+		cargo build --locked --profile ci --target "$TARGET" --bin spectra --bin spectra-helper --bin spectra-mcp
+	# One line per test binary: its path and its crate directory.
+	# Keep cargo's JSON in a file so its exit status is checked: piping it straight into jq
+	# would let a failed test compile pass with a short (or empty) manifest.
+	# shellcheck disable=SC2086 # pkgs is a word list of flags.
+	cargo test --locked --profile ci --target "$TARGET" $pkgs --no-run --message-format=json >"$MANIFEST.json" || {
+		echo "cargo test --no-run failed; refusing to pack a partial test set" >&2
+		exit 1
+	}
+	jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable != null)
+		| "\(.executable) \(.manifest_path | rtrimstr("/Cargo.toml"))"' "$MANIFEST.json" >"$MANIFEST" || {
+		echo "could not parse cargo's test build output" >&2
+		exit 1
+	}
+	rm -f "$MANIFEST.json"
+	[ -s "$MANIFEST" ] || {
+		echo "no test binaries found in cargo's output; refusing to pack an empty test set" >&2
+		exit 1
+	}
+	root=$(pwd)
+	sed "s#$root/##g" "$MANIFEST" >"$MANIFEST.rel"
+	mv "$MANIFEST.rel" "$MANIFEST"
+	# shellcheck disable=SC2046 # one path per test binary.
+	tar -cf "$tarball" "$MANIFEST" "$OUT/spectra" "$OUT/spectra-helper" "$OUT/spectra-mcp" $(cut -d' ' -f1 "$MANIFEST")
+	echo "packed $(wc -l <"$MANIFEST" | tr -d " ") test binaries into $tarball"
 }
 
 container() {
 	image=$1
-	out=$(cd "$2" && pwd)
-	cid=$(docker run -d --rm -v "$(pwd):/src:ro" -v "$out:/dist:ro" -w /src "$image" sleep 3600)
+	src=$(pwd)
+	[ -f "$MANIFEST" ] || {
+		echo "no $MANIFEST: unpack the build tarball here first" >&2
+		exit 1
+	}
+	cid=$(docker run -d --rm -v "$src:$src:ro" -w "$src" "$image" sleep 3600)
 	# shellcheck disable=SC2064 # expand cid now.
 	trap "docker rm -f $cid >/dev/null" EXIT
 	docker exec "$cid" sh scripts/linux-distro-ci.sh install
 	docker exec -u "$TEST_USER" -e HOME="/home/$TEST_USER" "$cid" \
-		sh scripts/linux-distro-ci.sh run /dist
+		sh scripts/linux-distro-ci.sh run
 }
 
 install() {
@@ -104,13 +126,11 @@ fail() {
 }
 
 run_tests() {
-	out=$1
 	root=$(pwd)
-	while read -r name rel; do
-		echo "=== test $rel"
-		(cd "$root/$rel" && "$out/tests/$name.test" -test.count=1 -test.timeout=10m) ||
-			fail "test $rel"
-	done <"$out/manifest"
+	while read -r exe dir; do
+		echo "=== test $exe ($dir)"
+		(cd "$root/$dir" && "$root/$exe") || fail "test $exe"
+	done <"$root/$MANIFEST"
 }
 
 # check runs one spectra invocation and requires exit 0; output is shown
@@ -136,7 +156,7 @@ check_json() {
 }
 
 smoke() {
-	SPECTRA="$1/spectra"
+	SPECTRA="$(pwd)/$OUT/spectra"
 	SCRATCH=$(mktemp -d)
 	check process
 	check storage
@@ -147,7 +167,9 @@ smoke() {
 	check_json storage
 	check_json network
 	check_json system limits
-	if "$SPECTRA" inspect /nonexistent.app 2>&1 | grep -qi 'unsupported'; then
+	# Captured first: under pipefail, grep -q closing the pipe early would fail the pipeline.
+	"$SPECTRA" inspect /nonexistent.app >"$SCRATCH/inspect" 2>&1 || true
+	if grep -qi 'unsupported' "$SCRATCH/inspect"; then
 		echo "app inspection correctly refused on Linux"
 	else
 		fail "inspect did not report unsupported on Linux"
@@ -160,21 +182,20 @@ build)
 	build "$2"
 	;;
 container)
-	[ $# -eq 3 ] || usage
-	container "$2" "$3"
+	[ $# -eq 2 ] || usage
+	container "$2"
 	;;
 install)
 	[ $# -eq 1 ] || usage
 	install
 	;;
 run)
-	[ $# -eq 2 ] || usage
+	[ $# -eq 1 ] || usage
 	# shellcheck disable=SC1091 # provided by the container image.
 	. /etc/os-release
 	echo "distro: $PRETTY_NAME (libc: $(ldd --version 2>&1 | head -1)), user: $(id -un)"
-	out=$(cd "$2" && pwd)
-	run_tests "$out"
-	smoke "$out"
+	run_tests
+	smoke
 	if [ -n "$FAILED" ]; then
 		echo "FAILED on $PRETTY_NAME:$FAILED" >&2
 		exit 1
