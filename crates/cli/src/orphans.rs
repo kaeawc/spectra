@@ -77,6 +77,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
     });
     let origins: &dyn spectra_host::orphans::OriginsSource = if daemon_disabled(ctx) { &disabled } else { ctx.origins.as_ref() };
     let deps = ReportDeps {
+        os,
         procs: &procs,
         cwds: &cwds,
         stat: &stat,

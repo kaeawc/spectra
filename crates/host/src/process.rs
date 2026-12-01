@@ -644,6 +644,11 @@ fn node(
 /// Collects process inventory (Go's `Collector`).
 pub trait Collector {
     fn collect(&self, opts: &CollectOptions) -> Vec<Info>;
+
+    /// The OS the processes come from; [`Kind::Unknown`] is the host.
+    fn os(&self) -> Kind {
+        Kind::Unknown
+    }
 }
 
 impl<F: Fn(&CollectOptions) -> Vec<Info>> Collector for F {
@@ -658,6 +663,10 @@ pub struct SystemCollector<'a>(pub Seams<'a>);
 impl Collector for SystemCollector<'_> {
     fn collect(&self, opts: &CollectOptions) -> Vec<Info> {
         collect_all(&self.0, opts)
+    }
+
+    fn os(&self) -> Kind {
+        self.0.os
     }
 }
 

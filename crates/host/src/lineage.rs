@@ -7,6 +7,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
+use spectra_base::hostos::Kind;
 
 use crate::process::{CollectOptions, Collector, Info};
 
@@ -70,14 +71,19 @@ pub struct Lineage {
     pub tree: Node,
 }
 
-/// Go's `Collect`: snapshots the processes with `c` and builds `pid`'s lineage. What `spectra
-/// lineage --json` prints.
+/// Go's `Collect`: snapshots the processes with `c` and builds `pid`'s lineage for the OS `c`
+/// reads. What `spectra lineage --json` prints.
 pub fn collect(c: &dyn Collector, opts: &CollectOptions, pid: i64) -> Result<Lineage, NotFound> {
-    build(&c.collect(opts), pid)
+    build_on(c.os(), &c.collect(opts), pid)
 }
 
-/// Go's `Build`.
+/// Go's `Build`, which flags reparenting by the macOS rule; see [`build_on`].
 pub fn build(procs: &[Info], pid: i64) -> Result<Lineage, NotFound> {
+    build_on(Kind::Darwin, procs, pid)
+}
+
+/// [`build`] with `os`'s reparent rule ([`reparented_on`]); [`Kind::Unknown`] is the host.
+pub fn build_on(os: Kind, procs: &[Info], pid: i64) -> Result<Lineage, NotFound> {
     let mut by_pid: HashMap<i64, &Info> = HashMap::new();
     for p in procs {
         by_pid.insert(p.pid, p);
@@ -93,7 +99,7 @@ pub fn build(procs: &[Info], pid: i64) -> Result<Lineage, NotFound> {
     let mut seen = HashSet::new();
     Ok(Lineage {
         pid,
-        flags: reparented(target),
+        flags: reparented_on(os, target, by_pid.get(&target.ppid).copied()),
         ancestors: chain(target, &by_pid),
         tree: build_node(target, &by_pid, &children, &mut seen),
     })
@@ -174,10 +180,30 @@ fn is_defunct(s: &str) -> bool {
     s.strip_suffix(" <defunct>").is_some_and(|name| !name.is_empty() && !name.contains([' ', '\t']))
 }
 
-/// Go's `Reparented`: a non-root process whose parent is pid 1. A heuristic: per-user launchd
-/// agents also have PPID 1.
+/// Go's `Reparented`, the macOS rule: a non-root process whose parent is pid 1. A heuristic:
+/// per-user launchd agents also have PPID 1.
 pub fn reparented(p: &Info) -> Vec<String> {
-    if p.ppid == 1 && p.uid != 0 { vec![FLAG_REPARENTED.to_string()] } else { Vec::new() }
+    reparented_on(Kind::Darwin, p, None)
+}
+
+/// Whether `p` was reparented, by `os`'s rule; `parent` is `p.ppid`'s entry in the same
+/// snapshot, when there is one.
+///
+/// - macOS: [`reparented`]'s rule, unchanged.
+/// - Linux: the parent is init (pid 1) or a child subreaper (`systemd --user`, which adopts the
+///   orphans of a user session), whoever owns `p`. Like the launchd case it is a heuristic:
+///   services started by either manager look the same.
+pub fn reparented_on(os: Kind, p: &Info, parent: Option<&Info>) -> Vec<String> {
+    let flagged = match os.resolve() {
+        Kind::Linux => p.pid > 1 && (p.ppid == 1 || parent.is_some_and(|q| q.pid == p.ppid && is_subreaper(q))),
+        _ => p.ppid == 1 && p.uid != 0,
+    };
+    if flagged { vec![FLAG_REPARENTED.to_string()] } else { Vec::new() }
+}
+
+/// A per-user service manager, which sets `PR_SET_CHILD_SUBREAPER`: `systemd --user`.
+fn is_subreaper(p: &Info) -> bool {
+    p.pid > 1 && p.command == "systemd" && p.full_command_line.split_whitespace().skip(1).any(|a| a == "--user")
 }
 
 #[cfg(test)]

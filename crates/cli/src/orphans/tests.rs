@@ -93,6 +93,7 @@ impl Fake<'_> {
             inputs.iter().map(|x| if x.command == "claude" { Role::AiAgent } else { Role::Unset }).collect()
         };
         let deps = ReportDeps {
+            os: spectra_base::hostos::Kind::Darwin,
             procs: &procs,
             cwds: &cwds,
             stat: &stat,

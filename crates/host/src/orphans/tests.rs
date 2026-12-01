@@ -31,6 +31,7 @@ fn proc(pid: i64, ppid: i64, rss: i64, age_secs: i64) -> Info {
 
 fn opts<'a>(roots: &[&str], stat: Option<StatFn<'a>>) -> Options<'a> {
     Options {
+        os: Kind::Darwin,
         roots: roots.iter().map(|r| Root { path: r.to_string(), resolved: r.to_string() }).collect(),
         min_age: Duration::from_secs(60),
         now: now(),
@@ -431,6 +432,7 @@ fn build_report_defaults_and_no_daemon() {
     }
     let spy = Spy(&asked);
     let deps = ReportDeps {
+        os: Kind::Darwin,
         procs: &procs,
         cwds: &cw,
         stat: &stat,
@@ -454,4 +456,21 @@ fn build_report_defaults_and_no_daemon() {
     let rep = build_report(&ReportOptions { no_daemon: false, ..opts }, &no_src).expect("report");
     assert_eq!(rep.groups[0].processes[0].origin.as_ref().expect("origin").reason, ORIGIN_NO_DAEMON);
     assert_eq!(rep.limitations.len(), 4);
+}
+
+// #1025: on Linux a process adopted by `systemd --user` is a candidate, and a root-owned one
+// reparented to init is too; macOS keeps skipping both.
+#[test]
+fn linux_subreaper_and_root_orphans() {
+    let mut root_owned = proc(11, 1, 1, HOUR);
+    root_owned.uid = 0;
+    let procs = vec![
+        Info { command: "systemd".into(), full_command_line: "/usr/lib/systemd/systemd --user".into(), ..proc(5, 1, 1, HOUR) },
+        proc(10, 5, 1, HOUR),
+        root_owned,
+    ];
+    let c = cwds([(10, "/r/wt"), (11, "/r/wt"), (5, "/home/me")]);
+    let linux = Options { os: Kind::Linux, ..opts(&["/r"], None) };
+    assert_eq!(pids(&find(&procs, &c, &linux).groups), [10, 11]);
+    assert!(pids(&find(&procs, &c, &opts(&["/r"], None)).groups).is_empty());
 }
