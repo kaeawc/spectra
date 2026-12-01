@@ -2,44 +2,36 @@
 
 ## Test layout
 
-All tests live alongside the code they exercise:
+Unit tests live next to the code they exercise, in a `tests.rs` (or `tests/` directory) module
+beside each source file; integration tests and contract replays live in each crate's `tests/`.
+Fixture files the tests read are under `crates/<crate>/testdata/`.
 
-- `internal/detect/detect_test.go` — unit tests for every collector and
-  classifier. Builds synthetic `.app` bundles in `t.TempDir()` and
-  drives `Detect()` against them.
+- `crates/macos/src/detect/tests.rs`: unit tests for every collector and classifier of the
+  app-inspection engine. Builds synthetic `.app` bundles in an in-memory `Fs` and drives the
+  detector against them with a scripted `Runner`.
 
 ## Running
 
 ```bash
-make test                                    # Rust suite (nextest, else cargo test)
-make go-test                                 # Go suite, race detector off
-go test ./... -count=1 -race                 # race detector on (CI)
-go test -v ./internal/detect/                # verbose, single package
-go test -v ./internal/detect/ -run TestDetectElectron
+make test                                    # nextest when installed, else cargo test
+cargo t                                      # cargo nextest run
+cargo t -p kae-spectra-macos                 # one crate
+cargo t -p kae-spectra-macos detect::tests::electron   # tests whose name matches
+cargo test -p kae-spectra-mcp --test stdio_e2e         # one integration test target
 ```
 
 ## Synthetic bundles
 
-`internal/detect/detect_test.go` exposes `makeBundle(t, name)` which
-builds a minimal `.app` skeleton at `t.TempDir()/<name>.app` with:
+`crates/macos/src/detect/tests.rs` exposes `make_bundle(&fs, name)`, which builds a minimal
+`.app` skeleton at `/Apps/<name>.app` in a `MemFs` with:
 
-- `Contents/` directory tree
+- `Contents/MacOS`, `Contents/Resources` and `Contents/Frameworks`
 - A minimal XML `Info.plist` setting `CFBundleExecutable` to `main`
-- A placeholder binary at `Contents/MacOS/main`
+- A placeholder executable at `Contents/MacOS/main`
 
-Tests then add the markers they care about:
-
-```go
-app := makeBundle(t, "FakeElectron")
-os.MkdirAll(filepath.Join(app, "Contents/Frameworks/Electron Framework.framework"), 0o755)
-touch(t, filepath.Join(app, "Contents/Resources/app.asar"))
-
-r, _ := Detect(app)
-if r.UI != "Electron" { t.Errorf(...) }
-```
-
-This style lets every Layer 1 marker get a fast unit test with no
-filesystem dependencies on `/Applications`.
+Tests then add the markers they care about to the same `MemFs`, script the tools the detector
+runs (`plutil`, `otool`, ...) on a `FakeRunner`, and assert on the result. Nothing touches the
+real filesystem or `/Applications`, so every Layer 1 marker gets a fast unit test.
 
 ## What we test today
 
@@ -50,13 +42,14 @@ filesystem dependencies on `/Applications`.
 - Network endpoint extraction (regex correctness)
 - Helper / XPC / plugin enumeration
 - Privacy description parsing
-- Bundle ID prefix and SQL safety (`internal/bundleid.Valid`)
+- Bundle ID prefix and SQL safety (`spectra_macos::bundleid`)
 - Wrapper following on small main executables
 - Error path: rejecting non-`.app` paths
 
 ## Contract cases and known divergences
 
-The Rust port replays the Go build's recordings in `contract/cases/<kind>/<name>/`
+`contract/cases/<kind>/<name>/` holds the frozen recordings of the removed Go build; the Rust
+crates replay them
 ([parity proof](../design/rust-port.md#parity-proof)). Every replay compares through one
 function, `spectra_contract::Case::check(layer, got)` (or `assert_stdout`, `assert_stderr`,
 `assert_exit`), for the three layers a case records: stdout, stderr and the exit code.
@@ -104,27 +97,32 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
   CI smoke-tests against `/System/Applications/Calculator.app` and
   `/System/Applications/Chess.app` which exist on every macOS runner.
 - **TCC.db reads** — requires a real SQLite database with an
-  applicable `client` row. The validation gate (`internal/bundleid.Valid`)
-  is unit-tested; the integration is smoke-tested end-to-end.
+  applicable `client` row. The bundle ID validation gate is unit-tested; the integration is smoke-tested end-to-end.
 
 ## Running tests in CI
 
-The GitHub Actions workflow runs:
+`.github/workflows/ci.yml` reports the required checks:
 
-```bash
-go vet ./...
-go build -o spectra ./cmd/spectra/
-go test ./... -count=1 -race
-./spectra /System/Applications/Calculator.app
-./spectra --json /System/Applications/Chess.app | python3 -m json.tool
-```
+| Job | What it runs |
+| --- | --- |
+| `test` | macOS: `cargo clippy -D warnings`, `cargo nextest run` with its JUnit report published as `JUnit Test Report`, then `spectra` against `/System/Applications/Calculator.app` and `Chess.app` |
+| `test-linux` | Linux: `cargo nextest run`, then the OS-aware commands against the runner's host |
+| `linux-distros (<image>)` | Static musl `spectra` and the Linux-backend crates' test binaries (built once by `linux-distros-build`) run inside each distro as an unprivileged user (`scripts/linux-distro-ci.sh`) |
+| `linux-systemd` | The per-user daemon as a systemd `--user` unit and the privileged helper as a system unit |
+| `mcp-stdio-linux` | `spectra-mcp` over stdio on amd64 and arm64, mcpcheck's live schema check and the agent CLI contract |
+| `complexity` | clippy's `cognitive_complexity` only (threshold 15 in `clippy.toml`) |
+| `static-analysis` | `cargo clippy --all-targets --all-features -D warnings` |
+| `check-licenses` / `security` | `cargo deny check licenses` / `cargo deny check advisories bans sources` |
+| `codeql-analysis` | CodeQL for Rust and the workflows |
+| `core-boundary` | `scripts/check_no_remote_rust.sh` |
+| `docs` | mkdocs nav, lychee and `mkdocs build --strict` |
 
-See `.github/workflows/ci.yml`.
+`.github/workflows/rust.yml` runs the scoped extras: `cargo fmt --check`, the desktop workspace
+on macOS and Linux, and `cargo package`.
 
-CI steps that only fetch from the network (`go install` of tools,
-`go mod download`) run through `scripts/retry.sh`, which retries up to 3
-attempts with 5s/15s backoff so a transient module-proxy error does not fail
-a required check. Scan, test, and lint steps are never wrapped, so a real
+CI steps that only fetch from the network (`docker pull`, package installs) run through
+`scripts/retry.sh`, which retries up to 3 attempts with 5s/15s backoff so a transient mirror
+error does not fail a required check. Scan, test, and lint steps are never wrapped, so a real
 failure still fails the job immediately.
 
 ### Required checks on main
@@ -158,18 +156,8 @@ forever.
 
 When you add detection for a new framework, the test pattern:
 
-1. Build a synthetic bundle.
+1. Build a synthetic bundle with `make_bundle`.
 2. Add the minimal markers your detector looks for.
-3. Call `Detect(app)`, assert UI/Runtime/Language/Confidence.
+3. Run the detector and assert on UI, runtime, language and confidence.
 
-```go
-func TestDetectFooBar(t *testing.T) {
-    app := makeBundle(t, "FakeFoo")
-    touch(t, filepath.Join(app, "Contents/Frameworks/FooBar.framework/FooBar"))
-
-    r, _ := Detect(app)
-    if r.UI != "FooBar" {
-        t.Errorf("UI = %q, want FooBar", r.UI)
-    }
-}
-```
+See the Electron and Flutter tests in `crates/macos/src/detect/tests.rs` for the shape.

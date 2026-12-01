@@ -11,10 +11,11 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
 ## One-time gates (repository owner)
 
 1. **Generate the signing key** on a trusted machine, outside the repo, with
-   the protocol tool pinned by the `tool` directive in `go.mod`:
+   the protocol tool pinned in `scripts/spectra-release.sh` (a Go program in
+   `spectra-protocol`, so this needs a Go toolchain):
 
    ```bash
-   go tool spectra-release keygen \
+   scripts/spectra-release.sh keygen \
      --private-out ~/spectra-release.key \
      --public-out packaging/release/spectra-release.pub
    ```
@@ -117,16 +118,16 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
 
    ```bash
    make ci
-   make release-check     # build, vet, test, tidy, docs, clean tree
+   make release-check     # build, fmt, clippy, test, deny, docs, clean tree
    VERSION=vX.Y.Z make dist   # optional dry run of this machine's archive
    ```
 
-   If this release changes the helper (`cmd/spectra-helper`,
-   `internal/helper`, `internal/helperclient`), the owner runs
-   `scripts/helper-vm-test.sh` on their Mac (see
-   `docs/design/helper-vm-test.md`) and posts its `summary.txt` on the
-   release's tracking issue. Don't ship the helper's mutation methods
-   without a PASS.
+   If this release changes the helper (`crates/helper`), note that the
+   helper VM suite was Go and was removed with the Go build; until it is
+   retargeted at the Rust helper
+   ([#1007](https://github.com/kaeawc/spectra/issues/1007)), the owner
+   exercises the helper's mutation methods on a Mac by hand and records the
+   result on the release's tracking issue.
 
 2. Tag and push (the ruleset decides who may):
 

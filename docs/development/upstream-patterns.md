@@ -10,6 +10,12 @@ The goal of capturing this is consistency: when you reach for an established
 pattern from one of those projects, you should know whether Spectra has it,
 where it lives, and how it was adjusted.
 
+
+!!! note "Go removed"
+    The Go build was removed in [#818](https://github.com/kaeawc/spectra/issues/818). The Go files and `internal/` paths below record where
+    each pattern first landed; their Rust counterparts live in `crates/base` (`clock`, `env`,
+    `proc`, `fs`, `fsutil`, `idgen`, `logger`) and the lint gates are clippy and `cargo deny`.
+
 ## From golang-build
 
 ### Build, CI, and project meta — copied verbatim or near-verbatim
