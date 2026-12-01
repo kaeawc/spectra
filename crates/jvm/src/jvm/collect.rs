@@ -65,7 +65,8 @@ pub fn collect_all(s: &Seams<'_>, opts: &CollectOptions<'_>) -> Vec<Info> {
 ///
 /// `jps -l` lists the JVMs. On Linux, when jps is missing or fails (a JRE-only install), `/proc`
 /// is scanned instead ([`procscan::discover`]) and each JVM's `jcmd`/`jstat` come from its own
-/// `bin` or `$JAVA_HOME/bin` before `$PATH`. Wherever jps runs, nothing about collection changes.
+/// `bin` or `$JAVA_HOME/bin` before `$PATH`, where [`procscan::Trust`] allows it. Wherever jps
+/// runs, nothing about collection changes.
 pub fn collect_all_status(s: &Seams<'_>, opts: &CollectOptions<'_>) -> (Vec<Info>, bool) {
     let (pids, available) = discover(s);
     if pids.is_empty() {
@@ -105,7 +106,14 @@ fn discover(s: &Seams<'_>) -> (BTreeMap<i64, (String, ToolPaths)>, bool) {
     }
     match procscan::discover(s.fs) {
         Some(found) => {
-            let pids = found.into_iter().map(|(pid, j)| (pid, (j.main_class, ToolPaths::resolve(s.fs, s.env, &j.exe_dir)))).collect();
+            let euid = procscan::self_euid(s.fs);
+            let pids = found
+                .into_iter()
+                .map(|(pid, j)| {
+                    let tools = ToolPaths::resolve(s.fs, s.env, &j.exe_dir, procscan::Trust::of(euid, j.uid));
+                    (pid, (j.main_class, tools))
+                })
+                .collect();
             (pids, true)
         }
         None => (BTreeMap::new(), false),

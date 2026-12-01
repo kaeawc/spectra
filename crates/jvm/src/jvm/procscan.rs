@@ -1,6 +1,7 @@
 //! Linux JVM discovery without `jps` (a JRE-only install has none): every `/proc/<pid>` whose
 //! executable is `java`, its main class read from `cmdline`, and the JDK tools (`jcmd`, `jstat`)
-//! looked up beside that executable or under `$JAVA_HOME/bin` before `$PATH`.
+//! looked up beside that executable or under `$JAVA_HOME/bin` before `$PATH` when running them
+//! from there cannot hand another user's binary this process's privileges ([`Trust`]).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -17,6 +18,9 @@ pub struct ProcJvm {
     pub main_class: String,
     /// The directory of `/proc/<pid>/exe` (the JVM's own `bin`).
     pub exe_dir: String,
+    /// The process's uid from `/proc/<pid>/status`; `None` when unreadable or when its real,
+    /// effective, saved and filesystem uids differ.
+    pub uid: Option<u32>,
 }
 
 /// Every process whose `/proc/<pid>/exe` is named `java`; `None` when `/proc` cannot be listed.
@@ -43,9 +47,72 @@ pub fn discover(fs: &dyn Fs) -> Option<BTreeMap<i64, ProcJvm>> {
         if main_class.starts_with("sun.tools.") || main_class.contains("/sun.tools.") {
             continue;
         }
-        found.insert(pid, ProcJvm { main_class, exe_dir: dir.to_string() });
+        found.insert(pid, ProcJvm { main_class, exe_dir: dir.to_string(), uid: status_uid(fs, &pid.to_string()) });
     }
     Some(found)
+}
+
+/// The single uid on the `Uid:` line of `/proc/<who>/status` (`who` is a pid or `self`); `None`
+/// when the line is missing or its four uids are not all the same.
+fn status_uid(fs: &dyn Fs, who: &str) -> Option<u32> {
+    let uids = status_uids(fs, who)?;
+    let first = *uids.first()?;
+    uids.iter().all(|&u| u == first).then_some(first)
+}
+
+/// This process's effective uid, read from `/proc/self/status` (the second `Uid:` field).
+pub fn self_euid(fs: &dyn Fs) -> Option<u32> {
+    status_uids(fs, "self")?.get(1).copied()
+}
+
+/// The real, effective, saved and filesystem uids on the `Uid:` line of `/proc/<who>/status`.
+fn status_uids(fs: &dyn Fs, who: &str) -> Option<Vec<u32>> {
+    let status = fs.read_to_string(Path::new(&format!("/proc/{who}/status"))).ok()?;
+    let line = status.lines().find_map(|l| l.strip_prefix("Uid:"))?;
+    let uids: Vec<u32> = line.split_whitespace().map(str::parse).collect::<Result<_, _>>().ok()?;
+    (uids.len() == 4).then_some(uids)
+}
+
+/// Which JDK tools outside `$PATH` may run for one JVM. Any local user can start a binary named
+/// `java` from a directory they own with a `jcmd` beside it, so running that `jcmd` as root would
+/// run their code as root.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trust {
+    /// The JVM runs as this process's user, who already trusts the directory it was started from.
+    SameUser,
+    /// Running as root for another user's JVM: only a tool that root owns, reached through
+    /// root-owned directories none of which is a symlink or group- or world-writable.
+    RootOwned,
+    /// Neither: only the bare `$PATH` names run, as they did before the `/proc` scan existed.
+    PathOnly,
+}
+
+impl Trust {
+    /// `euid` is this process's effective uid; `target` is the JVM's uid. Unknown is untrusted.
+    pub fn of(euid: Option<u32>, target: Option<u32>) -> Trust {
+        match (euid, target) {
+            (Some(e), Some(t)) if e == t => Trust::SameUser,
+            (Some(0), _) => Trust::RootOwned,
+            _ => Trust::PathOnly,
+        }
+    }
+
+    fn allows(self, fs: &dyn Fs, tool: &str) -> bool {
+        match self {
+            Trust::SameUser => true,
+            Trust::RootOwned => root_owned_chain(fs, Path::new(tool)),
+            Trust::PathOnly => false,
+        }
+    }
+}
+
+/// `path` and every directory above it up to `/` are owned by root, are not symlinks, and are not
+/// group- or world-writable.
+fn root_owned_chain(fs: &dyn Fs, path: &Path) -> bool {
+    path.is_absolute()
+        && path
+            .ancestors()
+            .all(|p| fs.symlink_metadata(p).is_ok_and(|m| m.file_type != FileType::Symlink && m.uid == 0 && m.mode & 0o022 == 0))
 }
 
 /// `/proc/<pid>/cmdline`: NUL-separated arguments, the last one NUL-terminated.
@@ -84,7 +151,8 @@ pub fn main_class(argv: &[String]) -> String {
 }
 
 /// The JDK tools to run for one `/proc`-discovered JVM: an absolute path for each tool found in
-/// the JVM's own `bin` or else `$JAVA_HOME/bin`; a tool found in neither stays a `$PATH` lookup.
+/// the JVM's own `bin` or else `$JAVA_HOME/bin` that [`Trust`] allows; any other tool stays a
+/// `$PATH` lookup.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ToolPaths {
     pub jcmd: Option<String>,
@@ -93,7 +161,10 @@ pub struct ToolPaths {
 
 impl ToolPaths {
     /// The JVM's own `bin` comes first: its `jcmd` speaks the attach protocol of that exact JVM.
-    pub fn resolve(fs: &dyn Fs, env: &dyn Env, exe_dir: &str) -> ToolPaths {
+    pub fn resolve(fs: &dyn Fs, env: &dyn Env, exe_dir: &str, trust: Trust) -> ToolPaths {
+        if trust == Trust::PathOnly {
+            return ToolPaths::default();
+        }
         let java_home = env.var("JAVA_HOME").unwrap_or_default();
         let mut dirs = Vec::new();
         if !exe_dir.is_empty() {
@@ -103,7 +174,9 @@ impl ToolPaths {
             dirs.push(gopath::join(&[&java_home, "bin"]));
         }
         let find = |tool: &str| {
-            dirs.iter().map(|d| gopath::join(&[d, tool])).find(|p| fs.metadata(Path::new(p)).is_ok_and(|m| m.file_type == FileType::File))
+            dirs.iter()
+                .map(|d| gopath::join(&[d, tool]))
+                .find(|p| fs.metadata(Path::new(p)).is_ok_and(|m| m.file_type == FileType::File) && trust.allows(fs, p))
         };
         ToolPaths { jcmd: find("jcmd"), jstat: find("jstat") }
     }

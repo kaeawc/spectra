@@ -545,10 +545,21 @@ fn info_json_matches_go_field_order() {
 
 // --- /proc discovery (Linux without jps) ----------------------------------------------------
 
+const UID_1000: &[u8] = b"Name:\tjava\nUid:\t1000\t1000\t1000\t1000\n";
+
 /// A Linux host with no jps: a JRE-only JVM (pid 4012, `-jar`), a JDK JVM run by class name
-/// (pid 4100), and a shell (pid 5000). Only `/opt/jdk-21` has the JDK tools.
+/// (pid 4100), and a shell (pid 5000), all uid 1000 as is this process. Only `/opt/jdk-21` has
+/// the JDK tools.
 fn proc_fixture() -> MapFs {
+    proc_fixture_as(UID_1000)
+}
+
+/// [`proc_fixture`] with this process's `/proc/self/status`.
+fn proc_fixture_as(self_status: &'static [u8]) -> MapFs {
     MapFs::new([
+        ("/proc/self/status", self_status),
+        ("/proc/4012/status", UID_1000),
+        ("/proc/4100/status", UID_1000),
         ("/proc/4012/cmdline", b"/usr/lib/jvm/jre-21/bin/java\0-Xmx2g\0-jar\0/opt/app/server.jar\0--port=9090\0".as_slice()),
         ("/proc/4100/cmdline", b"java\0-cp\0/opt/svc/lib/*\0-Dx=y\0com.example.Worker\0arg\0".as_slice()),
         ("/proc/5000/cmdline", b"bash\0".as_slice()),
@@ -601,14 +612,117 @@ fn collect_all_linux_without_jps_scans_proc() {
 #[test]
 fn proc_jvm_tools_prefer_the_jvms_own_bin() {
     let fs = proc_fixture();
+    let same = procscan::Trust::SameUser;
     let env = MapEnv::new([("JAVA_HOME", "/elsewhere/jdk-17")]);
     assert_eq!(
-        procscan::ToolPaths::resolve(&fs, &env, "/opt/jdk-21/bin"),
+        procscan::ToolPaths::resolve(&fs, &env, "/opt/jdk-21/bin", same),
         procscan::ToolPaths { jcmd: Some("/opt/jdk-21/bin/jcmd".into()), jstat: Some("/opt/jdk-21/bin/jstat".into()) }
     );
     let env = MapEnv::new([("JAVA_HOME", "/opt/jdk-21")]);
-    assert_eq!(procscan::ToolPaths::resolve(&fs, &env, "/usr/lib/jvm/jre-21/bin").jcmd.as_deref(), Some("/opt/jdk-21/bin/jcmd"));
-    assert_eq!(procscan::ToolPaths::resolve(&fs, &NO_ENV, "/usr/lib/jvm/jre-21/bin"), procscan::ToolPaths::default());
+    assert_eq!(procscan::ToolPaths::resolve(&fs, &env, "/usr/lib/jvm/jre-21/bin", same).jcmd.as_deref(), Some("/opt/jdk-21/bin/jcmd"));
+    assert_eq!(procscan::ToolPaths::resolve(&fs, &NO_ENV, "/usr/lib/jvm/jre-21/bin", same), procscan::ToolPaths::default());
+}
+
+#[test]
+fn proc_jvm_trust_follows_uids() {
+    use procscan::Trust;
+    assert_eq!(Trust::of(Some(1000), Some(1000)), Trust::SameUser);
+    assert_eq!(Trust::of(Some(0), Some(0)), Trust::SameUser);
+    assert_eq!(Trust::of(Some(0), Some(1000)), Trust::RootOwned);
+    assert_eq!(Trust::of(Some(0), None), Trust::RootOwned);
+    assert_eq!(Trust::of(Some(1000), Some(1001)), Trust::PathOnly);
+    assert_eq!(Trust::of(Some(1000), None), Trust::PathOnly);
+    assert_eq!(Trust::of(None, Some(1000)), Trust::PathOnly);
+}
+
+/// jps is missing; `jcmd`/`jstat` answer whether run by bare name or by absolute path.
+fn no_jps_any_tool(name: &str, args: &[String]) -> Result<String, String> {
+    match name {
+        "jps" => Err(format!("exec: {name:?}: executable file not found in $PATH")),
+        "ps" => Ok(String::new()),
+        _ => server_runner(name.rsplit('/').next().unwrap_or(name), args),
+    }
+}
+
+type ToolFn = fn(&str, &[String]) -> Result<String, String>;
+
+const UID_0: &[u8] = b"Name:\tspectra\nUid:\t0\t0\t0\t0\n";
+
+/// Running as root (`sudo spectra jvm`) with one JVM (pid 4100, uid 1000) started from
+/// `/opt/jdk-21/bin`, which `owners` may hand to the user or loosen.
+fn root_scan(owners: &[(&'static str, u32, u32)], env: &MapEnv) -> FnRunner<ToolFn> {
+    let fs = MapFs::new([
+        ("/proc/self/status", UID_0),
+        ("/proc/4100/status", UID_1000),
+        ("/proc/4100/cmdline", b"java\0com.example.Worker\0".as_slice()),
+        ("/proc/uptime", b"1.0 1.0\n".as_slice()),
+        ("/opt/jdk-21/bin/java", b"".as_slice()),
+        ("/opt/jdk-21/bin/jcmd", b"".as_slice()),
+        ("/opt/jdk-21/bin/jstat", b"".as_slice()),
+        ("/home/u/jdk/bin/jcmd", b"".as_slice()),
+        ("/home/u/jdk/bin/jstat", b"".as_slice()),
+    ])
+    .with_links([("/proc/4100/exe", "/opt/jdk-21/bin/java")])
+    .with_owners(owners.iter().copied())
+    .with_owners([("/home/u", 1000, 0o755), ("/home/u/jdk", 1000, 0o755), ("/home/u/jdk/bin", 1000, 0o755)]);
+    let r = FnRunner::new(no_jps_any_tool as ToolFn);
+    collect_all(&linux(&r, &fs, env), &CollectOptions { static_cache: Some(&StaticCache::new()), ..CollectOptions::default() });
+    r
+}
+
+#[test]
+fn proc_scan_as_root_runs_root_owned_jdk_tools() {
+    let r = root_scan(&[], &NO_ENV);
+    assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 1);
+    assert_eq!(r.count("jcmd", "Thread.print"), 0);
+}
+
+#[test]
+fn proc_scan_as_root_skips_a_user_owned_tool_dir() {
+    for owners in [
+        [("/opt/jdk-21/bin", 1000, 0o755)],
+        [("/opt/jdk-21", 1000, 0o755)],
+        [("/opt/jdk-21/bin/jcmd", 1000, 0o755)],
+        [("/opt", 1000, 0o755)],
+    ] {
+        let r = root_scan(&owners, &NO_ENV);
+        assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 0, "{owners:?}");
+        assert_eq!(r.count("jcmd", "Thread.print"), 1, "{owners:?}");
+    }
+}
+
+#[test]
+fn proc_scan_as_root_skips_a_group_or_world_writable_tool_dir() {
+    for owners in [[("/opt/jdk-21/bin", 0, 0o775)], [("/opt/jdk-21", 0, 0o757)], [("/opt/jdk-21/bin/jcmd", 0, 0o664)], [("/", 0, 0o1777)]] {
+        let r = root_scan(&owners, &NO_ENV);
+        assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 0, "{owners:?}");
+        assert_eq!(r.count("jcmd", "Thread.print"), 1, "{owners:?}");
+    }
+}
+
+#[test]
+fn proc_scan_as_root_skips_a_user_owned_java_home() {
+    let env = MapEnv::new([("JAVA_HOME", "/home/u/jdk")]);
+    let r = root_scan(&[("/opt/jdk-21/bin", 1000, 0o755)], &env);
+    assert_eq!(r.count("/home/u/jdk/bin/jcmd", "Thread.print"), 0);
+    assert_eq!(r.count("jcmd", "Thread.print"), 1);
+}
+
+#[test]
+fn proc_scan_as_the_same_user_trusts_their_own_tool_dir() {
+    let fs = proc_fixture().with_owners([("/opt/jdk-21", 1000, 0o775), ("/opt/jdk-21/bin", 1000, 0o777)]);
+    let r = FnRunner::new(no_jps_any_tool);
+    collect_all(&linux(&r, &fs, &NO_ENV), &CollectOptions { static_cache: Some(&StaticCache::new()), ..CollectOptions::default() });
+    assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 1);
+}
+
+#[test]
+fn proc_scan_for_another_users_jvm_keeps_path_tools() {
+    let fs = proc_fixture_as(b"Uid:\t1001\t1001\t1001\t1001\n");
+    let r = FnRunner::new(no_jps_any_tool);
+    collect_all(&linux(&r, &fs, &NO_ENV), &CollectOptions { static_cache: Some(&StaticCache::new()), ..CollectOptions::default() });
+    assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 0);
+    assert_eq!(r.count("jcmd", "Thread.print"), 2);
 }
 
 #[test]
@@ -689,6 +803,6 @@ fn proc_scan_skips_jdk_tools_and_non_java() {
     let got = procscan::discover(&fs).expect("proc listed");
     assert_eq!(
         got.into_iter().collect::<Vec<_>>(),
-        [(13, procscan::ProcJvm { main_class: "Main".into(), exe_dir: "/opt/jdk/bin".into() })]
+        [(13, procscan::ProcJvm { main_class: "Main".into(), exe_dir: "/opt/jdk/bin".into(), uid: None })]
     );
 }
