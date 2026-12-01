@@ -15,8 +15,8 @@ hosts overrides (2):
 
 listening ports (6):
   tcp/22 addr=0.0.0.0 pid=789 cmd=sshd
-  tcp/53 addr=127.0.0.53%lo pid=600 cmd=systemd-resolve
-  udp/53 addr=127.0.0.53%lo pid=600 cmd=systemd-resolve
-  tcp/443 addr=[::] pid=1011 cmd=nginx
+  tcp/53 addr=127.0.0.53 pid=600 cmd=systemd-resolve
+  udp/53 addr=127.0.0.53 pid=600 cmd=systemd-resolve
+  tcp/443 addr=:: pid=1011 cmd=nginx
   udp/5353 addr=0.0.0.0
   tcp/9100 addr=*

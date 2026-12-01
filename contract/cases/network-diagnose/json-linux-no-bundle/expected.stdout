@@ -34,14 +34,14 @@
       {
         "port": 53,
         "proto": "tcp",
-        "local_addr": "127.0.0.53%lo",
+        "local_addr": "127.0.0.53",
         "pid": 600,
         "command": "systemd-resolve"
       },
       {
         "port": 443,
         "proto": "tcp",
-        "local_addr": "[::]",
+        "local_addr": "::",
         "pid": 1011,
         "command": "nginx"
       },
@@ -53,7 +53,7 @@
       {
         "port": 53,
         "proto": "udp",
-        "local_addr": "127.0.0.53%lo",
+        "local_addr": "127.0.0.53",
         "pid": 600,
         "command": "systemd-resolve"
       },
