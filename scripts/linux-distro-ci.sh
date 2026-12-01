@@ -31,6 +31,9 @@
 #   CC_x86_64_unknown_linux_musl=musl-gcc scripts/linux-distro-ci.sh build /tmp/linux-dist.tar
 #   tar -xf /tmp/linux-dist.tar && scripts/linux-distro-ci.sh container alpine:3.20
 set -eu
+# pipefail is not POSIX; enable it where the shell has it (bash, busybox, dash >= 0.5.12).
+# shellcheck disable=SC3040
+(set -o pipefail) 2>/dev/null && set -o pipefail
 
 TARGET=x86_64-unknown-linux-musl
 OUT=target/$TARGET/ci
@@ -53,10 +56,23 @@ build() {
 	for c in $CRATES; do pkgs="$pkgs -p $c"; done
 		cargo build --locked --profile ci --target "$TARGET" --bin spectra --bin spectra-helper --bin spectra-mcp
 	# One line per test binary: its path and its crate directory.
+	# Keep cargo's JSON in a file so its exit status is checked: piping it straight into jq
+	# would let a failed test compile pass with a short (or empty) manifest.
 	# shellcheck disable=SC2086 # pkgs is a word list of flags.
-	cargo test --locked --profile ci --target "$TARGET" $pkgs --no-run --message-format=json |
-		jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable != null)
-			| "\(.executable) \(.manifest_path | rtrimstr("/Cargo.toml"))"' >"$MANIFEST"
+	cargo test --locked --profile ci --target "$TARGET" $pkgs --no-run --message-format=json >"$MANIFEST.json" || {
+		echo "cargo test --no-run failed; refusing to pack a partial test set" >&2
+		exit 1
+	}
+	jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable != null)
+		| "\(.executable) \(.manifest_path | rtrimstr("/Cargo.toml"))"' "$MANIFEST.json" >"$MANIFEST" || {
+		echo "could not parse cargo's test build output" >&2
+		exit 1
+	}
+	rm -f "$MANIFEST.json"
+	[ -s "$MANIFEST" ] || {
+		echo "no test binaries found in cargo's output; refusing to pack an empty test set" >&2
+		exit 1
+	}
 	root=$(pwd)
 	sed "s#$root/##g" "$MANIFEST" >"$MANIFEST.rel"
 	mv "$MANIFEST.rel" "$MANIFEST"
