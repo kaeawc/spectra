@@ -235,15 +235,18 @@ fn parses_exec_fork_and_exit_and_drops_the_environment() {
 fn other_uids_are_never_returned() {
     // Another user's process, a setuid exec (euid 0) by this user, root forking a user child,
     // and this user's process forking a child that is someone else's.
-    for line in [
+    for (i, line) in [
         exec_line(1, 502, 502, 502),
         exec_line(2, 501, 501, 0),
         exec_line(3, 501, 0, 501),
         fork_line(4, 0, 501),
         fork_line(5, 501, 502),
         exit_line(6, 0),
-    ] {
-        assert_eq!(parse_line(line.as_bytes(), 501).0, Line::OtherUid, "{line}");
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert_eq!(parse_line(line.as_bytes(), 501).0, Line::OtherUid, "case {i}");
     }
     // Root sees root's own events only.
     assert!(matches!(parse_line(exit_line(7, 0).as_bytes(), 0).0, Line::Event(_)));
@@ -262,8 +265,8 @@ fn events_without_readable_uids_fail_closed() {
         proc_json(5, 1, 501, 501, "/x"),
         proc_json(5, 1, 501, 501, "/y")
     );
-    for line in [no_token, string_uid, &no_target, &other_event, &two_events, &bad_args, "not json", "{}"] {
-        assert_eq!(parse_line(line.as_bytes(), 501).0, Line::Unparsed, "{line}");
+    for (i, line) in [no_token, string_uid, &no_target, &other_event, &two_events, &bad_args, "not json", "{}"].iter().enumerate() {
+        assert_eq!(parse_line(line.as_bytes(), 501).0, Line::Unparsed, "case {i}");
     }
 }
 
