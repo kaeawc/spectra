@@ -78,6 +78,7 @@ fn ctx(os: Kind, root: &Path) -> Ctx {
             boot_time: Err("boot time: unavailable".into()),
             load_averages: Err("load: unavailable".into()),
         }),
+        focus: Arc::new(spectra_host::focus::FixedFocus::default()),
         ..Ctx::system("dev")
     }
 }

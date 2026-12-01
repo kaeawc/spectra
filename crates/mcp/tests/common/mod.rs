@@ -72,6 +72,7 @@ pub fn fixture_ctx(case: &Case, os: Kind) -> Ctx {
         runner: Arc::new(case.runner()),
         fs: Arc::new(case.fs()),
         tz: jiff::tz::TimeZone::UTC,
+        focus: Arc::new(spectra_host::focus::FixedFocus::default()),
         ..Ctx::system("dev")
     }
 }

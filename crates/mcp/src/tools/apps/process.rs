@@ -64,8 +64,11 @@ pub(super) fn tool(deps: &Deps, ctx: &CallCtx, raw: Option<&RawValue>) -> ToolRe
     }
 }
 
+/// The table, with the focused app marked and `last_focused_at` set (macOS).
 fn collect(deps: &Deps, bundle_paths: Vec<String>, deep: bool) -> Vec<process::Info> {
-    process::collect_all(&deps.cli.process_seams(deps.os()), &CollectOptions { bundle_paths, deep })
+    let mut procs = process::collect_all(&deps.cli.process_seams(deps.os()), &CollectOptions { bundle_paths, deep });
+    spectra_cli::process::annotate_focus(&deps.cli, deps.os(), &mut procs);
+    procs
 }
 
 fn list(deps: &Deps, bundles: Vec<String>, deep: bool, limit: i64, include_raw: bool) -> ToolResult {

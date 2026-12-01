@@ -12,6 +12,7 @@ use spectra_base::gojson::{Encoder, GoDuration, GoTime};
 use spectra_base::hostos::Kind;
 use spectra_base::proc::CancelToken;
 use spectra_host::classify::{self, Classifier};
+use spectra_host::focus;
 use spectra_host::gosort;
 use spectra_host::process::{self, CollectOptions, Family, Info, TreeNode};
 
@@ -21,7 +22,7 @@ use crate::flags::{FlagSet, goconv};
 /// What [`crate::api::process`] reads (the flags of `spectra process`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
-    /// rss, vsz, cpu, mem, elapsed, startedat, pid or cmd.
+    /// rss, vsz, cpu, mem, elapsed, startedat, pid, cmd or last-focused.
     pub sort: String,
     /// Only the first N rows (or families); 0 means all.
     pub top: i64,
@@ -133,7 +134,7 @@ pub fn collect_with(ctx: &Ctx, opts: &Options, warm: Option<(&Classifier, &Cance
     let os = ctx.os.resolve();
     let seams = ctx.process_seams(os);
     let deep = opts.deep || opts.fd_breakdown;
-    let procs: Vec<Info> = process::collect_all(&seams, &CollectOptions { deep, ..CollectOptions::default() })
+    let mut procs: Vec<Info> = process::collect_all(&seams, &CollectOptions { deep, ..CollectOptions::default() })
         .into_iter()
         .filter(|p| matches(p, &filters))
         .collect();
@@ -141,15 +142,18 @@ pub fn collect_with(ctx: &Ctx, opts: &Options, warm: Option<(&Classifier, &Cance
     if procs.is_empty() {
         return Ok(report);
     }
+    annotate_focus(ctx, os, &mut procs);
     if opts.group_by == "family" {
         let mut fams = process::group_families(&procs, ctx.clock.now(), 0);
+        if opts.sort == SORT_LAST_FOCUSED {
+            focus::sort_families_by_last_focused(&mut fams);
+        }
         if opts.top > 0 && (opts.top as usize) < fams.len() {
             fams.truncate(opts.top as usize);
         }
         report.view = View::Families(fams);
         return Ok(report);
     }
-    let mut procs = procs;
     if !sort_processes(&mut procs, &opts.sort) {
         return Err(Error::Sort(opts.sort.clone()));
     }
@@ -165,6 +169,15 @@ pub fn collect_with(ctx: &Ctx, opts: &Options, warm: Option<(&Classifier, &Cance
     }
     report.view = if opts.tree { View::Tree(process::build_tree(&procs)) } else { View::Rows(procs) };
     Ok(report)
+}
+
+/// `--sort last-focused`: most recently focused first, never-focused processes last.
+pub const SORT_LAST_FOCUSED: &str = "last-focused";
+
+/// Marks the focused app's process and sets `last_focused_at` (macOS; nothing on Linux).
+pub fn annotate_focus(ctx: &Ctx, os: Kind, procs: &mut [Info]) {
+    let reading = focus::read(os, ctx.focus.as_ref(), ctx.clock.now(), &ctx.tz);
+    focus::annotate(procs, &reading);
 }
 
 /// The classifier Go's `processClassify` makes: over the context's runner and filesystem, for
@@ -216,6 +229,7 @@ pub fn sort_processes(procs: &mut [Info], by: &str) -> bool {
         "mem" => gosort::slice(procs, |a, b| a.mem_percent > b.mem_percent),
         "elapsed" => gosort::slice(procs, |a, b| a.elapsed > b.elapsed),
         "startedat" => gosort::slice(procs, |a, b| a.started_at.instant < b.started_at.instant),
+        SORT_LAST_FOCUSED => focus::sort_by_last_focused(procs),
         _ => return false,
     }
     true
@@ -265,7 +279,7 @@ fn vsz_bytes(p: &Info) -> u64 {
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let mut fs = FlagSet::new("spectra process");
     let as_json = fs.bool("json", false, "Emit JSON instead of a human summary");
-    let sort = fs.string("sort", "rss", "Sort by: rss, vsz, cpu, mem, elapsed, startedat, pid, or cmd");
+    let sort = fs.string("sort", "rss", "Sort by: rss, vsz, cpu, mem, elapsed, startedat, pid, cmd, or last-focused");
     let top = fs.int("top", 0, "Show only top N processes (0 = all)");
     let deep = fs.bool("deep", false, "Enrich with open FD count and listening ports via lsof (slower)");
     let fd_breakdown = fs.bool("fd-breakdown", false, "Show typed FD columns (implies --deep)");
@@ -318,6 +332,7 @@ fn write_report(cli: &mut Cli<'_>, report: &Report, opts: &Options, as_json: boo
     // Go's json.NewEncoder(os.Stdout) with SetIndent("", "  ").
     let enc = Encoder { indent: true, escape_html: true };
     let cols = ClassColumns::new(opts.classify, cli.os);
+    let last = FocusColumn(opts.sort == SORT_LAST_FOCUSED);
     match &report.view {
         View::Empty => {
             let _ = writeln!(cli.stderr, "no processes found");
@@ -331,23 +346,27 @@ fn write_report(cli: &mut Cli<'_>, report: &Report, opts: &Options, as_json: boo
         View::Tree(roots) if as_json => {
             let _ = enc.encode(&mut *cli.stdout, roots);
         }
-        View::Tree(roots) => write_tree(cli.stdout, roots, &cols),
+        View::Tree(roots) => write_tree(cli.stdout, roots, last, &cols),
         View::Rows(procs) if as_json => {
             let _ = enc.encode(&mut *cli.stdout, procs);
         }
-        View::Rows(procs) => write_rows(cli.stdout, procs, opts.deep, opts.fd_breakdown, &cols),
+        View::Rows(procs) => write_rows(cli.stdout, procs, opts.deep, opts.fd_breakdown, last, &cols),
     }
     0
 }
 
 /// Go's `groupByConflict`: `--group-by family` with a flag that changes or breaks family
-/// attribution (filters drop ancestors; `--sort` and `--tree` do not apply to families).
+/// attribution (filters drop ancestors; `--sort` and `--tree` do not apply to families). The one
+/// sort that does apply is `--sort last-focused`, which orders families by their newest member.
 fn group_by_conflict(fs: &FlagSet, group_by: &str) -> Option<String> {
     if group_by != "family" {
         return Some(Error::GroupBy(group_by.to_string()).to_string());
     }
     let mut bad = Vec::new();
     fs.visit(|f| {
+        if f.name == "sort" && f.value().string() == SORT_LAST_FOCUSED {
+            return;
+        }
         if ["sort", "tree", "ppid", "user", "min-rss", "min-vsz", "min-elapsed", "classify"].contains(&f.name.as_str()) {
             bad.push(format!("--{}", f.name));
         }
@@ -401,8 +420,37 @@ impl ClassColumns {
     }
 }
 
-fn write_rows(out: &mut dyn Write, procs: &[Info], deep: bool, fd_breakdown: bool, cols: &ClassColumns) {
-    let (h, w) = (cols.header(), cols.width());
+/// The LAST FOCUSED column `--sort last-focused` adds before the class columns; empty otherwise.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FocusColumn(pub bool);
+
+impl FocusColumn {
+    pub fn header(self) -> String {
+        if self.0 { format!("{:<20}  ", "LAST FOCUSED") } else { String::new() }
+    }
+
+    pub fn row(self, p: &Info) -> String {
+        if !self.0 {
+            return String::new();
+        }
+        let at = if p.focused { "now".to_string() } else { p.last_focused_at.as_ref().map_or_else(|| "-".to_string(), started_string) };
+        format!("{at:<20}  ")
+    }
+
+    pub fn width(self) -> usize {
+        if self.0 { 22 } else { 0 }
+    }
+}
+
+/// The COMMAND cell: the focused app's process is marked.
+fn command_cell(p: &Info, n: usize) -> String {
+    let cmd = truncate(&p.command, n);
+    if p.focused { format!("{cmd}  (focused)") } else { cmd }
+}
+
+fn write_rows(out: &mut dyn Write, procs: &[Info], deep: bool, fd_breakdown: bool, last: FocusColumn, cols: &ClassColumns) {
+    let h = last.header() + &cols.header();
+    let w = last.width() + cols.width();
     if fd_breakdown {
         let _ = writeln!(
             out,
@@ -424,7 +472,7 @@ fn write_rows(out: &mut dyn Write, procs: &[Info], deep: bool, fd_breakdown: boo
     for p in procs {
         let thr = if p.thread_count > 0 { p.thread_count.to_string() } else { "-".into() };
         let cpu = if p.cpu_pct > 0.0 { format!("{:.1}%", p.cpu_pct) } else { "-".into() };
-        let row = cols.row(p);
+        let row = last.row(p) + &cols.row(p);
         if fd_breakdown {
             let b = p.fd_breakdown.unwrap_or_default();
             let _ = writeln!(
@@ -440,7 +488,7 @@ fn write_rows(out: &mut dyn Write, procs: &[Info], deep: bool, fd_breakdown: boo
                 b.char,
                 b.kqueue,
                 b.other,
-                truncate(&p.command, 40)
+                command_cell(p, 40)
             );
         } else if deep {
             let _ = writeln!(
@@ -449,7 +497,7 @@ fn write_rows(out: &mut dyn Write, procs: &[Info], deep: bool, fd_breakdown: boo
                 p.pid,
                 human_size_kib(p.rss_kib),
                 fd_string(p),
-                truncate(&p.command, 45)
+                command_cell(p, 45)
             );
         } else {
             let _ = writeln!(
@@ -461,35 +509,36 @@ fn write_rows(out: &mut dyn Write, procs: &[Info], deep: bool, fd_breakdown: boo
                 human_size_bytes(vsz_bytes(p)),
                 percent_string(p.mem_percent),
                 started_string(&p.started_at),
-                truncate(&p.command, 40)
+                command_cell(p, 40)
             );
         }
     }
 }
 
-fn write_tree(out: &mut dyn Write, roots: &[TreeNode], cols: &ClassColumns) {
-    let _ = writeln!(out, "{:<7}  {:<7}  {:<20}  {}COMMAND", "PID", "PPID", "STARTED", cols.header());
-    let _ = writeln!(out, "{}", "-".repeat(76 + cols.width()));
+fn write_tree(out: &mut dyn Write, roots: &[TreeNode], last: FocusColumn, cols: &ClassColumns) {
+    let _ = writeln!(out, "{:<7}  {:<7}  {:<20}  {}{}COMMAND", "PID", "PPID", "STARTED", last.header(), cols.header());
+    let _ = writeln!(out, "{}", "-".repeat(76 + last.width() + cols.width()));
     for r in roots {
-        write_tree_node(out, r, 0, cols);
+        write_tree_node(out, r, 0, last, cols);
     }
 }
 
-fn write_tree_node(out: &mut dyn Write, node: &TreeNode, depth: usize, cols: &ClassColumns) {
+fn write_tree_node(out: &mut dyn Write, node: &TreeNode, depth: usize, last: FocusColumn, cols: &ClassColumns) {
     let p = &node.info;
     let width = 50usize.saturating_sub(depth * 2).max(20);
     let _ = writeln!(
         out,
-        "{:<7}  {:<7}  {:<20}  {}{}{}",
+        "{:<7}  {:<7}  {:<20}  {}{}{}{}",
         p.pid,
         p.ppid,
         started_string(&p.started_at),
+        last.row(p),
         cols.row(p),
         "  ".repeat(depth),
-        truncate(&p.command, width)
+        command_cell(p, width)
     );
     for c in &node.children {
-        write_tree_node(out, c, depth + 1, cols);
+        write_tree_node(out, c, depth + 1, last, cols);
     }
 }
 

@@ -99,6 +99,8 @@ fn ctx(case: &Case, os: Kind, version: &str) -> Ctx {
         fs: Arc::new(case.fs()),
         // Recorded commands measure in-process, as the recordings did.
         reports: Arc::new(spectra_cli::reports::NoDaemon),
+        // No focused app: the recordings predate focus reporting (#864).
+        focus: Arc::new(spectra_host::focus::FixedFocus::default()),
         ..Ctx::system(version)
     }
 }
