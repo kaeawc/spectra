@@ -1,6 +1,7 @@
 //! The Linux backend (Go's `netstate/linux.go`): `/proc/net/route`, `/etc/resolv.conf` and
-//! `/sys/class/net` through the [`Fs`], the proxy variables through the [`Env`], and `ss`
-//! through the [`Runner`].
+//! `/sys/class/net` through the [`Fs`], the proxy variables through the [`Env`], and the socket
+//! tables from netlink `sock_diag` (`super::sockdiag`), falling back to `ss` through the
+//! [`Runner`] where netlink is unavailable (a seccomp sandbox, a kernel without `inet_diag`).
 
 use std::path::Path;
 
@@ -25,9 +26,10 @@ pub(super) fn collect_linux(h: &Host<'_>) -> State {
     s.listening_ports = collect_linux_listeners(h);
     s.vpn_interfaces = linux_vpn_interfaces(h.fs, "/sys/class/net");
     s.vpn_active = !s.vpn_interfaces.is_empty();
-    if let Some(out) = h.run("ss", &["-tan"]) {
-        s.established_connections_count = count_ss_established(&String::from_utf8_lossy(&out));
-    }
+    s.established_connections_count = match super::sockdiag::established_count(h.kernel) {
+        Ok(n) => n,
+        Err(_) => h.run("ss", &["-tan"]).map_or(0, |out| count_ss_established(&String::from_utf8_lossy(&out))),
+    };
     s
 }
 
@@ -101,6 +103,9 @@ pub fn proxy_from_env(env: &dyn Env) -> ProxyConfig {
 }
 
 fn collect_linux_listeners(h: &Host<'_>) -> Vec<ListeningPort> {
+    if let Ok(ports) = super::sockdiag::listeners(h.kernel, h.fs, "/proc") {
+        return ports;
+    }
     let mut ports = Vec::new();
     if let Some(out) = h.run("ss", &["-tlnp"]) {
         ports.extend(parse_ss_listen(&String::from_utf8_lossy(&out), "tcp"));

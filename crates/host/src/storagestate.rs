@@ -2,7 +2,8 @@
 //! `internal/storagestate`). All sizing is sparse-file-aware (`st_blocks * 512`) so Docker-style
 //! thin containers do not inflate the numbers.
 //!
-//! - [`volumes`]: `df -Pk`, with fstype from `mount` (macOS) or `/proc/mounts` (Linux);
+//! - [`volumes`]: `df -Pk` with fstype from `mount` (macOS); `/proc/mounts` sized by `statvfs`
+//!   (Linux, `df` as the fallback);
 //! - [`mounts`]: the macOS `getfsstat` table with each APFS volume's role from `diskutil`;
 //! - [`snapshots`]: APFS snapshots; [`spotlight`]: `mdutil` indexing status;
 //! - [`walk`], [`footprint`], [`logs`]: the `~/Library` footprint and log files, read through
@@ -162,6 +163,8 @@ pub struct Seams<'a> {
     /// Shows file times and a snapshot's name-encoded time as Go's `time.Local` does.
     pub tz: &'a TimeZone,
     pub mounts: &'a dyn MountSource,
+    /// Linux `statvfs`; [`spectra_sys::kernel::NoKernel`] makes the collector run `df`.
+    pub kernel: &'a dyn spectra_sys::kernel::Kernel,
 }
 
 /// Go's `CollectOptions` without the seams.
@@ -196,7 +199,7 @@ pub fn collect(seams: &Seams<'_>, opts: &Options) -> State {
     {
         s.mounts = mounts::convert_mounts(&raw, &run);
     }
-    s.volumes = volumes::collect_volumes(seams.fs, &run, os);
+    s.volumes = volumes::collect_volumes(seams.fs, seams.kernel, &run, os);
     if os != Kind::Linux {
         if opts.include_snapshots {
             snapshots::apply_apfs_snapshots(&mut s.volumes, &run, seams.tz);

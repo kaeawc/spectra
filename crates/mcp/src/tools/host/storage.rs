@@ -29,6 +29,7 @@ pub(super) fn storage(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
         clock: cli.clock.as_ref(),
         tz: &cli.tz,
         mounts: cli.mounts.as_ref(),
+        kernel: cli.kernel.as_ref(),
     };
     let opts = Options { app_paths: a.strings("paths"), largest_apps_n: usize::try_from(n).unwrap_or(usize::MAX), ..Options::default() };
     let state = storagestate::collect(&seams, &opts);

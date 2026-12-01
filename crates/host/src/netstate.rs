@@ -3,13 +3,15 @@
 //! tunnels and per-process throughput.
 //!
 //! macOS runs `route`, `scutil`, `lsof`, `ifconfig` and `nettop` through the [`Runner`]; Linux
-//! reads `/proc/net/route`, `/etc/resolv.conf` and `/sys/class/net` through the [`Fs`] and runs
-//! `ss`. Every source is best effort: a failed command or a missing file leaves its field empty.
+//! reads `/proc/net/route`, `/etc/resolv.conf` and `/sys/class/net` through the [`Fs`] and the
+//! socket tables through netlink `sock_diag` ([`Kernel`]), running `ss` only where netlink is
+//! unavailable. Every source is best effort: a failed command or a missing file leaves its field empty.
 //! All collection is user-privilege, read-only, no network I/O.
 
 mod connections;
 mod csv;
 mod linux;
+mod sockdiag;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
@@ -21,6 +23,7 @@ use spectra_base::fs::Fs;
 use spectra_base::gojson;
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{Cmd, RunError, Runner};
+use spectra_sys::kernel::Kernel;
 
 use crate::cmdrun;
 
@@ -125,6 +128,8 @@ pub struct Host<'a> {
     pub runner: &'a dyn Runner,
     pub fs: &'a dyn Fs,
     pub env: &'a dyn Env,
+    /// Linux socket tables; [`spectra_sys::kernel::NoKernel`] makes the collector run `ss`.
+    pub kernel: &'a dyn Kernel,
 }
 
 impl Host<'_> {

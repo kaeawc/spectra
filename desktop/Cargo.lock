@@ -3741,6 +3741,7 @@ dependencies = [
  "kae-spectra-macos",
  "kae-spectra-rules",
  "kae-spectra-store",
+ "kae-spectra-sys",
  "rune",
  "rune-kit",
  "serde",

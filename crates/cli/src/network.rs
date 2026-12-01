@@ -33,7 +33,7 @@ use crate::process::truncate;
 
 /// The netstate seams of `ctx`.
 pub fn host(ctx: &Ctx) -> netstate::Host<'_> {
-    netstate::Host { os: ctx.os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), env: ctx.env.as_ref() }
+    netstate::Host { os: ctx.os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), env: ctx.env.as_ref(), kernel: ctx.kernel.as_ref() }
 }
 
 /// What [`crate::api::network`] reports: the network state for `ctx.os` (Go's
