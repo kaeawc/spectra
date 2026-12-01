@@ -29,6 +29,8 @@ pub struct Cgroup {
     /// same working set `docker stats` shows).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memory_used_bytes: Option<u64>,
+    /// The limit less usage net of all page cache (`file`, or active plus inactive), which counts
+    /// reclaimable cache as available the way the host's MemAvailable does.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memory_available_bytes: Option<u64>,
     /// The cgroup's PSI "some" avg10 percentages (v2 only).
@@ -42,6 +44,17 @@ const CGROUP_ROOT: &str = "/sys/fs/cgroup";
 
 /// v1 reports "no limit" as the largest page-aligned int64, not "max".
 const V1_UNLIMITED: u64 = 1 << 62;
+
+/// The `memory.stat` keys for page cache: the total when the kernel reports one, else active plus
+/// inactive.
+struct FileKeys {
+    total: Option<&'static str>,
+    active: &'static str,
+    inactive: &'static str,
+}
+
+const V2_FILE_KEYS: &FileKeys = &FileKeys { total: Some("file"), active: "active_file", inactive: "inactive_file" };
+const V1_FILE_KEYS: &FileKeys = &FileKeys { total: None, active: "total_active_file", inactive: "total_inactive_file" };
 
 impl Host<'_> {
     /// The cgroup limits of this process (or of `cgroup_pid`), or `None` when the host is not
@@ -85,7 +98,7 @@ impl Host<'_> {
             q = gopath::dir(&q);
         }
         if cg.memory_limit_bytes.is_some() {
-            self.fill_memory_use(&mut cg, &format!("{mem_at}/memory.current"), &format!("{mem_at}/memory.stat"), "inactive_file");
+            self.fill_memory_use(&mut cg, &format!("{mem_at}/memory.current"), &format!("{mem_at}/memory.stat"), V2_FILE_KEYS);
         }
         let dir = gopath::join(&[CGROUP_ROOT, &rel]);
         cg.cpu_pressure = self.psi_avg10(&format!("{dir}/cpu.pressure"));
@@ -133,7 +146,7 @@ impl Host<'_> {
             && v < V1_UNLIMITED
         {
             cg.memory_limit_bytes = Some(v);
-            self.fill_memory_use(&mut cg, &format!("{dir}/memory.usage_in_bytes"), &format!("{dir}/memory.stat"), "total_inactive_file");
+            self.fill_memory_use(&mut cg, &format!("{dir}/memory.usage_in_bytes"), &format!("{dir}/memory.stat"), V1_FILE_KEYS);
         }
         Some(cg)
     }
@@ -153,14 +166,21 @@ impl Host<'_> {
         (mount != dir && self.read_file(&format!("{mount}/{probe}")).is_ok()).then_some(mount)
     }
 
-    fn fill_memory_use(&self, cg: &mut Cgroup, current_file: &str, stat_file: &str, inactive_key: &str) {
+    fn fill_memory_use(&self, cg: &mut Cgroup, current_file: &str, stat_file: &str, keys: &FileKeys) {
         let Some(cur) = self.read_uint(current_file) else { return };
-        let used = match self.stat_value(stat_file, inactive_key) {
+        let inactive = self.stat_value(stat_file, keys.inactive);
+        let used = match inactive {
             Some(inactive) if inactive <= cur => cur - inactive,
             _ => cur,
         };
+        // Available counts all page cache as reclaimable, active and inactive alike, as the
+        // host's MemAvailable does; only the working set above stays "used".
+        let file = keys.total.and_then(|k| self.stat_value(stat_file, k)).or_else(|| {
+            let active = self.stat_value(stat_file, keys.active);
+            (active.is_some() || inactive.is_some()).then(|| active.unwrap_or(0).saturating_add(inactive.unwrap_or(0)))
+        });
         let limit = cg.memory_limit_bytes.unwrap_or(0);
-        let avail = limit.saturating_sub(used);
+        let avail = limit.saturating_sub(cur.saturating_sub(file.unwrap_or(0))).min(limit);
         cg.memory_used_bytes = Some(used);
         cg.memory_available_bytes = Some(avail);
     }

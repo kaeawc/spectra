@@ -313,6 +313,31 @@ fn a_cgroup_memory_limit_binds_the_verdict() {
     assert!(out.starts_with("verdict  BACKOFF  cgroup available memory 0.2 GiB"), "{out}");
 }
 
+// Active page cache is reclaimable too: a cgroup whose usage is mostly file cache (active or
+// inactive) has that cache counted as available, as the host's MemAvailable does.
+#[test]
+fn cgroup_page_cache_counts_as_available() {
+    let fs = linux_fs("1.00 1 1 1/1 1", MEM64);
+    for (k, v) in [
+        ("/proc/self/cgroup", "0::/job\n"),
+        ("/sys/fs/cgroup/job/cgroup.controllers", "cpu memory\n"),
+        ("/sys/fs/cgroup/job/memory.max", "17179869184\n"),
+        ("/sys/fs/cgroup/job/memory.current", "15032385536\n"),
+        ("/sys/fs/cgroup/job/memory.stat", "anon 1073741824\nfile 13958643712\nactive_file 12884901888\ninactive_file 1073741824\n"),
+    ] {
+        fs.set(k, v);
+    }
+    let (code, out, err) = run_load(&fs, &["--json", "--sample", "0"]);
+    assert_eq!(code, 0, "{err}\n{out}");
+    let m = json(&out);
+    assert_eq!(m["verdict"].as_str(), Some("admit"));
+    assert_eq!(m["cgroup"]["memory_available_bytes"].as_u64(), Some(15 << 30));
+    assert_eq!(
+        m["reason"].as_str(),
+        Some("1-minute load 1.00 is below the limit 6.00 and cgroup available memory 15.0 GiB is at least 8.0 GiB")
+    );
+}
+
 // #1021: a kernel thread's comm is a name, not a path.
 #[test]
 fn kernel_thread_families_keep_the_full_name() {
