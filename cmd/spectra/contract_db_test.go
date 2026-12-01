@@ -553,6 +553,12 @@ func TestContractDbCases(t *testing.T) {
 			"MONGO_URL":    "mongodb://h/db?tlsCert\u0130ficateKeyFilePassword=s3cret",
 			"REDIS_URL":    "jdbc:sqlserver://h;password={s3;cret=x}",
 		}, cmds: failing})
+		// #990: in JDBC ";" properties an "&" is part of the value, not a separator.
+		ctDbRun(t, "db", mode+"-discover-env-jdbc-props-ampersand", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "jdbc:sqlserver://h;password=s3&cret;databaseName=d",
+			"POSTGRES_URL": "jdbc:db2://h:50000/db:user=u;password=s3&cret;",
+			"POSTGRES_DSN": "jdbc:sqlserver://h;applicationName=a&b;password=s3cret;databaseName=d",
+		}, cmds: failing})
 		ctDbRun(t, "db", mode+"-discover-env-raw-credential", ctDbCase{args: with("db", "discover"), env: map[string]string{
 			"DATABASE_URL": "scott/s3cret@h:1521/svc",
 			"POSTGRES_URL": "scott/s3cret\uff20h:1521/svc",

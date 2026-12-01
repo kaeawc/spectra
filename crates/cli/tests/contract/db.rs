@@ -432,7 +432,7 @@ fn replay(kind: &str, want: usize) {
 
 #[test]
 fn db_matches_go_through_dispatch() {
-    replay("db", 197);
+    replay("db", 199);
 }
 
 #[test]

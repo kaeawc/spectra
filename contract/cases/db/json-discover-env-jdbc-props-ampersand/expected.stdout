@@ -1,0 +1,18 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "jdbc:sqlserver://h;password=[redacted];databaseName=d"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "jdbc:db2://h:50000/db:user=u;password=[redacted];",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_DSN",
+      "value": "jdbc:sqlserver://h;applicationName=a\u0026b;password=[redacted];databaseName=d",
+      "engine": "postgres"
+    }
+  ]
+}

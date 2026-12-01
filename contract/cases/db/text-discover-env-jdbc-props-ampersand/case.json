@@ -1,0 +1,12 @@
+{
+  "args": [
+    "db",
+    "discover"
+  ],
+  "env": {
+    "DATABASE_URL": "jdbc:sqlserver://h;password=s3\u0026cret;databaseName=d",
+    "POSTGRES_DSN": "jdbc:sqlserver://h;applicationName=a\u0026b;password=s3cret;databaseName=d",
+    "POSTGRES_URL": "jdbc:db2://h:50000/db:user=u;password=s3\u0026cret;"
+  },
+  "root": false
+}
