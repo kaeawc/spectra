@@ -11,7 +11,8 @@ All tests live alongside the code they exercise:
 ## Running
 
 ```bash
-make test                                    # full suite, race detector off
+make test                                    # Rust suite (nextest, else cargo test)
+make go-test                                 # Go suite, race detector off
 go test ./... -count=1 -race                 # race detector on (CI)
 go test -v ./internal/detect/                # verbose, single package
 go test -v ./internal/detect/ -run TestDetectElectron
@@ -52,6 +53,50 @@ filesystem dependencies on `/Applications`.
 - Bundle ID prefix and SQL safety (`internal/bundleid.Valid`)
 - Wrapper following on small main executables
 - Error path: rejecting non-`.app` paths
+
+## Contract cases and known divergences
+
+The Rust port replays the Go build's recordings in `contract/cases/<kind>/<name>/`
+([parity proof](../design/rust-port.md#parity-proof)). Every replay compares through one
+function, `spectra_contract::Case::check(layer, got)` (or `assert_stdout`, `assert_stderr`,
+`assert_exit`), for the three layers a case records: stdout, stderr and the exit code.
+
+`contract/known-divergences.json` lists the cases whose Rust replay may still differ from the
+frozen Go recording. It starts empty. One entry per case, sorted by `case`:
+
+```json
+[
+  {"case": "timeline/darwin-example", "layers": ["stdout"], "issue": 881, "reason": "Rust drops the stale row Go keeps"}
+]
+```
+
+`case` is the path under `contract/cases`, `layers` the comparisons that may differ (`stdout`,
+`stderr`, `exit`), `issue` the GitHub issue tracking the difference and `reason` one line.
+
+| Listed for this layer? | Equal to Go's recording? | Result |
+| --- | --- | --- |
+| no | yes | pass |
+| no | no | fail, with the first differing line |
+| yes | no | pass, printing `known divergence #N` on stderr |
+| yes | yes | **fail**: remove the entry, the divergence is fixed |
+
+`crates/contract/tests/known_divergences.rs` fails when the file doesn't parse (unknown fields
+are refused), an entry names a case that doesn't exist, `issue` is 0, `reason` is empty or more
+than one line, a case or layer is listed twice, the entries aren't sorted, or the list holds more
+entries than the `CEILING` constant in that test. Raising `CEILING` is how a growth of the list
+is reviewed: the owner accepts it by approving that line.
+
+An entry's key is the case alone, with no OS or replayer, so it covers every replay of that case:
+the alerts replay runs each case on Linux and Darwin, and `daemon-procinfo` is replayed by the
+daemon and CLI crates. A case that differs in only one of its replays can't be listed (the other
+replay would fail as "now matches"); split it into two recordings first. One test compares Rust
+with a value derived from a recording rather than through `Case::check`, and the list doesn't
+excuse it: `a_job_answers_what_go_answered_a_direct_call` in `crates/mcp/tests/tools_report.rs`
+(`mcp/tool-report-orphans-darwin`). Listing that case means changing that test in the same PR.
+"Now matches" fires only when some test replays the listed case and layer.
+
+A difference no case can show (timeouts, cancellation, live-only error text) is not listed here;
+it goes in prose with its issue in [the Rust port design](../design/rust-port.md).
 
 ## What we deliberately do not test
 

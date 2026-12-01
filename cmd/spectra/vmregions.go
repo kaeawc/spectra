@@ -19,8 +19,11 @@ const vmregionsBin = "/usr/bin/vmmap"
 // vmregionsRunner runs a command and returns its combined output.
 type vmregionsRunner func(ctx context.Context, name string, args ...string) ([]byte, error)
 
+// vmregionsRun is the seam the contract tests replace with recorded answers.
+var vmregionsRun vmregionsRunner = defaultVmregionsRunner
+
 func runVmregions(args []string) int {
-	return runVmregionsWithIO(args, os.Stdout, os.Stderr, defaultVmregionsRunner)
+	return runVmregionsWithIO(args, os.Stdout, os.Stderr, vmregionsRun)
 }
 
 func runVmregionsWithIO(args []string, stdout, stderr io.Writer, runner vmregionsRunner) int {

@@ -1,0 +1,5 @@
+Usage of spectra lsmp:
+  -json
+    	Emit JSON instead of a human summary
+  -sudo
+    	Prepend sudo (lsmp requires root to read a task's ports)

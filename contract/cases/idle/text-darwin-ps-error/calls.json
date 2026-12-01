@@ -1,0 +1,11 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axo",
+      "pid=,time="
+    ],
+    "stderr": "ps: boom\n",
+    "exit_code": 1
+  }
+]

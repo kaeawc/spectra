@@ -1,0 +1,24 @@
+capture stopped
+  handle: cap-1
+  interface: en0
+  duration_ms: 30000
+  output_path: /Users/user/.spectra/netcap/cap-1.pcap
+  size_bytes: 4096
+capture summary
+  packets: 13
+  decoded_flows: 11
+  decode_errors: 2
+  dns: 2
+  tls_client_hello: 3
+  http: 4
+  websocket_upgrades: 2
+  dns_query: api.example.com A 192.168.1.42:53001 -> 192.168.1.1:53
+  dns_query: api.example.com AAAA 192.168.1.42:53001 -> 192.168.1.1:53
+  dns_query: www.example.com HTTPS 192.168.1.42:53001 -> 192.168.1.1:53
+  dns_query: nx.example.com A 192.168.1.1:53 -> 192.168.1.42:53001
+  tls_client_hello: example.com 192.168.1.42:51000 -> 93.184.216.34:443
+  tls_client_hello: ech-present 192.168.1.42:51001 -> 93.184.216.34:443
+  http_request: GET /api/v1/items?q=a&b=<c> 192.168.1.42:51003 -> 93.184.216.34:80
+  websocket_upgrade: GET /socket 2001:db8::1:52000 -> 2001:db8::2:8080
+  websocket_upgrade_response: 101 Switching Protocols 2001:db8::2:8080 -> 2001:db8::1:52000
+  http_response: 302 Found 93.184.216.34:80 -> 192.168.1.42:51003

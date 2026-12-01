@@ -1,0 +1,8 @@
+PID      SCORE   ENERGY  WAKE    GPU     ASRT   IO      COMMAND
+100      310.0   300.0   0.0     0.0     10.0   0.0     yes
+599      100.0   100.0   0.0     0.0     0.0    0.0     tie-a
+600      100.0   100.0   0.0     0.0     0.0    0.0     tie-b
+407      38.7    18.0    0.9     14.8    5.0    0.0     WindowServer
+91829    32.1    28.0    0.0     4.1     0.0    0.0     Claude Helper (GPU)
+500      0.1     0.0     0.1     0.0     0.0    0.0     a very long command name that is cut at fort…
+0        0.0     0.0     0.0     0.0     0.0    0.0     

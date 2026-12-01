@@ -1,0 +1,73 @@
+{
+  "mbeans": [
+    {
+      "name": "java.lang:type=Memory",
+      "class": "sun.management.MemoryImpl",
+      "attributes": [
+        {
+          "name": "Verbose",
+          "type": "boolean",
+          "readable": true,
+          "writable": true
+        },
+        {
+          "name": "HeapMemoryUsage",
+          "type": "javax.management.openmbean.CompositeData",
+          "readable": true,
+          "writable": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "gc",
+          "return_type": "void",
+          "impact": 1
+        }
+      ]
+    },
+    {
+      "name": "com.example:type=Cache,name=sessions",
+      "class": "com.example.CacheMBean",
+      "attributes": [
+        {
+          "name": "Size",
+          "type": "int",
+          "readable": true,
+          "writable": false
+        }
+      ],
+      "operations": [
+        {
+          "name": "clear",
+          "return_type": "void",
+          "impact": 1
+        },
+        {
+          "name": "find",
+          "return_type": "java.lang.String",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "java.lang.String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "java.lang:type=Threading",
+      "class": "sun.management.ThreadImpl",
+      "attributes": [
+        {
+          "name": "ThreadCount",
+          "type": "int",
+          "readable": true,
+          "writable": false
+        }
+      ]
+    },
+    {
+      "name": "JMImplementation:type=MBeanServerDelegate"
+    }
+  ]
+}

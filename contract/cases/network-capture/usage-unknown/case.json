@@ -1,0 +1,8 @@
+{
+  "args": [
+    "network",
+    "capture",
+    "replay"
+  ],
+  "os": "darwin"
+}

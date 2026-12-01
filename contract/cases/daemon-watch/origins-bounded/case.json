@@ -1,0 +1,135 @@
+{
+  "os": "linux",
+  "ncpu": 4,
+  "nproc_limit": 0,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "origin_max_records": 4,
+  "steps": [
+    {
+      "op": "spawn",
+      "ms": 5000,
+      "procs": [
+        {
+          "pid": 1000,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1001,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1002,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "spawn",
+      "ms": 5000,
+      "procs": [
+        {
+          "pid": 1003,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1004,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1005,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "spawn",
+      "ms": 5000,
+      "procs": [
+        {
+          "pid": 1006,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1007,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1008,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "spawn",
+      "ms": 5000,
+      "procs": [
+        {
+          "pid": 1009,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1010,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        },
+        {
+          "pid": 1011,
+          "ppid": 1,
+          "uid": 501,
+          "comm": "x",
+          "start": "2026-11-28T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.origins",
+      "params": {
+        "processes": [
+          {
+            "pid": 1000,
+            "start_time": "2026-11-28T09:00:00Z"
+          },
+          {
+            "pid": 1009,
+            "start_time": "2026-11-28T09:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

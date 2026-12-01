@@ -1,0 +1,1 @@
+{"protocol":"spectra-daemon/1","version":"dev+abc123.dirty","pid":4242,"started_at":"2026-11-28T10:00:00.123456-06:00","uptime_seconds":12.5,"socket":"/Users/user/.spectra/daemon.sock","methods":["daemon.profile","daemon.shutdown","daemon.status"]}

@@ -1,6 +1,11 @@
 //! macOS calls that the Go build made through cgo (`internal/memstate`, `internal/sysinfo`,
 //! `internal/process`).
 
+pub mod ioreport;
+pub mod mounts;
+
+pub use mounts::{MountEntry, getfsstat};
+
 use std::ffi::{CStr, CString, c_int, c_void};
 use std::io;
 use std::mem::{MaybeUninit, size_of};
@@ -84,11 +89,7 @@ pub fn swap_usage() -> io::Result<SwapUsage> {
 }
 
 /// The kernel's page size in bytes.
-pub fn page_size() -> u64 {
-    // SAFETY: sysconf has no preconditions.
-    let n = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    u64::try_from(n).unwrap_or(4096)
-}
+pub use crate::page_size;
 
 /// `host_statistics64(HOST_VM_INFO64)` page counts.
 pub type VmStatistics64 = libc::vm_statistics64;
@@ -259,6 +260,129 @@ pub fn proc_pidpath(pid: i32) -> io::Result<String> {
     String::from_utf8(buf).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
+/// What `PROC_PIDTASKALLINFO` says about a process that `spectra process` reports.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TaskAllInfo {
+    /// `ptinfo.pti_threadnum`.
+    pub thread_count: i32,
+    /// `pbsd.pbi_name` up to its NUL.
+    pub bsd_name: String,
+}
+
+/// The thread count and BSD short name of `pid`, from one `PROC_PIDTASKALLINFO` call (Go's
+/// `collectProcessDetails`).
+pub fn proc_task_all_info(pid: i32) -> io::Result<TaskAllInfo> {
+    let mut info = MaybeUninit::<libc::proc_taskallinfo>::zeroed();
+    let size = size_of::<libc::proc_taskallinfo>() as c_int;
+    // SAFETY: `info` is a zeroed `proc_taskallinfo` of `size` bytes, the struct this flavor fills.
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTASKALLINFO, 0, info.as_mut_ptr().cast::<c_void>(), size) };
+    if n != size {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: the call filled the whole struct (n == size), which holds only integers and arrays.
+    let info = unsafe { info.assume_init() };
+    let name: Vec<u8> = info.pbsd.pbi_name.iter().map(|&c| c as u8).collect();
+    let end = name.iter().position(|&b| b == 0).unwrap_or(name.len());
+    Ok(TaskAllInfo { thread_count: info.ptinfo.pti_threadnum, bsd_name: String::from_utf8_lossy(&name[..end]).into_owned() })
+}
+
+/// The raw `kern.procargs2` buffer of `pid` (`sysctl({CTL_KERN, KERN_PROCARGS2, pid})`): argc,
+/// the exec path and the argument and environment strings, as Go's
+/// `unix.SysctlRaw("kern.procargs2", pid)` returns it.
+pub fn procargs2(pid: i32) -> io::Result<Vec<u8>> {
+    let mut mib = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid];
+    let mut len: libc::size_t = 0;
+    // SAFETY: `mib` holds 3 valid ints and its length is passed; a null old-value pointer asks
+    // only for the size, written to `len`.
+    let rc = unsafe { libc::sysctl(mib.as_mut_ptr(), 3, std::ptr::null_mut(), &mut len, std::ptr::null_mut(), 0) };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut buf = vec![0u8; len];
+    // SAFETY: `buf` has `len` writable bytes and `len` says so; the kernel writes at most that
+    // many and stores the written length back in `len`.
+    let rc = unsafe { libc::sysctl(mib.as_mut_ptr(), 3, buf.as_mut_ptr().cast::<c_void>(), &mut len, std::ptr::null_mut(), 0) };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    buf.truncate(len);
+    Ok(buf)
+}
+
+/// One process of [`list_processes`]. A process whose BSD info could not be read (`known` is
+/// false) still counts: only its pid is real.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProcRow {
+    pub pid: i32,
+    pub ppid: i32,
+    /// The real uid.
+    pub uid: u32,
+    pub comm: String,
+    pub start_sec: i64,
+    pub start_usec: i64,
+    pub known: bool,
+}
+
+/// Every process on the host with its parent, real uid, short command name and start time: the
+/// pids from `proc_listallpids`, each described by `PROC_PIDTBSDINFO` (what Go's
+/// `kern.proc.all` sysctl returns).
+pub fn list_processes() -> io::Result<Vec<ProcRow>> {
+    // SAFETY: a null buffer with size 0 only asks how many pids the list holds.
+    let count = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) };
+    if count <= 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let slots = pid_slots(count);
+    let mut pids = vec![0 as c_int; slots];
+    let size = pid_buffer_bytes(slots);
+    // SAFETY: `pids` has `slots` writable ints, `size` bytes, as the size passed says.
+    let got = unsafe { libc::proc_listallpids(pids.as_mut_ptr().cast::<c_void>(), size) };
+    if got <= 0 {
+        return Err(io::Error::last_os_error());
+    }
+    pids.truncate(pids_returned(got, slots));
+    Ok(pids.into_iter().filter(|&p| p > 0).map(proc_row).collect())
+}
+
+/// Slots to allocate for a pid list of `count` entries, with room for processes that start
+/// between the two `proc_listallpids` calls. The call reports counts of pids, not bytes
+/// (libproc divides the byte length by `sizeof(int)` before returning it).
+fn pid_slots(count: c_int) -> usize {
+    usize::try_from(count).unwrap_or(0) + 64
+}
+
+/// The byte size of a `slots`-entry pid buffer, the unit the call's size argument takes.
+fn pid_buffer_bytes(slots: usize) -> c_int {
+    c_int::try_from(slots * size_of::<c_int>()).unwrap_or(c_int::MAX)
+}
+
+/// How many entries of a `slots`-entry buffer the call filled when it returned `got`.
+fn pids_returned(got: c_int, slots: usize) -> usize {
+    usize::try_from(got).unwrap_or(0).min(slots)
+}
+
+fn proc_row(pid: c_int) -> ProcRow {
+    let mut info = MaybeUninit::<libc::proc_bsdinfo>::zeroed();
+    let size = size_of::<libc::proc_bsdinfo>() as c_int;
+    // SAFETY: `info` is a zeroed `proc_bsdinfo` of `size` bytes, the struct this flavor fills.
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTBSDINFO, 0, info.as_mut_ptr().cast::<c_void>(), size) };
+    if n != size {
+        return ProcRow { pid, ppid: 0, uid: 0, comm: String::new(), start_sec: 0, start_usec: 0, known: false };
+    }
+    // SAFETY: the call filled the whole struct (n == size), which holds only integers and arrays.
+    let info = unsafe { info.assume_init() };
+    let comm: Vec<u8> = info.pbi_comm.iter().map(|&c| c as u8).take_while(|&b| b != 0).collect();
+    ProcRow {
+        pid,
+        ppid: i32::try_from(info.pbi_ppid).unwrap_or(0),
+        uid: info.pbi_ruid,
+        comm: String::from_utf8_lossy(&comm).into_owned(),
+        start_sec: i64::try_from(info.pbi_start_tvsec).unwrap_or(0),
+        start_usec: i64::try_from(info.pbi_start_tvusec).unwrap_or(0),
+        known: true,
+    }
+}
+
 /// The BSD short name (`pbi_name`, up to 32 bytes) of `pid` from `PROC_PIDTASKALLINFO`.
 pub fn proc_bsd_name(pid: i32) -> io::Result<String> {
     let mut info = MaybeUninit::<libc::proc_taskallinfo>::zeroed();
@@ -281,6 +405,27 @@ mod tests {
 
     fn own_pid() -> i32 {
         std::process::id() as i32
+    }
+
+    #[test]
+    fn pid_list_sizes_are_counts_not_bytes() {
+        // 500 pids: 564 slots, 2256 bytes. Treating the 500 as bytes would size 125 slots.
+        let slots = pid_slots(500);
+        assert_eq!(slots, 564);
+        assert_eq!(pid_buffer_bytes(slots), 564 * 4);
+        // The second call returns the number of pids it wrote, never more than the buffer holds.
+        assert_eq!(pids_returned(500, slots), 500);
+        assert_eq!(pids_returned(900, slots), 564);
+        assert_eq!(pids_returned(-1, slots), 0);
+    }
+
+    #[test]
+    fn list_processes_sees_more_than_a_sixteenth_of_the_table() {
+        let rows = list_processes().expect("list");
+        assert!(rows.iter().any(|r| r.pid == own_pid() && r.known));
+        // SAFETY: a null buffer with size 0 only asks how many pids the list holds.
+        let count = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) } as usize;
+        assert!(rows.len() * 2 >= count, "{} rows of {count} pids", rows.len());
     }
 
     #[test]
@@ -326,6 +471,18 @@ mod tests {
         let name = proc_bsd_name(own_pid()).expect("own name");
         assert!(!name.is_empty());
         assert!(path.contains(&name), "{path} vs {name}");
+    }
+
+    #[test]
+    fn own_task_info_and_procargs2() {
+        let info = proc_task_all_info(own_pid()).expect("own task info");
+        assert!(info.thread_count >= 1, "{info:?}");
+        assert_eq!(info.bsd_name, proc_bsd_name(own_pid()).expect("name"));
+        let raw = procargs2(own_pid()).expect("own procargs2");
+        let argc = u32::from_ne_bytes([raw[0], raw[1], raw[2], raw[3]]) as usize;
+        assert_eq!(argc, std::env::args().count());
+        assert!(proc_task_all_info(i32::MAX).is_err());
+        assert!(procargs2(i32::MAX).is_err());
     }
 
     #[test]

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/lsmp",
+    "args": [
+      "-p",
+      "4012"
+    ],
+    "stdout": "Process (4012) : Sketcher\n  name      ipc-object    rights     flags   boost  reqs  recv  send sonce oref  qlimit  msgcount  context            identifier  type\n---------   ----------  ----------  -------- -----  ---- ----- ----- ----- ----  ------  --------  ------------------ ----------- ------------\n0x00000103  0x9a1b2c3d  recv        --------     0  ---      1               N        5         0  0x0000000000000000                (4012) Sketcher\n0x00000207  0x9a1b2c4e  send        --------        ---            2                                                0x00000000  TASK-CONTROL SELF (4012) Sketcher\n0x0000030b  0x9a1b2c5f  send        --------        ---            1                                                0x00000000  THREAD-CONTROL (4012) Sketcher\n0x0000040f  0x9a1b2c60  send-once   --------        ---                  1                                          0x00000000  (99) launchd\n0x00000513  0x9a1b2c71  port-set    --------        ---      2\n  +     recv        --------     0  ---      1               N        5         0  0x0000000000000000                (4012) Sketcher\n-           0x9a1b2c82  recv        --------     0  ---      1               N        5         0  0x0000000000000000\n0x00000617  0x9a1b2c93  dead-name   --------        ---            1\n0x0000071B  0x9a1b2ca4  send        --------        ---            1                                                0x00000000  (88) Helper\n0x0000081f\ntotal     9\n",
+    "exit_code": 0
+  }
+]

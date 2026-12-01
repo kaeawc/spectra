@@ -54,9 +54,17 @@ type ownerFind = owner.FindFunc
 // ownerUnder lists processes working under directories; tests substitute it.
 type ownerUnder = owner.UnderFunc
 
+// newOwnerFinder and ownerGetwd are what runOwner resolves queries with; the
+// contract tests replace them to inject the host.
+var (
+	newOwnerFinder = func() owner.Finder { return owner.Finder{} }
+	ownerGetwd     = os.Getwd
+)
+
 func runOwner(args []string) int {
-	cwd, _ := os.Getwd()
-	return runOwnerWithIO(args, os.Stdout, os.Stderr, cwd, owner.Finder{}.Find, owner.Finder{}.Under)
+	cwd, _ := ownerGetwd()
+	f := newOwnerFinder()
+	return runOwnerWithIO(args, os.Stdout, os.Stderr, cwd, f.Find, f.Under)
 }
 
 func runOwnerWithIO(args []string, stdout, stderr io.Writer, cwd string, find ownerFind, under ownerUnder) int {

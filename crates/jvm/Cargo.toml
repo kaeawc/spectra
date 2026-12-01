@@ -1,0 +1,35 @@
+[package]
+name = "kae-spectra-jvm"
+description = "Spectra's JVM inspection: discovery through jps, jcmd and jstat, thread dumps, runtime identification, and the runtime-neutral thread, recording and profile models; embeds agent/spectra-agent.jar."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_jvm"
+doctest = false
+
+[dependencies]
+jiff = { workspace = true }
+serde = { workspace = true }
+spectra-base = { workspace = true }
+# JDK attribution (toolchain's JDK inventory), a process's argv, and Go's error texts.
+spectra-host = { workspace = true }
+# Thread-dump headers, lock lines and deadlock sections (Go regexp syntax).
+regex = { workspace = true }
+# A jar's META-INF/MANIFEST.MF, usually deflated, for the -jar manifest Class-Path.
+flate2 = { workspace = true }
+# The agent's answers: Go's json.Unmarshal (gojsondecode) into `any` values, and the MBean catalog
+# (appinspect); Go-exact case folding (gostrings).
+serde_json = { workspace = true }
+spectra-macos = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

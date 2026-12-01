@@ -1,0 +1,17 @@
+    0.1s  rss     102400 KiB
+   60.0s  rss     133120 KiB
+  120.0s  rss     106496 KiB
+  180.1s  rss     137216 KiB
+  240.1s  rss     110592 KiB
+  300.1s  rss     141312 KiB
+  360.1s  rss     114688 KiB
+  420.1s  rss     145408 KiB
+  480.1s  rss     118784 KiB
+
+Summary for app (pid 400) over 480.1s
+  samples: 9
+  min: 102400 KiB  max: 145408 KiB
+  first: 102400 KiB  last: 118784 KiB
+  net change: +16384 KiB
+  growth rate: +2048.0 KiB/min
+  verdict: growing under a sawtooth

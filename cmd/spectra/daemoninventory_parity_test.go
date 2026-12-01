@@ -124,7 +124,7 @@ func timelineFixture() []timeline.Source {
 			return logquery.Result{Entries: []logquery.LogEntry{
 				{Timestamp: time.Date(2026, 1, 1, 11, 45, 0, 0, time.UTC), Process: "kernel", EventMessage: "oops <&>", MessageType: "Error"},
 			}}, nil
-		}},
+		}, Now: fixedNow},
 		timeline.InstallSource{Fetch: func(context.Context) ([]updates.InstallEntry, error) {
 			return []updates.InstallEntry{{Name: "App", Version: "2", InstallDate: time.Date(2026, 1, 1, 11, 50, 0, 0, time.UTC)}}, nil
 		}},

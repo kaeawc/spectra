@@ -1,6 +1,6 @@
 //! Headless runs of the Storage page: the sidebar row, what opening it reads (Time Machine only),
-//! the low-space warning, Measure and Look inside with a fake Spectra that records what it was
-//! asked, Stop, and the failure states.
+//! the low-space warning, Measure and Look inside with a fake command layer that records what it
+//! was asked, Stop, and the failure states.
 
 use std::sync::Arc;
 
@@ -10,14 +10,15 @@ use crate::app::{App, init};
 use crate::groups::Nav;
 use crate::sample::sample_scene;
 use crate::sample_storage::{
-    DU_LOGS, storage_failed_scene, storage_inside_scene, storage_measuring_scene, storage_scene,
+    du_logs, storage_failed_scene, storage_inside_scene, storage_measuring_scene, storage_scene,
 };
-use crate::storage::tests::{Fake, ok};
+use crate::storage::tests::Fake;
 
 fn scene_with(f: fn(&mut App), fake: Fake) -> (Runtime<App>, Arc<Fake>) {
     let fake = Arc::new(fake);
     let mut s = init();
-    s.storage.runner = fake.clone();
+    s.storage.time_machine = fake.clone();
+    s.storage.sizer = fake.clone();
     s.storage.threaded = false;
     f(&mut s);
     s.storage.home = "/Users/me".into();
@@ -95,11 +96,8 @@ fn the_storage_row_opens_the_page_and_reads_only_time_machine() {
     assert_eq!(rt.state.nav, Nav::Storage);
     assert!(has(&mut rt, "st-page"));
     land(&mut rt);
-    assert_eq!(
-        fake.calls(),
-        vec![vec!["timemachine".to_owned(), "--json".to_owned()]],
-        "opening the page sizes nothing"
-    );
+    assert_eq!(fake.tm_reads(), 1, "opening the page reads Time Machine");
+    assert!(fake.dus().is_empty(), "and sizes nothing");
     assert!(has(&mut rt, "st-tm-list"));
     assert!(has(&mut rt, "st-library-empty"));
     assert_eq!(rt.state.shortcut_target(), None);
@@ -135,7 +133,7 @@ fn measure_runs_du_on_library_and_lists_its_biggest_folders() {
     land(&mut rt);
     assert_eq!(
         fake.dus(),
-        vec![crate::storage::du_args("/Users/me/Library")]
+        vec![crate::storage::du_options("/Users/me/Library")]
     );
     assert_eq!(
         text_of(&mut rt, "st-lib-dir-0-name").as_deref(),
@@ -159,7 +157,7 @@ fn measure_runs_du_on_library_and_lists_its_biggest_folders() {
 #[test]
 fn look_inside_opens_a_folder_and_back_closes_it() {
     let fake = Fake {
-        du: ok(DU_LOGS),
+        du: Ok(du_logs()),
         ..Fake::new()
     };
     let (mut rt, fake) = scene_with(storage_scene, fake);
@@ -167,7 +165,7 @@ fn look_inside_opens_a_folder_and_back_closes_it() {
     land(&mut rt);
     assert_eq!(
         fake.dus(),
-        vec![crate::storage::du_args("/Users/me/Library/Logs")]
+        vec![crate::storage::du_options("/Users/me/Library/Logs")]
     );
     assert_eq!(
         text_of(&mut rt, "st-in-dir-0-name").as_deref(),
@@ -191,7 +189,7 @@ fn the_inside_scene_goes_one_deeper_and_back_says_where_to() {
     press(&mut rt, "st-in-dir-0-look");
     assert_eq!(
         fake.dus(),
-        vec![crate::storage::du_args(
+        vec![crate::storage::du_options(
             "/Users/me/Library/Logs/CoreSimulator"
         )]
     );

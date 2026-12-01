@@ -1,0 +1,19 @@
+{
+  "args": [
+    "idle",
+    "--pids",
+    "110,141",
+    "--window",
+    "2s",
+    "--min-age",
+    "0s"
+  ],
+  "cwd": "/Users/user/wts/lane1",
+  "euid": 1000,
+  "now": "2026-11-23T09:59:55Z",
+  "os": "linux",
+  "page_size": 4096,
+  "self_pid": 4242,
+  "tz_offset": -21600,
+  "window": true
+}

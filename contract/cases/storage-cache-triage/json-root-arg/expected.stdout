@@ -1,0 +1,58 @@
+{
+  "root": "/Users/user/Library/Caches",
+  "entries": [
+    {
+      "path": "/Users/user/Library/Caches/com.corp.big",
+      "name": "com.corp.big",
+      "size_bytes": 10000,
+      "class": "regenerable",
+      "reason": "app runtime cache"
+    },
+    {
+      "path": "/Users/user/Library/Caches/Homebrew",
+      "name": "Homebrew",
+      "size_bytes": 5000,
+      "class": "safe",
+      "reason": "build/tooling cache (homebrew)"
+    },
+    {
+      "path": "/Users/user/Library/Caches/Slack",
+      "name": "Slack",
+      "size_bytes": 3300,
+      "class": "risky",
+      "reason": "contains possible non-cache data: .ldb"
+    },
+    {
+      "path": "/Users/user/Library/Caches/go-build",
+      "name": "go-build",
+      "size_bytes": 3000,
+      "class": "safe",
+      "reason": "build/tooling cache (go-build)"
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.corp.private",
+      "name": "com.corp.private",
+      "size_bytes": 910,
+      "class": "risky",
+      "reason": "contains possible non-cache data: cookie, .sqlite"
+    },
+    {
+      "path": "/Users/user/Library/Caches/emptydir",
+      "name": "emptydir",
+      "size_bytes": 0,
+      "class": "regenerable",
+      "reason": "app runtime cache"
+    },
+    {
+      "path": "/Users/user/Library/Caches/guarded",
+      "name": "guarded",
+      "size_bytes": 0,
+      "class": "risky",
+      "reason": "scan incomplete (unreadable or truncated) — held back from reclaimable",
+      "incomplete": true
+    }
+  ],
+  "total_bytes": 22210,
+  "reclaimable_bytes": 18000,
+  "risky_bytes": 4210
+}

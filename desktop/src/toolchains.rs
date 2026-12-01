@@ -1,12 +1,10 @@
-//! The Toolchains page's data: what developer tooling is installed on this Mac, from
-//! `spectra toolchain --json` (Java installs, Node, Python, Go, Ruby and Rust, build tools and
-//! Homebrew).
+//! The Toolchains page's data: what developer tooling is installed on this Mac, from the command
+//! layer's `toolchain` (Java installs, Node, Python, Go, Ruby and Rust, build tools and Homebrew),
+//! called in-process.
 //!
 //! It is read once, when the page is first opened, and again on a press of Refresh; never on a
-//! timer. `toolchain` is not a daemon method, so the run seam runs the CLI, on a thread of its
-//! own with a deadline and the seam's output cap (the real output is tens of kilobytes).
-//! The JSON is read tolerantly: a missing field is an empty one, a section this app doesn't know
-//! is shown as a plain list when it looks like one, and anything else is ignored.
+//! timer. `toolchain` is not a daemon method, so the read runs here, on a thread of its own with a
+//! deadline.
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,18 +13,33 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use rune::TextEdit;
-use serde_json::Value;
+use spectra_cli::{Ctx, api};
+use spectra_host::toolchain::{BrewFormula, JdkInstall, RuntimeInstall, Toolchains};
 
 use crate::app::App;
-use crate::storage::{Ran, Runner, SpectraBin};
+use crate::direct;
 
 /// Spectra asks Homebrew and each version manager in turn; a real run took about 8 seconds.
 pub const DEADLINE: Duration = Duration::from_secs(120);
 /// Rows drawn per section before "narrow it with the search".
 pub const SHOWN: usize = 200;
 
-pub fn args() -> Vec<String> {
-    ["toolchain", "--json"].map(String::from).to_vec()
+/// Reads what is installed. Tests swap in a fake that answers from a fixture.
+pub trait Source: Send + Sync {
+    /// The installed toolchains, stopping at `deadline` or once `cancel` is set.
+    fn toolchains(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Toolchains, String>;
+}
+
+/// The command layer's `toolchain`, in-process.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Source for Direct {
+    fn toolchains(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Toolchains, String> {
+        direct::call(&self.0, deadline, cancel, |ctx| {
+            api::toolchain(ctx, spectra_cli::toolchain::Options::default())
+        })
+        .map_err(direct::ended)
+    }
 }
 
 /// One installed thing: a JDK, a runtime version, a Homebrew formula.
@@ -125,52 +138,36 @@ impl Inventory {
     }
 }
 
-fn text(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .trim()
-        .to_owned()
-}
-
-fn flag(v: &Value, key: &str) -> bool {
-    v.get(key).and_then(Value::as_bool).unwrap_or(false)
-}
-
-fn count(v: &Value, key: &str) -> u64 {
-    v.get(key).and_then(Value::as_u64).unwrap_or(0)
-}
-
-fn list<'a>(v: &'a Value, key: &str) -> impl Iterator<Item = &'a Value> {
-    v.get(key)
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter(|r| r.is_object())
-}
-
 fn mark(on: bool, word: &str, into: &mut Vec<String>) {
     if on {
         into.push(word.to_owned());
     }
 }
 
-fn jdk(v: &Value) -> (Row, u64) {
-    let major = count(v, "version_major");
+fn count(n: i64) -> u64 {
+    u64::try_from(n).unwrap_or(0)
+}
+
+fn trimmed(s: &str) -> String {
+    s.trim().to_owned()
+}
+
+fn jdk(v: &JdkInstall) -> (Row, u64) {
+    let major = count(v.version_major);
     let dotted = (major > 0).then(|| {
         format!(
             "{major}.{}.{}",
-            count(v, "version_minor"),
-            count(v, "version_patch")
+            count(v.version_minor),
+            count(v.version_patch)
         )
     });
-    let release = text(v, "release_string");
+    let release = trimmed(&v.release_string);
     let version = if release.is_empty() {
         dotted.unwrap_or_default()
     } else {
         release
     };
-    let vendor = text(v, "vendor");
+    let vendor = trimmed(&v.vendor);
     let mut name = if major > 0 {
         format!("Java {major}")
     } else {
@@ -180,21 +177,21 @@ fn jdk(v: &Value) -> (Row, u64) {
         name = format!("{name} · {vendor}");
     }
     let mut marks = Vec::new();
-    mark(flag(v, "is_active_java_home"), "JAVA_HOME", &mut marks);
+    mark(v.is_active_java_home, "JAVA_HOME", &mut marks);
     let row = Row {
         name,
         version,
-        source: text(v, "source"),
-        path: text(v, "path"),
+        source: trimmed(&v.source),
+        path: trimmed(&v.path),
         marks,
     };
     (row, major)
 }
 
-fn runtime(label: &str, v: &Value) -> Row {
-    let version = text(v, "version");
+fn runtime(label: &str, v: &RuntimeInstall) -> Row {
+    let version = trimmed(&v.version);
     let mut marks = Vec::new();
-    mark(flag(v, "active"), "active", &mut marks);
+    mark(v.active, "active", &mut marks);
     Row {
         // An entry with no version names nothing and is left out.
         name: if version.is_empty() {
@@ -203,52 +200,23 @@ fn runtime(label: &str, v: &Value) -> Row {
             format!("{label} {version}")
         },
         version,
-        source: text(v, "source"),
-        path: text(v, "path"),
+        source: trimmed(&v.source),
+        path: trimmed(&v.path),
         marks,
     }
 }
 
-fn formula(v: &Value) -> Row {
+fn formula(v: &BrewFormula) -> Row {
     let mut marks = Vec::new();
-    mark(flag(v, "pinned"), "pinned", &mut marks);
-    mark(flag(v, "deprecated"), "deprecated", &mut marks);
+    mark(v.pinned, "pinned", &mut marks);
+    mark(v.deprecated, "deprecated", &mut marks);
     Row {
-        name: text(v, "name"),
-        version: text(v, "version"),
-        source: text(v, "installed_via"),
+        name: trimmed(&v.name),
+        version: trimmed(&v.version),
+        source: trimmed(&v.installed_via),
         path: String::new(),
         marks,
     }
-}
-
-/// A row for a section this app doesn't know: whatever name-like field it has.
-fn generic(label: &str, v: &Value) -> Option<Row> {
-    let version = text(v, "version");
-    let name = ["name", "toolchain", "channel"]
-        .iter()
-        .map(|k| text(v, k))
-        .find(|n| !n.is_empty())
-        .or_else(|| (!version.is_empty()).then(|| format!("{label} {version}")))?;
-    let mut marks = Vec::new();
-    mark(flag(v, "active"), "active", &mut marks);
-    mark(flag(v, "default"), "default", &mut marks);
-    Some(Row {
-        name,
-        version,
-        source: text(v, "source"),
-        path: text(v, "path"),
-        marks,
-    })
-}
-
-/// `build_tools` as `Build tools`.
-fn title_of(key: &str) -> String {
-    let mut s = key.replace('_', " ");
-    if let Some(c) = s.get_mut(..1) {
-        c.make_ascii_uppercase();
-    }
-    s
 }
 
 fn section(id: &str, title: &str, rows: Vec<Row>) -> Option<Section> {
@@ -260,61 +228,40 @@ fn section(id: &str, title: &str, rows: Vec<Row>) -> Option<Section> {
     })
 }
 
-/// The sections this app knows, in the order they are shown.
-const RUNTIMES: [(&str, &str, &str); 4] = [
-    ("node", "Node", "Node"),
-    ("python", "Python", "Python"),
-    ("go", "Go", "Go"),
-    ("ruby", "Ruby", "Ruby"),
-];
-
-const KNOWN: [&str; 11] = [
-    "jdks",
-    "node",
-    "python",
-    "go",
-    "ruby",
-    "rust",
-    "build_tools",
-    "brew",
-    "env",
-    "jvm_managers",
-    "active_jvm_manager",
-];
-
-/// Reads `spectra toolchain --json`. Nothing at all, or `{}`, is an Inventory with no sections.
-pub fn parse(json: &str) -> Result<Inventory, String> {
-    if json.trim().is_empty() {
-        return Ok(Inventory::default());
-    }
-    let v: Value = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's toolchain list didn't read as JSON: {e}"))?;
-    let Some(top) = v.as_object() else {
-        return Err("Spectra's toolchain list wasn't a JSON object.".into());
-    };
+/// The inventory the page shows from what the command layer found, in the order it is shown:
+/// Java, the language runtimes, Rust and the build tools, then Homebrew.
+pub fn inventory(t: &Toolchains) -> Inventory {
     let mut inv = Inventory::default();
     let mut found = Vec::new();
     let mut jdk_rows = Vec::new();
-    for j in list(&v, "jdks") {
+    for j in &t.jdks {
         let (row, major) = jdk(j);
         inv.jdks.push((major, row.path.clone()));
         jdk_rows.push(row);
     }
     found.extend(section("jdks", "Java", jdk_rows));
-    for (key, title, label) in RUNTIMES {
+    let runtimes: [(&str, &str, &[RuntimeInstall]); 4] = [
+        ("node", "Node", &t.node),
+        ("python", "Python", &t.python),
+        ("go", "Go", &t.go),
+        ("ruby", "Ruby", &t.ruby),
+    ];
+    for (key, label, list) in runtimes {
         found.extend(section(
             key,
-            title,
-            list(&v, key).map(|r| runtime(label, r)).collect(),
+            label,
+            list.iter().map(|r| runtime(label, r)).collect(),
         ));
     }
-    let rust = list(&v, "rust")
+    let rust = t
+        .rust
+        .iter()
         .map(|r| {
             let mut marks = Vec::new();
-            mark(flag(r, "default"), "default", &mut marks);
+            mark(r.default, "default", &mut marks);
             Row {
-                name: text(r, "toolchain"),
-                version: text(r, "channel"),
+                name: trimmed(&r.toolchain),
+                version: trimmed(&r.channel),
                 source: "rustup".into(),
                 path: String::new(),
                 marks,
@@ -322,72 +269,57 @@ pub fn parse(json: &str) -> Result<Inventory, String> {
         })
         .collect();
     found.extend(section("rust", "Rust", rust));
-    let tools = list(&v, "build_tools")
+    let tools = t
+        .build_tools
+        .iter()
         .map(|r| Row {
-            name: text(r, "name"),
-            version: text(r, "version"),
-            source: text(r, "source"),
-            path: text(r, "config_path"),
+            name: trimmed(&r.name),
+            version: trimmed(&r.version),
+            source: trimmed(&r.source),
+            path: trimmed(&r.config_path),
             marks: Vec::new(),
         })
         .collect();
     found.extend(section("build_tools", "Build tools", tools));
-    // Sections from a newer Spectra: arrays of objects, shown as plain lists.
-    for (key, val) in top.iter().filter(|(k, _)| !KNOWN.contains(&k.as_str())) {
-        let label = title_of(key);
-        let rows = val
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|r| generic(&label, r))
-            .collect();
-        found.extend(section(key, &label, rows));
-    }
-    let brew = v.get("brew").unwrap_or(&Value::Null);
-    let formulae: Vec<Row> = list(brew, "formulae").map(formula).collect();
+    let formulae: Vec<Row> = t.brew.formulae.iter().map(formula).collect();
     inv.deprecated = formulae
         .iter()
         .filter(|r| r.marks.iter().any(|m| m == "deprecated"))
         .count();
     found.extend(section("brew_formulae", "Homebrew formulae", formulae));
-    let casks = list(brew, "casks")
+    let casks = t
+        .brew
+        .casks
+        .iter()
         .map(|c| Row {
-            name: text(c, "name"),
-            version: text(c, "version"),
+            name: trimmed(&c.name),
+            version: trimmed(&c.version),
             source: "cask".into(),
             ..Row::default()
         })
         .collect();
     found.extend(section("brew_casks", "Homebrew casks", casks));
-    let taps = list(brew, "taps")
+    let taps = t
+        .brew
+        .taps
+        .iter()
         .map(|t| Row {
-            name: text(t, "name"),
+            name: trimmed(&t.name),
             ..Row::default()
         })
         .collect();
     found.extend(section("brew_taps", "Homebrew taps", taps));
     inv.sections = found;
-    inv.java_home = v
-        .get("env")
-        .map(|e| text(e, "java_home"))
-        .unwrap_or_default();
-    Ok(inv)
-}
-
-fn failure(ran: &Ran) -> String {
-    crate::compare::failure("toolchain --json", ran)
+    inv.java_home = trimmed(&t.env.java_home);
+    inv
 }
 
 fn read(
-    runner: &dyn Runner,
+    source: &dyn Source,
     exists: fn(&str) -> bool,
     cancel: &AtomicBool,
 ) -> Result<Inventory, String> {
-    let ran = runner.run(&args(), DEADLINE, cancel)?;
-    if ran.code != Some(0) {
-        return Err(failure(&ran));
-    }
-    let mut inv = parse(&ran.stdout)?;
+    let mut inv = inventory(&source.toolchains(DEADLINE, cancel)?);
     inv.check_java_home(exists);
     Ok(inv)
 }
@@ -399,7 +331,7 @@ struct Landed {
 
 /// The Toolchains page's state.
 pub struct ToolchainsPage {
-    pub runner: Arc<dyn Runner>,
+    pub source: Arc<dyn Source>,
     /// Off in tests: the read runs on the calling thread and lands on the next `land_toolchains`.
     pub threaded: bool,
     /// Looks for a folder; tests and sample scenes swap it so no disk is read.
@@ -431,7 +363,7 @@ impl ToolchainsPage {
     pub fn new() -> ToolchainsPage {
         let (tx, rx) = channel();
         ToolchainsPage {
-            runner: Arc::new(SpectraBin),
+            source: Arc::new(Direct(direct::host())),
             threaded: true,
             exists: |p| std::path::Path::new(p).exists(),
             data: None,
@@ -500,15 +432,15 @@ impl App {
         t.reading = true;
         t.job += 1;
         t.cancel = Arc::new(AtomicBool::new(false));
-        let (job, cancel, runner, exists) = (
+        let (job, cancel, source, exists) = (
             t.job,
             Arc::clone(&t.cancel),
-            Arc::clone(&t.runner),
+            Arc::clone(&t.source),
             t.exists,
         );
         let tx = t.tx.clone();
         if !t.threaded {
-            let result = read(runner.as_ref(), exists, &cancel);
+            let result = read(source.as_ref(), exists, &cancel);
             let _ = tx.send(Landed { job, result });
             return;
         }
@@ -520,7 +452,7 @@ impl App {
             .name("spectra-toolchains".into())
             .spawn(move || {
                 let landed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    read(runner.as_ref(), exists, &cancel)
+                    read(source.as_ref(), exists, &cancel)
                 }))
                 .unwrap_or_else(|_| Err("the working thread failed".into()));
                 if let Some(tx) = on_thread.lock().ok().and_then(|mut t| t.take()) {
@@ -602,53 +534,37 @@ impl App {
 pub(crate) mod tests {
     use super::*;
 
-    use crate::sample_toolchains::{EMPTY, FULL, SPARSE};
+    use crate::sample_toolchains::{full, sparse};
 
-    /// Answers `toolchain --json` from a script and records every command.
+    /// Answers every read with `answer` and counts the reads.
     pub struct Fake {
-        pub calls: Mutex<Vec<Vec<String>>>,
-        pub answer: Result<Ran, String>,
-    }
-
-    pub fn ok(stdout: &str) -> Result<Ran, String> {
-        Ok(Ran {
-            code: Some(0),
-            stdout: stdout.into(),
-            stderr: String::new(),
-        })
-    }
-
-    pub fn failed(code: i32, stderr: &str) -> Result<Ran, String> {
-        Ok(Ran {
-            code: Some(code),
-            stdout: String::new(),
-            stderr: stderr.into(),
-        })
+        pub calls: Mutex<usize>,
+        pub answer: Result<Toolchains, String>,
     }
 
     impl Fake {
-        pub fn new(answer: Result<Ran, String>) -> Fake {
+        pub fn new(answer: Result<Toolchains, String>) -> Fake {
             Fake {
-                calls: Mutex::new(Vec::new()),
+                calls: Mutex::new(0),
                 answer,
             }
         }
 
         pub fn count(&self) -> usize {
-            self.calls.lock().unwrap().len()
+            *self.calls.lock().unwrap()
         }
     }
 
-    impl Runner for Fake {
-        fn run(&self, args: &[String], _: Duration, _: &AtomicBool) -> Result<Ran, String> {
-            self.calls.lock().unwrap().push(args.to_vec());
+    impl Source for Fake {
+        fn toolchains(&self, _: Duration, _: &AtomicBool) -> Result<Toolchains, String> {
+            *self.calls.lock().unwrap() += 1;
             self.answer.clone()
         }
     }
 
     fn app(fake: &Arc<Fake>) -> App {
         let mut s = crate::app::init();
-        s.toolchains.runner = fake.clone();
+        s.toolchains.source = fake.clone();
         s.toolchains.threaded = false;
         s.toolchains.exists = |_| true;
         s.visible = true;
@@ -661,7 +577,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_fixture_reads_in_the_order_the_page_shows() {
-        let inv = parse(FULL).unwrap();
+        let inv = inventory(&full());
         assert_eq!(
             ids(&inv),
             [
@@ -696,38 +612,78 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn missing_fields_an_unknown_section_and_stray_values_never_fail_the_read() {
-        let inv = parse(SPARSE).unwrap();
-        assert_eq!(ids(&inv), ["jdks", "node", "zig"]);
+    fn missing_fields_never_fail_the_read_and_a_nameless_entry_is_no_row() {
+        let inv = inventory(&sparse());
+        assert_eq!(ids(&inv), ["jdks", "node"]);
         let java = &inv.sections[0];
         assert_eq!(java.rows[0].name, "Java");
         assert_eq!(java.rows[0].path, "/Users/user/jdks/jdk-11");
         assert_eq!(java.rows[1].name, "Java 8");
+        assert_eq!(java.rows[1].version, "8.0.0");
         // An empty node entry has no name or version: it isn't a row.
         assert_eq!(inv.sections[1].rows.len(), 1);
         assert_eq!(inv.sections[1].rows[0].name, "Node 20.1.0");
-        // The unknown section is a plain list, named from its key.
-        let zig = &inv.sections[2];
-        assert_eq!(zig.title, "Zig");
-        assert_eq!(zig.rows[0].name, "Zig 0.13.0");
-        assert_eq!(zig.rows[1].name, "zls");
     }
 
     #[test]
-    fn nothing_printed_or_an_empty_object_is_no_sections_and_other_json_is_an_error() {
-        assert!(parse("").unwrap().sections.is_empty());
-        assert!(parse(EMPTY).unwrap().sections.is_empty());
-        assert!(parse("[1]").is_err());
+    fn nothing_found_is_no_sections() {
+        assert!(inventory(&Toolchains::default()).sections.is_empty());
+    }
+
+    #[test]
+    fn toolchains_are_read_in_process_through_the_command_layer() {
+        use spectra_base::fs::RootedFs;
+        use spectra_base::proc::FakeRunner;
+        // A machine whose only files are two rustup toolchains under /home; no command answers.
+        let root = std::env::temp_dir().join(format!("spectra-desktop-tc-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let rustup = root.join("home/.rustup");
+        for t in [
+            "stable-aarch64-apple-darwin",
+            "nightly-aarch64-apple-darwin",
+        ] {
+            std::fs::create_dir_all(rustup.join("toolchains").join(t)).unwrap();
+        }
+        std::fs::write(
+            rustup.join("settings.toml"),
+            "default_toolchain = \"stable-aarch64-apple-darwin\"\n",
+        )
+        .unwrap();
+        let ctx = Ctx {
+            os: spectra_base::hostos::Kind::Darwin,
+            runner: Arc::new(FakeRunner::new()),
+            fs: Arc::new(RootedFs::new(&root)),
+            ..Ctx::system("test")
+        };
+        let ctx = Arc::new(direct::with_home(&ctx, "/home"));
+        let never = AtomicBool::new(false);
+        let found = Direct(Arc::clone(&ctx))
+            .toolchains(DEADLINE, &never)
+            .unwrap();
+        let inv = inventory(&found);
+        assert_eq!(ids(&inv), ["rust"]);
+        let rust = &inv.sections[0].rows;
+        let names: Vec<(&str, &str, &[String])> = rust
+            .iter()
+            .map(|r| (r.name.as_str(), r.version.as_str(), r.marks.as_slice()))
+            .collect();
         assert!(
-            parse("not json")
-                .unwrap_err()
-                .contains("didn't read as JSON")
+            names.contains(&(
+                "stable-aarch64-apple-darwin",
+                "stable",
+                &["default".to_owned()][..]
+            )),
+            "{names:?}"
         );
+        assert!(names.contains(&("nightly-aarch64-apple-darwin", "nightly", &[][..])));
+        let stopped = Direct(ctx).toolchains(DEADLINE, &AtomicBool::new(true));
+        assert_eq!(stopped.unwrap_err(), "spectra was stopped");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn a_search_keeps_rows_whose_name_version_or_source_has_every_word() {
-        let inv = parse(FULL).unwrap();
+        let inv = inventory(&full());
         let brew = &inv.sections[7];
         let names =
             |q: &str| -> Vec<&str> { brew.matching(q).iter().map(|r| r.name.as_str()).collect() };
@@ -740,7 +696,7 @@ pub(crate) mod tests {
 
     #[test]
     fn several_jdks_of_one_major_version_are_flagged() {
-        let inv = parse(FULL).unwrap();
+        let inv = inventory(&full());
         let flags = inv.flags();
         assert!(
             flags
@@ -759,7 +715,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_java_home_that_is_gone_is_flagged_and_one_that_is_there_is_not() {
-        let mut inv = parse(FULL).unwrap();
+        let mut inv = inventory(&full());
         assert!(
             !inv.flags().iter().any(|f| f.contains("JAVA_HOME points")),
             "unchecked says nothing"
@@ -774,23 +730,23 @@ pub(crate) mod tests {
                 && f.contains("isn't there")
         }));
         // Sparse data names a JAVA_HOME with no JDK listed for it.
-        let mut sparse = parse(SPARSE).unwrap();
-        sparse.check_java_home(|_| false);
+        let mut little = inventory(&sparse());
+        little.check_java_home(|_| false);
         assert!(
-            sparse
+            little
                 .flags()
                 .iter()
                 .any(|f| f.contains("/Users/user/gone/jdk-17"))
         );
         // No JAVA_HOME set: nothing to check.
-        let mut none = parse(EMPTY).unwrap();
+        let mut none = inventory(&Toolchains::default());
         none.check_java_home(|_| false);
         assert!(none.flags().is_empty());
     }
 
     #[test]
     fn jdks_and_runtimes_start_open_and_homebrew_starts_closed_until_toggled() {
-        let fake = Arc::new(Fake::new(ok(FULL)));
+        let fake = Arc::new(Fake::new(Ok(full())));
         let mut s = app(&fake);
         s.open_toolchains();
         s.land_toolchains();
@@ -817,14 +773,10 @@ pub(crate) mod tests {
 
     #[test]
     fn opening_reads_once_and_a_return_reads_nothing_until_refresh() {
-        let fake = Arc::new(Fake::new(ok(FULL)));
+        let fake = Arc::new(Fake::new(Ok(full())));
         let mut s = app(&fake);
         s.show(crate::groups::Nav::Toolchains);
         assert_eq!(fake.count(), 1);
-        assert_eq!(
-            fake.calls.lock().unwrap()[0],
-            ["toolchain".to_owned(), "--json".to_owned()]
-        );
         assert!(s.toolchains.reading());
         s.land_toolchains();
         assert!(!s.toolchains.reading());
@@ -844,7 +796,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_refresh_cut_off_by_leaving_reads_again_on_return() {
-        let fake = Arc::new(Fake::new(ok(FULL)));
+        let fake = Arc::new(Fake::new(Ok(full())));
         let mut s = app(&fake);
         s.show(crate::groups::Nav::Toolchains);
         s.land_toolchains();
@@ -861,7 +813,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_header_press_while_searching_changes_nothing() {
-        let fake = Arc::new(Fake::new(ok(FULL)));
+        let fake = Arc::new(Fake::new(Ok(full())));
         let mut s = app(&fake);
         s.toolchains.query = TextEdit::new("jq");
         s.toggle_toolchain_section("brew_formulae");
@@ -873,7 +825,7 @@ pub(crate) mod tests {
 
     #[test]
     fn nothing_is_read_while_the_window_is_hidden() {
-        let fake = Arc::new(Fake::new(ok(FULL)));
+        let fake = Arc::new(Fake::new(Ok(full())));
         let mut s = app(&fake);
         s.visible = false;
         s.show(crate::groups::Nav::Toolchains);
@@ -890,38 +842,37 @@ pub(crate) mod tests {
 
     #[test]
     fn a_failed_read_says_why_keeps_the_old_reading_and_refresh_tries_again() {
-        let fake = Arc::new(Fake::new(failed(1, "spectra: brew not found\n")));
+        let fake = Arc::new(Fake::new(Err(
+            "spectra took longer than 120 s and was stopped".into(),
+        )));
         let mut s = app(&fake);
         s.open_toolchains();
         s.land_toolchains();
         assert_eq!(
             s.toolchains.error.as_deref(),
-            Some("spectra: brew not found")
+            Some("spectra took longer than 120 s and was stopped")
         );
         assert!(s.toolchains.data.is_none());
         // Returning doesn't retry; Refresh does.
         s.open_toolchains();
         assert_eq!(fake.count(), 1);
-        let good = Arc::new(Fake::new(ok(FULL)));
-        s.toolchains.runner = good.clone();
+        let good = Arc::new(Fake::new(Ok(full())));
+        s.toolchains.source = good.clone();
         s.refresh_toolchains();
         s.land_toolchains();
         assert!(s.toolchains.error.is_none());
         assert!(s.toolchains.data.is_some());
         // A later failure keeps what was read.
-        s.toolchains.runner = Arc::new(Fake::new(failed(2, "")));
+        s.toolchains.source = Arc::new(Fake::new(Err("spectra was stopped".into())));
         s.refresh_toolchains();
         s.land_toolchains();
         assert!(s.toolchains.data.is_some());
-        assert_eq!(
-            s.toolchains.error.as_deref(),
-            Some("spectra toolchain --json stopped with exit status 2")
-        );
+        assert_eq!(s.toolchains.error.as_deref(), Some("spectra was stopped"));
     }
 
     #[test]
     fn leaving_the_page_drops_a_read_on_its_way_and_opening_reads_again() {
-        let fake = Arc::new(Fake::new(ok(FULL)));
+        let fake = Arc::new(Fake::new(Ok(full())));
         let mut s = app(&fake);
         s.show(crate::groups::Nav::Toolchains);
         s.show(crate::groups::Nav::All);

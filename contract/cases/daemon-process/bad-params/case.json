@@ -1,0 +1,94 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 10
+            }
+          ]
+        },
+        {
+          "procs": [
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": "bad"
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": 5
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": [
+        true
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "refresh": "yes"
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": 1
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "refresh": true,
+        "classify": "no"
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "Refresh": false,
+        "extra": 1
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "process.subscribe",
+      "params": "bad"
+    },
+    {
+      "op": "request",
+      "method": "process.subscribe",
+      "params": {
+        "classify": "yes"
+      }
+    }
+  ]
+}

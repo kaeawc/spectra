@@ -1,0 +1,7 @@
+Sleep/Wake events (showing 2 of 6):
+  2026-13-23 03:00:00 -0600  Sleep     Entering Sleep state: bad month
+  2026-11-23 04:00:00 +0000  Sleep     Entering Sleep state
+
+Currently blocking sleep:
+  caffeinate (pid 21574) PreventUserIdleSystemSleep, held 161:27:38 — "caffeinate command-line tool"
+  caffeinate (pid 21574) PreventSystemSleep, held 161:27:38 — "caffeinate \\"

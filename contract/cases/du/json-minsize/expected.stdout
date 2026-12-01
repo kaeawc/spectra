@@ -1,0 +1,45 @@
+{
+  "root": "/work/proj",
+  "skipped": [
+    {
+      "path": "/work/proj/mnt",
+      "reason": "different filesystem"
+    },
+    {
+      "path": "/work/proj/src-alias",
+      "reason": "already visited"
+    }
+  ],
+  "total_bytes": 5148672,
+  "file_count": 8,
+  "dir_count": 6,
+  "top_dirs": [
+    {
+      "path": "/work/proj/assets",
+      "allocated_bytes": 4059136
+    }
+  ],
+  "top_files": [
+    {
+      "path": "/work/proj/assets/big.bin",
+      "allocated_bytes": 3002368
+    },
+    {
+      "path": "/work/proj/assets/sparse.img",
+      "allocated_bytes": 1048576,
+      "apparent_bytes": 1073741824
+    },
+    {
+      "path": "/work/proj/build.log",
+      "allocated_bytes": 1003520
+    }
+  ],
+  "unreadable": [
+    {
+      "path": "/work/proj/locked",
+      "error": "open /work/proj/locked: permission denied"
+    }
+  ],
+  "partial": false,
+  "elapsed_ms": 1234
+}

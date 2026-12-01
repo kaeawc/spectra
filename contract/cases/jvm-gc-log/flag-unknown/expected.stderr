@@ -1,0 +1,4 @@
+flag provided but not defined: -nope
+Usage of spectra jvm gc-log:
+  -json
+    	Emit the parsed GC pause summary as JSON

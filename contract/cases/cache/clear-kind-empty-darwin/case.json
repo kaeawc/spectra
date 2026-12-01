@@ -1,0 +1,13 @@
+{
+  "args": [
+    "cache",
+    "clear",
+    "-kind=seal"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "files": [],
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -1,0 +1,6 @@
+# comment
+rules:
+  - id: cel-undeclared
+    severity: low
+    match: hots.ram_mb > 1 && foo(1)
+    message: m

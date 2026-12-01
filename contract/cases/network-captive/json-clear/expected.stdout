@@ -1,0 +1,7 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "status_code": 200,
+  "portal": false,
+  "reason": "clear — Apple success page returned, no captive portal",
+  "elapsed_ms": 42
+}

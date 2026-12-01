@@ -1,0 +1,7 @@
+pid 700: -zsh
+  runtime:  native (no managed-runtime signal; treated as a native binary)
+  you can ask it:
+    - attach a native debugger
+        lldb -p 700  (or spindump for a whole-system stack)
+    - user-space CPU sample
+        spectra sample 700

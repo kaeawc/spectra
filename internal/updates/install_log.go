@@ -2,6 +2,7 @@ package updates
 
 import (
 	"bufio"
+	"bytes"
 	"compress/gzip"
 	"errors"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
 )
 
@@ -37,6 +39,8 @@ type Query struct {
 	Grep     string
 	MaxLines int
 	Paths    []string
+	// FS reads the log files and lists /var/log; nil streams the real files.
+	FS fsutil.ReadFS
 }
 
 type Result struct {
@@ -69,7 +73,7 @@ func QueryInstallLog(q Query) (Result, error) {
 	}
 	paths := q.Paths
 	if len(paths) == 0 {
-		paths = defaultInstallLogPaths()
+		paths = defaultInstallLogPaths(q.FS)
 	}
 	var result Result
 	for _, path := range paths {
@@ -95,16 +99,47 @@ func QueryInstallLog(q Query) (Result, error) {
 	return result, nil
 }
 
-func defaultInstallLogPaths() []string {
+func defaultInstallLogPaths(fsys fsutil.ReadFS) []string {
 	paths := []string{"/var/log/install.log"}
-	matches, _ := filepath.Glob("/var/log/install.log.*.gz")
+	var matches []string
+	if fsys == nil {
+		matches, _ = filepath.Glob("/var/log/install.log.*.gz")
+	} else {
+		matches = globDir(fsys, "/var/log", "install.log.*.gz")
+	}
 	sort.Strings(matches)
 	paths = append(paths, matches...)
 	return paths
 }
 
+// globDir is filepath.Glob(dir/pattern) over fsys.
+func globDir(fsys fsutil.ReadFS, dir, pattern string) []string {
+	entries, err := fsys.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if ok, _ := filepath.Match(pattern, e.Name()); ok {
+			out = append(out, filepath.Join(dir, e.Name()))
+		}
+	}
+	return out
+}
+
+func openInstallLog(path string, fsys fsutil.ReadFS) (io.ReadCloser, error) {
+	if fsys == nil {
+		return os.Open(path) // #nosec G304 -- fixed system log paths
+	}
+	data, err := fsys.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return io.NopCloser(bytes.NewReader(data)), nil
+}
+
 func readInstallLogFile(path string, q Query) ([]InstallLogEntry, error) {
-	file, err := os.Open(path)
+	file, err := openInstallLog(path, q.FS)
 	if err != nil {
 		return nil, err
 	}

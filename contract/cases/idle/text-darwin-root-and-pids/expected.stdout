@@ -1,0 +1,5 @@
+Idle holders under /Users/user/wts/lane2 and pids 30 (alive >= 60s, tree CPU < 5.00% over 5000ms):
+  90  user  holder  age 1h58m25s  cpu 0.00% (tree 0.00%)
+      cwd: /Users/user/wts/lane2
+      cmd: /usr/local/bin/holder --keep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+      parents: launchd (1)

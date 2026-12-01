@@ -1,0 +1,9 @@
+[
+  {
+    "name": "mdfind",
+    "args": [
+      "kMDItemCFBundleIdentifier == 'com.apple.finder'cd || kMDItemCFBundleIdentifier == 'com.foo.app'cd || kMDItemCFBundleIdentifier == 'com.foo.app.*'cd"
+    ],
+    "exit_code": 0
+  }
+]

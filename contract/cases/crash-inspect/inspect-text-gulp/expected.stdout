@@ -1,0 +1,8 @@
+Gulp  [crash]
+  os:        macOS 15.6.1 (24G90)
+  time:      2026-11-17 01:02:03.00 -0600
+  exception: EXC_RESOURCE — resource limit exceeded (CPU time, memory, or wakeups)
+  codes:     0x0
+
+Thread 0 (work)  <-- crashed
+   0  Gulp`eat + 3

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "-allBySize"
+    ],
+    "stderr": "malloc_history[9001]: process 4012 is not being recorded: Malloc stack logging was not enabled\n",
+    "exit_code": 1
+  }
+]

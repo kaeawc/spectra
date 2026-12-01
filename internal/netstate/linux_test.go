@@ -166,7 +166,7 @@ func TestProxyFromEnv(t *testing.T) {
 	t.Setenv("http_proxy", "http://proxy:3128")
 	t.Setenv("HTTPS_PROXY", "http://sproxy:3129")
 	t.Setenv("all_proxy", "socks5://sox:1080")
-	pc := proxyFromEnv()
+	pc := proxyFromEnv(os.Getenv)
 	if pc.HTTP != "http://proxy:3128" || pc.HTTPS != "http://sproxy:3129" || pc.SOCKS != "socks5://sox:1080" {
 		t.Errorf("proxyFromEnv = %+v", pc)
 	}

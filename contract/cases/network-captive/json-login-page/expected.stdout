@@ -1,0 +1,7 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "status_code": 200,
+  "portal": true,
+  "reason": "200 OK but the body is not Apple's success page — a portal is likely serving its own page",
+  "elapsed_ms": 19
+}

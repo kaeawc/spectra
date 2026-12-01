@@ -1,0 +1,56 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:10 2026 /usr/bin/unrelated\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:10 2026 /usr/bin/unrelated\n  600   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool00 --x\n  601   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool01 --x\n  602   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool02 --x\n  603   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool03 --x\n  604   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool04 --x\n  605   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool05 --x\n  606   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool06 --x\n  607   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool07 --x\n  608   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool08 --x\n  609   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool09 --x\n  610   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool10 --x\n  611   100   0.1     1000  400000000   501 user           Mon Nov 23 10:00:01 2026 /usr/bin/tool11 --x\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:10 2026 /sbin/launchd\n  100     1   0.2     6100  408000000   501 user           Mon Nov 23 09:00:10 2026 -zsh\n  300     1   0.1     5000  404000000   501 user           Mon Nov 23 09:30:10 2026 /usr/bin/unrelated\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  100 -zsh\n",
+    "exit_code": 0
+  }
+]

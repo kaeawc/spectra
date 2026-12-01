@@ -1,0 +1,12 @@
+Sampling nettop every 1s for 2s (Ctrl-C to stop early)
+    1.0s  in        0 B/s  out        0 B/s  0 active
+    2.0s  in        0 B/s  out        0 B/s  0 active
+
+Network top over 2.0s (3 samples, basis nettop)
+  total: in 0 B (avg 0 B/s)  out 0 B (avg 0 B/s)  peak 0 B/s  0 active process(es)
+  no process moved any bytes in the window
+Limitations:
+  - nettop -t external: loopback traffic is not counted
+  - each interval is one `nettop -d -L 2` run, which counts flows that open and close inside it, but bytes moved in the few milliseconds between runs are missed (about 3% of a steady transfer at a 1s interval)
+  - nettop's delay is whole seconds, so --interval and --duration are rounded up to whole seconds
+  - nettop reports no start time, so a pid reused within the window is merged with its predecessor

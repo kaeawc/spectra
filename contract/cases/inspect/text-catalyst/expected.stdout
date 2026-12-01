@@ -1,0 +1,9 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Catalyst                      MacCatalyst+SwiftUI       Swift                       high
+    id: com.catalyst.ipad  version: 
+    arch:   size: 8 KB
+    swift runtime: libswiftUIKit.dylib
+    swift capabilities: SwiftUI
+    apple frameworks (2): SwiftUI.framework, UIKit.framework
+    · links UIKit from /System/iOSSupport (Catalyst)

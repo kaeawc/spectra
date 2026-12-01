@@ -1,0 +1,28 @@
+{
+  "args": [
+    "daemon",
+    "start"
+  ],
+  "discover": [
+    false
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "files": null,
+  "goos": "darwin",
+  "mkdir_errors": null,
+  "pid_gone": false,
+  "probes": null,
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "daemon spawn: timed out waiting for /Users/user/.spectra/daemon.sock",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

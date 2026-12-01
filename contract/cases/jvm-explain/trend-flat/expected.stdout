@@ -1,0 +1,38 @@
+JVM explanation for PID 4012
+Main class    -
+JDK           Eclipse Adoptium 21.0.6
+Java home     /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
+Trend         2 samples every 1ms
+Soft refs     42 instances, 1344 bytes
+
+Observations:
+- [info] old-gen-occupancy: Old generation is 0% used.
+  Evidence: 1000 KiB used / 212992 KiB capacity
+- [info] full-gc-count: Full GC has run 2 times.
+  Evidence: 0.500s full-GC time, 1.000s total GC time
+- [info] serial-gc: The JVM is using SerialGC.
+  Evidence: -XX:+UseSerialGC
+  Next: This can be intentional for small desktop helper processes; for server or IDE-scale workloads, compare with G1/ZGC under realistic load.
+- [info] nmt-disabled-by-args: Native memory tracking was not enabled at startup.
+  Next: Start with `-XX:NativeMemoryTracking=summary` or `detail` when investigating native memory growth or fragmentation.
+- [good] oom-heap-dump-enabled: Heap dump on OOM is enabled.
+- [info] xmx: Maximum heap is 2048 MiB.
+  Evidence: -Xmx
+- [info] soft-ref-policy: Soft reference LRU policy is explicitly set to 250 ms/MB.
+  Evidence: -XX:SoftRefLRUPolicyMSPerMB
+- [warning] metaspace-usage: Metaspace is 99% used within committed capacity.
+  Evidence: 54.22 MiB used, 54.94 MiB committed, 812 classloaders, 9876 classes
+  Next: A metaspace leak requires growth over time, especially increasing classloader count after workload quiescence.
+- [info] classloader-footprint: 812 classloaders account for 9876 loaded classes.
+  Evidence: 56.00 MiB metaspace chunks, 55.00 MiB blocks
+- [info] code-cache-use: Code cache is 5% used.
+  Evidence: 12000 KiB used / 245760 KiB reserved; nmethods=800, adapters=100, full_count=0
+  Next: High nmethod use means JIT-compiled Java methods dominate code cache; adapters/non-nmethods are JVM glue. Investigate only if free space is low or full_count increases.
+- [unknown] native-memory-unknown: Native memory fragmentation cannot be evaluated because NMT is disabled.
+  Evidence: VM.native_memory summary reported that native memory tracking is not enabled.
+  Next: Reproduce with `-XX:NativeMemoryTracking=summary` for category growth, or `detail` when fragmentation/location matters.
+- [info] soft-refs-present: 42 live SoftReference instances are present.
+  Evidence: 1344 bytes attributed to java.lang.ref.SoftReference objects
+  Next: To prove whether they are kept, compare histograms before/after explicit GC or capture JFR reference statistics under memory pressure.
+- [info] resource-trend: Repeated GC samples did not show enough evidence for a JVM memory leak.
+  Evidence: old +0 KiB, metaspace +0 KiB, full GC +0, GC time +0.000s across 2 samples

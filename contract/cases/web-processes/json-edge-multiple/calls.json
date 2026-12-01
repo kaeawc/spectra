@@ -1,0 +1,20 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.5    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  500     1  10.0   307200  450000000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Elec Chat.app/Contents/MacOS/Elec Chat\n  501   500   4.0   204800  440000000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Elec Chat Helper (GPU).app/Contents/MacOS/Elec Chat Helper (GPU) --type=gpu-process --gpu-preferences=AAAA\n  502   500   1.0    51200  430000000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Elec Chat Helper (Plugin).app/Contents/MacOS/Elec Chat Helper (Plugin) --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US\n  503   500   1.0    51200  430000000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Elec Chat Helper (Plugin).app/Contents/MacOS/Elec Chat Helper (Plugin) --type=utility --utility-sub-type=storage.mojom.StorageService\n  504   500   0.1     2048  420000000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Electron Framework.framework/Helpers/chrome_crashpad_handler --type=crashpad-handler --database=/x\n  505   500   0.1   307200  420000000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Elec Chat Helper (Plugin).app/Contents/MacOS/Elec Chat Helper (Plugin) --type=zygote\n  900     1   3.0    99999  410000000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Other.app/Contents/MacOS/Other --type=renderer\n  600   500   2.0     1000  430000000   501 user           Mon Nov 23 09:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Elec Chat Helper (Renderer).app/Contents/MacOS/Elec Chat Helper (Renderer) --type=renderer --renderer-client-id=4 --enable-sandbox\n  601   500   2.0     1000  430000000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Elec Chat Helper (Renderer).app/Contents/MacOS/Elec Chat Helper (Renderer) --type=renderer --enable-sandbox\n  602   500   2.0     2500  430000000   501 user           Mon Nov 23 07:00:00 2026 /Applications/Elec Chat.app/Contents/Frameworks/Elec Chat Helper (Renderer).app/Contents/MacOS/Elec Chat Helper (Renderer) --type=renderer --renderer-client-id=6 --enable-sandbox\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  500 /Applications/Elec Chat.app/Contents/MacOS/Elec Chat\n",
+    "exit_code": 0
+  }
+]

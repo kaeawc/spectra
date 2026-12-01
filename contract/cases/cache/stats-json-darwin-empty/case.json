@@ -1,0 +1,13 @@
+{
+  "args": [
+    "cache",
+    "stats",
+    "--json"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "files": [],
+  "os": "darwin",
+  "tz_offset": -21600
+}

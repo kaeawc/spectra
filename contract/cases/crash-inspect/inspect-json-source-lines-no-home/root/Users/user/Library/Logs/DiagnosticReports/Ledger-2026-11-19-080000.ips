@@ -1,0 +1,2 @@
+{"app_name":"Ledger","app_version":"1.2","bundleID":"com.example.ledger","timestamp":"2026-11-19 08:00:00.00 -0500","os_version":"macOS 15.6.1 (24G90)","bug_type":"309","incident_id":"INC-LEDGER","name":"Ledger"}
+{"procName":"Ledger","pid":42,"exception":{"type":"EXC_CRASH","signal":"SIGABRT","subtype":"","codes":"0x0"},"termination":{"namespace":"SIGNAL","indicator":"Abort trap: 6"},"faultingThread":0,"threads":[{"queue":"work","triggered":true,"frames":[{"imageIndex":0,"imageOffset":10,"symbol":"abort","symbolLocation":3}]}],"usedImages":[{"name":"Ledger"}]}

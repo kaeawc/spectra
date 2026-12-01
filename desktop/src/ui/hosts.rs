@@ -6,9 +6,9 @@ use rune_kit::{Button, ButtonVariant, Kit, SidebarRow, TextInput};
 
 use super::home::callout;
 use crate::app::{App, fmt_ago};
-use crate::data::{Jvm, fmt_kib};
+use crate::data::{Jvm, JvmFigures, fmt_kib};
 use crate::groups::{Group, Nav, Sort, SortKey, group, matches_query};
-use crate::procs::{Process, fmt_count, fmt_cpu, fmt_mem};
+use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
 use crate::remote::{HostState, Kind, OP_JVMS, OP_PROCESSES};
 
 /// Group rows drawn before "narrow it with the search".
@@ -366,9 +366,9 @@ fn processes(s: &App, h: &HostState, k: &Kit) -> El {
         );
     }
     let cpu: f64 = procs.iter().map(|p| p.cpu_pct).sum();
-    let mem: f64 = procs.iter().map(|p| p.rss_kib).sum();
+    let mem: f64 = procs.iter().map(|p| p.rss()).sum();
     let q = s.hosts.search();
-    let kept: Vec<&Process> = procs.iter().filter(|p| matches_query(p, &q)).collect();
+    let kept: Vec<&Info> = procs.iter().filter(|p| matches_query(p, &q)).collect();
     let groups = group(
         &kept,
         Sort {
@@ -418,7 +418,7 @@ fn processes(s: &App, h: &HostState, k: &Kit) -> El {
             .key("host-no-match"),
         );
     }
-    let by_pid = |pid: u32| procs.iter().find(|p| p.pid == pid);
+    let by_pid = |pid: u32| procs.iter().find(|p| p.pid32() == pid);
     let mut table = col()
         .key("host-table")
         .w_full()
@@ -537,7 +537,7 @@ fn group_row(s: &App, g: &Group, k: &Kit) -> El {
         .on_press(move |s: &mut App| s.toggle_host_group(&id))
 }
 
-fn member_row(p: &Process, k: &Kit) -> El {
+fn member_row(p: &Info, k: &Kit) -> El {
     let name = row()
         .gap(8.0)
         .pl(24.0)
@@ -551,10 +551,10 @@ fn member_row(p: &Process, k: &Kit) -> El {
         .child(faint(format!("pid {} · {}", p.pid, p.user), k).truncate());
     cells(
         name,
-        p.role.label().to_owned(),
-        p.runtime.label().to_owned(),
+        p.role().label().to_owned(),
+        p.runtime().label().to_owned(),
         fmt_cpu(p.cpu_pct),
-        fmt_mem(p.rss_kib),
+        fmt_mem(p.rss()),
         k,
     )
     .key(format!("host-proc-{}", p.pid))
@@ -610,7 +610,7 @@ fn jvm_row(j: &Jvm, k: &Kit) -> El {
     } else {
         format!("heap {}", fmt_kib(used))
     };
-    let g = j.gc.clone().unwrap_or_default();
+    let g = j.gc.unwrap_or_default();
     let detail = format!(
         "pid {} · JDK {} {} · {} threads · {} young and {} full GCs, {:.1} s in GC",
         j.pid, j.jdk_vendor, j.jdk_version, j.thread_count, g.ygc, g.fgc, g.gct

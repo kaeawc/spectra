@@ -1,0 +1,2 @@
+install-helper: spectra-helper binary not found at /usr/local/bin/spectra-helper
+Build it with: go build ./cmd/spectra-helper

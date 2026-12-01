@@ -1,0 +1,1 @@
+usage: spectra jvm mbean-read [--json] <pid> <object-name> <attribute>

@@ -1,0 +1,78 @@
+{
+  "action": "enable",
+  "label": "com.example.interval",
+  "domain": "gui/501",
+  "refused": false,
+  "message": "plists not parsed and not counted as a second com.example.interval (empty, no Label, another label, or not in a LaunchAgents directory): /Users/user/Library/LaunchAgents/empty.plist, /Users/user/Library/LaunchAgents/nolabel.plist",
+  "commands": [
+    {
+      "argv": [
+        "/bin/launchctl",
+        "enable",
+        "gui/501/com.example.interval"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/bin/launchctl",
+        "bootstrap",
+        "gui/501",
+        "/Users/user/Library/LaunchAgents/com.example.interval.plist"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "before": {
+    "label": "com.example.interval",
+    "kind": "launch_agent",
+    "scope": "user",
+    "domain": "gui/501",
+    "plist_path": "/Users/user/Library/LaunchAgents/com.example.interval.plist",
+    "plist_owner": "root",
+    "program": "/opt/bin/i",
+    "trigger": "interval",
+    "triggers": [
+      "interval"
+    ],
+    "disabled": true,
+    "disabled_by": "launchctl override",
+    "loaded": false,
+    "running": false,
+    "sources": [
+      "launchd_plist"
+    ]
+  },
+  "after": {
+    "label": "com.example.interval",
+    "kind": "launch_agent",
+    "scope": "user",
+    "domain": "gui/501",
+    "plist_path": "/Users/user/Library/LaunchAgents/com.example.interval.plist",
+    "plist_owner": "root",
+    "program": "/opt/bin/i",
+    "trigger": "interval",
+    "triggers": [
+      "interval"
+    ],
+    "disabled": false,
+    "disabled_by": "launchctl override",
+    "loaded": true,
+    "running": true,
+    "pid": 4242,
+    "sources": [
+      "launchd_plist",
+      "launchctl_print"
+    ]
+  },
+  "unreadable_plists": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ]
+}

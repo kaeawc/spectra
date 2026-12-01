@@ -1,0 +1,11 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,rss=,vsz=,uid=,user=,command="
+    ],
+    "exit_code": 0,
+    "error": "signal: killed"
+  }
+]

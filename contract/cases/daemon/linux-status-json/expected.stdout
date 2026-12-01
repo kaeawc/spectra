@@ -1,0 +1,1 @@
+{"protocol":"spectra-daemon/1","version":"dev","pid":4242,"started_at":"2026-11-28T10:00:00.123456-06:00","uptime_seconds":12.5,"socket":"/run/user/1000/spectra/daemon.sock","methods":["daemon.profile","daemon.shutdown","daemon.status"]}

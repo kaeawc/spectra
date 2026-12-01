@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "ManagementAgent.status"
+    ],
+    "stdout": "4012:\njava.io.IOException: No such process\n",
+    "exit_code": 1
+  }
+]

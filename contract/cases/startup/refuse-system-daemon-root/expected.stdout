@@ -1,0 +1,3 @@
+Not changed: com.example.daemon is a system-scope item (/Library/LaunchDaemons/com.example.daemon.plist); spectra does not change system-scope items, even as root. Run:
+  launchctl disable system/com.example.daemon
+  launchctl bootout system/com.example.daemon

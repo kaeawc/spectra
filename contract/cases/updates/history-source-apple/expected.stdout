@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "name": "XProtectPlistConfigData",
+      "version": "5278",
+      "source": "Apple",
+      "install_date": "2026-11-18T14:12:01Z",
+      "package_ids": [
+        "com.apple.pkg.XProtectPlistConfigData_10_15.16U5278"
+      ]
+    }
+  ],
+  "collected_at": "2026-11-23T04:00:00-06:00"
+}

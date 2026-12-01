@@ -1,0 +1,8 @@
+pid 730: node
+  exe:      /opt/homebrew/bin/node
+  runtime:  node (node executable or --inspect flag)
+  you can ask it:
+    - open the V8 inspector
+        kill -USR1 730, then connect a CDP client to 127.0.0.1:9229
+    - user-space CPU sample
+        spectra sample 730

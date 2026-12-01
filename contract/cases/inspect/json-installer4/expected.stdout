@@ -1,0 +1,58 @@
+[
+  {
+    "Path": "/Applications/Installer4.app",
+    "UI": "Swing",
+    "Runtime": "JVM",
+    "Language": "Java",
+    "Packaging": "install4j",
+    "Confidence": "high",
+    "Signals": [
+      "bundled JVM at Contents/jre",
+      "install4j launcher"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": null,
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 150,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": {
+      "ThirdPartyFrameworks": null,
+      "NPMPackages": null,
+      "JavaJars": 1
+    },
+    "Swift": null,
+    "PythonApp": {
+      "Packaging": "unknown",
+      "RuntimeSource": "unknown",
+      "RuntimePath": "",
+      "Version": "",
+      "ModuleRoots": [
+        "Contents/Resources/app"
+      ],
+      "Packages": null,
+      "NativeExtensions": null,
+      "RiskHints": null
+    },
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

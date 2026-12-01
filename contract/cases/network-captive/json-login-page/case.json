@@ -1,0 +1,14 @@
+{
+  "args": [
+    "--json"
+  ],
+  "os": "darwin",
+  "response": {
+    "body": "\u003chtml\u003e\u003chead\u003e\u003cTITLE\u003eSuccess\u003c/TITLE\u003e\u003c/head\u003e\u003cbody\u003eSign in\u003c/body\u003e\u003c/html\u003e",
+    "elapsed_ms": 19,
+    "location": "",
+    "server": "",
+    "status_code": 200,
+    "via": ""
+  }
+}

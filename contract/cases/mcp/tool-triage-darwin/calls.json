@@ -1,0 +1,1885 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "/Applications/Chatter.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Chatter.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.cs.allow-jit\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.audio-input\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.cs.disable-library-validation\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.files.user-selected.read-write\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Notes Pro.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.camera\u003c/key\u003e\u003cfalse/\u003e\u003ckey\u003ecom.apple.security.application-groups\u003c/key\u003e\n\u003carray\u003e\n\t\u003cstring\u003egroup.com.notespro.shared\u003c/string\u003e\n\t\u003cstring\u003e ABCDE12345.com.notespro \u003c/string\u003e\n\t\u003cstring\u003egroup.com.notespro.shared\u003c/string\u003e\n\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Notes Pro.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Notes Pro.app"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003ecom.apple.security.app-sandbox\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.network.client\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003ecom.apple.security.device.camera\u003c/key\u003e\u003cfalse/\u003e\u003ckey\u003ecom.apple.security.application-groups\u003c/key\u003e\n\u003carray\u003e\n\t\u003cstring\u003egroup.com.notespro.shared\u003c/string\u003e\n\t\u003cstring\u003e ABCDE12345.com.notespro \u003c/string\u003e\n\t\u003cstring\u003egroup.com.notespro.shared\u003c/string\u003e\n\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "stderr": "Executable=/Applications/Notes Pro.app/Contents/MacOS/main\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Chatter.app"
+    ],
+    "stderr": "Executable=/Applications/Chatter.app/Contents/MacOS/main\nIdentifier=com.chatter.desktop\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nNotarization Ticket=stapled\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Notes Pro.app"
+    ],
+    "stderr": "Executable=/Applications/Notes Pro.app/Contents/MacOS/main\nIdentifier=com.notespro.mac\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Notes Pro.app"
+    ],
+    "stderr": "Executable=/Applications/Notes Pro.app/Contents/MacOS/main\nIdentifier=com.notespro.mac\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=1234 flags=0x10000(runtime) hashes=28+7 location=embedded\nHash type=sha256 size=32\nCDHash=0123456789abcdef0123456789abcdef01234567\nSignature size=9000\nAuthority=Developer ID Application: Example Corp (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=ABCDE12345\nSealed Resources version=2 rules=13 files=120\nInternal requirements count=1 size=200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main: Mach-O 64-bit executable arm64\n",
+    "exit_code": 0
+  },
+  {
+    "name": "file",
+    "args": [
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main: Mach-O 64-bit executable arm64\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Thread.print"
+    ],
+    "stdout": "4012:\n2026-11-26 10:00:00\nFull thread dump OpenJDK 64-Bit Server VM (21.0.6+7-LTS mixed mode, sharing):\n\nThreads class SMR info:\n_java_thread_list=0x0000600000c04000, length=6, elements={\n0x000000012a80e400, 0x000000012a811000\n}\n\n\"main\" #1 [8195] prio=5 os_prio=31 cpu=812.33ms elapsed=3600.12s tid=0x000000012a80e400 nid=8195 waiting on condition  [0x000000016fdfe000]\n   java.lang.Thread.State: TIMED_WAITING (sleeping)\n\tat java.lang.Thread.sleep0(java.base@21.0.6/Native Method)\n\tat java.lang.Thread.sleep(java.base@21.0.6/Thread.java:509)\n\tat com.example.Server.main(Server.java:42)\n\n\"Reference Handler\" #9 [26115] daemon prio=10 os_prio=31 cpu=0.21ms elapsed=3600.10s tid=0x000000012a811000 nid=26115 waiting on condition  [0x0000000170ef6000]\n   java.lang.Thread.State: RUNNABLE\n\tat java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.6/Native Method)\n\n\"worker-a\" #32 [42243] prio=5 os_prio=31 cpu=3.10ms elapsed=3599.70s tid=0x000000012b009000 nid=42243 waiting for monitor entry  [0x0000000171e26000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\t- locked \u003c0x00000007ffe00002\u003e (a java.lang.Object)\n\tat com.example.Worker$$Lambda/0x0000000801043a00.run(Unknown Source)\n\n\"worker-b\" #33 [42499] prio=5 os_prio=31 cpu=3.30ms elapsed=3599.70s tid=0x000000012b009800 nid=42499 waiting for monitor entry  [0x0000000172032000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00002\u003e (a java.lang.Object) owned by \"worker-a\" Id=32\n\t- locked \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\n\"GC Thread#0\" os_prio=31 cpu=4.11ms elapsed=3600.12s tid=0x000000012a608a90 nid=12547 runnable\n\nJNI global refs: 15, weak refs: 0\n\n\nFound one Java-level deadlock:\n=============================\n\"worker-a\":\n  waiting to lock monitor 0x0000600003208000 (object 0x00000007ffe00001, a java.lang.Object),\n  which is held by \"worker-b\"\n\n\"worker-b\":\n  waiting to lock monitor 0x0000600003208070 (object 0x00000007ffe00002, a java.lang.Object),\n  which is held by \"worker-a\"\n\nFound 1 deadlock.\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Thread.print"
+    ],
+    "stdout": "4012:\n2026-11-26 10:00:00\nFull thread dump OpenJDK 64-Bit Server VM (21.0.6+7-LTS mixed mode, sharing):\n\nThreads class SMR info:\n_java_thread_list=0x0000600000c04000, length=6, elements={\n0x000000012a80e400, 0x000000012a811000\n}\n\n\"main\" #1 [8195] prio=5 os_prio=31 cpu=812.33ms elapsed=3600.12s tid=0x000000012a80e400 nid=8195 waiting on condition  [0x000000016fdfe000]\n   java.lang.Thread.State: TIMED_WAITING (sleeping)\n\tat java.lang.Thread.sleep0(java.base@21.0.6/Native Method)\n\tat java.lang.Thread.sleep(java.base@21.0.6/Thread.java:509)\n\tat com.example.Server.main(Server.java:42)\n\n\"Reference Handler\" #9 [26115] daemon prio=10 os_prio=31 cpu=0.21ms elapsed=3600.10s tid=0x000000012a811000 nid=26115 waiting on condition  [0x0000000170ef6000]\n   java.lang.Thread.State: RUNNABLE\n\tat java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.6/Native Method)\n\n\"worker-a\" #32 [42243] prio=5 os_prio=31 cpu=3.10ms elapsed=3599.70s tid=0x000000012b009000 nid=42243 waiting for monitor entry  [0x0000000171e26000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\t- locked \u003c0x00000007ffe00002\u003e (a java.lang.Object)\n\tat com.example.Worker$$Lambda/0x0000000801043a00.run(Unknown Source)\n\n\"worker-b\" #33 [42499] prio=5 os_prio=31 cpu=3.30ms elapsed=3599.70s tid=0x000000012b009800 nid=42499 waiting for monitor entry  [0x0000000172032000]\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat com.example.Worker.transfer(Worker.java:55)\n\t- waiting to lock \u003c0x00000007ffe00002\u003e (a java.lang.Object) owned by \"worker-a\" Id=32\n\t- locked \u003c0x00000007ffe00001\u003e (a java.lang.Object)\n\n\"GC Thread#0\" os_prio=31 cpu=4.11ms elapsed=3600.12s tid=0x000000012a608a90 nid=12547 runnable\n\nJNI global refs: 15, weak refs: 0\n\n\nFound one Java-level deadlock:\n=============================\n\"worker-a\":\n  waiting to lock monitor 0x0000600003208000 (object 0x00000007ffe00001, a java.lang.Object),\n  which is held by \"worker-b\"\n\n\"worker-b\":\n  waiting to lock monitor 0x0000600003208070 (object 0x00000007ffe00002, a java.lang.Object),\n  which is held by \"worker-a\"\n\nFound 1 deadlock.\n\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.command_line"
+    ],
+    "stdout": "4012:\nVM Arguments:\njvm_args: -Xmx2g -XX:+UseG1GC -Dspectra.fixture=true\nVM Flags: -XX:InitialHeapSize=268435456 -XX:MaxHeapSize=2147483648 -XX:+UseG1GC\njava_command: com.example.Server --port 8080\njava_class_path (initial): app.jar:lib/*:classes\nLauncher Type: SUN_STANDARD\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.system_properties"
+    ],
+    "stdout": "4012:\n#Thu Nov 26 10:00:00 UTC 2026\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\njava.vendor=Eclipse Adoptium\njava.version=21.0.6\njava.runtime.version=21.0.6+7-LTS\nos.arch=aarch64\nos.name=Mac OS X\nos.version=15.1\nuser.home=/Users/user\nuser.dir=/Users/user/srv\njava.io.tmpdir=/var/folders/xx/T/\njava.class.path=app.jar\\:lib/*\\:classes\nline.separator=\\n\nsun.java.command=com.example.Server --port 8080\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.version"
+    ],
+    "stdout": "4012:\nOpenJDK 64-Bit Server VM version 21.0.6+7-LTS\nJDK 21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.version"
+    ],
+    "stdout": "4012:\nOpenJDK 64-Bit Server VM version 21.0.6+7-LTS\nJDK 21.0.6\n",
+    "exit_code": 0
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4099",
+      "VM.version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 4099 VM.version"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "501",
+      "VM.version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 501 VM.version"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "501",
+      "VM.version"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jcmd 501 VM.version"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4012"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -class 4012"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-class",
+      "4012"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -class 4012"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -gc 4012"
+  },
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched jstat -gc 4012"
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-p",
+      "1,501,502,503,600,700,4012"
+    ],
+    "stdout": "COMMAND     PID   USER   FD     TYPE             DEVICE SIZE/OFF      NODE NAME\nChatter     501   user  cwd      DIR               1,16      640    123456 /Users/user/Library/Application Support/Chatter\nChatter     501   user   12u    IPv4 0x1234567890abcdef      0t0       TCP 127.0.0.1:47321 (LISTEN)\nChatter     501   user   13u    IPv4 0x1234567890abcdf0      0t0       TCP 192.168.1.42:50000-\u003e203.0.113.10:443 (ESTABLISHED)\nChatter     501   user   15w     REG               1,16    10240    777777 /Users/user/Library/Logs/Chatter/main.log\nChatter     501   user   17r     REG               1,16     2048    777778 /Applications/Chatter.app/Contents/Info.plist\nChatter     502   user   14u    IPv4 0x1234567890abcdf1      0t0       TCP 127.0.0.1:9222 (LISTEN)\nChatter     502   user   16u  KQUEUE                                       count=0, state=0x8\nChatter     503   user   18u     CHR               16,2      0t0       909 /dev/ttys002\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Electron Framework.framework/Electron Framework (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node:\n\t@rpath/libKeytarSwift.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/libMissing.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Combine.framework/Versions/A/Combine (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node:\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+    ],
+    "stdout": "/Applications/Chatter.app/Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node:\n\t@rpath/librustmod_core.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched otool -L /Applications/Chatter.app/Contents/Resources/app/node_modules/plain/plain.node"
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppIntents.framework/Versions/A/AppIntents (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Sparkle.framework/Versions/B/Sparkle (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppIntents.framework/Versions/A/AppIntents (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Sparkle.framework/Versions/B/Sparkle (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppIntents.framework/Versions/A/AppIntents (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Sparkle.framework/Versions/B/Sparkle (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "otool",
+    "args": [
+      "-L",
+      "/Applications/Notes Pro.app/Contents/MacOS/main"
+    ],
+    "stdout": "/Applications/Notes Pro.app/Contents/MacOS/main:\n\t/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AppIntents.framework/Versions/A/AppIntents (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 1.0.0, current version 1.0.0)\n\t@rpath/Sparkle.framework/Versions/B/Sparkle (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftFoundation.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/swift/libswiftCore.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"
+    ],
+    "stdout": "{\"CFBundleVersion\":\"31.2.0\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Chatter.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Chatter.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.chatter.desktop\",\"CFBundleShortVersionString\":\"4.41.0\",\"CFBundleVersion\":\"441000\",\"LSMinimumSystemVersion\":\"11.0\",\"NSCameraUsageDescription\":\"Chatter uses the camera for video \\u003ccalls\\u003e \\u0026 more.\",\"NSHighResolutionCapable\":true,\"NSMicrophoneUsageDescription\":\"Chatter uses the microphone for calls.\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Notes Pro.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Notes Pro.app/Contents/Frameworks/FlutterMacOS.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Notes Pro.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched plutil -convert json -o - /Applications/Notes Pro.app/Contents/Frameworks/QtCore.framework/Resources/Info.plist"
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.notespro.mac\",\"CFBundleShortVersionString\":\"2.0\",\"CFBundleVersion\":\"2.0\",\"NSAppleEventsUsageDescription\":\"Automate Notes.\",\"NSLocationUsageDescription\":7,\"SUFeedURL\":\"https://notespro.example/appcast.xml?a=1\\u0026b=2\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "json",
+      "-o",
+      "-",
+      "/Applications/Notes Pro.app/Contents/Info.plist"
+    ],
+    "stdout": "{\"CFBundleExecutable\":\"main\",\"CFBundleIdentifier\":\"com.notespro.mac\",\"CFBundleShortVersionString\":\"2.0\",\"CFBundleVersion\":\"2.0\",\"NSAppleEventsUsageDescription\":\"Automate Notes.\",\"NSLocationUsageDescription\":7,\"SUFeedURL\":\"https://notespro.example/appcast.xml?a=1\\u0026b=2\"}",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchAgents/com.chatter.updater.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Library/LaunchDaemons/org.helper.notes.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/Applications/Notes Pro.app/Contents/MacOS/helper\u003c/string\u003e\u003c/array\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003ctrue/\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003ecom.chatter.desktop.ShipIt\u003c/string\u003e\u003ckey\u003eRunAtLoad\u003c/key\u003e\n\t\u003ctrue/\u003e\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "plutil",
+    "args": [
+      "-convert",
+      "xml1",
+      "-o",
+      "-",
+      "/Users/user/Library/LaunchAgents/org.other.agent.plist"
+    ],
+    "stdout": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/other\u003c/string\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  501 /Applications/Chatter.app/Contents/MacOS/Chatter\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  501     1  12.5   204800    5100000   501 user           Mon Nov 23 04:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter --restore\n  502   501   3.2   102400    4400000   501 user           Mon Nov 23 05:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU) --type=gpu-process\n  503   501   0.5   102400    4300000   501 user           Mon Nov 23 06:00:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper --type=utility\n  600     1   1.5    30000     410000   501 user           Mon Nov 23 08:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  700     1   0.1     4000     408000   501 user           Mon Nov 23 07:00:00 2026 /usr/sbin/cfprefsd agent\n 4012     1   4.5   524288    3000000   501 user           Mon Nov 23 07:00:00 2026 /usr/bin/java -jar server.jar\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,rss=,lstart=,comm="
+    ],
+    "stdout": "    1  20480 Sun Nov 22 09:00:00 2026 /sbin/launchd\n  501 204800 Mon Nov 23 08:00:00 2026 /Applications/Chatter.app/Contents/MacOS/Chatter\n  502 102400 Mon Nov 23 07:30:00 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)\n  503  51200 Bad Nov 99 99:99:99 2026 /Applications/Chatter.app/Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper\n  600  30000 Thu Nov 19 06:00:00 2026 /Applications/Notes Pro.app/Contents/MacOS/main\n  601  10000 Mon Nov 23 09:59:30 2026 /Applications/Notes Pro.app/Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer\n  700   4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter Two.app/Contents/MacOS/x\n  bad  4000 Mon Nov 23 09:59:00 2026 /Applications/Chatter.app/Contents/MacOS/y\n  704   4000 short\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "4012"
+    ],
+    "stdout": "4012 Thu Nov 26 09:00:00 2026\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-o",
+      "pid=,lstart=",
+      "-p",
+      "4012"
+    ],
+    "stdout": "4012 Thu Nov 26 09:00:00 2026\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stderr": "Error: unable to open database \"/Library/Application Support/com.apple.TCC/TCC.db\": authorization denied\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT hex(client), hex(service) FROM access WHERE auth_value \u003e= 2 AND typeof(client) = 'text';"
+    ],
+    "stdout": "636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E636861747465722E6465736B746F70|6B5443435365727669636553637265656E43617074757265\n636F6D2E636861747465722E6465736B746F70|6B544343536572766963654D6963726F70686F6E65\n636F6D2E6E6F74657370726F2E6D6163|6B544343536572766963654170706C654576656E7473\n636F6D2E6F74686572|6B5443435365727669636543616D657261\ngarbage\n",
+    "exit_code": 0
+  }
+]

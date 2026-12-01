@@ -1,6 +1,7 @@
 package storagestate
 
 import (
+	"encoding/json"
 	"os"
 	"reflect"
 	"strings"
@@ -106,5 +107,52 @@ func TestCollectSpotlightFiltersWritableAPFS(t *testing.T) {
 	}
 	if got[2].MountPoint != "/System/Volumes/Update" || got[2].Status != SpotlightNoIndex {
 		t.Fatalf("missing per-mount fallback: %+v", got)
+	}
+}
+
+func TestSpotlightVolumeRoundTripsThroughJSON(t *testing.T) {
+	for _, st := range []SpotlightStatus{SpotlightUnknown, SpotlightEnabled, SpotlightDisabled, SpotlightError, SpotlightNoIndex} {
+		in := SpotlightVolume{MountPoint: "/", Status: st, Detail: "d"}
+		b, err := json.Marshal(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out SpotlightVolume
+		if err := json.Unmarshal(b, &out); err != nil {
+			t.Fatalf("%s: %v", b, err)
+		}
+		if !reflect.DeepEqual(in, out) {
+			t.Fatalf("round trip of %s = %+v, want %+v", b, out, in)
+		}
+	}
+}
+
+func TestAPFSSnapshotKindRoundTripsThroughJSON(t *testing.T) {
+	for _, k := range []SnapshotKind{SnapshotUnknown, SnapshotOSUpdate, SnapshotMSUPrepare, SnapshotTMLocal, SnapshotTMRemote} {
+		b, err := json.Marshal(APFSSnapshot{Name: "n", Kind: k})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out APFSSnapshot
+		if err := json.Unmarshal(b, &out); err != nil || out.Kind != k {
+			t.Fatalf("%s decoded to kind %v, %v; want %v", b, out.Kind, err, k)
+		}
+	}
+}
+
+func TestStatusAndKindDecodeTheOlderIntegerForm(t *testing.T) {
+	var v SpotlightVolume
+	if err := json.Unmarshal([]byte(`{"mount_point":"/","status":1}`), &v); err != nil || v.Status != SpotlightEnabled {
+		t.Fatalf("status 1 decoded to %v, %v", v.Status, err)
+	}
+	var s APFSSnapshot
+	if err := json.Unmarshal([]byte(`{"name":"n","kind":3}`), &s); err != nil || s.Kind != SnapshotTMLocal {
+		t.Fatalf("kind 3 decoded to %v, %v", s.Kind, err)
+	}
+	if err := json.Unmarshal([]byte(`{"kind":"nonsense"}`), &s); err != nil || s.Kind != SnapshotUnknown {
+		t.Fatalf("an unknown name decoded to %v, %v", s.Kind, err)
+	}
+	if err := json.Unmarshal([]byte(`{"kind":1.5}`), &s); err == nil {
+		t.Fatal("a fractional kind decoded")
 	}
 }

@@ -1,6 +1,7 @@
 package storagestate
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -8,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/kaeawc/spectra/internal/fsutil"
 )
 
 // readDirBatch bounds how many entries one ReadDir call materializes, so a
@@ -62,6 +65,7 @@ type seenKey struct {
 // skipped. Unlike Walk it counts a file with several hardlinks once, keyed by
 // (device, inode), the way du does.
 type treeWalker struct {
+	fs      fsutil.ReadFS
 	root    string
 	tracked []string
 	// lstatOnly disables the platform bulk directory reader, forcing one
@@ -95,6 +99,12 @@ func walkTree(root string, tracked ...string) treeUsage {
 	return walkTreeWith(false, root, tracked...)
 }
 
+// walkTreeFS is walkTree reading fsys. Only the real filesystem has a bulk
+// directory reader, so any other one is walked with one lstat per entry.
+func walkTreeFS(fsys fsutil.ReadFS, root string, tracked ...string) treeUsage {
+	return walkTreeOn(fsys, false, 0, root, tracked...)
+}
+
 // walkTreeWith is walkTree with the bulk directory reader optionally
 // disabled.
 func walkTreeWith(lstatOnly bool, root string, tracked ...string) treeUsage {
@@ -104,13 +114,21 @@ func walkTreeWith(lstatOnly bool, root string, tracked ...string) treeUsage {
 // walkTreeWorkers is walkTreeWith with an explicit reader count, for
 // benchmarks; workers <= 0 picks the default.
 func walkTreeWorkers(lstatOnly bool, workers int, root string, tracked ...string) treeUsage {
+	return walkTreeOn(fsutil.OS, lstatOnly, workers, root, tracked...)
+}
+
+func walkTreeOn(fsys fsutil.ReadFS, lstatOnly bool, workers int, root string, tracked ...string) treeUsage {
+	if fsys == nil {
+		fsys = fsutil.OS
+	}
+	lstatOnly = lstatOnly || !fsutil.IsOS(fsys)
 	root = filepath.Clean(root)
 	tracked = slices.Clone(tracked)
 	for i := range tracked {
 		tracked[i] = filepath.Clean(tracked[i])
 	}
 	res := treeUsage{Top: map[string]int64{}, Tracked: make([]int64, len(tracked))}
-	fi, err := os.Lstat(root)
+	fi, err := fsys.Lstat(root)
 	if err != nil {
 		return res
 	}
@@ -125,7 +143,7 @@ func walkTreeWorkers(lstatOnly bool, workers int, root string, tracked ...string
 		return res
 	}
 
-	w := &treeWalker{root: root, tracked: tracked, lstatOnly: lstatOnly, seen: map[seenKey]struct{}{}, res: res}
+	w := &treeWalker{fs: fsys, root: root, tracked: tracked, lstatOnly: lstatOnly, seen: map[seenKey]struct{}{}, res: res}
 	w.cond = sync.NewCond(&w.mu)
 	w.queue = []walkDir{{path: root, tracked: w.trackedAt(root, nil)}}
 	w.pending = 1
@@ -260,7 +278,7 @@ func (w *treeWalker) readDir(d walkDir, s *walkScratch) {
 
 // readDirLstat reads d with ReadDir and lstats each non-directory entry.
 func (w *treeWalker) readDirLstat(d walkDir, s *walkScratch) int64 {
-	f, err := os.Open(d.path)
+	f, err := w.fs.OpenDir(d.path)
 	if err != nil {
 		w.addSkipped()
 		return 0
@@ -279,7 +297,7 @@ func (w *treeWalker) readDirLstat(d walkDir, s *walkScratch) int64 {
 		}
 		w.pushScratch(s)
 		if err != nil {
-			if err != io.EOF {
+			if !errors.Is(err, io.EOF) {
 				w.addSkipped()
 			}
 			break

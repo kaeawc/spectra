@@ -1,0 +1,18 @@
+{
+  "args": [
+    "storage",
+    "--json"
+  ],
+  "env": {
+    "HOME": "/home/user",
+    "XDG_CACHE_HOME": "/xdg/cache",
+    "XDG_STATE_HOME": "/xdg/state"
+  },
+  "mounts": {
+    "error": "",
+    "mounts": null
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "tz_offset": -21600
+}

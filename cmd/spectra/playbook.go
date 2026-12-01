@@ -95,8 +95,10 @@ func extractPlaybookRunFlags(args []string) ([]string, playbookRunFlags) {
 	return out, flags
 }
 
-func runFSEventsdLeakPlaybook(stdout io.Writer, stderr io.Writer, asJSON bool, flags playbookRunFlags) int {
-	ctx := context.Background()
+// fseventsdLeakInputs collects what the fseventsd-leak playbook analyzes: a
+// live snapshot and the last day's backupd errors. Contract recorders replace
+// it with recorded inputs.
+var fseventsdLeakInputs = func(ctx context.Context) (snapshot.Snapshot, logquery.Result, error) {
 	snap := snapshot.Build(ctx, snapshot.Options{
 		SpectraVersion: version,
 		SkipApps:       true,
@@ -112,6 +114,14 @@ func runFSEventsdLeakPlaybook(stdout io.Writer, stderr io.Writer, asJSON bool, f
 		Last:     24 * time.Hour,
 		MaxRows:  50,
 	})
+	return snap, logs, err
+}
+
+// playbookStdin answers the --auto-fix confirmation prompt.
+var playbookStdin io.Reader = os.Stdin
+
+func runFSEventsdLeakPlaybook(stdout io.Writer, stderr io.Writer, asJSON bool, flags playbookRunFlags) int {
+	snap, logs, err := fseventsdLeakInputs(context.Background())
 	if err != nil {
 		fmt.Fprintf(stderr, "warning: backupd log query failed: %v\n", err)
 	}
@@ -161,7 +171,7 @@ func handleFSEventsdAutoFix(stdout io.Writer, flags playbookRunFlags, report pla
 	}
 	if !flags.yes {
 		fmt.Fprint(stdout, "Apply remediation through spectra-helper? [y/N] ")
-		answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+		answer, _ := bufio.NewReader(playbookStdin).ReadString('\n')
 		if !strings.EqualFold(strings.TrimSpace(answer), "y") && !strings.EqualFold(strings.TrimSpace(answer), "yes") {
 			fmt.Fprintln(stdout, "auto-fix cancelled")
 			return 0

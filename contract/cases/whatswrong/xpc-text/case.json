@@ -1,0 +1,107 @@
+{
+  "args": [
+    "whatswrong",
+    "--no-daemon"
+  ],
+  "host": {
+    "load": {
+      "memory_pressure": "normal",
+      "pressure_level": 1,
+      "swap_used_mb": 0,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "nominal",
+      "thermal_throttled": false
+    },
+    "procs": [
+      {
+        "pid": 17874,
+        "ppid": 1,
+        "uid": 0,
+        "command": "OSLogService",
+        "executable_path": "/usr/libexec/OSLogService",
+        "full_command_line": "",
+        "rss_kib": 80000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 95,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      },
+      {
+        "pid": 17491,
+        "ppid": 1,
+        "uid": 0,
+        "command": "xcodebuild",
+        "executable_path": "/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
+        "full_command_line": "",
+        "rss_kib": 300000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 4,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      },
+      {
+        "pid": 17600,
+        "ppid": 17491,
+        "uid": 0,
+        "command": "xctest",
+        "full_command_line": "",
+        "rss_kib": 90000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 1,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      },
+      {
+        "pid": 17649,
+        "ppid": 17600,
+        "uid": 0,
+        "command": "Runner",
+        "full_command_line": "/tmp/Runner.app/Runner --ui-tests",
+        "rss_kib": 200000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 30,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      },
+      {
+        "pid": 17700,
+        "ppid": 1,
+        "uid": 0,
+        "command": "Simulator",
+        "executable_path": "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator",
+        "full_command_line": "",
+        "rss_kib": 400000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 12,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      }
+    ],
+    "cpus": 10,
+    "self_pid": 999,
+    "xpc": {
+      "sample": "Analysis of sampling OSLogService (pid 17874) every 1 millisecond\nProcess:         OSLogService [17874]\nPath:            /usr/libexec/OSLogService\n\nCall graph:\n    812 Thread_1   DispatchQueue_43: com.apple.NSXPCConnection.user.anonymous.17649  (serial)\n    + 400 _dispatch_lane_serial_drain  (in libdispatch.dylib) + 384  [0x1]\n    90 Thread_2   DispatchQueue_44: com.apple.NSXPCConnection.user.anonymous.17700  (serial)\n"
+    }
+  },
+  "now": "2026-11-22T09:00:00Z",
+  "os": "darwin"
+}

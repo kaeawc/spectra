@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
 )
 
@@ -73,7 +74,7 @@ func TestCollectUserFootprintLinux(t *testing.T) {
 }
 
 func TestLogRootsLinux(t *testing.T) {
-	roots := logRoots(hostos.Linux, "/home/u")
+	roots := logRoots(hostos.Linux, "/home/u", os.Getenv)
 	want := map[string]bool{"/var/log": false, "/home/u/.local/state": false}
 	for _, r := range roots {
 		if _, ok := want[r]; ok {
@@ -177,14 +178,14 @@ func TestDirBytes(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("hello"), 0o644)
 	os.WriteFile(filepath.Join(dir, "b.txt"), make([]byte, 1024), 0o644)
 
-	bytes := dirBytes(dir)
+	bytes := dirBytes(fsutil.OS, dir)
 	if bytes == 0 {
 		t.Error("dirBytes should be > 0 for non-empty dir")
 	}
 }
 
 func TestDirBytesMissing(t *testing.T) {
-	b := dirBytes("/nonexistent/path")
+	b := dirBytes(fsutil.OS, "/nonexistent/path")
 	if b != 0 {
 		t.Errorf("expected 0 for missing dir, got %d", b)
 	}
@@ -200,7 +201,7 @@ func TestTopApps(t *testing.T) {
 	os.WriteFile(filepath.Join(big, "exec"), make([]byte, 4096), 0o755)
 	os.WriteFile(filepath.Join(small, "exec"), make([]byte, 128), 0o755)
 
-	apps := topApps([]string{big, small}, 10)
+	apps := topApps(fsutil.OS, []string{big, small}, 10)
 	if len(apps) != 2 {
 		t.Fatalf("got %d apps, want 2", len(apps))
 	}
@@ -219,7 +220,7 @@ func TestTopAppsLimit(t *testing.T) {
 		os.WriteFile(filepath.Join(p, "x"), []byte("x"), 0o644)
 		paths = append(paths, p)
 	}
-	apps := topApps(paths, 5)
+	apps := topApps(fsutil.OS, paths, 5)
 	if len(apps) > 5 {
 		t.Errorf("topApps(n=5) returned %d, want ≤5", len(apps))
 	}

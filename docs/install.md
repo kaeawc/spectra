@@ -18,7 +18,8 @@ all options.
 
 ## From source
 
-Requires Go 1.26+ on macOS or Linux. App-bundle inspection is macOS-only
+Requires Rust (rustup installs the toolchain pinned in `rust-toolchain.toml`)
+on macOS or Linux. App-bundle inspection is macOS-only
 (it shells out to `plutil`, `otool`, `codesign`, `file`, and `sqlite3`, which
 are all macOS preinstalled). Source builds report `dev+<commit>` from
 `spectra version`.
@@ -55,6 +56,22 @@ privileged helper automatically. Its template lives at
 `packaging/homebrew/spectra.rb`; each release attaches a rendered copy
 (`spectra.rb`) that a maintainer copies into the tap.
 
+## Desktop app
+
+Each release also has the desktop app for macOS, `spectra-desktop_<tag>_darwin_<arch>.tar.gz`
+(`arm64` or `amd64`), listed in `SHA256SUMS` and attested like the CLI archives. It unpacks to
+`Spectra.app`, signed with the same Developer ID as the CLI binaries and notarized when the
+release was cut with the signing secrets:
+
+```bash
+tar xzf spectra-desktop_vX.Y.Z_darwin_arm64.tar.gz
+open spectra-desktop_vX.Y.Z_darwin_arm64/Spectra.app
+```
+
+Its version equals the Spectra version. `scripts/dist-desktop.sh` builds the archive locally on
+a Mac (`VERSION=vX.Y.Z bash scripts/dist-desktop.sh`, ad-hoc signed unless `CODESIGN_ID` is
+set); `scripts/notarize-archives.sh` submits the desktop archives with the CLI ones.
+
 ## Building archives locally
 
 Release owners can build unsigned local archives with:
@@ -63,9 +80,14 @@ Release owners can build unsigned local archives with:
 VERSION=vX.Y.Z make dist
 ```
 
-This writes `dist/spectra_<version>_{darwin,linux}_{arm64,amd64}.tar.gz` and
-`dist/checksums.txt`. Darwin builds need Xcode's command-line tools for cgo;
-Linux builds are static and cross-compile from macOS.
+This writes the archive for the machine's own target, `dist/spectra_<version>_<os>_<arch>.tar.gz`
+(the release workflow builds all four), and
+`dist/SHA256SUMS` (also written as `dist/checksums.txt`), plus a CycloneDX
+SBOM per archive. `scripts/dist.sh` builds with
+`cargo build --profile dist` (set `TARGETS` for another target of the same OS
+and architecture family); the release workflow builds each target on a native
+runner, and the Linux archives are static musl builds. Without `cargo
+cyclonedx` installed, set `SKIP_SBOM=1`.
 To sign the darwin binaries inside the archives:
 
 ```bash

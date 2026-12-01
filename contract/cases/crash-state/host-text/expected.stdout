@@ -1,0 +1,4 @@
+MyApp crashed at 2026-11-22 04:00:10 (EXC_BAD_ACCESS (SIGSEGV))
+Nearest snapshot on dev-mac: snap-other at 2026-11-22 09:00:00 (10s before the crash)
+Machine context at that snapshot (correlational, bounded by capture cadence):
+  thermal: n/a (throttled)

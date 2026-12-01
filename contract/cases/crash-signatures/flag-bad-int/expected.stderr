@@ -1,0 +1,3 @@
+invalid value "many" for flag -limit: parse error
+usage: spectra crash signatures [--json] [--limit N] [--dir <path>]
+Group crash reports into recurring signatures, ranked by occurrence.

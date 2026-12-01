@@ -8,8 +8,17 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/kaeawc/spectra/internal/diskusage"
+	"github.com/kaeawc/spectra/internal/fsutil"
+)
+
+// duFS and duNow are the filesystem a walk reads and the clock that times it;
+// contract tests swap them for a fixture tree and a fixed clock.
+var (
+	duFS  fsutil.ReadFS
+	duNow func() time.Time
 )
 
 func runDU(args []string) int {
@@ -40,7 +49,7 @@ func runDUContext(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	}
 
 	res, err := diskusage.Walk(ctx, fs.Arg(0), diskusage.Options{
-		Top: *top, Depth: *depth, MinSize: minBytes, CrossMounts: *cross,
+		Top: *top, Depth: *depth, MinSize: minBytes, CrossMounts: *cross, FS: duFS, Now: duNow,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "du: %v\n", err)

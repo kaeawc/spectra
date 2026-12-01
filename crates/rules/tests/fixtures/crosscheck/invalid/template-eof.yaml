@@ -1,0 +1,5 @@
+- id: tmpl-end
+  severity: low
+  match: "true"
+  subject: "{{ if .x }}yes"
+  message: ok

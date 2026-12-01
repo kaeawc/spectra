@@ -1,0 +1,7 @@
+- id: typed
+  severity: low
+  match:
+    - a
+    - b
+  message: m
+  tags: solo

@@ -1,0 +1,1 @@
+storage growth: parse /snap/type-vol.json: json: cannot unmarshal string into Go struct field State.storage.volumes of type storagestate.Volume

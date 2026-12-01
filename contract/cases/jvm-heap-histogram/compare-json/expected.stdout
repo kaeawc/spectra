@@ -1,0 +1,40 @@
+{
+  "deltas": [
+    {
+      "class_name": "[B",
+      "before_count": 10,
+      "after_count": 100,
+      "delta_count": 90,
+      "before_bytes": 1000,
+      "after_bytes": 50000,
+      "delta_bytes": 49000,
+      "before_rank": 1,
+      "after_rank": 1,
+      "before_module": "java.base@21",
+      "after_module": "java.base@21"
+    },
+    {
+      "class_name": "java.lang.String",
+      "before_count": 5,
+      "after_count": 5,
+      "delta_count": 0,
+      "before_bytes": 200,
+      "after_bytes": 200,
+      "delta_bytes": 0,
+      "before_rank": 2,
+      "after_rank": 2,
+      "before_module": "java.base@21",
+      "after_module": "java.base@21"
+    }
+  ],
+  "growth_suspects": [
+    {
+      "class_name": "[B",
+      "reason": "largest positive shallow-size growth between histograms",
+      "instances": 100,
+      "bytes": 50000,
+      "delta_count": 90,
+      "delta_bytes": 49000
+    }
+  ]
+}

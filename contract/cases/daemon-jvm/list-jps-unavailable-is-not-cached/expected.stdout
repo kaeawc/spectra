@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"jvm list: jps not found in PATH; JVM discovery unavailable"}}
+{"jsonrpc":"2.0","id":2,"result":[{"pid":7,"diagnostics":{"architecture":""}}]}
+{"jsonrpc":"2.0","id":3,"result":[{"pid":7,"diagnostics":{"architecture":""}}]}

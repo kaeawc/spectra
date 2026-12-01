@@ -1,0 +1,10 @@
+invalid value "ten" for flag -duration: parse error
+Usage of spectra jvm flamegraph:
+  -asprof string
+    	async-profiler CLI path (default "asprof")
+  -duration int
+    	Capture duration in seconds (default 30)
+  -event string
+    	async-profiler event: cpu, wall, alloc, lock (default "cpu")
+  -out string
+    	Output flamegraph path (default: ~/.spectra/<pid>-<ts>-<event>.html)

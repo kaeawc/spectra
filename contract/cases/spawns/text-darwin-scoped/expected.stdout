@@ -1,0 +1,20 @@
+04:00:02.000 START pid=401 ppid=400 job  (parents: worker < -zsh)
+04:00:03.000 EXIT  pid=100 ppid=1 -zsh  (parents: -)  lived ~3593.0s
+NOTE: pid 100 exited; still tracing its tracked descendants
+04:00:03.000 START pid=402 ppid=401 step  (parents: job < worker < launchd)
+04:00:04.000 EXIT  pid=401 ppid=400 job  (parents: worker < -zsh)  lived ~3.0s
+04:00:04.000 EXIT  pid=402 ppid=401 step  (parents: job < worker < launchd)  lived ~2.0s
+
+Summary: 2 started, 3 exited over 4s (4 polls, effective interval 1s, 0 ticks skipped)
+Note: polling misses processes that live for less than the interval.
+Scoped root exited during the trace; its tracked descendants were still followed.
+Spawns per parent:
+     1  job[401]
+     1  worker[400]
+Spawns per command:
+     1  job
+     1  step
+Shortest-lived:
+          2s  step (pid 402)
+          3s  job (pid 401)
+      59m53s  -zsh (pid 100)

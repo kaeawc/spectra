@@ -1,0 +1,17 @@
+{
+  "args": [
+    "jvm",
+    "nmt",
+    "compare",
+    "--json",
+    "nmt/before-d.txt",
+    "nmt/after-d.txt"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "tz_offset": -21600
+}

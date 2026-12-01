@@ -1,0 +1,13 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/Users/user/.spectra/artifacts.json",
+    "mode": "0600",
+    "data": "[\n  {\n    \"id\": \"art-def2ca993020cf73\",\n    \"kind\": \"flamegraph\",\n    \"sensitivity\": \"medium-high\",\n    \"source\": \"cli\",\n    \"command\": \"spectra jvm flamegraph\",\n    \"path\": \"out/wall.html\",\n    \"pid\": 4012,\n    \"size_bytes\": 24,\n    \"created_at\": \"2026-11-23T10:00:00Z\",\n    \"metadata\": {\n      \"event\": \"wall\"\n    }\n  }\n]\n"
+  }
+]

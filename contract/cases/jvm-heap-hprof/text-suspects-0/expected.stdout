@@ -1,0 +1,8 @@
+Heap histogram for dumps/roots.hprof — 9 instances, 128 bytes total live
+Top 6 largest classes:
+   1. com.acme.A                                                   48 bytes           3 instances
+   2. com.acme.B                                                   32 bytes           2 instances
+   3. com.acme.C                                                   16 bytes           1 instances
+   4. com.acme.D                                                   16 bytes           1 instances
+   5. com.acme.E                                                   16 bytes           1 instances
+   6. unknown-0x63                                                  0 bytes           1 instances

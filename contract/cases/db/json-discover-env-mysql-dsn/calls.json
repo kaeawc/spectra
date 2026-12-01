@@ -1,0 +1,25 @@
+[
+  {
+    "name": "lsof",
+    "args": [
+      "-i",
+      "-P",
+      "-n"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "netstat",
+    "args": [
+      "-an"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-nP"
+    ],
+    "exit_code": 1
+  }
+]

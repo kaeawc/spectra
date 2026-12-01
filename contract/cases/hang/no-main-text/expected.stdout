@@ -1,0 +1,3 @@
+=== hang analysis ===
+  main thread: unknown
+  no main thread (com.apple.main-thread) found in the sample

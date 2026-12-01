@@ -1,0 +1,85 @@
+{
+  "roots": [
+    "/Users/user/wts/lane1",
+    "/Users/user/wts/lane2"
+  ],
+  "min_age_seconds": 600,
+  "max_cpu_pct": 1,
+  "window_ms": 5000,
+  "cpu_basis": "window",
+  "result": {
+    "holders": [
+      {
+        "pid": 20,
+        "ppid": 1,
+        "user": "user",
+        "command": "slot",
+        "command_line": "/usr/local/bin/slot run --lane 1",
+        "cwd": "/Users/user/wts/lane1",
+        "matched": "/Users/user/wts/lane1",
+        "started": "2026-11-23T03:15:00-06:00",
+        "age_seconds": 2605,
+        "cpu_pct": 0,
+        "tree_cpu_pct": 0.19999998000000002,
+        "descendants": [
+          {
+            "pid": 21,
+            "ppid": 20,
+            "command": "slot",
+            "cpu_pct": 0.19999998000000002,
+            "started": "2026-11-23T03:16:00-06:00"
+          }
+        ],
+        "descendants_total": 1,
+        "chain": [
+          {
+            "pid": 1,
+            "command": "launchd"
+          }
+        ],
+        "wait": {
+          "lock_files": [
+            "/Users/user/wts/lane1/slot.lock"
+          ]
+        }
+      },
+      {
+        "pid": 90,
+        "ppid": 1,
+        "user": "user",
+        "command": "holder",
+        "command_line": "/usr/local/bin/holder --keep xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "cwd": "/Users/user/wts/lane2",
+        "matched": "/Users/user/wts/lane2",
+        "started": "2026-11-23T02:00:00-06:00",
+        "age_seconds": 7105,
+        "cpu_pct": 0,
+        "tree_cpu_pct": 0,
+        "descendants": [],
+        "descendants_total": 0,
+        "chain": [
+          {
+            "pid": 1,
+            "command": "launchd"
+          }
+        ],
+        "wait": {
+          "lock_files": [
+            "/Users/user/wts/lane2/.holder.lock"
+          ]
+        }
+      }
+    ],
+    "checked": 8,
+    "skipped_young": 2,
+    "skipped_busy": 2,
+    "skipped_unmeasured": 1,
+    "nested": 1
+  },
+  "limitations": [
+    "Evidence only: nothing is signalled. A process that is legitimately waiting (a server between requests, an editor, a shell) also looks idle.",
+    "CPU is summed over the process and all its descendants for one window; a descendant started during the window counts as activity.",
+    "A process whose CPU could not be measured, or whose working directory could not be read, is never reported.",
+    "Spectra, its ancestors and its descendants are excluded."
+  ]
+}

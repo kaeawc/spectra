@@ -1,0 +1,84 @@
+Analysis of sampling Chatter (pid 4012) every 1 millisecond
+Process:         Chatter [4012]
+Path:            /Applications/Chatter.app/Contents/MacOS/Chatter
+Load Address:    0x100000000
+Identifier:      com.example.chatter
+Version:         2.1 (210)
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  launchd [1]
+
+Date/Time:       2026-11-23 04:00:00.000 -0600
+OS Version:      macOS 26.1 (25B78)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         41.2M
+----
+
+Call graph:
+    228 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+      228 main  (in Chatter) + 1  [0x100001000]
+        1 worker_00  (in Chatter) + 0  [0x100002000]
+        2 worker_01  (in Chatter) + 1  [0x100002040]
+        3 worker_02  (in Chatter) + 2  [0x100002080]
+        4 worker_03  (in Chatter) + 3  [0x1000020c0]
+        5 worker_04  (in Chatter) + 4  [0x100002100]
+        6 worker_05  (in Chatter) + 5  [0x100002140]
+        7 worker_06  (in Chatter) + 6  [0x100002180]
+        1 worker_07  (in Chatter) + 7  [0x1000021c0]
+        2 worker_08  (in Chatter) + 8  [0x100002200]
+        3 worker_09  (in Chatter) + 9  [0x100002240]
+        4 worker_10  (in Chatter) + 10  [0x100002280]
+        5 worker_11  (in Chatter) + 11  [0x1000022c0]
+        6 worker_12  (in Chatter) + 12  [0x100002300]
+        7 worker_13  (in Chatter) + 13  [0x100002340]
+        1 worker_14  (in Chatter) + 14  [0x100002380]
+        2 worker_15  (in Chatter) + 15  [0x1000023c0]
+        3 worker_16  (in Chatter) + 16  [0x100002400]
+        4 worker_17  (in Chatter) + 17  [0x100002440]
+        5 worker_18  (in Chatter) + 18  [0x100002480]
+        6 worker_19  (in Chatter) + 19  [0x1000024c0]
+        7 worker_20  (in Chatter) + 20  [0x100002500]
+        1 worker_21  (in Chatter) + 21  [0x100002540]
+        2 worker_22  (in Chatter) + 22  [0x100002580]
+        3 worker_23  (in Chatter) + 23  [0x1000025c0]
+        4 worker_24  (in Chatter) + 24  [0x100002600]
+        5 worker_25  (in Chatter) + 25  [0x100002640]
+        6 worker_26  (in Chatter) + 26  [0x100002680]
+        7 worker_27  (in Chatter) + 27  [0x1000026c0]
+        1 worker_28  (in Chatter) + 28  [0x100002700]
+        2 worker_29  (in Chatter) + 29  [0x100002740]
+        3 worker_30  (in Chatter) + 30  [0x100002780]
+        4 worker_31  (in Chatter) + 31  [0x1000027c0]
+        5 worker_32  (in Chatter) + 32  [0x100002800]
+        6 worker_33  (in Chatter) + 33  [0x100002840]
+        7 worker_34  (in Chatter) + 34  [0x100002880]
+        1 worker_35  (in Chatter) + 35  [0x1000028c0]
+        2 worker_36  (in Chatter) + 36  [0x100002900]
+        3 worker_37  (in Chatter) + 37  [0x100002940]
+        4 worker_38  (in Chatter) + 38  [0x100002980]
+        5 worker_39  (in Chatter) + 39  [0x1000029c0]
+        6 worker_40  (in Chatter) + 40  [0x100002a00]
+        7 worker_41  (in Chatter) + 41  [0x100002a40]
+        1 worker_42  (in Chatter) + 42  [0x100002a80]
+        2 worker_43  (in Chatter) + 43  [0x100002ac0]
+        3 worker_44  (in Chatter) + 44  [0x100002b00]
+        4 worker_45  (in Chatter) + 45  [0x100002b40]
+        5 worker_46  (in Chatter) + 46  [0x100002b80]
+        6 worker_47  (in Chatter) + 47  [0x100002bc0]
+        7 worker_48  (in Chatter) + 48  [0x100002c00]
+        1 worker_49  (in Chatter) + 49  [0x100002c40]
+        2 worker_50  (in Chatter) + 50  [0x100002c80]
+        3 worker_51  (in Chatter) + 51  [0x100002cc0]
+        4 worker_52  (in Chatter) + 52  [0x100002d00]
+        5 worker_53  (in Chatter) + 53  [0x100002d40]
+        6 worker_54  (in Chatter) + 54  [0x100002d80]
+        7 worker_55  (in Chatter) + 55  [0x100002dc0]
+        1 worker_56  (in Chatter) + 56  [0x100002e00]
+
+Total number in stack (recursive counted multiple, when >=5):
+        5       start  (in dyld) + 6992  [0x187b804e4]
+
+Sort by top of stack, same collapsed (when >= 5):
+        mach_msg2_trap  (in libsystem_kernel.dylib)        850

@@ -1,0 +1,10 @@
+{
+  "args": [
+    "--interval=0s",
+    "--from-json",
+    "/data/impact.json"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

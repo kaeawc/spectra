@@ -1,0 +1,75 @@
+{
+  "duration_ms": 2000,
+  "interval_ms": 500,
+  "samples": 5,
+  "samples_failed": 0,
+  "samples_skipped": 0,
+  "basis": "ss-tcp",
+  "remotes_basis": "window-bytes",
+  "pid": 100,
+  "totals": {
+    "bytes_in": 1213196,
+    "bytes_out": 2065,
+    "avg_in_bytes_per_sec": 606598,
+    "avg_out_bytes_per_sec": 1032.5,
+    "peak_in_bytes_per_sec": 1418200,
+    "peak_out_bytes_per_sec": 2100,
+    "peak_total_bytes_per_sec": 1420230,
+    "active_processes": 2
+  },
+  "processes": [
+    {
+      "pid": 101,
+      "command": "python3",
+      "user": "user",
+      "cwd": "/home/user/app",
+      "bytes_in": 1209000,
+      "bytes_out": 2005,
+      "avg_in_bytes_per_sec": 604500,
+      "avg_out_bytes_per_sec": 1002.5,
+      "peak_in_bytes_per_sec": 1418000,
+      "peak_out_bytes_per_sec": 2010,
+      "remotes": [
+        "140.82.112.3:443",
+        "151.101.1.69:443"
+      ],
+      "stopped": true
+    },
+    {
+      "pid": 102,
+      "command": "node",
+      "user": "user",
+      "cwd": "/home/user/my tools",
+      "bytes_in": 4196,
+      "bytes_out": 60,
+      "avg_in_bytes_per_sec": 2098,
+      "avg_out_bytes_per_sec": 30,
+      "peak_in_bytes_per_sec": 8192,
+      "peak_out_bytes_per_sec": 100,
+      "remotes": [
+        "[2606:4700::1]:443"
+      ],
+      "stopped": true
+    }
+  ],
+  "started": [],
+  "stopped": [
+    {
+      "pid": 101,
+      "command": "python3"
+    },
+    {
+      "pid": 102,
+      "command": "node"
+    }
+  ],
+  "limitations": [
+    "TCP only: UDP and QUIC traffic are not counted",
+    "sockets of other users are invisible without root",
+    "loopback sockets are not counted",
+    "a socket first seen after the baseline sample counts its whole counter (ss counters start at 0 when the socket opens); a socket that opens and closes between samples is missed",
+    "sockets are told apart by ss's sk: cookie, or by local and remote address when ss prints none (then a new connection reusing a closed one's addresses is diffed against it unless its counters fell)",
+    "bytes out is bytes_acked, so unacknowledged in-flight data is not counted; a socket shared by several processes is attributed to the lowest pid",
+    "--pid: per-interval lines count the target and the descendants alive at the start; the summary also counts descendants alive at the end, so a child that started and exited inside the window is not included"
+  ]
+}

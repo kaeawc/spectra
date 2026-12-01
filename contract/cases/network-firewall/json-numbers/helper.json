@@ -1,0 +1,7 @@
+[
+  {
+    "method": "helper.firewall.rules",
+    "params": null,
+    "result": "{\"a\":1.50,\"b\":1e21,\"c\":12345678901234567890,\"d\":[1,\"\u003cx\u003e\",true,null],\"e\":{\"z\":0.000001}}"
+  }
+]

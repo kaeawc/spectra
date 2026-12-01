@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "Thread.print"
+    ],
+    "stdout": "4013:\n\"Daemon worker\" #21 prio=5 os_prio=31 tid=0x1 nid=0x5303 runnable\n   java.lang.Thread.State: RUNNABLE\n\tat org.gradle.internal.Worker.run(Worker.java:1)\n",
+    "exit_code": 0
+  }
+]

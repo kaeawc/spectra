@@ -1,0 +1,56 @@
+{
+  "pid": 100,
+  "command": "bash",
+  "tree": true,
+  "duration_ms": 4100,
+  "interval_ms": 1000,
+  "samples": [
+    {
+      "elapsed_ms": 100,
+      "rss_kib": 98304,
+      "subtree_rss_kib": 196608,
+      "processes": 2
+    },
+    {
+      "elapsed_ms": 1100,
+      "rss_kib": 98304,
+      "subtree_rss_kib": 196608,
+      "processes": 2
+    },
+    {
+      "elapsed_ms": 2100,
+      "rss_kib": 98304,
+      "subtree_rss_kib": 98304,
+      "processes": 1
+    },
+    {
+      "elapsed_ms": 3100,
+      "rss_kib": 98304,
+      "subtree_rss_kib": 98304,
+      "processes": 1
+    },
+    {
+      "elapsed_ms": 4100,
+      "rss_kib": 98304,
+      "subtree_rss_kib": 98304,
+      "processes": 1
+    }
+  ],
+  "polls_failed": 0,
+  "polls_skipped": 0,
+  "summary": {
+    "samples": 5,
+    "min_kib": 98304,
+    "max_kib": 98304,
+    "first_kib": 98304,
+    "last_kib": 98304,
+    "net_change_kib": 0,
+    "growth_kib_per_min": 0,
+    "verdict": "steady",
+    "subtree_first_kib": 196608,
+    "subtree_last_kib": 98304,
+    "subtree_growth_kib_per_min": -1720320,
+    "subtree_verdict": "shrinking"
+  },
+  "growers": []
+}

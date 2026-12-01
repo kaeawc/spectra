@@ -1,0 +1,8 @@
+PID      PROTO  STATE        LOCAL                      REMOTE                     COMMAND
+------------------------------------------------------------------------------------------
+400      tcp    established  192.168.1.42:50000         142.250.80.46:443          Google
+400      tcp    established  192.168.1.42:50001         142.250.80.47:443          Google
+730      tcp    established  [2001:db8:1234:5678::42]…  [2606:4700:4700::1111]:4…  node
+730      tcp    close_wait   192.168.1.42:51001         104.16.0.1:443             node
+820      tcp    established  192.168.1.42:51022         203.0.113.9:22             ssh
+610      tcp    syn_sent     192.168.1.42:51100         17.253.144.10:443          com.apple.WebKit.Networking

@@ -1,0 +1,55 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "answer_within_ms": 20,
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 10
+            }
+          ]
+        },
+        {
+          "procs": [
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 10
+            }
+          ],
+          "block": "g"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    },
+    {
+      "op": "advance",
+      "ms": 60000
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    },
+    {
+      "op": "release",
+      "gate": "g"
+    },
+    {
+      "op": "settle"
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    }
+  ]
+}

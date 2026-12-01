@@ -1,0 +1,1 @@
+attach failed for PID 4012: agent jar /opt/spectra/missing.jar: stat /opt/spectra/missing.jar: no such file or directory

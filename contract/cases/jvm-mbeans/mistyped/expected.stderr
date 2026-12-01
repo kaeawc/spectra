@@ -1,0 +1,1 @@
+mbeans failed for PID 4012: decode agent response: json: cannot unmarshal string into Go struct field MBeanAttribute.mbeans.attributes.readable of type bool

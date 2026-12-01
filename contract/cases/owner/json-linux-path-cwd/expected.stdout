@@ -1,0 +1,23 @@
+{
+  "target": {
+    "kind": "path",
+    "raw": "/srv/work/lane1",
+    "path": "/srv/work/lane1"
+  },
+  "holders": [
+    {
+      "pid": 100,
+      "user": "user",
+      "command": "bash",
+      "executable": "/usr/bin/bash",
+      "started": "2026-11-21T03:00:00-06:00",
+      "hold": "cwd",
+      "chain": [
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    }
+  ]
+}

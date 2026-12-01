@@ -1,0 +1,211 @@
+{
+  "commands": [
+    {
+      "db": "admin",
+      "name": "buildInfo",
+      "reply": {
+        "version": "7.0.12",
+        "ok": 1.0
+      }
+    },
+    {
+      "db": "admin",
+      "name": "serverStatus",
+      "reply": {
+        "connections": {
+          "current": {
+            "$int32": 12
+          },
+          "available": 838848.0
+        },
+        "ok": 1.0
+      }
+    },
+    {
+      "db": "app",
+      "name": "dbStats",
+      "reply": {
+        "collections": {
+          "$int32": 3
+        },
+        "dataSize": 2048.0,
+        "indexSize": {
+          "$int32": 4096
+        },
+        "ok": 1.0
+      }
+    },
+    {
+      "db": "analytics",
+      "name": "dbStats",
+      "reply": {
+        "collections": {
+          "$int32": 1
+        },
+        "dataSize": 512,
+        "indexSize": 0,
+        "ok": 1.0
+      }
+    },
+    {
+      "db": "app",
+      "name": "collStats",
+      "arg": "orders",
+      "reply": {
+        "count": {
+          "$int32": 1500
+        },
+        "storageSize": 8192000,
+        "totalIndexSize": {
+          "$int32": 4096
+        }
+      }
+    },
+    {
+      "db": "app",
+      "name": "collStats",
+      "arg": "users",
+      "reply": {
+        "count": 3,
+        "storageSize": 16384.0,
+        "totalIndexSize": 0
+      }
+    },
+    {
+      "db": "analytics",
+      "name": "collStats",
+      "arg": "events",
+      "error": "(Unauthorized) not authorized on analytics to execute command { collStats: \"events\" }"
+    }
+  ],
+  "databases": [
+    "admin",
+    "analytics",
+    "app"
+  ],
+  "collections": {
+    "admin": [
+      {
+        "name": "system.version",
+        "type": "collection"
+      }
+    ],
+    "analytics": [
+      {
+        "name": "events",
+        "type": "timeseries"
+      }
+    ],
+    "app": [
+      {
+        "name": "users",
+        "type": "collection"
+      },
+      {
+        "name": "orders",
+        "type": "collection"
+      },
+      {
+        "name": "order_totals",
+        "type": "view"
+      },
+      {
+        "name": "system.views",
+        "type": "collection"
+      },
+      {
+        "name": "legacy"
+      }
+    ]
+  },
+  "indexes": {
+    "app.legacy": [
+      {
+        "v": 2,
+        "name": "no_key"
+      }
+    ],
+    "app.orders": [
+      {
+        "v": 2,
+        "key": {
+          "_id": 1
+        },
+        "name": "_id_"
+      },
+      {
+        "v": 2,
+        "key": {
+          "loc": "2dsphere"
+        },
+        "name": "loc_2dsphere"
+      }
+    ],
+    "app.users": [
+      {
+        "v": {
+          "$int32": 2
+        },
+        "key": {
+          "_id": {
+            "$int32": 1
+          }
+        },
+        "name": "_id_"
+      },
+      {
+        "v": 2,
+        "key": {
+          "email": 1,
+          "created": -1
+        },
+        "name": "email_1_created_-1",
+        "unique": true
+      }
+    ]
+  },
+  "find": {
+    "app.users": [
+      {
+        "_id": {
+          "$oid": "64b7f0e5c2a4d3f1a2b3c4d5"
+        },
+        "email": "a@example.com",
+        "age": {
+          "$int32": 41
+        },
+        "score": 0.5,
+        "active": true,
+        "created": {
+          "$date": "2026-08-30T12:00:00.12Z"
+        },
+        "tags": [
+          "a",
+          "\u003cb\u003e"
+        ],
+        "addr": {
+          "zip": "02139",
+          "city": "Cambridge"
+        },
+        "avatar": {
+          "$binary": "dead"
+        },
+        "balance": {
+          "$decimal": "12.50"
+        }
+      },
+      {
+        "_id": {
+          "$oid": "64b7f0e5c2a4d3f1a2b3c4d6"
+        },
+        "email": "b@example.com",
+        "nickname": null,
+        "big": 1e21,
+        "n": 12345678901
+      }
+    ]
+  },
+  "find_errors": {
+    "app.users": "(QueryExceededMemoryLimitNoDiskUseAllowed) too big"
+  }
+}

@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"completion":{"values":["20","31","2048"]}}}
+{"jsonrpc":"2.0","id":2,"result":{"completion":{"values":["20","2048"]}}}
+{"jsonrpc":"2.0","id":3,"result":{"completion":{"values":["2048"]}}}
+{"jsonrpc":"2.0","id":4,"result":{"completion":{"values":[]}}}
+{"jsonrpc":"2.0","id":5,"result":{"completion":{"values":["20"]}}}

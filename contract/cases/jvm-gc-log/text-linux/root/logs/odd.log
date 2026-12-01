@@ -1,0 +1,4 @@
+GC(4) Pause Remark
+GC(5) Pause Weird 7.5ms
+GC(99999999999999999999) Pause Cleanup 1ms
+GC(6) Pause Young (Evacuation Failure) 9B->1B(4096B) 2.5ms tail

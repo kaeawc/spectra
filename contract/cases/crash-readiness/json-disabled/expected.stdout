@@ -1,0 +1,26 @@
+{
+  "checks": [
+    {
+      "name": "kern.coredump",
+      "status": "warn",
+      "detail": "full core dumps are disabled (macOS default) — a crash leaves no core file. Crash reports (.ips) are still written to ~/Library/Logs/DiagnosticReports.",
+      "fix": "Enable cores before you need them: sudo sysctl kern.coredump=1 and raise the size limit with `ulimit -c unlimited`."
+    },
+    {
+      "name": "core size limit",
+      "status": "warn",
+      "detail": "RLIMIT_CORE soft limit is 0 — no core is written even when kern.coredump is enabled.",
+      "fix": "Raise it in the launching context: `ulimit -c unlimited`, or set LimitCORE in the launchd job."
+    },
+    {
+      "name": "/cores",
+      "status": "ok",
+      "detail": "/cores is absent (moot while core dumps are disabled)"
+    },
+    {
+      "name": "CrashReporter",
+      "status": "ok",
+      "detail": "DialogType unset (default) — crash reports are written to ~/Library/Logs/DiagnosticReports regardless."
+    }
+  ]
+}

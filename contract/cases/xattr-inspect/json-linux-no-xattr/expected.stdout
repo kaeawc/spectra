@@ -1,0 +1,13 @@
+{
+  "files": [
+    {
+      "path": "/Users/user/Downloads/tool.pkg",
+      "error": "xattr /Users/user/Downloads/tool.pkg: exec: \"xattr\": executable file not found in $PATH"
+    }
+  ],
+  "scanned": 1,
+  "quarantined": 0,
+  "provenanced": 0,
+  "with_where_froms": 0,
+  "with_apple_double": 0
+}

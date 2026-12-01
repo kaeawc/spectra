@@ -1,0 +1,99 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Chatter                       Electron                  Node+Chromium   Squirrel    high
+    id: com.chatter.desktop  version: 4.41.0 (build 441000)
+    arch: arm64,x86_64  size: 60 KB
+    electron: 31.2.0
+    team: ABCDE12345
+    security: hardened-runtime
+    gatekeeper: accepted (Notarized Developer ID)
+    entitlements: cs.allow-jit, cs.disable-library-validation, device.audio-input, network.client
+    privacy granted: Microphone, ScreenCapture
+    privacy declared: Camera, Microphone
+    frameworks (2): Mantle, Squirrel
+    npm pkgs (5): @scope/pkg, keytar, node-pty, plain, rustmod
+    helpers (3): Chatter Helper, Chatter Helper (GPU), Chatter Helper (Renderer)
+    login items (2): com.chatter.desktop.ShipIt (run-at-load), com.chatter.updater (system, run-at-load, keep-alive)
+    running: 3 processes, 350 MB RSS, uptime 2h30m
+    storage: 4 MB total — appsupport 884 KB, caches 3 MB, logs 40 KB, prefs 1 KB
+    · Frameworks/Electron Framework.framework
+    · Resources/app.asar
+    native modules:
+      [Swift] keytar.node (keytar@7.9.0)
+           uses macOS Keychain
+           rpath sibling: libKeytarSwift.dylib
+           links Swift runtime / Swift sidecar dylib
+           uses Combine
+           uses AppKit
+           risk: credential store access
+      [C++] pty.node (node-pty@1.0.0)
+           uses pseudoterminals
+           links libc++
+           risk: shell or terminal process control
+      [Rust] index.node (rustmod)
+           rpath sibling: librustmod_core.dylib
+           60 Rust panic-site strings
+      [C++] plain.node
+    rust: electron-native-module
+    rust modules: Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node
+    rust sidecars: Contents/Resources/app.asar.unpacked/node_modules/rustmod/librustmod_core.dylib
+    rust follow-ups: inspect native modules, inspect sidecar dylibs, inspect linked Apple frameworks
+Ledger                        AppKit                    ObjC                        medium
+    id: com.ledger.books  version: 5.1 (build 510)
+    arch: arm64,x86_64  size: 12 KB
+    team: ABCDE12345 [Mac App Store]
+    security: sandboxed
+    gatekeeper: likely accepted (Mac App Store, from signature; not assessed); spctl: spctl unavailable
+    entitlements: app-sandbox, automation.apple-events
+    objc: principal NSApplication, nib MainMenu
+    objc frameworks (3): AppKit, Cocoa, Foundation
+    url schemes: ledger, ledger-sync
+    document types: Ledger Book, CSV & Text
+    · links AppKit/Cocoa, no Swift dylibs
+Notes Pro                     SwiftUI                   Swift           Sparkle     high
+    id: com.notespro.mac  version: 2.0
+    arch: arm64  size: 8 KB
+    team: ABCDE12345
+    security: hardened-runtime, sandboxed
+    gatekeeper: spctl: spctl unavailable
+    entitlements: app-sandbox, network.client
+    sparkle feed: https://notespro.example/appcast.xml?a=1&b=2
+    privacy granted: AppleEvents
+    privacy declared: AppleEvents
+    swift runtime: libswiftCore.dylib, libswiftFoundation.dylib
+    swift capabilities: SwiftUI, AppIntents, ScreenCaptureKit
+    app groups: ABCDE12345.com.notespro, group.com.notespro.shared
+    apple frameworks (6): AppIntents.framework, AppKit.framework, Foundation.framework, ScreenCaptureKit.framework, SkyLight.framework, SwiftUI.framework
+    frameworks (1): Sparkle
+    xpc services (2): Indexer, Renderer
+    plugins (2): Share.appex, Widget.appex
+    login items (1): org.helper.notes (daemon, keep-alive)
+    running: 2 processes, 39 MB RSS, uptime 4d4h
+    storage: 5 MB total — containers 5 MB, groupcontainers 12 KB, http 8 KB, prefs 900 B
+    · links SwiftUI.framework
+Pixelate                      Tauri                     Rust                        high
+    id: io.pixelate.app  version: 1.6.0
+    arch: arm64  size: 12 KB
+    team: ABCDE12345
+    security: hardened-runtime
+    gatekeeper: rejected (Notarized Developer ID)
+    · links AppKit + WebKit (Tauri suspect)
+    · 121 Rust panic-site strings
+    rust: tauri  binary=Contents/MacOS/main  panic_strings=121
+    rust frameworks: AppKit, Metal, Security, WebKit
+    rust follow-ups: inspect WebKit usage, inspect custom protocols, inspect local resources, inspect network endpoints
+Raycastish                    Native (Rust)             Rust                        high
+    id: com.raycastish.app  version: 
+    arch: arm64  size: 12 KB
+    team: ABCDE12345
+    security: hardened-runtime
+    gatekeeper: likely not accepted: signature invalid: code has no resources but signature indicates they must be present (from signature; not assessed); spctl: no verdict: a sealed resource is missing or invalid
+    · 150 Rust panic-site strings
+    rust: native  binary=Contents/MacOS/main  panic_strings=150
+    rust follow-ups: inspect code signing, inspect entitlements, inspect helpers, inspect storage, inspect network endpoints
+Wailsy                        Wails                     Go                          high
+    arch: x86_64  size: 8 KB
+    gatekeeper: spctl: spctl unavailable
+    · links AppKit + WebKit (Tauri suspect)
+    · wailsapp/wails import in binary
+    · __go_buildinfo section present

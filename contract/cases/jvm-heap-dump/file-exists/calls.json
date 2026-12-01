@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_dump",
+      "exists.hprof"
+    ],
+    "stdout": "4012:\nDumping heap to exists.hprof ...\nUnable to create exists.hprof: File exists\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "interval_ms": 1000,
+  "mode": "deep",
+  "sampled_at": "2026-11-23T04:00:00-06:00",
+  "battery": {
+    "on_battery": false,
+    "pct": 100,
+    "present": true
+  },
+  "thermal": {
+    "pressure": "nominal",
+    "cpu_speed_limit_pct": 100,
+    "lowest_cpu_speed_limit_pct": 100,
+    "average_cpu_speed_limit_pct": 100
+  },
+  "assertions": [
+    {
+      "type": "PreventUserIdleSleep",
+      "pid": 400,
+      "name": "audio playback"
+    },
+    {
+      "type": "PreventUserIdleSystemSleep",
+      "pid": 88,
+      "name": "Powerd - Prevent sleep while display is on"
+    },
+    {
+      "type": "NoDisplaySleepAssertion",
+      "pid": 710
+    }
+  ],
+  "notes": [
+    "deep failed: helper: read header: EOF"
+  ]
+}

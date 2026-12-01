@@ -1,0 +1,16 @@
+{
+  "args": [
+    "orphans"
+  ],
+  "cwd": "/Users/user/wts",
+  "exists": [
+    "/Users/user/wts/lane1/.git",
+    "/Users/user/wts/lane2/.git",
+    "/Users/user/repo/.git"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "self_pid": 4242,
+  "tz_offset": -21600
+}

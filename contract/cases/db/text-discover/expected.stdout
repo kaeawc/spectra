@@ -1,0 +1,26 @@
+=== Database discovery ===
+live connections (4):
+  ENGINE      PID      COMMAND               REMOTE                      STATE
+  ----------------------------------------------------------------------------
+  postgres    101      orders-api            10.0.0.5:5432               established
+  mysql       102      reports               [::1]:3306                  established
+  redis       104      worker-with-a-long-…  cache.internal.example.co…  close_wait
+  mongodb     105      mongo-shell           10.0.0.9:27018              established
+
+connection env vars (9):
+  DATABASE_URL     postgres://app:[redacted]@db.internal:5432/orders?sslmode=require (postgres)
+  POSTGRES_URL     host=/var/run/postgresql password=[redacted] application_name=svc://x (postgres)
+  POSTGRES_DSN     host=db user=app password=[redacted] dbname=orders (postgres)
+  PGHOST           db.internal (postgres)
+  PGPASSWORD       [redacted] (postgres)
+  MYSQL_HOST       mysql.internal (mysql)
+  MYSQL_PWD        [redacted] (mysql)
+  MONGODB_URI      mongodb+srv://ops:[redacted]@cluster0.example.net/admin (mongodb)
+  REDIS_URL        redis://:[redacted]@cache:6379/0 (redis)
+
+open sqlite files (3):
+  PID      COMMAND               PATH
+  ----------------------------------------------------------------------------
+  314      notes                 /Users/user/Library/Group Containers/notes.sqlite
+  512      chrome                /Users/user/Library/Caches/History.db
+  700      app                   /srv/data/app.db3

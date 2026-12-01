@@ -1,0 +1,46 @@
+{
+  "app_a": "OldChat",
+  "app_b": "Broken",
+  "files": {
+    "removed": [
+      {
+        "path": "gone.js",
+        "size": 10,
+        "sha256": "xxx"
+      },
+      {
+        "path": "main.js",
+        "size": 100,
+        "sha256": "aaa"
+      },
+      {
+        "path": "node_modules/keytar/build/keytar.node",
+        "size": 2000,
+        "sha256": "bbb",
+        "unpacked": true
+      },
+      {
+        "path": "node_modules/old/old.node",
+        "size": 30,
+        "unpacked": true
+      },
+      {
+        "path": "nosha.js",
+        "size": 5
+      }
+    ]
+  },
+  "npm_removed": [
+    "keytar",
+    "legacy"
+  ],
+  "native_removed": [
+    "node_modules/keytar/build/keytar.node",
+    "node_modules/old/old.node"
+  ],
+  "endpoints_removed": [
+    "api.chat.example",
+    "cdn.chat-static.example",
+    "updates.chat.example"
+  ]
+}

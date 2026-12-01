@@ -17,6 +17,14 @@ import (
 	"github.com/kaeawc/spectra/internal/storagestate"
 )
 
+// storageHost adjusts the collection options of `spectra storage`; contract
+// tests point them at a fixture host (filesystem, mounts, environment, clock).
+var storageHost = func(*storagestate.CollectOptions) {}
+
+// cacheTriageDeps builds the filesystem access of `spectra storage
+// cache-triage`; contract tests swap in a fixture tree.
+var cacheTriageDeps = cachetriage.DefaultDeps
+
 func runStorage(args []string) int {
 	if len(args) > 0 && args[0] == "db-check" {
 		return runStorageDBCheck(args[1:], os.Stdout, os.Stderr)
@@ -41,6 +49,7 @@ func runStorage(args []string) int {
 		IncludeSnapshots: *includeSnapshots,
 		IncludeSpotlight: *includeSpotlight,
 	}
+	storageHost(&opts)
 	var state storagestate.State
 	if footprint, policy := cliFootprintCache(*fresh); footprint == nil {
 		state = storagestate.Collect(opts)
@@ -128,7 +137,7 @@ func runStorageCacheTriage(args []string, stdout, stderr io.Writer, homeDir func
 		root = filepath.Join(home, "Library", "Caches")
 	}
 
-	report, err := cachetriage.Triage(root, cachetriage.DefaultDeps())
+	report, err := cachetriage.Triage(root, cacheTriageDeps())
 	if err != nil {
 		fmt.Fprintf(stderr, "cache-triage: %v\n", err)
 		return 1

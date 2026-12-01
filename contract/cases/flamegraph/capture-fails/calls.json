@@ -1,0 +1,14 @@
+[
+  {
+    "name": "sample",
+    "args": [
+      "4012",
+      "2",
+      "10",
+      "-file",
+      "/var/folders/ct/T/spectra-1234567890.sample.txt"
+    ],
+    "stderr": "sample: no such process\n",
+    "exit_code": 1
+  }
+]

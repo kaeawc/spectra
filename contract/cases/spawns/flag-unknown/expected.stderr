@@ -1,0 +1,16 @@
+flag provided but not defined: -nope
+usage: spectra spawns [--interval 250ms] [--duration 10s] [--pid N] [--json]
+
+Trace process starts and exits live by polling the process table.
+Note: polling misses processes that live for less than the interval. Lifetimes are approximate (start times have 1s resolution).
+--interval must not exceed --duration. With --pid, an unknown pid is an error;
+if that process exits mid-trace its tracked descendants are still followed.
+
+  -duration duration
+    	How long to trace (Ctrl-C stops early) (default 10s)
+  -interval duration
+    	Polling interval (processes shorter than this can be missed) (default 250ms)
+  -json
+    	Emit one JSON object per event line and a final summary object
+  -pid int
+    	Only trace this process and its descendants

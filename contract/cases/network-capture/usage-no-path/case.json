@@ -1,0 +1,8 @@
+{
+  "args": [
+    "network",
+    "capture",
+    "summarize"
+  ],
+  "os": "darwin"
+}

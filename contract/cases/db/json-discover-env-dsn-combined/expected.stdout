@@ -1,0 +1,32 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_DSN",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "MONGODB_URI",
+      "value": "[redacted]",
+      "engine": "mongodb"
+    },
+    {
+      "name": "MONGO_URL",
+      "value": "[redacted]"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "app:[redacted]@tcp(db)/o"
+    }
+  ]
+}

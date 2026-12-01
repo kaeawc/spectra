@@ -1,0 +1,11 @@
+invalid boolean value "maybe" for -json: parse error
+Usage of spectra inspect:
+  -all
+    	Scan every .app under /Applications (and /Applications/Utilities)
+  -assess-gatekeeper
+    	Run the real spctl Gatekeeper assessment (slow; serialized, 15s timeout per app). Default infers it from the code signature
+  -json
+    	Emit JSON instead of a human table
+  -network
+    	Extract embedded URL hosts (slower; scans app.asar)
+  -v	Show detection signals

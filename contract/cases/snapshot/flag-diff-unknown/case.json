@@ -1,0 +1,13 @@
+{
+  "args": [
+    "snapshot",
+    "diff",
+    "--nope"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "seed": null,
+  "tz_offset": -21600
+}

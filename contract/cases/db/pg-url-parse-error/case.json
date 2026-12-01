@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "postgres://u:s3cret@db:port/app"
+  ],
+  "root": false
+}

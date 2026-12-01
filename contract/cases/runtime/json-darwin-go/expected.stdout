@@ -1,0 +1,21 @@
+{
+  "pid": 780,
+  "command": "gosvc",
+  "executable_path": "/usr/local/bin/gosvc",
+  "runtime": "go",
+  "evidence": "executable carries Go build info",
+  "capabilities": [
+    {
+      "name": "full goroutine dump",
+      "how": "kill -QUIT 780  (if SIGQUIT is not trapped)"
+    },
+    {
+      "name": "pprof, if net/http/pprof is imported",
+      "how": "curl http://127.0.0.1:\u003cport\u003e/debug/pprof/goroutine?debug=2"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 780"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+=== hang analysis ===
+  main thread: io-blocked
+  main thread is blocked in a synchronous syscall (read)
+  stack (leaf last):
+    Thread_2
+    main
+    -[Net fetch]
+    read

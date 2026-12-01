@@ -1,0 +1,118 @@
+[
+  {
+    "name": "/Users/user/.fnm/node-versions/v20.0.0/installation/bin/node",
+    "args": [
+      "--version"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "/Users/user/.nvm/versions/node/v18.20.4/bin/node",
+    "args": [
+      "--version"
+    ],
+    "stdout": "v18.20.4-custom\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/opt/homebrew/Cellar/node/22.3.0/bin/node",
+    "args": [
+      "--version"
+    ],
+    "stdout": "  \n",
+    "exit_code": 0
+  },
+  {
+    "name": "bazel",
+    "args": [
+      "version"
+    ],
+    "stdout": "Bazelisk version: development\nBuild label: 7.4.1\n",
+    "exit_code": 0
+  },
+  {
+    "name": "brew",
+    "args": [
+      "info",
+      "--json=v2",
+      "--installed"
+    ],
+    "stdout": "{\n  \"formulae\": [\n    {\"name\": \"openjdk@21\", \"full_name\": \"openjdk@21\", \"tap\": \"homebrew/core\", \"installed\": [{\"version\": \"21.0.6\", \"installed_on_request\": true}]},\n    {\"name\": \"node\", \"full_name\": \"node\", \"tap\": \"homebrew/core\", \"pinned\": true, \"installed\": [{\"version\": \"22.3.0\", \"installed_on_request\": true}]},\n    {\"name\": \"old-formula\", \"full_name\": \"old-formula\", \"tap\": \"\", \"deprecated\": true, \"installed\": [{\"version\": \"1.0.0\"}, {\"version\": \"0.9.0\"}]},\n    {\"name\": \"spectra\", \"full_name\": \"kaeawc/tap/spectra\", \"tap\": \"kaeawc/tap\", \"installed\": [{\"version\": \"0.1.0\"}]},\n    {\"name\": \"tool\", \"full_name\": \"someone/tools/tool\", \"tap\": \"\", \"pinned\": true, \"deprecated\": true, \"installed\": []}\n  ]\n}",
+    "exit_code": 0
+  },
+  {
+    "name": "brew",
+    "args": [
+      "list",
+      "--cask",
+      "--versions"
+    ],
+    "stdout": "slack 4.39.95\nvisual-studio-code 1.89.0\n\nfirefox\n",
+    "exit_code": 0
+  },
+  {
+    "name": "brew",
+    "args": [
+      "tap"
+    ],
+    "stdout": "homebrew/core\nhomebrew/cask\n  kaeawc/tap  \n",
+    "exit_code": 0
+  },
+  {
+    "name": "gradle",
+    "args": [
+      "-version"
+    ],
+    "stdout": "\n------------------------------------------------------------\nGradle 8.10.2\n------------------------------------------------------------\n\nKotlin:       1.9.24\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "go"
+    ],
+    "stdout": "/opt/homebrew/Cellar/go/1.23.4/bin/go\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "java"
+    ],
+    "stdout": "/Users/user/.jenv/shims/java\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "node"
+    ],
+    "stdout": "/Users/user/.nvm/versions/node/v18.20.4/bin/node\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "python3"
+    ],
+    "stdout": "/usr/bin/python3\n",
+    "exit_code": 0
+  },
+  {
+    "name": "which",
+    "args": [
+      "ruby"
+    ],
+    "stdout": "ruby not found\n",
+    "exit_code": 1
+  },
+  {
+    "name": "xcrun",
+    "args": [
+      "make",
+      "--version"
+    ],
+    "stdout": "GNU Make 3.81\nCopyright (C) 2006\n",
+    "exit_code": 0
+  }
+]

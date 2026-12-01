@@ -1,0 +1,11 @@
+[
+  {
+    "name": "pfctl",
+    "args": [
+      "-s",
+      "rules"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  }
+]

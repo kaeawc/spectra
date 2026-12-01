@@ -1,0 +1,9 @@
+{"jsonrpc":"2.0","id":1,"result":{"label":"com.example.agentd","action":"disable","refused":true,"reason":"plist_permissions","message":"/Library/LaunchDaemons/com.example.agentd.plist is owned by 501:20, not root:wheel","suggested_commands":["sudo launchctl disable system/com.example.agentd","sudo launchctl bootout system/com.example.agentd"]}}
+{"jsonrpc":"2.0","id":1,"result":{"label":"com.example.agentd","action":"enable","refused":true,"reason":"plist_permissions","message":"/Library/LaunchDaemons/com.example.agentd.plist is owned by 501:20, not root:wheel","suggested_commands":["sudo launchctl enable system/com.example.agentd","sudo launchctl bootstrap system /Library/LaunchDaemons/com.example.agentd.plist"]}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.denylist","outcome":"warning","message":"/Library/Application Support/Spectra/helper-denylist.plist does not exist; the built-in default denylist applies"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.prepare","action":"disable","label":"com.example.agentd","outcome":"refused","reason":"plist_permissions","message":"/Library/LaunchDaemons/com.example.agentd.plist is owned by 501:20, not root:wheel"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.prepare","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.denylist","outcome":"warning","message":"/Library/Application Support/Spectra/helper-denylist.plist does not exist; the built-in default denylist applies"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"event":"launchd.system.prepare","action":"enable","label":"com.example.agentd","outcome":"refused","reason":"plist_permissions","message":"/Library/LaunchDaemons/com.example.agentd.plist is owned by 501:20, not root:wheel"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.prepare","ok":true,"duration_ms":0}

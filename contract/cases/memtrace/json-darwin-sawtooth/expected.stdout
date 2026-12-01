@@ -1,0 +1,59 @@
+{
+  "pid": 400,
+  "command": "app",
+  "tree": false,
+  "duration_ms": 480050,
+  "interval_ms": 60000,
+  "samples": [
+    {
+      "elapsed_ms": 50,
+      "rss_kib": 102400
+    },
+    {
+      "elapsed_ms": 60050,
+      "rss_kib": 133120
+    },
+    {
+      "elapsed_ms": 120050,
+      "rss_kib": 106496
+    },
+    {
+      "elapsed_ms": 180050,
+      "rss_kib": 137216
+    },
+    {
+      "elapsed_ms": 240050,
+      "rss_kib": 110592
+    },
+    {
+      "elapsed_ms": 300050,
+      "rss_kib": 141312
+    },
+    {
+      "elapsed_ms": 360050,
+      "rss_kib": 114688
+    },
+    {
+      "elapsed_ms": 420050,
+      "rss_kib": 145408
+    },
+    {
+      "elapsed_ms": 480050,
+      "rss_kib": 118784
+    }
+  ],
+  "polls_failed": 0,
+  "polls_skipped": 0,
+  "summary": {
+    "samples": 9,
+    "min_kib": 102400,
+    "max_kib": 145408,
+    "first_kib": 102400,
+    "last_kib": 118784,
+    "net_change_kib": 16384,
+    "growth_kib_per_min": 2048,
+    "verdict": "growing",
+    "pattern": "sawtooth"
+  },
+  "growers": []
+}

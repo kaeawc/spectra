@@ -80,12 +80,12 @@ fn zoomed_into(rt: &Runtime<App>) -> Option<usize> {
 }
 
 #[test]
-fn a_sample_run_through_spectra_lands_with_its_flame_chart() {
+fn a_sample_run_in_process_lands_with_its_flame_chart() {
     let mut s = init();
     sample_scene(&mut s);
     s.expanded = None;
     let fake = std::sync::Arc::new(Fake::with(&[("sample", Ok(UNNAMED))]));
-    s.inspect.spectra = fake.clone();
+    s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     s.show(Nav::All);
     s.open(1300);
@@ -97,7 +97,7 @@ fn a_sample_run_through_spectra_lands_with_its_flame_chart() {
     press(&mut rt, "tool-sample-run");
     rt.update(|s, _| s.run_held_inspect());
     settle(&mut rt);
-    assert_eq!(fake.calls(), [vec!["sample", "-json", "1300"]]);
+    assert_eq!(fake.steps(), [crate::tools::Step::Sample(1300)]);
     assert!(has(&rt, "flame"));
     assert!(has(&rt, "flame-heaviest-0"));
     assert!(

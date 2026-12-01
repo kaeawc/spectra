@@ -1,0 +1,1 @@
+startup disable: com.example.agent did not take effect: launchctl still reports the item enabled

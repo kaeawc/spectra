@@ -232,7 +232,7 @@ fn the_first_window_says_it_is_measuring() {
 }
 
 #[test]
-fn an_older_spectra_still_shows_what_is_listening() {
+fn a_system_that_cant_measure_still_shows_what_is_listening() {
     let mut rt = scene(network_unsupported_scene);
     assert!(has(&mut rt, "net-unsupported"));
     assert!(!has(&mut rt, "net-use-waiting"), "no ranking to wait for");

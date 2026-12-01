@@ -1,0 +1,19 @@
+verdict  BACKOFF  available memory 2.0 GiB is below the backoff threshold 4.0 GiB
+load     3.25  8 CPUs, limit 12.00
+memory   2.0 GiB available  min 8.0, backoff 4.0
+cpu      recent average (ps decaying average)
+cause    roots  worktree lane1 under /Users/user/wts leads the CPU table
+top-cpu     710   80.5% cpu     1758 MB  go  /Users/user/wts/lane1
+top-cpu     801   62.8% cpu     2832 MB  qemu-system-aarch64  /
+top-rss     801   62.8% cpu     2832 MB  qemu-system-aarch64  /
+top-rss     710   80.5% cpu     1758 MB  go  /Users/user/wts/lane1
+family    80.5% cpu     1758 MB    1 procs  go (other)
+family    64.3% cpu     2841 MB    2 procs  Emulator (qemu) (emulator)
+dir      111.9% cpu     1815 MB    3 procs  /Users/user/wts/lane1
+dir       64.9% cpu     2861 MB    3 procs  /
+dir       21.5% cpu      245 MB    3 procs  unknown (cwd unreadable)
+devices  2 booted (1 simulators, 1 emulators), 1 in the last 5m0s
+device   simulator 0A1B2C3D-1111-2222-3333-444455556666  pid 600    2 procs   21.4% cpu  age 3m0s  recent  root /Users/user/wts
+device   emulator  Pixel_7  pid 801    2 procs   64.3% cpu  age 2h0m0s  root /Users/user/wts
+devices  /Users/user/wts: 2 booted, 1 recently
+elapsed  0 ms

@@ -1,0 +1,24 @@
+{
+  "pauses": 2,
+  "total_pause_ms": 49,
+  "max_pause_ms": 45,
+  "avg_pause_ms": 24.5,
+  "full_gc_count": 1,
+  "young_gc_count": 1,
+  "system_gc_count": 1,
+  "system_full_gc_count": 1,
+  "evacuation_failures": 0,
+  "causes": {
+    "(G1 Evacuation Pause)": 1,
+    "(System.gc())": 1
+  },
+  "longest_pause": {
+    "id": 1,
+    "kind": "Full",
+    "cause": "(System.gc())",
+    "pause_ms": 45,
+    "before_mb": 100,
+    "after_mb": 40,
+    "heap_mb": 256
+  }
+}

@@ -1,0 +1,9 @@
+JFR analysis: rec.jfr
+  Findings (3):
+    [info] gc: GC pause events are present in the recording.
+      GarbageCollection=12 GCPhasePause=12
+    [info] allocation: Allocation events are present and can be correlated with pause windows.
+      ObjectAllocationInNewTLAB=1234 ObjectAllocationOutsideTLAB=0
+    [info] socket-io: Socket I/O events are present.
+      Bytes=1.2 MB Host=localhost:5432
+  Views: socket-io, monitor-blocked

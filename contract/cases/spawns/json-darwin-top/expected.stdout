@@ -1,0 +1,25 @@
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":600,"ppid":100,"command":"tool00","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":601,"ppid":100,"command":"tool01","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":602,"ppid":100,"command":"tool02","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":603,"ppid":100,"command":"tool03","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":604,"ppid":100,"command":"tool04","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":605,"ppid":100,"command":"tool05","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":606,"ppid":100,"command":"tool06","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":607,"ppid":100,"command":"tool07","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":608,"ppid":100,"command":"tool08","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":609,"ppid":100,"command":"tool09","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":610,"ppid":100,"command":"tool10","parent_chain":["-zsh","launchd"]}
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":611,"ppid":100,"command":"tool11","parent_chain":["-zsh","launchd"]}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":600,"ppid":100,"command":"tool00","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":601,"ppid":100,"command":"tool01","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":602,"ppid":100,"command":"tool02","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":603,"ppid":100,"command":"tool03","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":604,"ppid":100,"command":"tool04","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":605,"ppid":100,"command":"tool05","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":606,"ppid":100,"command":"tool06","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":607,"ppid":100,"command":"tool07","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":608,"ppid":100,"command":"tool08","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":609,"ppid":100,"command":"tool09","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":610,"ppid":100,"command":"tool10","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":611,"ppid":100,"command":"tool11","parent_chain":["-zsh","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"type":"summary","starts":12,"exits":12,"polls":3,"skipped_ticks":0,"note":"polling misses processes that live for less than the interval","by_parent":[{"name":"-zsh[100]","count":12}],"by_command":[{"name":"tool00","count":1},{"name":"tool01","count":1},{"name":"tool02","count":1},{"name":"tool03","count":1},{"name":"tool04","count":1},{"name":"tool05","count":1},{"name":"tool06","count":1},{"name":"tool07","count":1},{"name":"tool08","count":1},{"name":"tool09","count":1}],"by_parent_total":1,"by_command_total":12,"respawn_loops":[],"duration_seconds":3,"interval_seconds":1,"effective_interval_seconds":1,"shortest_lived":[{"pid":600,"command":"tool00","lifetime_seconds":2},{"pid":601,"command":"tool01","lifetime_seconds":2},{"pid":602,"command":"tool02","lifetime_seconds":2},{"pid":603,"command":"tool03","lifetime_seconds":2},{"pid":604,"command":"tool04","lifetime_seconds":2}]}

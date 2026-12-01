@@ -1,0 +1,24 @@
+04:00:02.000 START pid=201 ppid=100 flaky  (parents: -zsh < launchd)
+04:00:03.000 EXIT  pid=201 ppid=100 flaky  (parents: -zsh < launchd)  lived ~2.0s
+04:00:03.000 START pid=202 ppid=100 flaky  (parents: -zsh < launchd)
+04:00:03.000 START pid=210 ppid=100 sh  (parents: -zsh < launchd)
+04:00:04.000 EXIT  pid=202 ppid=100 flaky  (parents: -zsh < launchd)  lived ~2.0s
+04:00:04.000 EXIT  pid=210 ppid=100 sh  (parents: -zsh < launchd)  lived ~2.0s
+04:00:04.000 START pid=203 ppid=100 flaky  (parents: -zsh < launchd)
+04:00:05.000 EXIT  pid=203 ppid=100 flaky  (parents: -zsh < launchd)  lived ~2.0s
+04:00:05.000 START pid=204 ppid=100 flaky  (parents: -zsh < launchd)
+
+Summary: 5 started, 4 exited over 5s (5 polls, effective interval 1s, 0 ticks skipped)
+Note: polling misses processes that live for less than the interval.
+Spawns per parent:
+     5  -zsh[100]
+Spawns per command:
+     4  flaky
+     1  sh
+Shortest-lived:
+          2s  flaky (pid 201)
+          2s  flaky (pid 202)
+          2s  sh (pid 210)
+          2s  flaky (pid 203)
+Respawn loops (>= 3 starts of one command under one parent):
+     4x  flaky under -zsh[100]

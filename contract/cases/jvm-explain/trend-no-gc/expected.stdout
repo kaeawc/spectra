@@ -1,0 +1,87 @@
+{
+  "pid": 4012,
+  "jdk_vendor": "Eclipse Adoptium",
+  "jdk_version": "21.0.6",
+  "java_home": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
+  "vm_args": "-Xmx2g -XX:+UseSerialGC -XX:+HeapDumpOnOutOfMemoryError -XX:SoftRefLRUPolicyMSPerMB=250",
+  "observations": [
+    {
+      "id": "serial-gc",
+      "severity": "info",
+      "summary": "The JVM is using SerialGC.",
+      "evidence": "-XX:+UseSerialGC",
+      "recommendation": "This can be intentional for small desktop helper processes; for server or IDE-scale workloads, compare with G1/ZGC under realistic load."
+    },
+    {
+      "id": "nmt-disabled-by-args",
+      "severity": "info",
+      "summary": "Native memory tracking was not enabled at startup.",
+      "recommendation": "Start with `-XX:NativeMemoryTracking=summary` or `detail` when investigating native memory growth or fragmentation."
+    },
+    {
+      "id": "oom-heap-dump-enabled",
+      "severity": "good",
+      "summary": "Heap dump on OOM is enabled."
+    },
+    {
+      "id": "xmx",
+      "severity": "info",
+      "summary": "Maximum heap is 2048 MiB.",
+      "evidence": "-Xmx"
+    },
+    {
+      "id": "soft-ref-policy",
+      "severity": "info",
+      "summary": "Soft reference LRU policy is explicitly set to 250 ms/MB.",
+      "evidence": "-XX:SoftRefLRUPolicyMSPerMB"
+    },
+    {
+      "id": "metaspace-usage",
+      "severity": "warning",
+      "summary": "Metaspace is 99% used within committed capacity.",
+      "evidence": "54.22 MiB used, 54.94 MiB committed, 812 classloaders, 9876 classes",
+      "recommendation": "A metaspace leak requires growth over time, especially increasing classloader count after workload quiescence."
+    },
+    {
+      "id": "classloader-footprint",
+      "severity": "info",
+      "summary": "812 classloaders account for 9876 loaded classes.",
+      "evidence": "56.00 MiB metaspace chunks, 55.00 MiB blocks"
+    },
+    {
+      "id": "code-cache-use",
+      "severity": "info",
+      "summary": "Code cache is 5% used.",
+      "evidence": "12000 KiB used / 245760 KiB reserved; nmethods=800, adapters=100, full_count=0",
+      "recommendation": "High nmethod use means JIT-compiled Java methods dominate code cache; adapters/non-nmethods are JVM glue. Investigate only if free space is low or full_count increases."
+    },
+    {
+      "id": "native-memory-unknown",
+      "severity": "unknown",
+      "summary": "Native memory fragmentation cannot be evaluated because NMT is disabled.",
+      "evidence": "VM.native_memory summary reported that native memory tracking is not enabled.",
+      "recommendation": "Reproduce with `-XX:NativeMemoryTracking=summary` for category growth, or `detail` when fragmentation/location matters."
+    },
+    {
+      "id": "soft-refs-present",
+      "severity": "info",
+      "summary": "42 live SoftReference instances are present.",
+      "evidence": "1344 bytes attributed to java.lang.ref.SoftReference objects",
+      "recommendation": "To prove whether they are kept, compare histograms before/after explicit GC or capture JFR reference statistics under memory pressure."
+    },
+    {
+      "id": "resource-trend",
+      "severity": "info",
+      "summary": "Repeated GC samples did not show enough evidence for a JVM memory leak.",
+      "evidence": "old +0 KiB, metaspace +0 KiB, full GC +0, GC time +0.000s across 2 samples"
+    }
+  ],
+  "trend": {
+    "samples": 2,
+    "interval_millis": 1000
+  },
+  "soft_refs": {
+    "instances": 42,
+    "bytes": 1344
+  }
+}

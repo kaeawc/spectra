@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "name": "kern.coredump",
+      "status": "warn",
+      "detail": "could not read sysctl kern.coredump: exec: \"sysctl\": executable file not found in $PATH"
+    },
+    {
+      "name": "core size limit",
+      "status": "warn",
+      "detail": "could not read RLIMIT_CORE: operation not permitted"
+    },
+    {
+      "name": "/cores",
+      "status": "ok",
+      "detail": "/cores is absent (moot while core dumps are disabled)"
+    },
+    {
+      "name": "CrashReporter",
+      "status": "ok",
+      "detail": "DialogType=none — crash reports are written to ~/Library/Logs/DiagnosticReports regardless."
+    }
+  ]
+}

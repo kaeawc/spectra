@@ -1,0 +1,44 @@
+{
+  "args": [
+    "alerts",
+    "watch"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "alerts": null,
+    "stream": [
+      {
+        "event": {
+          "type": "fired",
+          "alert": {
+            "id": "a1",
+            "key": "load.high",
+            "severity": "critical",
+            "title": "Host load is critical",
+            "detail": "1-minute load 13.0 across 4 CPUs",
+            "state": "firing",
+            "fired_at": "2026-09-27T08:56:55Z"
+          }
+        }
+      },
+      {
+        "event": {
+          "type": "resolved",
+          "alert": {
+            "id": "a4",
+            "key": "kind.cpu:go",
+            "severity": "warn",
+            "title": "go CPU high",
+            "detail": "unicode: café 日本語",
+            "state": "resolved",
+            "fired_at": "2026-09-26T10:01:00Z",
+            "resolved_at": "2026-09-27T12:00:00Z",
+            "acked_at": "2026-09-27T12:00:30Z"
+          }
+        }
+      }
+    ]
+  }
+}

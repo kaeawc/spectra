@@ -1,0 +1,11 @@
+{
+  "process": "Jetted",
+  "bundle_id": "com.example.jetted",
+  "os_version": "macOS 15.6.1 (24G90)",
+  "time": "2026-11-16 11:11:11.00 -0600",
+  "incident_id": "INC-JETSAM",
+  "kind": "crash report (bug_type 298)",
+  "bug_type": "298",
+  "faulting_thread": 0,
+  "threads": null
+}

@@ -1,0 +1,12 @@
+{
+  "args": [
+    "network",
+    "connections",
+    "--proto",
+    "tcp",
+    "--state",
+    "close_wait",
+    "--json"
+  ],
+  "os": "darwin"
+}

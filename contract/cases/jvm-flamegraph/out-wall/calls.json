@@ -1,0 +1,16 @@
+[
+  {
+    "name": "/opt/async-profiler/bin/asprof",
+    "args": [
+      "-d",
+      "7",
+      "-e",
+      "wall",
+      "-f",
+      "out/wall.html",
+      "4012"
+    ],
+    "stdout": "Done\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,4 @@
+flag needs an argument: -kind
+Usage of spectra cache clear:
+  -kind string
+    	Clear only this kind (default: all)

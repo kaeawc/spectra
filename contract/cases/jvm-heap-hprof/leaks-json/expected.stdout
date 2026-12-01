@@ -1,0 +1,57 @@
+{
+  "report": {
+    "total_shallow_bytes": 52000,
+    "reachable_objects": 127,
+    "reachable_bytes": 52000,
+    "threshold_percent": 10,
+    "suspects": [
+      {
+        "kind": "object",
+        "class_name": "class com.acme.Cache",
+        "id": 1,
+        "instances": 1,
+        "retained_bytes": 51840,
+        "percent_of_heap": 99.6923076923077,
+        "accumulation_point": {
+          "id": 101,
+          "class_name": "[Lcom.acme.Entry;",
+          "retained_bytes": 51816,
+          "percent_of_heap": 99.64615384615385,
+          "direct_children": 50,
+          "depth": 2
+        },
+        "path_to_root": {
+          "roots": [
+            {
+              "kind": "sticky_class"
+            }
+          ],
+          "steps": [
+            {
+              "id": 1,
+              "class_name": "class com.acme.Cache"
+            },
+            {
+              "id": 100,
+              "class_name": "com.acme.Map"
+            },
+            {
+              "id": 101,
+              "class_name": "[Lcom.acme.Entry;"
+            }
+          ]
+        },
+        "description": "class com.acme.Cache (0x1) retains 50.6 KiB (99.7% of the reachable heap). Memory accumulates in [Lcom.acme.Entry; (0x65), which retains 50.6 KiB across 50 directly dominated objects. Shortest path from a GC root: [sticky_class] class com.acme.Cache (0x1) → com.acme.Map (0x64) → [Lcom.acme.Entry; (0x65)."
+      }
+    ]
+  },
+  "findings": [
+    {
+      "rule_id": "jvm-heap-leak-suspect",
+      "severity": "high",
+      "message": "class com.acme.Cache (0x1) retains 50.6 KiB (99.7% of the reachable heap). Memory accumulates in [Lcom.acme.Entry; (0x65), which retains 50.6 KiB across 50 directly dominated objects. Shortest path from a GC root: [sticky_class] class com.acme.Cache (0x1) → com.acme.Map (0x64) → [Lcom.acme.Entry; (0x65). (heap dump dumps/cache4.hprof)",
+      "fix": "Release the references that keep the subtree alive or bound the collection; trace them with `spectra jvm heap-hprof --paths 0x65 dumps/cache4.hprof`.",
+      "subject": "heap leak suspect: class com.acme.Cache"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+thermal: throttled — CPU_Speed_Limit 62
+  also [throttled] CPU_Scheduler_Limit 70
+  also [throttled] performance warning level 1
+  also [warm] thermal warning level 2

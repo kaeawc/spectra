@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"fs_usage start: exec: \"fs_usage\": executable file not found in $PATH"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"fs_usage start: exec: \"fs_usage\": executable file not found in $PATH"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.start","ok":false,"duration_ms":0,"error":"fs_usage start: exec: \"fs_usage\": executable file not found in $PATH"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.start","ok":false,"duration_ms":0,"error":"fs_usage start: exec: \"fs_usage\": executable file not found in $PATH"}

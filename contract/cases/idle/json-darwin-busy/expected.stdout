@@ -1,0 +1,23 @@
+{
+  "roots": [
+    "/Users/user/wts/lane1"
+  ],
+  "min_age_seconds": 600,
+  "max_cpu_pct": 0.05,
+  "window_ms": 5000,
+  "cpu_basis": "window",
+  "result": {
+    "holders": [],
+    "checked": 7,
+    "skipped_young": 2,
+    "skipped_busy": 4,
+    "skipped_unmeasured": 1,
+    "nested": 0
+  },
+  "limitations": [
+    "Evidence only: nothing is signalled. A process that is legitimately waiting (a server between requests, an editor, a shell) also looks idle.",
+    "CPU is summed over the process and all its descendants for one window; a descendant started during the window counts as activity.",
+    "A process whose CPU could not be measured, or whose working directory could not be read, is never reported.",
+    "Spectra, its ancestors and its descendants are excluded."
+  ]
+}

@@ -19,8 +19,11 @@ const vmmapBin = "/usr/bin/vmmap"
 // vmmapRunner runs a command and returns its combined output.
 type vmmapRunner func(ctx context.Context, name string, args ...string) ([]byte, error)
 
+// vmmapRun is the seam the contract tests replace with recorded answers.
+var vmmapRun vmmapRunner = defaultVmmapRunner
+
 func runVmmap(args []string) int {
-	return runVmmapWithIO(args, os.Stdout, os.Stderr, defaultVmmapRunner)
+	return runVmmapWithIO(args, os.Stdout, os.Stderr, vmmapRun)
 }
 
 func runVmmapWithIO(args []string, stdout, stderr io.Writer, runner vmmapRunner) int {

@@ -1,0 +1,5 @@
+ran: /bin/launchctl disable gui/501/com.example.agent (exit 0)
+ran: /bin/launchctl bootout gui/501/com.example.agent (exit 5)
+     Input/output error
+note: plists not parsed and not counted as a second com.example.agent (empty, no Label, another label, or not in a LaunchAgents directory): /Users/user/Library/LaunchAgents/empty.plist, /Users/user/Library/LaunchAgents/nolabel.plist
+com.example.agent is now disabled,running

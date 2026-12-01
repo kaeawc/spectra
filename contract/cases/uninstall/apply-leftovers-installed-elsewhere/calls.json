@@ -1,0 +1,10 @@
+[
+  {
+    "name": "mdfind",
+    "args": [
+      "kMDItemCFBundleIdentifier == 'com.apple.finder'cd || kMDItemCFBundleIdentifier == 'com.foo.app'cd || kMDItemCFBundleIdentifier == 'com.foo.app.*'cd"
+    ],
+    "stdout": "/Volumes/Data/Apps/Foo.app\n/System/Library/CoreServices/Finder.app\n",
+    "exit_code": 0
+  }
+]

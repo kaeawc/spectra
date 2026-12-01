@@ -1,0 +1,10 @@
+{
+  "args": [
+    "cache",
+    "clear"
+  ],
+  "env": {},
+  "files": [],
+  "os": "darwin",
+  "tz_offset": -21600
+}

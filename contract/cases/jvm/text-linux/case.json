@@ -1,0 +1,12 @@
+{
+  "args": [
+    "jvm"
+  ],
+  "env": {
+    "HOME": "/home/user",
+    "PATH": "/usr/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "tz_offset": -21600
+}

@@ -11,10 +11,11 @@ use super::detail::section;
 use crate::app::App;
 use crate::findings::Severity;
 use crate::inspect::RunState;
-use crate::procs::{fmt_cpu, fmt_mem};
+use crate::procs::{fmt_cpu, fmt_mem, fmt_time, pid32};
 use crate::tools::{
-    HangReport, Kind, LineageReport, MainThread, MemtraceReport, OwnerReport, RegionsReport,
-    Report, RuntimeReport, SampleReport, Tool, VmmapReport, fmt_bytes,
+    HangReport, Kind, LineageFigures, LineageReport, MainThread, MainThreadFigures,
+    MemtraceFigures, MemtraceReport, OwnerReport, RegionsReport, Report, RuntimeReport, Sampled,
+    StackFigures, Tool, VmmapReport, fmt_size,
 };
 
 #[path = "flame.rs"]
@@ -95,8 +96,10 @@ fn press_help(s: &App, tool: Tool, pid: u32) -> String {
             "Writes the recording to {} and stops it",
             crate::jvm_tools::out_dir().display()
         ),
-        t if t.kind() == Kind::Jvm => format!("Runs spectra {}", t.args(pid).join(" ")),
-        t => format!("Run spectra {} on pid {pid}", t.id()),
+        t if t.kind() == Kind::Jvm => {
+            format!("Reads pid {pid} with the JDK's tools: {}", t.label())
+        }
+        t => format!("Runs Spectra's {} on pid {pid}", t.id()),
     }
 }
 
@@ -402,13 +405,14 @@ fn name(v: String, k: &Kit) -> El {
         .help_when_truncated(v)
 }
 
-fn sample(r: &SampleReport, k: &Kit) -> El {
+fn sample(sampled: &Sampled, k: &Kit) -> El {
     let c = &k.c;
+    let r = &sampled.report;
     let secs = r.duration_ms as f64 / 1000.0;
-    let mut body = col().w_full().gap(10.0);
-    if let Some(m) = &r.main_thread {
-        body = body.child(main_thread("sample-verdict", m, k));
-    }
+    let body = col()
+        .w_full()
+        .gap(10.0)
+        .child(main_thread("sample-verdict", &r.main_thread, k));
     let rows: Vec<Vec<El>> = r
         .stacks
         .iter()
@@ -447,7 +451,7 @@ fn sample(r: &SampleReport, k: &Kit) -> El {
         ),
         k,
     ))
-    .child(flame::chart(r, k))
+    .child(flame::chart(sampled, k))
     .child(grid(
         "sample-stacks",
         &[
@@ -520,10 +524,10 @@ fn vmmap(r: &VmmapReport, k: &Kit) -> El {
         .map(|g| {
             vec![
                 name(g.kind.clone(), k),
-                figure(fmt_bytes(g.dirty_bytes), k),
-                figure(fmt_bytes(g.resident_bytes), k),
-                figure(fmt_bytes(g.virtual_bytes), k),
-                figure(fmt_bytes(g.swapped_bytes), k),
+                figure(fmt_size(g.dirty_bytes), k),
+                figure(fmt_size(g.resident_bytes), k),
+                figure(fmt_size(g.virtual_bytes), k),
+                figure(fmt_size(g.swapped_bytes), k),
             ]
         })
         .collect();
@@ -533,10 +537,10 @@ fn vmmap(r: &VmmapReport, k: &Kit) -> El {
         .child(figures(
             "vmmap-totals",
             &[
-                ("Footprint", fmt_bytes(r.footprint_bytes)),
-                ("Peak", fmt_bytes(r.footprint_peak_bytes)),
-                ("Dirty", fmt_bytes(r.total_dirty_bytes)),
-                ("Swapped", fmt_bytes(r.total_swapped_bytes)),
+                ("Footprint", fmt_size(r.footprint_bytes)),
+                ("Peak", fmt_size(r.footprint_peak_bytes)),
+                ("Dirty", fmt_size(r.total_dirty_bytes)),
+                ("Swapped", fmt_size(r.total_swapped_bytes)),
             ],
             k,
         ))
@@ -581,8 +585,8 @@ fn regions(r: &RegionsReport, k: &Kit) -> El {
                 text(format!("{} {}", g.prot, g.share))
                     .font(k.ty.mono)
                     .color(c.text_muted),
-                figure(fmt_bytes(g.dirty_bytes), k),
-                figure(fmt_bytes(g.resident_bytes), k),
+                figure(fmt_size(g.dirty_bytes), k),
+                figure(fmt_size(g.resident_bytes), k),
             ]
         })
         .collect();
@@ -592,10 +596,10 @@ fn regions(r: &RegionsReport, k: &Kit) -> El {
         .child(figures(
             "vmregions-totals",
             &[
-                ("Dirty", fmt_bytes(r.total_dirty_bytes)),
-                ("Anonymous", fmt_bytes(r.anonymous_dirty_bytes)),
-                ("File-backed", fmt_bytes(r.file_backed_dirty_bytes)),
-                ("Shared, resident", fmt_bytes(r.shared_resident_bytes)),
+                ("Dirty", fmt_size(r.total_dirty_bytes)),
+                ("Anonymous", fmt_size(r.anonymous_dirty_bytes)),
+                ("File-backed", fmt_size(r.file_backed_dirty_bytes)),
+                ("Shared, resident", fmt_size(r.shared_resident_bytes)),
             ],
             k,
         ))
@@ -627,9 +631,9 @@ fn memtrace(r: &MemtraceReport, k: &Kit) -> El {
         .child(line(
             format!(
                 "{} over {secs:.0} s ({} to {}) · {} readings, every {:.0} s",
-                super::card::delta(s.last_kib, s.first_kib, fmt_mem),
-                fmt_mem(s.first_kib),
-                fmt_mem(s.last_kib),
+                super::card::delta(s.last_kib as f64, s.first_kib as f64, fmt_mem),
+                fmt_mem(s.first_kib as f64),
+                fmt_mem(s.last_kib as f64),
                 r.samples.len(),
                 r.interval_ms as f64 / 1000.0
             ),
@@ -644,7 +648,7 @@ fn memtrace(r: &MemtraceReport, k: &Kit) -> El {
     let lane = [Lane {
         key: "memtrace-lane",
         label: "Resident memory",
-        values: r.samples.iter().map(|x| x.rss_kib).collect(),
+        values: r.samples.iter().map(|x| x.rss_kib as f64).collect(),
         unit: fmt_mem,
         mark: Mark::Line,
     }];
@@ -749,11 +753,11 @@ fn lineage(s: &App, r: &LineageReport, k: &Kit) -> El {
             let kin = Kin {
                 key: format!("lineage-up-{}", a.pid),
                 depth: i,
-                pid: a.pid,
+                pid: pid32(a.pid),
                 command: &a.command,
                 extra: a.user.clone(),
             };
-            l.child(lineage_row(s, kin, r.pid, k))
+            l.child(lineage_row(s, kin, pid32(r.pid), k))
         });
     body = body
         .child(line("Started by, from launchd down:", k))
@@ -764,18 +768,18 @@ fn lineage(s: &App, r: &LineageReport, k: &Kit) -> El {
             .iter()
             .take(60)
             .fold(col().key("lineage-tree").w_full(), |l, (d, n)| {
-                let extra = format!("{} · {}", fmt_cpu(n.cpu_pct), fmt_mem(n.rss_kib));
+                let extra = format!("{} · {}", fmt_cpu(n.cpu_pct), fmt_mem(n.rss_kib as f64));
                 let kin = Kin {
                     key: format!("lineage-down-{}", n.pid),
                     depth: *d,
-                    pid: n.pid,
+                    pid: pid32(n.pid),
                     command: &n.command,
                     extra,
                 };
-                l.child(lineage_row(s, kin, r.pid, k))
+                l.child(lineage_row(s, kin, pid32(r.pid), k))
             });
-        let total = r.tree.as_ref().map_or(0, |t| t.count);
-        let all = r.tree.as_ref().map_or(0.0, |t| t.subtree_rss_kib);
+        let total = r.tree.count;
+        let all = r.tree.subtree_rss_kib as f64;
         body = body
             .child(line(
                 format!(
@@ -842,7 +846,7 @@ fn owner(r: &OwnerReport, k: &Kit) -> El {
                 .child(fact("Process", format!("{} · {}", h.command, h.pid)))
                 .child(fact("User", h.user.clone()))
                 .child(fact("Executable", h.executable.clone()))
-                .child(fact("Started", crate::procs::fmt_start(&h.started)))
+                .child(fact("Started", fmt_time(&h.started)))
                 .child(fact("Held as", held))
                 .child(fact("Parents", chain)),
         );
@@ -862,7 +866,7 @@ fn runtime(r: &RuntimeReport, k: &Kit) -> El {
     let c = &k.c;
     let kind = match r.runtime.as_str() {
         "" => "Unknown".to_owned(),
-        rt => crate::procs::Runtime::from(rt.to_owned())
+        rt => crate::procs::Runtime::from(spectra_host::classify::Runtime::from_name(rt))
             .label()
             .to_owned(),
     };

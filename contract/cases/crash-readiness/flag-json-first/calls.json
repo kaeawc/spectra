@@ -1,0 +1,30 @@
+[
+  {
+    "name": "defaults",
+    "args": [
+      "read",
+      "com.apple.CrashReporter",
+      "DialogType"
+    ],
+    "stderr": "The domain/default pair of (com.apple.CrashReporter, DialogType) does not exist\n",
+    "exit_code": 1
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.coredump"
+    ],
+    "stdout": "0\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.coredump"
+    ],
+    "stdout": "0\n",
+    "exit_code": 0
+  }
+]

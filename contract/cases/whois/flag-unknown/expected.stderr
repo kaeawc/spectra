@@ -1,0 +1,8 @@
+flag provided but not defined: -5
+Usage of spectra whois:
+  -duration duration
+    	Sample duration (default 3s)
+  -json
+    	Emit JSON instead of a human summary
+  -sudo
+    	Run sample and lsmp under sudo -n (run sudo -v first)

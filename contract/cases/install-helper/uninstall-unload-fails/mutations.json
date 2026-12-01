@@ -1,0 +1,12 @@
+[
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "unload",
+      "-w",
+      "/Library/LaunchDaemons/dev.spectra.helper.plist"
+    ],
+    "error": "exit status 113"
+  }
+]

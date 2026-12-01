@@ -1,0 +1,11 @@
+[
+  {
+    "name": "pmset",
+    "args": [
+      "-g",
+      "therm"
+    ],
+    "stderr": "pmset: boom\n",
+    "exit_code": 1
+  }
+]

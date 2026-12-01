@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbean-attribute?name=java.lang%3Atype%3DRuntime\u0026attribute=InputArguments",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbean\":\"java.lang:type=Runtime\",\"attribute\":\"InputArguments\",\"type\":\"[Ljava.lang.String;\",\"value\":[\"-Xmx2g\",null,true,1.5e-7]}",
+    "error": ""
+  }
+]

@@ -1,0 +1,4 @@
+=== xattr-inspect (1 scanned) ===
+quarantined 0 | provenance 0 | where-froms 0 | AppleDouble 0
+  /Users/user/Downloads/broken.bin
+    error: xattr /Users/user/Downloads/broken.bin: exit status 1

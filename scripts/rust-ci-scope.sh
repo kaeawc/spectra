@@ -5,10 +5,13 @@
 #   scripts/rust-ci-scope.sh --all
 #
 # Prints `rust=true|false`: whether any changed path can affect the Rust workspace's build,
-# lints, tests or packaging, and `desktop=true|false`: whether one can reach the desktop app
-# (desktop/, its own workspace, which path-depends on crates/). A Go-only, docs-only or other-workflow change skips the Rust jobs,
-# so it doesn't take a scarce macOS runner. Pushes to main and manual runs pass --all. The
-# workflow fails safe: if this script fails, every job runs.
+# lints, tests or packaging; `desktop=true|false`: whether one can reach the desktop app
+# (desktop/, its own workspace, which path-depends on crates/); and `shape=true|false`: whether
+# one can change what either build prints, so the shape-diff job (which builds Go from cmd/ and
+# internal/ and compares it with Rust) must run. A docs-only or other-workflow change skips the
+# Rust jobs, and a Go-only change runs only shape-diff, so neither takes a macOS runner it
+# doesn't need. Pushes to main and manual runs pass --all. The workflow fails safe: if this
+# script fails, every job runs.
 set -euo pipefail
 
 # Paths the Rust workspace reads: its sources and manifests, the toolchain and lint configs, this
@@ -18,7 +21,15 @@ affects_rust() {
     crates/* | contract/* | agent/* | .cargo/* | .config/*) return 0 ;;
     Cargo.toml | Cargo.lock | rust-toolchain.toml | rustfmt.toml | clippy.toml | deny.toml) return 0 ;;
     .github/workflows/rust.yml | .github/actions/rust-toolchain/*) return 0 ;;
-    scripts/rust-ci-scope.sh) return 0 ;;
+    scripts/rust-ci-scope.sh | scripts/check_no_remote_rust.sh) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Go sources and modules: they change what the Go build prints, which shape-diff compares.
+affects_go() {
+  case $1 in
+    cmd/* | internal/* | go.mod | go.sum) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -35,6 +46,7 @@ affects_desktop() {
 if [[ ${1:-} == --all ]]; then
   echo rust=true
   echo desktop=true
+  echo shape=true
   exit 0
 fi
 if [[ $# -gt 0 ]]; then
@@ -44,10 +56,15 @@ fi
 
 rust=false
 desktop=false
+shape=false
 while IFS= read -r path; do
   [[ -n $path ]] || continue
   if affects_rust "$path"; then
     rust=true
+    shape=true
+  fi
+  if affects_go "$path"; then
+    shape=true
   fi
   if affects_desktop "$path"; then
     desktop=true
@@ -55,3 +72,4 @@ while IFS= read -r path; do
 done
 echo "rust=$rust"
 echo "desktop=$desktop"
+echo "shape=$shape"

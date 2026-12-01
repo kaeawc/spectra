@@ -1,0 +1,23 @@
+{
+  "args": [
+    "uninstall",
+    "plan",
+    "com.foo.app",
+    "--json"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "fail_rename": null,
+  "gids": [
+    20,
+    80,
+    12,
+    61
+  ],
+  "now": "2026-11-20T12:00:00Z",
+  "os": "darwin",
+  "procs": null,
+  "self_pid": 4242,
+  "uid": 501
+}

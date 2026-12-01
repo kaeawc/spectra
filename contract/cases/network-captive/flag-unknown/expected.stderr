@@ -1,0 +1,4 @@
+flag provided but not defined: -nope
+Usage of spectra network captive:
+  -json
+    	Emit JSON instead of a human summary

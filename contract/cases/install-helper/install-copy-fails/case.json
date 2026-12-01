@@ -1,0 +1,22 @@
+{
+  "args": null,
+  "goos": "darwin",
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "env": {
+    "SUDO_USER": "alice",
+    "USER": "root"
+  },
+  "stat_errors": null,
+  "root_errors": {
+    "cp /usr/local/bin/spectra-helper /Library/PrivilegedHelperTools/spectra-helper": "exit status 1"
+  },
+  "check_out": null,
+  "check_errors": null,
+  "temp_error": "",
+  "status": {
+    "available": false,
+    "health": null,
+    "health_error": ""
+  }
+}

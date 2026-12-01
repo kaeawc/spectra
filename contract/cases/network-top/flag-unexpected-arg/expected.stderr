@@ -1,0 +1,2 @@
+network top: unexpected argument "extra"
+usage: spectra network top [--duration 10s] [--interval 1s] [--top 10] [--pid N] [--json]

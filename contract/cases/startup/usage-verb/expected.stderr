@@ -1,0 +1,27 @@
+startup: unknown subcommand "bogus"
+usage: spectra startup [list] [--json] [--scope user|system|all] [--include-apple]
+       spectra startup disable <label> [--scope user|system] [--yes] [--json]
+       spectra startup enable <label> [--scope user|system] [--yes] [--json]
+
+What launches at login or boot, one row per item, merged from:
+  launchd plists   ~/Library/LaunchAgents (user), /Library/LaunchAgents and
+                   /Library/LaunchDaemons (system); /System/Library with --include-apple
+  launchctl        print-disabled overrides and loaded/running state (read-only)
+  BTM              Login Items from sfltool dumpbtm, only when run as root
+                   (otherwise it asks for administrator authorization)
+
+disable and enable change user-scope launchd items with launchctl
+disable/bootout and enable/bootstrap. Apple (com.apple.*) items, and labels
+defined by more than one plist or under /System, are refused with the command
+to run yourself; BTM-only login items are changed in System Settings >
+General > Login Items.
+
+With --scope system they change a third-party launch daemon in
+/Library/LaunchDaemons through the privileged helper (sudo spectra
+install-helper), for administrators only. The helper verifies the daemon,
+spectra prints the target and the exact commands, and asks for confirmation
+on a terminal; --yes confirms without asking and is required without a
+terminal. Without the helper, the sudo launchctl commands are printed.
+
+Exit codes: 0 ok, 1 error (or the re-read state does not match the change),
+2 usage, 3 refused.

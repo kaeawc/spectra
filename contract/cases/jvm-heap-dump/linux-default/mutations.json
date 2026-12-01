@@ -1,0 +1,18 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/home/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "mkdir_all",
+    "path": "/home/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/home/user/.spectra/artifacts.json",
+    "mode": "0600",
+    "data": "[\n  {\n    \"id\": \"art-ea6c52ab93744b5b\",\n    \"kind\": \"heap_dump\",\n    \"sensitivity\": \"very-high\",\n    \"source\": \"cli\",\n    \"command\": \"spectra jvm heap-dump\",\n    \"path\": \"/home/user/.spectra/4012-20261123T100000Z.hprof\",\n    \"cache_kind\": \"hprof\",\n    \"pid\": 4012,\n    \"created_at\": \"2026-11-23T10:00:00Z\"\n  }\n]\n"
+  }
+]

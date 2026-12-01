@@ -1,0 +1,34 @@
+{
+  "files": [
+    {
+      "path": "/Users/user/Locked",
+      "error": "scan /Users/user/Locked: walk /Users/user/Locked: open /Users/user/Locked: permission denied"
+    },
+    {
+      "path": "/Users/user/Downloads/garbage.dmg",
+      "attrs": [
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        },
+        {
+          "name": "com.apple.metadata:kMDItemWhereFroms",
+          "class": "where-froms"
+        },
+        {
+          "name": "com.apple.cs.CodeDirectory",
+          "class": "security"
+        },
+        {
+          "name": "com.apple.security.flags",
+          "class": "security"
+        }
+      ]
+    }
+  ],
+  "scanned": 2,
+  "quarantined": 1,
+  "provenanced": 0,
+  "with_where_froms": 1,
+  "with_apple_double": 0
+}

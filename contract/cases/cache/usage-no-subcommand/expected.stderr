@@ -1,0 +1,1 @@
+usage: spectra cache <stats|clear> [--kind <name>]

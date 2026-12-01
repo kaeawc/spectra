@@ -15,8 +15,12 @@ import (
 	"github.com/kaeawc/spectra/internal/logquery"
 )
 
+// logsQuery supplies the backend seams (Runner, Now) a dispatched
+// `spectra logs` uses; tests replace it.
+var logsQuery = func() logquery.Query { return logquery.Query{} }
+
 func runLogs(args []string) int {
-	return runLogsWithIO(args, os.Stdout, os.Stderr, logquery.Query{})
+	return runLogsWithIO(args, os.Stdout, os.Stderr, logsQuery())
 }
 
 // runLogsWithIO runs the query the flags describe on top of base, which
@@ -43,7 +47,7 @@ func runLogsWithIO(args []string, stdout, stderr io.Writer, base logquery.Query)
 	q.Last, q.MaxRows = *last, *top
 	q.Predicate, q.AllowUnsafePredicate, q.AllowLongWindow = *predicate, *unsafePredicate, *allowLongWindow
 	if *stream {
-		return runLogStream(q, *grep, *asJSON)
+		return runLogStream(q, *grep, *asJSON, stdout, stderr)
 	}
 	var re *regexp.Regexp
 	if *grep != "" {
@@ -72,24 +76,33 @@ func runLogsWithIO(args []string, stdout, stderr io.Writer, base logquery.Query)
 	return 0
 }
 
-func runLogStream(q logquery.Query, grep string, asJSON bool) int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+func runLogStream(q logquery.Query, grep string, asJSON bool, stdout, stderr io.Writer) int {
+	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	ctx, cancel := context.WithCancel(sigCtx)
+	defer cancel()
 	entries, errs, err := logquery.Stream(ctx, q)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(stderr, err)
 		return 1
 	}
 	var re *regexp.Regexp
 	if grep != "" {
 		compiled, err := regexp.Compile(grep)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
+			fmt.Fprintln(stderr, err)
+			// The stream has started: stop `log stream` and let the reader finish before
+			// returning, so neither outlives the command.
+			cancel()
+			for range entries { //nolint:revive // drained only to join the reader
+			}
+			for range errs { //nolint:revive // drained only to join the reader
+			}
 			return 2
 		}
 		re = compiled
 	}
-	enc := json.NewEncoder(os.Stdout)
+	enc := json.NewEncoder(stdout)
 	for entry := range entries {
 		if re != nil && !re.MatchString(entry.EventMessage) && !re.MatchString(entry.FormatString) {
 			continue
@@ -98,11 +111,11 @@ func runLogStream(q logquery.Query, grep string, asJSON bool) int {
 			_ = enc.Encode(entry)
 			continue
 		}
-		printLogEntry(os.Stdout, entry)
+		printLogEntry(stdout, entry)
 	}
 	for err := range errs {
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
+			fmt.Fprintln(stderr, err)
 			return 1
 		}
 	}

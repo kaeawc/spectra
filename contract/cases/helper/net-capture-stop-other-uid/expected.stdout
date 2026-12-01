@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"result":{"duration_ms":30000,"handle":"netcap-1","interface":"en0","output_path":"/var/tmp/spectra-netcap/self/netcap-1-0102030405060708090a0b0c0d0e0f10.pcap"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"helper.net_capture.stop handle \"netcap-1\" belongs to another UID"}}
+{"jsonrpc":"2.0","id":1,"result":{"handle":"netcap-1","output_path":"/var/tmp/spectra-netcap/self/netcap-1-0102030405060708090a0b0c0d0e0f10.pcap","size_bytes":4,"stopped":true,"wait_error":"context canceled"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":"self","method":"helper.net_capture.start","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":4242424,"method":"helper.net_capture.stop","ok":false,"duration_ms":0,"error":"helper.net_capture.stop handle \"netcap-1\" belongs to another UID"}
+{"time":"2026-11-20T17:00:00Z","uid":"self","method":"helper.net_capture.stop","ok":true,"duration_ms":0}

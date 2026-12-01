@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/malloc_history",
+    "args": [
+      "4012",
+      "-allBySize"
+    ],
+    "stderr": "The target process has no stack logs.  Run it with the MallocStackLogging environment variable set to get stack logs.\n",
+    "exit_code": 249
+  }
+]

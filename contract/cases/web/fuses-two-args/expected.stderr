@@ -1,0 +1,2 @@
+usage: spectra web fuses [--json] <app.app>
+Audit an Electron app's build-time security fuses (RunAsNode, inspect args, asar integrity).

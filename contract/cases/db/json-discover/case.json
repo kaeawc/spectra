@@ -1,0 +1,19 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "--json"
+  ],
+  "env": {
+    "DATABASE_URL": "postgres://app:s3cret@db.internal:5432/orders?sslmode=require",
+    "MONGODB_URI": "mongodb+srv://ops:pw@cluster0.example.net/admin",
+    "MYSQL_HOST": "mysql.internal",
+    "MYSQL_PWD": "hunter2",
+    "PGHOST": "db.internal",
+    "PGPASSWORD": "s3cret",
+    "POSTGRES_DSN": "host=db user=app password='p w' dbname=orders",
+    "POSTGRES_URL": "host=/var/run/postgresql password=x application_name=svc://x",
+    "REDIS_URL": "redis://:p%40ss@cache:6379/0"
+  },
+  "root": false
+}

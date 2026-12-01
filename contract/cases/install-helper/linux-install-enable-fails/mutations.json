@@ -1,0 +1,85 @@
+[
+  {
+    "op": "run",
+    "name": "groupadd",
+    "args": [
+      "-f",
+      "spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "usermod",
+    "args": [
+      "-aG",
+      "spectra",
+      "alice"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "mkdir",
+    "args": [
+      "-p",
+      "/usr/local/lib/spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/usr/local/bin/spectra-helper",
+      "/usr/local/lib/spectra/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chown",
+    "args": [
+      "root:root",
+      "/usr/local/lib/spectra/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chmod",
+    "args": [
+      "755",
+      "/usr/local/lib/spectra/spectra-helper"
+    ]
+  },
+  {
+    "op": "write",
+    "path": "/tmp/spectra-helper-1",
+    "data": "[Unit]\nDescription=Spectra privileged helper\nAfter=network.target\n\n[Service]\nType=simple\nExecStart=/usr/local/lib/spectra/spectra-helper\nRestart=on-failure\nRestartSec=2\n\n[Install]\nWantedBy=multi-user.target\n"
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/tmp/spectra-helper-1",
+      "/etc/systemd/system/spectra-helper.service"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/tmp/spectra-helper-1"
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "daemon-reload"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "enable",
+      "--now",
+      "spectra-helper.service"
+    ],
+    "error": "exit status 1"
+  }
+]

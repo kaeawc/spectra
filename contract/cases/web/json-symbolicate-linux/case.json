@@ -1,0 +1,15 @@
+{
+  "args": [
+    "web",
+    "symbolicate",
+    "--json",
+    "/Users/user/maps/noroot.js.map",
+    "3:5"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "tz_offset": -21600
+}

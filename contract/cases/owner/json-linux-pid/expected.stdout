@@ -1,0 +1,27 @@
+{
+  "target": {
+    "kind": "pid",
+    "raw": "101",
+    "pid": 101
+  },
+  "holders": [
+    {
+      "pid": 101,
+      "user": "user",
+      "command": "python3",
+      "executable": "/usr/bin/python3.12",
+      "started": "2026-11-22T16:53:20-06:00",
+      "hold": "process",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    }
+  ]
+}

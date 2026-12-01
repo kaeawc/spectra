@@ -1,0 +1,138 @@
+[
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "/Applications/Example.app"
+    ],
+    "stderr": "Executable=/Applications/Example.app\nCDHash=0123456789abcdef0123456789abcdef01234567\nAuthority=Developer ID Application: Example\nTeamIdentifier=ABCDE12345\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\"",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\"",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "-R=anchor apple",
+      "/Applications/Example.app"
+    ],
+    "stderr": "/Applications/Example.app: test-requirement: code failed to satisfy specified code requirement(s)\n",
+    "exit_code": 3
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "-R=anchor apple",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "stderr": "/Applications/Example.app/Contents/Library/LaunchServices/agentd: test-requirement: code failed to satisfy specified code requirement(s)\n",
+    "exit_code": 3
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "stderr": "Executable=/Applications/Example.app/Contents/Library/LaunchServices/agentd\nCDHash=0123456789abcdef0123456789abcdef01234567\nAuthority=Developer ID Application: Example\nTeamIdentifier=ABCDE12345\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "/Applications/Example.app"
+    ],
+    "stderr": "Executable=/Applications/Example.app\nCDHash=0123456789abcdef0123456789abcdef01234567\nAuthority=Developer ID Application: Example\nTeamIdentifier=ABCDE12345\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\"",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\"",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "-R=anchor apple",
+      "/Applications/Example.app"
+    ],
+    "stderr": "/Applications/Example.app: test-requirement: code failed to satisfy specified code requirement(s)\n",
+    "exit_code": 3
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "-R=anchor apple",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "stderr": "/Applications/Example.app/Contents/Library/LaunchServices/agentd: test-requirement: code failed to satisfy specified code requirement(s)\n",
+    "exit_code": 3
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/Applications/Example.app/Contents/Library/LaunchServices/agentd"
+    ],
+    "stderr": "Executable=/Applications/Example.app/Contents/Library/LaunchServices/agentd\nCDHash=0123456789abcdef0123456789abcdef01234567\nAuthority=Developer ID Application: Example\nTeamIdentifier=ABCDE12345\n",
+    "exit_code": 0
+  }
+]

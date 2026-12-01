@@ -1,0 +1,49 @@
+[
+  {
+    "Path": "/Applications/NoExec.app",
+    "UI": "ReactNative",
+    "Runtime": "Hermes/JSC",
+    "Language": "TypeScript/JS",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "could not resolve main executable: CFBundleExecutable empty or unreadable in /Applications/NoExec.app/Contents/Info.plist",
+      "React.framework or hermes.framework"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": null,
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 150,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": {
+      "ThirdPartyFrameworks": [
+        "React"
+      ],
+      "NPMPackages": null,
+      "JavaJars": 0
+    },
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

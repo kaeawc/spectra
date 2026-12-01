@@ -1,0 +1,5 @@
+Usage of spectra jvm dominators:
+  -json
+    	Emit the retained-size analysis as JSON
+  -top int
+    	Number of top retained-size objects (leak suspects) to rank (default 20)

@@ -1,0 +1,19 @@
+{
+  "args": null,
+  "goos": "linux",
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "env": null,
+  "stat_errors": null,
+  "root_errors": {
+    "groupadd -f spectra": "exit status 10"
+  },
+  "check_out": null,
+  "check_errors": null,
+  "temp_error": "",
+  "status": {
+    "available": false,
+    "health": null,
+    "health_error": ""
+  }
+}

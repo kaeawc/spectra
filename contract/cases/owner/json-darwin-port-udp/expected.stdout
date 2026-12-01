@@ -1,0 +1,18 @@
+{
+  "target": {
+    "kind": "port",
+    "raw": "udp:5353",
+    "proto": "udp",
+    "port": 5353
+  },
+  "holders": [
+    {
+      "pid": 88,
+      "user": "root",
+      "command": "mDNSResponder",
+      "started": "0001-01-01T00:00:00Z",
+      "hold": "listen",
+      "detail": "udp [::1]:5353"
+    }
+  ]
+}

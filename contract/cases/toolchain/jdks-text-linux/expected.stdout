@@ -1,0 +1,5 @@
+MAJOR     VERSION       VENDOR      SOURCE    PATH
+--------------------------------------------------------------------------------
+21        21.0.6+7-LTS  Eclipse A…  sdkman    /home/user/.sdkman/candidates/java/21.0.6-tem
+21        21.0.6+7-LTS  Eclipse A…  sdkman    /home/user/.sdkman/candidates/java/current *
+23        23.0.1        Homebrew    brew      /home/linuxbrew/.linuxbrew/opt/openjdk

@@ -1,0 +1,135 @@
+{
+  "args": [
+    "storage",
+    "--json",
+    "--spotlight"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "mounts": {
+    "error": "getfsstat: operation not permitted",
+    "mounts": [
+      {
+        "device": "/dev/disk3s1s1",
+        "mount_point": "/",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 102500000,
+        "bavail": 102500000,
+        "files": 1000,
+        "ffree": 900,
+        "flags": 1082150913,
+        "flags_ext": 0
+      },
+      {
+        "device": "devfs",
+        "mount_point": "/dev",
+        "fs_type": "devfs",
+        "block_size": 512,
+        "blocks": 410,
+        "bfree": 0,
+        "bavail": 0,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1052672,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s6",
+        "mount_point": "/System/Volumes/VM",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 242313000,
+        "bavail": 102500000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 9441284,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s2",
+        "mount_point": "/System/Volumes/Preboot",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 242662545,
+        "bavail": 102500000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 9441280,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s5",
+        "mount_point": "/System/Volumes/Data",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 112500000,
+        "bavail": 102500000,
+        "files": 5000000,
+        "ffree": 4000000,
+        "flags": 9441280,
+        "flags_ext": 1
+      },
+      {
+        "device": "map auto_home",
+        "mount_point": "/System/Volumes/Data/home",
+        "fs_type": "autofs",
+        "block_size": 1024,
+        "blocks": 0,
+        "bfree": 0,
+        "bavail": 0,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1048576,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk4s1",
+        "mount_point": "/Volumes/Backup Drive",
+        "fs_type": "msdos",
+        "block_size": 32768,
+        "blocks": 14903,
+        "bfree": 11000,
+        "bavail": 11000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 4097,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk5s1",
+        "mount_point": "/Library/Developer/CoreSimulator/Volumes/iOS_22A",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 1000000,
+        "bfree": 400000,
+        "bavail": 400000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1052673,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s4",
+        "mount_point": "/System/Volumes/Update",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 242800000,
+        "bavail": 102500000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1052672,
+        "flags_ext": 0
+      }
+    ]
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

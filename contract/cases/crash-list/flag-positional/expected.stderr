@@ -1,0 +1,2 @@
+usage: spectra crash list [--json] [--limit N] [--dir <path>]
+List the .ips crash reports macOS has collected, newest first.

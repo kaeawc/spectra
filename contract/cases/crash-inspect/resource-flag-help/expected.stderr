@@ -1,0 +1,2 @@
+usage: spectra crash resource [--json] <report.ips>
+Decode an EXC_RESOURCE / watchdog resource-limit kill (CPU, wakeups, I/O, memory).

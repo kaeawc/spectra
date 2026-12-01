@@ -1,0 +1,14 @@
+[
+  {
+    "name": "atos",
+    "args": [
+      "-o",
+      "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "-l",
+      "0x100000000",
+      "0xdead"
+    ],
+    "stderr": "atos cannot load symbols for the file /Applications/Chatter.app/Contents/MacOS/Chatter for architecture arm64.\n",
+    "exit_code": 1
+  }
+]

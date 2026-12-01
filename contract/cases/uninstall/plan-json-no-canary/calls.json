@@ -1,0 +1,46 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Users/user/Downloads/Archive Utility.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Users/user/Downloads/Archive Utility.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "-R=anchor apple",
+      "/Users/user/Downloads/Archive Utility.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "pkgutil",
+    "args": [
+      "--file-info",
+      "/Users/user/Downloads/Archive Utility.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "kMDItemCFBundleIdentifier == 'com.apple.archiveutility'cd || kMDItemCFBundleIdentifier == 'com.apple.archiveutility.*'cd || kMDItemCFBundleIdentifier == 'com.apple.finder'cd"
+    ],
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jfr",
+    "args": [
+      "view",
+      "gc-pauses",
+      "rec.jfr"
+    ],
+    "stdout": "jfr view: unknown view\n",
+    "exit_code": 1
+  }
+]

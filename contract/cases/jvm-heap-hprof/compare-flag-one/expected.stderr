@@ -1,0 +1,1 @@
+usage: spectra jvm heap-hprof compare [--json] [--suspects N] <before.hprof> <after.hprof>

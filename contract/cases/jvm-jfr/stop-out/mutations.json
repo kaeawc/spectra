@@ -1,0 +1,13 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/Users/user/.spectra/artifacts.json",
+    "mode": "0600",
+    "data": "[\n  {\n    \"id\": \"art-21ceec5f982ecdb1\",\n    \"kind\": \"jfr\",\n    \"sensitivity\": \"medium-high\",\n    \"source\": \"cli\",\n    \"command\": \"spectra jvm jfr stop\",\n    \"path\": \"out/t.jfr\",\n    \"cache_kind\": \"jfr\",\n    \"pid\": 4012,\n    \"size_bytes\": 6,\n    \"created_at\": \"2026-11-23T10:00:00Z\",\n    \"metadata\": {\n      \"name\": \"t\"\n    }\n  }\n]\n"
+  }
+]

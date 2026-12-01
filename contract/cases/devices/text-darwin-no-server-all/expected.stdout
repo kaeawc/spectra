@@ -1,0 +1,11 @@
+android     server_not_running: no adb server is running, so no device is attached through it; pass --start-adb to start one and ask
+simulators  2 booted of 4
+  00000000-AAAA-BBBB-CCCC-DDDDEEEEFFFF   xrOS         Shutting Down Apple Vision Pro
+  0A0B0C0D-9999-8888-7777-666655554444   iOS 17.2     Shutdown   iPhone SE (3rd generation)
+  1B2C3D4E-0000-1111-2222-333344445555   iOS 17.2     Booted     iPhone 15
+  FFFF0000-1111-2222-3333-444455556666   watchOS 10.2 Booted     Apple Watch Series 9 (45mm)
+devices  4 booted (1 simulators, 3 emulators), 2 in the last 5m0s
+device   simulator 0A1B2C3D-1111-2222-3333-444455556666  pid 600    2 procs   21.4% cpu  age 3m0s  recent
+device   emulator  Pixel_7  pid 801    2 procs   64.3% cpu  age 2h0m0s
+device   emulator  Tablet  pid 821    2 procs   40.5% cpu  age 4m0s  recent
+device   emulator  Wear  pid 830    1 procs    0.0% cpu  age 3h0m0s

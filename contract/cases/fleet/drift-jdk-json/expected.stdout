@@ -1,0 +1,26 @@
+[
+  {
+    "host": "bad-blob",
+    "value": "unknown"
+  },
+  {
+    "host": "build-mac",
+    "value": "11, 17.0.10 (Zulu)"
+  },
+  {
+    "host": "ci-runner",
+    "value": "17.0.12 (Zulu), 21.0.6 (Temurin)"
+  },
+  {
+    "host": "dev-mac (AAAAAAAA)",
+    "value": "21"
+  },
+  {
+    "host": "dev-mac (BBBBBBBB)",
+    "value": "17"
+  },
+  {
+    "host": "offline-mac",
+    "value": "unknown"
+  }
+]

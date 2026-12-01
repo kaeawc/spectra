@@ -1,5 +1,5 @@
 [package]
-name = "spectra-protocol"
+name = "kae-spectra-protocol"
 description = "Spectra's wire contract v1: request/response envelopes, NDJSON framing, capability manifests and the spectra.capabilities document."
 # Tracks the Go module github.com/kaeawc/spectra-protocol, whose contract version this matches.
 version = "0.3.0"
@@ -17,6 +17,11 @@ doctest = false
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+# The Go-recorded protocol-wire cases (tests/wire_cases.rs) and Go's encoding for comparing them.
+spectra-base = { workspace = true }
+spectra-contract = { workspace = true }
 
 [lints]
 workspace = true

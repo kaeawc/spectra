@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jstat",
+    "args": [
+      "-gc",
+      "4012"
+    ],
+    "stdout": "S0C\n",
+    "exit_code": 0
+  }
+]

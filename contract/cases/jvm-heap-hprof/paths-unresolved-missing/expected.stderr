@@ -1,0 +1,2 @@
+note: 1 instance(s) had no class layout; their references were not walked
+no object or class matches "com.acme.Nope"

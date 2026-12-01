@@ -1,0 +1,6 @@
+=== vmregions composition (pid 4012) ===
+  resident: 0 B   dirty: 0 B
+  shared-resident: 0 B
+  dirty: file-backed 0 B | anonymous 0 B
+  resident: writable 0 B | executable 0 B
+  top regions by dirty:

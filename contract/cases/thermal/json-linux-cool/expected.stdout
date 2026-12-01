@@ -1,0 +1,45 @@
+{
+  "os": "linux",
+  "verdict": "nominal",
+  "evidence": "no deciding thermal-throttling signal found (no thermal zone near a trip point, no throttle counter)",
+  "findings": [],
+  "zones": [
+    {
+      "name": "thermal_zone0",
+      "type": "x86_pkg_temp",
+      "temp_c": 60,
+      "trips": [
+        {
+          "type": "passive",
+          "temp_c": 95
+        },
+        {
+          "type": "critical",
+          "temp_c": 105
+        }
+      ]
+    },
+    {
+      "name": "thermal_zone1",
+      "type": "acpitz",
+      "temp_c": 45
+    },
+    {
+      "name": "thermal_zone10",
+      "type": "",
+      "temp_c": 50
+    }
+  ],
+  "cooling_devices": [
+    {
+      "name": "cooling_device0",
+      "type": "Fan",
+      "cur_state": 1,
+      "max_state": 10
+    }
+  ],
+  "notes": [
+    "cooling device cooling_device0 (Fan) cur_state 1/10 (active, not a throttling signal)"
+  ],
+  "samples": 1
+}

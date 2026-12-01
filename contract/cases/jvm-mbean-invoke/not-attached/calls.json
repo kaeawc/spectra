@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.system_properties"
+    ],
+    "stdout": "4013:\njava.home=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home\n",
+    "exit_code": 0
+  }
+]

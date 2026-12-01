@@ -1,0 +1,24 @@
+invalid value "many" for flag -top: parse error
+Usage of spectra logs:
+  -allow-long-window
+    	Allow windows over 24h
+  -grep string
+    	Filter messages by regexp after query
+  -json
+    	Emit JSON
+  -last duration
+    	Lookback duration (default 1h0m0s)
+  -level string
+    	Minimum level: Default, Info, Error, Fault
+  -predicate string
+    	Raw NSPredicate
+  -process string
+    	Filter by process
+  -stream
+    	Stream live logs
+  -subsystem string
+    	Filter by subsystem
+  -top int
+    	Maximum rows (default 5000)
+  -unsafe-predicate
+    	Allow raw NSPredicate

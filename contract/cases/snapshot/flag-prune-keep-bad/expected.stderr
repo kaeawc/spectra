@@ -1,0 +1,4 @@
+invalid value "many" for flag -keep: parse error
+Usage of spectra snapshot prune:
+  -keep int
+    	Number of live snapshots to retain per machine (default 100)

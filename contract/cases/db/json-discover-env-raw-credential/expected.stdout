@@ -1,0 +1,23 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "[redacted]"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "MONGO_URL",
+      "value": "[redacted]",
+      "engine": "mongodb"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "cache.internal",
+      "engine": "redis"
+    }
+  ]
+}

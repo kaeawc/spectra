@@ -1,0 +1,3 @@
+Usage of spectra web leveldb-health:
+  -json
+    	Emit JSON instead of a human summary

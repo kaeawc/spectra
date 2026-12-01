@@ -1,0 +1,5 @@
+Owners of 101:
+  101  user  python3  process
+      exe: /usr/bin/python3.12
+      started: 2026-11-22T16:53:20-06:00
+      parents: bash (100) <- init (1)

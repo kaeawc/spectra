@@ -1,0 +1,12 @@
+demoxpcd (300) busy, driven by DemoUITests-Runner (430), launched by xcodebuild (420)
+Clients (by samples, source: sample):
+   66.5%  DemoUITests-Runner (430)  800 samples
+           cmd: /Users/user/Library/Developer/Xcode/DerivedData/Demo/Build/Products/DemoUITests-Runner.app/Contents/MacOS/DemoUITests-Runner --placeholder
+           <- xcodebuild (420)
+           <- zsh (410)
+   20.8%  democli (440)  250 samples
+           cmd: /usr/local/bin/democli status
+           <- zsh (410)
+   12.5%  unknown (999)  150 samples
+    0.2%  selfparent (450)  3 samples
+           cmd: /usr/local/bin/selfparent

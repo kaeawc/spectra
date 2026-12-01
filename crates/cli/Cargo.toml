@@ -1,0 +1,51 @@
+[package]
+name = "kae-spectra"
+description = "Spectra's command layer (library) and the `spectra` binary."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_cli"
+doctest = false
+
+[[bin]]
+name = "spectra"
+path = "src/main.rs"
+
+[dependencies]
+jiff = { workspace = true }
+lexopt = { workspace = true }
+serde = { workspace = true }
+spectra-base = { workspace = true }
+spectra-host = { workspace = true }
+spectra-jvm = { workspace = true }
+spectra-macos = { workspace = true }
+spectra-protocol = { workspace = true }
+# `spectra daemon`: the server `daemon run` serves, the client the other subcommands use, and
+# the recorded daemon's canned replies (raw JSON).
+spectra-daemon = { workspace = true }
+serde_json = { workspace = true }
+# `daemon stop`'s signals.
+spectra-sys = { workspace = true }
+spectra-rules = { workspace = true }
+spectra-store = { workspace = true }
+# `install-helper`: the default denylist it installs (the helper's own copy).
+spectra-helper = { workspace = true }
+# `fleet` and `reconcile`: the rule catalog and the cross-host reducers.
+
+[features]
+default = ["db"]
+# The built-in PostgreSQL connector for `spectra db` (tokio-postgres, through crates/store). The
+# desktop builds without it.
+db = ["spectra-store/db"]
+
+[dev-dependencies]
+spectra-contract = { workspace = true }
+
+[lints]
+workspace = true

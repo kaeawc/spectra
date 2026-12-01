@@ -1,0 +1,12 @@
+Hardened — Electron fuses (schema v1)
+  RunAsNode                                disabled
+  EnableCookieEncryption                   disabled
+  EnableNodeOptionsEnvironmentVariable     disabled
+  EnableNodeCliInspectArguments            disabled
+  EnableEmbeddedAsarIntegrityValidation    enabled
+  OnlyLoadAppFromAsar                      enabled
+  LoadBrowserProcessSpecificV8Snapshot     disabled
+  GrantFileProtocolExtraPrivileges         enabled
+  Fuse8                                    enabled
+
+no dangerous fuse configuration detected

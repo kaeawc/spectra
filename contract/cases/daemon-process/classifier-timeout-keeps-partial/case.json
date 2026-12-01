@@ -1,0 +1,57 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "timeout_ms": 50,
+  "grace_ms": 2000,
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 100
+            },
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "classifier",
+      "outcomes": [
+        {
+          "apply": {
+            "role": "app",
+            "runtime": "jvm",
+            "app": {
+              "name": "App",
+              "bundle_path": "/Applications/App.app",
+              "bundle_id": "com.example.app"
+            },
+            "evidence": [
+              "fake",
+              "second \u003cev\u003e"
+            ]
+          },
+          "only": 1,
+          "on_cancel": true
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+pmset -g assertions: exit status 1

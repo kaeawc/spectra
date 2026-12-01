@@ -1,0 +1,18 @@
+{
+  "args": [
+    "crash",
+    "readiness",
+    "/Users/user"
+  ],
+  "core_limit": {
+    "soft": 9223372036854775807,
+    "hard": 9223372036854775807,
+    "error": ""
+  },
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

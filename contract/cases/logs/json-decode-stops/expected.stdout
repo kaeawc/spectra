@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "timestamp": "2026-11-23T09:27:26.997252-06:00",
+      "process": "backupd",
+      "pid": 123,
+      "sender": "libSystem.B.dylib",
+      "sender_image_path": "/usr/lib/libSystem.B.dylib",
+      "subsystem": "com.apple.TimeMachine",
+      "category": "snapshots",
+      "event_type": "logEvent",
+      "log_type": "Info",
+      "message_type": "Info",
+      "thread_id": 7,
+      "event_message": "fs_snapshot_list failed \u003cdisk3\u003e \u0026 more",
+      "format_string": "%{public}s",
+      "activity_id": 9,
+      "parent_activity_id": 8,
+      "trace_id": 6
+    }
+  ],
+  "clock": {},
+  "query_duration": 0
+}

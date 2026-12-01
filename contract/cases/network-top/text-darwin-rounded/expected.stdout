@@ -1,0 +1,25 @@
+Sampling nettop every 1s for 2s (Ctrl-C to stop early)
+  interval rounded up from 500ms: nettop takes whole seconds
+    1.0s  in     1.0 MB/s  out    20.6 KB/s  3 active
+    2.0s  in     2.0 MB/s  out    14.6 KB/s  3 active
+
+Network top over 2.0s (3 samples, basis nettop)
+  total: in 3 MB (avg 1.5 MB/s)  out 35 KB (avg 17.6 KB/s)  peak 2.0 MB/s  4 active process(es)
+
+      PID  COMMAND               USER               IN        OUT       AVG IN      AVG OUT      PEAK IN     PEAK OUT  REMOTES (open at end of window)
+      400  Google Chrome H       user             3 MB      29 KB     1.5 MB/s    14.6 KB/s     2.0 MB/s    19.5 KB/s  142.250.80.46:443 142.250.80.47:443
+           cwd /Users/user/my project
+      401  Google Chrome Helpe…  user             5 KB       5 KB     2.4 KB/s     2.4 KB/s     4.9 KB/s     4.9 KB/s  
+      730  node                  user             3 KB     1000 B     1.5 KB/s      500 B/s     2.9 KB/s     1000 B/s  [2606:4700:4700::1111]:443 104.16.0.1:443
+           cwd /Users/user/tools
+      710  java                  user             1 KB      100 B      600 B/s       50 B/s      700 B/s      100 B/s  
+           cwd /Users/user/app
+
+  started using the network after the first interval: Google Chrome H (401)
+  stopped using the network before the last interval: node (730)
+Limitations:
+  - nettop -t external: loopback traffic is not counted
+  - each interval is one `nettop -d -L 2` run, which counts flows that open and close inside it, but bytes moved in the few milliseconds between runs are missed (about 3% of a steady transfer at a 1s interval)
+  - nettop's delay is whole seconds, so --interval and --duration are rounded up to whole seconds
+  - nettop reports no start time, so a pid reused within the window is merged with its predecessor
+  - remote endpoints are the connections open at the end of the window (one listing), not necessarily those that moved the bytes; 2 listed process(es) had none open then

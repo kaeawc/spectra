@@ -1,0 +1,25 @@
+[
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "disable",
+      "--now",
+      "spectra-daemon.service"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/home/user/.config/systemd/user/spectra-daemon.service",
+    "error": "remove /home/user/.config/systemd/user/spectra-daemon.service: no such file or directory"
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ]
+  }
+]

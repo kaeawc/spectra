@@ -1,0 +1,10 @@
+flag provided but not defined: -bogus
+Usage of spectra malloc-history:
+  -address string
+    	Report the allocation backtrace for this heap address (hex)
+  -json
+    	Emit JSON instead of a human summary
+  -sudo
+    	Prepend sudo (malloc_history needs root for another user's process)
+  -top int
+    	Show the top N allocation sites by bytes (0 for all) (default 10)

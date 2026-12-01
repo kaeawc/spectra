@@ -1,0 +1,15 @@
+Post-mortem readiness — Locked In
+-----------------------------------
+[ok  ] kern.coredump
+        full core dumps are enabled; core file pattern /cores/core.%P
+[ok  ] core size limit
+        RLIMIT_CORE soft=9223372036854775807 hard=9223372036854775807
+[ok  ] /cores
+        /cores exists — the kernel writes core files here as root
+[ok  ] CrashReporter
+        DialogType=crashreport — crash reports are written to ~/Library/Logs/DiagnosticReports regardless.
+[warn] app: Locked In
+        hardened runtime without get-task-allow — task_for_pid is blocked, so lldb attach fails and cores may be unsymbolicable. Normal for release builds.
+        fix: To debug it, use a build signed with the com.apple.security.get-task-allow entitlement (an Xcode Debug build, or re-sign with it).
+
+ready: a crash here should leave debuggable evidence (1 warning(s), 0 critical)

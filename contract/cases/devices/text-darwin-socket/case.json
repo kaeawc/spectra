@@ -1,0 +1,15 @@
+{
+  "args": [
+    "devices"
+  ],
+  "details": {},
+  "env": {
+    "ADB_SERVER_SOCKET": "tcp:10.0.0.5:5037",
+    "HOME": "/Users/user",
+    "PATH": "/usr/local/bin:/Users/user/Library/Android/sdk/platform-tools:/usr/bin"
+  },
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

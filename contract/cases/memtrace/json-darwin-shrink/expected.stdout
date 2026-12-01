@@ -1,0 +1,70 @@
+{
+  "pid": 400,
+  "command": "app",
+  "tree": true,
+  "duration_ms": 10000,
+  "interval_ms": 2000,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "rss_kib": 143360,
+      "subtree_rss_kib": 204800,
+      "processes": 3
+    },
+    {
+      "elapsed_ms": 2000,
+      "rss_kib": 133120,
+      "subtree_rss_kib": 199680,
+      "processes": 3
+    },
+    {
+      "elapsed_ms": 4000,
+      "rss_kib": 122880,
+      "subtree_rss_kib": 194560,
+      "processes": 3
+    },
+    {
+      "elapsed_ms": 6000,
+      "rss_kib": 112640,
+      "subtree_rss_kib": 189440,
+      "processes": 3
+    },
+    {
+      "elapsed_ms": 8000,
+      "rss_kib": 102400,
+      "subtree_rss_kib": 184320,
+      "processes": 3
+    },
+    {
+      "elapsed_ms": 10000,
+      "rss_kib": 92160,
+      "subtree_rss_kib": 179200,
+      "processes": 3
+    }
+  ],
+  "polls_failed": 0,
+  "polls_skipped": 0,
+  "summary": {
+    "samples": 6,
+    "min_kib": 92160,
+    "max_kib": 143360,
+    "first_kib": 143360,
+    "last_kib": 92160,
+    "net_change_kib": -51200,
+    "growth_kib_per_min": -307200,
+    "verdict": "shrinking",
+    "subtree_first_kib": 204800,
+    "subtree_last_kib": 179200,
+    "subtree_growth_kib_per_min": -153600,
+    "subtree_verdict": "shrinking"
+  },
+  "growers": [
+    {
+      "pid": 401,
+      "command": "app-worker",
+      "first_kib": 51200,
+      "last_kib": 76800,
+      "growth_kib": 25600
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "timestamp": "2026-11-23T09:27:27-06:00",
+      "process": "longprocessname",
+      "pid": 77,
+      "sender": ".",
+      "event_type": "logEvent",
+      "log_type": "Error",
+      "message_type": "Error",
+      "event_message": "Snapshot deletion not completed"
+    },
+    {
+      "timestamp": "2026-11-23T15:27:28.5Z",
+      "process": "kernel_task_helper",
+      "sender": ".",
+      "log_type": "Fault",
+      "message_type": "Fault",
+      "format_string": "fault %d"
+    }
+  ],
+  "clock": {},
+  "query_duration": 0
+}

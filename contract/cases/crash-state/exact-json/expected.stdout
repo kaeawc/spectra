@@ -1,0 +1,7 @@
+{
+  "process": "MyApp",
+  "crash_time": "2026-11-22 08:10:00.00 +0000",
+  "snapshot_id": "snap-early",
+  "delta_seconds": 0,
+  "thermal_throttled": false
+}

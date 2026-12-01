@@ -1,0 +1,20 @@
+Chatter 3.0  [crash]
+  os:        macOS 15.6.1 (24G90)
+  time:      2026-11-20 09:30:00.00 -0800
+  exception: EXC_BAD_ACCESS (SIGSEGV) — invalid memory access (segmentation fault / bad pointer)
+  reason:    Segmentation fault: 11
+  codes:     0x0000000000000001, 0x0000000000000000
+
+Thread 1 (sync.queue)  <-- crashed
+   0  libsystem_kernel.dylib`__pthread_kill + 8
+   1  Engine`Engine.run() + 120
+   2  Gone + 0x1234
+   3  Chatter + 0x29f50
+   4  Stripped + 0x200
+   5  AppKit + 0x40
+   6  Locked + 0x20
+   7  Chatter + 0x4000
+   8  ??? + 0x75bcd15
+   9  ??? + 0x1000
+
+(3 threads total; pass --all to show them)

@@ -1,0 +1,8 @@
+{
+  "args": [
+    "--watch=1s",
+    "--interval=0s"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux"
+}

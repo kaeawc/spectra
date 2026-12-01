@@ -1,0 +1,4 @@
+flag provided but not defined: -bogus
+Usage of spectra jvm gc-stats:
+  -json
+    	Emit JSON

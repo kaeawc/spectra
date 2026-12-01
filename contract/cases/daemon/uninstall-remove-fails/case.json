@@ -1,0 +1,26 @@
+{
+  "args": [
+    "daemon",
+    "uninstall"
+  ],
+  "discover": null,
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "files": null,
+  "goos": "darwin",
+  "mkdir_errors": null,
+  "pid_gone": false,
+  "probes": null,
+  "read_errors": null,
+  "remove_error": "remove /Users/user/Library/LaunchAgents/dev.spectra.daemon.plist: operation not permitted",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

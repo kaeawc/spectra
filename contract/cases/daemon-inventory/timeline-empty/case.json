@@ -1,0 +1,7 @@
+{
+  "requests": [
+    {
+      "method": "timeline.report"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ mod crash_strip;
 mod crashes;
 mod daemon;
 mod data;
+mod direct;
 mod findings;
 mod flame;
 mod groups;
@@ -95,7 +96,7 @@ fn setup(s: &mut App, wake: rune::Waker) {
         });
     }
     if let Some(tx) = s.system.tx.take() {
-        system::spawn(tx, wake.clone());
+        system::spawn(s.ctx.clone(), tx, wake.clone());
     }
     s.wake = Some(wake.clone());
     // "Right now" on the Overview looks while the Overview shows.
@@ -133,6 +134,7 @@ fn on_quit(s: &mut App, _: &mut Tx) {
     s.stop_recording_now();
     s.inspect.cancel_all();
     system::CANCEL.store(true, std::sync::atomic::Ordering::SeqCst);
+    procs::CANCEL.store(true, std::sync::atomic::Ordering::SeqCst);
     s.activity.cancel();
     s.network.cancel();
     startup::CANCEL.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -147,6 +149,9 @@ fn on_quit(s: &mut App, _: &mut Tx) {
     s.crashes.cancel();
     s.codeview.close();
     s.hosts.cancel();
+    // A startup change isn't stopped at quit: cut off between its launchctl steps, an agent could
+    // be left disabled but still loaded, so quitting waits for it.
+    startup::wait_for_change(startup::QUIT_WAIT);
     run::wait_idle(Duration::from_secs(2));
 }
 
@@ -432,7 +437,7 @@ fn main() {
 mod tests {
     use super::*;
     use groups::Nav;
-    use system::{Network, Reading};
+    use system::{Network, Reading, Storage};
 
     #[test]
     fn a_machine_reading_redraws_the_page_that_shows_it() {
@@ -452,7 +457,7 @@ mod tests {
         assert!(lands(
             &mut s,
             Nav::Storage,
-            Reading::Storage(Ok(Vec::new()))
+            Reading::Storage(Ok(Storage::default()))
         ));
         assert!(lands(
             &mut s,
@@ -468,7 +473,7 @@ mod tests {
         assert!(!lands(
             &mut s,
             Nav::Network,
-            Reading::Storage(Ok(Vec::new()))
+            Reading::Storage(Ok(Storage::default()))
         ));
         assert!(!lands(
             &mut s,

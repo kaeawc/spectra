@@ -1,4 +1,5 @@
-//! Processes starting and exiting, live: `spectra spawns` polls the process table every 250 ms
+//! Processes starting and exiting, live: the command layer's `spawns`, in-process, polls the
+//! process table every 250 ms
 //! (every second when only "Keep recording" runs it), so it sees the short-lived processes the 2 s process feed never lists. It runs in rounds of
 //! about 10 s, off the UI thread, only while the Activity page is open or "Keep recording" is
 //! on. What it saw lands in a ring buffer of the latest events, with a summary of the last
@@ -11,21 +12,28 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use rune::TextEdit;
-use serde_json::Value;
+use spectra_base::gojson::GoDuration;
+use spectra_cli::{Ctx, api};
+use spectra_host::spawntrace::{self, KIND_EXIT, KIND_START, TraceReport};
 
 use crate::app::App;
+use crate::direct;
 use crate::findings::{Chart, Finding, Link, Severity};
 use crate::groups::Nav;
-use crate::inspect::{Failure, Spectra};
+use crate::inspect::{Failure, stopped};
+use crate::procs::ProcRow;
 
 /// Events kept: the oldest go first once there are more.
 pub const MAX_EVENTS: usize = 5000;
 /// How long one round traces, in seconds.
 pub const ROUND_SECS: u64 = 10;
-/// How often Spectra looks at the process table during a round while the Activity page is open.
+/// How often the process table is looked at during a round while the Activity page is open, as
+/// shown and in milliseconds.
 pub const INTERVAL: &str = "250ms";
+const INTERVAL_MS: i64 = 250;
 /// The same while only "Keep recording" runs rounds: about a quarter of the CPU.
 pub const INTERVAL_BACKGROUND: &str = "1s";
+const INTERVAL_BACKGROUND_MS: i64 = 1000;
 /// How long to rest, in seconds, between two good rounds.
 pub const REST: f64 = 1.0;
 /// How long one round may take before it's stopped: its trace and a margin.
@@ -33,8 +41,6 @@ const ROUND_DEADLINE: Duration = Duration::from_secs(ROUND_SECS + 20);
 /// How far a start's time may be from its exit's start estimate beyond the exit's own error, in
 /// milliseconds: a start is seen up to one check after it happened.
 const START_SLACK_MS: i64 = 1500;
-/// The most a round may print.
-const MAX_OUTPUT: usize = 16 << 20;
 /// A process that exited sooner than this after it started is short-lived, in milliseconds.
 pub const SHORT_LIVED_MS: i64 = 2000;
 /// The summary's window, in seconds.
@@ -45,8 +51,7 @@ pub const STORM: usize = 100;
 pub const TOP_PARENTS: usize = 5;
 /// How long to wait, in seconds, after a failed round before the next.
 const RETRY_FAILED: f64 = 10.0;
-/// How long to wait, in seconds, before asking a Spectra without `spawns` again, in case it
-/// was updated.
+/// How long to wait, in seconds, before trying again where processes can't be traced.
 const RETRY_UNSUPPORTED: f64 = 60.0;
 
 /// Whether a process started or exited.
@@ -159,104 +164,90 @@ pub fn unix_time(s: &str) -> Option<f64> {
     Some(secs as f64 + frac)
 }
 
-fn int(v: &Value, key: &str) -> Option<i64> {
-    v.get(key).and_then(Value::as_i64)
-}
-
-/// One event line, or `None` for the summary or anything else Spectra prints.
-fn event(v: &Value) -> Option<Event> {
-    let kind = match v.get("event")?.as_str()? {
-        "start" => Kind::Start,
-        "exit" => Kind::Exit,
+/// One event the trace saw, or `None` for a kind this app doesn't know or a pid out of range.
+pub fn event(e: &spawntrace::Event) -> Option<Event> {
+    let kind = match e.kind {
+        KIND_START => Kind::Start,
+        KIND_EXIT => Kind::Exit,
         _ => return None,
     };
-    let time = v.get("time").and_then(Value::as_str).unwrap_or_default();
-    let pid = u32::try_from(int(v, "pid")?).ok()?;
-    let chain = v
-        .get("parent_chain")
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
+    let time = e.time.to_string();
+    let exit = kind == Kind::Exit;
     Some(Event {
         kind,
-        at: unix_time(time).unwrap_or(0.0),
+        at: unix_time(&time).unwrap_or(0.0),
         clock: time.get(11..19).unwrap_or("").to_owned(),
-        pid,
-        ppid: int(v, "ppid")
-            .and_then(|p| u32::try_from(p).ok())
-            .unwrap_or(0),
-        name: v
-            .get("command")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned(),
-        chain,
-        lifetime_ms: int(v, "lifetime_ms"),
-        lifetime_err_ms: int(v, "lifetime_max_error_ms"),
+        pid: u32::try_from(e.pid).ok()?,
+        ppid: u32::try_from(e.ppid).unwrap_or(0),
+        name: e.command.clone(),
+        chain: e.chain.clone(),
+        lifetime_ms: exit.then_some(e.lifetime / 1_000_000),
+        lifetime_err_ms: exit.then_some(e.lifetime_err / 1_000_000),
         command_line: String::new(),
         own: false,
     })
 }
 
-/// What one round printed: one JSON object per event, then a summary. Lines that aren't
-/// events are skipped; a round with neither an event nor the summary failed.
-pub fn parse(out: &str) -> Result<Vec<Event>, String> {
-    let mut events = Vec::new();
-    let mut summary = false;
-    for line in out.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        let Ok(v) = serde_json::from_str::<Value>(line) else {
-            continue;
-        };
-        if v.get("type").and_then(Value::as_str) == Some("summary") {
-            summary = true;
-        } else if let Some(e) = event(&v) {
-            events.push(e);
-        }
-    }
-    if events.is_empty() && !summary {
-        return Err("Spectra's spawns output had no events and no summary".into());
-    }
-    Ok(events)
+/// What one round saw, in the order it saw it.
+pub fn events(r: &TraceReport) -> Vec<Event> {
+    r.events.iter().filter_map(event).collect()
 }
 
-/// `spectra spawns` for one round of `secs` seconds, looking every `interval`.
-pub fn args(secs: u64, interval: &str) -> Vec<String> {
-    ["spawns", "--json", "--interval", interval, "--duration"]
-        .iter()
-        .map(|s| (*s).to_owned())
-        .chain([format!("{secs}s")])
-        .collect()
+/// One round of `secs` seconds, looking every `every_ms`.
+pub fn options(secs: u64, every_ms: i64) -> spawntrace::Options {
+    spawntrace::Options {
+        interval: GoDuration(every_ms * 1_000_000),
+        duration: GoDuration(i64::try_from(secs).unwrap_or(0) * 1_000_000_000),
+        pid: 0,
+    }
 }
 
 /// Why a round has no events.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Fail {
-    /// An older Spectra without `spawns`.
+    /// This system can't trace processes.
     Unsupported(String),
     Failed(String),
     /// Cancelled: the page was left, or the app quit.
     Stopped,
 }
 
-/// What a failed run means. An older Spectra takes `spawns` and its flags for paths to inspect
-/// and says it can't find them; a newer one without the command says it doesn't know it.
+/// What a failed round means.
 pub fn classify(why: &str) -> Fail {
     let lower = why.to_ascii_lowercase();
-    let old = (lower.contains("stat ") && lower.contains("no such file"))
-        || lower.contains("unknown command")
-        || lower.contains("flag provided but not defined");
-    if old {
-        Fail::Unsupported(
-            "This Spectra has no `spectra spawns`. Update Spectra to see processes start and exit."
-                .into(),
-        )
+    if lower.contains("not supported") || lower.contains("unsupported") {
+        Fail::Unsupported("Spectra can't trace processes on this system.".into())
     } else {
         Fail::Failed(why.trim().to_owned())
+    }
+}
+
+/// Traces one round. Tests swap in a fake.
+pub trait Trace: Send + Sync {
+    /// The round `opts` asks for, every event it saw kept; stops at `deadline` or once `cancel`
+    /// is set, dropping what it saw.
+    fn spawns(
+        &self,
+        opts: spawntrace::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<TraceReport, Failure>;
+}
+
+/// The command layer's `spawns`, in-process. It leaves out what this app starts itself (its own
+/// polls among them), as `spectra spawns` leaves out its own.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Trace for Direct {
+    fn spawns(
+        &self,
+        opts: spawntrace::Options,
+        deadline: Duration,
+        cancel: &AtomicBool,
+    ) -> Result<TraceReport, Failure> {
+        direct::call(&self.0, deadline, cancel, |ctx| api::spawns(ctx, opts, 0))
+            .map_err(stopped)?
+            .map_err(|e| Failure::Failed(format!("spawns: {e}")))
     }
 }
 
@@ -378,7 +369,7 @@ pub struct Activity {
     pub next: f64,
     /// False in sample scenes: their pids are made up, so nothing records on its own.
     pub auto: bool,
-    pub spectra: Arc<dyn Spectra>,
+    pub trace: Arc<dyn Trace>,
     flight: Option<Flight>,
     job: u64,
     tx: Sender<Round>,
@@ -388,36 +379,6 @@ pub struct Activity {
 impl Default for Activity {
     fn default() -> Activity {
         Activity::new()
-    }
-}
-
-/// The real Spectra, its rounds' output capped at `MAX_OUTPUT`.
-struct Capped;
-
-impl Spectra for Capped {
-    fn run(
-        &self,
-        args: &[String],
-        deadline: Duration,
-        cancel: &AtomicBool,
-    ) -> Result<String, Failure> {
-        let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
-        let mut cmd = std::process::Command::new(&bin);
-        cmd.args(args);
-        let out =
-            crate::run::run_until(cmd, deadline, MAX_OUTPUT, cancel).map_err(|e| match e {
-                crate::run::Ended::Cancelled => Failure::Cancelled,
-                crate::run::Ended::Failed(e) => Failure::Failed(crate::procs::run_failure(&bin, e)),
-            })?;
-        if !out.status.success() {
-            return Err(Failure::Failed(crate::inspect::failure_line(
-                &bin,
-                args,
-                &out.stderr,
-                out.status.code(),
-            )));
-        }
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     }
 }
 
@@ -438,7 +399,7 @@ impl Activity {
             rounds: 0,
             next: 0.0,
             auto: true,
-            spectra: Arc::new(Capped),
+            trace: Arc::new(Direct(direct::host())),
             flight: None,
             job: 0,
             tx,
@@ -543,8 +504,8 @@ fn descends_from(s: &App, pid: u32, ancestor: u32) -> bool {
     let mut at = pid;
     for _ in 0..64 {
         match s.process(at) {
-            Some(p) if p.ppid == ancestor => return true,
-            Some(p) if p.ppid > 1 => at = p.ppid,
+            Some(p) if p.ppid32() == ancestor => return true,
+            Some(p) if p.ppid32() > 1 => at = p.ppid32(),
             _ => return false,
         }
     }
@@ -580,10 +541,10 @@ impl App {
     fn start_round(&mut self) {
         // Looking every 250 ms costs about four times the CPU of every second: only while the page
         // is on screen.
-        let interval = if self.activity_open() {
-            INTERVAL
+        let (interval, every_ms) = if self.activity_open() {
+            (INTERVAL, INTERVAL_MS)
         } else {
-            INTERVAL_BACKGROUND
+            (INTERVAL_BACKGROUND, INTERVAL_BACKGROUND_MS)
         };
         let a = &mut self.activity;
         a.job += 1;
@@ -593,16 +554,16 @@ impl App {
             interval,
             cancel: Arc::clone(&cancel),
         });
-        let (spectra, tx, wake) = (Arc::clone(&a.spectra), a.tx.clone(), self.wake.clone());
-        // Quit waits for this round from now until it's done, even before Spectra starts.
+        let (trace, tx, wake) = (Arc::clone(&a.trace), a.tx.clone(), self.wake.clone());
+        // Quit waits for this round from now until it's done, even before it starts.
         let hold = crate::run::pending();
         let thread_tx = tx.clone();
         let started = std::thread::Builder::new()
             .name("spectra-spawns".into())
             .spawn(move || {
-                let result = match spectra.run(&args(ROUND_SECS, interval), ROUND_DEADLINE, &cancel)
-                {
-                    Ok(out) => parse(&out).map_err(Fail::Failed),
+                let opts = options(ROUND_SECS, every_ms);
+                let result = match trace.spawns(opts, ROUND_DEADLINE, &cancel) {
+                    Ok(r) => Ok(events(&r)),
                     Err(Failure::Cancelled) => Err(Fail::Stopped),
                     Err(Failure::Failed(why)) => Err(classify(&why)),
                 };
@@ -708,14 +669,68 @@ pub mod tests {
     use std::sync::Mutex;
     use std::time::Instant;
 
-    /// Lines `spectra spawns --json` printed on a Mac, trimmed to a few events and its summary.
-    pub const FIXTURE: &str = r#"{"event":"exit","time":"2026-11-21T19:50:34.740791-05:00","pid":88516,"ppid":88512,"command":"bash","parent_chain":["bash","zsh","login","launchd"],"lifetime_ms":1740,"lifetime_max_error_ms":1227}
-{"event":"exit","time":"2026-11-21T19:50:34.740791-05:00","pid":88526,"ppid":84716,"command":"rustc","parent_chain":["cargo","cargo-clippy","bash","zsh","login","launchd"],"lifetime_ms":1740,"lifetime_max_error_ms":1227}
-{"event":"exit","time":"2026-11-21T19:50:34.740791-05:00","pid":88736,"ppid":2763,"command":"git","parent_chain":["Terminal","launchd"],"lifetime_ms":740,"lifetime_max_error_ms":740}
-{"event":"start","time":"2026-11-21T19:50:34.740791-05:00","pid":88758,"ppid":88512,"command":"bash","parent_chain":["bash","zsh","login","launchd"]}
-{"event":"start","time":"2026-11-21T19:50:34.990803-05:00","pid":88767,"ppid":88766,"command":"gh","parent_chain":["bash","bash","bash","bash","zsh","login","launchd"]}
-{"starts":2,"exits":3,"polls":12,"skipped_ticks":0,"note":"polling misses processes that live for less than the interval","by_parent":[{"name":"bash[88512]","count":1}],"by_command":[{"name":"bash","count":1}],"by_parent_total":1,"by_command_total":1,"respawn_loops":[],"type":"summary","duration_seconds":3.152,"interval_seconds":0.25,"effective_interval_seconds":0.250076868,"shortest_lived":[{"pid":88736,"command":"git","lifetime_seconds":0.74}]}
-"#;
+    use spectra_base::gojson::GoTime;
+    use spectra_host::spawntrace::Summary;
+
+    /// One event as the command layer's trace answers it.
+    fn traced(
+        kind: &'static str,
+        time: &str,
+        (pid, ppid): (i64, i64),
+        command: &str,
+        chain: &[&str],
+        lifetime_ms: (i64, i64),
+    ) -> spawntrace::Event {
+        spawntrace::Event {
+            kind,
+            time: GoTime::parse_rfc3339(time).unwrap(),
+            pid,
+            ppid,
+            command: command.into(),
+            chain: chain.iter().map(|c| (*c).to_owned()).collect(),
+            lifetime: lifetime_ms.0 * 1_000_000,
+            lifetime_err: lifetime_ms.1 * 1_000_000,
+        }
+    }
+
+    /// A round a Mac traced, trimmed to a few events.
+    pub fn round() -> TraceReport {
+        const AT: &str = "2026-11-21T19:50:34.740791-05:00";
+        let login = ["bash", "zsh", "login", "launchd"];
+        TraceReport {
+            events: vec![
+                traced(KIND_EXIT, AT, (88516, 88512), "bash", &login, (1740, 1227)),
+                traced(
+                    KIND_EXIT,
+                    AT,
+                    (88526, 84716),
+                    "rustc",
+                    &["cargo", "cargo-clippy", "bash", "zsh", "login", "launchd"],
+                    (1740, 1227),
+                ),
+                traced(
+                    KIND_EXIT,
+                    AT,
+                    (88736, 2763),
+                    "git",
+                    &["Terminal", "launchd"],
+                    (740, 740),
+                ),
+                traced(KIND_START, AT, (88758, 88512), "bash", &login, (0, 0)),
+                traced(
+                    KIND_START,
+                    "2026-11-21T19:50:34.990803-05:00",
+                    (88767, 88766),
+                    "gh",
+                    &["bash", "bash", "bash", "bash", "zsh", "login", "launchd"],
+                    (0, 0),
+                ),
+            ],
+            events_dropped: 0,
+            notes: Vec::new(),
+            summary: Summary::default(),
+        }
+    }
 
     pub fn ev(
         kind: Kind,
@@ -742,9 +757,9 @@ pub mod tests {
     }
 
     #[test]
-    fn parses_a_real_round() {
-        let events = parse(FIXTURE).unwrap();
-        assert_eq!(events.len(), 5, "the summary line isn't an event");
+    fn a_traced_round_reads_as_events() {
+        let events = events(&round());
+        assert_eq!(events.len(), 5);
         let e = &events[0];
         assert_eq!(
             (e.kind, e.pid, e.ppid, e.name.as_str()),
@@ -763,26 +778,35 @@ pub mod tests {
     }
 
     #[test]
-    fn parses_tolerantly() {
-        let events =
-            parse("{\"event\":\"start\",\"pid\":5}\nnot json\n{\"event\":\"wat\",\"pid\":6}\n")
-                .unwrap();
+    fn an_unknown_kind_or_a_pid_out_of_range_is_left_out() {
+        let at = "2026-11-21T19:50:34Z";
+        let r = TraceReport {
+            events: vec![
+                traced(KIND_START, at, (5, -1), "", &[], (0, 0)),
+                traced("wat", at, (6, 1), "x", &[], (0, 0)),
+                traced(KIND_START, at, (-7, 1), "y", &[], (0, 0)),
+            ],
+            ..round()
+        };
+        let events = events(&r);
         assert_eq!(events.len(), 1);
         assert_eq!(
             (
                 events[0].ppid,
                 events[0].name.as_str(),
-                events[0].parent_name()
+                events[0].parent_name(),
+                events[0].clock.as_str()
             ),
-            (0, "", "")
+            (0, "", "", "19:50:34")
         );
         assert_eq!(
-            parse("{\"type\":\"summary\",\"starts\":0}").unwrap(),
+            super::events(&TraceReport {
+                events: Vec::new(),
+                ..round()
+            }),
             Vec::new(),
             "a quiet round"
         );
-        assert!(parse("").is_err());
-        assert!(parse("Usage of spectra").is_err());
     }
 
     #[test]
@@ -804,18 +828,22 @@ pub mod tests {
     }
 
     #[test]
-    fn an_old_spectra_is_unsupported_and_other_failures_say_why() {
-        for why in [
-            "--interval: stat --interval: stat --interval: no such file or directory",
-            "spawns: stat spawns: no such file or directory",
-            "flag provided but not defined: -interval",
-        ] {
-            assert!(matches!(classify(why), Fail::Unsupported(_)), "{why}");
-        }
+    fn a_system_that_cant_trace_is_unsupported_and_other_failures_say_why() {
+        assert!(matches!(
+            classify("spawns: not supported on windows"),
+            Fail::Unsupported(_)
+        ));
         assert_eq!(
             classify("spawns: collect: operation not permitted\n"),
             Fail::Failed("spawns: collect: operation not permitted".into())
         );
+        let o = options(10, 250);
+        assert_eq!(
+            (o.interval, o.duration, o.pid),
+            (GoDuration(250_000_000), GoDuration(10_000_000_000), 0)
+        );
+        assert!(spawntrace::validate(&o).is_ok());
+        assert!(spawntrace::validate(&options(ROUND_SECS, INTERVAL_BACKGROUND_MS)).is_ok());
     }
 
     #[test]
@@ -951,21 +979,21 @@ pub mod tests {
         assert_eq!(f[0].title, "zsh started 101 processes in a minute");
     }
 
-    /// A Spectra that records each round and holds it until cancelled, or prints `out` at once.
+    /// Records each round's options and holds it until cancelled, or answers `out` at once.
     struct Fake {
-        calls: Mutex<Vec<Vec<String>>>,
+        calls: Mutex<Vec<spawntrace::Options>>,
         cancelled: AtomicBool,
-        out: Option<Result<String, String>>,
+        out: Option<Result<TraceReport, String>>,
     }
 
-    impl Spectra for Fake {
-        fn run(
+    impl Trace for Fake {
+        fn spawns(
             &self,
-            args: &[String],
+            opts: spawntrace::Options,
             _: Duration,
             cancel: &AtomicBool,
-        ) -> Result<String, Failure> {
-            self.calls.lock().unwrap().push(args.to_vec());
+        ) -> Result<TraceReport, Failure> {
+            self.calls.lock().unwrap().push(opts);
             if let Some(out) = &self.out {
                 return out.clone().map_err(Failure::Failed);
             }
@@ -979,14 +1007,14 @@ pub mod tests {
         }
     }
 
-    fn faked(out: Option<Result<String, String>>) -> (App, Arc<Fake>) {
+    fn faked(out: Option<Result<TraceReport, String>>) -> (App, Arc<Fake>) {
         let fake = Arc::new(Fake {
             calls: Mutex::new(Vec::new()),
             cancelled: AtomicBool::new(false),
             out,
         });
         let mut s = crate::app::init();
-        s.activity.spectra = fake.clone();
+        s.activity.trace = fake.clone();
         (s, fake)
     }
 
@@ -1020,10 +1048,9 @@ pub mod tests {
         s.tick_activity();
         assert!(s.activity.recording());
         wait_for("the round started", || calls(&fake) == 1);
-        assert_eq!(fake.calls.lock().unwrap()[0], args(ROUND_SECS, INTERVAL));
         assert_eq!(
-            args(10, "250ms").join(" "),
-            "spawns --json --interval 250ms --duration 10s"
+            fake.calls.lock().unwrap()[0],
+            options(ROUND_SECS, INTERVAL_MS)
         );
         s.tick_activity();
         assert_eq!(calls(&fake), 1, "one round at a time");
@@ -1061,7 +1088,7 @@ pub mod tests {
         wait_for("started", || calls(&fake) == 1);
         assert_eq!(
             fake.calls.lock().unwrap()[0],
-            args(ROUND_SECS, INTERVAL_BACKGROUND),
+            options(ROUND_SECS, INTERVAL_BACKGROUND_MS),
             "off the page it looks once a second"
         );
         assert_eq!(s.activity.interval(), Some("1s"));
@@ -1098,7 +1125,7 @@ pub mod tests {
         wait_for("started", || calls(&fake) == 1);
         assert_eq!(
             fake.calls.lock().unwrap()[0],
-            args(ROUND_SECS, "250ms"),
+            options(ROUND_SECS, 250),
             "open page, even with Keep recording on"
         );
         assert_eq!(s.activity.interval(), Some("250ms"));
@@ -1107,7 +1134,7 @@ pub mod tests {
 
     #[test]
     fn a_landed_round_fills_the_buffer_and_the_next_waits_a_second() {
-        let (mut s, fake) = faked(Some(Ok(FIXTURE.to_owned())));
+        let (mut s, fake) = faked(Some(Ok(round())));
         s.show(Nav::Activity);
         s.tick_activity();
         land(&mut s);
@@ -1203,13 +1230,13 @@ pub mod tests {
 
     #[test]
     fn a_failed_round_says_why_and_retries_later() {
-        let (mut s, fake) = faked(Some(Err("spectra spawns failed: collect: busy".into())));
+        let (mut s, fake) = faked(Some(Err("spawns: collect: busy".into())));
         s.show(Nav::Activity);
         s.tick_activity();
         land(&mut s);
         assert_eq!(
             s.activity.error,
-            Some(Fail::Failed("spectra spawns failed: collect: busy".into()))
+            Some(Fail::Failed("spawns: collect: busy".into()))
         );
         assert!(!s.activity.recording(), "it rests before retrying");
         s.now += RETRY_FAILED;
@@ -1219,10 +1246,8 @@ pub mod tests {
     }
 
     #[test]
-    fn an_old_spectra_gets_a_notice_and_is_asked_again_much_later() {
-        let (mut s, _) = faked(Some(Err(
-            "spawns: stat spawns: no such file or directory".into()
-        )));
+    fn a_system_that_cant_trace_gets_a_notice_and_is_asked_again_much_later() {
+        let (mut s, _) = faked(Some(Err("spawns: not supported on this system".into())));
         s.show(Nav::Activity);
         s.tick_activity();
         land(&mut s);
@@ -1247,14 +1272,103 @@ pub mod tests {
             interval: INTERVAL,
             cancel: Arc::new(AtomicBool::new(false)),
         });
-        let mut e = ev(Kind::Start, 1.0, p.pid, p.ppid, &p.name(), "zsh", None);
+        let mut e = ev(
+            Kind::Start,
+            1.0,
+            p.pid32(),
+            p.ppid32(),
+            &p.name(),
+            "zsh",
+            None,
+        );
         e.chain.clear();
-        let other = ev(Kind::Start, 1.0, p.pid + 99_000, 1, "ghost", "zsh", None);
+        let other = ev(
+            Kind::Start,
+            1.0,
+            p.pid32() + 99_000,
+            1,
+            "ghost",
+            "zsh",
+            None,
+        );
         assert!(s.land_round(Round {
             job: 1,
             result: Ok(vec![e, other])
         }));
         assert_eq!(s.activity.events[0].command_line, p.full_command_line);
         assert_eq!(s.activity.events[1].command_line, "");
+    }
+
+    /// A Mac whose process table gains a `make` (pid 20) under zsh after the first look.
+    struct Grows {
+        looks: std::sync::atomic::AtomicUsize,
+    }
+
+    impl spectra_base::proc::Runner for Grows {
+        fn run(
+            &self,
+            cmd: &spectra_base::proc::Cmd,
+        ) -> Result<spectra_base::proc::Output, spectra_base::proc::RunError> {
+            let ok = |s: &str| {
+                Ok(spectra_base::proc::Output {
+                    stdout: s.as_bytes().to_vec(),
+                    ..Default::default()
+                })
+            };
+            let table = cmd.name == "ps"
+                && cmd.args.join(" ") == format!("-axwwo {}", spectra_host::process::PS_COLUMNS);
+            if !table {
+                return ok("");
+            }
+            let base = "1 0 0.0 0 100 0 root Sat May 2 22:37:01 2026 launchd\n10 1 0.0 100 100 501 me Sat May 2 22:37:01 2026 zsh\n";
+            if self.looks.fetch_add(1, Ordering::SeqCst) == 0 {
+                ok(base)
+            } else {
+                ok(&format!(
+                    "{base}20 10 5.0 200 100 501 me Sun May 3 03:40:01 2026 make\n"
+                ))
+            }
+        }
+    }
+
+    /// Each sleep moves the clock on by as long.
+    struct Ticking(Arc<spectra_base::clock::FakeClock>);
+
+    impl spectra_base::clock::Sleeper for Ticking {
+        fn sleep(&self, d: Duration) {
+            self.0.advance(d);
+        }
+    }
+
+    #[test]
+    fn a_round_is_traced_in_process_through_the_command_layer() {
+        let clock = Arc::new(spectra_base::clock::FakeClock::new(
+            "2026-05-03T03:40:00Z".parse().unwrap(),
+        ));
+        let ctx = Ctx {
+            os: spectra_base::hostos::Kind::Darwin,
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            runner: Arc::new(Grows {
+                looks: std::sync::atomic::AtomicUsize::new(0),
+            }),
+            processes: Arc::new(spectra_host::process::FixedProcesses::default()),
+            clock: clock.clone(),
+            sleeper: Arc::new(Ticking(clock)),
+            ..Ctx::system("test")
+        };
+        let never = AtomicBool::new(false);
+        let r = Direct(Arc::new(ctx))
+            .spawns(options(2, 250), ROUND_DEADLINE, &never)
+            .unwrap();
+        let seen = events(&r);
+        assert_eq!(seen.len(), 1, "{seen:?}");
+        let e = &seen[0];
+        assert_eq!(
+            (e.kind, e.pid, e.ppid, e.name.as_str(), e.parent_name()),
+            (Kind::Start, 20, 10, "make", "zsh")
+        );
+        let stopped =
+            Direct(direct::host()).spawns(options(2, 250), ROUND_DEADLINE, &AtomicBool::new(true));
+        assert!(matches!(stopped, Err(Failure::Cancelled)));
     }
 }

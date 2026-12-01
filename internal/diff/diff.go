@@ -4,7 +4,10 @@
 package diff
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -55,6 +58,9 @@ func (r Result) HasChanges() bool {
 
 // Compare computes the structural diff of snapshots a and b. Sections with
 // zero changes are included so callers know which categories were evaluated.
+// Within a section, changes that come from comparing two keyed sets are
+// ordered by key (removed and changed first, then added), so the same two
+// snapshots always print the same bytes.
 func Compare(a, b snapshot.Snapshot) Result {
 	return Result{
 		AID: a.ID,
@@ -175,7 +181,8 @@ func diffApps(a, b snapshot.Snapshot) Section {
 	}
 
 	var changes []Change
-	for k, ia := range mapA {
+	for _, k := range slices.Sorted(maps.Keys(mapA)) {
+		ia := mapA[k]
 		ib, ok := mapB[k]
 		if !ok {
 			changes = append(changes, Change{Kind: Removed, Key: k, Before: ia.version})
@@ -196,9 +203,9 @@ func diffApps(a, b snapshot.Snapshot) Section {
 			changes = append(changes, teamIDChange(k, ia.teamID, ib.teamID))
 		}
 	}
-	for k, ib := range mapB {
+	for _, k := range slices.Sorted(maps.Keys(mapB)) {
 		if _, ok := mapA[k]; !ok {
-			changes = append(changes, Change{Kind: Added, Key: k, After: ib.version})
+			changes = append(changes, Change{Kind: Added, Key: k, After: mapB[k].version})
 		}
 	}
 	return Section{Name: "apps", Changes: changes}
@@ -244,14 +251,24 @@ func diffJDKs(a, b snapshot.Snapshot) Section {
 		setB[key(j)] = j
 	}
 
+	sortedKeys := func(m map[jdkKey]toolchain.JDKInstall) []jdkKey {
+		keys := slices.Collect(maps.Keys(m))
+		slices.SortFunc(keys, func(x, y jdkKey) int {
+			return cmp.Or(cmp.Compare(x.major, y.major), cmp.Compare(x.minor, y.minor), cmp.Compare(x.patch, y.patch), cmp.Compare(x.vendor, y.vendor))
+		})
+		return keys
+	}
+
 	var changes []Change
-	for k, ja := range setA {
+	for _, k := range sortedKeys(setA) {
 		if _, ok := setB[k]; !ok {
+			ja := setA[k]
 			changes = append(changes, Change{Kind: Removed, Key: label(ja), Before: ja.Path})
 		}
 	}
-	for k, jb := range setB {
+	for _, k := range sortedKeys(setB) {
 		if _, ok := setA[k]; !ok {
+			jb := setB[k]
 			changes = append(changes, Change{Kind: Added, Key: label(jb), After: jb.Path})
 		}
 	}
@@ -270,16 +287,17 @@ func diffBrewFormulae(a, b snapshot.Snapshot) Section {
 	}
 
 	var changes []Change
-	for name, va := range mapA {
+	for _, name := range slices.Sorted(maps.Keys(mapA)) {
+		va := mapA[name]
 		if vb, ok := mapB[name]; !ok {
 			changes = append(changes, Change{Kind: Removed, Key: name, Before: va})
 		} else if va != vb {
 			changes = append(changes, Change{Kind: Changed, Key: name, Before: va, After: vb})
 		}
 	}
-	for name, vb := range mapB {
+	for _, name := range slices.Sorted(maps.Keys(mapB)) {
 		if _, ok := mapA[name]; !ok {
-			changes = append(changes, Change{Kind: Added, Key: name, After: vb})
+			changes = append(changes, Change{Kind: Added, Key: name, After: mapB[name]})
 		}
 	}
 	return Section{Name: "brew_formulae", Changes: changes}
@@ -299,12 +317,12 @@ func diffListeningPorts(a, b snapshot.Snapshot) Section {
 	}
 
 	var changes []Change
-	for k := range setA {
+	for _, k := range slices.Sorted(maps.Keys(setA)) {
 		if !setB[k] {
 			changes = append(changes, Change{Kind: Removed, Key: k})
 		}
 	}
-	for k := range setB {
+	for _, k := range slices.Sorted(maps.Keys(setB)) {
 		if !setA[k] {
 			changes = append(changes, Change{Kind: Added, Key: k})
 		}
@@ -366,16 +384,17 @@ func diffPathDirs(a, b snapshot.Snapshot) Section {
 // diffSysctls compares every key that appears in either snapshot.
 func diffSysctls(a, b snapshot.Snapshot) Section {
 	var changes []Change
-	for k, va := range a.Sysctls {
+	for _, k := range slices.Sorted(maps.Keys(a.Sysctls)) {
+		va := a.Sysctls[k]
 		if vb, ok := b.Sysctls[k]; !ok {
 			changes = append(changes, Change{Kind: Removed, Key: k, Before: va})
 		} else if va != vb {
 			changes = append(changes, Change{Kind: Changed, Key: k, Before: va, After: vb})
 		}
 	}
-	for k, vb := range b.Sysctls {
+	for _, k := range slices.Sorted(maps.Keys(b.Sysctls)) {
 		if _, ok := a.Sysctls[k]; !ok {
-			changes = append(changes, Change{Kind: Added, Key: k, After: vb})
+			changes = append(changes, Change{Kind: Added, Key: k, After: b.Sysctls[k]})
 		}
 	}
 	return Section{Name: "sysctls", Changes: changes}

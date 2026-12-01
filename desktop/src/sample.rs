@@ -8,7 +8,7 @@ use crate::findings::Finding;
 use crate::groups::{Category, Nav};
 use crate::inspect::{self, BundleState, RunState};
 use crate::live::NetPoint;
-use crate::procs::{AppInfo, ProcError, Process, Role, Runtime, SignStatus, Signing};
+use crate::procs::{self, Info, ProcError, Role, Runtime, SignStatus, Signing, start_time};
 use crate::signal::{self, Me, Signal, Target};
 use crate::tools::Tool;
 
@@ -31,14 +31,14 @@ fn sample_now() -> i64 {
 /// live reading or bundle read starts on its own.
 fn inert(s: &mut App) {
     s.inspect.auto = false;
-    s.inspect.spectra = std::sync::Arc::new(inspect::Inert);
+    s.inspect.host = std::sync::Arc::new(inspect::Inert);
 }
 
 fn sample_jvms(s: &mut App) {
     inert(s);
     // `young` is the leaking JVM's young collections so far: (count, seconds), so its GC and
     // thread lanes have something to show without changing what the findings say.
-    let jvm = |pid, main: &str, args: &str, ou: f64, fgc, fgct, young: (u64, f64), threads| Jvm {
+    let jvm = |pid, main: &str, args: &str, ou: f64, fgc, fgct, young: (i64, f64), threads| Jvm {
         pid,
         main_class: main.into(),
         jdk_vendor: "Temurin".into(),
@@ -55,10 +55,14 @@ fn sample_jvms(s: &mut App) {
             gct: fgct + 0.4 + young.1,
             ..data::Gc::default()
         }),
-        classes: Some(data::Classes { loaded: 15_000 }),
+        classes: Some(data::Classes {
+            loaded: 15_000,
+            ..data::Classes::default()
+        }),
+        ..Jvm::default()
     };
     const YOUNG_SECONDS: [f64; 8] = [0.0, 0.05, 0.17, 0.2, 0.4, 0.48, 0.63, 0.73];
-    const THREADS: [u64; 8] = [46, 48, 48, 51, 49, 52, 55, 54];
+    const THREADS: [i64; 8] = [46, 48, 48, 51, 49, 52, 55, 54];
     s.baseline.clear();
     for i in 0..8 {
         let step = i as f64;
@@ -70,7 +74,7 @@ fn sample_jvms(s: &mut App) {
                 900_000.0 + 110_000.0 * step,
                 6,
                 4.2,
-                (3 * i as u64, YOUNG_SECONDS[i]),
+                (3 * i as i64, YOUNG_SECONDS[i]),
                 THREADS[i],
             ),
             jvm(
@@ -472,7 +476,7 @@ fn signing_evidence(status: SignStatus, team: &str) -> String {
     }
 }
 
-fn process(x: &P, reading: usize) -> Process {
+fn process(x: &P, reading: usize) -> Info {
     let step = reading as f64;
     // A small, fixed wobble so lines aren't flat; the two the findings are about move on purpose.
     let wobble = [
@@ -492,38 +496,41 @@ fn process(x: &P, reading: usize) -> Process {
         (path, "") => path.to_owned(),
         (path, args) => format!("{path} {args}"),
     };
-    let mut p = Process {
-        pid: x.pid,
-        ppid: x.ppid,
+    Info {
+        pid: x.pid.into(),
+        ppid: x.ppid.into(),
         uid: if x.user == "root" { 0 } else { 501 },
         user: x.user.into(),
         command: x.name.into(),
         executable_path: x.path.into(),
         full_command_line: cmdline,
-        rss_kib: mb * 1024.0,
-        vsize_kib: mb * 1024.0 * 40.0,
-        thread_count: x.threads,
+        rss_kib: (mb * 1024.0) as i64,
+        vsize_kib: (mb * 1024.0 * 40.0) as i64,
+        thread_count: x.threads as i64,
         cpu_pct: (cpu * 10.0).round() / 10.0,
         mem_percent: mb / 32_768.0 * 100.0,
-        started_at: format!("2026-11-19T{:02}:{:02}:04-05:00", 8 + x.pid % 9, x.pid % 60),
-        role: x.role,
-        runtime: x.runtime,
-        app: x.app.map(|(name, path, id)| AppInfo {
+        started_at: start_time(&format!(
+            "2026-11-19T{:02}:{:02}:04-05:00",
+            8 + x.pid % 9,
+            x.pid % 60
+        )),
+        role: x.role.into(),
+        runtime: x.runtime.into(),
+        app: x.app.map(|(name, path, id)| procs::App {
             name: name.into(),
             bundle_path: path.into(),
             bundle_id: id.into(),
         }),
         signing: x.signing.map(|(status, team)| Signing {
-            status,
+            status: status.into(),
             team_id: team.into(),
             hardened_runtime: status == DeveloperId,
-            validated: None,
+            // Only Apple's are checked, as the evidence says.
+            validated: status == SignStatus::Apple,
         }),
         evidence: evidence(x),
-        elapsed: None,
-    };
-    p.settle();
-    p
+        ..Info::default()
+    }
 }
 
 /// Lands `PROC_READINGS` readings of the sample processes.
@@ -662,7 +669,7 @@ pub fn quit_ended_scene(s: &mut App) {
         signal: Signal::Term,
         status: Status::Asked { at: s.now },
     });
-    let procs: Vec<Process> = s.procs.iter().filter(|p| p.pid != 900).cloned().collect();
+    let procs: Vec<Info> = s.procs.iter().filter(|p| p.pid != 900).cloned().collect();
     s.land_procs(Ok(procs));
 }
 
@@ -724,19 +731,72 @@ pub(crate) fn sample_live(s: &mut App) {
     }
 }
 
-/// `spectra --json /Applications/Slack.app`, as the sample has it.
-const SLACK_BUNDLE: &str = r#"[{"Path":"/Applications/Slack.app","UI":"Electron","Runtime":"Node+Chromium","Language":"TypeScript/JS",
-    "Confidence":"high","Signals":["Electron Framework.framework present"],"BundleID":"com.tinyspeck.slackmacgap",
-    "AppVersion":"4.47.72","BuildNumber":"447000072","FrameworkVersions":{"Electron":"39.2.7"},"Architectures":["arm64"],
-    "BundleSizeBytes":247373824,"TeamID":"BQR82RBBHL","MASReceipt":true,"HardenedRuntime":true,"Sandboxed":true,
-    "Entitlements":["app-sandbox","network.client","device.camera","device.microphone","files.downloads.read-write","print"],
-    "Storage":{"ApplicationSupport":0,"Caches":52428800,"Containers":1448222720,"GroupContainers":0,"HTTPStorages":0,"WebKit":0,"Logs":0,
-               "Preferences":0,"Total":1500651520,"Paths":["~/Library/Containers/com.tinyspeck.slackmacgap"]},
-    "Helpers":{"HelperApps":["Slack Helper","Slack Helper (GPU)","Slack Helper (Plugin)","Slack Helper (Renderer)"],"XPCServices":null,"Plugins":null},
-    "LoginItems":[{"Path":"/Library/LaunchAgents/com.tinyspeck.slackmacgap.updater.plist","Label":"com.tinyspeck.slackmacgap.updater",
-                   "Scope":"system","Daemon":false,"RunAtLoad":true,"KeepAlive":false}],
-    "GrantedPermissions":["Camera","Microphone","ScreenCapture","SystemPolicyDownloadsFolder"],
-    "GatekeeperStatus":"accepted","GatekeeperSource":"Mac App Store"}]"#;
+/// Slack's bundle, as the command layer reads `/Applications/Slack.app` in the sample.
+fn slack_bundle() -> crate::bundle::Bundle {
+    use crate::bundle::{Bundle, Helpers, Storage};
+    let strings = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    Bundle {
+        path: "/Applications/Slack.app".into(),
+        ui: "Electron".into(),
+        runtime: "Node+Chromium".into(),
+        language: "TypeScript/JS".into(),
+        confidence: "high".into(),
+        signals: strings(&["Electron Framework.framework present"]),
+        bundle_id: "com.tinyspeck.slackmacgap".into(),
+        app_version: "4.47.72".into(),
+        build_number: "447000072".into(),
+        framework_versions: std::collections::BTreeMap::from([(
+            "Electron".to_owned(),
+            "39.2.7".to_owned(),
+        )]),
+        architectures: strings(&["arm64"]),
+        bundle_size_bytes: 247_373_824,
+        team_id: "BQR82RBBHL".into(),
+        mas_receipt: true,
+        hardened_runtime: true,
+        sandboxed: true,
+        entitlements: strings(&[
+            "app-sandbox",
+            "network.client",
+            "device.camera",
+            "device.microphone",
+            "files.downloads.read-write",
+            "print",
+        ]),
+        storage: Some(Storage {
+            caches: 52_428_800,
+            containers: 1_448_222_720,
+            total: 1_500_651_520,
+            paths: strings(&["~/Library/Containers/com.tinyspeck.slackmacgap"]),
+            ..Storage::default()
+        }),
+        helpers: Some(Helpers {
+            helper_apps: strings(&[
+                "Slack Helper",
+                "Slack Helper (GPU)",
+                "Slack Helper (Plugin)",
+                "Slack Helper (Renderer)",
+            ]),
+            ..Helpers::default()
+        }),
+        login_items: vec![spectra_macos::detect::LoginItem {
+            path: "/Library/LaunchAgents/com.tinyspeck.slackmacgap.updater.plist".into(),
+            label: "com.tinyspeck.slackmacgap.updater".into(),
+            scope: "system".into(),
+            run_at_load: true,
+            ..Default::default()
+        }],
+        granted_permissions: strings(&[
+            "Camera",
+            "Microphone",
+            "ScreenCapture",
+            "SystemPolicyDownloadsFolder",
+        ]),
+        gatekeeper_status: "accepted".into(),
+        gatekeeper_source: "Mac App Store".into(),
+        ..Bundle::default()
+    }
+}
 
 /// Slack's page: its processes together, live charts and its bundle.
 pub fn app_scene(s: &mut App) {
@@ -745,8 +805,7 @@ pub fn app_scene(s: &mut App) {
     s.show(Nav::Category(Category::Apps));
     s.open_app("/Applications/Slack.app");
     sample_live(s);
-    let b = crate::bundle::parse(SLACK_BUNDLE).expect("the sample bundle");
-    s.inspect.bundle = Some(BundleState::Loaded(Box::new(b)));
+    s.inspect.bundle = Some(BundleState::Loaded(Box::new(slack_bundle())));
 }
 
 /// Slack's page just opened: the bundle being read, live readings not in yet.
@@ -905,7 +964,7 @@ pub fn tool_failed_scene(s: &mut App) {
 mod tests {
     use super::*;
     use crate::app::init;
-    use crate::procs::Runtime as Rt;
+    use crate::procs::{ProcRow, Runtime as Rt};
 
     #[test]
     fn the_sample_covers_every_role_and_signing_status_and_most_runtimes() {
@@ -914,7 +973,7 @@ mod tests {
         for role in [
             AppRole, AppHelper, AiAgent, Terminal, ShellRole, Cli, System,
         ] {
-            assert!(s.procs.iter().any(|p| p.role == role), "{role:?}");
+            assert!(s.procs.iter().any(|p| p.role() == role), "{role:?}");
         }
         for st in [
             SignStatus::Apple,
@@ -928,7 +987,7 @@ mod tests {
         }
         let runtimes = Rt::ALL
             .iter()
-            .filter(|r| s.procs.iter().any(|p| p.runtime == **r))
+            .filter(|r| s.procs.iter().any(|p| p.runtime() == **r))
             .count();
         assert_eq!(runtimes, Rt::ALL.len(), "every runtime");
         let rules: Vec<&str> = s.findings.iter().map(|f| f.rule).collect();
@@ -961,7 +1020,7 @@ mod tests {
         );
         let ollama = s.process(1370).unwrap();
         assert_eq!(
-            (ollama.role, ollama.bundle_path()),
+            (ollama.role(), ollama.bundle_path()),
             (AiAgent, Some("/Applications/Ollama.app"))
         );
     }

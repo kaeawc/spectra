@@ -1,0 +1,34 @@
+flag provided but not defined: -nope
+Usage: spectra idle [--root DIR]... [--pids N,N] [flags]
+
+List long-idle holders: processes whose working directory is under a root (or
+that are named by --pids) that have been alive longer than --min-age while
+they and all their descendants used under --max-cpu percent of one CPU, summed,
+over a --window sample. Each is shown with its parent chain, its descendants,
+and what it is waiting on where that is cheap to read (Linux wchan; open files
+named like locks). Evidence only; nothing is ever killed.
+
+Flags:
+  -json
+    	Emit JSON instead of text
+  -max-cpu float
+    	Idle means the process plus descendants used under this percent of one CPU (default 1)
+  -min-age duration
+    	Only processes alive at least this long (default 10m0s)
+  -no-daemon
+    	Measure in this process instead of asking the running daemon (also SPECTRA_NO_DAEMON=1)
+  -pids string
+    	Comma-separated pids to check (with or instead of --root)
+  -root value
+    	Directory whose processes are checked (repeatable; default: the current directory unless --pids)
+  -timeout duration
+    	Give up (exit 1) after this long (default 1m0s)
+  -window duration
+    	CPU sample window (default 5s)
+
+Exit codes:
+  0  no idle holders found
+  3  idle holders found
+  1  runtime or output error (including reaching --timeout, CPU that could
+     not be measured over a window, and a --root that is not a directory)
+  2  usage

@@ -18,7 +18,7 @@ crates.io once the owner confirms the crate names and the first version.
   `#[cfg]` where the code is pure Rust, so Linux paths stay testable on macOS.
 - **Testability.** Time, env, subprocess and filesystem go through the traits in
   `spectra-base`. `clippy.toml` denies the direct std calls everywhere else.
-- **Unsafe code** is forbidden in every crate except `kaeawc-spectra-sys`, which holds the Mach,
+- **Unsafe code** is forbidden in every crate except `kae-spectra-sys`, which holds the Mach,
   sysctl and IOReport FFI.
 - **Nothing publishes** to crates.io without the owner's explicit yes on names and version. The
   workspace is `publish = false` until then.
@@ -27,24 +27,24 @@ crates.io once the owner confirms the crate names and the first version.
 
 One repo, two Cargo workspaces. The root workspace holds the CLI, daemon, helper and MCP server
 under `crates/`; `desktop/` is its own workspace because Rune is a large git dependency with a
-GPU stack. Package names carry the `kaeawc-spectra` prefix (`spectra` is taken on crates.io);
+GPU stack. Package names carry the `kae-spectra` prefix (`spectra` is taken on crates.io);
 library names are `spectra_*`, and crates refer to each other through `spectra-*` aliases in
 `[workspace.dependencies]`, so a prefix change touches only manifests.
 
 | Package | Holds |
 | --- | --- |
-| `spectra-protocol` | Capabilities contract, error codes, framing, limits |
-| `kaeawc-spectra-sys` | All `unsafe` FFI |
-| `kaeawc-spectra-base` | Seams: `hostos`, `Runner`, `Clock`, `Env`, `Fs`, atomic writes, the Go-compatible JSON writer |
-| `kaeawc-spectra-host` | Cross-platform collectors (memory, processes, network, storage, toolchain, load...) |
-| `kaeawc-spectra-macos` | `.app` inspection, launchd, TCC and macOS tool wrappers |
-| `kaeawc-spectra-jvm` | JVM, heap, GC log, attach; embeds `agent/spectra-agent.jar` |
-| `kaeawc-spectra-store` | SQLite store (same schema), snapshots, cache, diff, metrics |
-| `kaeawc-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
-| `kaeawc-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |
-| `kaeawc-spectra-helper` | Privileged helper binary, kept small |
-| `kaeawc-spectra` | Command layer (library) and the `spectra` binary |
-| `kaeawc-spectra-mcp` | MCP server binary and its tools |
+| `kae-spectra-protocol` | Capabilities contract, error codes, framing, limits |
+| `kae-spectra-sys` | All `unsafe` FFI |
+| `kae-spectra-base` | Seams: `hostos`, `Runner`, `Clock`, `Env`, `Fs`, atomic writes, the Go-compatible JSON writer |
+| `kae-spectra-host` | Cross-platform collectors (memory, processes, network, storage, toolchain, load...) |
+| `kae-spectra-macos` | `.app` inspection, launchd, TCC and macOS tool wrappers |
+| `kae-spectra-jvm` | JVM, heap, GC log, attach; embeds `agent/spectra-agent.jar` |
+| `kae-spectra-store` | SQLite store (same schema), snapshots, cache, diff, metrics |
+| `kae-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
+| `kae-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |
+| `kae-spectra-helper` | Privileged helper binary, kept small |
+| `kae-spectra` | Command layer (library) and the `spectra` binary |
+| `kae-spectra-mcp` | MCP server binary and its tools |
 | `spectra-desktop` (`desktop/`) | Rune desktop app; never published (git dependencies) |
 
 The desktop calls the command layer directly instead of parsing `spectra --json` output, and
@@ -100,6 +100,37 @@ go test ./cmd/spectra/ -run TestContract -contract-update   # rewrite cases from
 cargo t -p spectra-contract                                 # check Rust against them
 ```
 
+Daemon RPC methods have no stdout, so their cases script a service instead: a
+`contract/cases/daemon-watch/<name>/case.json` is a list of steps (the host's `ps` output and
+`/proc` files, probe tables, clock moves, subscriptions and requests), and `expected.stdout` is
+every response and notification line the Go daemon wrote, in order. The Go recorder
+(`internal/hostwatch/contract_test.go`) drives the real service over a real socket;
+`crates/daemon/tests/contract_watch.rs` drives the Rust one over the same steps. The RPC cases
+are recorded from the host-watch service because it runs the same code on every OS; anything
+a case reads from the host is scripted through the same seams the daemon's code takes
+(`Runner`, `Fs`, `Clock`, `hostos::Kind`, `HostSys` for syscalls).
+
+The host-facts methods (`memory.current`, `thermal.current`, `power.current`, `network.current`,
+`load.report`, `idle.report`) are recorded the same way as `contract/cases/daemon-host/`
+(`internal/daemonhost/contract_test.go`, replayed by `crates/daemon/tests/contract_host.rs`), the process methods as `contract/cases/daemon-process/`
+(`contract_process.rs`), the JVM methods as `contract/cases/daemon-jvm/` (`contract_jvm.rs`), the crash and symbolicate methods as
+`daemon-crash/` and `daemon-crash-host/` (`contract_crash.rs` in the daemon and cli crates), the inventory
+methods (`toolchain.current`, `timeline.report`, `snapshot.list`, `snapshot.diff`) as `daemon-inventory/`
+(`contract_inventory.rs`: timeline sources and the live capture are scripted, and the store is a scripted
+reader), the profile jobs' parameter checks and unsupported answers as `daemon-profile/`
+(`contract_profile.rs`), and lineage/owner/services/logs
+as `contract/cases/daemon-procinfo/` and
+`daemon-procinfo-host/` (`contract_procinfo.rs` in the daemon and cli crates), but the scripted part is the collector (and the classifier) behind each method: a case says what each collection
+returns, fails with, panics with or waits for, and moves the clock by hand, so the cache, the
+stale marking, the timeouts and the parameter checks are compared byte for byte. What a
+collector reads from the host is the CLI's own and is held by the command's cases. The CLI side
+of `load` and `idle` asking the daemon first is recorded as `load-daemon/` and `idle-daemon/`:
+the same host fixtures with a scripted daemon that checks the one request it should receive.
+
+`daemon run --assess-gatekeeper` is accepted but does nothing in the Rust build until the on-disk
+seal and verdict cache `inspect` reads is ported (#932): the refresher exists
+(`crates/daemon/src/gatekeeper_refresh.rs`) but is not wired in, since its verdicts would reach no one.
+
 The layers:
 
 1. **Replay fixtures, byte-equal:** recorded subprocess calls, a fake filesystem root, a fixed
@@ -110,3 +141,20 @@ The layers:
 3. **Outside consumers:** waaagh's contract rows, the desktop's fixtures, and MCP
    `initialize` and `tools/list`.
 4. **Cross-wire:** Go client against the Rust daemon and the reverse; the helper VM suite.
+   `crates/daemon/tests/crosswire.rs` runs against Go and Rust builds named by
+   `SPECTRA_GO_BIN` and `SPECTRA_RUST_BIN` (skipped without them), with every daemon on a
+   temporary `HOME`, `TMPDIR` and short socket directory, killed by the pid it was started with.
+
+Where each layer stands before the cutover, and what still needs a recording from the Go build:
+[Cutover gate audit](cutover-gate.md).
+
+**Known divergences.** Once Go is deleted its recordings are frozen, and a Rust replay that
+still differs from one must be listed in `contract/known-divergences.json` with its issue
+(`{"case": "<kind>/<name>", "layers": ["stdout"|"stderr"|"exit"], "issue": N, "reason": "…"}`).
+Every replay compares through `spectra_contract::Case::check`, which applies the list: an
+unlisted difference fails as before, a listed one passes with a note, and a listed case that now
+matches Go fails until its entry is removed. `crates/contract/tests/known_divergences.rs` fails an
+entry that names no existing case, lacks an issue or a one-line reason, is a duplicate or out of
+order, and a list longer than its checked-in `CEILING`. The list is empty today: every case
+passes. Rules and examples: [Testing](../development/testing.md#contract-cases-and-known-divergences);
+the design: [Cutover gate audit](cutover-gate.md#3-proposal-the-known-divergence-mechanism-step-3).

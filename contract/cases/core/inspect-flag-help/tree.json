@@ -1,0 +1,232 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Java",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Java/JavaVirtualMachines",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Java/JavaVirtualMachines/temurin-21.jdk",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java",
+      "type": "file",
+      "size": 10,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/My Core",
+      "type": "file",
+      "size": 16,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.101",
+      "type": "file",
+      "size": 133,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.102",
+      "type": "file",
+      "size": 30,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.103",
+      "type": "file",
+      "size": 38,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.104",
+      "type": "file",
+      "size": 56,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.105",
+      "type": "file",
+      "size": 56,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.106",
+      "type": "file",
+      "size": 8248,
+      "blocks": 24,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.107",
+      "type": "file",
+      "size": 4152,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.108",
+      "type": "file",
+      "size": 30,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.109",
+      "type": "file",
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/cores/core.dir",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/opt",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/opt/tool",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/opt/tool/bin",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/opt/tool/bin/tool",
+      "type": "file",
+      "size": 10,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/usr",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/usr/lib",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/usr/lib/dyld",
+      "type": "file",
+      "size": 4,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    }
+  ]
+}

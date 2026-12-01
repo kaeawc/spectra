@@ -35,7 +35,7 @@ type RedisConnectFn func(ctx context.Context, dsn string) (RedisRunner, error)
 func ConnectRedis(ctx context.Context, dsn string) (RedisRunner, error) {
 	opts, err := redis.ParseURL(dsn)
 	if err != nil {
-		return nil, fmt.Errorf("dbinspect: parse dsn %s: %w", RedactDSN(dsn), err)
+		return nil, fmt.Errorf("dbinspect: parse dsn %s: %s", RedactDSN(dsn), redisParseReason)
 	}
 	opts.ClientName = "spectra-dbinspect"
 	opts.DialTimeout = 5 * time.Second
@@ -49,6 +49,11 @@ func ConnectRedis(ctx context.Context, dsn string) (RedisRunner, error) {
 	}
 	return redisRunner{client}, nil
 }
+
+// redisParseReason is the text for a go-redis parse error. It is fixed: url.Parse's
+// error quotes the whole URL, password included, and go-redis's own errors echo the
+// path or a query value, which is where an unencoded password can end up.
+const redisParseReason = "redis: invalid URL"
 
 type redisRunner struct{ client *redis.Client }
 

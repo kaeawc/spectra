@@ -87,3 +87,9 @@ func collectPowerLinux(root string) PowerState {
 	ps.HasBattery = &batterySeen
 	return ps
 }
+
+// CollectSysctlsLinux reads the Linux allowlist from the /proc/sys tree at
+// procSysRoot (normally /proc/sys), whatever the host OS.
+func CollectSysctlsLinux(procSysRoot string) map[string]string {
+	return collectSysctlsLinux(procSysRoot)
+}

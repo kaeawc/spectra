@@ -1,0 +1,3 @@
+
+Summary: 0 started, 0 exited over 2.4s (4 polls, effective interval 600ms, 8 ticks skipped)
+Note: the 250ms interval was shorter than one collection takes; effective interval 600ms; polling misses processes that live for less than the interval.

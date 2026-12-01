@@ -1,0 +1,6 @@
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":401,"ppid":400,"command":"job","parent_chain":["worker","-zsh"]}
+{"event":"exit","time":"2026-11-23T04:00:03-06:00","pid":100,"ppid":1,"command":"-zsh","parent_chain":[],"lifetime_ms":3593000,"lifetime_max_error_ms":2000}
+{"event":"start","time":"2026-11-23T04:00:03-06:00","pid":402,"ppid":401,"command":"step","parent_chain":["job","worker","launchd"]}
+{"event":"exit","time":"2026-11-23T04:00:04-06:00","pid":401,"ppid":400,"command":"job","parent_chain":["worker","-zsh"],"lifetime_ms":3000,"lifetime_max_error_ms":2000}
+{"event":"exit","time":"2026-11-23T04:00:04-06:00","pid":402,"ppid":401,"command":"step","parent_chain":["job","worker","launchd"],"lifetime_ms":2000,"lifetime_max_error_ms":2000}
+{"type":"summary","starts":2,"exits":3,"polls":4,"skipped_ticks":0,"note":"polling misses processes that live for less than the interval","by_parent":[{"name":"job[401]","count":1},{"name":"worker[400]","count":1}],"by_command":[{"name":"job","count":1},{"name":"step","count":1}],"by_parent_total":2,"by_command_total":2,"root_exited":true,"respawn_loops":[],"duration_seconds":4,"interval_seconds":1,"effective_interval_seconds":1,"shortest_lived":[{"pid":402,"command":"step","lifetime_seconds":2},{"pid":401,"command":"job","lifetime_seconds":3},{"pid":100,"command":"-zsh","lifetime_seconds":3593}]}

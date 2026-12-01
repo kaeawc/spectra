@@ -1,0 +1,3 @@
+Crash signatures (1 distinct, 1 report(s)):
+  [1×] Old  EXC_BREAKPOINT (SIGTRAP)  Old`fatalError + 3
+        first 2026-01-02 03:04 · last 2026-01-02 03:04 · e.g. /Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips

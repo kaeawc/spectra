@@ -1,0 +1,25 @@
+{
+  "deltas": [
+    {
+      "class_name": "com.acme.Widget",
+      "before_count": 5,
+      "after_count": 105,
+      "delta_count": 100,
+      "before_bytes": 120,
+      "after_bytes": 2520,
+      "delta_bytes": 2400,
+      "before_rank": 1,
+      "after_rank": 1
+    }
+  ],
+  "growth_suspects": [
+    {
+      "class_name": "com.acme.Widget",
+      "reason": "largest positive shallow-size growth between histograms",
+      "instances": 105,
+      "bytes": 2520,
+      "delta_count": 100,
+      "delta_bytes": 2400
+    }
+  ]
+}

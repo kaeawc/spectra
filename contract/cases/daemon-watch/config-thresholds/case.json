@@ -1,0 +1,35 @@
+{
+  "os": "linux",
+  "ncpu": 4,
+  "nproc_limit": 500,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "config_yaml": "load:\n  warn_multiple: 0.25\n  critical_multiple: 0.5\n  sustain: 1\ndisk:\n  warn_gb: 200\n  critical_gb: 150\nlimits:\n  warn_pct: 5\n  critical_pct: 20\nkinds:\n  gradle: 1\n  cpu_pct: 100\n  cpu_sustain: 1\n  count_sustain: 1\nmemory:\n  warn_sustain: 1\nthermal:\n  sustain: 1\n",
+  "steps": [
+    {
+      "op": "tick",
+      "ps": "300 1 409600 350.0 /usr/lib/jvm/java-21/bin/java\n301 1 409600 350.0 /usr/lib/jvm/java-21/bin/java\n302 1 409600 10.0 /usr/lib/jvm/java-21/bin/java\n303 1 409600 1.0 /usr/lib/jvm/java-21/bin/java\n304 1 1024 1.0 codex\n305 1 1024 1.0 claude\n306 1 1024 1.0 claude\n307 1 1024 0.5 claude\n308 1 1024 0.5 claude\n309 1 1024 0.5 claude\n310 1 1024 0.5 claude\n311 1 1024 0.5 codex\n312 1 1024 0.5 qemu-system-aarch64\n313 1 1024 0.5 qemu-system-x86_64\n314 1 1024 0.5 launchd_sim\n315 1 1024 0.5 launchd_sim\n316 1 1024 0.5 launchd_sim\n317 1 1024 0.5 mdworker_shared\n",
+      "ps_args": "300 /usr/lib/jvm/java-21/bin/java org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.5\n301 /usr/lib/jvm/java-21/bin/java -Xmx2g org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.5\n302 /usr/lib/jvm/java-21/bin/java org.jetbrains.kotlin.daemon.KotlinCompileDaemon\n303 /usr/lib/jvm/java-21/bin/java -jar app.jar\n",
+      "proc": {
+        "/proc/loadavg": "2.00 1.00 1.00 1/200 999\n",
+        "/proc/meminfo": "MemTotal:       8000000 kB\nMemFree:        1 kB\nMemAvailable:   1000000 kB\nSwapTotal:      4194304 kB\nSwapFree:       4194304 kB\n",
+        "/proc/sys/fs/file-max": "100000\n",
+        "/proc/sys/fs/file-nr": "2000\t0\t9000\n",
+        "/proc/sys/kernel/pid_max": "32768\n",
+        "/proc/sys/kernel/pty/max": "4096\n",
+        "/proc/sys/kernel/pty/nr": "5\n"
+      },
+      "disk": 180,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "request",
+      "method": "watch.current"
+    },
+    {
+      "op": "request",
+      "method": "alerts.list"
+    }
+  ]
+}

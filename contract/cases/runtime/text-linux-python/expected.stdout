@@ -1,0 +1,8 @@
+pid 101: python3
+  exe:      /usr/bin/python3.12
+  runtime:  python (python executable)
+  you can ask it:
+    - native stack sample
+        py-spy dump --pid 101
+    - user-space CPU sample
+        spectra sample 101

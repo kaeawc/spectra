@@ -1,0 +1,9 @@
+=== Spectra snapshot ===
+id:             snap-20261123T100000Z-0000
+kind:           live
+taken-at:       2026-11-23T10:00:00Z
+
+host:           
+os:             macOS 
+spectra:        dev
+time-machine:   destinations=0 local-snapshots=0 scheduler=not loaded

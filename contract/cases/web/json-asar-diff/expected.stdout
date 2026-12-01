@@ -1,0 +1,64 @@
+{
+  "app_a": "OldChat",
+  "app_b": "NewChat",
+  "files": {
+    "added": [
+      {
+        "path": "new.js",
+        "size": 50,
+        "sha256": "ddd"
+      },
+      {
+        "path": "node_modules/pty/Pty.NODE",
+        "size": 1
+      },
+      {
+        "path": "node_modules/pty/pty.node",
+        "size": 64,
+        "sha256": "eee",
+        "unpacked": true
+      }
+    ],
+    "removed": [
+      {
+        "path": "gone.js",
+        "size": 10,
+        "sha256": "xxx"
+      },
+      {
+        "path": "node_modules/old/old.node",
+        "size": 30,
+        "unpacked": true
+      }
+    ],
+    "changed": [
+      {
+        "path": "main.js",
+        "size": 120,
+        "sha256": "ccc"
+      },
+      {
+        "path": "nosha.js",
+        "size": 6
+      }
+    ]
+  },
+  "npm_added": [
+    "node-pty"
+  ],
+  "npm_removed": [
+    "legacy"
+  ],
+  "native_added": [
+    "node_modules/pty/pty.node"
+  ],
+  "native_removed": [
+    "node_modules/old/old.node"
+  ],
+  "endpoints_added": [
+    "telemetry.chat.example"
+  ],
+  "endpoints_removed": [
+    "cdn.chat-static.example"
+  ]
+}

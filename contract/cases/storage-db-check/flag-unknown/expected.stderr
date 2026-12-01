@@ -1,0 +1,4 @@
+flag provided but not defined: -deep
+Usage of spectra storage db-check:
+  -json
+    	Emit JSON instead of a human summary

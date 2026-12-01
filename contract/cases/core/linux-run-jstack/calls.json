@@ -1,0 +1,14 @@
+[
+  {
+    "name": "jhsdb",
+    "args": [
+      "jstack",
+      "--exe",
+      "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java",
+      "--core",
+      "/cores/core.101"
+    ],
+    "stdout": "Attaching to core /cores/core.101 ...\n\"main\" #1 prio=5\n",
+    "exit_code": 0
+  }
+]

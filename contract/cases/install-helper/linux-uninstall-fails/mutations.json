@@ -1,0 +1,27 @@
+[
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "disable",
+      "--now",
+      "spectra-helper.service"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "rm",
+    "args": [
+      "-f",
+      "/etc/systemd/system/spectra-helper.service"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "daemon-reload"
+    ],
+    "error": "exit status 1"
+  }
+]

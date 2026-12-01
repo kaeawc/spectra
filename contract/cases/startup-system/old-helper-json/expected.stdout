@@ -1,0 +1,35 @@
+{
+  "action": "disable",
+  "label": "com.example.daemon",
+  "domain": "system",
+  "refused": true,
+  "reason": "system_scope",
+  "message": "com.example.daemon is a system-scope item (/Library/LaunchDaemons/com.example.daemon.plist); changing it needs root, which spectra does not use. Run:",
+  "suggested_commands": [
+    "sudo launchctl disable system/com.example.daemon",
+    "sudo launchctl bootout system/com.example.daemon"
+  ],
+  "commands": [],
+  "before": {
+    "label": "com.example.daemon",
+    "kind": "launch_daemon",
+    "scope": "system",
+    "domain": "system",
+    "plist_path": "/Library/LaunchDaemons/com.example.daemon.plist",
+    "plist_owner": "root",
+    "program": "/opt/bin/daemon",
+    "trigger": "boot",
+    "triggers": [
+      "boot"
+    ],
+    "run_at_load": true,
+    "disabled": false,
+    "loaded": true,
+    "running": true,
+    "pid": 9,
+    "sources": [
+      "launchd_plist",
+      "launchctl_print"
+    ]
+  }
+}

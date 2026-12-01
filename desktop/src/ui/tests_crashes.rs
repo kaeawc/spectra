@@ -1,15 +1,15 @@
 //! Headless runs of the Crashes page: the sidebar row reads the three listings once, leaving and
 //! coming back doesn't read again until Refresh (or the reading is old), picking a row and
 //! pressing "Open report" decodes that report and shows it under that row, and the empty and
-//! failed states, with a fake Spectra.
+//! failed states, with a fake command layer.
 
 use std::sync::Arc;
 
 use rune::{Env, Runtime};
 
 use crate::app::{App, init};
-use crate::crashes::tests::{Fake, INSPECT_RESOURCE, LIST, SIGNATURES};
-use crate::crashes::{STALE, Section, inspect_args, list_args, oom_args, signatures_args};
+use crate::crashes::tests::{Asked, Fake, INSPECT_RESOURCE, LIST, SIGNATURES};
+use crate::crashes::{STALE, Section};
 use crate::groups::Nav;
 use crate::sample::sample_scene;
 use crate::sample_crashes::{crashes_empty_scene, crashes_report_scene, crashes_scene};
@@ -17,7 +17,7 @@ use crate::sample_crashes::{crashes_empty_scene, crashes_report_scene, crashes_s
 fn scene_with(f: fn(&mut App), fake: Fake) -> (Runtime<App>, Arc<Fake>) {
     let fake = Arc::new(fake);
     let mut s = init();
-    s.crashes.spectra = fake.clone();
+    s.crashes.source = fake.clone();
     s.crashes.threaded = false;
     f(&mut s);
     let env = Env {
@@ -78,8 +78,8 @@ fn texts(rt: &mut Runtime<App>) -> Vec<String> {
     rt.elements().into_iter().filter_map(|e| e.text).collect()
 }
 
-fn listings() -> Vec<Vec<String>> {
-    vec![signatures_args(), list_args(), oom_args()]
+fn listings() -> Vec<Asked> {
+    vec![Asked::Signatures, Asked::List, Asked::Oom]
 }
 
 fn opened(rt: &mut Runtime<App>) {
@@ -121,7 +121,7 @@ fn leaving_and_coming_back_reads_again_only_on_refresh_or_once_old() {
     rt.update(|s, _| s.show(Nav::All));
     press(&mut rt, "crashes");
     land(&mut rt);
-    let crash_calls = |f: &Fake| f.calls().iter().filter(|c| c[0] == "crash").count();
+    let crash_calls = |f: &Fake| f.calls().len();
     assert_eq!(crash_calls(&fake), 3, "a fresh reading stands");
     press(&mut rt, "cr-refresh");
     land(&mut rt);
@@ -178,7 +178,7 @@ fn open_report_decodes_the_picked_row_and_lands_under_it() {
     assert!(fake.calls().is_empty(), "picking alone runs nothing");
     press(&mut rt, "cr-sig-3-open");
     land(&mut rt);
-    assert_eq!(fake.calls(), [inspect_args(widget)]);
+    assert_eq!(fake.calls(), [Asked::Inspect(widget.to_owned())]);
     assert!(has(&mut rt, "cr-sig-3-report"));
     let thread = text_of(&mut rt, "cr-sig-3-report-thread").unwrap();
     assert_eq!(

@@ -9,7 +9,7 @@ use super::card::notice;
 use super::detail::section;
 use super::home::{callout, tile};
 use crate::app::{App, fmt_ago};
-use crate::procs::fmt_count;
+use crate::procs::{ProcRow, fmt_count};
 use crate::spawns::{
     Event, Fail, INTERVAL, Kind, ROUND_SECS, SHORT_LIVED_MS, WINDOW, fmt_lifetime,
 };

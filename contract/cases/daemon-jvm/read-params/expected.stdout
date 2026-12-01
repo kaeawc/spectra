@@ -1,0 +1,67 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field ExplainParams.pid of type int"}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field ExplainParams.pid of type int"}}
+{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonjvm.ExplainParams"}}
+{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonjvm.ExplainParams"}}
+{"jsonrpc":"2.0","id":10,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":11,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":12,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":13,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":14,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":15,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field PIDParams.pid of type int"}}
+{"jsonrpc":"2.0","id":16,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field PIDParams.pid of type int"}}
+{"jsonrpc":"2.0","id":17,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonjvm.PIDParams"}}
+{"jsonrpc":"2.0","id":18,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonjvm.PIDParams"}}
+{"jsonrpc":"2.0","id":19,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":20,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":21,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":22,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":23,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":24,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field HeapHistogramParams.pid of type int"}}
+{"jsonrpc":"2.0","id":25,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field HeapHistogramParams.pid of type int"}}
+{"jsonrpc":"2.0","id":26,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonjvm.HeapHistogramParams"}}
+{"jsonrpc":"2.0","id":27,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonjvm.HeapHistogramParams"}}
+{"jsonrpc":"2.0","id":28,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":29,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":30,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":31,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":32,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":33,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field PIDParams.pid of type int"}}
+{"jsonrpc":"2.0","id":34,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field PIDParams.pid of type int"}}
+{"jsonrpc":"2.0","id":35,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonjvm.PIDParams"}}
+{"jsonrpc":"2.0","id":36,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonjvm.PIDParams"}}
+{"jsonrpc":"2.0","id":37,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":38,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":39,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":40,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":41,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":42,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field PIDParams.pid of type int"}}
+{"jsonrpc":"2.0","id":43,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field PIDParams.pid of type int"}}
+{"jsonrpc":"2.0","id":44,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonjvm.PIDParams"}}
+{"jsonrpc":"2.0","id":45,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonjvm.PIDParams"}}
+{"jsonrpc":"2.0","id":46,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":47,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":48,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":49,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":50,"error":{"code":-32602,"message":"positive pid required"}}
+{"jsonrpc":"2.0","id":51,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field NMTParams.pid of type int"}}
+{"jsonrpc":"2.0","id":52,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field NMTParams.pid of type int"}}
+{"jsonrpc":"2.0","id":53,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemonjvm.NMTParams"}}
+{"jsonrpc":"2.0","id":54,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonjvm.NMTParams"}}
+{"jsonrpc":"2.0","id":55,"error":{"code":-32602,"message":"suspects must not be negative"}}
+{"jsonrpc":"2.0","id":56,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field HeapHistogramParams.suspects of type int"}}
+{"jsonrpc":"2.0","id":57,"error":{"code":-32602,"message":"mode must be summary, detail, or diff"}}
+{"jsonrpc":"2.0","id":58,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field NMTParams.mode of type string"}}
+{"jsonrpc":"2.0","id":59,"error":{"code":-32602,"message":"samples must be between 1 and 120"}}
+{"jsonrpc":"2.0","id":60,"error":{"code":-32602,"message":"samples must be between 1 and 120"}}
+{"jsonrpc":"2.0","id":61,"error":{"code":-32602,"message":"interval_ms must be between 0 and 600000"}}
+{"jsonrpc":"2.0","id":62,"error":{"code":-32602,"message":"interval_ms must be between 0 and 600000"}}
+{"jsonrpc":"2.0","id":63,"error":{"code":-32602,"message":"(samples-1) * interval_ms must not exceed 10m0s"}}
+{"jsonrpc":"2.0","id":64,"error":{"code":-32602,"message":"interval_ms must be between 0 and 600000"}}
+{"jsonrpc":"2.0","id":65,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field ExplainParams.soft_refs of type bool"}}
+{"jsonrpc":"2.0","id":66,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field ExplainParams.samples of type int"}}
+{"jsonrpc":"2.0","id":67,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field ExplainParams.interval_ms of type int64"}}

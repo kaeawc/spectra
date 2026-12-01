@@ -1,0 +1,32 @@
+{
+  "path": "rec.jfr",
+  "version": "2.1",
+  "chunks": 1204,
+  "start": "2026-11-26 10:00:00 (UTC)",
+  "duration": "60 s",
+  "metadata": {
+    "Size": "1,048,576 bytes"
+  },
+  "events": [
+    {
+      "type": "jdk.GarbageCollection",
+      "count": 12,
+      "size_bytes": 768
+    },
+    {
+      "type": "jdk.GCPhasePause",
+      "count": 12,
+      "size_bytes": 600
+    },
+    {
+      "type": "jdk.ObjectAllocationInNewTLAB",
+      "count": 1234,
+      "size_bytes": 98765
+    },
+    {
+      "type": "jdk.SomeRemarkablyLongEventTypeNameThatGoesPastTheColumn",
+      "count": 3,
+      "size_bytes": 96
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "op": "run",
+    "name": "dseditgroup",
+    "args": [
+      "-o",
+      "read",
+      "_spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "mkdir",
+    "args": [
+      "-p",
+      "/Library/PrivilegedHelperTools"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/usr/local/bin/spectra-helper",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chown",
+    "args": [
+      "root:wheel",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chmod",
+    "args": [
+      "755",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ]
+  },
+  {
+    "op": "write",
+    "path": "/tmp/spectra-helper-1",
+    "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n    \u003ckey\u003eLabel\u003c/key\u003e\n    \u003cstring\u003edev.spectra.helper\u003c/string\u003e\n    \u003ckey\u003eProgramArguments\u003c/key\u003e\n    \u003carray\u003e\n        \u003cstring\u003e/Library/PrivilegedHelperTools/spectra-helper\u003c/string\u003e\n    \u003c/array\u003e\n    \u003ckey\u003eRunAtLoad\u003c/key\u003e\n    \u003ctrue/\u003e\n    \u003ckey\u003eKeepAlive\u003c/key\u003e\n    \u003ctrue/\u003e\n    \u003ckey\u003eStandardErrorPath\u003c/key\u003e\n    \u003cstring\u003e/var/log/spectra-helper.log\u003c/string\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n"
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/tmp/spectra-helper-1",
+      "/Library/LaunchDaemons/dev.spectra.helper.plist"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/tmp/spectra-helper-1"
+  },
+  {
+    "op": "write",
+    "path": "/tmp/spectra-helper-2",
+    "data": "/var/log/spectra-helper.log\troot:wheel\t640\t7\t1024\t*\tJ\n"
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/tmp/spectra-helper-2",
+      "/etc/newsyslog.d/spectra-helper.conf"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/tmp/spectra-helper-2"
+  },
+  {
+    "op": "run",
+    "name": "mkdir",
+    "args": [
+      "-p",
+      "/Library/Application Support/Spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chown",
+    "args": [
+      "root:wheel",
+      "/Library/Application Support/Spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "chmod",
+    "args": [
+      "755",
+      "/Library/Application Support/Spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "load",
+      "-w",
+      "/Library/LaunchDaemons/dev.spectra.helper.plist"
+    ]
+  }
+]

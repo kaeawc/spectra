@@ -1,0 +1,4 @@
+ran: /bin/launchctl enable gui/501/com.example.ondemand (exit 0)
+ran: /bin/launchctl bootstrap gui/501 /Users/user/Library/LaunchAgents/com.example.ondemand.plist (exit 0)
+note: plists not parsed and not counted as a second com.example.ondemand (empty, no Label, another label, or not in a LaunchAgents directory): /Users/user/Library/LaunchAgents/empty.plist, /Users/user/Library/LaunchAgents/nolabel.plist
+com.example.ondemand is now enabled,running

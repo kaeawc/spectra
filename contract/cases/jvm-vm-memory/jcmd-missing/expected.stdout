@@ -1,0 +1,25 @@
+VM memory diagnostics for PID 4012
+
+Heap
+Command  jcmd 4012 GC.heap_info
+Error    exec: "jcmd": executable file not found in $PATH
+
+Metaspace
+Command  jcmd 4012 VM.metaspace
+Error    exec: "jcmd": executable file not found in $PATH
+
+Native memory
+Command  jcmd 4012 VM.native_memory summary
+Error    exec: "jcmd": executable file not found in $PATH
+
+Class loaders
+Command  jcmd 4012 VM.classloader_stats
+Error    exec: "jcmd": executable file not found in $PATH
+
+Code cache
+Command  jcmd 4012 Compiler.codecache
+Error    exec: "jcmd": executable file not found in $PATH
+
+Code heap
+Command  jcmd 4012 Compiler.CodeHeap_Analytics
+Error    exec: "jcmd": executable file not found in $PATH

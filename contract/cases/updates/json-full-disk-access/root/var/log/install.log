@@ -1,0 +1,39 @@
+2026-11-20 09:15:02-06 mac softwareupdated[412]: Starting scan
+2026-11-22 23:59:59+00 mac system_installd[901]: Install complete
+2026-10-01 00:00:00-05 mac installd[88]: old entry outside the window
+garbage line
+2026-11-21 08:00:00-06 mac nopid: no brackets
+2026-11-21 08:00:00-06 mac Software Update Notification Manager[777]: a process name with spaces
+2026-11-22 10:00:00-06 mac softwareupdated[99999999999]: pid overflow wraps
+2026-13-01 10:00:00-06 mac bad[1]: month 13 does not parse
+2026-11-23 09:30:00+01 mac installd[88]: PackageKit: Installing "Example <Tool> & more"
+2026-11-21 12:00:00-06 mac softwareupdated[500]: tie 00
+2026-11-19 07:07:07-06 mac softwareupdated[501]: tie 01
+2026-11-21 12:00:00-06 mac softwareupdated[502]: tie 02
+2026-11-21 12:00:00-06 mac softwareupdated[503]: tie 03
+2026-11-19 07:07:07-06 mac softwareupdated[504]: tie 04
+2026-11-21 12:00:00-06 mac softwareupdated[505]: tie 05
+2026-11-21 12:00:00-06 mac softwareupdated[506]: tie 06
+2026-11-19 07:07:07-06 mac softwareupdated[507]: tie 07
+2026-11-21 12:00:00-06 mac softwareupdated[508]: tie 08
+2026-11-21 12:00:00-06 mac softwareupdated[509]: tie 09
+2026-11-19 07:07:07-06 mac softwareupdated[510]: tie 10
+2026-11-21 12:00:00-06 mac softwareupdated[511]: tie 11
+2026-11-21 12:00:00-06 mac softwareupdated[512]: tie 12
+2026-11-19 07:07:07-06 mac softwareupdated[513]: tie 13
+2026-11-21 12:00:00-06 mac softwareupdated[514]: tie 14
+2026-11-21 12:00:00-06 mac softwareupdated[515]: tie 15
+2026-11-19 07:07:07-06 mac softwareupdated[516]: tie 16
+2026-11-21 12:00:00-06 mac softwareupdated[517]: tie 17
+2026-11-21 12:00:00-06 mac softwareupdated[518]: tie 18
+2026-11-19 07:07:07-06 mac softwareupdated[519]: tie 19
+2026-11-21 12:00:00-06 mac softwareupdated[520]: tie 20
+2026-11-21 12:00:00-06 mac softwareupdated[521]: tie 21
+2026-11-19 07:07:07-06 mac softwareupdated[522]: tie 22
+2026-11-21 12:00:00-06 mac softwareupdated[523]: tie 23
+2026-11-21 12:00:00-06 mac softwareupdated[524]: tie 24
+2026-11-19 07:07:07-06 mac softwareupdated[525]: tie 25
+2026-11-21 12:00:00-06 mac softwareupdated[526]: tie 26
+2026-11-21 12:00:00-06 mac softwareupdated[527]: tie 27
+2026-11-19 07:07:07-06 mac softwareupdated[528]: tie 28
+2026-11-21 12:00:00-06 mac softwareupdated[529]: tie 29

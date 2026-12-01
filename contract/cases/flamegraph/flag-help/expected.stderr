@@ -1,0 +1,9 @@
+Usage of spectra flamegraph:
+  -duration int
+    	Capture duration in seconds (default 2)
+  -input string
+    	Fold an existing sample report file instead of capturing
+  -json
+    	After writing the SVG, print its folded stacks (with frame image details) as JSON
+  -out string
+    	Write the SVG here (default <pid>.flamegraph.svg)

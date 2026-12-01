@@ -11,7 +11,7 @@ use super::{Col, figure, grid, line, name};
 use crate::app::App;
 use crate::flame::{Cell, Flame, Kind, What};
 use crate::inspect::RunState;
-use crate::tools::{Report, SampleReport, Tool};
+use crate::tools::{Report, Sampled, Tool};
 
 const ROW_H: f32 = 20.0;
 /// Blocks narrower than this share of the chart (about 24 px at its usual width) have no label.
@@ -205,7 +205,7 @@ fn heaviest(f: &Flame, pid: u32, k: &Kit) -> El {
 }
 
 /// The flame chart and the heaviest functions, or why there's nothing to draw.
-pub fn chart(r: &SampleReport, k: &Kit) -> El {
+pub fn chart(r: &Sampled, k: &Kit) -> El {
     let c = &k.c;
     let f = &r.flame;
     if f.is_empty() {
@@ -318,5 +318,5 @@ pub fn chart(r: &SampleReport, k: &Kit) -> El {
     for (key, n) in notes {
         body = body.child(line(n, k).key(key));
     }
-    body.child(heaviest(f, r.pid, k))
+    body.child(heaviest(f, u32::try_from(r.report.pid).unwrap_or(0), k))
 }

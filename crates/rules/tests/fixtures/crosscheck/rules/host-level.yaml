@@ -1,0 +1,29 @@
+- id: cc-host-ram
+  severity: info
+  match: host.ram_mb >= 8192u && host.cpu_cores > 0
+  subject: '{{ .host.hostname }}'
+  message: 'RAM {{ .host.ram_mb }} MiB / {{ .host.ram_bytes }} B, {{ .host.cpu_cores }} cores, up {{ .host.uptime_seconds }}s on {{ .host.os_name }} {{ .host.os_version }}'
+  fix: 'snapshot {{ .snapshot.id }} {{ .snapshot.kind }} at {{ .snapshot.taken_at }}; fd soft={{ .fd_limit.soft }} hard={{ .fd_limit.hard }}'
+- id: cc-helpers
+  severity: low
+  match: percent(host.ram_bytes, 32 * 1024 * 1024 * 1024) >= 25.0 && bytesGB(host.ram_bytes) >= 8.0 && semverCompare("21.0.6", "17.0.10") > 0
+  message: 'helpers ok {{ printf "%.3f %v %g %e" 12.5 0.1 1234567.0 1234.5 }}'
+- id: cc-counts
+  severity: info
+  match: size(apps) + size(processes) + size(jvms) > 0
+  message: 'apps={{ len .apps }} procs={{ len .processes }} jvms={{ len .jvms }} jdks={{ len .toolchains.jdks }} node={{ len .toolchains.node }} managers={{ .toolchains.jvm_managers }} active={{ .toolchains.active_jvm_manager }}'
+  fix: '{{ if and .apps .jvms }}both{{ else if or .apps .jvms }}one{{ else }}neither{{ end }} {{ not .apps }} {{ eq (len .jvms) 8 }} {{ ne .host.cpu_cores 4 }} {{ lt 1 2 }} {{ le 2 2 }} {{ ge .host.ram_mb 1 }}'
+- id: cc-sysctls
+  severity: medium
+  match: '"kern.maxfiles" in sysctls && int(sysctls["kern.maxfiles"].size()) > 0'
+  message: 'maxfiles={{ index .sysctls "kern.maxfiles" }} ostype={{ index .sysctls "kern.ostype" }} missing={{ index .sysctls "nope" }}|{{ .nope }}|{{ printf "%v" .nope }}'
+- id: cc-no-value
+  severity: info
+  match: jvms.exists(j, j.pid == 101)
+  message: 'gc={{ (index .jvms 0).gc.ygc }} item={{ .item }} first={{ (index .jvms 0).main_class }} missing={{ (index .jvms 0).nope }} nilgc={{ (index .jvms 1).classes }}'
+  subject: '{{ .item.pid }}'
+- id: cc-comments-trim
+  severity: low
+  match: size(jvms) > 0
+  message: "  {{/* a comment */}}  start  {{- /* trimmed */ -}}  middle  {{- \" piece \" -}}  end  "
+  fix: "{{ range .jvms }}{{ if eq .main_class \"\" }}<anon {{ .pid }}>{{ else }}{{ .pid }} {{ end }}{{ else }}no jvms{{ end }}"

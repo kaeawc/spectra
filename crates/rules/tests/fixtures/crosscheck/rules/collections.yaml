@@ -1,0 +1,44 @@
+rules:
+  - id: cc-apps-unsigned
+    severity: low
+    for_each: apps
+    match: item.team_id == "" || item.hardened_runtime == false
+    subject: '{{ .item.path }}'
+    message: 'app {{ .item.bundle_id }}|{{ .item.version }}|{{ .item.ui }} archs={{ .item.architectures }} ents={{ .item.entitlements }} size={{ .item.bundle_size_bytes }}'
+    fix: '{{ if .item.entitlements }}has {{ len .item.entitlements }} entitlements{{ else }}no entitlements{{ end }}; logins={{ len .item.login_items }}'
+    tags: [apps, posture]
+  - id: cc-apps-permissions
+    severity: info
+    for_each: apps
+    match: size(item.granted_permissions) > 0 && !("NSCameraUsageDescription" in item.privacy_descriptions)
+    message: '{{ range .item.granted_permissions }}[{{ . }}]{{ end }} desc={{ .item.privacy_descriptions }} mic={{ index .item.privacy_descriptions "NSMicrophoneUsageDescription" }} cam={{ index .item.privacy_descriptions "NSCameraUsageDescription" }}'
+  - id: cc-processes
+    severity: medium
+    for_each: processes
+    match: item.rss_kib > 1024 * 1024 && item.command != ""
+    subject: 'PID {{ .item.pid }}'
+    message: '{{ printf "%s uses %d KiB (%.1f%% cpu) ports=%v" .item.command .item.rss_kib .item.cpu_pct .item.listening_ports }}'
+    fix: '{{- if gt .item.open_fds 500 -}} many fds {{- else -}} few fds {{- end -}}'
+  - id: cc-processes-fds
+    severity: low
+    for_each: processes
+    match: has(item.open_fds) && item.open_fds >= 800
+    message: '{{ .item.command }}{{ .item.bsd_name }} open={{ .item.open_fds }} {{ printf "%05d|%-6s|%x|%q" .item.open_fds .item.command .item.open_fds .item.command }}'
+  - id: cc-jvms-gc
+    severity: high
+    for_each: jvms
+    match: item.gc != null && item.gc.old_gen_used_pct > 90.0
+    subject: 'jvm:{{ .item.pid }}'
+    message: 'old gen {{ printf "%.2f" .item.gc.old_gen_used_pct }}% fgc={{ .item.gc.fgc }} ({{ .item.gc.full_gc_time_s }}s) meta={{ .item.gc.metaspace_used_pct }} classes={{ with .item.classes }}{{ .loaded }}/{{ .loaded_kib }}{{ else }}none{{ end }}'
+    fix: 'history n={{ .item.history.sample_count }} rising={{ .item.history.rising_old_gen }} first={{ .item.history.old_gen_pct_first }} last={{ .item.history.old_gen_pct_last }} heap={{ .item.history.heap_mb_last }}'
+  - id: cc-jvms-props
+    severity: info
+    for_each: jvms
+    match: '"user.dir" in item.sys_props && item.sys_props["user.dir"].startsWith("/work")'
+    message: 'daemon {{ .item.main_class }} in {{ index .item.sys_props "user.dir" }} home={{ .item.sys_props.user_home }} major={{ .item.version_major }} xmx={{ .item.max_heap_mb }}'
+  - id: cc-jdks
+    severity: low
+    for_each: toolchains.jdks
+    match: item.version_major == 17
+    subject: '{{ .item.install_id }}'
+    message: '{{ .item.vendor }} {{ .item.release_string }} at {{ .item.path }} ({{ .item.version_major }}.{{ .item.version_minor }}.{{ .item.version_patch }}) active={{ .item.is_active_java_home }}'

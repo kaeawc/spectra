@@ -1,0 +1,5 @@
+4012:
+Agent: enabled
+
+Connection Type: local
+Connector Address: service:jmx:rmi://127.0.0.1/stub/rO0ABXN9

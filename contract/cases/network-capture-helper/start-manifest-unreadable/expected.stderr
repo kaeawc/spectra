@@ -1,0 +1,1 @@
+artifact manifest: artifact manifest read: open /Users/user/.spectra/artifacts.json: permission denied

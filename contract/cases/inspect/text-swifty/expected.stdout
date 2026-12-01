@@ -1,0 +1,7 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Swifty                        AppKit+Swift              Swift                       high
+    arch:   size: 8 KB
+    swift runtime: libswiftAppKit.dylib, libswiftCore.dylib
+    apple frameworks (1): AppKit.framework
+    · links libswift*.dylib (no SwiftUI)

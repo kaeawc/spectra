@@ -1,0 +1,10 @@
+[
+  {
+    "name": "/usr/bin/vmmap",
+    "args": [
+      "4012"
+    ],
+    "stderr": "vmmap: no process with pid 4012\n",
+    "exit_code": 2
+  }
+]

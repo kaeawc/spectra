@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jfr",
+    "args": [
+      "summary",
+      "ok.jfr"
+    ],
+    "stdout": "Version: 2.1\n",
+    "exit_code": 0
+  }
+]

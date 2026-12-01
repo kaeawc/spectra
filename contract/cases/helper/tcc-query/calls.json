@@ -1,0 +1,11 @@
+[
+  {
+    "name": "sqlite3",
+    "args": [
+      "/Library/Application Support/com.apple.TCC/TCC.db",
+      "SELECT service, auth_value FROM access WHERE client=\"com.example.App-1\""
+    ],
+    "stdout": "kTCCServiceCamera|2\nkTCCServiceMicrophone|0\n",
+    "exit_code": 0
+  }
+]

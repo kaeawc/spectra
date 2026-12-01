@@ -1,0 +1,21 @@
+[
+  {
+    "op": "check",
+    "name": "codesign",
+    "args": [
+      "-dv",
+      "--verbose=4",
+      "/usr/local/bin/spectra-helper"
+    ]
+  },
+  {
+    "op": "check",
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "--verbose=2",
+      "/usr/local/bin/spectra-helper"
+    ]
+  }
+]

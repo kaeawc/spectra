@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kaeawc/spectra/internal/crashreport"
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
 )
 
@@ -42,6 +43,14 @@ func DirSource(dir string) Source {
 	}
 }
 
+// DirSourceFS is DirSource over fsys.
+func DirSourceFS(fsys fsutil.ReadFS, dir string) Source {
+	return Source{
+		List: func(ctx context.Context) ([]string, error) { return FindIPSFilesFS(ctx, fsys, dir) },
+		Read: fsys.ReadFile,
+	}
+}
+
 // DefaultDir is where macOS collects .ips reports for the user whose home is
 // home, or "" when there is none: off macOS, or with no home directory.
 func DefaultDir(k hostos.Kind, home string) string {
@@ -55,10 +64,15 @@ func DefaultDir(k hostos.Kind, home string) string {
 // .ips files. It tolerates unreadable entries and a missing directory,
 // yielding whatever it could enumerate; only ctx ending is an error.
 func FindIPSFiles(ctx context.Context, dir string) ([]string, error) {
+	return FindIPSFilesFS(ctx, fsutil.OS, dir)
+}
+
+// FindIPSFilesFS is FindIPSFiles over fsys.
+func FindIPSFilesFS(ctx context.Context, fsys fsutil.ReadFS, dir string) ([]string, error) {
 	var out []string
 	// The callback returns nil past any unreadable subtree; entries are only
 	// collected when walkErr is nil.
-	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, walkErr error) error {
+	_ = fsutil.WalkDir(fsys, dir, func(p string, d fs.DirEntry, walkErr error) error {
 		if ctx.Err() != nil {
 			return filepath.SkipAll
 		}

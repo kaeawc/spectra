@@ -1,0 +1,4 @@
+captive-portal probe: CLEAR
+  url:     http://captive.apple.com/hotspot-detect.html
+  error:   Get "http://captive.apple.com/hotspot-detect.html": dial tcp: lookup captive.apple.com: no such host
+  probe request failed — the link may be down or fully blocked

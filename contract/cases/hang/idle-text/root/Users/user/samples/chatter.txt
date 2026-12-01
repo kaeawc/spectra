@@ -1,0 +1,42 @@
+Analysis of sampling Chatter (pid 4012) every 1 millisecond
+Process:         Chatter [4012]
+Path:            /Applications/Chatter.app/Contents/MacOS/Chatter
+Load Address:    0x100000000
+Identifier:      com.example.chatter
+Version:         2.1 (210)
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  launchd [1]
+
+Date/Time:       2026-11-23 04:00:00.000 -0600
+OS Version:      macOS 26.1 (25B78)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         41.2M
+----
+
+Call graph:
+    870 Thread_6828   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 870 start  (in dyld) + 6992  [0x187b804e4]
+    +   870 main  (in Chatter) + 52  [0x100003f34]
+    +     860 CFRunLoopRunSpecific  (in CoreFoundation) + 532  [0x187f9a264]
+    +     ! 860 __CFRunLoopServiceMachPort  (in CoreFoundation) + 160  [0x187fa9108]
+    +     !   850 mach_msg  (in libsystem_kernel.dylib) + 24  [0x187f07fc0]
+    +     !   : 850 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x187f07c34]
+    +     !   10 std::__1::vector<int, std::__1::allocator<int>>::push_back(int&&)  (in Chatter) + 20  [0x100004010]
+    +     10 -[Renderer draw:]  (in Chatter) + 44  [0x100005020]
+    870 Thread_6829: com.example.sync
+    + 870 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x187f45b80]
+    +   870 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x187f09f0c]
+    870 Thread_6830
+    + 870 thread_start  (in libsystem_pthread.dylib) + 8  [0x187f45b8c]
+    +   870 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x187f4a2e4]
+    +     870 ???  (in Chatter)  load address 0x100000000 + 0x60d0  [0x1000060d0]
+    +       870 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x187f0b2c0]
+
+Total number in stack (recursive counted multiple, when >=5):
+        5       start  (in dyld) + 6992  [0x187b804e4]
+
+Sort by top of stack, same collapsed (when >= 5):
+        mach_msg2_trap  (in libsystem_kernel.dylib)        850

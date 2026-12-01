@@ -1,0 +1,42 @@
+[
+  {
+    "Path": "/Applications/Ghost.app",
+    "UI": "Unknown",
+    "Runtime": "unknown",
+    "Language": "",
+    "Packaging": "",
+    "Confidence": "low",
+    "Signals": [
+      "could not resolve main executable: executable /Applications/Ghost.app/Contents/MacOS/gone not found"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": null,
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 150,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

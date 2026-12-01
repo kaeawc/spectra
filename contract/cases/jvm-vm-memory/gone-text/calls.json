@@ -1,0 +1,57 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.CodeHeap_Analytics"
+    ],
+    "stdout": "4012:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.codecache"
+    ],
+    "stdout": "4012:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_info"
+    ],
+    "stdout": "4012:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.classloader_stats"
+    ],
+    "stdout": "4012:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.metaspace"
+    ],
+    "stdout": "4012:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "summary"
+    ],
+    "stdout": "4012:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n",
+    "exit_code": 1
+  }
+]

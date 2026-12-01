@@ -1,0 +1,139 @@
+//! Volumes from `df -Pk`, annotated with each filesystem's type (Go's `collectVolumes`,
+//! `parseDF`, `parseMountInfos` and `parseProcMounts` in `storagestate.go`).
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use spectra_base::fs::Fs;
+use spectra_base::hostos::Kind;
+
+use super::{RunFn, Volume};
+
+/// Go's `collectVolumes`: `df` annotated with fstype and read-only from `mount` on macOS, or from
+/// `/proc/mounts` on Linux.
+pub fn collect_volumes(fs: &dyn Fs, run: &RunFn<'_>, os: Kind) -> Vec<Volume> {
+    let Ok(out) = run("df", &["-Pk"]) else { return Vec::new() };
+    let mut volumes = parse_df(&String::from_utf8_lossy(&out), os);
+    if volumes.is_empty() {
+        return volumes;
+    }
+    if os == Kind::Linux {
+        // Linux mount(8) output differs; /proc/mounts needs no subprocess and is the reliable
+        // fstype source.
+        if let Ok(data) = fs.read(Path::new("/proc/mounts")) {
+            apply_fs_types(&mut volumes, &parse_proc_mounts(&String::from_utf8_lossy(&data)));
+        }
+    } else if let Ok(out) = run("mount", &[]) {
+        apply_mount_info(&mut volumes, &parse_mount_infos(&String::from_utf8_lossy(&out)));
+    }
+    volumes
+}
+
+/// Go's `parseProcMounts`: `/proc/mounts` lines (spec mountpoint fstype options dump pass) as a
+/// mount-point to fstype map; the kernel octal-escapes a space in the mount point as `\040`.
+pub fn parse_proc_mounts(out: &str) -> HashMap<String, String> {
+    let mut fs_types = HashMap::new();
+    for line in out.split('\n') {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 3 {
+            continue;
+        }
+        fs_types.insert(fields[1].replace("\\040", " "), fields[2].to_string());
+    }
+    fs_types
+}
+
+/// Go's `parseDF`: POSIX `df` output (Filesystem 1024-blocks Used Available Capacity Mounted-on).
+pub fn parse_df(out: &str, os: Kind) -> Vec<Volume> {
+    let mut volumes = Vec::new();
+    for line in out.split('\n') {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 6 || fields[0] == "Filesystem" {
+            continue;
+        }
+        let mount = fields[5];
+        if skip_df_volume(os, fields[0], mount) {
+            continue;
+        }
+        volumes.push(Volume {
+            device: fields[0].to_string(),
+            mount_point: mount.to_string(),
+            fs_type: String::new(),
+            read_only: false,
+            total_bytes: parse_int64(fields[1]).wrapping_mul(1024),
+            used_bytes: parse_int64(fields[2]).wrapping_mul(1024),
+            avail_bytes: parse_int64(fields[3]).wrapping_mul(1024),
+            snapshots: Vec::new(),
+        });
+    }
+    volumes
+}
+
+/// Whether a df row is a pseudo or irrelevant filesystem to leave out, per host OS.
+fn skip_df_volume(os: Kind, source: &str, mount: &str) -> bool {
+    if os == Kind::Linux {
+        if matches!(source, "tmpfs" | "devtmpfs" | "efivarfs" | "devfs") || source.starts_with("/dev/loop") {
+            return true;
+        }
+        return ["/proc", "/sys", "/dev", "/run"].iter().any(|p| mount.starts_with(p));
+    }
+    // macOS (and other): APFS system volumes and devfs/autofs maps.
+    source.starts_with("devfs")
+        || source == "map"
+        || ["/dev", "/System/Volumes/Preboot", "/System/Volumes/Recovery", "/System/Volumes/VM", "/System/Volumes/xarts"]
+            .iter()
+            .any(|p| mount.starts_with(p))
+}
+
+fn apply_fs_types(volumes: &mut [Volume], fs_types: &HashMap<String, String>) {
+    for v in volumes {
+        if let Some(t) = fs_types.get(&v.mount_point).filter(|t| !t.is_empty()) {
+            v.fs_type.clone_from(t);
+        }
+    }
+}
+
+/// The type and read-only flag `mount` reports for one mount point.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MountInfo {
+    pub fs_type: String,
+    pub read_only: bool,
+}
+
+fn apply_mount_info(volumes: &mut [Volume], infos: &HashMap<String, MountInfo>) {
+    for v in volumes {
+        if let Some(info) = infos.get(&v.mount_point) {
+            v.fs_type.clone_from(&info.fs_type);
+            v.read_only = info.read_only;
+        }
+    }
+}
+
+/// Go's `parseMountInfos`: `<device> on <mount> (<fstype>, <option>, ...)` lines.
+pub fn parse_mount_infos(out: &str) -> HashMap<String, MountInfo> {
+    out.split('\n').filter_map(parse_mount_line).collect()
+}
+
+/// Go's `parseMountLine`.
+pub fn parse_mount_line(line: &str) -> Option<(String, MountInfo)> {
+    let (_, rest) = line.split_once(" on ")?;
+    let (mount_point, options) = rest.split_once(" (")?;
+    let mut fields = options.split(',');
+    let fs_type = trim_paren(fields.next()?).to_string();
+    let read_only = fields.any(|f| trim_paren(f) == "read-only");
+    let mount_point = mount_point.trim().to_string();
+    if mount_point.is_empty() || fs_type.is_empty() {
+        return None;
+    }
+    Some((mount_point, MountInfo { fs_type, read_only }))
+}
+
+/// `strings.TrimSpace(strings.TrimSuffix(s, ")"))`.
+fn trim_paren(s: &str) -> &str {
+    s.strip_suffix(')').unwrap_or(s).trim()
+}
+
+/// Go's `parseInt64`: the leading digits of `s`, wrapping on overflow as Go's arithmetic does.
+fn parse_int64(s: &str) -> i64 {
+    s.chars().map_while(|c| c.to_digit(10)).fold(0i64, |n, d| n.wrapping_mul(10).wrapping_add(i64::from(d)))
+}

@@ -1,0 +1,38 @@
+{
+  "arch": "arm64",
+  "args": [
+    "snapshot",
+    "--name",
+    "nightly"
+  ],
+  "env": {
+    "HOME": "/home/user"
+  },
+  "host": {
+    "boot_time": "",
+    "hostname": "fixture-host",
+    "load_averages": {
+      "fifteen_minute": 1.25,
+      "five_minute": 1.75,
+      "one_minute": 2.5
+    },
+    "ok": true
+  },
+  "memory": {
+    "darwin_sample": null,
+    "page_size": 4096
+  },
+  "mounts": {
+    "error": "",
+    "mounts": null
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "processes": {
+    "details": {},
+    "memory_bytes": 0,
+    "page_size": 4096
+  },
+  "tz_offset": -21600,
+  "uid": 501
+}

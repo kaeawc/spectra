@@ -1,0 +1,6 @@
+=== pressure stall (share of the last 10s / 60s / 300s tasks were stalled) ===
+  cpu     some   0.2%   3.0%   0.0%
+  memory  some  +Inf%  +Inf%   0.0%   full  +Inf%   0.0%   0.0%
+  io      some   NaN%   NaN%   0.0%
+[critical] memory-pressure: host memory: tasks stalled on memory +Inf% of the last 10s (60s avg +Inf%)
+[critical] memory-stall: host memory: ALL non-idle tasks stalled on memory +Inf% of the last 10s — it is the bottleneck

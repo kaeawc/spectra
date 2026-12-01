@@ -1,0 +1,1 @@
+usage: spectra jvm heap-dump [--out <path>] <pid>

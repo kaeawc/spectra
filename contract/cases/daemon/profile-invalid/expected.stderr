@@ -1,0 +1,1 @@
+daemon RPC -32602: daemon.profile: kind must be heap, allocs, goroutine or cpu

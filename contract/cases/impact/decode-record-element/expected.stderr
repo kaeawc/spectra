@@ -1,0 +1,1 @@
+decode impact inputs: json: cannot unmarshal number into Go value of type struct { *sysinfo.plain; Wakeups *uint64 "json:\"interrupt_wakeups\""; WakeupsPerSec *float64 "json:\"interrupt_wakeups_per_sec\"" }

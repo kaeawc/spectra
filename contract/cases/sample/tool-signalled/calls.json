@@ -1,0 +1,13 @@
+[
+  {
+    "name": "sample",
+    "args": [
+      "4012",
+      "1",
+      "10",
+      "-file",
+      "/var/folders/ct/T/spectra-1234567890.sample.txt"
+    ],
+    "exit_code": -1
+  }
+]

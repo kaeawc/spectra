@@ -1,0 +1,22 @@
+04:00:01.000  modified file           200 B  /w/tree/a.log
+04:00:01.000  created  file             0 B  /w/tree/new.tmp
+04:00:01.000  removed  file            10 B  /w/tree/sub/c.dat
+04:00:01.000  created  file             1 B  /w/tree/sub/d.dat
+
+Summary: 4 events (2 created, 1 modified, 1 removed) under /w/tree over 2000ms (1 polls, interval 1000ms, 8 entries tracked)
+Busiest files (top 4 of 4):
+      1  /w/tree/a.log
+         holders unavailable: holder lookup skipped: context canceled
+      1  /w/tree/new.tmp
+         holders unavailable: holder lookup skipped: context canceled
+      1  /w/tree/sub/c.dat
+      1  /w/tree/sub/d.dat
+         holders unavailable: holder lookup skipped: context canceled
+Holders may be incomplete (not root, lookup timed out or was skipped); an empty list does not mean nobody has the file open
+Busiest directories (top 2 of 2):
+      2  /w/tree
+      2  /w/tree/sub
+Limitations:
+  - polling misses files that appear and vanish between polls
+  - multiple writes within one interval count as one modification
+  - holders are the processes with the file open when the watch ended, not necessarily the writers

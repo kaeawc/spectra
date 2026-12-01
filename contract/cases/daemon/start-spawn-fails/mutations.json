@@ -1,0 +1,12 @@
+[
+  {
+    "op": "spawn",
+    "path": "/Users/user/Library/Logs/Spectra/daemon.jsonl",
+    "name": "/usr/local/bin/spectra",
+    "args": [
+      "daemon",
+      "run"
+    ],
+    "error": "daemon spawn: timed out waiting for /Users/user/.spectra/daemon.sock"
+  }
+]

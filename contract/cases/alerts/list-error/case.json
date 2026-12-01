@@ -1,0 +1,12 @@
+{
+  "args": [
+    "alerts"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": {
+    "alerts": null,
+    "alerts_error": "daemon RPC -32603: boom"
+  }
+}

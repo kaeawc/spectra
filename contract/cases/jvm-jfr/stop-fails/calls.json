@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.stop",
+      "name=t"
+    ],
+    "stdout": "4012:\nCould not stop recording \"t\".\n",
+    "exit_code": 0
+  }
+]

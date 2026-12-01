@@ -1,0 +1,2 @@
+Not changed: no launchd plist labelled "com.example.missing". It may be a Login Items entry: those are read only as root (`sudo spectra startup list`) and changed in System Settings > General > Login Items
+  open "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"

@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41234",
+    "method": "GET",
+    "url": "http://127.0.0.1:41234/mbean-attribute?name=com.example%3Atype%3DCache%2Cname%3D%22a%20b%22\u0026attribute=Missing%20Attr%3F%23%26%2B%25",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 200,
+    "response": "{\"mbean\":\"com.example:type=Cache,name=\\\"a b\\\"\",\"attribute\":\"Missing Attr?#\u0026+%\",\"error\":\"javax.management.AttributeNotFoundException: No such attribute: Missing Attr?#\u0026+%\"}",
+    "error": ""
+  }
+]

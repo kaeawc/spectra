@@ -1,0 +1,55 @@
+[
+  {
+    "name": "xattr",
+    "args": [
+      "-p",
+      "com.apple.metadata:kMDItemWhereFroms",
+      "/Users/user/Downloads/sub/long.dmg"
+    ],
+    "stdout": "\u0000https://downloads.example.com/releases/stable/segment/segment/segment/segment/segment/segment/segment/segment/Tool-1.2.3-universal.dmg   \u0001https://downloads.example.com/releases/stable/segment/segment/segment/segment/segment/segment/segment/segment/Tool-1.2.3-universal.dmg\u0002http://plain.example.com/a bhttps://x.example/ét\u0000",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "-p",
+      "com.apple.quarantine",
+      "/Users/user/Downloads/sub/deep.zip"
+    ],
+    "stdout": "0081;00000000;;\n",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "-p",
+      "com.apple.quarantine",
+      "/Users/user/Downloads/sub/long.dmg"
+    ],
+    "stdout": "01c1;zz;Firefox Nightly;\n",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/sub/a.txt"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/sub/deep.zip"
+    ],
+    "stdout": "com.apple.quarantine\ncom.apple.rootless\n",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/sub/long.dmg"
+    ],
+    "stdout": "com.apple.metadata:kMDItemWhereFroms\ncom.apple.quarantine\n",
+    "exit_code": 0
+  }
+]

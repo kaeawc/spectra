@@ -43,7 +43,7 @@ type webProcTopology struct {
 }
 
 func defaultProcessCollector(app string) []process.Info {
-	return process.CollectAll(context.Background(), process.CollectOptions{BundlePaths: []string{app}})
+	return collectProcesses(context.Background(), process.CollectOptions{BundlePaths: []string{app}})
 }
 
 func runWebProcesses(args []string, stdout, stderr io.Writer, collect func(string) []process.Info) int {

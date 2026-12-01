@@ -22,8 +22,11 @@ const (
 // lsmpRunner runs a command and returns its combined output.
 type lsmpRunner func(ctx context.Context, name string, args ...string) ([]byte, error)
 
+// lsmpRun is the seam the contract tests replace with recorded answers.
+var lsmpRun lsmpRunner = defaultLsmpRunner
+
 func runLsmp(args []string) int {
-	return runLsmpWithIO(args, os.Stdout, os.Stderr, defaultLsmpRunner)
+	return runLsmpWithIO(args, os.Stdout, os.Stderr, lsmpRun)
 }
 
 func runLsmpWithIO(args []string, stdout, stderr io.Writer, runner lsmpRunner) int {

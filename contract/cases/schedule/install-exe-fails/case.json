@@ -1,0 +1,17 @@
+{
+  "args": [
+    "schedule",
+    "install"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "",
+  "exe_error": "readlink /proc/self/exe: no such file or directory",
+  "mkdir_errors": null,
+  "os": "darwin",
+  "remove_error": "",
+  "remove_missing": false,
+  "uid": 501,
+  "write_error": ""
+}

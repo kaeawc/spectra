@@ -1,0 +1,14 @@
+{
+  "processes": [
+    {
+      "name": "Ev[31mil",
+      "pid": 7,
+      "heaviest": [
+        {
+          "symbol": "badsym name",
+          "samples": 9
+        }
+      ]
+    }
+  ]
+}

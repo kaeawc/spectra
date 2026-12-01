@@ -15,7 +15,9 @@ fi
 
 VERSION="$1"
 DIST_DIR="$(cd "$2" && pwd)"
-PUBLIC_KEY_FILE="$ROOT/packaging/release/spectra-release.pub"
+# The override lets the dry run in scripts/test-release-manifest.sh sign with a
+# throwaway key; the release job always uses the committed trust root.
+PUBLIC_KEY_FILE="${SPECTRA_RELEASE_PUBLIC_KEY_FILE:-$ROOT/packaging/release/spectra-release.pub}"
 
 if [[ ! -s "$PUBLIC_KEY_FILE" ]]; then
     echo "error: release trust root is missing or empty: $PUBLIC_KEY_FILE; generate and commit packaging/release/spectra-release.pub before releasing" >&2
@@ -26,9 +28,13 @@ if [[ -z "${SPECTRA_RELEASE_ED25519_KEY:-}" ]]; then
     exit 1
 fi
 
-archives=("$DIST_DIR"/*.tar.gz)
+# The manifest lists one CLI artifact per os and architecture, and the
+# manifest tool accepts only spectra_<version>_<os>_<arch>.tar.gz names, so the
+# desktop archives (spectra-desktop_*) stay out of it. SHA256SUMS and the
+# attestations cover them.
+archives=("$DIST_DIR"/spectra_*.tar.gz)
 if [[ ! -f "${archives[0]}" ]]; then
-    echo "error: no .tar.gz release archives found in $DIST_DIR" >&2
+    echo "error: no spectra_*.tar.gz release archives found in $DIST_DIR" >&2
     exit 1
 fi
 
@@ -44,9 +50,20 @@ run_tool() {
     fi
 }
 
-GOOS="$(go env GOOS)"
-GOARCH="$(go env GOARCH)"
-NATIVE_ARCHIVE="$DIST_DIR/spectra_${VERSION}_${GOOS}_${GOARCH}.tar.gz"
+# The archive this machine can run, named as scripts/dist.sh names it. The
+# manifest tool still runs through `go tool` (it lives in the protocol module),
+# but nothing here builds Spectra with Go.
+case "$(uname -s)" in
+    Darwin) HOST_OS=darwin ;;
+    Linux) HOST_OS=linux ;;
+    *) echo "error: unsupported OS $(uname -s)" >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+    x86_64 | amd64) HOST_ARCH=amd64 ;;
+    arm64 | aarch64) HOST_ARCH=arm64 ;;
+    *) echo "error: unsupported machine $(uname -m)" >&2; exit 1 ;;
+esac
+NATIVE_ARCHIVE="$DIST_DIR/spectra_${VERSION}_${HOST_OS}_${HOST_ARCH}.tar.gz"
 if [[ ! -f "$NATIVE_ARCHIVE" ]]; then
     echo "error: native archive not found for capabilities schema: $NATIVE_ARCHIVE" >&2
     exit 1
@@ -55,7 +72,7 @@ fi
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 tar -xzf "$NATIVE_ARCHIVE" -C "$tmp_dir"
-NATIVE_BIN="$tmp_dir/spectra_${VERSION}_${GOOS}_${GOARCH}/bin/spectra"
+NATIVE_BIN="$tmp_dir/spectra_${VERSION}_${HOST_OS}_${HOST_ARCH}/bin/spectra"
 if [[ ! -x "$NATIVE_BIN" ]]; then
     echo "error: native spectra binary missing or not executable in $NATIVE_ARCHIVE" >&2
     exit 1

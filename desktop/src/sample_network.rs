@@ -1,10 +1,10 @@
 //! Sample network readings for the Network page's headless scenes and tests: a window in which a
 //! build pulls dependencies while a few apps talk, what is listening, an empty first window
-//! still measuring, and an older Spectra without `spectra network top`.
+//! still measuring, and a system that can't measure traffic per process.
 
 use crate::app::App;
 use crate::groups::Nav;
-use crate::network::{Fail, parse_top};
+use crate::network::{Fail, top};
 use crate::sample::sample_scene;
 use crate::system::parse_network;
 
@@ -29,7 +29,7 @@ fn base(s: &mut App) {
 pub fn network_scene(s: &mut App) {
     base(s);
     s.show(Nav::Network);
-    s.network.top = Some(parse_top(TOP).expect("sample window parses"));
+    s.network.top = Some(top(&serde_json::from_str(TOP).expect("sample window reads")));
     s.network.updated = Some(s.now - 3.0);
 }
 
@@ -40,12 +40,11 @@ pub fn network_measuring_scene(s: &mut App) {
     s.network.sample_flight();
 }
 
-/// An older Spectra without `spectra network top`: what is listening still shows.
+/// A system that can't measure traffic per process: what is listening still shows.
 pub fn network_unsupported_scene(s: &mut App) {
     base(s);
     s.show(Nav::Network);
     s.network.error = Some(Fail::Unsupported(
-        "This Spectra has no `spectra network top`. Update Spectra to see which processes use the network."
-            .into(),
+        "Spectra can't measure traffic per process on this system.".into(),
     ));
 }

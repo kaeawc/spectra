@@ -1,0 +1,39 @@
+{"app_name":"Chatter","app_version":"3.0.1","bundleID":"com.example.chatter","timestamp":"2026-11-22 10:15:00.00 -0600","os_version":"macOS 15.6.1 (24G90)","bug_type":"309","incident_id":"INC-CHAT-2","name":"Chatter"}
+{
+  "procName" : "Chatter",
+  "procPath" : "/Applications/Chatter.app/Contents/MacOS/Chatter",
+  "pid" : 7050,
+  "exception" : {"type" : "EXC_BAD_ACCESS", "signal" : "SIGSEGV", "codes" : "0x0000000000000001, 0x0000000000000000", "subtype" : "KERN_INVALID_ADDRESS at 0x0000000000000000"},
+  "termination" : {"flags" : 0, "namespace" : "SIGNAL", "indicator" : "Segmentation fault: 11", "code" : 11, "byProc" : "exc handler", "byPid" : 7050},
+  "faultingThread" : 1,
+  "sharedCache" : {"base" : 6442450944, "size" : 1073741824, "uuid" : "9a8b7c6d-5e4f-3a2b-1c0d-e9f8a7b6c5d4"},
+  "threads" : [
+    {"id" : 9001, "queue" : "com.apple.main-thread", "frames" : [
+      {"imageIndex" : 0, "imageOffset" : 16384, "symbol" : "main", "symbolLocation" : 0},
+      {"imageIndex" : 1, "imageOffset" : 4660, "symbol" : "start", "symbolLocation" : 2840}
+    ]},
+    {"id" : 9002, "queue" : "sync.queue", "triggered" : true, "frames" : [
+      {"imageIndex" : 1, "imageOffset" : 37580, "symbol" : "__pthread_kill", "symbolLocation" : 8},
+      {"imageIndex" : 2, "imageOffset" : 74000, "symbol" : "Engine.run()", "symbolLocation" : 120},
+      {"imageIndex" : 3, "imageOffset" : 4660},
+      {"imageIndex" : 0, "imageOffset" : 171856},
+      {"imageIndex" : 4, "imageOffset" : 512},
+      {"imageIndex" : 5, "imageOffset" : 64},
+      {"imageIndex" : 6, "imageOffset" : 32},
+      {"imageIndex" : 0, "imageOffset" : 16384},
+      {"imageIndex" : -1, "imageOffset" : 123456789},
+      {"imageIndex" : 7, "imageOffset" : 4096}
+    ]},
+    {"id" : 9003, "name" : "Worker <io> & more", "frames" : []}
+  ],
+  "usedImages" : [
+    {"source" : "P", "arch" : "arm64", "base" : 4294967296, "size" : 524288, "uuid" : "11111111-2222-3333-4444-555555555555", "path" : "/Applications/Chatter.app/Contents/MacOS/Chatter", "name" : "Chatter"},
+    {"source" : "P", "arch" : "arm64e", "base" : 6678003712, "size" : 241664, "uuid" : "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "path" : "/usr/lib/system/libsystem_kernel.dylib", "name" : "libsystem_kernel.dylib"},
+    {"source" : "P", "arch" : "arm64", "base" : 4312793088, "size" : 131072, "uuid" : "33333333-4444-5555-6666-777777777777", "path" : "/Applications/Chatter.app/Contents/Frameworks/Engine.framework/Versions/A/Engine", "name" : "Engine"},
+    {"source" : "P", "arch" : "arm64", "base" : 4311744512, "size" : 16384, "uuid" : "22222222-3333-4444-5555-666666666666", "path" : "/Applications/Chatter.app/Contents/PlugIns/Gone.bundle/Contents/MacOS/Gone", "name" : "Gone"},
+    {"source" : "P", "arch" : "arm64", "base" : 4313841664, "size" : 16384, "uuid" : "44444444-5555-6666-7777-888888888888", "path" : "/Applications/Chatter.app/Contents/Frameworks/Stripped.framework/Versions/A/Stripped", "name" : "Stripped"},
+    {"source" : "P", "arch" : "arm64e", "base" : 8589934592, "size" : 16384, "uuid" : "66666666-0000-0000-0000-000000000000", "path" : "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit", "name" : "AppKit"},
+    {"source" : "P", "arch" : "arm64", "base" : 4314890240, "size" : 16384, "uuid" : "55555555-6666-7777-8888-999999999999", "path" : "/Applications/Chatter.app/Contents/Frameworks/Locked.framework/Versions/A/Locked", "name" : "Locked"},
+    {"size" : 0, "source" : "A", "base" : 0, "uuid" : "00000000-0000-0000-0000-000000000000"}
+  ]
+}

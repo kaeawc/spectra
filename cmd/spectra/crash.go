@@ -14,15 +14,32 @@ import (
 	"github.com/kaeawc/spectra/internal/crashready"
 	"github.com/kaeawc/spectra/internal/crashreport"
 	"github.com/kaeawc/spectra/internal/detect"
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
 	"github.com/kaeawc/spectra/internal/proc"
 )
 
+// crashEnv is what `spectra crash` reads besides its flags: the reports and
+// report directories, the binaries images are checked against, the
+// source-line resolver's seams and the readiness host.
+type crashEnv struct {
+	fsys   fsutil.ReadFS
+	open   crashreport.OpenFunc
+	source crashreport.SourceLineOptions
+	host   crashready.Host
+}
+
+// crashSeams supplies `spectra crash` its crashEnv; contract tests replace it.
+var crashSeams = func() crashEnv {
+	return crashEnv{fsys: fsutil.OS, open: crashreport.OpenOS, source: defaultSourceLineOptions(), host: crashready.NewLiveHost()}
+}
+
 func runCrash(args []string) int {
-	return runCrashWithIO(args, os.Stdout, os.Stderr, detect.Detect)
+	return runCrashWithIO(args, os.Stdout, os.Stderr, func(p string) (detect.Result, error) { return inspectDetect(p, detect.Options{}) })
 }
 
 func runCrashWithIO(args []string, stdout, stderr io.Writer, inspect func(string) (detect.Result, error)) int {
+	env := crashSeams()
 	sub := ""
 	rest := args
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
@@ -32,9 +49,9 @@ func runCrashWithIO(args []string, stdout, stderr io.Writer, inspect func(string
 	case "", "readiness":
 		return runCrashReadiness(rest, stdout, stderr, inspect)
 	case "inspect":
-		return runCrashInspect(rest, stdout, stderr, os.ReadFile, crashreport.OpenOS, defaultSourceLineOptions())
+		return runCrashInspect(rest, stdout, stderr, env.fsys.ReadFile, env.open, env.source)
 	case "resource":
-		return runCrashResource(rest, stdout, stderr, os.ReadFile)
+		return runCrashResource(rest, stdout, stderr, env.fsys.ReadFile)
 	case "list":
 		return runCrashList(rest, stdout, stderr)
 	case "signatures":
@@ -282,7 +299,7 @@ func runCrashReadiness(args []string, stdout, stderr io.Writer, inspect func(str
 		}
 	}
 
-	report := crashready.Evaluate(crashready.NewLiveHost(), app)
+	report := crashready.Evaluate(crashSeams().host, app)
 
 	if *asJSON {
 		enc := json.NewEncoder(stdout)

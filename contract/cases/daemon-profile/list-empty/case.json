@@ -1,0 +1,22 @@
+{
+  "os": "darwin",
+  "requests": [
+    {
+      "method": "profile.list"
+    },
+    {
+      "method": "profile.list",
+      "params": null
+    },
+    {
+      "method": "profile.list",
+      "params": {}
+    },
+    {
+      "method": "profile.list",
+      "params": {
+        "x": 1
+      }
+    }
+  ]
+}

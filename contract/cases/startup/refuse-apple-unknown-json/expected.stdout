@@ -1,0 +1,18 @@
+{
+  "action": "enable",
+  "label": "com.apple.nope",
+  "refused": true,
+  "reason": "apple_label",
+  "message": "refusing to enable Apple item com.apple.nope: macOS components can break when disabled; run the command yourself if you are sure",
+  "commands": [],
+  "unreadable_plists": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ]
+}

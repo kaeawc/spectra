@@ -1,0 +1,1 @@
+decode impact inputs: json: cannot unmarshal number 1e400 into Go struct field .plain.billed_energy_j of type float64

@@ -1,0 +1,102 @@
+{
+  "root": "/w/tree",
+  "duration_ms": 3000,
+  "interval_ms": 1000,
+  "polls": 3,
+  "polls_failed": 0,
+  "events": [
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/a.log",
+      "time": "2026-11-23T04:00:01-06:00",
+      "size": 200
+    },
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/a.log",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 300
+    },
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/b.txt",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 5
+    },
+    {
+      "event": "removed",
+      "kind": "symlink",
+      "path": "/w/tree/link",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 96
+    },
+    {
+      "event": "created",
+      "kind": "file",
+      "path": "/w/tree/link",
+      "time": "2026-11-23T04:00:02-06:00",
+      "size": 7
+    },
+    {
+      "event": "modified",
+      "kind": "file",
+      "path": "/w/tree/a.log",
+      "time": "2026-11-23T04:00:03-06:00",
+      "size": 400
+    },
+    {
+      "event": "created",
+      "kind": "dir",
+      "path": "/w/tree/empty/nested",
+      "time": "2026-11-23T04:00:03-06:00",
+      "size": 96
+    }
+  ],
+  "summary": {
+    "counts": {
+      "created": 2,
+      "modified": 4,
+      "removed": 1
+    },
+    "total_events": 7,
+    "busiest_files": [
+      {
+        "path": "/w/tree/a.log",
+        "events": 3,
+        "exists": true
+      },
+      {
+        "path": "/w/tree/link",
+        "events": 2
+      },
+      {
+        "path": "/w/tree/b.txt",
+        "events": 1,
+        "exists": true
+      }
+    ],
+    "busiest_dirs": [
+      {
+        "path": "/w/tree",
+        "events": 6
+      },
+      {
+        "path": "/w/tree/empty",
+        "events": 1
+      }
+    ],
+    "distinct_files": 3,
+    "distinct_dirs": 2,
+    "tracked_entries": 4,
+    "truncated": true,
+    "truncation_note": "tree exceeded --max-entries (4); 4 entries tracked; changes to entries beyond the cap are not seen"
+  },
+  "limitations": [
+    "polling misses files that appear and vanish between polls",
+    "multiple writes within one interval count as one modification",
+    "holders are the processes with the file open when the watch ended, not necessarily the writers"
+  ]
+}

@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"helper.net_capture.start: invalid capture interface \"en0;x\""}}
+{"jsonrpc":"2.0","id":1,"result":{"duration_ms":30000,"handle":"netcap-2","interface":"lo0","output_path":"/var/tmp/spectra-netcap/self/netcap-2-02030405060708090a0b0c0d0e0f1011.pcap"}}
+{"jsonrpc":"2.0","id":1,"result":{"handle":"netcap-2","output_path":"/var/tmp/spectra-netcap/self/netcap-2-02030405060708090a0b0c0d0e0f1011.pcap","size_bytes":4,"stopped":true,"wait_error":"context canceled"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":"self","method":"helper.net_capture.start","ok":false,"duration_ms":0,"error":"helper.net_capture.start: invalid capture interface \"en0;x\""}
+{"time":"2026-11-20T17:00:00Z","uid":"self","method":"helper.net_capture.start","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.net_capture.stop","ok":true,"duration_ms":0}

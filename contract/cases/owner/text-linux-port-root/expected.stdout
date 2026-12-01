@@ -1,0 +1,13 @@
+Owners of tcp:8080:
+  101  user  python3  listen tcp 0.0.0.0:8080 fd 6
+      exe: /usr/bin/python3.12
+      started: 2026-11-22T16:53:20-06:00
+      parents: bash (100) <- init (1)
+  102  user  python3  listen tcp 0.0.0.0:8080 fd 6
+      exe: /usr/bin/node
+      started: 2026-11-22T19:40:00-06:00
+      parents: bash (100) <- init (1)
+  102  user  node  connected tcp 10.0.0.2:8080->10.0.0.9:4444 fd 9
+      exe: /usr/bin/node
+      started: 2026-11-22T19:40:00-06:00
+      parents: bash (100) <- init (1)

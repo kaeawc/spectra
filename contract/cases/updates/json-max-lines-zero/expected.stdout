@@ -1,0 +1,279 @@
+{
+  "entries": [
+    {
+      "timestamp": "2026-11-10T00:00:00-06:00",
+      "hostname": "mac",
+      "process": "installer",
+      "pid": 57,
+      "message": "second rotation"
+    },
+    {
+      "timestamp": "2026-11-15T01:02:03-06:00",
+      "hostname": "mac",
+      "process": "installer",
+      "pid": 55,
+      "message": "from the first rotation"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 513,
+      "message": "tie 13"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 510,
+      "message": "tie 10"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 528,
+      "message": "tie 28"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 501,
+      "message": "tie 01"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 522,
+      "message": "tie 22"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 519,
+      "message": "tie 19"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 504,
+      "message": "tie 04"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 516,
+      "message": "tie 16"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 507,
+      "message": "tie 07"
+    },
+    {
+      "timestamp": "2026-11-19T07:07:07-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 525,
+      "message": "tie 25"
+    },
+    {
+      "timestamp": "2026-11-20T09:15:02-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 412,
+      "message": "Starting scan"
+    },
+    {
+      "timestamp": "2026-11-21T08:00:00-06:00",
+      "hostname": "mac",
+      "process": "Software Update Notification Manager",
+      "pid": 777,
+      "message": "a process name with spaces"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 506,
+      "message": "tie 06"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 520,
+      "message": "tie 20"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 511,
+      "message": "tie 11"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 512,
+      "message": "tie 12"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 514,
+      "message": "tie 14"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "installer",
+      "pid": 56,
+      "message": "tie from gz"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 508,
+      "message": "tie 08"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 505,
+      "message": "tie 05"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 517,
+      "message": "tie 17"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 518,
+      "message": "tie 18"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 503,
+      "message": "tie 03"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 509,
+      "message": "tie 09"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 521,
+      "message": "tie 21"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 502,
+      "message": "tie 02"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 523,
+      "message": "tie 23"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 524,
+      "message": "tie 24"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 515,
+      "message": "tie 15"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 526,
+      "message": "tie 26"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 527,
+      "message": "tie 27"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 500,
+      "message": "tie 00"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 529,
+      "message": "tie 29"
+    },
+    {
+      "timestamp": "2026-11-22T10:00:00-06:00",
+      "hostname": "mac",
+      "process": "softwareupdated",
+      "pid": 1215752191,
+      "message": "pid overflow wraps"
+    },
+    {
+      "timestamp": "2026-11-22T23:59:59Z",
+      "hostname": "mac",
+      "process": "system_installd",
+      "pid": 901,
+      "message": "Install complete"
+    },
+    {
+      "timestamp": "2026-11-23T09:30:00+01:00",
+      "hostname": "mac",
+      "process": "installd",
+      "pid": 88,
+      "message": "PackageKit: Installing \"Example \u003cTool\u003e \u0026 more\""
+    }
+  ],
+  "history": {
+    "entries": null,
+    "collected_at": "0001-01-01T00:00:00Z"
+  },
+  "files_read": [
+    "/var/log/install.log",
+    "/var/log/install.log.0.gz",
+    "/var/log/install.log.1.gz"
+  ]
+}

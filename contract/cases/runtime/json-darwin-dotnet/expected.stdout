@@ -1,0 +1,16 @@
+{
+  "pid": 770,
+  "command": "dotnet",
+  "runtime": "dotnet",
+  "evidence": "executable is the .NET/Mono runtime",
+  "capabilities": [
+    {
+      "name": "traces, dumps, GC heap",
+      "how": "dotnet-trace / dotnet-dump / dotnet-gcdump against pid 770 via its diagnostic socket"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 770"
+    }
+  ]
+}

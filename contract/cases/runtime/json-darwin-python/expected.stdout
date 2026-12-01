@@ -1,0 +1,16 @@
+{
+  "pid": 760,
+  "command": "python3",
+  "runtime": "python",
+  "evidence": "python executable",
+  "capabilities": [
+    {
+      "name": "native stack sample",
+      "how": "py-spy dump --pid 760"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 760"
+    }
+  ]
+}

@@ -106,7 +106,7 @@ pub fn host_scene(s: &mut App) {
 /// The build Mac's page with its Java processes opened.
 pub fn host_group_scene(s: &mut App) {
     host_scene(s);
-    let procs: Vec<&crate::procs::Process> =
+    let procs: Vec<&crate::procs::Info> =
         s.hosts.list[0].procs.get().into_iter().flatten().collect();
     let sort = crate::groups::Sort {
         key: crate::groups::SortKey::Cpu,

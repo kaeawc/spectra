@@ -1,0 +1,50 @@
+{
+  "AID": "",
+  "BID": "",
+  "Sections": [
+    {
+      "Name": "host",
+      "Changes": null
+    },
+    {
+      "Name": "apps",
+      "Changes": null
+    },
+    {
+      "Name": "jdks",
+      "Changes": null
+    },
+    {
+      "Name": "brew_formulae",
+      "Changes": null
+    },
+    {
+      "Name": "active_runtimes",
+      "Changes": null
+    },
+    {
+      "Name": "listening_ports",
+      "Changes": null
+    },
+    {
+      "Name": "vpn",
+      "Changes": null
+    },
+    {
+      "Name": "path_dirs",
+      "Changes": null
+    },
+    {
+      "Name": "system_limits",
+      "Changes": null
+    },
+    {
+      "Name": "sysctls",
+      "Changes": null
+    },
+    {
+      "Name": "install_history",
+      "Changes": null
+    }
+  ]
+}

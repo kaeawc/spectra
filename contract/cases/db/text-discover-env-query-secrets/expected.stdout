@@ -1,0 +1,9 @@
+=== Database discovery ===
+
+connection env vars (6):
+  DATABASE_URL     [redacted] (postgres)
+  POSTGRES_URL     postgresql://app:[redacted]@db.internal/orders?sslpassword=[redacted]&PASSWORD=[redacted]&application_name=svc (postgres)
+  POSTGRES_DSN     [redacted] (mongodb)
+  MONGODB_URI      [redacted] (mongodb)
+  MONGO_URL        [redacted] (mongodb)
+  REDIS_URL        redis://cache:6379/0?password=[redacted]&dial_timeout=3 (redis)

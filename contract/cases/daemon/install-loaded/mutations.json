@@ -1,0 +1,44 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/Library/LaunchAgents",
+    "mode": "0700"
+  },
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/Library/Logs/Spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist",
+    "mode": "0644",
+    "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003cplist version=\"1.0\"\u003e\u003cdict\u003e\n\u003ckey\u003eLabel\u003c/key\u003e\u003cstring\u003edev.spectra.daemon\u003c/string\u003e\n\u003ckey\u003eStandardOutPath\u003c/key\u003e\u003cstring\u003e/Users/user/Library/Logs/Spectra/daemon.launchd.out.log\u003c/string\u003e\n\u003ckey\u003eStandardErrorPath\u003c/key\u003e\u003cstring\u003e/Users/user/Library/Logs/Spectra/daemon.launchd.err.log\u003c/string\u003e\n\u003ckey\u003eProcessType\u003c/key\u003e\u003cstring\u003eBackground\u003c/string\u003e\n\u003ckey\u003eProgramArguments\u003c/key\u003e\u003carray\u003e\u003cstring\u003e/usr/local/bin/spectra\u003c/string\u003e\u003cstring\u003edaemon\u003c/string\u003e\u003cstring\u003erun\u003c/string\u003e\u003c/array\u003e\n\u003ckey\u003eRunAtLoad\u003c/key\u003e\u003ctrue/\u003e\n\u003ckey\u003eKeepAlive\u003c/key\u003e\u003cdict\u003e\u003ckey\u003eSuccessfulExit\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\n\u003ckey\u003eNice\u003c/key\u003e\u003cinteger\u003e10\u003c/integer\u003e\n\u003ckey\u003eLowPriorityIO\u003c/key\u003e\u003ctrue/\u003e\n\u003ckey\u003eThrottleInterval\u003c/key\u003e\u003cinteger\u003e30\u003c/integer\u003e\n\u003c/dict\u003e\u003c/plist\u003e\n"
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "print",
+      "gui/501/dev.spectra.daemon"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootstrap",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.daemon.plist"
+    ]
+  }
+]

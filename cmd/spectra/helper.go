@@ -75,7 +75,7 @@ func runInstallHelper(args []string) int {
 	}
 
 	opts := helperInstallOptions{RequireSigned: *requireSigned}
-	if err := installHelper(defaultHelperInstallDeps(), opts); err != nil {
+	if err := installHelper(newHelperInstallDeps(), opts); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -268,7 +268,7 @@ func runUninstallHelper(args []string) int {
 		return 2
 	}
 
-	if err := uninstallHelper(defaultHelperInstallDeps()); err != nil {
+	if err := uninstallHelper(newHelperInstallDeps()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -314,7 +314,7 @@ func runHelperStatus(args []string) int {
 		return 2
 	}
 
-	if err := helperStatus(defaultHelperInstallDeps()); err != nil {
+	if err := helperStatus(newHelperInstallDeps()); err != nil {
 		if helperclient.IsUnavailable(err) {
 			return 1
 		}
@@ -337,6 +337,13 @@ func helperStatus(deps helperInstallDeps) error {
 	fmt.Printf("spectra-helper: running — %v\n", h)
 	return nil
 }
+
+// newHelperInstallDeps and helperInstallOS are vars only so the contract
+// recorder can run install-helper against a recorded host.
+var (
+	newHelperInstallDeps = defaultHelperInstallDeps
+	helperInstallOS      = hostos.Current
+)
 
 func defaultHelperInstallDeps() helperInstallDeps {
 	return helperInstallDeps{
@@ -387,7 +394,7 @@ func sudoCommandAllowed(name string) bool {
 
 // installHelperCmd dispatches install-helper subcommands.
 func runInstallHelperCmd(args []string) int {
-	switch hostos.Current() {
+	switch helperInstallOS() {
 	case hostos.Darwin, hostos.Linux:
 		// supported below
 	default:
@@ -399,13 +406,13 @@ func runInstallHelperCmd(args []string) int {
 		case "--status", "status":
 			return runHelperStatus(args[1:])
 		case "uninstall":
-			if hostos.Current() == hostos.Linux {
+			if helperInstallOS() == hostos.Linux {
 				return runUninstallHelperLinux(args[1:])
 			}
 			return runUninstallHelper(args[1:])
 		}
 	}
-	if hostos.Current() == hostos.Linux {
+	if helperInstallOS() == hostos.Linux {
 		return runInstallHelperLinux(args)
 	}
 	return runInstallHelper(args)

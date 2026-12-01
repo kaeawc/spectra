@@ -1,0 +1,434 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "request",
+      "method": "jvm.explain"
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": -4
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": "12"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": [
+        12
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats"
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": {
+        "pid": -4
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": {
+        "pid": "12"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": [
+        12
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram"
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {
+        "pid": -4
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {
+        "pid": "12"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": [
+        12
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump"
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": {
+        "pid": -4
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": {
+        "pid": "12"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": [
+        12
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory"
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": {
+        "pid": -4
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": {
+        "pid": "12"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": [
+        12
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt"
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {}
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {
+        "pid": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {
+        "pid": -4
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {
+        "pid": "12"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {
+        "pid": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": [
+        12
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {
+        "pid": 12,
+        "suspects": -1
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {
+        "pid": 12,
+        "suspects": "x"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {
+        "pid": 12,
+        "mode": "baseline"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {
+        "pid": 12,
+        "mode": 5
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "samples": -1
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "samples": 121
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "interval_ms": -1
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "interval_ms": 600001
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "samples": 3,
+        "interval_ms": 600000
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "interval_ms": 9223372036854775807
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "soft_refs": "yes"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "samples": "3"
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12,
+        "interval_ms": 1.5
+      }
+    }
+  ]
+}

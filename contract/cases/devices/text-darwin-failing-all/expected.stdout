@@ -1,0 +1,7 @@
+android     error: adb devices -l: exit 1: error: protocol fault (couldn't read status): Connection reset by peer
+simulators  error: xcrun simctl list devices: signal: killed
+devices  4 booted (1 simulators, 3 emulators), 2 in the last 5m0s
+device   simulator 0A1B2C3D-1111-2222-3333-444455556666  pid 600    2 procs   21.4% cpu  age 3m0s  recent
+device   emulator  Pixel_7  pid 801    2 procs   64.3% cpu  age 2h0m0s
+device   emulator  Tablet  pid 821    2 procs   40.5% cpu  age 4m0s  recent
+device   emulator  Wear  pid 830    1 procs    0.0% cpu  age 3h0m0s

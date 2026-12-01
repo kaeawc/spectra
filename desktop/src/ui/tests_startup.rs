@@ -1,6 +1,6 @@
 //! Headless runs of the Startup page: the sidebar row, the read and its failure, the filters,
 //! the link to a running item's process, and Disable / Enable behind its confirmation, with a
-//! fake Spectra that records what it was asked and changes nothing.
+//! fake command layer that records what it was asked and changes nothing.
 
 use std::sync::Arc;
 
@@ -10,8 +10,8 @@ use crate::app::{App, init};
 use crate::groups::Nav;
 use crate::sample::sample_scene;
 use crate::sample_startup::{startup_failed_scene, startup_scene};
-use crate::startup::tests::Fake;
-use crate::startup::{ChangeStatus, Ran};
+use crate::startup::tests::{Asked, Fake};
+use crate::startup::{Action, ChangeStatus, list_options, services_options};
 
 const BREW: &str = "su-com.github.domt4.homebrew-autoupdate";
 const TOOLBOX: &str = "su-com.jetbrains.toolbox";
@@ -22,7 +22,7 @@ const WATCHMAN: &str = "su-com.github.facebook.watchman";
 fn scene_with(f: fn(&mut App), fake: Fake) -> (Runtime<App>, Arc<Fake>) {
     let fake = Arc::new(fake);
     let mut s = init();
-    s.startup.runner = fake.clone();
+    s.startup.source = fake.clone();
     s.startup.threaded = false;
     f(&mut s);
     let env = Env {
@@ -105,8 +105,8 @@ fn the_startup_row_sits_under_the_machine_and_opens_the_page_with_a_read() {
         2,
         "one listing and one services read: {calls:?}"
     );
-    assert_eq!(calls[0], ["startup", "list", "--json", "--scope", "all"]);
-    assert_eq!(calls[1], ["services", "--json", "--domain", "all"]);
+    assert_eq!(calls[0], Asked::List(list_options(false)));
+    assert_eq!(calls[1], Asked::Services(services_options()));
     assert!(
         fake.changes().is_empty(),
         "opening the page changes nothing"
@@ -158,11 +158,7 @@ fn a_failed_read_says_why_and_try_again_reads_again() {
 #[test]
 fn a_failed_refresh_keeps_the_list_and_says_why() {
     let fake = Fake {
-        list: Ok(Ran {
-            code: Some(1),
-            stdout: String::new(),
-            stderr: "startup: launchctl print system: exit status 5\n".into(),
-        }),
+        list: Err("startup: launchctl print system: exit status 5".into()),
         ..Fake::new()
     };
     let (mut rt, _) = scene_with(startup_scene, fake);
@@ -193,10 +189,7 @@ fn the_filters_keep_running_items_and_showing_apple_reads_it() {
     press(&mut rt, "su-not-apple");
     land(&mut rt);
     assert!(!rt.state.startup.not_apple);
-    assert_eq!(
-        fake.calls()[0].last().map(String::as_str),
-        Some("--include-apple")
-    );
+    assert_eq!(fake.calls()[0], Asked::List(list_options(true)));
     // The fake answers the same listing; the services' Apple jobs now show.
     assert!(has(&mut rt, "su-com.apple.Finder"));
     press(&mut rt, "su-not-apple");
@@ -272,23 +265,18 @@ fn disable_sends_exactly_one_change_with_the_label_after_the_confirmation() {
     settle(&mut rt);
     assert_eq!(
         fake.changes(),
-        vec![vec![
-            "startup",
-            "disable",
-            "--json",
-            "--scope",
-            "user",
-            "--",
-            "com.github.facebook.watchman"
-        ]],
+        vec![(Action::Disable, "com.github.facebook.watchman".to_owned())],
         "one press, one change"
     );
     land(&mut rt);
     assert_eq!(fake.changes().len(), 1, "landing sends no other change");
     let out = text_of(&mut rt, "su-outcome-text").unwrap();
     assert!(out.starts_with("watchman is disabled."), "{out}");
-    let reads = fake.calls().iter().filter(|c| c[1] == "list").count();
-    assert_eq!(reads, 1, "the list is read again after the change");
+    assert_eq!(
+        fake.lists().len(),
+        1,
+        "the list is read again after the change"
+    );
     press(&mut rt, "su-outcome-dismiss");
     assert!(rt.state.startup.outcome.is_none());
 }
@@ -328,20 +316,15 @@ fn a_disabled_agent_offers_enable() {
     press(&mut rt, &format!("{BREW}-act"));
     assert_eq!(
         rt.state.startup.confirm.as_ref().map(|a| a.action),
-        Some(crate::startup::Action::Enable)
+        Some(Action::Enable)
     );
     press(&mut rt, "su-confirm-send");
     assert_eq!(
         fake.changes(),
-        vec![vec![
-            "startup",
-            "enable",
-            "--json",
-            "--scope",
-            "user",
-            "--",
-            "com.github.domt4.homebrew-autoupdate"
-        ]]
+        vec![(
+            Action::Enable,
+            "com.github.domt4.homebrew-autoupdate".to_owned()
+        )]
     );
 }
 
@@ -370,7 +353,7 @@ fn system_items_and_login_items_show_the_action_off_with_why() {
             .and_then(|l| l.items.iter().find(|i| i.label == "com.docker.vmnetd"))
             .map(|i| i.plist_path.clone())
             .unwrap();
-        s.ask_startup("com.docker.vmnetd", &path, crate::startup::Action::Disable)
+        s.ask_startup("com.docker.vmnetd", &path, Action::Disable)
     });
     assert!(
         rt.state.startup.confirm.is_none(),
@@ -386,11 +369,7 @@ fn system_items_and_login_items_show_the_action_off_with_why() {
 #[test]
 fn a_refused_or_failed_change_shows_what_spectra_said() {
     let fake = Fake {
-        change: Ok(Ran {
-            code: Some(3),
-            stdout: crate::sample_startup::REFUSED_JSON.into(),
-            stderr: String::new(),
-        }),
+        change: Ok((crate::sample_startup::refused(), None)),
         ..Fake::new()
     };
     let (mut rt, fake) = scene_with(startup_scene, fake);
@@ -408,16 +387,10 @@ fn a_refused_or_failed_change_shows_what_spectra_said() {
         rt.state.startup.outcome.as_ref().unwrap().status,
         ChangeStatus::Refused(_)
     ));
-    assert!(
-        !fake.calls().iter().any(|c| c[1] == "list"),
-        "nothing changed, so no re-read"
-    );
+    assert!(fake.lists().is_empty(), "nothing changed, so no re-read");
 
     let fake = Fake {
-        change: Err(
-            "Couldn't run spectra: No such file or directory. Install Spectra or set SPECTRA_BIN."
-                .into(),
-        ),
+        change: Err("spectra took longer than 150 s and was stopped".into()),
         ..Fake::new()
     };
     let (mut rt, _) = scene_with(startup_scene, fake);
@@ -426,7 +399,7 @@ fn a_refused_or_failed_change_shows_what_spectra_said() {
     land(&mut rt);
     let out = text_of(&mut rt, "su-outcome-text").unwrap();
     assert!(
-        out.starts_with("Couldn't disable JetBrains Toolbox: Couldn't run spectra"),
+        out.starts_with("Couldn't disable JetBrains Toolbox: spectra took longer than 150 s"),
         "{out}"
     );
 }
@@ -442,7 +415,7 @@ fn while_a_change_is_on_its_way_nothing_else_can_be_asked() {
         s.ask_startup(
             "com.github.facebook.watchman",
             "/Users/me/Library/LaunchAgents/com.github.facebook.watchman.plist",
-            crate::startup::Action::Disable,
+            Action::Disable,
         )
     });
     assert!(rt.state.startup.confirm.is_none());
@@ -475,13 +448,7 @@ fn the_row_stays_off_until_the_re_read_after_a_change_lands() {
     ));
     assert!(rt.state.startup.busy(), "the old rows are still on screen");
     assert!(!rt.state.startup.sending());
-    rt.update(|s, _| {
-        s.ask_startup(
-            TOOLBOX_LABEL,
-            TOOLBOX_PLIST,
-            crate::startup::Action::Disable,
-        )
-    });
+    rt.update(|s, _| s.ask_startup(TOOLBOX_LABEL, TOOLBOX_PLIST, Action::Disable));
     assert!(
         rt.state.startup.confirm.is_none(),
         "nothing opens meanwhile"
@@ -533,7 +500,7 @@ fn two_rows_sharing_a_label_act_only_on_their_own() {
         s.ask_startup(
             TOOLBOX_LABEL,
             "/Users/me/Library/LaunchAgents/elsewhere.plist",
-            crate::startup::Action::Disable,
+            Action::Disable,
         );
     });
     let ask = rt.state.startup.confirm.clone().expect("the twin asks");

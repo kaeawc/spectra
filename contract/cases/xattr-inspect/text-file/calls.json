@@ -1,0 +1,30 @@
+[
+  {
+    "name": "xattr",
+    "args": [
+      "-p",
+      "com.apple.metadata:kMDItemWhereFroms",
+      "/Users/user/Downloads/tool.pkg"
+    ],
+    "stdout_b64": "YnBsaXN0MDCiAQJfEB9odHRwczovL2RsLmV4YW1wbGUuY29tL3Rvb2wucGtnXxAUaHR0cHM6Ly9leGFtcGxlLmNvbS8gCAsrAA==",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "-p",
+      "com.apple.quarantine",
+      "/Users/user/Downloads/tool.pkg"
+    ],
+    "stdout": "0083;66d1a400;Safari;A1B2C3D4-0000-0000-0000-000000000000\n",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/tool.pkg"
+    ],
+    "stdout": "com.apple.quarantine\ncom.apple.metadata:kMDItemWhereFroms\ncom.apple.provenance\ncom.apple.macl\ncom.apple.FinderInfo\n",
+    "exit_code": 0
+  }
+]

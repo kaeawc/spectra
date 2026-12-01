@@ -1,0 +1,14 @@
+[
+  {
+    "name": "atos",
+    "args": [
+      "-o",
+      "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "-l",
+      "0x100000000",
+      "0x100004000"
+    ],
+    "stdout": "\u003cb\u003e\u0026amp;\u003c/b\u003e\n",
+    "exit_code": 0
+  }
+]

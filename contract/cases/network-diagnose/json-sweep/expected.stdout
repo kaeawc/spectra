@@ -1,0 +1,2613 @@
+{
+  "network": {
+    "default_route_iface": "en0",
+    "default_route_gw": "192.168.1.1",
+    "dns_servers": [
+      "192.168.1.1",
+      "1.1.1.1",
+      "2606:4700:4700::1111"
+    ],
+    "proxy": {
+      "http": "gateway.zscaler.net:9480"
+    },
+    "hosts_overrides": [
+      {
+        "ip": "10.0.0.5",
+        "names": [
+          "internal.corp.example.com"
+        ]
+      },
+      {
+        "ip": "192.168.50.10",
+        "names": [
+          "dev-db.local",
+          "devdb"
+        ]
+      }
+    ],
+    "listening_ports": [
+      {
+        "port": 22,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 1,
+        "command": "launchd",
+        "user": "root"
+      },
+      {
+        "port": 7000,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 512,
+        "command": "ControlCe",
+        "user": "user"
+      },
+      {
+        "port": 3000,
+        "proto": "tcp",
+        "local_addr": "127.0.0.1",
+        "pid": 730,
+        "command": "node",
+        "user": "user"
+      },
+      {
+        "port": 3000,
+        "proto": "tcp",
+        "local_addr": "[::1]",
+        "pid": 730,
+        "command": "node",
+        "user": "user"
+      },
+      {
+        "port": 5432,
+        "proto": "tcp",
+        "local_addr": "127.0.0.1",
+        "pid": 810,
+        "command": "postgres",
+        "user": "user"
+      },
+      {
+        "port": 8080,
+        "proto": "tcp",
+        "local_addr": "*",
+        "pid": 900,
+        "command": "com.docke",
+        "user": "user"
+      },
+      {
+        "port": 9229,
+        "proto": "tcp",
+        "local_addr": "[::1]",
+        "pid": 412,
+        "command": "rapportd",
+        "user": "user"
+      }
+    ],
+    "process_throughput": [
+      {
+        "pid": 400,
+        "command": "Google Chrome H",
+        "bytes_in_per_sec": 52000,
+        "bytes_out_per_sec": 4100
+      },
+      {
+        "pid": 730,
+        "command": "node",
+        "bytes_in_per_sec": 700,
+        "bytes_out_per_sec": 300
+      },
+      {
+        "pid": 820,
+        "command": "ssh",
+        "bytes_in_per_sec": 1000,
+        "bytes_out_per_sec": 0
+      },
+      {
+        "pid": 300,
+        "command": "mDNSResponder",
+        "bytes_in_per_sec": 0,
+        "bytes_out_per_sec": 1000
+      },
+      {
+        "pid": 901,
+        "command": "Slack Helper",
+        "bytes_in_per_sec": 2048,
+        "bytes_out_per_sec": 100
+      },
+      {
+        "pid": 902,
+        "command": "zoom.us",
+        "bytes_in_per_sec": 80000,
+        "bytes_out_per_sec": 90000
+      },
+      {
+        "pid": 903,
+        "command": "Dropbox",
+        "bytes_in_per_sec": 10,
+        "bytes_out_per_sec": 10
+      },
+      {
+        "pid": 904,
+        "command": "OneDrive",
+        "bytes_in_per_sec": 20,
+        "bytes_out_per_sec": 0
+      },
+      {
+        "pid": 905,
+        "command": "curl",
+        "bytes_in_per_sec": 300000,
+        "bytes_out_per_sec": 500
+      },
+      {
+        "pid": 906,
+        "command": "Spotify Helper",
+        "bytes_in_per_sec": 4000,
+        "bytes_out_per_sec": 4000
+      },
+      {
+        "pid": 907,
+        "command": "Mail",
+        "bytes_in_per_sec": 1,
+        "bytes_out_per_sec": 1
+      }
+    ],
+    "vpn_active": true,
+    "vpn_interfaces": [
+      "utun3",
+      "utun4"
+    ]
+  },
+  "processes": [
+    {
+      "pid": 1,
+      "command": "launchd"
+    },
+    {
+      "pid": 88,
+      "command": "WindowServer"
+    },
+    {
+      "pid": 400,
+      "command": "Google Chrome"
+    },
+    {
+      "pid": 401,
+      "command": "Google Chrome Helper (Renderer)"
+    },
+    {
+      "pid": 500,
+      "command": "Xcode"
+    },
+    {
+      "pid": 510,
+      "command": "xcodebuild"
+    },
+    {
+      "pid": 600,
+      "command": "launchd_sim"
+    },
+    {
+      "pid": 610,
+      "command": "SpringBoard"
+    },
+    {
+      "pid": 650,
+      "command": "Terminal"
+    },
+    {
+      "pid": 700,
+      "command": "-zsh"
+    },
+    {
+      "pid": 710,
+      "command": "java"
+    },
+    {
+      "pid": 720,
+      "command": "clang"
+    },
+    {
+      "pid": 730,
+      "command": "node"
+    },
+    {
+      "pid": 740,
+      "command": "\u003cdefunct\u003e"
+    },
+    {
+      "pid": 750,
+      "command": "stale-agent"
+    }
+  ],
+  "throughput": [
+    {
+      "pid": 400,
+      "command": "Google Chrome H",
+      "bytes_in_per_sec": 52000,
+      "bytes_out_per_sec": 4100
+    },
+    {
+      "pid": 730,
+      "command": "node",
+      "bytes_in_per_sec": 700,
+      "bytes_out_per_sec": 300
+    }
+  ],
+  "top_throughput": [
+    {
+      "pid": 905,
+      "command": "curl",
+      "bytes_in_per_sec": 300000,
+      "bytes_out_per_sec": 500
+    },
+    {
+      "pid": 902,
+      "command": "zoom.us",
+      "bytes_in_per_sec": 80000,
+      "bytes_out_per_sec": 90000
+    },
+    {
+      "pid": 400,
+      "command": "Google Chrome H",
+      "bytes_in_per_sec": 52000,
+      "bytes_out_per_sec": 4100
+    },
+    {
+      "pid": 906,
+      "command": "Spotify Helper",
+      "bytes_in_per_sec": 4000,
+      "bytes_out_per_sec": 4000
+    },
+    {
+      "pid": 901,
+      "command": "Slack Helper",
+      "bytes_in_per_sec": 2048,
+      "bytes_out_per_sec": 100
+    }
+  ],
+  "endpoints": [
+    {
+      "host": "192.0.2.10",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 42,
+            "server_name": "192.0.2.10",
+            "version": "TLS 1.3",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": true,
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.10",
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "192.0.2.11",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "192.0.2.11",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate is valid for 192.0.2.10, 2001:db8::10, not 192.0.2.11",
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.11",
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "api.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 42,
+            "server_name": "api.example.test",
+            "version": "TLS 1.3",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": true,
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "blocked.ok.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "blocked.ok.example.test",
+            "issuer": "CN=Spectra Constrained CA,O=Spectra Test",
+            "subject": "CN=blocked.ok.example.test",
+            "dns_names": [
+              "blocked.ok.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "blocked.ok.example.test",
+                "issuer": "Spectra Constrained CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "Y3TBqVU3umhGy7m4/7lq8Hrr0nD+GGmLQc63yB9rCgs="
+              },
+              {
+                "subject": "Spectra Constrained CA",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "M7pn4ZoFM7F7q2Ekhdhp2ZomFdbEHwuvR4Mur1wL2p0="
+              }
+            ],
+            "leaf_spki_pin": "Y3TBqVU3umhGy7m4/7lq8Hrr0nD+GGmLQc63yB9rCgs=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: a root or intermediate certificate is not authorized to sign for this name: DNS name \"blocked.ok.example.test\" is excluded by constraint \"blocked.ok.example.test\"",
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "caleaf.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 42,
+            "server_name": "caleaf.example.test",
+            "version": "TLS 1.3",
+            "issuer": "CN=Spectra Edge Root,O=Spectra Test",
+            "subject": "CN=caleaf.example.test",
+            "dns_names": [
+              "caleaf.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "caleaf.example.test",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "CWJZ8tP35Bi74vrnzBrVT6a6RXBQs4ZA7f1UoDlAieQ="
+              }
+            ],
+            "leaf_spki_pin": "CWJZ8tP35Bi74vrnzBrVT6a6RXBQs4ZA7f1UoDlAieQ=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": true,
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "cn-only.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "cn-only.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "CN=cn-only.example.test",
+            "chain": [
+              {
+                "subject": "cn-only.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-01-01T12:00:00Z",
+                "not_after": "2027-06-01T12:00:00Z",
+                "days_to_expiry": 190,
+                "spki_pin": "FhgsiaYnHYvKsuB0urnvLU3owhdEYfbUJdFbGhbNHdM="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "FhgsiaYnHYvKsuB0urnvLU3owhdEYfbUJdFbGhbNHdM=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate relies on legacy Common Name field, use SANs instead",
+            "leaf_expires_in_days": 190
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "ec-imposter.cdn.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "ec-imposter.cdn.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "05i/iMrm1TvUJW2xEB9Conw05z8pkQT5v79c4X+BvTE="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority (possibly because of \"x509: signature algorithm specifies an RSA public key, but have public key of type *ecdsa.PublicKey\" while trying to verify candidate authority certificate \"Spectra Test\")",
+            "intercepted": true,
+            "interception_reason": "chain does not validate to a trusted root",
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "edge.cdn.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 42,
+            "server_name": "edge.cdn.example.test",
+            "version": "TLS 1.3",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              },
+              {
+                "subject": "Spectra Test Root CA",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2020-01-01T12:00:00Z",
+                "not_after": "2040-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 4787,
+                "spki_pin": "Yq2sYGTo5F/Q2amAdQ5M8IPGvlXfRQ13IRf+qoVp8Vo="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": true,
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "eku.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "eku.example.test",
+            "issuer": "CN=Spectra Client-only CA,O=Spectra Test",
+            "subject": "CN=eku.example.test",
+            "dns_names": [
+              "eku.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "eku.example.test",
+                "issuer": "Spectra Client-only CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "8+m7dzuTo5zvd4zoyZISwGkV32j3/R7xntjnEvqUD2Q="
+              },
+              {
+                "subject": "Spectra Client-only CA",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "7WDBJG2n7z23Fr/VVF5V/1Zby6ErHIW9sET/FOtz5yk="
+              }
+            ],
+            "leaf_spki_pin": "8+m7dzuTo5zvd4zoyZISwGkV32j3/R7xntjnEvqUD2Q=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate specifies an incompatible key usage",
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "ekuok.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 42,
+            "server_name": "ekuok.example.test",
+            "version": "TLS 1.3",
+            "issuer": "CN=Spectra Dual-use CA,O=Spectra Test",
+            "subject": "CN=ekuok.example.test",
+            "dns_names": [
+              "ekuok.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "ekuok.example.test",
+                "issuer": "Spectra Dual-use CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "yu8GOGLsN7MEIVfO2XhQWDFSGyGKWtgLq8s4eWor/1c="
+              },
+              {
+                "subject": "Spectra Dual-use CA",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "xsMNV/mQ1J57i0YpKsZgAgl9u+JulG4nCZ7REUWq2B0="
+              }
+            ],
+            "leaf_spki_pin": "yu8GOGLsN7MEIVfO2XhQWDFSGyGKWtgLq8s4eWor/1c=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": true,
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "elsewhere.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "elsewhere.example.test",
+            "issuer": "CN=Spectra Constrained CA,O=Spectra Test",
+            "subject": "CN=elsewhere.example.test",
+            "dns_names": [
+              "elsewhere.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "elsewhere.example.test",
+                "issuer": "Spectra Constrained CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "q4c/xHcI1L4U3WjR0D43LK2qqzgKBugd6TVhPDtsLxY="
+              },
+              {
+                "subject": "Spectra Constrained CA",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "M7pn4ZoFM7F7q2Ekhdhp2ZomFdbEHwuvR4Mur1wL2p0="
+              }
+            ],
+            "leaf_spki_pin": "q4c/xHcI1L4U3WjR0D43LK2qqzgKBugd6TVhPDtsLxY=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: a root or intermediate certificate is not authorized to sign for this name: DNS name \"elsewhere.example.test\" is not permitted by any constraint",
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "fine.ok.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 42,
+            "server_name": "fine.ok.example.test",
+            "version": "TLS 1.3",
+            "issuer": "CN=Spectra Constrained CA,O=Spectra Test",
+            "subject": "CN=fine.ok.example.test",
+            "dns_names": [
+              "fine.ok.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "fine.ok.example.test",
+                "issuer": "Spectra Constrained CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "wqtl6VsdKR61eaVJmUdy3h3WUM/6+rWMIzlazLdv+zo="
+              },
+              {
+                "subject": "Spectra Constrained CA",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "M7pn4ZoFM7F7q2Ekhdhp2ZomFdbEHwuvR4Mur1wL2p0="
+              }
+            ],
+            "leaf_spki_pin": "wqtl6VsdKR61eaVJmUdy3h3WUM/6+rWMIzlazLdv+zo=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": true,
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "future.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "future.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "CN=future.example.test",
+            "dns_names": [
+              "future.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "future.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2027-01-01T12:00:00Z",
+                "not_after": "2028-01-01T12:00:00Z",
+                "days_to_expiry": 404,
+                "spki_pin": "CwLpCKfZhgREHGbx1qXEf3AB+u8ccXj0rLlZJDliMCc="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "CwLpCKfZhgREHGbx1qXEf3AB+u8ccXj0rLlZJDliMCc=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is before 2027-01-01T12:00:00Z",
+            "leaf_expires_in_days": 404
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "handshake.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": false,
+            "duration_ms": 12,
+            "server_name": "handshake.example.test",
+            "error": "remote error: tls: handshake failure",
+            "trust_valid": false
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": false,
+        "error": "exit status 64"
+      }
+    },
+    {
+      "host": "intercept.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "intercept.example.test",
+            "issuer": "CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler Inc.,L=San Jose,ST=California,C=US",
+            "subject": "CN=intercept.example.test",
+            "dns_names": [
+              "intercept.example.test"
+            ],
+            "zscaler_hint": true,
+            "chain": [
+              {
+                "subject": "intercept.example.test",
+                "issuer": "Zscaler Root CA",
+                "not_before": "2026-11-01T12:00:00Z",
+                "not_after": "2026-11-30T12:00:00Z",
+                "days_to_expiry": 7,
+                "spki_pin": "ZJNrSOiPyADcdr41G8Hu8OoU9PSsoGcUU4e2Etz7EFY="
+              },
+              {
+                "subject": "Zscaler Root CA",
+                "issuer": "Zscaler Root CA",
+                "not_before": "2014-12-19T12:00:00Z",
+                "not_after": "2042-05-06T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 5643,
+                "spki_pin": "tcHnyWCBh2GtNH9RuKMmNYv73bTKuY4YofYq0isc3/0="
+              }
+            ],
+            "leaf_spki_pin": "ZJNrSOiPyADcdr41G8Hu8OoU9PSsoGcUU4e2Etz7EFY=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority",
+            "intercepted": true,
+            "interception_reason": "issuer matches known interception vendor: zscaler",
+            "leaf_expires_in_days": 7,
+            "expiring_soon": true
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "legacy.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "legacy.example.test",
+            "issuer": "CN=Spectra Old Issuing CA,O=Spectra Test",
+            "subject": "CN=legacy.example.test",
+            "dns_names": [
+              "legacy.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "legacy.example.test",
+                "issuer": "Spectra Old Issuing CA",
+                "not_before": "2026-01-01T12:00:00Z",
+                "not_after": "2027-03-01T12:00:00Z",
+                "days_to_expiry": 98,
+                "spki_pin": "fQR/onp9u6MNnIWHLv4YYxhC4LAzb1Yv/a9ilQQ6mT8="
+              },
+              {
+                "subject": "Spectra Old Issuing CA",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2026-06-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": -174,
+                "spki_pin": "ucxhrA17DXNhUlwIvk4iq+SFWWw3Xm6Ww7s/AjG9TKA="
+              }
+            ],
+            "leaf_spki_pin": "fQR/onp9u6MNnIWHLv4YYxhC4LAzb1Yv/a9ilQQ6mT8=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2026-06-01T12:00:00Z",
+            "leaf_expires_in_days": 98
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "mismatch.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "mismatch.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate is valid for api.example.test, *.cdn.example.test, not mismatch.example.test",
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "nodns.example.test",
+      "ports": [
+        {
+          "port": 80,
+          "tcp": {
+            "ok": false,
+            "error": "dial tcp: lookup nodns.example.test: no such host"
+          }
+        }
+      ],
+      "dns": {
+        "ok": false,
+        "status": "NXDOMAIN",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 4,
+        "error": "dns status NXDOMAIN"
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "nonames.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "nonames.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "O=No Names Ltd",
+            "chain": [
+              {
+                "subject": "O=No Names Ltd",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-01-01T12:00:00Z",
+                "not_after": "2027-06-01T12:00:00Z",
+                "days_to_expiry": 190,
+                "spki_pin": "oMpC0i4D8BvP+1HYuZRLX3dJJF/7FzF6cGmumi0wjPo="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "oMpC0i4D8BvP+1HYuZRLX3dJJF/7FzF6cGmumi0wjPo=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "RSA",
+            "key_bits": 2048,
+            "trust_valid": false,
+            "trust_error": "x509: certificate is not valid for any names, but wanted to match nonames.example.test",
+            "leaf_expires_in_days": 190
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "old.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "old.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "CN=old.example.test",
+            "dns_names": [
+              "old.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "old.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2026-10-01T12:00:00Z",
+                "days_to_expiry": -52,
+                "spki_pin": "qM3o1aCW6MYBZZDe+SZOClX4fmaq+PntUoQelsAQdRQ="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "qM3o1aCW6MYBZZDe+SZOClX4fmaq+PntUoQelsAQdRQ=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "Ed25519",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2026-10-01T12:00:00Z",
+            "leaf_expires_in_days": -52,
+            "expiring_soon": true
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "oldroot.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "oldroot.example.test",
+            "issuer": "CN=Spectra Old Root,O=Spectra Test",
+            "subject": "CN=oldroot.example.test",
+            "dns_names": [
+              "oldroot.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "oldroot.example.test",
+                "issuer": "Spectra Old Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "QBDvZpSbFg9NmppPYkW6E8tmTpDGwGqfpMxmeQZcvHM="
+              }
+            ],
+            "leaf_spki_pin": "QBDvZpSbFg9NmppPYkW6E8tmTpDGwGqfpMxmeQZcvHM=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2025-06-01T12:00:00Z",
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "orphan.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "orphan.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate is valid for api.example.test, *.cdn.example.test, not orphan.example.test",
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "pathlen.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "pathlen.example.test",
+            "issuer": "CN=Spectra PathLen Sub CA,O=Spectra Test",
+            "subject": "CN=pathlen.example.test",
+            "dns_names": [
+              "pathlen.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "pathlen.example.test",
+                "issuer": "Spectra PathLen Sub CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "qNKBSOZ+fdXq9yGcEHjNaX3hA5QXgssOs1ylvvN7owI="
+              },
+              {
+                "subject": "Spectra PathLen Sub CA",
+                "issuer": "Spectra PathLen CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "VAiIB4KrloOKCsQNA2GXEGLmfMzrQVr0S5EkYpx/3Co="
+              },
+              {
+                "subject": "Spectra PathLen CA",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "yj7viXZIyY8xHIsPCkiL+xa/4TU0QEjRcUPW9ljotfU="
+              }
+            ],
+            "leaf_spki_pin": "qNKBSOZ+fdXq9yGcEHjNaX3hA5QXgssOs1ylvvN7owI=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: too many intermediates for path length constraint",
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "plain.example.test",
+      "ports": [
+        {
+          "port": 80,
+          "tcp": {
+            "ok": true
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "refused.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": false,
+            "error": "dial tcp 192.0.2.50:443: connect: connection refused"
+          },
+          "tls": {
+            "ok": false,
+            "server_name": "refused.example.test",
+            "error": "dial tcp 192.0.2.50:443: connect: connection refused",
+            "trust_valid": false
+          }
+        }
+      ],
+      "dns": {
+        "ok": false,
+        "error": "exit status 10"
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "rsa-imposter.cdn.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "rsa-imposter.cdn.example.test",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US",
+            "dns_names": [
+              "api.example.test",
+              "*.cdn.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "api.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2026-05-01T12:00:00Z",
+                "not_after": "2027-05-01T12:00:00Z",
+                "days_to_expiry": 159,
+                "spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "QB2xgwPiEdoXtkqb6l46qghZOoHDYWSUdb4dJWjeJ+w="
+              }
+            ],
+            "leaf_spki_pin": "pWljYexEJCmMxVF+XaXNJAARP4SGo8lXv7vrIo4ou/8=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority (possibly because of \"crypto/rsa: verification error\" while trying to verify candidate authority certificate \"Spectra Test\")",
+            "intercepted": true,
+            "interception_reason": "chain does not validate to a trusted root",
+            "leaf_expires_in_days": 159
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "selfsigned.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "selfsigned.example.test",
+            "issuer": "CN=selfsigned.example.test",
+            "subject": "CN=selfsigned.example.test",
+            "dns_names": [
+              "selfsigned.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "selfsigned.example.test",
+                "issuer": "selfsigned.example.test",
+                "not_before": "2026-01-01T12:00:00Z",
+                "not_after": "2027-01-01T12:00:00Z",
+                "days_to_expiry": 39,
+                "spki_pin": "sZmKk3MKaK8Li4i1gCWQo5Ti2aE3S0GNrbSYyFKXOXY="
+              }
+            ],
+            "leaf_spki_pin": "sZmKk3MKaK8Li4i1gCWQo5Ti2aE3S0GNrbSYyFKXOXY=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority",
+            "intercepted": true,
+            "interception_reason": "leaf certificate is self-signed",
+            "leaf_expires_in_days": 39
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "slow.example.test",
+      "ports": [
+        {
+          "port": 22,
+          "tcp": {
+            "ok": false,
+            "error": "dial tcp 192.0.2.60:22: i/o timeout"
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 812,
+        "addresses": [
+          "192.0.2.60",
+          "192.0.2.61"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "timeout": true
+          }
+        ]
+      }
+    },
+    {
+      "host": "soon.example.test",
+      "ports": [
+        {
+          "port": 8443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 1500,
+            "server_name": "soon.example.test",
+            "version": "TLS 1.2",
+            "issuer": "OU=Issuing,O=Spectra Test",
+            "subject": "CN=soon.example.test,O=Soon Org,1.2.840.113549.1.9.1=#0c106f7073406578616d706c652e74657374",
+            "dns_names": [
+              "soon.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "soon.example.test",
+                "issuer": "OU=Issuing,O=Spectra Test",
+                "not_before": "2025-12-01T12:00:00Z",
+                "not_after": "2026-12-03T12:00:00Z",
+                "days_to_expiry": 10,
+                "spki_pin": "A2xPPZNgmMMjV6dfq7ULcUcyeM00gFGP7egmGiAt378="
+              },
+              {
+                "subject": "OU=Issuing,O=Spectra Test",
+                "issuer": "Spectra Test Root CA",
+                "not_before": "2021-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "acXnKLE3Y9n4WVIvFbzYMA6MSP70RY3fw/LiMY2GomQ="
+              }
+            ],
+            "leaf_spki_pin": "A2xPPZNgmMMjV6dfq7ULcUcyeM00gFGP7egmGiAt378=",
+            "signature_algorithm": "SHA256-RSA",
+            "key_type": "RSA",
+            "key_bits": 2048,
+            "trust_valid": true,
+            "leaf_expires_in_days": 10,
+            "expiring_soon": true
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "ss-p224.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "ss-p224.example.test",
+            "issuer": "CN=ss-p224.example.test",
+            "subject": "CN=ss-p224.example.test",
+            "dns_names": [
+              "ss-p224.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "ss-p224.example.test",
+                "issuer": "ss-p224.example.test",
+                "not_before": "2026-01-01T12:00:00Z",
+                "not_after": "2027-01-01T12:00:00Z",
+                "days_to_expiry": 39,
+                "spki_pin": "zgP4eKFu4QAxSN2DGB3VfXesRGGyqsUkk1ypnYLhoqg="
+              }
+            ],
+            "leaf_spki_pin": "zgP4eKFu4QAxSN2DGB3VfXesRGGyqsUkk1ypnYLhoqg=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 224,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority",
+            "intercepted": true,
+            "interception_reason": "leaf certificate is self-signed",
+            "leaf_expires_in_days": 39
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "ss-p521.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "ss-p521.example.test",
+            "issuer": "CN=ss-p521.example.test",
+            "subject": "CN=ss-p521.example.test",
+            "dns_names": [
+              "ss-p521.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "ss-p521.example.test",
+                "issuer": "ss-p521.example.test",
+                "not_before": "2026-01-01T12:00:00Z",
+                "not_after": "2027-01-01T12:00:00Z",
+                "days_to_expiry": 39,
+                "spki_pin": "uLcq6MDgwYzGNLV2MIzmxF+hdItVr4TPpsr8BUkyK0g="
+              }
+            ],
+            "leaf_spki_pin": "uLcq6MDgwYzGNLV2MIzmxF+hdItVr4TPpsr8BUkyK0g=",
+            "signature_algorithm": "ECDSA-SHA512",
+            "key_type": "ECDSA",
+            "key_bits": 521,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority",
+            "intercepted": true,
+            "interception_reason": "leaf certificate is self-signed",
+            "leaf_expires_in_days": 39
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "ss-sha512.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "ss-sha512.example.test",
+            "issuer": "CN=ss-sha512.example.test",
+            "subject": "CN=ss-sha512.example.test",
+            "dns_names": [
+              "ss-sha512.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "ss-sha512.example.test",
+                "issuer": "ss-sha512.example.test",
+                "not_before": "2026-01-01T12:00:00Z",
+                "not_after": "2027-01-01T12:00:00Z",
+                "days_to_expiry": 39,
+                "spki_pin": "3rHdo6HEjtH/epaTn3xXQU16YXXC36/nIjGcMi+0Nz0="
+              }
+            ],
+            "leaf_spki_pin": "3rHdo6HEjtH/epaTn3xXQU16YXXC36/nIjGcMi+0Nz0=",
+            "signature_algorithm": "ECDSA-SHA512",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority",
+            "intercepted": true,
+            "interception_reason": "leaf certificate is self-signed",
+            "leaf_expires_in_days": 39
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    },
+    {
+      "host": "wrongkey.example.test",
+      "ports": [
+        {
+          "port": 443,
+          "tcp": {
+            "ok": true
+          },
+          "tls": {
+            "ok": true,
+            "duration_ms": 37,
+            "server_name": "wrongkey.example.test",
+            "issuer": "CN=Spectra Edge CA,O=Spectra Test",
+            "subject": "CN=wrongkey.example.test",
+            "dns_names": [
+              "wrongkey.example.test"
+            ],
+            "chain": [
+              {
+                "subject": "wrongkey.example.test",
+                "issuer": "Spectra Edge CA",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "days_to_expiry": 2961,
+                "spki_pin": "NPXRY4cb11krbPP7g5W6vKqolLg/VQEWOxMEKEDYcCE="
+              },
+              {
+                "subject": "Spectra Edge CA",
+                "issuer": "Spectra Edge Root",
+                "not_before": "2025-01-01T12:00:00Z",
+                "not_after": "2035-01-01T12:00:00Z",
+                "is_ca": true,
+                "days_to_expiry": 2961,
+                "spki_pin": "Ki0fzFe1LKpAzyj45+7WfNvl7MjavoJoNFW5naOeqeU="
+              }
+            ],
+            "leaf_spki_pin": "NPXRY4cb11krbPP7g5W6vKqolLg/VQEWOxMEKEDYcCE=",
+            "signature_algorithm": "ECDSA-SHA256",
+            "key_type": "ECDSA",
+            "key_bits": 256,
+            "trust_valid": false,
+            "trust_error": "x509: certificate signed by unknown authority (possibly because of \"x509: ECDSA verification failure\" while trying to verify candidate authority certificate \"Spectra Edge CA\")",
+            "intercepted": true,
+            "interception_reason": "chain does not validate to a trusted root",
+            "leaf_expires_in_days": 2961
+          }
+        }
+      ],
+      "dns": {
+        "ok": true,
+        "status": "NOERROR",
+        "server": "192.168.1.1#53(192.168.1.1)",
+        "query_ms": 23,
+        "addresses": [
+          "192.0.2.99"
+        ]
+      },
+      "traceroute": {
+        "ok": true,
+        "hops": [
+          {
+            "ttl": 1,
+            "hosts": [
+              "192.168.1.1"
+            ],
+            "latency": "ms"
+          },
+          {
+            "ttl": 2,
+            "hosts": [
+              "198.51.100.1"
+            ],
+            "latency": "ms"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "title": "matched app has no active network sockets"
+    },
+    {
+      "severity": "info",
+      "title": "other process dominates current network throughput",
+      "detail": "pid=905 curl total=300500 B/s diagnosed_app_total=57100 B/s"
+    },
+    {
+      "severity": "info",
+      "title": "system proxy configured",
+      "detail": "http=gateway.zscaler.net:9480"
+    },
+    {
+      "severity": "info",
+      "title": "zscaler-like proxy configured",
+      "detail": "http=gateway.zscaler.net:9480"
+    },
+    {
+      "severity": "info",
+      "title": "vpn/tunnel interfaces active",
+      "detail": "utun3, utun4"
+    },
+    {
+      "severity": "info",
+      "title": "zscaler tls issuer/subject observed",
+      "detail": "intercept.example.test"
+    },
+    {
+      "severity": "warning",
+      "title": "dns lookup failed",
+      "detail": "nodns.example.test: dns status NXDOMAIN"
+    },
+    {
+      "severity": "warning",
+      "title": "tcp connect failed",
+      "detail": "nodns.example.test:80 dial tcp: lookup nodns.example.test: no such host"
+    },
+    {
+      "severity": "warning",
+      "title": "dns lookup failed",
+      "detail": "refused.example.test: exit status 10"
+    },
+    {
+      "severity": "warning",
+      "title": "tcp connect failed",
+      "detail": "refused.example.test:443 dial tcp 192.0.2.50:443: connect: connection refused"
+    },
+    {
+      "severity": "warning",
+      "title": "slow dns lookup",
+      "detail": "slow.example.test query_ms=812"
+    },
+    {
+      "severity": "info",
+      "title": "traceroute has unanswered hops",
+      "detail": "slow.example.test"
+    },
+    {
+      "severity": "warning",
+      "title": "tcp connect failed",
+      "detail": "slow.example.test:22 dial tcp 192.0.2.60:22: i/o timeout"
+    },
+    {
+      "severity": "warning",
+      "title": "slow tls handshake",
+      "detail": "soon.example.test:8443 tls_ms=1500"
+    },
+    {
+      "severity": "medium",
+      "title": "the host trust store still contains emSign ECC Root CA - G3",
+      "detail": "emSign ECC Root CA - G3 (SHA-256 86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b) is affected by a CA key compromise (source https://ccadb.my.salesforce-sites.com/ccadb/AllCertificateRecordsCSVFormatv4). At the time this table was last updated (as of 2026-11-02), Apple still listed this root as included while Mozilla had removed it and Chrome had blocked it, so macOS may still trust it. Check for a macOS update, or adjust the certificate's trust settings in Keychain Access. This does not mean the host is compromised."
+    }
+  ]
+}

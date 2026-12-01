@@ -20,10 +20,19 @@ type spawnsDeps = spawntrace.Deps
 
 func defaultSpawnsDeps() spawnsDeps { return spawntrace.DefaultDeps() }
 
+// newSpawnsDeps and spawnsContext are what runSpawns traces with and until;
+// the contract tests replace them to inject the host and the interrupt.
+var (
+	newSpawnsDeps = defaultSpawnsDeps
+	spawnsContext = func() (context.Context, context.CancelFunc) {
+		return signal.NotifyContext(context.Background(), os.Interrupt)
+	}
+)
+
 func runSpawns(args []string) int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := spawnsContext()
 	defer stop()
-	return runSpawnsWithIO(ctx, args, os.Stdout, os.Stderr, defaultSpawnsDeps())
+	return runSpawnsWithIO(ctx, args, os.Stdout, os.Stderr, newSpawnsDeps())
 }
 
 func runSpawnsWithIO(ctx context.Context, args []string, stdout, stderr io.Writer, deps spawnsDeps) int {

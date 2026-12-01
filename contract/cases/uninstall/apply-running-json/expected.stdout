@@ -1,0 +1,29 @@
+{
+  "dry_run": false,
+  "app": "/Applications/Foo.app",
+  "bundle_id": "com.foo.app",
+  "moved": [],
+  "skipped": [],
+  "needs_root": [
+    {
+      "path": "/Library/Application Support/com.foo.app",
+      "kind": "support",
+      "command": "sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'"
+    }
+  ],
+  "running": [
+    {
+      "pid": 100,
+      "name": "Foo",
+      "start_time": "2026-11-20T11:00:00Z"
+    },
+    {
+      "pid": 101,
+      "name": "Foo Helper",
+      "start_time": "2026-11-20T05:00:00-06:00"
+    }
+  ],
+  "terminated": [],
+  "bootouts": [],
+  "error": "the app is running; quit it or pass --quit (2 processes)"
+}

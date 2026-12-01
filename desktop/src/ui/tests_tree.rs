@@ -7,7 +7,7 @@ use rune_kit::SortDir;
 use crate::app::{App, init};
 use crate::groups::Nav;
 use crate::groups::tests::proc;
-use crate::procs::Process;
+use crate::procs::Info;
 use crate::sample::sample_scene;
 use crate::sample_tree::tree_search_scene;
 use crate::tree::View;
@@ -211,9 +211,9 @@ fn a_search_shows_matches_under_the_processes_that_started_them() {
     assert!(ids(&rt).contains(&"p:1101"), "a new search opens it again");
 }
 
-fn under(pid: u32, ppid: u32, name: &str) -> Process {
+fn under(pid: u32, ppid: u32, name: &str) -> Info {
     let mut p = proc(pid, name, 1.0, 1_000.0);
-    p.ppid = ppid;
+    p.ppid = i64::from(ppid);
     p
 }
 

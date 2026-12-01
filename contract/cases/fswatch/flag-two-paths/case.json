@@ -1,0 +1,75 @@
+{
+  "args": [
+    "fswatch",
+    "/w/tree",
+    "/w/other"
+  ],
+  "cancel_at": 0,
+  "details": {},
+  "euid": 501,
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "self_pid": 4242,
+  "tree": {
+    "root": "/w/tree",
+    "snapshots": [
+      {
+        "/w/tree": {
+          "entries": [
+            {
+              "name": "a.log",
+              "kind": "file",
+              "size": 100,
+              "mtime": "2026-11-23T09:00:00.123456789Z"
+            },
+            {
+              "name": "b.txt",
+              "kind": "file",
+              "size": 5,
+              "mtime": "2026-11-23T09:00:00.123456789Z"
+            },
+            {
+              "name": "sub",
+              "kind": "dir",
+              "size": 96,
+              "mtime": "2026-11-23T09:00:00.123456789Z"
+            },
+            {
+              "name": "link",
+              "kind": "symlink",
+              "size": 96,
+              "mtime": "2026-11-23T09:00:00.123456789Z"
+            },
+            {
+              "name": "sock",
+              "kind": "other",
+              "size": 96,
+              "mtime": "2026-11-23T09:00:00.123456789Z"
+            },
+            {
+              "name": "empty",
+              "kind": "dir",
+              "size": 96,
+              "mtime": "2026-11-23T09:00:00.123456789Z"
+            }
+          ]
+        },
+        "/w/tree/empty": {
+          "entries": []
+        },
+        "/w/tree/sub": {
+          "entries": [
+            {
+              "name": "c.dat",
+              "kind": "file",
+              "size": 10,
+              "mtime": "2026-11-23T09:00:00.123456789Z"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "tz_offset": -21600
+}

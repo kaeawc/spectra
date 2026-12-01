@@ -1,0 +1,64 @@
+[
+  {
+    "name": "atos",
+    "args": [
+      "-o",
+      "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "-l",
+      "0x100000000",
+      "-arch",
+      "arm64",
+      "-fullPath",
+      "0x100004000",
+      "0x100029f50"
+    ],
+    "stdout": "main (in Chatter) (/Users/user/src/Chatter/main.swift:42)\n-[Sync flush] (in Chatter) (/Users/user/src/Chatter/Sync.m:120:7)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "atos",
+    "args": [
+      "-o",
+      "/Users/user/Builds/Stripped.framework.dSYM/Contents/Resources/DWARF/Stripped",
+      "-l",
+      "0x101200000",
+      "-arch",
+      "arm64",
+      "-fullPath",
+      "0x101200200"
+    ],
+    "stdout": "helper (in Stripped) (Helper.c:9)\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "com_apple_xcode_dsym_uuids == 22222222-3333-4444-5555-666666666666"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "com_apple_xcode_dsym_uuids == 33333333-4444-5555-6666-777777777777"
+    ],
+    "stdout": "\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "com_apple_xcode_dsym_uuids == 44444444-5555-6666-7777-888888888888"
+    ],
+    "stdout": "/relative/ignored.dSYM\n/Users/user/Builds/Stripped.framework.dSYM\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "com_apple_xcode_dsym_uuids == 55555555-6666-7777-8888-999999999999"
+    ],
+    "stderr": "mdfind: query failed\n",
+    "exit_code": 1
+  }
+]

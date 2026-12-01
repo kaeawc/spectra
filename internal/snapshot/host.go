@@ -51,6 +51,9 @@ type HostCollectOptions struct {
 	// backend uses it for /etc/os-release, /proc, and the machine-id files;
 	// injectable so tests can serve fixtures instead of the live filesystem.
 	ReadFile func(string) ([]byte, error)
+	// Arch is the architecture reported when the host does not say;
+	// empty uses runtime.GOARCH.
+	Arch string
 }
 
 // LiveHostCollector gathers HostInfo from the current machine.
@@ -149,9 +152,17 @@ func (c LiveHostCollector) CollectHost(spectraVersion string) HostInfo {
 	}
 }
 
+// arch is Options.Arch, defaulting to runtime.GOARCH.
+func (c LiveHostCollector) arch() string {
+	if c.Options.Arch != "" {
+		return c.Options.Arch
+	}
+	return runtime.GOARCH
+}
+
 func (c LiveHostCollector) collectHostDarwin(spectraVersion string) HostInfo {
 	deps := hostDepsFromOptions(c.Options)
-	facts := collectHostFacts(deps)
+	facts := collectHostFacts(deps, c.arch())
 
 	h := HostInfo{
 		Hostname:       facts.Hostname,
@@ -171,7 +182,7 @@ func (c LiveHostCollector) collectHostDarwin(spectraVersion string) HostInfo {
 		h.OSName = "macOS"
 	}
 	if h.Architecture == "" {
-		h.Architecture = runtime.GOARCH
+		h.Architecture = c.arch()
 	}
 	if h.CPUBrand == "" {
 		if v, err := deps.runner.Run("sysctl", "-n", "machdep.cpu.brand_string"); err == nil {
@@ -212,7 +223,7 @@ func (c LiveHostCollector) collectHostDarwin(spectraVersion string) HostInfo {
 func (c LiveHostCollector) collectHostMinimal(spectraVersion string) HostInfo {
 	h := HostInfo{
 		OSName:         runtime.GOOS,
-		Architecture:   runtime.GOARCH,
+		Architecture:   c.arch(),
 		SpectraVersion: spectraVersion,
 	}
 	if name, err := c.hostname()(); err == nil {
@@ -231,7 +242,7 @@ func (c LiveHostCollector) collectHostLinux(spectraVersion string) HostInfo {
 	}
 	h := HostInfo{
 		OSName:         "Linux",
-		Architecture:   runtime.GOARCH,
+		Architecture:   c.arch(),
 		SpectraVersion: spectraVersion,
 	}
 	if name, err := c.hostname()(); err == nil {
@@ -390,11 +401,11 @@ func readMachineID(readFile func(string) ([]byte, error)) string {
 	return ""
 }
 
-func collectHostFacts(deps hostDeps) HostFacts {
+func collectHostFacts(deps hostDeps, arch string) HostFacts {
 	now := deps.now()
 	facts := HostFacts{
 		OSProductName: "macOS",
-		Architecture:  runtime.GOARCH,
+		Architecture:  arch,
 	}
 	if name, err := deps.hostname(); err == nil {
 		facts.Hostname = name

@@ -36,11 +36,22 @@ func defaultFswatchDeps() fswatchDeps {
 }
 
 func fswatchHolders(ctx context.Context, path string) ([]fswatch.Holder, bool, error) {
+	return fswatchHoldersWith(owner.Finder{})(ctx, path)
+}
+
+// fswatchHoldersWith names the holders of a path through f.
+func fswatchHoldersWith(f owner.Finder) func(ctx context.Context, path string) ([]fswatch.Holder, bool, error) {
+	return func(ctx context.Context, path string) ([]fswatch.Holder, bool, error) {
+		return fswatchFindHolders(ctx, f, path)
+	}
+}
+
+func fswatchFindHolders(ctx context.Context, f owner.Finder, path string) ([]fswatch.Holder, bool, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, false, fmt.Errorf("resolve %s: %w", path, err)
 	}
-	res, err := owner.Finder{}.Find(ctx, owner.Target{Kind: owner.KindPath, Raw: path, Path: abs})
+	res, err := f.Find(ctx, owner.Target{Kind: owner.KindPath, Raw: path, Path: abs})
 	if err != nil {
 		return nil, false, fmt.Errorf("owner lookup: %w", err)
 	}
@@ -51,8 +62,17 @@ func fswatchHolders(ctx context.Context, path string) ([]fswatch.Holder, bool, e
 	return out, res.Incomplete, nil
 }
 
+// newFswatchDeps and fswatchContext are what runFswatch watches with and
+// until; the contract tests replace them to inject the host and the interrupt.
+var (
+	newFswatchDeps = defaultFswatchDeps
+	fswatchContext = func() (context.Context, context.CancelFunc) {
+		return signal.NotifyContext(context.Background(), os.Interrupt)
+	}
+)
+
 func runFswatch(args []string) int {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := fswatchContext()
 	defer stop()
 	// Restore default handling after the first interrupt so a second Ctrl-C
 	// terminates the process even while a scan or lookup is running.
@@ -60,7 +80,7 @@ func runFswatch(args []string) int {
 		<-ctx.Done()
 		stop()
 	}()
-	return runFswatchWithIO(ctx, args, os.Stdout, os.Stderr, defaultFswatchDeps())
+	return runFswatchWithIO(ctx, args, os.Stdout, os.Stderr, newFswatchDeps())
 }
 
 const fswatchUsage = "usage: spectra fswatch <path> [--duration 30s] [--interval 1s] [--top 10] [--max-entries N] [--holders-timeout 10s] [--json]"

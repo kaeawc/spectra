@@ -1,0 +1,3 @@
+Not changed: refusing to disable Apple item com.apple.user.thing: macOS components can break when disabled; run the command yourself if you are sure
+  launchctl disable gui/501/com.apple.user.thing
+  launchctl bootout gui/501/com.apple.user.thing

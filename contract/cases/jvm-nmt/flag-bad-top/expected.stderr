@@ -1,0 +1,6 @@
+invalid value "x" for flag -top: parse error
+Usage of spectra jvm nmt summary:
+  -json
+    	Emit JSON
+  -top int
+    	Number of call sites / categories to print (default 20)

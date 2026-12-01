@@ -32,8 +32,14 @@ type nmtEnv struct {
 	readFile       func(string) ([]byte, error)
 }
 
+// defaultNMTEnv is a variable so contract tests can replay recorded jcmd
+// answers; a nil run is jvm.DefaultRunner.
+var defaultNMTEnv = func() nmtEnv {
+	return nmtEnv{stdout: os.Stdout, stderr: os.Stderr, readFile: os.ReadFile}
+}
+
 func runJVMNMT(args []string) int {
-	return runJVMNMTWith(args, nmtEnv{stdout: os.Stdout, stderr: os.Stderr, readFile: os.ReadFile})
+	return runJVMNMTWith(args, defaultNMTEnv())
 }
 
 func runJVMNMTWith(args []string, env nmtEnv) int {

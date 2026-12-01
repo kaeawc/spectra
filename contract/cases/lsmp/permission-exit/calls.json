@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/lsmp",
+    "args": [
+      "-p",
+      "4012"
+    ],
+    "stderr": "TASK_FOR_PID() FAILED\n",
+    "exit_code": 1
+  }
+]

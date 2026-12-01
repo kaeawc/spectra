@@ -1,0 +1,37 @@
+[
+  {
+    "name": "codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Foo.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "codesign",
+    "args": [
+      "-d",
+      "--entitlements",
+      ":-",
+      "/Applications/Foo.app"
+    ],
+    "exit_code": 1
+  },
+  {
+    "name": "mdfind",
+    "args": [
+      "kMDItemCFBundleIdentifier == 'com.apple.finder'cd || kMDItemCFBundleIdentifier == 'com.foo.app'cd || kMDItemCFBundleIdentifier == 'com.foo.app.*'cd"
+    ],
+    "stdout": "/System/Library/CoreServices/Finder.app\n",
+    "exit_code": 0
+  },
+  {
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501/com.foo.app.agent"
+    ],
+    "exit_code": 5
+  }
+]

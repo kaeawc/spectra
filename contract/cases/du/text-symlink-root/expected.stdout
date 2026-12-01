@@ -1,0 +1,23 @@
+/work/link: 4.9M allocated, 8 files, 6 directories, 1234ms
+
+Top directories (cumulative):
+      3.9M  /work/link/assets
+       60K  /work/link/data
+       16K  /work/link/src
+        4K  /work/link/data/empty
+        4K  /work/link/locked
+
+Top files:
+      2.9M  /work/link/assets/big.bin
+      1.0M  /work/link/assets/sparse.img  (apparent 1.0G)
+      980K  /work/link/build.log
+       52K  /work/link/data/link.bin
+        8K  /work/link/src/main.go  (apparent 4K)
+        4K  /work/link/assets/compressed.dat  (apparent 97K)
+        4K  /work/link/src/util.go  (apparent 1K)
+         -  /work/link/shortcut  (apparent 14B)
+
+Unreadable (1):
+  /work/link/locked: open /work/proj/locked: permission denied
+
+2 directories skipped (other filesystems or already visited); use --cross-mounts to descend into other filesystems

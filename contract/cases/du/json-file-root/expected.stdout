@@ -1,0 +1,17 @@
+{
+  "root": "/work/file.bin",
+  "skipped": [],
+  "total_bytes": 73728,
+  "file_count": 1,
+  "dir_count": 0,
+  "top_dirs": [],
+  "top_files": [
+    {
+      "path": "/work/file.bin",
+      "allocated_bytes": 73728
+    }
+  ],
+  "unreadable": [],
+  "partial": false,
+  "elapsed_ms": 1234
+}

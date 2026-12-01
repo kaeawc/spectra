@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "VM.native_memory",
+      "baseline"
+    ],
+    "stdout": "4013:\nNative memory tracking is not enabled\n",
+    "exit_code": 0
+  }
+]

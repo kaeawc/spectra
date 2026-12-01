@@ -1,0 +1,7 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/dev/null/home/.spectra",
+    "mode": "0700"
+  }
+]

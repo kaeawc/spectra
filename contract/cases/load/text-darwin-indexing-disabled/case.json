@@ -1,0 +1,39 @@
+{
+  "args": [
+    "load",
+    "--root",
+    "/Users/user/wts"
+  ],
+  "cpus": 8,
+  "cwd": "/Users/user/proj",
+  "exists": [
+    "/Users/user/wts/lane1/.git",
+    "/Users/user/marked/.metadata_never_index"
+  ],
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "page_size": 4096,
+  "sizes": {
+    "/Users/user/excluded/lane": {
+      "files": 0,
+      "bytes": 0,
+      "error": "size /Users/user/excluded/lane: permission denied"
+    },
+    "/Users/user/marked/sub": {
+      "files": 42,
+      "bytes": 1048576,
+      "partial": true
+    },
+    "/Users/user/wts": {
+      "files": 120000,
+      "bytes": 3221225472
+    },
+    "/private/tmp/wts": {
+      "files": 0,
+      "bytes": 0,
+      "error": "walk failed"
+    }
+  },
+  "tz_offset": -21600
+}

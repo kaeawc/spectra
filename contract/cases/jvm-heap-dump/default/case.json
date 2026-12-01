@@ -1,0 +1,14 @@
+{
+  "args": [
+    "jvm",
+    "heap-dump",
+    "4012"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

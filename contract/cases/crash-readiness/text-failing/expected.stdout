@@ -1,0 +1,12 @@
+Post-mortem readiness
+---------------------
+[warn] kern.coredump
+        could not read sysctl kern.coredump: exec: "sysctl": executable file not found in $PATH
+[warn] core size limit
+        could not read RLIMIT_CORE: operation not permitted
+[ok  ] /cores
+        /cores is absent (moot while core dumps are disabled)
+[ok  ] CrashReporter
+        DialogType=none — crash reports are written to ~/Library/Logs/DiagnosticReports regardless.
+
+ready: a crash here should leave debuggable evidence (2 warning(s), 0 critical)

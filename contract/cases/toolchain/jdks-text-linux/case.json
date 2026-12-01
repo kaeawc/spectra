@@ -1,0 +1,15 @@
+{
+  "arch": "arm64",
+  "args": [
+    "toolchain",
+    "jdks"
+  ],
+  "env": {
+    "HOME": "/home/user",
+    "JAVA_HOME": "/home/user/.sdkman/candidates/java/current",
+    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/bin",
+    "SHELL": "/usr/bin/bash",
+    "http_proxy": "http://10.0.0.1:3128"
+  },
+  "os": "linux"
+}

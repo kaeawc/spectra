@@ -49,6 +49,7 @@ func TestStackLoggingDisabled(t *testing.T) {
 		"malloc_history: stack logging not enabled for this process",
 		"Malloc stack logging was not enabled",
 		"error: no malloc stack logging",
+		"The target process has no stack logs.  Run it with the MallocStackLogging environment variable set to get stack logs.",
 	}
 	for _, s := range disabled {
 		if !StackLoggingDisabled(s) {

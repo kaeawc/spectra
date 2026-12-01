@@ -1,0 +1,13 @@
+Usage: spectra thermal [--json] [--watch <duration> [--interval <duration>]]
+
+Reports whether the host is thermally throttled (macOS: pmset -g therm;
+Linux: /sys thermal zones, cooling devices, cpufreq, thermal_throttle).
+
+Exit codes: 0 nominal, 3 warm, 4 throttled, 1 error, 2 usage.
+
+  -interval duration
+    	Sampling interval for --watch (default 2s)
+  -json
+    	Emit JSON instead of a human summary
+  -watch duration
+    	Sample for this long and report the worst verdict and any throttle-counter increase

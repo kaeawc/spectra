@@ -1,0 +1,48 @@
+Native memory change: reserved -3983852 KB (5755998 -> 1772146), committed -152928 KB (340142 -> 187214)
+  CATEGORY                        +COMMITTED KB     +RESERVED KB   COMMITTED KB
+  Internal                               +39699           +39699          40242
+  Metaspace                               +7184           +65808           7184
+  Native Memory Tracking                   +430             +430           2042
+  Code                                     +233          -197755           7962
+  Thread                                    -22            -4234           1082
+  Class                                   -3994            -8154           1010
+  Symbol                                  -4868            -4868           1714
+  Other                                  -24608           -24608              0
+  GC                                     -46760          -180592          12722
+  Java Heap                             -196608         -3670016          65536
+
+Call sites by committed growth (8 changed):
+   1. mmap   Java Heap            committed +65536 KB (0 -> 65536)
+        ReservedHeapSpace::try_reserve_heap(unsigned long, unsigned long, unsigned long, char*, bool)+0x1b8
+        ReservedHeapSpace::initialize_compressed_heap(unsigned long, unsigned long, bool)+0x5a4
+        ReservedHeapSpace::ReservedHeapSpace(unsigned long, unsigned long, unsigned long)+0x1a8
+        Universe::reserve_heap(unsigned long, unsigned long)+0x80
+   2. malloc Internal             committed +32768 KB (0 -> 32768)
+        Unsafe_AllocateMemory0+0x8c
+        <unknown>
+   3. malloc Compiler             committed +1024 KB (0 -> 1024)
+        Arena::grow(unsigned long, AllocFailStrategy::AllocFailEnum)+0x110
+        Chunk::operator new(unsigned long, AllocFailStrategy::AllocFailEnum, unsigned long)+0xb8
+        Arena::Arena(MEMFLAGS, unsigned long)+0x44
+   4. malloc Thread               committed -12 KB (12 -> 0)
+        Thread::allocate(unsigned long, bool, MEMFLAGS)+0x175
+        JavaThread::JavaThread(void (*)(JavaThread*, JavaThread*), unsigned long)+0x14
+        JVM_StartThread+0x112
+   5. mmap   Class                committed -4864 KB (4864 -> 0)
+        ReservedSpace::ReservedSpace(unsigned long, unsigned long, unsigned long)+0x92
+        Metaspace::global_initialize()+0x2b2
+        universe_init()+0x10d
+        init_globals()+0x31
+   6. malloc GC                   committed -16384 KB (16384 -> 0)
+        G1CardSetMemoryManager::G1CardSetMemoryManager(G1CardSetConfiguration*, G1CardSetFreePool*)+0x52
+        G1CollectedHeap::initialize()+0x6e0
+        universe_init()+0x274
+        init_globals()+0x31
+   7. malloc Other                committed -24576 KB (24576 -> 0)
+        Unsafe_AllocateMemory0+0x84
+        <unknown>
+   8. mmap   Java Heap            committed -262144 KB (262144 -> 0)
+        ReservedHeapSpace::ReservedHeapSpace(unsigned long, unsigned long, unsigned long, char const*)+0x255
+        Universe::reserve_heap(unsigned long, unsigned long)+0x83
+        universe_init()+0x96
+        init_globals()+0x31

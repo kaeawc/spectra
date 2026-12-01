@@ -63,8 +63,9 @@ use rune_kit::shell::{self, Sidebar, SidebarRow, SidebarSection, SplitView, Tool
 use rune_kit::{Button, ButtonVariant, Kit, root};
 
 use crate::app::App;
+use crate::data::JvmFigures;
 use crate::groups::{Category, Nav};
-use crate::procs::{Runtime, fmt_count};
+use crate::procs::{ProcRow, Runtime, fmt_count};
 use card::dot;
 
 /// Keys nothing focused took: the sidebar toggle, Esc or Cmd-[ to go back from a page, and
@@ -172,7 +173,7 @@ fn sidebar(s: &App, k: &Kit) -> El {
     } else if !s.jvms.is_empty() {
         // Without the process feed, the JVMs are listed as before.
         let jvms = s.jvms.iter().map(|j| {
-            let pid = j.pid;
+            let pid = j.pid32();
             SidebarRow::new(j.name())
                 .height(44.0)
                 .avatar(dot(s.worst(pid), k))
@@ -189,7 +190,7 @@ fn sidebar(s: &App, k: &Kit) -> El {
 
 /// What the main pane shows and the toolbar's title for it.
 enum Page<'a> {
-    Process(&'a crate::procs::Process),
+    Process(&'a crate::procs::Info),
     /// A process the app stopped, gone since.
     Ended(&'a crate::signal::Target),
     Jvm(&'a crate::data::Jvm),
@@ -269,7 +270,7 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
     let k = Kit::neutral(cx.system_dark());
     let page = page_of(s);
     let (body, title) = match page {
-        Page::Process(p) => (process::page(s, p, &k), page_name(s, p.pid)),
+        Page::Process(p) => (process::page(s, p, &k), page_name(s, p.pid32())),
         Page::Ended(t) => (quit::ended(s, t, &k), t.name.clone()),
         Page::Jvm(j) => (detail::detail(s, j, &k), j.name()),
         Page::App(path) => (app_page::page(s, path, &k), s.app_name(path)),
@@ -356,5 +357,5 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
 
 /// A process page for a process that is a JVM: its JVM numbers can be pinned too.
 fn page_is_jvm(s: &App, page: &Page<'_>) -> bool {
-    matches!(page, Page::Process(p) if s.jvm(p.pid).is_some())
+    matches!(page, Page::Process(p) if s.jvm(p.pid32()).is_some())
 }

@@ -1,50 +1,37 @@
-//! The JVM feed: `spectra jvm -json`, parsed and reduced to the numbers the app tracks.
+//! The JVM feed: every running JVM, from Spectra's daemon when it answers `jvm.list`, else read
+//! in-process through the command layer ([`spectra_cli::api::jvm`]), reduced to the numbers the
+//! app tracks.
 
-use serde::Deserialize;
 use std::process::Command;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::{Duration, Instant};
 
+use spectra_cli::{Ctx, api};
+
+use crate::direct;
+use crate::run::{self, Ended, RunError};
+
+/// One running JVM, as the command layer reads it.
+pub type Jvm = spectra_jvm::jvm::Info;
 /// `jstat -gc` columns as Spectra reports them, in KiB and seconds.
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
-pub struct Gc {
-    pub s0c: f64,
-    pub s1c: f64,
-    pub s0u: f64,
-    pub s1u: f64,
-    pub ec: f64,
-    pub eu: f64,
-    pub oc: f64,
-    pub ou: f64,
-    pub mc: f64,
-    pub mu: f64,
-    pub ygc: u64,
-    pub fgc: u64,
-    pub fgct: f64,
-    pub gct: f64,
-}
+pub type Gc = spectra_jvm::jvm::GcStats;
+pub type Classes = spectra_jvm::jvm::ClassStats;
 
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
-pub struct Classes {
-    pub loaded: u64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
-pub struct Jvm {
-    pub pid: u32,
-    pub main_class: String,
-    pub jdk_vendor: String,
-    pub jdk_version: String,
-    pub vm_args: String,
-    pub thread_count: u64,
-    pub gc: Option<Gc>,
-    pub classes: Option<Classes>,
-}
-
-impl Jvm {
+/// What the app works out from a JVM's reading.
+pub trait JvmFigures {
     /// A short name: the class or jar without its package or folder.
-    pub fn name(&self) -> String {
+    fn name(&self) -> String;
+    /// Its pid as the process list has it.
+    fn pid32(&self) -> u32;
+    fn heap_used_kib(&self) -> f64;
+    /// `-Xmx` when set, else what the heap has committed so far.
+    fn heap_max_kib(&self) -> f64;
+    fn sample(&self) -> Sample;
+}
+
+impl JvmFigures for Jvm {
+    fn name(&self) -> String {
         let last = self
             .main_class
             .rsplit(['/', '.'])
@@ -56,14 +43,17 @@ impl Jvm {
         }
     }
 
-    pub fn heap_used_kib(&self) -> f64 {
+    fn pid32(&self) -> u32 {
+        u32::try_from(self.pid).unwrap_or(0)
+    }
+
+    fn heap_used_kib(&self) -> f64 {
         self.gc
             .as_ref()
             .map_or(0.0, |g| g.eu + g.ou + g.s0u + g.s1u)
     }
 
-    /// `-Xmx` when set, else what the heap has committed so far.
-    pub fn heap_max_kib(&self) -> f64 {
+    fn heap_max_kib(&self) -> f64 {
         flag_size_kib(&self.vm_args, "-Xmx").unwrap_or_else(|| {
             self.gc
                 .as_ref()
@@ -71,17 +61,18 @@ impl Jvm {
         })
     }
 
-    pub fn sample(&self) -> Sample {
-        let g = self.gc.clone().unwrap_or_default();
+    fn sample(&self) -> Sample {
+        let g = self.gc.unwrap_or_default();
+        let n = |v: i64| u64::try_from(v).unwrap_or(0);
         Sample {
             heap_used_kib: self.heap_used_kib(),
             heap_max_kib: self.heap_max_kib(),
             old_used_kib: g.ou,
             metaspace_kib: g.mu,
             gc_seconds: g.gct,
-            gc_count: g.ygc + g.fgc,
-            classes: self.classes.as_ref().map_or(0, |c| c.loaded),
-            threads: self.thread_count,
+            gc_count: n(g.ygc) + n(g.fgc),
+            classes: self.classes.map_or(0, |c| n(c.loaded)),
+            threads: n(self.thread_count),
         }
     }
 }
@@ -118,32 +109,63 @@ pub fn flag_size_kib(vm_args: &str, prefix: &str) -> Option<f64> {
     Some(kib)
 }
 
+/// The daemon's (or a remote host's) JVM list, as the CLI's `jvm -json` printed it.
 pub fn parse(json: &str) -> Result<Vec<Jvm>, String> {
-    let mut jvms: Vec<Jvm> =
-        serde_json::from_str(json).map_err(|e| format!("Couldn't read Spectra's output: {e}"))?;
-    // The JDK tools Spectra runs to look are JVMs too; they're gone by the next reading.
+    crate::jvm_tools::read(json).map(settled)
+}
+
+/// The JVMs the app shows, by pid. The JDK tools Spectra runs to look are JVMs too; they're
+/// gone by the next reading.
+pub fn settled(mut jvms: Vec<Jvm>) -> Vec<Jvm> {
     jvms.retain(|j| !j.main_class.starts_with("jdk.jcmd/"));
     jvms.sort_by_key(|j| j.pid);
-    Ok(jvms)
+    jvms
 }
 
 /// How long a JVM reading may take before it's stopped; one usually takes about 17 s.
-const JVM_DEADLINE: std::time::Duration = std::time::Duration::from_secs(90);
+const JVM_DEADLINE: Duration = Duration::from_secs(90);
 
-/// Runs `spectra jvm -json`, stopping it after `JVM_DEADLINE`. Call it off the UI thread.
-pub fn fetch() -> Result<Vec<Jvm>, String> {
-    let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
-    let mut cmd = Command::new(&bin);
-    cmd.args(["jvm", "-json"]);
-    let out = crate::run::run(cmd, JVM_DEADLINE, crate::procs::MAX_OUTPUT)
-        .map_err(|e| crate::procs::run_failure(&bin, e))?;
-    if !out.status.success() {
-        return Err(format!(
-            "{bin} jvm failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        ));
+/// Where the feed's readings come from. Tests swap in a fake.
+pub trait Source: Send + Sync {
+    /// Every running JVM, stopped at `deadline` or once `cancel` is set.
+    fn jvms(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Vec<Jvm>, String>;
+}
+
+/// The daemon's cached list when it answers `jvm.list`, else the command layer in-process.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Source for Direct {
+    fn jvms(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Vec<Jvm>, String> {
+        let start = Instant::now();
+        // Never run: the daemon routes by it.
+        let mut cmd = Command::new("spectra");
+        cmd.args(["jvm", "-json"]);
+        if let Some(out) = run::ask_daemon(&cmd, deadline, crate::procs::MAX_OUTPUT, cancel) {
+            let out = out.map_err(direct::ended)?;
+            return parse(&String::from_utf8_lossy(&out.stdout));
+        }
+        let left = deadline.saturating_sub(start.elapsed());
+        if left.is_zero() {
+            return Err(direct::ended(Ended::Failed(RunError::Timeout(deadline))));
+        }
+        match direct::call(&self.0, left, cancel, |ctx| {
+            api::jvm(ctx, spectra_cli::jvm::Options::default())
+        }) {
+            Err(e) => Err(direct::ended(e)),
+            Ok(Err(e)) => Err(format!("spectra jvm failed: {e}")),
+            Ok(Ok(jvms)) => Ok(settled(jvms)),
+        }
     }
-    parse(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// One reading from `source`, bounded by the feed's deadline.
+pub fn read(source: &dyn Source) -> Result<Vec<Jvm>, String> {
+    source.jvms(JVM_DEADLINE, &AtomicBool::new(false))
+}
+
+/// Takes one reading of this Mac's JVMs. Call it off the UI thread.
+pub fn fetch() -> Result<Vec<Jvm>, String> {
+    read(&Direct(direct::host()))
 }
 
 pub fn fmt_kib(kib: f64) -> String {
@@ -210,7 +232,61 @@ mod tests {
         assert_eq!(jvms[0].heap_max_kib(), 1024.0 * 1024.0);
     }
 
-    /// Needs Spectra installed: `cargo test -- --ignored`.
+    /// A source that answers a fixed list, as the daemon or a reading would.
+    struct Fixed(Vec<Jvm>);
+
+    impl Source for Fixed {
+        fn jvms(&self, _: Duration, _: &AtomicBool) -> Result<Vec<Jvm>, String> {
+            Ok(settled(self.0.clone()))
+        }
+    }
+
+    #[test]
+    fn a_reading_comes_from_its_source() {
+        let j = |pid, main: &str| Jvm {
+            pid,
+            main_class: main.into(),
+            ..Jvm::default()
+        };
+        let jvms = read(&Fixed(vec![j(9, "b.C"), j(3, "jdk.jcmd/x.Y"), j(2, "a.B")])).unwrap();
+        assert_eq!(jvms.iter().map(|j| j.pid).collect::<Vec<_>>(), [2, 9]);
+    }
+
+    /// The feed's real source, in-process on fixed sources: a scripted `jps` and `jstat`.
+    /// Nothing on this Mac is run.
+    #[test]
+    fn the_feed_reads_jvms_in_process() {
+        use crate::direct::fixed;
+        use spectra_base::proc::match_exact;
+
+        let root = fixed::root("jvm-feed");
+        let runner = fixed::runner();
+        runner.on_stdout(
+            match_exact("jps", &["-l"]),
+            "4242 com.example.Server\n4300 jdk.jcmd/sun.tools.jps.Jps\n",
+        );
+        runner.on_stdout(
+            match_exact("jstat", &["-gc", "4242"]),
+            " S0C    S1C    S0U    S1U      EC       EU        OC         OU       MC     MU    CCSC   CCSU   YGC     YGCT    FGC    FGCT     GCT\n 0.0    0.0    0.0    0.0   32768.0  1024.0    131072.0   14388.6   384.0  202.8  128.0  12.7      3    0.010     1    0.006    0.016\n",
+        );
+        let jvms = Direct(fixed::ctx(&root, runner.clone()))
+            .jvms(Duration::from_secs(30), &AtomicBool::new(false))
+            .expect("the JVMs read");
+        assert_eq!(jvms.len(), 1, "the JDK's own tool is left out: {jvms:?}");
+        let j = &jvms[0];
+        assert_eq!((j.pid, j.name().as_str()), (4242, "Server"));
+        let gc = j.gc.expect("its GC counters");
+        assert_eq!((gc.ygc, gc.fgc), (3, 1));
+        assert_eq!(j.sample().gc_count, 4);
+        assert!(j.heap_used_kib() > 15_000.0);
+        assert!(
+            runner.calls().iter().all(|c| c.name != "spectra"),
+            "no Spectra run"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Reads this Mac's JVMs in-process: `cargo test -- --ignored`.
     #[test]
     #[ignore]
     fn fetches_the_live_feed() {

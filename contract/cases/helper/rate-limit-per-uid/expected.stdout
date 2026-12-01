@@ -1,0 +1,11 @@
+{"jsonrpc":"2.0","id":1,"result":{"helper":true,"ok":true}}
+{"jsonrpc":"2.0","id":1,"result":{"helper":true,"ok":true}}
+{"jsonrpc":"2.0","id":1,"result":{"helper":true,"ok":true}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"rate limit exceeded"}}
+{"jsonrpc":"2.0","id":1,"result":{"helper":true,"ok":true}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.health","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.health","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":502,"method":"helper.health","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.health","ok":false,"duration_ms":0,"error":"rate limit exceeded"}
+{"time":"2026-11-20T17:01:00.001Z","uid":501,"method":"helper.health","ok":true,"duration_ms":0}

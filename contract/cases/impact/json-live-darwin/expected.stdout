@@ -1,0 +1,87 @@
+[
+  {
+    "input": {
+      "pid": 400,
+      "command": "Google Chrome",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.95,
+      "interrupt_wakeups": 1200,
+      "disk_bytes": 1262144
+    },
+    "breakdown": {
+      "total": 96.201262144,
+      "from_energy": 95,
+      "from_wakeups": 1.2,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0.001262144
+    }
+  },
+  {
+    "input": {
+      "pid": 401,
+      "command": "Google Chrome Helper (Renderer)",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.41,
+      "interrupt_wakeups": 300
+    },
+    "breakdown": {
+      "total": 41.3,
+      "from_energy": 41,
+      "from_wakeups": 0.3,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 710,
+      "command": "java",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.41,
+      "interrupt_wakeups": 300
+    },
+    "breakdown": {
+      "total": 41.3,
+      "from_energy": 41,
+      "from_wakeups": 0.3,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  },
+  {
+    "input": {
+      "pid": 88,
+      "command": "WindowServer",
+      "interval_ns": 1000000000,
+      "billed_energy_j": 0.07,
+      "interrupt_wakeups": 5000,
+      "disk_bytes": 8192
+    },
+    "breakdown": {
+      "total": 12.000008192,
+      "from_energy": 7.000000000000001,
+      "from_wakeups": 5,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0.000008192
+    }
+  },
+  {
+    "input": {
+      "pid": 1,
+      "command": "launchd",
+      "interval_ns": 1000000000
+    },
+    "breakdown": {
+      "total": 0,
+      "from_energy": 0,
+      "from_wakeups": 0,
+      "from_gpu": 0,
+      "from_assertions": 0,
+      "from_io": 0
+    }
+  }
+]

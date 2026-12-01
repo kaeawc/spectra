@@ -1,0 +1,9 @@
+bootout   gui/501/com.foo.app.agent 
+trash folder /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000
+moved /Users/user/Library/Application Support/com.foo.app -> /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app
+moved /Users/user/Library/Caches/com.foo.app -> /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 2.app
+moved /Users/user/Library/LaunchAgents/com.foo.app.agent.plist -> /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.agent.plist
+moved /Users/user/Library/Preferences/com.foo.app.plist -> /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.plist
+skipped   /Applications/Foo.app (move failed: rename /Applications/Foo.app /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app: operation not permitted)
+needs root /Library/Application Support/com.foo.app
+    sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'

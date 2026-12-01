@@ -1,0 +1,16 @@
+{
+  "action": "disable",
+  "label": "com.example.daemon",
+  "domain": "system",
+  "via": "spectra-helper",
+  "refused": true,
+  "reason": "target_changed",
+  "message": "the daemon changed since it was verified",
+  "suggested_commands": [
+    "sudo launchctl disable system/com.example.daemon"
+  ],
+  "commands": [],
+  "pending": false,
+  "mismatch": "",
+  "outcome": "refused"
+}

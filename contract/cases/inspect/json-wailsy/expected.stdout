@@ -1,0 +1,46 @@
+[
+  {
+    "Path": "/Applications/Wailsy.app",
+    "UI": "Wails",
+    "Runtime": "Go",
+    "Language": "Go",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "links AppKit + WebKit (Tauri suspect)",
+      "wailsapp/wails import in binary",
+      "__go_buildinfo section present"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": [
+      "x86_64"
+    ],
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 195,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

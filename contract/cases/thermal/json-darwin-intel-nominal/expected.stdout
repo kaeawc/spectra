@@ -1,0 +1,13 @@
+{
+  "os": "darwin",
+  "verdict": "nominal",
+  "evidence": "no CPU speed limit or thermal warning recorded",
+  "findings": [],
+  "limits": {
+    "cpu_scheduler_limit": 100,
+    "cpu_available_cpus": 8,
+    "cpu_speed_limit": 100,
+    "thermal_warning_level": 0
+  },
+  "samples": 1
+}

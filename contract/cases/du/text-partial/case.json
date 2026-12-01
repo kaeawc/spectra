@@ -1,0 +1,10 @@
+{
+  "args": [
+    "du",
+    "/work/proj"
+  ],
+  "cwd": "/work",
+  "interrupted": true,
+  "now": "2026-11-23T10:00:00Z",
+  "step_ms": 1234
+}

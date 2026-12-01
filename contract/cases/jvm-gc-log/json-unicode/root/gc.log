@@ -1,0 +1,12 @@
+[0.100s][info][gc] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 25M->5M(256M) 4.123ms
+[0.050s][info][gc,start] GC(0) Pause Young (Normal)
+[0.100s][info][gc,phases] GC(0)   Evacuate Collection Set: 3.0ms
+[0.200s][info][gc] GC(1) Pause Young (Concurrent Start) (G1 Humongous Allocation) 60M->30M(256M) 6.500ms
+[1.000s][info][gc] GC(2) Pause Full (System.gc()) 100M->40M(256M) 45.678ms
+[2.000s][info][gc] GC(3) Pause Young (Allocation Failure) 200M->190M(256M) 12.000ms to-space exhausted
+[2.500s][info][gc] GC(4) Pause Young (Normal) (G1 Evacuation Pause) 30M->6M(256M) 0.250ms
+[3.000s][info][gc] GC(5) Pause Remark 512K->300K(1G) 1.05ms
+[3.100s][info][gc] GC(6) Pause Cleanup 2G->1G(4G) 0.35ms
+[3.200s][info][gc] GC(7) Pause Mixed (G1 Evacuation Pause) 300M->200M(1G) 8.125ms
+[3.300s][info][gc] GC(8) Pause Full (System.gc()) 1G->512M(1G) 45.678ms
+random unrelated line

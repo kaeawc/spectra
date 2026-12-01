@@ -1,0 +1,22 @@
+[
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Example.app"
+    ],
+    "stderr": "/Applications/Example.app: code object is not signed at all\n",
+    "exit_code": 1
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Example.app"
+    ],
+    "stderr": "/Applications/Example.app: code object is not signed at all\n",
+    "exit_code": 1
+  }
+]

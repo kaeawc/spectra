@@ -1,0 +1,1 @@
+reading "hist/bad.txt": parse histogram instances on rank 1: strconv.ParseInt: parsing "x": invalid syntax

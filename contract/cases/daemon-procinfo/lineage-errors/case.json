@@ -1,0 +1,15 @@
+{
+  "work": {
+    "lineage.report": {
+      "missing": true
+    }
+  },
+  "requests": [
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": 9
+      }
+    }
+  ]
+}

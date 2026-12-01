@@ -1,0 +1,15 @@
+{
+  "args": [
+    "malloc-history",
+    "--address",
+    "0x600000abcdef",
+    "--json",
+    "4012"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

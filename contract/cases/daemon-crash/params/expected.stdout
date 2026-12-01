@@ -1,0 +1,52 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemoncrash.SweepParams"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemoncrash.SweepParams"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"dir \"Reports\" must be absolute"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"dir \"./r\" must be absolute"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"limit must not be negative"}}
+{"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field SweepParams.limit of type int"}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field SweepParams.limit of type int"}}
+{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field SweepParams.dir of type string"}}
+{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"limit must not be negative"}}
+{"jsonrpc":"2.0","id":10,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemoncrash.SweepParams"}}
+{"jsonrpc":"2.0","id":11,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemoncrash.SweepParams"}}
+{"jsonrpc":"2.0","id":12,"error":{"code":-32602,"message":"dir \"Reports\" must be absolute"}}
+{"jsonrpc":"2.0","id":13,"error":{"code":-32602,"message":"dir \"./r\" must be absolute"}}
+{"jsonrpc":"2.0","id":14,"error":{"code":-32602,"message":"limit must not be negative"}}
+{"jsonrpc":"2.0","id":15,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field SweepParams.limit of type int"}}
+{"jsonrpc":"2.0","id":16,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field SweepParams.limit of type int"}}
+{"jsonrpc":"2.0","id":17,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field SweepParams.dir of type string"}}
+{"jsonrpc":"2.0","id":18,"error":{"code":-32602,"message":"limit must not be negative"}}
+{"jsonrpc":"2.0","id":19,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemoncrash.SweepParams"}}
+{"jsonrpc":"2.0","id":20,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemoncrash.SweepParams"}}
+{"jsonrpc":"2.0","id":21,"error":{"code":-32602,"message":"dir \"Reports\" must be absolute"}}
+{"jsonrpc":"2.0","id":22,"error":{"code":-32602,"message":"dir \"./r\" must be absolute"}}
+{"jsonrpc":"2.0","id":23,"error":{"code":-32602,"message":"limit must not be negative"}}
+{"jsonrpc":"2.0","id":24,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field SweepParams.limit of type int"}}
+{"jsonrpc":"2.0","id":25,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number 1.5 into Go struct field SweepParams.limit of type int"}}
+{"jsonrpc":"2.0","id":26,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field SweepParams.dir of type string"}}
+{"jsonrpc":"2.0","id":27,"error":{"code":-32602,"message":"limit must not be negative"}}
+{"jsonrpc":"2.0","id":28,"error":{"code":-32602,"message":"path is required"}}
+{"jsonrpc":"2.0","id":29,"error":{"code":-32602,"message":"path is required"}}
+{"jsonrpc":"2.0","id":30,"error":{"code":-32602,"message":"path is required"}}
+{"jsonrpc":"2.0","id":31,"error":{"code":-32602,"message":"path is required"}}
+{"jsonrpc":"2.0","id":32,"error":{"code":-32602,"message":"path \"MyApp.ips\" must be absolute"}}
+{"jsonrpc":"2.0","id":33,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field InspectParams.source_lines of type bool"}}
+{"jsonrpc":"2.0","id":34,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field InspectParams.path of type string"}}
+{"jsonrpc":"2.0","id":35,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type daemoncrash.InspectParams"}}
+{"jsonrpc":"2.0","id":36,"error":{"code":-32602,"message":"binary is required"}}
+{"jsonrpc":"2.0","id":37,"error":{"code":-32602,"message":"binary is required"}}
+{"jsonrpc":"2.0","id":38,"error":{"code":-32602,"message":"binary is required"}}
+{"jsonrpc":"2.0","id":39,"error":{"code":-32602,"message":"binary \"App\" must be absolute"}}
+{"jsonrpc":"2.0","id":40,"error":{"code":-32602,"message":"binary \"-o\" must be absolute"}}
+{"jsonrpc":"2.0","id":41,"error":{"code":-32602,"message":"load_address is required"}}
+{"jsonrpc":"2.0","id":42,"error":{"code":-32602,"message":"invalid load_address \"zz\" (want a hex value like 0x10a400000)"}}
+{"jsonrpc":"2.0","id":43,"error":{"code":-32602,"message":"invalid load_address \"0x\" (want a hex value like 0x10a400000)"}}
+{"jsonrpc":"2.0","id":44,"error":{"code":-32602,"message":"invalid load_address \"0x1ffffffffffffffff\" (want a hex value like 0x10a400000)"}}
+{"jsonrpc":"2.0","id":45,"error":{"code":-32602,"message":"invalid arch \"-printHeader\""}}
+{"jsonrpc":"2.0","id":46,"error":{"code":-32602,"message":"invalid arch \"arm 64\""}}
+{"jsonrpc":"2.0","id":47,"error":{"code":-32602,"message":"addresses are required"}}
+{"jsonrpc":"2.0","id":48,"error":{"code":-32602,"message":"addresses are required"}}
+{"jsonrpc":"2.0","id":49,"error":{"code":-32602,"message":"invalid address \"-fullPath\" (want a hex value like 0x10a4f1234)"}}
+{"jsonrpc":"2.0","id":50,"error":{"code":-32602,"message":"invalid address \"0xg\" (want a hex value like 0x10a4f1234)"}}
+{"jsonrpc":"2.0","id":51,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field SymbolicateParams.addresses of type []string"}}
+{"jsonrpc":"2.0","id":52,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field SymbolicateParams.arch of type string"}}

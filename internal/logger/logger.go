@@ -22,6 +22,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Logger is the structured-logging interface. The methods mirror slog's
@@ -58,6 +59,9 @@ type Config struct {
 	Level slog.Level
 	// AddSource adds a source=file:line attribute to every record.
 	AddSource bool
+	// Now stamps each record instead of time.Now, so a test can pin the
+	// time attribute. Nil keeps slog's own clock.
+	Now func() time.Time
 }
 
 // New returns a Logger backed by slog with the given config.
@@ -74,7 +78,29 @@ func New(cfg Config) Logger {
 	default:
 		h = slog.NewJSONHandler(w, opts)
 	}
+	if cfg.Now != nil {
+		h = &clockHandler{Handler: h, now: cfg.Now}
+	}
 	return &slogLogger{l: slog.New(h)}
+}
+
+// clockHandler stamps every record with now instead of the time slog took.
+type clockHandler struct {
+	slog.Handler
+	now func() time.Time
+}
+
+func (h *clockHandler) Handle(ctx context.Context, r slog.Record) error {
+	r.Time = h.now()
+	return h.Handler.Handle(ctx, r)
+}
+
+func (h *clockHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return &clockHandler{Handler: h.Handler.WithAttrs(attrs), now: h.now}
+}
+
+func (h *clockHandler) WithGroup(name string) slog.Handler {
+	return &clockHandler{Handler: h.Handler.WithGroup(name), now: h.now}
 }
 
 // FromSlog wraps an existing *slog.Logger. Useful when the application root

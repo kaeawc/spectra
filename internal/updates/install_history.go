@@ -41,6 +41,11 @@ func Collect(ctx context.Context) (InstallHistory, error) {
 	return collectHistoryWith(ctx, hostos.Unknown, runHistoryCommand, time.Now)
 }
 
+// CollectWith is Collect with its runner and clock injected (tests).
+func CollectWith(ctx context.Context, run func(context.Context, string, ...string) ([]byte, error), now func() time.Time) (InstallHistory, error) {
+	return collectHistoryWith(ctx, hostos.Unknown, run, now)
+}
+
 func collectHistoryWith(ctx context.Context, kind hostos.Kind, run historyRunner, now func() time.Time) (InstallHistory, error) {
 	if hostos.Resolve(kind) != hostos.Darwin {
 		return InstallHistory{}, hostos.Unsupported("macOS install history")

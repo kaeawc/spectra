@@ -20,9 +20,9 @@ use crate::tools::Tool;
 
 fn scene(f: fn(&mut App)) -> Runtime<App> {
     let mut s = init();
-    s.crashes.spectra = Arc::new(Fake::ok());
+    s.crashes.source = Arc::new(Fake::ok());
     s.crashes.threaded = false;
-    s.timeline.spectra = Arc::new(Fake::new(&[]));
+    s.timeline.source = Arc::new(crate::inspect::Inert);
     s.timeline.threaded = false;
     f(&mut s);
     let env = Env {
@@ -127,7 +127,7 @@ fn sample_now_opens_the_page_and_starts_its_sample_tool() {
     let fake = Arc::new(crate::inspect::tests::Fake::all());
     let f = fake.clone();
     rt.update(move |s, _| {
-        s.inspect.spectra = f;
+        s.inspect.host = f;
         s.inspect.exec = Exec::Held(Arc::new(Mutex::new(Vec::new())));
     });
     press(&mut rt, &format!("{SYNC}-live-sample"));
@@ -141,7 +141,7 @@ fn sample_now_opens_the_page_and_starts_its_sample_tool() {
         rt.state.inspect.state(Tool::Sample),
         Some(RunState::Done(_))
     ));
-    assert_eq!(fake.calls(), [vec!["sample", "-json", "6120"]]);
+    assert_eq!(fake.steps(), [crate::tools::Step::Sample(6120)]);
 }
 
 #[test]
@@ -340,7 +340,7 @@ fn a_pid_that_has_exited_since_is_not_opened_or_sampled() {
     let (sec, file) = rt.state.crashes.picked.clone().unwrap();
     let mut reused = rt.state.procs.clone();
     for p in reused.iter_mut().filter(|p| p.pid == 6120) {
-        p.started_at = "2026-11-20T07:30:00-05:00".into();
+        p.started_at = crate::procs::start_time("2026-11-20T07:30:00-05:00");
     }
     rt.update(move |s, _| s.land_procs(Ok(reused)));
     let f = file.clone();

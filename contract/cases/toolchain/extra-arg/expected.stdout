@@ -1,0 +1,67 @@
+=== Toolchain inventory ===
+
+JDKs (9):
+  JDK 8     1.8.0_392-b08     system    /Library/Java/JavaVirtualMachines/temurin-8.jdk/Contents/Home
+  JDK 17    17.0.10+7-LTS     system    /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home (JAVA_HOME)
+  JDK 11    11.0.22+7-LTS     manual    /Users/user/Library/Java/JavaVirtualMachines/corretto-11.0.22/Contents/Home
+  JDK 21    21.0.6+7-LTS      sdkman    /Users/user/.sdkman/candidates/java/21.0.6-tem
+  JDK 22    22.0.1+8          asdf      /Users/user/.asdf/installs/java/temurin-22.0.1+8
+  JDK 23    23.0.1+11         mise      /Users/user/.local/share/mise/installs/java/23.0.1
+  JDK 11    11.0.11+9         coursier  /Users/user/Library/Caches/Coursier/jvm/adopt@1.11.0-11
+  JDK 21    21.0.6            brew      /opt/homebrew/opt/openjdk@21
+  JDK 21    21.0.5+8-b631.28  jbr-toolbox  /Users/user/Library/Application Support/JetBrains/Toolbox/apps/IDEA-U/jbr/Contents/Home
+
+Node (10):
+  current       nvm       /Users/user/.nvm/versions/node/current/bin/node
+  v18.20.4-custom  nvm       /Users/user/.nvm/versions/node/v18.20.4/bin/node (active)
+  v22.1.0       nvm       /Users/user/.nvm/versions/node/v22.1.0/bin/node
+  v20.0.0       fnm       /Users/user/.fnm/node-versions/v20.0.0/installation/bin/node
+  v21.0.0       fnm       /Users/user/.local/share/fnm/node-versions/v21.0.0/installation/bin/node
+  20.11.1       volta     /Users/user/.volta/tools/image/node/20.11.1/bin/node
+  22.11.0       mise      /Users/user/.local/share/mise/installs/node/22.11.0/bin/node
+  16.20.2       asdf      /Users/user/.asdf/installs/nodejs/16.20.2/bin/node
+  22.3.0        brew      /opt/homebrew/Cellar/node/22.3.0/bin/node
+  20.18.1       brew      /opt/homebrew/Cellar/node@20/20.18.1/bin/node
+
+Python (7):
+  system        system    /usr/bin/python3 (active)
+  3.11.9        pyenv     /Users/user/.pyenv/versions/3.11.9/bin/python3
+  3.12.3        pyenv     /Users/user/.pyenv/versions/3.12.3/bin/python3
+  cpython-3.12.4-macos-aarch64-none  uv        /Users/user/.local/share/uv/python/cpython-3.12.4-macos-aarch64-none/bin/python3
+  3.13.0        mise      /Users/user/.local/share/mise/installs/python/3.13.0/bin/python3
+  3.10.14       asdf      /Users/user/.asdf/installs/python/3.10.14/bin/python3
+  3.12.4_1      brew      /opt/homebrew/Cellar/python@3.12/3.12.4_1/bin/python3
+
+Go (5):
+  system        system    /usr/local/go/bin/go
+  1.22.3        goenv     /Users/user/.goenv/versions/1.22.3/bin/go
+  1.23.2        mise      /Users/user/.local/share/mise/installs/go/1.23.2/bin/go
+  1.21.13       asdf      /Users/user/.asdf/installs/golang/1.21.13/packages/pkg/tool/darwin_arm64/go
+  1.23.4        brew      /opt/homebrew/Cellar/go/1.23.4/bin/go (active)
+
+Ruby (5):
+  3.3.0         rbenv     /Users/user/.rbenv/versions/3.3.0/bin/ruby
+  3.2.6         mise      /Users/user/.local/share/mise/installs/ruby/3.2.6/bin/ruby
+  3.1.6         asdf      /Users/user/.asdf/installs/ruby/3.1.6/bin/ruby
+  3.3.6         brew      /opt/homebrew/Cellar/ruby/3.3.6/bin/ruby
+  3.2.6         brew      /opt/homebrew/Cellar/ruby@3.2/3.2.6/bin/ruby
+
+Rust (3 toolchains):
+  1.78.0-aarch64-apple-darwin     custom
+  nightly-2025-03-01-aarch64-apple-darwin  nightly
+  stable-aarch64-apple-darwin     stable (default)
+
+Build tools (5):
+  maven     3.9.9         brew  /Users/user/.m2/settings.xml
+  gradle    8.10.2        system  user_home=/Users/user/.gradle-custom
+  bazel     7.4.1         system  /Users/user/.bazelrc
+  make      3.81          system
+  cmake     3.31.2        brew
+
+JVM managers: sdkman, asdf, mise, jenv (active: jenv)
+
+Homebrew: 5 formulae, 3 casks, 3 taps
+
+JAVA_HOME: /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home
+GOROOT:    /opt/homebrew/Cellar/go/1.23.4/libexec
+GOPATH:    /Users/user/go

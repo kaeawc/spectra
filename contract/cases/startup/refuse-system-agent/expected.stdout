@@ -1,0 +1,3 @@
+Not changed: com.example.global is installed for every user (/Library/LaunchAgents/com.example.global.plist); spectra changes only items in ~/Library/LaunchAgents. To change it for your session, run:
+  launchctl enable gui/501/com.example.global
+  launchctl bootstrap gui/501 /Library/LaunchAgents/com.example.global.plist

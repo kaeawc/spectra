@@ -1,0 +1,15 @@
+[
+  {
+    "name": "/usr/bin/log",
+    "args": [
+      "show",
+      "--style",
+      "ndjson",
+      "--info",
+      "--last",
+      "1h"
+    ],
+    "stderr": "log: Cannot run while sandboxed\n",
+    "exit_code": 1
+  }
+]

@@ -1,0 +1,4 @@
+core:          /cores/core.105
+format:        mach-o-exec
+architecture:  CpuAmd64
+size:          56 bytes

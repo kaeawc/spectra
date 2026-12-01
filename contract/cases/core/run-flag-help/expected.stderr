@@ -1,0 +1,3 @@
+Usage of spectra core run:
+  -exe string
+    	Executable path for the crashed process

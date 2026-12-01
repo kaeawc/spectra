@@ -1,0 +1,286 @@
+[
+  {
+    "in": "null",
+    "err": ""
+  },
+  {
+    "in": "{}",
+    "err": ""
+  },
+  {
+    "in": "{\"unknown\":5,\"host\":null,\"apps\":null}",
+    "err": ""
+  },
+  {
+    "in": "",
+    "err": "unexpected end of JSON input"
+  },
+  {
+    "in": "{",
+    "err": "unexpected end of JSON input"
+  },
+  {
+    "in": "nul",
+    "err": "invalid character ' ' in literal null (expecting 'l')"
+  },
+  {
+    "in": "[1,2]",
+    "err": "json: cannot unmarshal array into Go value of type snapshot.Snapshot"
+  },
+  {
+    "in": "5",
+    "err": "json: cannot unmarshal number into Go value of type snapshot.Snapshot"
+  },
+  {
+    "in": "\"x\"",
+    "err": "json: cannot unmarshal string into Go value of type snapshot.Snapshot"
+  },
+  {
+    "in": "true",
+    "err": "json: cannot unmarshal bool into Go value of type snapshot.Snapshot"
+  },
+  {
+    "in": "{\"id\":\"a\"} x",
+    "err": "invalid character 'x' after top-level value"
+  },
+  {
+    "in": "{\"id\":5}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.id of type string"
+  },
+  {
+    "in": "{\"ID\":5}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.id of type string"
+  },
+  {
+    "in": "{\"id\":true}",
+    "err": "json: cannot unmarshal bool into Go struct field Snapshot.id of type string"
+  },
+  {
+    "in": "{\"id\":[]}",
+    "err": "json: cannot unmarshal array into Go struct field Snapshot.id of type string"
+  },
+  {
+    "in": "{\"id\":{}}",
+    "err": "json: cannot unmarshal object into Go struct field Snapshot.id of type string"
+  },
+  {
+    "in": "{\"kind\":5}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.kind of type snapshot.Kind"
+  },
+  {
+    "in": "{\"tag\":1.5}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.tag of type string"
+  },
+  {
+    "in": "{\"id\":5,\"kind\":6}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.id of type string"
+  },
+  {
+    "in": "{\"kind\":6,\"id\":5}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.kind of type snapshot.Kind"
+  },
+  {
+    "in": "{\"host\":\"x\"}",
+    "err": "json: cannot unmarshal string into Go struct field Snapshot.host of type snapshot.HostInfo"
+  },
+  {
+    "in": "{\"host\":[]}",
+    "err": "json: cannot unmarshal array into Go struct field Snapshot.host of type snapshot.HostInfo"
+  },
+  {
+    "in": "{\"host\":{\"cpu_cores\":\"12\"}}",
+    "err": "json: cannot unmarshal string into Go struct field HostInfo.host.cpu_cores of type int"
+  },
+  {
+    "in": "{\"host\":{\"cpu_cores\":1.5}}",
+    "err": "json: cannot unmarshal number 1.5 into Go struct field HostInfo.host.cpu_cores of type int"
+  },
+  {
+    "in": "{\"host\":{\"cpu_cores\":1e3}}",
+    "err": "json: cannot unmarshal number 1e3 into Go struct field HostInfo.host.cpu_cores of type int"
+  },
+  {
+    "in": "{\"host\":{\"cpu_cores\":99999999999999999999}}",
+    "err": "json: cannot unmarshal number 99999999999999999999 into Go struct field HostInfo.host.cpu_cores of type int"
+  },
+  {
+    "in": "{\"host\":{\"ram_bytes\":-1}}",
+    "err": "json: cannot unmarshal number -1 into Go struct field HostInfo.host.ram_bytes of type uint64"
+  },
+  {
+    "in": "{\"host\":{\"ram_bytes\":18446744073709551616}}",
+    "err": "json: cannot unmarshal number 18446744073709551616 into Go struct field HostInfo.host.ram_bytes of type uint64"
+  },
+  {
+    "in": "{\"host\":{\"ram_bytes\":-0}}",
+    "err": "json: cannot unmarshal number -0 into Go struct field HostInfo.host.ram_bytes of type uint64"
+  },
+  {
+    "in": "{\"host\":{\"memory\":{\"swap\":{\"used_bytes\":\"1\"}}}}",
+    "err": "json: cannot unmarshal string into Go struct field SwapUsage.host.memory.swap.used_bytes of type uint64"
+  },
+  {
+    "in": "{\"host_facts\":{\"uptime\":\"1s\"}}",
+    "err": "json: cannot unmarshal string into Go struct field HostFacts.host_facts.uptime of type time.Duration"
+  },
+  {
+    "in": "{\"host_facts\":{\"load_averages\":{\"one_minute\":\"x\"}}}",
+    "err": "json: cannot unmarshal string into Go struct field LoadAverages.host_facts.load_averages.one_minute of type float64"
+  },
+  {
+    "in": "{\"host_facts\":{\"load_averages\":{\"one_minute\":1e400}}}",
+    "err": "json: cannot unmarshal number 1e400 into Go struct field LoadAverages.host_facts.load_averages.one_minute of type float64"
+  },
+  {
+    "in": "{\"host_facts\":{\"recent_reboots\":[{\"previous_shutdown_cause\":\"5\"}]}}",
+    "err": "json: cannot unmarshal string into Go struct field RebootEvent.host_facts.recent_reboots.previous_shutdown_cause of type int"
+  },
+  {
+    "in": "{\"apps\":5}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.apps of type []detect.Result"
+  },
+  {
+    "in": "{\"apps\":{}}",
+    "err": "json: cannot unmarshal object into Go struct field Snapshot.apps of type []detect.Result"
+  },
+  {
+    "in": "{\"apps\":[5]}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.apps of type detect.Result"
+  },
+  {
+    "in": "{\"apps\":[null,{\"Path\":5}]}",
+    "err": "json: cannot unmarshal number into Go struct field Result.apps.Path of type string"
+  },
+  {
+    "in": "{\"apps\":[{\"path\":true}]}",
+    "err": "json: cannot unmarshal bool into Go struct field Result.apps.Path of type string"
+  },
+  {
+    "in": "{\"apps\":[{\"ObjC\":{\"PrincipalClass\":5}}]}",
+    "err": "json: cannot unmarshal number into Go struct field ObjCInspection.apps.ObjC.PrincipalClass of type string"
+  },
+  {
+    "in": "{\"apps\":[{\"ObjC\":\"x\"}]}",
+    "err": "json: cannot unmarshal string into Go struct field Result.apps.ObjC of type detect.ObjCInspection"
+  },
+  {
+    "in": "{\"processes\":[{\"pid\":\"x\"}]}",
+    "err": "json: cannot unmarshal string into Go struct field Info.processes.pid of type int"
+  },
+  {
+    "in": "{\"processes\":[{\"pid\":1},{\"pid\":2.5}]}",
+    "err": "json: cannot unmarshal number 2.5 into Go struct field Info.processes.pid of type int"
+  },
+  {
+    "in": "{\"sysctls\":5}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.sysctls of type map[string]string"
+  },
+  {
+    "in": "{\"sysctls\":{\"a\":5}}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.sysctls of type string"
+  },
+  {
+    "in": "{\"sysctls\":{\"a\":\"b\",\"c\":[]}}",
+    "err": "json: cannot unmarshal array into Go struct field Snapshot.sysctls of type string"
+  },
+  {
+    "in": "{\"warnings\":\"x\"}",
+    "err": "json: cannot unmarshal string into Go struct field Snapshot.warnings of type []string"
+  },
+  {
+    "in": "{\"warnings\":[1]}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.warnings of type string"
+  },
+  {
+    "in": "{\"heap_dumps\":[{\"size_bytes\":\"x\"}]}",
+    "err": "json: cannot unmarshal string into Go struct field HeapDump.heap_dumps.Dump.size_bytes of type int64"
+  },
+  {
+    "in": "{\"heap_dumps\":[{\"pid\":\"1\",\"size_bytes\":\"x\"}]}",
+    "err": "json: cannot unmarshal string into Go struct field HeapDump.heap_dumps.pid of type int"
+  },
+  {
+    "in": "{\"taken_at\":5}",
+    "err": "Time.UnmarshalJSON: input is not a JSON string"
+  },
+  {
+    "in": "{\"taken_at\":null}",
+    "err": ""
+  },
+  {
+    "in": "{\"taken_at\":\"2026-11-20T09:00:00Z\"}",
+    "err": ""
+  },
+  {
+    "in": "{\"taken_at\":{}}",
+    "err": "Time.UnmarshalJSON: input is not a JSON string"
+  },
+  {
+    "in": "{\"id\":5,\"taken_at\":5}",
+    "err": "Time.UnmarshalJSON: input is not a JSON string"
+  },
+  {
+    "in": "{\"id\":5,\"taken_at\":\"2026-11-20T09:00:00Z\"}",
+    "err": "json: cannot unmarshal number into Go struct field Snapshot.id of type string"
+  },
+  {
+    "in": "{\"taken_at\":\"2026-11-20T09:00:00\\u005A\"}",
+    "err": "parsing time \"2026-11-20T09:00:00\\\\u005A\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"\\\\u005A\" as \"Z07:00\""
+  },
+  {
+    "in": "{\"taken_at\":\"\\u0032026-11-20T09:00:00Z\"}",
+    "err": "parsing time \"\\\\u0032026-11-20T09:00:00Z\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"\\\\u0032026-11-20T09:00:00Z\" as \"2006\""
+  },
+  {
+    "in": "{\"taken_at\":\"2026-11-20T09:00:00z\"}",
+    "err": "parsing time \"2026-11-20T09:00:00z\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"z\" as \"Z07:00\""
+  },
+  {
+    "in": "{\"taken_at\":\"2026-11-20T09:00:00.5z\"}",
+    "err": "parsing time \"2026-11-20T09:00:00.5z\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"z\" as \"Z07:00\""
+  },
+  {
+    "in": "{\"id\":5,\"taken_at\":\"2026-11-20T09:00:00\\u005A\"}",
+    "err": "parsing time \"2026-11-20T09:00:00\\\\u005A\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"\\\\u005A\" as \"Z07:00\""
+  },
+  {
+    "in": "{\"id\":5,\"taken_at\":\"2026-11-20T09:00:00z\"}",
+    "err": "parsing time \"2026-11-20T09:00:00z\" as \"2006-01-02T15:04:05Z07:00\": cannot parse \"z\" as \"Z07:00\""
+  },
+  {
+    "in": "{\"storage\":{\"volumes\":[{\"snapshots\":[{\"kind\":true}]}]}}",
+    "err": "json: cannot unmarshal bool into Go struct field APFSSnapshot.storage.volumes.snapshots.kind of type int"
+  },
+  {
+    "in": "{\"storage\":{\"volumes\":[{\"snapshots\":[{\"kind\":\"tm_local\"},{\"kind\":3}]}]}}",
+    "err": ""
+  },
+  {
+    "in": "{\"storage\":{\"volumes\":[{\"snapshots\":[{\"kind\":1.5}]}]}}",
+    "err": "json: cannot unmarshal number 1.5 into Go struct field APFSSnapshot.storage.volumes.snapshots.kind of type int"
+  },
+  {
+    "in": "{\"id\":5,\"storage\":{\"volumes\":[{\"snapshots\":[{\"kind\":{}}]}]}}",
+    "err": "json: cannot unmarshal object into Go struct field APFSSnapshot.storage.volumes.snapshots.kind of type int"
+  },
+  {
+    "in": "{\"storage\":{\"spotlight\":[{\"status\":[]}]}}",
+    "err": "json: cannot unmarshal array into Go struct field SpotlightVolume.storage.spotlight.status of type int"
+  },
+  {
+    "in": "{\"jvms\":[{\"pid\":\"1\"}]}",
+    "err": "json: cannot unmarshal string into Go struct field Info.jvms.pid of type int"
+  },
+  {
+    "in": "{\"runtime_telemetry\":[{\"pid\":\"1\"}]}",
+    "err": "json: cannot unmarshal string into Go struct field Process.runtime_telemetry.pid of type int"
+  },
+  {
+    "in": "{\"jvm_history\":[{\"pid\":\"1\"}]}",
+    "err": "json: cannot unmarshal string into Go struct field JVMSample.jvm_history.pid of type int"
+  },
+  {
+    "in": "{\"fd_history\":{}}",
+    "err": "json: cannot unmarshal object into Go struct field Snapshot.fd_history of type snapshot.FDHistory"
+  }
+]

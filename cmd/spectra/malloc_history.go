@@ -30,8 +30,11 @@ type mallocHistoryResult struct {
 	Traces  []mallochistory.Backtrace `json:"traces,omitempty"`
 }
 
+// mallocHistoryRun is the seam the contract tests replace with recorded answers.
+var mallocHistoryRun mallocHistoryRunner = defaultMallocHistoryRunner
+
 func runMallocHistory(args []string) int {
-	return runMallocHistoryWithIO(args, os.Stdout, os.Stderr, defaultMallocHistoryRunner)
+	return runMallocHistoryWithIO(args, os.Stdout, os.Stderr, mallocHistoryRun)
 }
 
 func runMallocHistoryWithIO(args []string, stdout, stderr io.Writer, runner mallocHistoryRunner) int {

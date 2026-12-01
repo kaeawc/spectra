@@ -1,0 +1,18 @@
+verdict  ADMIT  1-minute load 3.25 is below the limit 12.00 and available memory 16.0 GiB is at least 8.0 GiB
+load     3.25  8 CPUs, limit 12.00
+memory   16.0 GiB available  min 8.0, backoff 4.0
+cgroup   v1 /ci/job  cpu quota 2.50  memory limit 4.0 GiB (2.0 available)  effective 2.50 CPUs  effective 2.0 GiB available
+cpu      lifetime average (no recent window)
+cause    ci-runner  CI runner (GitHub Actions) work in /home/user/actions-runner/_work/app/app leads the CPU table; top process swift-frontend (pid 201)
+top-cpu     201  500.1% cpu       96 MB  swift-frontend  /home/user/actions-runner/_work/app/app
+top-cpu     101  225.0% cpu       96 MB  go  /home/user/wts/lane1
+top-rss       1    0.0% cpu       96 MB  init  /
+top-rss     100    0.0% cpu       96 MB  bash  /home/user/wts/lane1
+family   500.2% cpu      192 MB    2 procs  GitHub Actions runner (ci-runner)
+family   225.0% cpu       96 MB    1 procs  go (other)
+dir      500.1% cpu       96 MB    1 procs  /home/user/actions-runner/_work/app/app
+dir      225.0% cpu      192 MB    2 procs  /home/user/wts/lane1
+dir        0.0% cpu       96 MB    1 procs  unknown (cwd unreadable)
+devices  1 booted (0 simulators, 1 emulators), 0 in the last 5m0s
+device   emulator  Pixel_7  pid 111    2 procs  200.0% cpu  age 5h33m20s
+elapsed  0 ms

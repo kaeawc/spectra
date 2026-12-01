@@ -1,0 +1,4 @@
+thermal: throttled — cpu0/thermal_throttle/package_throttle_count rose 3 -> 5 during watch
+  worst of 3 samples
+  throttle counter cpu0/thermal_throttle/package_throttle_count: 3 -> 5
+  note: cpu0/thermal_throttle/package_throttle_count is 3 (cumulative since boot; use --watch to see whether it is rising)

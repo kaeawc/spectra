@@ -1,0 +1,6 @@
+flag provided but not defined: -nope
+Usage of spectra snapshot list:
+  -json
+    	Emit JSON
+  -kind string
+    	Filter by kind: live or baseline

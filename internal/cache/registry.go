@@ -21,7 +21,11 @@ type entry struct {
 }
 
 // Default is the package-level registry all stores register into.
-var Default = &Registry{kinds: map[string]entry{}}
+var Default = NewRegistry()
+
+// NewRegistry returns an empty registry, for callers (and tests) that keep
+// their own set of kinds instead of Default.
+func NewRegistry() *Registry { return &Registry{kinds: map[string]entry{}} }
 
 // Register adds a cache kind to the registry. Duplicate names overwrite.
 func (r *Registry) Register(name string, clearFn func() error, statsFn func() (StoreStats, error)) {

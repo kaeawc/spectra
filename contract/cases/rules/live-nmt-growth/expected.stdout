@@ -1,0 +1,8 @@
+SEVERITY  RULE                            MESSAGE
+------------------------------------------------------------------------------------------
+medium    app-no-hardened-runtime         [Notes Helper] Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.
+medium    app-unsigned                    [Legacy Tool] Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.
+medium    jvm-native-memory-growth        [PID 4101 NMT Thread] PID 4101 (com.example.Server): NMT category "Thread" committed memory grew 192 MiB (100 -> 292 MiB, +193%) over 1h0m0s across 5 samples without shrinking.
+low       jvm-oom-dump-disabled           [PID 4101 (com.example.Server)] No -XX:+HeapDumpOnOutOfMemoryError: an OutOfMemoryError will terminate this JVM with no heap dump for post-mortem analysis.
+
+4 finding(s)

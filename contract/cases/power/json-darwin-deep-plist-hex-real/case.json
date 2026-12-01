@@ -1,0 +1,23 @@
+{
+  "args": [
+    "--json",
+    "--deep"
+  ],
+  "helper": {
+    "plist": "\u003cplist\u003e\u003cdict\u003e\u003ckey\u003etasks\u003c/key\u003e\u003carray\u003e\u003cdict\u003e\u003ckey\u003epid\u003c/key\u003e\u003cinteger\u003e7\u003c/integer\u003e\u003ckey\u003ename\u003c/key\u003e\u003cstring\u003ea \u0026amp; b\u003c/string\u003e\u003ckey\u003eenergy_impact\u003c/key\u003e\u003creal\u003e0x1p-2\u003c/real\u003e\u003c/dict\u003e\u003c/array\u003e\u003c/dict\u003e\u003c/plist\u003e"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "soc": {
+    "power": {
+      "interval_ns": 1004410000,
+      "cpu_p_joules": 32.6843,
+      "cpu_e_joules": 1.2349,
+      "gpu_joules": 0.0612,
+      "ane_joules": 0,
+      "dram_joules": 4.2287,
+      "package_joules": 38.2091
+    }
+  },
+  "tz_offset": -21600
+}

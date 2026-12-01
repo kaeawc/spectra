@@ -1,0 +1,9 @@
+{
+  "args": [
+    "network",
+    "capture",
+    "summarize",
+    "/data/short.pcap"
+  ],
+  "os": "darwin"
+}

@@ -1,0 +1,16 @@
+{
+  "action": "disable",
+  "label": "com.example.agent",
+  "refused": false,
+  "commands": [],
+  "unreadable_plists": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ]
+}

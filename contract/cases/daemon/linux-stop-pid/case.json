@@ -1,0 +1,36 @@
+{
+  "args": [
+    "daemon",
+    "stop"
+  ],
+  "discover": [
+    false
+  ],
+  "env": {
+    "HOME": "/home/user",
+    "XDG_RUNTIME_DIR": "/run/user/1000"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "files": {
+    "/run/user/1000/spectra/daemon.pid": "1234\n"
+  },
+  "goos": "linux",
+  "mkdir_errors": null,
+  "pid_gone": true,
+  "probes": [
+    {
+      "running": true,
+      "pid": 1234
+    }
+  ],
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

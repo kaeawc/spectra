@@ -24,8 +24,12 @@ only when an adb server is already running, unless --start-adb is given,
 because asking starts a server that keeps running afterwards.
 `
 
+// newDevicesOptions is the host runDevices reads; the contract tests replace
+// it to inject one.
+var newDevicesOptions = func() devices.Options { return devices.Options{} }
+
 func runDevices(args []string) int {
-	return runDevicesWithIO(args, os.Stdout, os.Stderr, devices.Options{})
+	return runDevicesWithIO(args, os.Stdout, os.Stderr, newDevicesOptions())
 }
 
 func runDevicesWithIO(args []string, stdout, stderr io.Writer, opts devices.Options) int {

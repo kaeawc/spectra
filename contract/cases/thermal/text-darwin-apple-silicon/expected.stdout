@@ -1,0 +1,2 @@
+thermal: nominal — no CPU speed limit or thermal warning recorded
+  note: pmset printed no CPU limit fields (common on Apple silicon); only warning levels were available

@@ -1,0 +1,5 @@
+=== paths to GC roots: 0x65 (1 target object(s)) ===
+path from GC root [sticky_class]:
+    class com.acme.Cache (0x1)
+  → com.acme.Holder (0x64)
+  → [B (0x65)

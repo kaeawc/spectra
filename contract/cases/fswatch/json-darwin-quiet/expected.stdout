@@ -1,0 +1,27 @@
+{
+  "root": "/w/tree",
+  "duration_ms": 2000,
+  "interval_ms": 750,
+  "polls": 3,
+  "polls_failed": 0,
+  "events": [],
+  "summary": {
+    "counts": {
+      "created": 0,
+      "modified": 0,
+      "removed": 0
+    },
+    "total_events": 0,
+    "busiest_files": [],
+    "busiest_dirs": [],
+    "distinct_files": 0,
+    "distinct_dirs": 0,
+    "tracked_entries": 7,
+    "truncated": false
+  },
+  "limitations": [
+    "polling misses files that appear and vanish between polls",
+    "multiple writes within one interval count as one modification",
+    "holders are the processes with the file open when the watch ended, not necessarily the writers"
+  ]
+}

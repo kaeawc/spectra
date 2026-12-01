@@ -16,11 +16,11 @@ func discoverNode(opts CollectOptions) ([]RuntimeInstall, error) {
 	active := activeVersion(opts.CmdRunner, "node")
 	var out []RuntimeInstall
 	add := func(source, version, binPath string) {
-		out = append(out, runtimeInstallWithVersionProbe(opts.CmdRunner, source, version, binPath, active))
+		out = append(out, runtimeInstallWithVersionProbe(fsOf(opts), opts.CmdRunner, source, version, binPath, active))
 	}
 
 	// nvm
-	for _, v := range listDirs(filepath.Join(opts.Home, ".nvm", "versions", "node")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".nvm", "versions", "node")) {
 		add("nvm", v, filepath.Join(opts.Home, ".nvm", "versions", "node", v, "bin", "node"))
 	}
 	// fnm
@@ -28,29 +28,29 @@ func discoverNode(opts CollectOptions) ([]RuntimeInstall, error) {
 		filepath.Join(opts.Home, ".fnm", "node-versions"),
 		filepath.Join(opts.Home, ".local", "share", "fnm", "node-versions"),
 	} {
-		for _, v := range listDirs(base) {
+		for _, v := range listDirs(fsOf(opts), base) {
 			add("fnm", v, filepath.Join(base, v, "installation", "bin", "node"))
 		}
 	}
 	// volta
-	for _, v := range listDirs(filepath.Join(opts.Home, ".volta", "tools", "image", "node")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".volta", "tools", "image", "node")) {
 		add("volta", v, filepath.Join(opts.Home, ".volta", "tools", "image", "node", v, "bin", "node"))
 	}
 	// mise
-	for _, v := range listDirs(filepath.Join(opts.Home, ".local", "share", "mise", "installs", "node")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".local", "share", "mise", "installs", "node")) {
 		add("mise", v, filepath.Join(opts.Home, ".local", "share", "mise", "installs", "node", v, "bin", "node"))
 	}
 	// asdf
-	for _, v := range listDirs(filepath.Join(opts.Home, ".asdf", "installs", "nodejs")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".asdf", "installs", "nodejs")) {
 		add("asdf", v, filepath.Join(opts.Home, ".asdf", "installs", "nodejs", v, "bin", "node"))
 	}
 	// brew
 	for _, cellar := range opts.BrewCellars {
-		for _, pkg := range listDirs(cellar) {
+		for _, pkg := range listDirs(fsOf(opts), cellar) {
 			if !strings.HasPrefix(pkg, "node") {
 				continue
 			}
-			for _, v := range listDirs(filepath.Join(cellar, pkg)) {
+			for _, v := range listDirs(fsOf(opts), filepath.Join(cellar, pkg)) {
 				add("brew", v, filepath.Join(cellar, pkg, v, "bin", "node"))
 			}
 		}
@@ -65,33 +65,33 @@ func discoverPython(opts CollectOptions) ([]RuntimeInstall, error) {
 	var out []RuntimeInstall
 
 	// system
-	if _, err := os.Stat("/usr/bin/python3"); err == nil {
+	if _, err := fsOf(opts).Stat("/usr/bin/python3"); err == nil {
 		out = append(out, RuntimeInstall{Version: "system", Source: "system", Path: "/usr/bin/python3",
 			Active: strings.HasPrefix(active, "/usr/bin")})
 	}
 	// pyenv
-	for _, v := range listDirs(filepath.Join(opts.Home, ".pyenv", "versions")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".pyenv", "versions")) {
 		out = append(out, runtimeInstall("pyenv", v, filepath.Join(opts.Home, ".pyenv", "versions", v, "bin", "python3"), active))
 	}
 	// uv
-	for _, v := range listDirs(filepath.Join(opts.Home, ".local", "share", "uv", "python")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".local", "share", "uv", "python")) {
 		out = append(out, runtimeInstall("uv", v, filepath.Join(opts.Home, ".local", "share", "uv", "python", v, "bin", "python3"), active))
 	}
 	// mise
-	for _, v := range listDirs(filepath.Join(opts.Home, ".local", "share", "mise", "installs", "python")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".local", "share", "mise", "installs", "python")) {
 		out = append(out, runtimeInstall("mise", v, filepath.Join(opts.Home, ".local", "share", "mise", "installs", "python", v, "bin", "python3"), active))
 	}
 	// asdf
-	for _, v := range listDirs(filepath.Join(opts.Home, ".asdf", "installs", "python")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".asdf", "installs", "python")) {
 		out = append(out, runtimeInstall("asdf", v, filepath.Join(opts.Home, ".asdf", "installs", "python", v, "bin", "python3"), active))
 	}
 	// brew
 	for _, cellar := range opts.BrewCellars {
-		for _, pkg := range listDirs(cellar) {
+		for _, pkg := range listDirs(fsOf(opts), cellar) {
 			if !strings.HasPrefix(pkg, "python") {
 				continue
 			}
-			for _, v := range listDirs(filepath.Join(cellar, pkg)) {
+			for _, v := range listDirs(fsOf(opts), filepath.Join(cellar, pkg)) {
 				out = append(out, runtimeInstall("brew", v, filepath.Join(cellar, pkg, v, "bin", "python3"), active))
 			}
 		}
@@ -106,30 +106,30 @@ func discoverGo(opts CollectOptions) ([]RuntimeInstall, error) {
 	var out []RuntimeInstall
 
 	// system /usr/local/go
-	if _, err := os.Stat("/usr/local/go/bin/go"); err == nil {
+	if _, err := fsOf(opts).Stat("/usr/local/go/bin/go"); err == nil {
 		out = append(out, RuntimeInstall{Version: "system", Source: "system", Path: "/usr/local/go/bin/go",
 			Active: strings.HasPrefix(active, "/usr/local/go")})
 	}
 	// goenv
-	for _, v := range listDirs(filepath.Join(opts.Home, ".goenv", "versions")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".goenv", "versions")) {
 		out = append(out, runtimeInstall("goenv", v, filepath.Join(opts.Home, ".goenv", "versions", v, "bin", "go"), active))
 	}
 	// mise
-	for _, v := range listDirs(filepath.Join(opts.Home, ".local", "share", "mise", "installs", "go")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".local", "share", "mise", "installs", "go")) {
 		out = append(out, runtimeInstall("mise", v, filepath.Join(opts.Home, ".local", "share", "mise", "installs", "go", v, "bin", "go"), active))
 	}
 	// asdf — the go packages tool dir is named <GOOS>_<GOARCH>.
-	goPlatform := runtime.GOOS + "_" + runtime.GOARCH
-	for _, v := range listDirs(filepath.Join(opts.Home, ".asdf", "installs", "golang")) {
+	goPlatform := goPlatform(opts)
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".asdf", "installs", "golang")) {
 		out = append(out, runtimeInstall("asdf", v, filepath.Join(opts.Home, ".asdf", "installs", "golang", v, "packages", "pkg", "tool", goPlatform, "go"), active))
 	}
 	// brew
 	for _, cellar := range opts.BrewCellars {
-		for _, pkg := range listDirs(cellar) {
+		for _, pkg := range listDirs(fsOf(opts), cellar) {
 			if pkg != "go" && !strings.HasPrefix(pkg, "go@") {
 				continue
 			}
-			for _, v := range listDirs(filepath.Join(cellar, pkg)) {
+			for _, v := range listDirs(fsOf(opts), filepath.Join(cellar, pkg)) {
 				out = append(out, runtimeInstall("brew", v, filepath.Join(cellar, pkg, v, "bin", "go"), active))
 			}
 		}
@@ -144,24 +144,24 @@ func discoverRuby(opts CollectOptions) ([]RuntimeInstall, error) {
 	var out []RuntimeInstall
 
 	// rbenv
-	for _, v := range listDirs(filepath.Join(opts.Home, ".rbenv", "versions")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".rbenv", "versions")) {
 		out = append(out, runtimeInstall("rbenv", v, filepath.Join(opts.Home, ".rbenv", "versions", v, "bin", "ruby"), active))
 	}
 	// mise
-	for _, v := range listDirs(filepath.Join(opts.Home, ".local", "share", "mise", "installs", "ruby")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".local", "share", "mise", "installs", "ruby")) {
 		out = append(out, runtimeInstall("mise", v, filepath.Join(opts.Home, ".local", "share", "mise", "installs", "ruby", v, "bin", "ruby"), active))
 	}
 	// asdf
-	for _, v := range listDirs(filepath.Join(opts.Home, ".asdf", "installs", "ruby")) {
+	for _, v := range listDirs(fsOf(opts), filepath.Join(opts.Home, ".asdf", "installs", "ruby")) {
 		out = append(out, runtimeInstall("asdf", v, filepath.Join(opts.Home, ".asdf", "installs", "ruby", v, "bin", "ruby"), active))
 	}
 	// brew
 	for _, cellar := range opts.BrewCellars {
-		for _, pkg := range listDirs(cellar) {
+		for _, pkg := range listDirs(fsOf(opts), cellar) {
 			if pkg != "ruby" && !strings.HasPrefix(pkg, "ruby@") {
 				continue
 			}
-			for _, v := range listDirs(filepath.Join(cellar, pkg)) {
+			for _, v := range listDirs(fsOf(opts), filepath.Join(cellar, pkg)) {
 				out = append(out, runtimeInstall("brew", v, filepath.Join(cellar, pkg, v, "bin", "ruby"), active))
 			}
 		}
@@ -171,14 +171,14 @@ func discoverRuby(opts CollectOptions) ([]RuntimeInstall, error) {
 }
 
 // discoverRust enumerates rustup-managed toolchains from ~/.rustup/toolchains/.
-func discoverRust(home string) ([]RustToolchain, error) {
+func discoverRust(fsys FS, home string) ([]RustToolchain, error) {
 	base := filepath.Join(home, ".rustup", "toolchains")
 	// default toolchain is the target of ~/.rustup/toolchains/stable-* symlink
 	// or listed in ~/.rustup/settings.toml as default_toolchain.
-	defName := readRustDefault(filepath.Join(home, ".rustup", "settings.toml"))
+	defName := readRustDefault(fsys, filepath.Join(home, ".rustup", "settings.toml"))
 
 	var out []RustToolchain
-	for _, name := range listDirs(base) {
+	for _, name := range listDirs(fsys, base) {
 		ch := rustChannel(name)
 		out = append(out, RustToolchain{
 			Toolchain: name,
@@ -201,8 +201,8 @@ func rustChannel(name string) string {
 }
 
 // readRustDefault reads `default_toolchain = "..."` from settings.toml.
-func readRustDefault(path string) string {
-	data, err := os.ReadFile(path)
+func readRustDefault(fsys FS, path string) string {
+	data, err := fsys.ReadFile(path)
 	if err != nil {
 		return ""
 	}
@@ -216,9 +216,26 @@ func readRustDefault(path string) string {
 	return ""
 }
 
+// fsOf is opts.FS, or the real filesystem when unset.
+func fsOf(opts CollectOptions) FS {
+	if opts.FS == nil {
+		return osFS{}
+	}
+	return opts.FS
+}
+
+// goPlatform is the <GOOS>_<GOARCH> asdf names its Go tool directory with.
+func goPlatform(opts CollectOptions) string {
+	arch := opts.Arch
+	if arch == "" {
+		arch = runtime.GOARCH
+	}
+	return hostos.Resolve(opts.OS).String() + "_" + arch
+}
+
 // listDirs returns immediate subdirectory names of dir. Returns nil on error.
-func listDirs(dir string) []string {
-	entries, err := os.ReadDir(dir)
+func listDirs(fsys FS, dir string) []string {
+	entries, err := fsys.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
@@ -257,16 +274,16 @@ func runtimeInstall(source, version, binPath, activePath string) RuntimeInstall 
 	}
 }
 
-func runtimeInstallWithVersionProbe(run CmdRunner, source, fallbackVersion, binPath, activePath string) RuntimeInstall {
+func runtimeInstallWithVersionProbe(fsys FS, run CmdRunner, source, fallbackVersion, binPath, activePath string) RuntimeInstall {
 	install := runtimeInstall(source, fallbackVersion, binPath, activePath)
-	if version := versionFromExecutable(run, binPath, "--version"); version != "" {
+	if version := versionFromExecutable(fsys, run, binPath, "--version"); version != "" {
 		install.Version = version
 	}
 	return install
 }
 
-func versionFromExecutable(run CmdRunner, path string, args ...string) string {
-	info, err := os.Stat(path)
+func versionFromExecutable(fsys FS, run CmdRunner, path string, args ...string) string {
+	info, err := fsys.Stat(path)
 	if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
 		return ""
 	}
@@ -283,7 +300,7 @@ func versionFromExecutable(run CmdRunner, path string, args ...string) string {
 // discoverJVMManagers returns the names of JVM version managers present in the
 // user's home directory. Checks for sdkman, asdf, mise, and jenv by probing
 // their canonical install paths.
-func discoverJVMManagers(home string) []string {
+func discoverJVMManagers(fsys FS, home string) []string {
 	probes := []struct {
 		name string
 		path string
@@ -295,7 +312,7 @@ func discoverJVMManagers(home string) []string {
 	}
 	var found []string
 	for _, p := range probes {
-		if _, err := os.Stat(p.path); err == nil {
+		if _, err := fsys.Stat(p.path); err == nil {
 			found = append(found, p.name)
 		}
 	}
@@ -336,30 +353,30 @@ func discoverBuildTools(opts CollectOptions) []BuildTool {
 				Name:       name,
 				Version:    version,
 				Source:     source,
-				ConfigPath: buildToolConfigPath(opts.Home, name),
+				ConfigPath: buildToolConfigPath(fsOf(opts), opts.Home, name),
 				UserHome:   buildToolUserHome(opts, name),
 			})
 		}
 	}
 
 	// Maven — check brew cellar first, then mvn -version.
-	if v := brewVersion(opts.BrewCellars, "maven"); v != "" {
+	if v := brewVersion(fsOf(opts), opts.BrewCellars, "maven"); v != "" {
 		add("maven", v, "brew")
 	} else if v := versionFromCmd(opts.CmdRunner, "mvn", "-version"); v != "" {
 		add("maven", v, "system")
 	}
 
 	// Gradle — check brew cellar first, then gradle -version.
-	if v := brewVersion(opts.BrewCellars, "gradle"); v != "" {
+	if v := brewVersion(fsOf(opts), opts.BrewCellars, "gradle"); v != "" {
 		add("gradle", v, "brew")
 	} else if v := versionFromCmd(opts.CmdRunner, "gradle", "-version"); v != "" {
 		add("gradle", v, "system")
 	}
 
 	// Bazel — check brew cellar first, then bazel version.
-	if v := brewVersion(opts.BrewCellars, "bazel"); v != "" {
+	if v := brewVersion(fsOf(opts), opts.BrewCellars, "bazel"); v != "" {
 		add("bazel", v, "brew")
-	} else if v := brewVersion(opts.BrewCellars, "bazelbuild/tap/bazel"); v != "" {
+	} else if v := brewVersion(fsOf(opts), opts.BrewCellars, "bazelbuild/tap/bazel"); v != "" {
 		add("bazel", v, "brew")
 	} else if v := versionFromCmd(opts.CmdRunner, "bazel", "version"); v != "" {
 		add("bazel", v, "system")
@@ -368,11 +385,11 @@ func discoverBuildTools(opts CollectOptions) []BuildTool {
 	// Make — brew cellar first, then the system make. On macOS make ships
 	// via the Xcode command line tools and is invoked through xcrun; other
 	// OSes call make directly (xcrun does not exist there).
-	if v := brewVersion(opts.BrewCellars, "make"); v != "" {
+	if v := brewVersion(fsOf(opts), opts.BrewCellars, "make"); v != "" {
 		add("make", v, "brew")
 	} else {
 		makeName, makeArgs := "make", []string{"--version"}
-		if hostos.Current() == hostos.Darwin {
+		if hostos.Resolve(opts.OS) == hostos.Darwin {
 			makeName, makeArgs = "xcrun", []string{"make", "--version"}
 		}
 		if v := versionFromCmd(opts.CmdRunner, makeName, makeArgs...); v != "" {
@@ -381,7 +398,7 @@ func discoverBuildTools(opts CollectOptions) []BuildTool {
 	}
 
 	// CMake — check brew cellar first.
-	if v := brewVersion(opts.BrewCellars, "cmake"); v != "" {
+	if v := brewVersion(fsOf(opts), opts.BrewCellars, "cmake"); v != "" {
 		add("cmake", v, "brew")
 	} else if v := versionFromCmd(opts.CmdRunner, "cmake", "--version"); v != "" {
 		add("cmake", v, "system")
@@ -390,16 +407,16 @@ func discoverBuildTools(opts CollectOptions) []BuildTool {
 	return tools
 }
 
-func buildToolConfigPath(home, name string) string {
+func buildToolConfigPath(fsys FS, home, name string) string {
 	switch name {
 	case "maven":
 		path := filepath.Join(home, ".m2", "settings.xml")
-		if _, err := os.Stat(path); err == nil {
+		if _, err := fsys.Stat(path); err == nil {
 			return path
 		}
 	case "bazel":
 		path := filepath.Join(home, ".bazelrc")
-		if _, err := os.Stat(path); err == nil {
+		if _, err := fsys.Stat(path); err == nil {
 			return path
 		}
 	}
@@ -418,11 +435,11 @@ func buildToolUserHome(opts CollectOptions, name string) string {
 
 // brewVersion returns the installed version of a formula by scanning
 // the Cellar directory (no subprocess). Returns "" if not installed.
-func brewVersion(cellars []string, formula string) string {
+func brewVersion(fsys FS, cellars []string, formula string) string {
 	base := filepath.Base(formula)
 	for _, cellar := range cellars {
 		dir := filepath.Join(cellar, base)
-		entries, err := os.ReadDir(dir)
+		entries, err := fsys.ReadDir(dir)
 		if err != nil || len(entries) == 0 {
 			continue
 		}

@@ -1,0 +1,30 @@
+{
+  "args": [
+    "jvm",
+    "thread-dump",
+    "999"
+  ],
+  "argv": {
+    "4012": [
+      "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java",
+      "-Xmx2g",
+      "-cp",
+      "app.jar:lib/*:classes",
+      "com.example.Server",
+      "--port",
+      "8080"
+    ],
+    "4013": [
+      "/opt/homebrew/opt/openjdk@17/bin/java",
+      "@/Users/user/.gradle/daemon.args"
+    ]
+  },
+  "env": {
+    "HOME": "/Users/user",
+    "JAVA_HOME": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

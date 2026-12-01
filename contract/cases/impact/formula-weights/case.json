@@ -1,0 +1,11 @@
+{
+  "args": [
+    "--formula"
+  ],
+  "env": {
+    "SPECTRA_IMPACT_WEIGHTS": "energy=200, wake=0.01,gpu=1e-6,assert=2.5,io=1e-8"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

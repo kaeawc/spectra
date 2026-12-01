@@ -1,0 +1,30 @@
+[
+  {
+    "name": "xattr",
+    "args": [
+      "-p",
+      "com.apple.metadata:kMDItemWhereFroms",
+      "/Users/user/Downloads/garbage.dmg"
+    ],
+    "stdout": "bplist00\u0000file:///local/only\u0000",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "-p",
+      "com.apple.quarantine",
+      "/Users/user/Downloads/garbage.dmg"
+    ],
+    "stdout": "garbage",
+    "exit_code": 0
+  },
+  {
+    "name": "xattr",
+    "args": [
+      "/Users/user/Downloads/garbage.dmg"
+    ],
+    "stdout": "com.apple.quarantine\ncom.apple.metadata:kMDItemWhereFroms\ncom.apple.cs.CodeDirectory\ncom.apple.security.flags\n",
+    "exit_code": 0
+  }
+]

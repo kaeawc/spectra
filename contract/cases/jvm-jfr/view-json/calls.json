@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jfr",
+    "args": [
+      "view",
+      "gc-pauses",
+      "rec.jfr"
+    ],
+    "stdout": "\n                                 Longest GC Pauses\n\nStart Time   Duration  GC Cause\n------------ --------- ------------------------\n10:00:01     45.1 ms   G1 Evacuation Pause\n10:00:15     12.3 ms   Metadata GC Threshold\n\n",
+    "exit_code": 0
+  }
+]

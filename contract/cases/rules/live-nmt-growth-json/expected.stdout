@@ -1,0 +1,30 @@
+[
+  {
+    "rule_id": "app-no-hardened-runtime",
+    "severity": "medium",
+    "message": "Notes Helper is signed (team TEAM123456) but lacks hardened runtime — cannot be notarized and disables key exploit mitigations.",
+    "fix": "Enable the Hardened Runtime capability in Xcode signing settings.",
+    "subject": "Notes Helper"
+  },
+  {
+    "rule_id": "app-unsigned",
+    "severity": "medium",
+    "message": "Legacy Tool has no code-signing Team ID — it is unsigned and bypasses Gatekeeper's signature checks.",
+    "fix": "Only install apps from trusted, signed sources. If this app is expected to be unsigned, dismiss this finding.",
+    "subject": "Legacy Tool"
+  },
+  {
+    "rule_id": "jvm-native-memory-growth",
+    "severity": "medium",
+    "message": "PID 4101 (com.example.Server): NMT category \"Thread\" committed memory grew 192 MiB (100 -\u003e 292 MiB, +193%) over 1h0m0s across 5 samples without shrinking.",
+    "fix": "Attribute the growth to call sites: run `spectra jvm nmt baseline 4101`, let it grow further, then `spectra jvm nmt diff 4101`.",
+    "subject": "PID 4101 NMT Thread"
+  },
+  {
+    "rule_id": "jvm-oom-dump-disabled",
+    "severity": "low",
+    "message": "No -XX:+HeapDumpOnOutOfMemoryError: an OutOfMemoryError will terminate this JVM with no heap dump for post-mortem analysis.",
+    "fix": "Add -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=\u003cdir\u003e so an OOM writes a heap dump automatically.",
+    "subject": "PID 4101 (com.example.Server)"
+  }
+]

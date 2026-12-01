@@ -1,0 +1,9 @@
+Foo (com.foo.app) 1.0
+/Applications/Foo.app
+warning: not planned: /Users/user/Library/Caches/com.foo.app: the folder /Users/user/Library/Caches is a symbolic link
+
+Moved to the Trash by apply: 1 items, 20 KB
+  bundle                20 KB  /Applications/Foo.app  [bundle_id]
+
+Save with: spectra uninstall plan -json '/Applications/Foo.app' > plan.json
+Then:      spectra uninstall apply --plan plan.json --dry-run

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
 )
 
@@ -113,6 +114,14 @@ type CollectOptions struct {
 	SkipUserFootprint bool
 	// Now stamps UserFootprintAsOf. Nil uses time.Now.
 	Now func() time.Time
+	// FS is the filesystem the walks and /proc/mounts read. Nil reads the
+	// real one; any other disables the platform bulk directory readers.
+	FS fsutil.ReadFS
+	// Getenv reads XDG_CACHE_HOME and XDG_STATE_HOME. Nil uses os.Getenv.
+	Getenv func(string) string
+	// Mounts lists the macOS mounts (statfs entries). Nil asks the kernel
+	// on macOS and finds none elsewhere.
+	Mounts func() ([]DarwinMount, error)
 }
 
 // Collect gathers StorageState.
@@ -127,6 +136,14 @@ func Collect(opts CollectOptions) State {
 	if run == nil {
 		run = execRunner
 	}
+	fsys := opts.FS
+	if fsys == nil {
+		fsys = fsutil.OS
+	}
+	getenv := opts.Getenv
+	if getenv == nil {
+		getenv = os.Getenv
+	}
 
 	osKind := hostos.Resolve(opts.OS)
 
@@ -134,13 +151,13 @@ func Collect(opts CollectOptions) State {
 	// The log scan touches only the filesystem and is independent of the
 	// subprocess-bound mount/df collection, so the two overlap.
 	logsDone := make(chan []LogFile, 1)
-	go func() { logsDone <- CollectLogFiles(opts.Home, osKind) }()
+	go func() { logsDone <- collectLogFiles(fsys, getenv, opts.Home, osKind) }()
 	if osKind != hostos.Linux {
-		if mounts, err := collectMounts(run); err == nil {
+		if mounts, err := collectMounts(run, opts.Mounts); err == nil {
 			s.Mounts = mounts
 		}
 	}
-	s.Volumes = collectVolumes(run, osKind)
+	s.Volumes = collectVolumes(fsys, run, osKind)
 	if osKind != hostos.Linux {
 		if opts.IncludeSnapshots {
 			applyAPFSSnapshots(s.Volumes, run)
@@ -150,17 +167,17 @@ func Collect(opts CollectOptions) State {
 		}
 	}
 	if !opts.SkipUserFootprint {
-		s.ApplyFootprint(CollectFootprint(osKind, opts.Home, opts.Now), false)
+		s.ApplyFootprint(collectFootprint(fsys, getenv, osKind, opts.Home, opts.Now), false)
 	}
 	if len(opts.AppPaths) > 0 {
-		s.LargestApps = topApps(opts.AppPaths, opts.LargestAppsN)
+		s.LargestApps = topApps(fsys, opts.AppPaths, opts.LargestAppsN)
 	}
 	s.LogFiles = <-logsDone
 	return s
 }
 
 // collectVolumes reads df and annotates each volume with its fstype.
-func collectVolumes(run CmdRunner, osKind hostos.Kind) []Volume {
+func collectVolumes(fsys fsutil.ReadFS, run CmdRunner, osKind hostos.Kind) []Volume {
 	out, err := run("df", "-Pk")
 	if err != nil {
 		return nil
@@ -172,7 +189,7 @@ func collectVolumes(run CmdRunner, osKind hostos.Kind) []Volume {
 	if osKind == hostos.Linux {
 		// Linux mount(8) output format differs; /proc/mounts needs no
 		// subprocess and is the reliable fstype source.
-		if data, err := os.ReadFile("/proc/mounts"); err == nil {
+		if data, err := fsys.ReadFile("/proc/mounts"); err == nil {
 			applyFSTypes(volumes, parseProcMounts(string(data)))
 		}
 	} else if out, err := run("mount"); err == nil {
@@ -320,15 +337,15 @@ func parseMountLine(line string) (mountPoint string, info mountInfo, ok bool) {
 // dirBytes returns the total on-disk size of all files under dir using
 // sparse-file-aware block counting, hardlinks counted once. Returns 0 if
 // dir doesn't exist.
-func dirBytes(dir string) int64 {
-	return walkTree(dir).Total
+func dirBytes(fsys fsutil.ReadFS, dir string) int64 {
+	return walkTreeFS(fsys, dir).Total
 }
 
 // topApps returns the top-N app paths by on-disk size, sorted descending.
-func topApps(paths []string, n int) []AppSize {
+func topApps(fsys fsutil.ReadFS, paths []string, n int) []AppSize {
 	sizes := make([]AppSize, 0, len(paths))
 	for _, p := range paths {
-		b := dirBytes(p)
+		b := dirBytes(fsys, p)
 		if b > 0 {
 			sizes = append(sizes, AppSize{Path: p, OnDiskBytes: b})
 		}

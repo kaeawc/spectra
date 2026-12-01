@@ -1,0 +1,27 @@
+=== Network state ===
+default route: en0 via 192.168.1.1
+connections:   2 established
+vpn:           inactive
+dns:           192.168.1.1, 1.1.1.1, 2606:4700:4700::1111
+throughput:    11 active processes
+
+listening ports (7):
+  tcp/22 addr=* pid=1 cmd=launchd
+  tcp/3000 addr=127.0.0.1 pid=730 cmd=node
+  tcp/3000 addr=[::1] pid=730 cmd=node
+  tcp/5432 addr=127.0.0.1 pid=810 cmd=postgres
+  tcp/7000 addr=* pid=512 cmd=ControlCe
+  tcp/8080 addr=* pid=900 cmd=com.docke
+  tcp/9229 addr=[::1] pid=412 cmd=rapportd
+
+network throughput (11 active):
+  pid=905 curl                     in=300000 B/s out=500 B/s
+  pid=902 zoom.us                  in=80000 B/s out=90000 B/s
+  pid=400 Google Chrome H          in=52000 B/s out=4100 B/s
+  pid=906 Spotify Helper           in=4000 B/s out=4000 B/s
+  pid=901 Slack Helper             in=2048 B/s out=100 B/s
+  pid=730 node                     in=700 B/s out=300 B/s
+  pid=820 ssh                      in=1000 B/s out=0 B/s
+  pid=300 mDNSResponder            in=0 B/s out=1000 B/s
+  pid=903 Dropbox                  in=10 B/s out=10 B/s
+  pid=904 OneDrive                 in=20 B/s out=0 B/s

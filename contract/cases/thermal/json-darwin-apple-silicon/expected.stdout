@@ -1,0 +1,11 @@
+{
+  "os": "darwin",
+  "verdict": "nominal",
+  "evidence": "no CPU speed limit or thermal warning recorded",
+  "findings": [],
+  "limits": {},
+  "notes": [
+    "pmset printed no CPU limit fields (common on Apple silicon); only warning levels were available"
+  ],
+  "samples": 1
+}

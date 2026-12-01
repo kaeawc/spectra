@@ -1,0 +1,213 @@
+{
+  "arch": "arm64",
+  "args": [
+    "snapshot",
+    "--no-store"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "host": {
+    "boot_time": "2026-11-21T08:00:00Z",
+    "hostname": "fixture-host",
+    "load_averages": {
+      "fifteen_minute": 1.25,
+      "five_minute": 1.75,
+      "one_minute": 2.5
+    },
+    "ok": true
+  },
+  "memory": {
+    "darwin_sample": {
+      "page_size_bytes": 16384,
+      "physical_bytes": 17179869184,
+      "swap": {
+        "total_bytes": 2147483648,
+        "used_bytes": 1073741824,
+        "free_bytes": 1073741824,
+        "encrypted": true
+      },
+      "vm": {
+        "wire_count": 150000,
+        "active_count": 300000,
+        "inactive_count": 290000,
+        "speculative_count": 5000,
+        "free_count": 20000,
+        "purgeable_count": 3000,
+        "external_page_count": 250000,
+        "internal_page_count": 330000,
+        "compressor_page_count": 60000,
+        "total_uncompressed_pages_in_compressor": 185000,
+        "compressions": 123456789,
+        "decompressions": 98765432,
+        "swapins": 1024,
+        "swapouts": 2048
+      },
+      "pressure_level": 1,
+      "memorystatus_level": 42
+    },
+    "page_size": 0
+  },
+  "mounts": {
+    "error": "",
+    "mounts": [
+      {
+        "device": "/dev/disk3s1s1",
+        "mount_point": "/",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 102500000,
+        "bavail": 102500000,
+        "files": 1000,
+        "ffree": 900,
+        "flags": 1082150913,
+        "flags_ext": 0
+      },
+      {
+        "device": "devfs",
+        "mount_point": "/dev",
+        "fs_type": "devfs",
+        "block_size": 512,
+        "blocks": 410,
+        "bfree": 0,
+        "bavail": 0,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1052672,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s6",
+        "mount_point": "/System/Volumes/VM",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 242313000,
+        "bavail": 102500000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 9441284,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s2",
+        "mount_point": "/System/Volumes/Preboot",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 242662545,
+        "bavail": 102500000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 9441280,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s5",
+        "mount_point": "/System/Volumes/Data",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 112500000,
+        "bavail": 102500000,
+        "files": 5000000,
+        "ffree": 4000000,
+        "flags": 9441280,
+        "flags_ext": 1
+      },
+      {
+        "device": "map auto_home",
+        "mount_point": "/System/Volumes/Data/home",
+        "fs_type": "autofs",
+        "block_size": 1024,
+        "blocks": 0,
+        "bfree": 0,
+        "bavail": 0,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1048576,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk4s1",
+        "mount_point": "/Volumes/Backup Drive",
+        "fs_type": "msdos",
+        "block_size": 32768,
+        "blocks": 14903,
+        "bfree": 11000,
+        "bavail": 11000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 4097,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk5s1",
+        "mount_point": "/Library/Developer/CoreSimulator/Volumes/iOS_22A",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 1000000,
+        "bfree": 400000,
+        "bavail": 400000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1052673,
+        "flags_ext": 0
+      },
+      {
+        "device": "/dev/disk3s4",
+        "mount_point": "/System/Volumes/Update",
+        "fs_type": "apfs",
+        "block_size": 4096,
+        "blocks": 242837545,
+        "bfree": 242800000,
+        "bavail": 102500000,
+        "files": 0,
+        "ffree": 0,
+        "flags": 1052672,
+        "flags_ext": 0
+      }
+    ]
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "processes": {
+    "details": {
+      "1": {
+        "thread_count": 4,
+        "bsd_name": "launchd",
+        "executable_path": "/sbin/launchd"
+      },
+      "400": {
+        "thread_count": 42,
+        "bsd_name": "Google Chrome",
+        "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+      },
+      "401": {
+        "thread_count": 17,
+        "bsd_name": "",
+        "executable_path": ""
+      },
+      "500": {
+        "thread_count": 0,
+        "bsd_name": "Xcode",
+        "executable_path": ""
+      },
+      "730": {
+        "thread_count": 11,
+        "bsd_name": "node",
+        "executable_path": "/opt/homebrew/bin/node"
+      },
+      "88": {
+        "thread_count": 21,
+        "bsd_name": "WindowServer",
+        "executable_path": "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer"
+      }
+    },
+    "memory_bytes": 17179869184,
+    "page_size": 0
+  },
+  "tz_offset": -21600,
+  "uid": 501
+}

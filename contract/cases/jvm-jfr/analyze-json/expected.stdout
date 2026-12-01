@@ -1,0 +1,175 @@
+{
+  "artifact": {
+    "path": "rec.jfr",
+    "kind": "jfr",
+    "runtime": "jvm",
+    "architecture": "java"
+  },
+  "summary": {
+    "path": "rec.jfr",
+    "version": "2.1",
+    "chunks": 1204,
+    "start": "2026-11-26 10:00:00 (UTC)",
+    "duration": "60 s",
+    "metadata": {
+      "Size": "1,048,576 bytes"
+    },
+    "events": [
+      {
+        "type": "jdk.GarbageCollection",
+        "count": 12,
+        "size_bytes": 768
+      },
+      {
+        "type": "jdk.GCPhasePause",
+        "count": 12,
+        "size_bytes": 600
+      },
+      {
+        "type": "jdk.ObjectAllocationInNewTLAB",
+        "count": 1234,
+        "size_bytes": 98765
+      },
+      {
+        "type": "jdk.SomeRemarkablyLongEventTypeNameThatGoesPastTheColumn",
+        "count": 3,
+        "size_bytes": 96
+      }
+    ]
+  },
+  "views": [
+    {
+      "path": "rec.jfr",
+      "view": "gc-pauses",
+      "tables": [
+        {
+          "title": "Longest GC Pauses",
+          "columns": [
+            "Start Time",
+            "Duration",
+            "GC Cause"
+          ],
+          "rows": [
+            {
+              "Duration": "45.1 ms",
+              "GC Cause": "G1 Evacuation Pause",
+              "Start Time": "10:00:01"
+            },
+            {
+              "Duration": "12.3 ms",
+              "GC Cause": "Metadata GC Threshold",
+              "Start Time": "10:00:15"
+            }
+          ]
+        }
+      ],
+      "raw": "\n                                 Longest GC Pauses\n\nStart Time   Duration  GC Cause\n------------ --------- ------------------------\n10:00:01     45.1 ms   G1 Evacuation Pause\n10:00:15     12.3 ms   Metadata GC Threshold\n\n"
+    },
+    {
+      "path": "rec.jfr",
+      "view": "allocation-by-site",
+      "tables": [
+        {
+          "title": "Allocation by Site",
+          "columns": [
+            "Method",
+            "Allocation Pressure"
+          ],
+          "rows": [
+            {
+              "Allocation Pressure": "41.2%",
+              "Method": "java.util.Arrays.copyOf(...)"
+            }
+          ]
+        }
+      ],
+      "raw": "\nAllocation by Site\n\nMethod                          Allocation Pressure\n------------------------------- -------------------\njava.util.Arrays.copyOf(...)    41.2%\n"
+    },
+    {
+      "path": "rec.jfr",
+      "view": "hot-methods",
+      "tables": [
+        {
+          "title": "Java Methods that Executes the Most",
+          "columns": [
+            "Method",
+            "Samples Percent"
+          ],
+          "rows": [
+            {
+              "Method": "com.example.Worker.run()",
+              "Samples Percent": "120"
+            }
+          ]
+        }
+      ],
+      "raw": "\nJava Methods that Executes the Most\n\nMethod                     Samples Percent\n-------------------------- ------- -------\ncom.example.Worker.run()   120     60.0%\n"
+    },
+    {
+      "path": "rec.jfr",
+      "view": "monitor-blocked",
+      "raw": "\nMonitor Blocked\n\nNo events found for 'jdk.JavaMonitorEnter'.\n"
+    },
+    {
+      "path": "rec.jfr",
+      "view": "file-io"
+    },
+    {
+      "path": "rec.jfr",
+      "view": "socket-io",
+      "tables": [
+        {
+          "columns": [
+            "Host",
+            "Bytes"
+          ],
+          "rows": [
+            {
+              "Bytes": "1.2 MB",
+              "Host": "localhost:5432"
+            }
+          ]
+        }
+      ],
+      "raw": "Host  Bytes\n----------\nlocalhost:5432  1.2 MB\n"
+    }
+  ],
+  "narrative": [
+    {
+      "area": "gc",
+      "severity": "info",
+      "summary": "GC pause events are present in the recording.",
+      "detail": "GarbageCollection=12 GCPhasePause=12"
+    },
+    {
+      "area": "allocation",
+      "severity": "info",
+      "summary": "Allocation events are present and can be correlated with pause windows.",
+      "detail": "ObjectAllocationInNewTLAB=1234 ObjectAllocationOutsideTLAB=0"
+    },
+    {
+      "area": "gc",
+      "severity": "info",
+      "summary": "Top GC pause view has entries.",
+      "detail": "Duration=45.1 ms GC Cause=G1 Evacuation Pause Start Time=10:00:01"
+    },
+    {
+      "area": "allocation",
+      "severity": "info",
+      "summary": "Top allocation site view has entries.",
+      "detail": "Allocation Pressure=41.2% Method=java.util.Arrays.copyOf(...)"
+    },
+    {
+      "area": "methods",
+      "severity": "info",
+      "summary": "Method profiling samples are present.",
+      "detail": "Method=com.example.Worker.run() Samples Percent=120"
+    },
+    {
+      "area": "socket-io",
+      "severity": "info",
+      "summary": "Socket I/O events are present.",
+      "detail": "Bytes=1.2 MB Host=localhost:5432"
+    }
+  ]
+}

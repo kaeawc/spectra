@@ -1,0 +1,10 @@
+invalid boolean value "maybe" for -soft-refs: parse error
+Usage of spectra jvm explain:
+  -interval duration
+    	Interval between trend samples (default 1s)
+  -json
+    	Emit JSON
+  -samples int
+    	Number of jstat samples for trend analysis (default 1)
+  -soft-refs
+    	Check java.lang.ref.SoftReference instances with a class histogram (default true)

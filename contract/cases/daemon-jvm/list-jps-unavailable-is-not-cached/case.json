@@ -1,0 +1,32 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "list",
+      "list": [
+        {
+          "reply_json": "[]",
+          "unavailable": true
+        },
+        {
+          "pids": [
+            7
+          ],
+          "reply_json": "[{\"pid\":7,\"diagnostics\":{\"architecture\":\"\"}}]"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    }
+  ]
+}

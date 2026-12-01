@@ -1,0 +1,5 @@
+Usage of spectra vmmap:
+  -json
+    	Emit JSON instead of a human summary
+  -top int
+    	Show the top N region types by dirty size (0 for all) (default 8)

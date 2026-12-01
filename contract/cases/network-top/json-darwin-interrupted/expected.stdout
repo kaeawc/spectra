@@ -1,0 +1,26 @@
+{
+  "duration_ms": 0,
+  "interval_ms": 1000,
+  "samples": 0,
+  "samples_failed": 0,
+  "samples_skipped": 0,
+  "basis": "nettop",
+  "remotes_basis": "end-snapshot",
+  "pid": 700,
+  "totals": {
+    "bytes_in": 0,
+    "bytes_out": 0,
+    "avg_in_bytes_per_sec": 0,
+    "avg_out_bytes_per_sec": 0,
+    "peak_in_bytes_per_sec": 0,
+    "peak_out_bytes_per_sec": 0,
+    "peak_total_bytes_per_sec": 0,
+    "active_processes": 0
+  },
+  "processes": [],
+  "started": [],
+  "stopped": [],
+  "limitations": [
+    "interrupted before the first interval completed; no samples were taken"
+  ]
+}

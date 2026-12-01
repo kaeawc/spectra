@@ -1,0 +1,16 @@
+[
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist"
+    ]
+  },
+  {
+    "op": "remove",
+    "path": "/Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist",
+    "error": "remove /Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist: no such file or directory"
+  }
+]

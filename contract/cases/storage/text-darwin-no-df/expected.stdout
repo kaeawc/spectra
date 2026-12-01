@@ -1,0 +1,32 @@
+=== Storage state ===
+
+mounts (9):
+  MOUNT                         FS      ROLE             USED     PCT  FLAGS
+  ----------------------------------------------------------------------------------
+  /                             apfs    system       535.3 GB     58%  sealed,ro,journaled,local
+  /dev                          devfs                  205 KB    100%  nobrowse,local
+  /System/Volumes/VM            apfs    vm             2.0 GB      0%  noexec,nobrowse,journaled,local
+  /System/Volumes/Preboot       apfs    preboot        684 MB      0%  nobrowse,journaled,local
+  /System/Volumes/Data          apfs    data         497.2 GB     54%  nobrowse,journaled,local
+  /System/Volumes/Data/home     autofs                    0 B      0%  nobrowse
+  /Volumes/Backup Drive         msdos                  122 MB     26%  ro,local
+  /Library/Developer/CoreSimu…  apfs    simulator      2.3 GB     60%  ro,nobrowse,local
+  /System/Volumes/Update        apfs    update         147 MB      0%  nobrowse,local
+
+spotlight (0):
+
+~/Library:       432 KB total
+  ~/Library/Caches: 28 KB
+  measured at 2026-11-23T04:00:00-06:00, 1 unreadable dirs skipped
+  by folder:
+        320 KB  Developer
+         44 KB  Application Support
+         28 KB  Caches
+         12 KB  Logs
+         12 KB  Mail
+         12 KB  Preferences
+          4 KB  other
+  developer data:
+        200 KB  ~/Library/Developer/CoreSimulator  (regenerated on demand)
+         88 KB  ~/Library/Developer/Xcode/DerivedData  (regenerated on demand)
+         32 KB  ~/Library/Developer/Xcode/Archives  (keep: release builds and dSYMs for crash symbolication)

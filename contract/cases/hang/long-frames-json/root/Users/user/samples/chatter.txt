@@ -1,0 +1,36 @@
+Analysis of sampling Chatter (pid 4012) every 1 millisecond
+Process:         Chatter [4012]
+Path:            /Applications/Chatter.app/Contents/MacOS/Chatter
+Load Address:    0x100000000
+Identifier:      com.example.chatter
+Version:         2.1 (210)
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  launchd [1]
+
+Date/Time:       2026-11-23 04:00:00.000 -0600
+OS Version:      macOS 26.1 (25B78)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         41.2M
+----
+
+Call graph:
+    900 Thread_2   DispatchQueue_1: com.apple.main-thread  (serial)
+      900 start  (in dyld) + 1  [0x100001000]
+        900 main  (in Chatter) + 1  [0x100001010]
+          900 a  [0x100001020]
+            900 b  [0x100001030]
+              900 c  [0x100001040]
+                900 d  [0x100001050]
+                  900 e  [0x100001060]
+                    900 $s7Chatter14RenderPipelineC4draw_2in5scale7optionsySo6CGRectV_So12CGContextRefa12CoreGraphics7CGFloatVAA0D7OptionsVtF  (in Chatter) + 1  [0x100001070]
+                      900 描画パイプライン：とても長い日本語のシンボル名を切り詰めるかどうかを確かめるための関数名です。さらに長くするための文字列  (in Chatter) + 2  [0x100001080]
+                        900 spin_in_place  (in Chatter) + 3  [0x100001090]
+
+Total number in stack (recursive counted multiple, when >=5):
+        5       start  (in dyld) + 6992  [0x187b804e4]
+
+Sort by top of stack, same collapsed (when >= 5):
+        mach_msg2_trap  (in libsystem_kernel.dylib)        850

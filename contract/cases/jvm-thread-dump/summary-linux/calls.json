@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "777",
+      "Thread.print"
+    ],
+    "stdout": "777:\n\"main\" #1 prio=5 os_prio=0 cpu=1.00ms elapsed=9.00s tid=0x1 nid=0x309 runnable\n   java.lang.Thread.State: RUNNABLE\n\tat org.example.App.main(App.java:3)\n\tat org.dep.Lib.call(Lib.java:9)\n",
+    "exit_code": 0
+  }
+]

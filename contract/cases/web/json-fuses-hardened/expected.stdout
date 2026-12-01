@@ -1,0 +1,53 @@
+{
+  "app": "Hardened",
+  "config": {
+    "version": 1,
+    "fuses": [
+      {
+        "index": 0,
+        "name": "RunAsNode",
+        "status": "disabled"
+      },
+      {
+        "index": 1,
+        "name": "EnableCookieEncryption",
+        "status": "disabled"
+      },
+      {
+        "index": 2,
+        "name": "EnableNodeOptionsEnvironmentVariable",
+        "status": "disabled"
+      },
+      {
+        "index": 3,
+        "name": "EnableNodeCliInspectArguments",
+        "status": "disabled"
+      },
+      {
+        "index": 4,
+        "name": "EnableEmbeddedAsarIntegrityValidation",
+        "status": "enabled"
+      },
+      {
+        "index": 5,
+        "name": "OnlyLoadAppFromAsar",
+        "status": "enabled"
+      },
+      {
+        "index": 6,
+        "name": "LoadBrowserProcessSpecificV8Snapshot",
+        "status": "disabled"
+      },
+      {
+        "index": 7,
+        "name": "GrantFileProtocolExtraPrivileges",
+        "status": "enabled"
+      },
+      {
+        "index": 8,
+        "name": "Fuse8",
+        "status": "enabled"
+      }
+    ]
+  }
+}

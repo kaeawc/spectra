@@ -1,0 +1,16 @@
+{
+  "before_at": "2026-01-01T00:00:00Z",
+  "after_at": "2026-01-02T01:00:00.5Z",
+  "days": 1.0416724537037036,
+  "total_growth_bytes": 200,
+  "deltas": [
+    {
+      "category": "user-library",
+      "label": "~/Library",
+      "before_bytes": 500,
+      "after_bytes": 900,
+      "growth_bytes": 400,
+      "bytes_per_day": 383.99947325175617
+    }
+  ]
+}

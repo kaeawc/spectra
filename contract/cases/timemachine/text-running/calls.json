@@ -1,0 +1,39 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system/com.apple.backupd-auto"
+    ],
+    "stdout": "system/com.apple.backupd-auto = {\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "destinationinfo",
+      "-X"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\u003ckey\u003eDestinations\u003c/key\u003e\u003carray\u003e\n\u003cdict\u003e\u003ckey\u003eID\u003c/key\u003e\u003cstring\u003eLOCAL-UUID\u003c/string\u003e\u003ckey\u003eName\u003c/key\u003e\u003cstring\u003eBackup SSD\u003c/string\u003e\u003ckey\u003eKind\u003c/key\u003e\u003cstring\u003eLocal\u003c/string\u003e\n\u003ckey\u003eMount Point\u003c/key\u003e\u003cstring\u003e/Volumes/Backup\u003c/string\u003e\u003ckey\u003eBytes Available\u003c/key\u003e\u003cinteger\u003e1000\u003c/integer\u003e\u003ckey\u003eBytes Used\u003c/key\u003e\u003cinteger\u003e2000\u003c/integer\u003e\n\u003ckey\u003eLast Backup\u003c/key\u003e\u003cdate\u003e2026-11-22T13:38:24Z\u003c/date\u003e\u003ckey\u003eNext Backup\u003c/key\u003e\u003cdate\u003e2026-11-23T14:38:24Z\u003c/date\u003e\n\u003ckey\u003eQuota GB\u003c/key\u003e\u003cinteger\u003e500\u003c/integer\u003e\u003ckey\u003eEncrypted\u003c/key\u003e\u003ctrue/\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eDestinationID\u003c/key\u003e\u003cstring\u003eNET-UUID\u003c/string\u003e\u003ckey\u003eKind\u003c/key\u003e\u003cstring\u003eNetwork\u003c/string\u003e\u003ckey\u003eNetworkURL\u003c/key\u003e\u003cstring\u003esmb://nas/TimeMachine?a=1\u0026amp;b=2\u003c/string\u003e\n\u003ckey\u003eBytesUsed\u003c/key\u003e\u003cinteger\u003e-5\u003c/integer\u003e\u003ckey\u003eLastBackupDate\u003c/key\u003e\u003cstring\u003e2026-11-22 09:00:00 -0600 CST\u003c/string\u003e\n\u003ckey\u003eNextBackup\u003c/key\u003e\u003cstring\u003e2026-11-24T09:00:00+02:00\u003c/string\u003e\u003ckey\u003eEncrypted\u003c/key\u003e\u003cinteger\u003e0\u003c/integer\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eUUID\u003c/key\u003e\u003cstring\u003eID-ONLY\u003c/string\u003e\u003ckey\u003eLast Backup\u003c/key\u003e\u003cstring\u003e2026-11-21 08:00:00\u003c/string\u003e\u003ckey\u003eIsEncrypted\u003c/key\u003e\u003cinteger\u003e1\u003c/integer\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eName\u003c/key\u003e\u003cinteger\u003e42\u003c/integer\u003e\u003ckey\u003eQuotaGB\u003c/key\u003e\u003cinteger\u003e7\u003c/integer\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eNothing\u003c/key\u003e\u003cstring\u003ehere\u003c/string\u003e\u003c/dict\u003e\n\u003cstring\u003enot a dict\u003c/string\u003e\n\u003c/array\u003e\u003c/dict\u003e\n\u003c/plist\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "listlocalsnapshots",
+      "/",
+      "-X"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003carray\u003e\n\u003cstring\u003ecom.apple.TimeMachine.2026-11-22-133824.local\u003c/string\u003e\n\u003cstring\u003e/Volumes/Data/com.apple.TimeMachine.2026-11-21-010203.local\u003c/string\u003e\n\u003cstring\u003eno-date-here\u003c/string\u003e\n\u003cdict\u003e\u003ckey\u003eName\u003c/key\u003e\u003cstring\u003ecom.apple.TimeMachine.2026-11-22-143824.local\u003c/string\u003e\u003ckey\u003eVolume\u003c/key\u003e\u003cstring\u003e/\u003c/string\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eSnapshot\u003c/key\u003e\u003cstring\u003esnap-two\u003c/string\u003e\u003ckey\u003eDate\u003c/key\u003e\u003cdate\u003e2026-11-20T00:00:00Z\u003c/date\u003e\u003c/dict\u003e\n\u003cdict\u003e\u003ckey\u003eVolume\u003c/key\u003e\u003cstring\u003e/nameless\u003c/string\u003e\u003c/dict\u003e\n\u003cinteger\u003e9\u003c/integer\u003e\n\u003c/array\u003e\n\u003c/plist\u003e\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/tmutil",
+    "args": [
+      "status",
+      "-X"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\u003ckey\u003eRunning\u003c/key\u003e\u003cinteger\u003e1\u003c/integer\u003e\u003ckey\u003ePercent\u003c/key\u003e\u003creal\u003e42.5\u003c/real\u003e\u003ckey\u003eClientID\u003c/key\u003e\u003cstring\u003ecom.apple.backupd\u003c/string\u003e\n\u003ckey\u003eBackupPhase\u003c/key\u003e\u003cstring\u003eCopying\u003c/string\u003e\u003ckey\u003eDestinationID\u003c/key\u003e\u003cstring\u003eLOCAL-UUID\u003c/string\u003e\u003ckey\u003eDestinationMountPoint\u003c/key\u003e\u003cstring\u003e/Volumes/Backup\u003c/string\u003e\u003ckey\u003eFirstBackup\u003c/key\u003e\u003cfalse/\u003e\u003c/dict\u003e\n\u003c/plist\u003e\n",
+    "exit_code": 0
+  }
+]

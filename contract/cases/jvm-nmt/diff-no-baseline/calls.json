@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4015",
+      "VM.native_memory",
+      "summary.diff"
+    ],
+    "stdout": "4015:\nNo baseline for comparison\n",
+    "exit_code": 0
+  }
+]

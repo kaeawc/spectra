@@ -1,0 +1,3 @@
+invalid value "many" for flag -limit: parse error
+usage: spectra crash oom [--json] [--limit N] [--dir <path>]
+List memory / OOM terminations (EXC_RESOURCE memory limits and jetsam kills).

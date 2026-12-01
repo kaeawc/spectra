@@ -37,6 +37,10 @@ var (
 // not enabled in the target — the precondition everyone trips over.
 func StackLoggingDisabled(out string) bool {
 	l := strings.ToLower(out)
+	// macOS 26 words it differently and never says "stack logging".
+	if strings.Contains(l, "no stack logs") {
+		return true
+	}
 	if !strings.Contains(l, "stack logging") {
 		return false
 	}

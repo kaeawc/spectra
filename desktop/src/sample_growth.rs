@@ -5,9 +5,11 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
+
 use crate::app::App;
 use crate::groups::Nav;
-use crate::growth::{Note, parse_alerts, parse_anomalies};
+use crate::growth::{Anomaly, Note, parse_alerts};
 use crate::inspect::Inert;
 use crate::sample::sample_scene;
 
@@ -39,12 +41,35 @@ pub const ALERTS: &str = r#"[
 fn open(s: &mut App) {
     sample_scene(s);
     s.growth.spectra = Arc::new(Inert);
+    s.growth.anomalies = Arc::new(Inert);
     s.expanded = None;
     s.nav = Nav::Growth;
 }
 
+/// Findings in `spectra anomalies --json`'s shape as the command layer's; `null` is none.
+pub fn findings(json: &str) -> Vec<Anomaly> {
+    let v: Value = serde_json::from_str(json).expect("the anomalies sample is JSON");
+    let num = |r: &Value, k: &str| r.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    v.as_array()
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .map(|r| Anomaly {
+            key: r
+                .get("key")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned(),
+            latest: num(r, "latest"),
+            mean: num(r, "baseline_mean"),
+            std_dev: num(r, "baseline_stddev"),
+            z: num(r, "z"),
+            samples: r.get("samples").and_then(Value::as_i64).unwrap_or(0),
+        })
+        .collect()
+}
+
 fn land_jumps(s: &mut App, json: &str) {
-    let found = parse_anomalies(json).expect("the sample reads");
+    let found = findings(json);
     s.growth.jumps = Some((found, s.now - 12.0));
 }
 

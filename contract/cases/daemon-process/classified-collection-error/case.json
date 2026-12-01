@@ -1,0 +1,40 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "error": "ps failed"
+        }
+      ]
+    },
+    {
+      "op": "classifier",
+      "outcomes": [
+        {
+          "apply": {
+            "role": "app",
+            "runtime": "jvm",
+            "app": {
+              "name": "App",
+              "bundle_path": "/Applications/App.app",
+              "bundle_id": "com.example.app"
+            },
+            "evidence": [
+              "fake",
+              "second \u003cev\u003e"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": true
+      }
+    }
+  ]
+}

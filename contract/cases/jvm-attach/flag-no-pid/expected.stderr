@@ -1,0 +1,1 @@
+usage: spectra jvm attach [--agent <spectra-agent.jar>] [--json] <pid>

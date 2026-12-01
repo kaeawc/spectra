@@ -1,0 +1,17 @@
+{
+  "args": [
+    "inspect",
+    "--json",
+    "/Applications/Missing.app",
+    "/Applications/NotABundle",
+    "/Applications/File.app",
+    "/Applications/Mystery.app",
+    "relative.app"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -13,8 +13,8 @@ use crate::live::fmt_rate;
 use crate::network::{
     Fail, REMOTES, RETRY_FAILED_SECS, User, WINDOW_SECS, exposed, fmt_amount, listening,
 };
-use crate::procs::fmt_count;
-use crate::system::Port;
+use crate::procs::{ProcRow, fmt_count};
+use crate::system::{NetworkFigures, Port};
 
 /// Listening ports listed before "and N more".
 pub const PORTS: usize = 60;
@@ -125,25 +125,27 @@ fn header(s: &App, k: &Kit) -> El {
         return callout("net-state-error", "Couldn't read the network", why, k);
     };
     let none = || "None".to_owned();
-    let iface = match (n.iface.is_empty(), n.gateway.is_empty()) {
+    let (iface, gateway) = (&n.default_route_iface, &n.default_route_gw);
+    let iface = match (iface.is_empty(), gateway.is_empty()) {
         (true, _) => none(),
-        (false, true) => n.iface.clone(),
-        (false, false) => format!("{} via {}", n.iface, n.gateway),
+        (false, true) => iface.clone(),
+        (false, false) => format!("{iface} via {gateway}"),
     };
-    let vpn = match (n.vpn, n.vpn_ifaces.is_empty()) {
-        (true, false) => format!("On ({})", n.vpn_ifaces.join(", ")),
+    let vpn = match (n.vpn_active, n.vpn_interfaces.is_empty()) {
+        (true, false) => format!("On ({})", n.vpn_interfaces.join(", ")),
         (true, true) => "On".to_owned(),
         (false, _) => "Off".to_owned(),
     };
-    let proxy = if n.proxy.is_empty() {
+    let proxies = n.proxies();
+    let proxy = if proxies.is_empty() {
         none()
     } else {
-        n.proxy.join(", ")
+        proxies.join(", ")
     };
-    let dns = if n.dns.is_empty() {
+    let dns = if n.dns_servers.is_empty() {
         none()
     } else {
-        n.dns.join(", ")
+        n.dns_servers.join(", ")
     };
     let mut out = col().key("net-state").w_full().gap(6.0).child(
         row()
@@ -393,13 +395,14 @@ fn ports(s: &App, k: &Kit) -> El {
             .font(k.ty.small)
             .color(c.text_faint);
     };
-    if n.ports.is_empty() {
+    let all = n.ports();
+    if all.is_empty() {
         return text("Nothing is listening.")
             .key("net-listen-empty")
             .font(k.ty.small)
             .color(c.text_muted);
     }
-    let shown = listening(&n.ports);
+    let shown = listening(&all);
     let open = shown.iter().filter(|p| exposed(p)).count();
     let what = if shown.len() == 1 { "port" } else { "ports" };
     let summary = match open {

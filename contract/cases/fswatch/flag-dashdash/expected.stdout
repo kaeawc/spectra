@@ -1,0 +1,6 @@
+
+Summary: 0 events (0 created, 0 modified, 0 removed) under /w/tree over 1000ms (1 polls, interval 1000ms, 7 entries tracked)
+Limitations:
+  - polling misses files that appear and vanish between polls
+  - multiple writes within one interval count as one modification
+  - holders are the processes with the file open when the watch ended, not necessarily the writers

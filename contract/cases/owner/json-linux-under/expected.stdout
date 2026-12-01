@@ -1,0 +1,75 @@
+{
+  "dirs": [
+    "/srv/work"
+  ],
+  "holders": [
+    {
+      "pid": 100,
+      "user": "user",
+      "command": "bash",
+      "executable": "/usr/bin/bash",
+      "started": "2026-11-21T03:00:00-06:00",
+      "hold": "cwd",
+      "cwd": "/srv/work/lane1",
+      "chain": [
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    },
+    {
+      "pid": 101,
+      "user": "user",
+      "command": "python3",
+      "executable": "/usr/bin/python3.12",
+      "started": "2026-11-22T16:53:20-06:00",
+      "hold": "cwd",
+      "cwd": "/srv/work/lane1/pkg",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    },
+    {
+      "pid": 102,
+      "user": "user",
+      "command": "node",
+      "executable": "/usr/bin/node",
+      "started": "2026-11-22T19:40:00-06:00",
+      "hold": "cwd",
+      "cwd": "/srv/work/lane2",
+      "chain": [
+        {
+          "pid": 100,
+          "command": "bash"
+        },
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    },
+    {
+      "pid": 105,
+      "user": "1001",
+      "command": "worker (x) y",
+      "executable": "/opt/spectra-fixture-missing/worker",
+      "started": "2026-11-22T22:26:40-06:00",
+      "hold": "cwd",
+      "cwd": "/srv/work/lane1",
+      "chain": [
+        {
+          "pid": 1,
+          "command": "init"
+        }
+      ]
+    }
+  ]
+}

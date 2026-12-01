@@ -1,0 +1,11 @@
+{
+  "args": [
+    "network",
+    "capture",
+    "summarize",
+    "--limit",
+    "2",
+    "/data/mixed.pcap"
+  ],
+  "os": "darwin"
+}

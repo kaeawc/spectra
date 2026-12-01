@@ -1,0 +1,12 @@
+{
+  "args": [
+    "db",
+    "stats",
+    "--schema",
+    "analytics",
+    "--dsn",
+    "mongodb://ops:pw@mongo1:27017,mongo2:27017/app?replicaSet=rs0",
+    "--json"
+  ],
+  "root": false
+}

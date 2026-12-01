@@ -1,0 +1,357 @@
+{
+  "requests": [
+    {
+      "method": "crash.list",
+      "params": "x"
+    },
+    {
+      "method": "crash.list",
+      "params": [
+        1
+      ]
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "dir": "Reports"
+      }
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "dir": "./r"
+      }
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "dir": "/r",
+        "limit": -1
+      }
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "limit": "5"
+      }
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "limit": 1.5
+      }
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "dir": 5
+      }
+    },
+    {
+      "method": "crash.list",
+      "params": {
+        "limit": -3
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": "x"
+    },
+    {
+      "method": "crash.signatures",
+      "params": [
+        1
+      ]
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "dir": "Reports"
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "dir": "./r"
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "dir": "/r",
+        "limit": -1
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "limit": "5"
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "limit": 1.5
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "dir": 5
+      }
+    },
+    {
+      "method": "crash.signatures",
+      "params": {
+        "limit": -3
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": "x"
+    },
+    {
+      "method": "crash.oom",
+      "params": [
+        1
+      ]
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "dir": "Reports"
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "dir": "./r"
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "dir": "/r",
+        "limit": -1
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "limit": "5"
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "limit": 1.5
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "dir": 5
+      }
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "limit": -3
+      }
+    },
+    {
+      "method": "crash.inspect"
+    },
+    {
+      "method": "crash.inspect",
+      "params": null
+    },
+    {
+      "method": "crash.inspect",
+      "params": {}
+    },
+    {
+      "method": "crash.inspect",
+      "params": {
+        "path": ""
+      }
+    },
+    {
+      "method": "crash.inspect",
+      "params": {
+        "path": "MyApp.ips"
+      }
+    },
+    {
+      "method": "crash.inspect",
+      "params": {
+        "path": "/r/a.ips",
+        "source_lines": "yes"
+      }
+    },
+    {
+      "method": "crash.inspect",
+      "params": {
+        "path": 5
+      }
+    },
+    {
+      "method": "crash.inspect",
+      "params": [
+        1
+      ]
+    },
+    {
+      "method": "symbolicate.addresses"
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {}
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "load_address": "0x1000",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "App",
+        "load_address": "0x1000",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "-o",
+        "load_address": "0x1000",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "zz",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1ffffffffffffffff",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "arch": "-printHeader",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "arch": "arm 64",
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000"
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "addresses": []
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "addresses": [
+          "-fullPath"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "addresses": [
+          "0x1010",
+          "0xg"
+        ]
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "addresses": "0x1010"
+      }
+    },
+    {
+      "method": "symbolicate.addresses",
+      "params": {
+        "binary": "/App",
+        "load_address": "0x1000",
+        "arch": 5,
+        "addresses": [
+          "0x1010"
+        ]
+      }
+    }
+  ]
+}

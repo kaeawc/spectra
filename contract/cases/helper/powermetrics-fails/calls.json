@@ -1,0 +1,17 @@
+[
+  {
+    "name": "powermetrics",
+    "args": [
+      "--samplers",
+      "cpu_power,gpu_power,network,disk",
+      "-n",
+      "1",
+      "-i",
+      "500",
+      "--format",
+      "plist"
+    ],
+    "exit_code": 0,
+    "error": "exit status 1"
+  }
+]

@@ -1,0 +1,6 @@
+invalid boolean value "maybe" for -json: parse error
+Usage of spectra snapshot list:
+  -json
+    	Emit JSON
+  -kind string
+    	Filter by kind: live or baseline

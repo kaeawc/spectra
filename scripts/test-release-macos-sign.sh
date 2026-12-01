@@ -19,9 +19,13 @@ SHIMS="$WORK/shims"
 mkdir -p "$SHIMS"
 export FAKE_LOG="$WORK/calls.log"
 
-# codesign marks a "binary" by appending a line, so the mark survives tar.
+# codesign marks a "binary" by appending a line, so the mark survives tar. A
+# .app bundle is marked in its executable.
 cat > "$SHIMS/codesign" <<'EOF'
 #!/usr/bin/env bash
+mark_file() {
+    if [[ -d "$1" ]]; then echo "$1/Contents/MacOS/spectra-desktop"; else echo "$1"; fi
+}
 case "$1" in
 --force)
     id=""
@@ -34,11 +38,11 @@ case "$1" in
         shift
     done
     for f in "$@"; do
-        echo "FAKESIG id=$id runtime=${FAKE_RUNTIME:-1}" >> "$f"
+        echo "FAKESIG id=$id runtime=${FAKE_RUNTIME:-1}" >> "$(mark_file "$f")"
     done
     ;;
 -dv)
-    f="${*: -1}"
+    f="$(mark_file "${*: -1}")"
     sig="$(grep '^FAKESIG' "$f" | tail -n 1)"
     if [[ -z "$sig" ]]; then
         echo "$f: code object is not signed at all" >&2
@@ -57,7 +61,7 @@ case "$1" in
     } >&2
     ;;
 --verify)
-    grep -q '^FAKESIG' "${*: -1}"
+    grep -q '^FAKESIG' "$(mark_file "${*: -1}")"
     ;;
 esac
 EOF
@@ -100,6 +104,7 @@ EOF
 
 cat > "$SHIMS/spctl" <<'EOF'
 #!/usr/bin/env bash
+echo "spctl $*" >> "$FAKE_LOG"
 echo "${*: -1}: accepted"
 echo "source=${FAKE_SPCTL_SOURCE:-Notarized Developer ID}"
 EOF
@@ -121,7 +126,8 @@ export PATH="$SHIMS:$PATH"
 
 TAG=v1.2.3
 
-# make_dist <dir> writes four release archives with stand-in binaries.
+# make_dist <dir> writes four release archives with stand-in binaries, and the
+# two darwin desktop archives with a stand-in Spectra.app unless NO_DESKTOP=1.
 make_dist() {
     local dir="$1" goos arch name cmd
     rm -rf "$dir"
@@ -137,8 +143,18 @@ make_dist() {
             tar -C "$dir/stage" -czf "$dir/$name.tar.gz" "$name"
         done
     done
+    if [[ "${NO_DESKTOP:-}" != 1 ]]; then
+        for arch in arm64 amd64; do
+            name="spectra-desktop_${TAG}_darwin_${arch}"
+            mkdir -p "$dir/stage/$name/Spectra.app/Contents/MacOS" "$dir/stage/$name/Spectra.app/Contents/Resources"
+            echo "desktop $arch" > "$dir/stage/$name/Spectra.app/Contents/MacOS/spectra-desktop"
+            echo plist > "$dir/stage/$name/Spectra.app/Contents/Info.plist"
+            echo readme > "$dir/stage/$name/README.md"
+            tar -C "$dir/stage" -czf "$dir/$name.tar.gz" "$name"
+        done
+    fi
     rm -rf "$dir/stage"
-    (cd "$dir" && shasum -a 256 spectra_*.tar.gz > checksums.txt)
+    "$BASH_BIN" "$HERE/release-checksums.sh" "$dir" "$TAG"
 }
 
 check() {
@@ -167,13 +183,18 @@ linux_before="$(sum_of "$D" "spectra_${TAG}_linux_amd64.tar.gz")"
 darwin_before="$(sum_of "$D" "spectra_${TAG}_darwin_arm64.tar.gz")"
 : > "$FAKE_LOG"
 check "sign succeeds" pass "$(passes env CODESIGN_ID=ABC123 CODESIGN_KEYCHAIN=/tmp/kc "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
-check "sign uses the keychain" 2 "$(grep -c 'codesign keychain /tmp/kc' "$FAKE_LOG")"
+check "sign uses the keychain for each archive" 4 "$(grep -c 'codesign keychain /tmp/kc' "$FAKE_LOG")"
 
 X="$WORK/x"
 mkdir -p "$X"
 tar -xzf "$D/spectra_${TAG}_darwin_amd64.tar.gz" -C "$X"
 check "darwin binaries signed" 3 "$(grep -l 'FAKESIG id=ABC123' "$X/spectra_${TAG}_darwin_amd64/bin/"* | wc -l | tr -d ' ')"
 check "layout kept" "README.md bin docs" "$(cd "$X/spectra_${TAG}_darwin_amd64" && echo *)"
+mkdir -p "$X/desktop"
+tar -xzf "$D/spectra-desktop_${TAG}_darwin_arm64.tar.gz" -C "$X/desktop"
+check "desktop bundle signed" 1 "$(grep -c 'FAKESIG id=ABC123 runtime=1' "$X/desktop/spectra-desktop_${TAG}_darwin_arm64/Spectra.app/Contents/MacOS/spectra-desktop")"
+check "desktop amd64 bundle signed" 1 "$(tar -xzOf "$D/spectra-desktop_${TAG}_darwin_amd64.tar.gz" "spectra-desktop_${TAG}_darwin_amd64/Spectra.app/Contents/MacOS/spectra-desktop" | grep -c 'FAKESIG id=ABC123')"
+check "desktop layout kept" "README.md Spectra.app" "$(cd "$X/desktop/spectra-desktop_${TAG}_darwin_arm64" && echo *)"
 check "no AppleDouble entries" 0 "$(tar -tzf "$D/spectra_${TAG}_darwin_amd64.tar.gz" | grep -c '/\._' || true)"
 check "linux archive untouched" "$linux_before" "$(sum_of "$D" "spectra_${TAG}_linux_amd64.tar.gz")"
 if [[ "$darwin_before" != "$(sum_of "$D" "spectra_${TAG}_darwin_arm64.tar.gz")" ]]; then
@@ -182,28 +203,45 @@ else
     check "darwin checksum rewritten" changed same
 fi
 check "checksums match archives" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c checksums.txt")"
+check "SHA256SUMS matches archives" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c SHA256SUMS")"
+check "SHA256SUMS equals checksums.txt" pass "$(passes cmp "$D/SHA256SUMS" "$D/checksums.txt")"
 
 make_dist "$D"
-before="$(cat "$D/checksums.txt")"
+before="$(cat "$D/checksums.txt" "$D/SHA256SUMS")"
 check "sign fails without hardened runtime" fail "$(passes env FAKE_RUNTIME=0 CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
 cp "$WORK/out" "$WORK/sign.out"
 check "runtime failure is named" pass "$(passes grep -q 'hardened runtime not enabled' "$WORK/sign.out")"
-check "failed sign leaves archives alone" "$before" "$(cat "$D/checksums.txt")"
+check "failed sign leaves archives alone" "$before" "$(cat "$D/checksums.txt" "$D/SHA256SUMS")"
+make_dist "$D"
+check "sign fails on a desktop bundle without hardened runtime" fail "$(passes env FAKE_RUNTIME=0 CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
 check "sign needs CODESIGN_ID" fail "$(passes env CODESIGN_ID= "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
+
+# A release without the desktop app signs the CLI archives alone; one desktop
+# archive without its twin is an error, not a silent skip.
+NO_DESKTOP=1 make_dist "$D"
+check "sign without desktop archives succeeds" pass "$(passes env CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
+make_dist "$D"
+rm "$D/spectra-desktop_${TAG}_darwin_amd64.tar.gz"
+before="$(cat "$D/checksums.txt")"
+check "sign fails with one desktop archive missing" fail "$(passes env CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
+cp "$WORK/out" "$WORK/sign.out"
+check "missing desktop archive is named" pass "$(passes grep -q "spectra-desktop_${TAG}_darwin_amd64.tar.gz not found" "$WORK/sign.out")"
+check "desktop sign failure leaves checksums alone" "$before" "$(cat "$D/checksums.txt")"
 
 # --- notarize-archives.sh ------------------------------------------------
 
 make_dist "$D"
 env CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D" >/dev/null 2>&1
-darwin=("$D"/spectra_"$TAG"_darwin_*.tar.gz)
+darwin=("$D"/spectra_"$TAG"_darwin_*.tar.gz "$D"/spectra-desktop_"$TAG"_darwin_*.tar.gz)
 notarize() {
     passes env NOTARY_KEY_PATH=/tmp/key.p8 NOTARY_KEY_ID=KEYID "$@" "$BASH_BIN" "$HERE/notarize-archives.sh" "${darwin[@]}"
 }
 
 : > "$FAKE_LOG"
 check "accepted notarization passes" pass "$(notarize NOTARY_ISSUER=ISSUER)"
-check "one submission for both archives" 1 "$(grep -c '^notarytool submit' "$FAKE_LOG")"
+check "one submission for all four archives" 1 "$(grep -c '^notarytool submit' "$FAKE_LOG")"
 check "zip holds six binaries" 6 "$(grep -c '/bin/spectra' "$FAKE_LOG")"
+check "zip holds both desktop bundles" 2 "$(grep -c 'Spectra.app/Contents/MacOS/spectra-desktop' "$FAKE_LOG")"
 check "api key auth with issuer" 1 "$(grep -c -- '--key /tmp/key.p8 --key-id KEYID --issuer ISSUER --wait' "$FAKE_LOG")"
 
 : > "$FAKE_LOG"
@@ -221,6 +259,12 @@ check "still in progress fails" fail "$(notarize "FAKE_SUBMIT_STATUS=In Progress
 check "upload failure fails" fail "$(notarize FAKE_SUBMIT_STATUS=none)"
 check "upload is retried" 3 "$(grep -c '^notarytool submit' "$FAKE_LOG")"
 
+# With no archive arguments, every darwin archive in DIST_DIR is submitted.
+: > "$FAKE_LOG"
+check "default archives pass" pass "$(passes env DIST_DIR="$D" NOTARY_PROFILE=spectra-notary "$BASH_BIN" "$HERE/notarize-archives.sh")"
+check "default zip holds the desktop bundles" 2 "$(grep -c 'Spectra.app/Contents/MacOS/spectra-desktop' "$FAKE_LOG")"
+check "default zip holds the CLI binaries" 6 "$(grep -c '/bin/spectra' "$FAKE_LOG")"
+
 check "keychain profile auth" pass "$(passes env NOTARY_PROFILE=spectra-notary "$BASH_BIN" "$HERE/notarize-archives.sh" "${darwin[@]}")"
 check "no credentials is a usage error" fail "$(passes env -u NOTARY_PROFILE "$BASH_BIN" "$HERE/notarize-archives.sh" "${darwin[@]}")"
 
@@ -228,6 +272,14 @@ make_dist "$D"
 : > "$FAKE_LOG"
 check "unsigned binaries are not uploaded" fail "$(notarize)"
 check "nothing submitted for unsigned" 0 "$(grep -c '^notarytool submit' "$FAKE_LOG" || true)"
+
+# --- release-darwin-targets.sh ------------------------------------------
+
+check "CLI archives list their three binaries" "/s/bin/spectra /s/bin/spectra-mcp /s/bin/spectra-helper" \
+    "$("$BASH_BIN" "$HERE/release-darwin-targets.sh" "spectra_${TAG}_darwin_arm64" /s | tr '\n' ' ' | sed 's/ $//')"
+check "desktop archives list the app bundle" "/s/Spectra.app" \
+    "$("$BASH_BIN" "$HERE/release-darwin-targets.sh" "spectra-desktop_${TAG}_darwin_arm64" /s)"
+check "other archive names fail" fail "$(passes "$BASH_BIN" "$HERE/release-darwin-targets.sh" "other_${TAG}_darwin_arm64" /s)"
 
 # --- verify-darwin-signature.sh ------------------------------------------
 
@@ -239,6 +291,17 @@ codesign --force --timestamp --options runtime --sign ABC123 "$B/signed"
 check "verify signed" pass "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" "$B/signed")"
 check "verify unsigned" fail "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" "$B/signed" "$B/unsigned")"
 check "verify notarized" pass "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" --notarized "$B/signed")"
+mkdir -p "$B/Spectra.app/Contents/MacOS"
+echo desktop > "$B/Spectra.app/Contents/MacOS/spectra-desktop"
+codesign --force --timestamp --options runtime --sign ABC123 "$B/Spectra.app"
+: > "$FAKE_LOG"
+check "verify signed bundle" pass "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" "$B/Spectra.app")"
+check "verify notarized bundle" pass "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" --notarized "$B/Spectra.app")"
+check "bundle is assessed as an app to run" 1 "$(grep -c -- '--type execute' "$FAKE_LOG")"
+: > "$FAKE_LOG"
+"$BASH_BIN" "$HERE/verify-darwin-signature.sh" --notarized "$B/signed" >/dev/null
+check "binary is assessed as an install" 1 "$(grep -c -- '--type install' "$FAKE_LOG")"
+check "verify unsigned bundle" fail "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" "$B/Spectra.app" "$B/unsigned")"
 check "verify not notarized" fail "$(passes env "FAKE_SPCTL_SOURCE=Unnotarized Developer ID" "$BASH_BIN" "$HERE/verify-darwin-signature.sh" --notarized "$B/signed")"
 
 exit "$fail"

@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type struct { Refresh bool \"json:\\\"refresh\\\"\" }"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field .refresh of type bool"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal number into Go struct field .refresh of type bool"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal array into Go value of type struct { Refresh bool \"json:\\\"refresh\\\"\" }"}}
+{"jsonrpc":"2.0","id":5,"result":[{"pid":1,"diagnostics":{"architecture":""}}]}
+{"jsonrpc":"2.0","id":6,"result":[{"pid":1,"diagnostics":{"architecture":""}}]}

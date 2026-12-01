@@ -22,13 +22,18 @@ type flamegraphDeps struct {
 	writeFile func(string, []byte, os.FileMode) error
 }
 
-func runFlamegraph(args []string) int {
-	deps := flamegraphDeps{
-		capture:   nativeprofile.HostSampleCapture,
+// flamegraphHostDeps are the host's capture and files; contract tests replace
+// them.
+var flamegraphHostDeps = func() flamegraphDeps {
+	return flamegraphDeps{
+		capture:   nativeSampleCapture,
 		readFile:  os.ReadFile,
 		writeFile: os.WriteFile,
 	}
-	return runFlamegraphWithIO(args, os.Stdout, os.Stderr, deps)
+}
+
+func runFlamegraph(args []string) int {
+	return runFlamegraphWithIO(args, os.Stdout, os.Stderr, flamegraphHostDeps())
 }
 
 func runFlamegraphWithIO(args []string, stdout, stderr io.Writer, deps flamegraphDeps) int {

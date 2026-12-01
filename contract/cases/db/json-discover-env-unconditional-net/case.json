@@ -1,0 +1,16 @@
+{
+  "args": [
+    "db",
+    "discover",
+    "--json"
+  ],
+  "env": {
+    "DATABASE_URL": "scott/s3cret@mydb_high?TNS_ADMIN=/w",
+    "MONGODB_URI": "mongodb://h/?authMechanism=MONGODB-AWS\u0026authMechanismProperties=AWS_SESSION_TOKEN:s3cret",
+    "MONGO_URL": "mongodb://h/db?tlsCertİficateKeyFilePassword=s3cret",
+    "POSTGRES_DSN": "jdbc:db2://h:50000/db:password=s3cret;",
+    "POSTGRES_URL": "postgres://h/db?password=s3;cret=x",
+    "REDIS_URL": "jdbc:sqlserver://h;password={s3;cret=x}"
+  },
+  "root": false
+}

@@ -1,0 +1,14 @@
+Post-mortem readiness — Plain
+-------------------------------
+[ok  ] kern.coredump
+        full core dumps are enabled; core file pattern /cores/core.%P
+[ok  ] core size limit
+        RLIMIT_CORE soft=9223372036854775807 hard=9223372036854775807
+[ok  ] /cores
+        /cores exists — the kernel writes core files here as root
+[ok  ] CrashReporter
+        DialogType=crashreport — crash reports are written to ~/Library/Logs/DiagnosticReports regardless.
+[ok  ] app: Plain
+        no hardened runtime — a debugger can generally attach (system apps are still gated by SIP).
+
+ready: a crash here should leave debuggable evidence (0 warning(s), 0 critical)

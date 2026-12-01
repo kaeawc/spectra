@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/kaeawc/spectra/internal/fsutil"
 )
 
 // Options controls a walk. The zero value reports the top 15 entries with
@@ -24,6 +26,8 @@ type Options struct {
 	MinSize     uint64 // omit reported entries smaller than this many allocated bytes
 	CrossMounts bool   // descend into directories on other filesystems
 	Now         func() time.Time
+	// FS is the filesystem to walk; nil reads the real one.
+	FS fsutil.ReadFS
 }
 
 // DirEntry is a reported directory with its cumulative allocated size.
@@ -105,15 +109,16 @@ func Walk(ctx context.Context, root string, opts Options) (*Result, error) {
 }
 
 // dirHandle is the part of an open directory the walk uses.
-type dirHandle interface {
-	ReadDir(n int) ([]fs.DirEntry, error)
-	Close() error
-}
+type dirHandle = fsutil.DirHandle
 
-func osOpenDir(path string) (dirHandle, error) { return os.Open(path) }
+func osOpenDir(path string) (dirHandle, error) { return fsutil.OS.OpenDir(path) }
 
 func walkWith(ctx context.Context, root string, opts Options, statFn func(os.FileInfo) fileStat) (*Result, error) {
-	return walkOpen(ctx, root, opts, statFn, osOpenDir)
+	openFn := osOpenDir
+	if opts.FS != nil {
+		openFn = opts.FS.OpenDir
+	}
+	return walkOpen(ctx, root, opts, statFn, openFn)
 }
 
 func walkOpen(ctx context.Context, root string, opts Options, statFn func(os.FileInfo) fileStat, openFn func(string) (dirHandle, error)) (*Result, error) {
@@ -128,7 +133,11 @@ func walkOpen(ctx context.Context, root string, opts Options, statFn func(os.Fil
 
 	// The root is user-named, so following it (os.Stat) is not following a
 	// symlink found during the walk. Entries keep the typed prefix.
-	fi, err := os.Stat(root)
+	fsys := opts.FS
+	if fsys == nil {
+		fsys = fsutil.OS
+	}
+	fi, err := fsys.Stat(root)
 	if err != nil {
 		return nil, fmt.Errorf("stat %s: %w", root, err)
 	}
@@ -151,7 +160,7 @@ func walkOpen(ctx context.Context, root string, opts Options, statFn func(os.Fil
 	// Children are opened under the resolved root: joining onto the typed
 	// root would lexically cancel a ".." that follows a symlink.
 	realRoot := root
-	if resolved, rerr := ResolveRoot(root); rerr == nil {
+	if resolved, rerr := ResolveRootFS(fsys, root); rerr == nil {
 		realRoot = resolved
 		if resolved != filepath.Clean(root) {
 			w.res.ResolvedRoot = resolved
@@ -179,10 +188,13 @@ func walkOpen(ctx context.Context, root string, opts Options, statFn func(os.Fil
 // ResolveRoot returns the real absolute path of root. EvalSymlinks cleans
 // ".." lexically first, which is wrong after a symlink, so ".." components
 // are applied to the already-resolved prefix instead.
-func ResolveRoot(root string) (string, error) {
-	cur, err := filepath.Abs(".")
+func ResolveRoot(root string) (string, error) { return ResolveRootFS(fsutil.OS, root) }
+
+// ResolveRootFS is ResolveRoot reading fsys.
+func ResolveRootFS(fsys fsutil.ReadFS, root string) (string, error) {
+	cur, err := fsys.Getwd()
 	if err == nil {
-		cur, err = filepath.EvalSymlinks(cur)
+		cur, err = fsys.EvalSymlinks(cur)
 	}
 	if err != nil {
 		return "", fmt.Errorf("resolve cwd: %w", err)
@@ -196,7 +208,7 @@ func ResolveRoot(root string) (string, error) {
 		case "..":
 			cur = filepath.Dir(cur)
 		default:
-			if cur, err = filepath.EvalSymlinks(filepath.Join(cur, c)); err != nil {
+			if cur, err = fsys.EvalSymlinks(filepath.Join(cur, c)); err != nil {
 				return "", fmt.Errorf("resolve %s: %w", root, err)
 			}
 		}

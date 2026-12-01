@@ -1,0 +1,11 @@
+=== hang analysis ===
+  main thread: idle
+  main thread is idle in its run loop waiting for events (mach_msg2_trap)
+  stack (leaf last):
+    Thread_6828
+    start
+    main
+    CFRunLoopRunSpecific
+    __CFRunLoopServiceMachPort
+    mach_msg
+    mach_msg2_trap

@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":null,"result":{"helper":true,"ok":true}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.health","ok":true,"duration_ms":0}

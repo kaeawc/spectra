@@ -12,7 +12,8 @@ make test
 After any change, before sending a PR:
 
 ```bash
-make ci      # vet + test + complexity
+make ci      # clippy + cargo-deny + tests + fmt + core-boundary + docs
+make go-ci   # the Go build's checks, while Go changes still land
 ```
 
 ## Code style

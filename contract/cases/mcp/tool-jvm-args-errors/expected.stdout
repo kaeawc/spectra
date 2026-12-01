@@ -1,0 +1,45 @@
+{"jsonrpc":"2.0","id":0,"result":{"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}},"protocolVersion":"2025-11-25","serverInfo":{"name":"spectra-mcp","version":"dev"}}}
+{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"unknown jvm operation: bogus"}],"isError":true}}
+{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"unknown jvm operation: Bogus\u003c\u0026\u003e\u2028"}],"isError":true}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal array into Go value of type mcp.jvmParams"}],"isError":true}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go value of type mcp.jvmParams"}],"isError":true}}
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number into Go value of type mcp.jvmParams"}],"isError":true}}
+{"jsonrpc":"2.0","id":6,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field jvmParams.pid of type int"}],"isError":true}}
+{"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number 1.5 into Go struct field jvmParams.pid of type int"}],"isError":true}}
+{"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field jvmParams.include_raw of type bool"}],"isError":true}}
+{"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal string into Go struct field jvmParams.auto_attach of type bool"}],"isError":true}}
+{"jsonrpc":"2.0","id":10,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal bool into Go struct field jvmParams.samples of type int"}],"isError":true}}
+{"jsonrpc":"2.0","id":11,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number into Go struct field jvmParams.operation of type string"}],"isError":true}}
+{"jsonrpc":"2.0","id":12,"result":{"content":[{"type":"text","text":"invalid params: json: cannot unmarshal number into Go struct field jvmParams.confirm_sensitive of type bool"}],"isError":true}}
+{"jsonrpc":"2.0","id":13,"result":{"content":[{"type":"text","text":"jvm explain requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":14,"result":{"content":[{"type":"text","text":"jvm gc_stats requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":15,"result":{"content":[{"type":"text","text":"jvm vm_memory requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":16,"result":{"content":[{"type":"text","text":"jvm thread dump requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":17,"result":{"content":[{"type":"text","text":"jvm heap histogram requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":18,"result":{"content":[{"type":"text","text":"jvm attach requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":19,"result":{"content":[{"type":"text","text":"jvm mbeans requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":20,"result":{"content":[{"type":"text","text":"jvm probe requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":21,"result":{"content":[{"type":"text","text":"jvm mbean_read requires pid, mbean_name, and attribute"}],"isError":true}}
+{"jsonrpc":"2.0","id":22,"result":{"content":[{"type":"text","text":"jvm mbean_read requires pid, mbean_name, and attribute"}],"isError":true}}
+{"jsonrpc":"2.0","id":23,"result":{"content":[{"type":"text","text":"jvm mbean_read requires pid, mbean_name, and attribute"}],"isError":true}}
+{"jsonrpc":"2.0","id":24,"result":{"content":[{"type":"text","text":"jvm mbean_read requires pid, mbean_name, and attribute"}],"isError":true}}
+{"jsonrpc":"2.0","id":25,"result":{"content":[{"type":"text","text":"jvm mbean_invoke requires pid, mbean_name, and mbean_operation"}],"isError":true}}
+{"jsonrpc":"2.0","id":26,"result":{"content":[{"type":"text","text":"jvm mbean_invoke requires pid, mbean_name, and mbean_operation"}],"isError":true}}
+{"jsonrpc":"2.0","id":27,"result":{"content":[{"type":"text","text":"jvm mbean_invoke requires pid, mbean_name, and mbean_operation"}],"isError":true}}
+{"jsonrpc":"2.0","id":28,"result":{"content":[{"type":"text","text":"jvm heap_dump requires confirm_sensitive=true"}],"isError":true}}
+{"jsonrpc":"2.0","id":29,"result":{"content":[{"type":"text","text":"jvm heap_dump requires confirm_sensitive=true"}],"isError":true}}
+{"jsonrpc":"2.0","id":30,"result":{"content":[{"type":"text","text":"jvm heap_dump requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":31,"result":{"content":[{"type":"text","text":"jvm heap_leak_suspects requires confirm_sensitive=true"}],"isError":true}}
+{"jsonrpc":"2.0","id":32,"result":{"content":[{"type":"text","text":"jvm heap_leak_suspects requires dest (path to an .hprof heap dump)"}],"isError":true}}
+{"jsonrpc":"2.0","id":33,"result":{"content":[{"type":"text","text":"heap dump path must be absolute"}],"isError":true}}
+{"jsonrpc":"2.0","id":34,"result":{"content":[{"type":"text","text":"heap dump path must have a .hprof extension"}],"isError":true}}
+{"jsonrpc":"2.0","id":35,"result":{"content":[{"type":"text","text":"heap dump path does not exist or is not readable"}],"isError":true}}
+{"jsonrpc":"2.0","id":36,"result":{"content":[{"type":"text","text":"heap dump path does not exist or is not readable"}],"isError":true}}
+{"jsonrpc":"2.0","id":37,"result":{"content":[{"type":"text","text":"asprof_path is not accepted over MCP: the profiler is always the `asprof` found on the server's PATH (the CLI still offers an override); put async-profiler's bin directory on PATH instead"}],"isError":true}}
+{"jsonrpc":"2.0","id":38,"result":{"content":[{"type":"text","text":"jvm flamegraph requires confirm_sensitive=true"}],"isError":true}}
+{"jsonrpc":"2.0","id":39,"result":{"content":[{"type":"text","text":"jvm flamegraph requires pid"}],"isError":true}}
+{"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"duration_seconds must be 1..60"}],"isError":true}}
+{"jsonrpc":"2.0","id":41,"result":{"content":[{"type":"text","text":"duration_seconds must be 1..60"}],"isError":true}}
+{"jsonrpc":"2.0","id":42,"result":{"content":[{"type":"text","text":"event must be one of alloc, cpu, ctimer, itimer, lock, wall"}],"isError":true}}
+{"jsonrpc":"2.0","id":43,"result":{"content":[{"type":"text","text":"dest must end in .html, .svg, .jfr, .collapsed, .folded, .txt (asprof picks the output format from it)"}],"isError":true}}
+{"jsonrpc":"2.0","id":44,"result":{"content":[{"type":"text","text":"event must be one of alloc, cpu, ctimer, itimer, lock, wall"}],"isError":true}}

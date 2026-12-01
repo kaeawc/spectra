@@ -1,0 +1,36 @@
+=== Startup items (24) ===
+  SCOPE   KIND           LABEL                                         TRIGGER     STATE                 PID  OWNER
+  user    login_item     ABCDE12345.com.example.notes.browser-helper   login       enabled                 -  Example Notes (ABCDE12345)
+  user    launch_agent   com.apple.user.thing                          on_demand   enabled                 -  -
+  user    launch_agent   com.example.agent                             login       enabled,running        55  Widget (TEAM123456)
+  user    launch_agent   com.example.args                              login       enabled,running        77  -
+  user    login_item     com.example.autoupdate                        login       enabled                 -  -
+  user    launch_agent   com.example.cal                               calendar    enabled                 -  -
+  user    login_item     com.example.chat.helper                       login       enabled                 -  Example Chat Classic (EFGHI56789)
+  user    login_item     com.example.clipboard                         login       enabled                 -  Example Clipboard 2 (DEFGH45678)
+  user    launch_agent   com.example.demand                            on_demand   enabled                 -  -
+  user    launch_agent   com.example.dup                               on_demand   enabled                 -  -
+          duplicate label: /Users/user/Library/LaunchAgents/com.example.dup.plist, also in /Library/LaunchAgents/com.example.dup.plist
+  user    launch_agent   com.example.interval                          interval    disabled                -  -
+  user    launch_agent   com.example.keep                              keep_alive  enabled,loaded          -  -
+  user    login_item     com.example.meet.updater.login.check          login       enabled                 -  Example Meet (CDEFG34567)
+  user    login_item     com.example.notes.launcher                    login       enabled,running        31  Example Notes (ABCDE12345)
+  user    launch_agent   com.example.ondemand                          on_demand   enabled                 -  -
+  user    launch_agent   com.example.toolbox                           login       enabled,loaded          -  Example Toolbox (GHIJK78901)
+  user    launch_agent   com.example.widget.pro.helper                 on_demand   enabled                 -  WidgetPro (TEAM123456)
+  user    launch_agent   net.assoc.job                                 on_demand   enabled                 -  Other (TEAM123456)
+  system  launch_daemon  com.example.daemon                            boot        enabled,running         9  -
+  system  launch_agent   com.example.dup                               on_demand   enabled                 -  -
+          duplicate label: /Library/LaunchAgents/com.example.dup.plist, also in /Users/user/Library/LaunchAgents/com.example.dup.plist
+  system  launch_agent   com.example.global                            login       enabled                 -  -
+  system  login_item     com.example.meet.daemon                       boot        enabled                 -  Example Meet (CDEFG34567)
+  system  launch_agent   com.example.meet.updater                      interval    enabled                 -  Example Meet (CDEFG34567)
+  system  launch_daemon  com.example.vpnd                              keep_alive  enabled,running       120  Example Network Ltd (BCDEF23456)
+Sources:
+  launchd_plist              ok: 17 plists read, 2 unreadable
+  launchctl_print_disabled   ok
+  launchctl_print            ok
+  btm                        ok: 19 items
+  owner                      ok
+Skipped /Users/user/Library/LaunchAgents/empty.plist: plist has no Label
+Skipped /Users/user/Library/LaunchAgents/nolabel.plist: plist has no Label

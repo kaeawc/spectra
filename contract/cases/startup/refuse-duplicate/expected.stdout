@@ -1,0 +1,41 @@
+{
+  "action": "disable",
+  "label": "com.example.dup",
+  "domain": "gui/501",
+  "refused": true,
+  "reason": "duplicate_label",
+  "message": "refusing to disable com.example.dup: the label is defined by 2 plists (/Users/user/Library/LaunchAgents/com.example.dup.plist, /Library/LaunchAgents/com.example.dup.plist) and launchd loads only one; remove or rename the extra plist first",
+  "commands": [],
+  "before": {
+    "label": "com.example.dup",
+    "kind": "launch_agent",
+    "scope": "user",
+    "domain": "gui/501",
+    "plist_path": "/Users/user/Library/LaunchAgents/com.example.dup.plist",
+    "plist_owner": "root",
+    "program": "/opt/mine",
+    "trigger": "on_demand",
+    "triggers": [
+      "on_demand"
+    ],
+    "disabled": false,
+    "loaded": false,
+    "running": false,
+    "sources": [
+      "launchd_plist"
+    ],
+    "duplicate_of": [
+      "/Library/LaunchAgents/com.example.dup.plist"
+    ]
+  },
+  "unreadable_plists": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ]
+}

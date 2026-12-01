@@ -1,0 +1,2 @@
+usage: spectra jvm heap-histogram [--json] [--suspects N] <pid>
+       spectra jvm heap-histogram compare [--json] [--suspects N] <before-file> <after-file>

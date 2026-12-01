@@ -1,0 +1,683 @@
+[
+  {
+    "expr": "true",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "item.version_major < 11",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "host.ram_mb < 8192u",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "size(apps) > 0",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "apps.exists(a, a.team_id == \"\")",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "jvms.all(j, j.version_major >= 17)",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "processes.exists_one(p, p.command == \"launchd\")",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "jvms.map(j, j.pid)",
+    "type": "list(dyn)",
+    "eval": "none"
+  },
+  {
+    "expr": "jvms.filter(j, j.pid > 1)",
+    "type": "list(dyn)",
+    "eval": "none"
+  },
+  {
+    "expr": "[1, 2].map(x, x * 2)",
+    "type": "list(int)",
+    "eval": "none"
+  },
+  {
+    "expr": "[1, 2, 3].map(x, x > 1, x + 1)",
+    "type": "list(int)",
+    "eval": "none"
+  },
+  {
+    "expr": "has(item.gc)",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "has(host.nope)",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "item.gc.old_gen_used_pct > 90.0 && item.history.rising_old_gen",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "percent(host.ram_bytes, 2) > 50.0",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "bytesGB(host.ram_bytes) >= 8.0",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "semverCompare(item.jdk_version, \"17\") < 0",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "\"a\".matches(\"a+\")",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "matches(\"a\", \"b\")",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "\"abc\".startsWith(\"a\") && \"abc\".endsWith(\"c\") && \"abc\".contains(\"b\")",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "size(\"abc\") == 3",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "\"abc\".size() == 3",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "int(\"12\") + 1",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "uint(1) + 2u",
+    "type": "uint",
+    "eval": "none"
+  },
+  {
+    "expr": "double(1) / 2.0",
+    "type": "double",
+    "eval": "none"
+  },
+  {
+    "expr": "string(1) + \"x\"",
+    "type": "string",
+    "eval": "none"
+  },
+  {
+    "expr": "bool(\"true\")",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "bytes(\"a\")",
+    "type": "bytes",
+    "eval": "none"
+  },
+  {
+    "expr": "dyn(1) + 1",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "type(1) == int",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "type(item) == map",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "1 in [1, 2]",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "\"a\" in {\"a\": 1}",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "[1, \"a\"]",
+    "type": "list(dyn)",
+    "eval": "none"
+  },
+  {
+    "expr": "{\"a\": 1, 2: \"b\"}",
+    "type": "map(dyn, dyn)",
+    "eval": "none"
+  },
+  {
+    "expr": "[]",
+    "type": "list(dyn)",
+    "eval": "none"
+  },
+  {
+    "expr": "{}",
+    "type": "map(dyn, dyn)",
+    "eval": "none"
+  },
+  {
+    "expr": "[1, \"a\"][0] + 1",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "item ? 1 : 2",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "true ? 1 : 2",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "-1",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "!true",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "1 % 2",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "1u % 2u",
+    "type": "uint",
+    "eval": "none"
+  },
+  {
+    "expr": "\"a\" < \"b\"",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "b\"a\" + b\"b\"",
+    "type": "bytes",
+    "eval": "none"
+  },
+  {
+    "expr": "null == null",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "item == null",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "[1] + [2]",
+    "type": "list(int)",
+    "eval": "none"
+  },
+  {
+    "expr": "item.listening_ports.exists(p, p == 22)",
+    "type": "bool",
+    "eval": "none"
+  },
+  {
+    "expr": "sysctls[\"kern.maxfiles\"] == \"1\"",
+    "type": "bool",
+    "eval": "none"
+  },
+  {
+    "expr": "toolchains.jdks.exists(j, j.version_major == 8)",
+    "type": "bool",
+    "eval": "false"
+  },
+  {
+    "expr": "apps.map(a, a.path).size()",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "[[1], [2]].exists(l, l.exists(x, x == 1))",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "{\"k\": [1]}[\"k\"][0] == 1",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "item.a.b.c",
+    "type": "dyn",
+    "eval": "none"
+  },
+  {
+    "expr": "timestamp(\"2020-01-01T00:00:00Z\") < timestamp(\"2021-01-01T00:00:00Z\")",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "duration(\"1s\") < duration(\"2s\")",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "int(1.5)",
+    "type": "int",
+    "eval": "none"
+  },
+  {
+    "expr": "1.0 == 1.0",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "0x10 == 16",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "1e3 > 1.0",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "'single' + \"double\"",
+    "type": "string",
+    "eval": "none"
+  },
+  {
+    "expr": "r\"raw\\d\" == \"raw\\\\d\"",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "\"\"\"triple\"\"\" == \"triple\"",
+    "type": "bool",
+    "eval": "true"
+  },
+  {
+    "expr": "null",
+    "type": "null_type",
+    "eval": "none"
+  },
+  {
+    "expr": "[null, 1]",
+    "type": "list(dyn)",
+    "eval": "none"
+  },
+  {
+    "expr": "{1: null}",
+    "type": "map(int, null_type)",
+    "eval": "none"
+  },
+  {
+    "expr": "apps",
+    "type": "dyn",
+    "eval": "none"
+  },
+  {
+    "expr": "foo",
+    "error": "ERROR: <input>:1:1: undeclared reference to 'foo'\n | foo\n | ^"
+  },
+  {
+    "expr": "hots.x",
+    "error": "ERROR: <input>:1:1: undeclared reference to 'hots' (did you mean 'host'?)\n | hots.x\n | ^"
+  },
+  {
+    "expr": "hostt",
+    "error": "ERROR: <input>:1:1: undeclared reference to 'hostt' (did you mean 'host'?)\n | hostt\n | ^"
+  },
+  {
+    "expr": "fd_limit.soft",
+    "error": "ERROR: <input>:1:1: undeclared reference to 'fd_limit'\n | fd_limit.soft\n | ^"
+  },
+  {
+    "expr": "x.y.z",
+    "error": "ERROR: <input>:1:1: undeclared reference to 'x'\n | x.y.z\n | ^"
+  },
+  {
+    "expr": "item.version_major < 11 && foo",
+    "error": "ERROR: <input>:1:28: undeclared reference to 'foo'\n | item.version_major < 11 && foo\n | ...........................^"
+  },
+  {
+    "expr": "foo(1)",
+    "error": "ERROR: <input>:1:4: undeclared reference to 'foo'\n | foo(1)\n | ...^"
+  },
+  {
+    "expr": "sise(apps)",
+    "error": "ERROR: <input>:1:5: undeclared reference to 'sise' (did you mean 'size'?)\n | sise(apps)\n | ....^"
+  },
+  {
+    "expr": "\"a\".lowerAscii()",
+    "error": "ERROR: <input>:1:15: undeclared reference to 'lowerAscii'\n | \"a\".lowerAscii()\n | ..............^"
+  },
+  {
+    "expr": "x.lowerAscii()",
+    "error": "ERROR: <input>:1:1: undeclared reference to 'x'\n | x.lowerAscii()\n | ^\nERROR: <input>:1:13: undeclared reference to 'lowerAscii'\n | x.lowerAscii()\n | ............^"
+  },
+  {
+    "expr": "item.a.b.c(1)",
+    "error": "ERROR: <input>:1:11: undeclared reference to 'c'\n | item.a.b.c(1)\n | ..........^"
+  },
+  {
+    "expr": "percentt(1, 2)",
+    "error": "ERROR: <input>:1:9: undeclared reference to 'percentt' (did you mean 'percent'?)\n | percentt(1, 2)\n | ........^"
+  },
+  {
+    "expr": "apps.exists(x)",
+    "error": "ERROR: <input>:1:12: undeclared reference to 'exists'\n | apps.exists(x)\n | ...........^\nERROR: <input>:1:13: undeclared reference to 'x'\n | apps.exists(x)\n | ............^"
+  },
+  {
+    "expr": "semver(1)",
+    "error": "ERROR: <input>:1:7: undeclared reference to 'semver' (did you mean 'semverCompare'?)\n | semver(1)\n | ......^"
+  },
+  {
+    "expr": "itme",
+    "error": "ERROR: <input>:1:1: undeclared reference to 'itme' (did you mean 'item'?)\n | itme\n | ^"
+  },
+  {
+    "expr": "jvms.exists(j, k.pid == 1)",
+    "error": "ERROR: <input>:1:16: undeclared reference to 'k'\n | jvms.exists(j, k.pid == 1)\n | ...............^"
+  },
+  {
+    "expr": "[1,2].map(x, y, x)",
+    "error": "ERROR: <input>:1:14: undeclared reference to 'y'\n | [1,2].map(x, y, x)\n | .............^"
+  },
+  {
+    "expr": "1 + \"a\"",
+    "error": "ERROR: <input>:1:3: found no matching overload for '_+_' applied to '(int, string)'\n | 1 + \"a\"\n | ..^"
+  },
+  {
+    "expr": "item.x + 1 + \"a\"",
+    "error": "ERROR: <input>:1:12: found no matching overload for '_+_' applied to '(int, string)'\n | item.x + 1 + \"a\"\n | ...........^"
+  },
+  {
+    "expr": "\"a\" + 1 + 2",
+    "error": "ERROR: <input>:1:5: found no matching overload for '_+_' applied to '(string, int)'\n | \"a\" + 1 + 2\n | ....^"
+  },
+  {
+    "expr": "1 < 2u",
+    "error": "ERROR: <input>:1:3: found no matching overload for '_<_' applied to '(int, uint)'\n | 1 < 2u\n | ..^"
+  },
+  {
+    "expr": "1 == 1.0",
+    "error": "ERROR: <input>:1:3: found no matching overload for '_==_' applied to '(int, double)'\n | 1 == 1.0\n | ..^"
+  },
+  {
+    "expr": "null == 1",
+    "error": "ERROR: <input>:1:6: found no matching overload for '_==_' applied to '(null, int)'\n | null == 1\n | .....^"
+  },
+  {
+    "expr": "[1] + [\"a\"]",
+    "error": "ERROR: <input>:1:5: found no matching overload for '_+_' applied to '(list(int), list(string))'\n | [1] + [\"a\"]\n | ....^"
+  },
+  {
+    "expr": "{\"a\":1}[\"a\"] + \"b\"",
+    "error": "ERROR: <input>:1:14: found no matching overload for '_+_' applied to '(int, string)'\n | {\"a\":1}[\"a\"] + \"b\"\n | .............^"
+  },
+  {
+    "expr": "size(\"a\") + \"b\"",
+    "error": "ERROR: <input>:1:11: found no matching overload for '_+_' applied to '(int, string)'\n | size(\"a\") + \"b\"\n | ..........^"
+  },
+  {
+    "expr": "int(1.5) + 1u",
+    "error": "ERROR: <input>:1:10: found no matching overload for '_+_' applied to '(int, uint)'\n | int(1.5) + 1u\n | .........^"
+  },
+  {
+    "expr": "\"a\" in [1]",
+    "error": "ERROR: <input>:1:5: found no matching overload for '@in' applied to '(string, list(int))'\n | \"a\" in [1]\n | ....^"
+  },
+  {
+    "expr": "percent(host.ram_bytes, 2) > 50",
+    "error": "ERROR: <input>:1:28: found no matching overload for '_>_' applied to '(double, int)'\n | percent(host.ram_bytes, 2) > 50\n | ...........................^"
+  },
+  {
+    "expr": "bytesGB(1) == 1",
+    "error": "ERROR: <input>:1:12: found no matching overload for '_==_' applied to '(double, int)'\n | bytesGB(1) == 1\n | ...........^"
+  },
+  {
+    "expr": "semverCompare(1, \"a\")",
+    "error": "ERROR: <input>:1:14: found no matching overload for 'semverCompare' applied to '(int, string)'\n | semverCompare(1, \"a\")\n | .............^"
+  },
+  {
+    "expr": "semverCompare(\"1\", \"2\") == 1.0",
+    "error": "ERROR: <input>:1:25: found no matching overload for '_==_' applied to '(int, double)'\n | semverCompare(\"1\", \"2\") == 1.0\n | ........................^"
+  },
+  {
+    "expr": "apps.exists_one(x, true) + 1",
+    "error": "ERROR: <input>:1:26: found no matching overload for '_+_' applied to '(bool, int)'\n | apps.exists_one(x, true) + 1\n | .........................^"
+  },
+  {
+    "expr": "apps.filter(x, 1)",
+    "error": "ERROR: <input>:1:12: found no matching overload for '_?_:_' applied to '(int, list(dyn), list(dyn))'\n | apps.filter(x, 1)\n | ...........^"
+  },
+  {
+    "expr": "apps.exists(x, x + 1)",
+    "error": "ERROR: <input>:1:18: expected type 'bool' but found 'int'\n | apps.exists(x, x + 1)\n | .................^"
+  },
+  {
+    "expr": "apps.all(x, 1)",
+    "error": "ERROR: <input>:1:13: expected type 'bool' but found 'int'\n | apps.all(x, 1)\n | ............^"
+  },
+  {
+    "expr": "1.exists(x, true)",
+    "error": "ERROR: <input>:1:1: expression of type 'int' cannot be range of a comprehension (must be list, map, or dynamic)\n | 1.exists(x, true)\n | ^"
+  },
+  {
+    "expr": "1.a",
+    "error": "ERROR: <input>:1:2: type 'int' does not support field selection\n | 1.a\n | .^"
+  },
+  {
+    "expr": "has(1.a)",
+    "error": "ERROR: <input>:1:4: type 'int' does not support field selection\n | has(1.a)\n | ...^"
+  },
+  {
+    "expr": "\"a\"[0]",
+    "error": "ERROR: <input>:1:4: found no matching overload for '_[_]' applied to '(string, int)'\n | \"a\"[0]\n | ...^"
+  },
+  {
+    "expr": "true ? 1 : \"a\"",
+    "error": "ERROR: <input>:1:6: found no matching overload for '_?_:_' applied to '(bool, int, string)'\n | true ? 1 : \"a\"\n | .....^"
+  },
+  {
+    "expr": "!1",
+    "error": "ERROR: <input>:1:1: found no matching overload for '!_' applied to '(int)'\n | !1\n | ^"
+  },
+  {
+    "expr": "-\"a\"",
+    "error": "ERROR: <input>:1:1: found no matching overload for '-_' applied to '(string)'\n | -\"a\"\n | ^"
+  },
+  {
+    "expr": "1 && true",
+    "error": "ERROR: <input>:1:1: expected type 'bool' but found 'int'\n | 1 && true\n | ^"
+  },
+  {
+    "expr": "true || \"a\"",
+    "error": "ERROR: <input>:1:9: expected type 'bool' but found 'string'\n | true || \"a\"\n | ........^"
+  },
+  {
+    "expr": "\"a\".contains(1)",
+    "error": "ERROR: <input>:1:13: found no matching overload for 'contains' applied to 'string.(int)'\n | \"a\".contains(1)\n | ............^"
+  },
+  {
+    "expr": "{}.size() + \"a\"",
+    "error": "ERROR: <input>:1:11: found no matching overload for '_+_' applied to '(int, string)'\n | {}.size() + \"a\"\n | ..........^"
+  },
+  {
+    "expr": "\"abc\".startsWith(\"a\") && 1",
+    "error": "ERROR: <input>:1:26: expected type 'bool' but found 'int'\n | \"abc\".startsWith(\"a\") && 1\n | .........................^"
+  },
+  {
+    "expr": "(1 + 2) * \"x\"",
+    "error": "ERROR: <input>:1:9: found no matching overload for '_*_' applied to '(int, string)'\n | (1 + 2) * \"x\"\n | ........^"
+  },
+  {
+    "expr": "[].size() + \"a\"",
+    "error": "ERROR: <input>:1:11: found no matching overload for '_+_' applied to '(int, string)'\n | [].size() + \"a\"\n | ..........^"
+  },
+  {
+    "expr": "[] && true",
+    "error": "ERROR: <input>:1:1: expected type 'bool' but found 'list(_var0)'\n | [] && true\n | ^"
+  },
+  {
+    "expr": "{} || false",
+    "error": "ERROR: <input>:1:1: expected type 'bool' but found 'map(_var0, _var1)'\n | {} || false\n | ^"
+  },
+  {
+    "expr": "size(1)",
+    "error": "ERROR: <input>:1:5: found no matching overload for 'size' applied to '(int)'\n | size(1)\n | ....^"
+  },
+  {
+    "expr": "duration(\"1s\") + 1",
+    "error": "ERROR: <input>:1:16: found no matching overload for '_+_' applied to '(duration, int)'\n | duration(\"1s\") + 1\n | ...............^"
+  },
+  {
+    "expr": "\"é\" + 1",
+    "error": "ERROR: <input>:1:5: found no matching overload for '_+_' applied to '(string, int)'\n | \"é\" + 1\n | .．..^"
+  },
+  {
+    "expr": "\"a\" + 1 == 2 + \"b\"",
+    "error": "ERROR: <input>:1:5: found no matching overload for '_+_' applied to '(string, int)'\n | \"a\" + 1 == 2 + \"b\"\n | ....^\nERROR: <input>:1:14: found no matching overload for '_+_' applied to '(int, string)'\n | \"a\" + 1 == 2 + \"b\"\n | .............^"
+  },
+  {
+    "expr": "[1, 2].map(x, x + \"a\")",
+    "error": "ERROR: <input>:1:17: found no matching overload for '_+_' applied to '(int, string)'\n | [1, 2].map(x, x + \"a\")\n | ................^"
+  },
+  {
+    "expr": "{\"a\": 1}.a + \"x\"",
+    "error": "ERROR: <input>:1:12: found no matching overload for '_+_' applied to '(int, string)'\n | {\"a\": 1}.a + \"x\"\n | ...........^"
+  },
+  {
+    "expr": "b\"a\" + \"b\"",
+    "error": "ERROR: <input>:1:6: found no matching overload for '_+_' applied to '(bytes, string)'\n | b\"a\" + \"b\"\n | .....^"
+  },
+  {
+    "expr": "1.0 + 1",
+    "error": "ERROR: <input>:1:5: found no matching overload for '_+_' applied to '(double, int)'\n | 1.0 + 1\n | ....^"
+  },
+  {
+    "expr": "true + true",
+    "error": "ERROR: <input>:1:6: found no matching overload for '_+_' applied to '(bool, bool)'\n | true + true\n | .....^"
+  },
+  {
+    "expr": "1 / 2.0",
+    "error": "ERROR: <input>:1:3: found no matching overload for '_/_' applied to '(int, double)'\n | 1 / 2.0\n | ..^"
+  },
+  {
+    "expr": "matches(1, \"a\")",
+    "error": "ERROR: <input>:1:8: found no matching overload for 'matches' applied to '(int, string)'\n | matches(1, \"a\")\n | .......^"
+  },
+  {
+    "expr": "\"a\".startsWith(1)",
+    "error": "ERROR: <input>:1:15: found no matching overload for 'startsWith' applied to 'string.(int)'\n | \"a\".startsWith(1)\n | ..............^"
+  },
+  {
+    "expr": "[1][0] + \"a\"",
+    "error": "ERROR: <input>:1:8: found no matching overload for '_+_' applied to '(int, string)'\n | [1][0] + \"a\"\n | .......^"
+  },
+  {
+    "expr": "{1: \"a\"}[1] + 1",
+    "error": "ERROR: <input>:1:13: found no matching overload for '_+_' applied to '(string, int)'\n | {1: \"a\"}[1] + 1\n | ............^"
+  },
+  {
+    "expr": "1 +",
+    "error": "ERROR: <input>:1:4: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | 1 +\n | ...^"
+  },
+  {
+    "expr": ")",
+    "error": "ERROR: <input>:1:1: Syntax error: mismatched input ')' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | )\n | ^"
+  },
+  {
+    "expr": "item.",
+    "error": "ERROR: <input>:1:6: Syntax error: no viable alternative at input '.'\n | item.\n | .....^"
+  },
+  {
+    "expr": "\"unterminated",
+    "error": "ERROR: <input>:1:1: Syntax error: token recognition error at: '\"unterminated'\n | \"unterminated\n | ^\nERROR: <input>:1:14: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | \"unterminated\n | .............^"
+  },
+  {
+    "expr": "a b",
+    "error": "ERROR: <input>:1:3: Syntax error: extraneous input 'b' expecting <EOF>\n | a b\n | ..^"
+  },
+  {
+    "expr": "1 + * 2",
+    "error": "ERROR: <input>:1:5: Syntax error: extraneous input '*' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | 1 + * 2\n | ....^"
+  },
+  {
+    "expr": "{1:}",
+    "error": "ERROR: <input>:1:4: Syntax error: mismatched input '}' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | {1:}\n | ...^"
+  },
+  {
+    "expr": "has(x)",
+    "error": "ERROR: <input>:1:5: invalid argument to has() macro\n | has(x)\n | ....^"
+  },
+  {
+    "expr": "@x",
+    "error": "ERROR: <input>:1:1: Syntax error: token recognition error at: '@'\n | @x\n | ^"
+  },
+  {
+    "expr": "0x",
+    "error": "ERROR: <input>:1:2: Syntax error: extraneous input 'x' expecting <EOF>\n | 0x\n | .^"
+  },
+  {
+    "expr": "1.2.3",
+    "error": "ERROR: <input>:1:4: Syntax error: extraneous input '.3' expecting <EOF>\n | 1.2.3\n | ...^"
+  },
+  {
+    "expr": "'\\q'",
+    "error": "ERROR: <input>:1:1: Syntax error: token recognition error at: ''\\q'\n | '\\q'\n | ^\nERROR: <input>:1:4: Syntax error: token recognition error at: '''\n | '\\q'\n | ...^\nERROR: <input>:1:5: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | '\\q'\n | ....^"
+  },
+  {
+    "expr": "",
+    "error": "ERROR: <input>:1:0: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}"
+  },
+  {
+    "expr": "(",
+    "error": "ERROR: <input>:1:2: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | (\n | .^"
+  },
+  {
+    "expr": "[1, 2",
+    "error": "ERROR: <input>:1:6: Syntax error: mismatched input '<EOF>' expecting {']', ','}\n | [1, 2\n | .....^"
+  },
+  {
+    "expr": "apps.exists(1, true)",
+    "error": "ERROR: <input>:1:13: argument must be a simple name\n | apps.exists(1, true)\n | ............^"
+  },
+  {
+    "expr": "a.b(",
+    "error": "ERROR: <input>:1:5: Syntax error: mismatched input '<EOF>' expecting {'[', '{', '(', ')', '.', '-', '!', 'true', 'false', 'null', NUM_FLOAT, NUM_INT, NUM_UINT, STRING, BYTES, IDENTIFIER}\n | a.b(\n | ....^"
+  },
+  {
+    "expr": "1 ? 2",
+    "error": "ERROR: <input>:1:6: Syntax error: mismatched input '<EOF>' expecting ':'\n | 1 ? 2\n | .....^"
+  }
+]

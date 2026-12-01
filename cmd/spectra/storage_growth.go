@@ -18,6 +18,10 @@ type snapshotStorage struct {
 	Storage storagestate.State `json:"storage"`
 }
 
+// readSnapshotFile reads a snapshot for `storage growth`; contract tests serve
+// fixtures.
+var readSnapshotFile = os.ReadFile
+
 func runStorageGrowth(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("spectra storage growth", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -61,7 +65,7 @@ func runStorageGrowth(args []string, stdout, stderr io.Writer) int {
 }
 
 func readSnapshotStorage(path string) (snapshotStorage, error) {
-	data, err := os.ReadFile(path)
+	data, err := readSnapshotFile(path)
 	if err != nil {
 		return snapshotStorage{}, fmt.Errorf("read %s: %w", path, err)
 	}

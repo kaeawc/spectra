@@ -1,0 +1,12 @@
+{
+  "dry_run": false,
+  "app": "/Applications/Foo.app",
+  "bundle_id": "com.foo.app",
+  "moved": [],
+  "skipped": [],
+  "needs_root": [],
+  "running": [],
+  "terminated": [],
+  "bootouts": [],
+  "error": "plan rejected: item /Users/user/Library/Caches is, or contains, the protected location /Users/user/Library/Caches"
+}

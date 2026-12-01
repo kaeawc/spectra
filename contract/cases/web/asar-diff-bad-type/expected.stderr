@@ -1,0 +1,1 @@
+/Applications/BadType.app: asar: parse header json: json: cannot unmarshal string into Go struct field rawNode.files.files.size of type int64

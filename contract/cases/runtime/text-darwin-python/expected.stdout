@@ -1,0 +1,7 @@
+pid 760: python3
+  runtime:  python (python executable)
+  you can ask it:
+    - native stack sample
+        py-spy dump --pid 760
+    - user-space CPU sample
+        spectra sample 760

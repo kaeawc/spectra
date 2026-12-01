@@ -1,0 +1,60 @@
+{
+  "artifact": {
+    "path": "/cores/core.103",
+    "executable_path": "/explicit/java",
+    "format": "unknown",
+    "size_bytes": 38
+  },
+  "runtime": "jvm",
+  "analyzers": [
+    "jvm-serviceability-agent"
+  ],
+  "observations": [
+    {
+      "key": "serviceability_agent",
+      "value": "offline JVM inspection requires a matching JDK for the crashed JVM"
+    }
+  ],
+  "commands": [
+    {
+      "tool": "jhsdb",
+      "args": [
+        "jstack",
+        "--exe",
+        "/explicit/java",
+        "--core",
+        "/cores/core.103"
+      ],
+      "purpose": "Extract Java and native thread state from a crashed JVM core",
+      "sensitivity": "medium-high"
+    },
+    {
+      "tool": "jhsdb",
+      "args": [
+        "jmap",
+        "--histo",
+        "--exe",
+        "/explicit/java",
+        "--core",
+        "/cores/core.103"
+      ],
+      "purpose": "Extract a heap class histogram from a crashed JVM core",
+      "sensitivity": "very-high"
+    },
+    {
+      "tool": "jhsdb",
+      "args": [
+        "jmap",
+        "--binaryheap",
+        "--dumpfile",
+        "\u003cheap.hprof\u003e",
+        "--exe",
+        "/explicit/java",
+        "--core",
+        "/cores/core.103"
+      ],
+      "purpose": "Write an HPROF heap dump from a crashed JVM core",
+      "sensitivity": "very-high"
+    }
+  ]
+}

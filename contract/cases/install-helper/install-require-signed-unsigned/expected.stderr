@@ -1,0 +1,2 @@
+install-helper: /usr/local/bin/spectra-helper is not signed with a verifiable Developer ID signature: exit status 1
+/usr/local/bin/spectra-helper: code object is not signed at all

@@ -1,0 +1,11 @@
+{
+  "args": [
+    "storage",
+    "growth",
+    "--top",
+    "0",
+    "/snap/a.json",
+    "/snap/many.json"
+  ],
+  "tz_offset": -21600
+}

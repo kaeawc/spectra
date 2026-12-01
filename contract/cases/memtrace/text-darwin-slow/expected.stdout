@@ -1,0 +1,14 @@
+    2.5s  rss     102400 KiB
+    5.5s  rss     102400 KiB
+    8.5s  rss     102400 KiB
+   11.5s  rss     102400 KiB
+
+Summary for app (pid 400) over 11.5s
+  samples: 4
+  min: 102400 KiB  max: 102400 KiB
+  first: 102400 KiB  last: 102400 KiB
+  net change: +0 KiB
+  growth rate: +0.0 KiB/min
+  verdict: insufficient
+  (need at least 5 samples for a verdict)
+  polls: 0 failed, 7 skipped (a collection overran its deadline)

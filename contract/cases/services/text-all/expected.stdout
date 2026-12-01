@@ -1,0 +1,14 @@
+=== Services ===
+jobs: 10
+  LABEL                                             DOMAIN        PID  PLIST
+  ----------------------------------------------------------------------------------------
+  com.apple.Finder                                  loaded          -  
+  com.apple.backupd-auto                            system          -  /System/Library/LaunchDaemons/com.apple.backupd-auto.plist
+  com.apple.metadata.mds                            system        412  /System/Library/LaunchDaemons/com.apple.metadata.mds.plist
+  com.example.agent                                 user          733  /Users/user/Library/LaunchAgents/com.example.agent.plist
+  com.example.calendar                              system          -  /Library/LaunchDaemons/com.example.calendar.plist
+  com.example.dup                                   user            -  /Users/user/Library/LaunchAgents/com.example.dup.plist
+  com.example.helper                                system          -  /Library/LaunchDaemons/com.example.helper.plist
+  com.example.nested                                system          -  /Library/LaunchDaemons/vendor/com.example.nested.plist
+  com.example.ondemand                              user            -  /Users/user/Library/LaunchAgents/com.example.ondemand.plist
+  com.example.orphan                                loaded         88  

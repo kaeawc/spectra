@@ -1,0 +1,7 @@
+MyApp crashed at 2026-11-22 09:15:00
+Nearest snapshot on build-mac: snap-after at 2026-11-22 09:20:00 (5m0s after the crash)
+Machine context at that snapshot (correlational, bounded by capture cadence):
+  thermal: nominal
+  top processes by RSS:
+    MyApp                        1228MB
+    a-very-long-process-name-th… 878MB

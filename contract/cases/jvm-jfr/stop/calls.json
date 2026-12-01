@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.stop",
+      "name=spectra"
+    ],
+    "stdout": "4012:\nStopped recording \"spectra\".\n",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,4 @@
+captive-portal probe: CAPTIVE PORTAL
+  url:     http://captive.apple.com/hotspot-detect.html
+  status:  200 (19ms)
+  200 OK but the body is not Apple's success page — a portal is likely serving its own page

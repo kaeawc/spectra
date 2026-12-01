@@ -1,0 +1,7 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "status_code": 403,
+  "portal": true,
+  "reason": "unexpected status; treat the link as captive until it returns the success page",
+  "elapsed_ms": 11
+}

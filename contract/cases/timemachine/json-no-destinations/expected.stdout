@@ -1,0 +1,12 @@
+{
+  "status": {
+    "running": false,
+    "percent": 0,
+    "first_backup": false
+  },
+  "destinations": [],
+  "local_snapshots": [],
+  "auto_backup_enabled": false,
+  "scheduler_loaded": true,
+  "collected_at": "2026-11-23T10:00:00Z"
+}

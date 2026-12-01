@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "998",
+      "GC.class_histogram"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  }
+]

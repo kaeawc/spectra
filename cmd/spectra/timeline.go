@@ -14,17 +14,24 @@ import (
 	"github.com/kaeawc/spectra/internal/timeline"
 )
 
+// timelineHost is what runTimeline reads from the host: the production
+// sources and the clock. Contract tests replace it.
+var timelineHost = struct {
+	sources func(hostos.Kind, func() time.Time) ([]timeline.Source, string)
+	now     func() time.Time
+}{timelineSources, time.Now}
+
 func runTimeline(args []string) int {
-	sources, note := timelineSources(hostos.Current())
+	sources, note := timelineHost.sources(hostos.Current(), timelineHost.now)
 	if note != "" {
 		fmt.Fprintf(os.Stderr, "timeline: %s\n", note)
 	}
-	return runTimelineWithIO(args, os.Stdout, os.Stderr, time.Now, sources...)
+	return runTimelineWithIO(args, os.Stdout, os.Stderr, timelineHost.now, sources...)
 }
 
 // timelineSources returns the production sources for kind.
-func timelineSources(kind hostos.Kind) ([]timeline.Source, string) {
-	return timeline.HostSources(kind, process.CollectOptions{})
+func timelineSources(kind hostos.Kind, now func() time.Time) ([]timeline.Source, string) {
+	return timeline.HostSources(kind, process.CollectOptions{}, now)
 }
 
 func runTimelineWithIO(args []string, stdout, stderr io.Writer, now func() time.Time, sources ...timeline.Source) int {

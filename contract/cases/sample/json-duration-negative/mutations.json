@@ -1,0 +1,21 @@
+[
+  {
+    "op": "create_temp",
+    "path": "/var/folders/ct/T/spectra-1234567890.sample.txt"
+  },
+  {
+    "op": "remove",
+    "path": "/var/folders/ct/T/spectra-1234567890.sample.txt"
+  },
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/Users/user/.spectra/artifacts.json",
+    "mode": "0600",
+    "data": "[\n  {\n    \"id\": \"art-1d2109b8a67cf9dc\",\n    \"kind\": \"process_sample\",\n    \"sensitivity\": \"medium\",\n    \"source\": \"cli\",\n    \"command\": \"spectra sample\",\n    \"cache_kind\": \"samples\",\n    \"pid\": 4012,\n    \"size_bytes\": 2727,\n    \"created_at\": \"2026-11-23T10:00:00Z\",\n    \"metadata\": {\n      \"duration\": \"-2\",\n      \"interval\": \"-1\"\n    }\n  }\n]\n"
+  }
+]

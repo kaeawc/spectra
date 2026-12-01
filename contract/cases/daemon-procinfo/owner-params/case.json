@@ -1,0 +1,242 @@
+{
+  "requests": [
+    {
+      "method": "owner.report"
+    },
+    {
+      "method": "owner.report",
+      "params": {}
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ""
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": "   "
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": "garbage"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":70000"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":0"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": "tcp:abc"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": "sctp:80"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": "./notes.txt"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": "docs/notes.txt"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": " docs/n.txt "
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "timeout_ms": -1
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "timeout_ms": 300001
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "timeout_ms": 3600000
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "dirs": [
+          "/tmp"
+        ]
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "exclude_pid": 4
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": []
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": [
+          "src"
+        ]
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": [
+          "/a",
+          "b c"
+        ]
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": [
+          "/tmp"
+        ],
+        "target": ":80"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": [
+          "/tmp"
+        ],
+        "exclude_pid": -2
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": 5
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": "/tmp"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "timeout_ms": "5"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "timeout_ms": 1.5
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "exclude_pid": true
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "target": ":80",
+        "target": null
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": true,
+        "dirs": [
+          "/a"
+        ],
+        "dirs": null
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "TARGET": "garbage"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": {
+        "under": "yes"
+      }
+    },
+    {
+      "method": "owner.report",
+      "params": "x"
+    },
+    {
+      "method": "owner.report",
+      "params": [
+        1
+      ]
+    }
+  ]
+}

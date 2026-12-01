@@ -1,0 +1,22 @@
+{
+  "args": [
+    "jvm",
+    "flamegraph",
+    "--event",
+    "wall",
+    "--duration",
+    "7",
+    "--asprof",
+    "/opt/async-profiler/bin/asprof",
+    "--out",
+    "out/wall.html",
+    "4012"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -1,0 +1,4 @@
+flag provided but not defined: -nope
+Usage of spectra snapshot prune:
+  -keep int
+    	Number of live snapshots to retain per machine (default 100)

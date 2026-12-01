@@ -1,0 +1,6 @@
+{
+  "mbean": "java.lang:type=Threading",
+  "attribute": "ThreadCount",
+  "type": "java.lang.Integer",
+  "value": 25
+}

@@ -1,0 +1,18 @@
+{
+  "args": [
+    "jvm",
+    "heap-hprof",
+    "--leak-suspects",
+    "--json",
+    "--threshold",
+    "50",
+    "dumps/leak.hprof"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

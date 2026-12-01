@@ -1,0 +1,5 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"1.0\",\"id\":1,\"method\":\"ping\"}"
+  ]
+}

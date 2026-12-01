@@ -1,0 +1,20 @@
+{
+  "args": null,
+  "goos": "darwin",
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "env": {
+    "SUDO_USER": "alice",
+    "USER": "root"
+  },
+  "stat_errors": null,
+  "root_errors": null,
+  "check_out": null,
+  "check_errors": null,
+  "temp_error": "open /tmp/spectra-helper-1: permission denied",
+  "status": {
+    "available": false,
+    "health": null,
+    "health_error": ""
+  }
+}

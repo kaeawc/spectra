@@ -1,0 +1,8 @@
+pid 710: java
+  exe:      /usr/bin/java
+  runtime:  jvm (java executable or JVM launch flags)
+  you can ask it:
+    - thread dump, JFR, native memory
+        spectra jvm 710  (jcmd Thread.print, JFR.start, VM.native_memory)
+    - user-space CPU sample
+        spectra sample 710

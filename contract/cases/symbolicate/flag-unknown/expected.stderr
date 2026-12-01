@@ -1,0 +1,10 @@
+flag provided but not defined: -bogus
+Usage of spectra symbolicate:
+  -arch string
+    	Architecture slice of a universal binary, e.g. arm64
+  -json
+    	Emit JSON instead of a human summary
+  -l string
+    	Load address of the image, e.g. 0x1049f4000 (required)
+  -o string
+    	Path to the Mach-O image or its .dSYM (required)

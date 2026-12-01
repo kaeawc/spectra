@@ -1,0 +1,59 @@
+VM memory diagnostics for PID 4012
+
+Heap
+Command  jcmd 4012 GC.heap_info
+4012:
+ garbage-first heap   total 262144K, used 30544K [0x0000000780000000, 0x0000000800000000)
+  region size 1024K, 12 young (12288K), 0 survivors (0K)
+ Metaspace       used 55523K, committed 56256K, reserved 1114112K
+
+Metaspace
+Command  jcmd 4012 VM.metaspace
+4012:
+
+Total Usage - 812 loaders, 9876 classes:
+       Both:   54.22 MB capacity,    54.94 MB ( >99%) committed,    54.22 MB ( 99%) used
+
+Native memory
+Command  jcmd 4012 VM.native_memory summary
+4012:
+
+Native Memory Tracking:
+
+(Omitting categories weighting less than 1KB)
+
+Total: reserved=1476395KB, committed=172179KB
+       malloc: 21047KB #127651
+       mmap:   reserved=1455348KB, committed=151132KB
+
+-                 Java Heap (reserved=262144KB, committed=40960KB)
+                            (mmap: reserved=262144KB, committed=40960KB)
+
+-                     Class (reserved=1048659KB, committed=11091KB)
+                            (classes #9876)
+
+-                    Thread (reserved=25692KB, committed=1180KB)
+                            (thread #25)
+
+-                      Code (reserved=247833KB, committed=12345KB)
+
+-                        GC (reserved=60123KB, committed=60123KB)
+
+-                  Internal (reserved=780KB, committed=780KB)
+
+Class loaders
+Command  jcmd 4012 VM.classloader_stats
+4012:
+ClassLoader         Parent              CLD*               Classes   ChunkSz   BlockSz  Type
+Total = 812                                                9876  58720256  57671680  
+
+Code cache
+Command  jcmd 4012 Compiler.codecache
+4012:
+CodeCache: size=245760Kb, used=12000Kb, max_used=13000Kb, free=233760Kb
+ total_blobs=1000, nmethods=800, adapters=100, full_count=0
+
+Code heap
+Command  jcmd 4012 Compiler.CodeHeap_Analytics
+4012:
+CodeHeap committed size 4096K

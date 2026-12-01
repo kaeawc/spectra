@@ -1,0 +1,18 @@
+=== Power state ===
+source:    AC power
+battery:   100% (charging)
+thermal:   nominal
+cpu limit: 100%
+
+assertions (3):
+  pid 400      PreventUserIdleSleep           "audio playback"
+  pid 88       PreventUserIdleSystemSleep     "Powerd - Prevent sleep while display is on"
+  pid 710      NoDisplaySleepAssertion       
+
+energy top users:
+  PID      IMPACT    COMMAND
+  ----------------------------------------
+  401      41.2      Google Chrome Helper (Renderer)
+  400      12.3      Google Chrome
+  88       4.0       WindowServer
+  710      0.6       java

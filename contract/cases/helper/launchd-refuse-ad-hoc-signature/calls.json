@@ -1,0 +1,38 @@
+[
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "/Applications/Example.app"
+    ],
+    "stderr": "Executable=/Applications/Example.app\nSignature=adhoc\nTeamIdentifier=not set\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "--verify",
+      "--strict",
+      "/Applications/Example.app"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/usr/bin/codesign",
+    "args": [
+      "-dv",
+      "/Applications/Example.app"
+    ],
+    "stderr": "Executable=/Applications/Example.app\nSignature=adhoc\nTeamIdentifier=not set\n",
+    "exit_code": 0
+  }
+]

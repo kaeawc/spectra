@@ -1,0 +1,80 @@
+{
+  "schema": {
+    "name": "spectra.devices",
+    "version": 1
+  },
+  "os": "darwin",
+  "android": {
+    "status": "not_found",
+    "message": "adb not found on PATH or under $ANDROID_HOME/platform-tools or $ANDROID_SDK_ROOT/platform-tools",
+    "devices": []
+  },
+  "ios_simulators": {
+    "status": "not_found",
+    "message": "xcrun not found; install the Xcode command line tools",
+    "booted": [],
+    "all": []
+  },
+  "processes": {
+    "simulators": 1,
+    "emulators": 3,
+    "booted": 4,
+    "booted_recently": 2,
+    "boot_window_seconds": 300,
+    "by_root": [],
+    "list": [
+      {
+        "kind": "simulator",
+        "id": "0A1B2C3D-1111-2222-3333-444455556666",
+        "udid": "0A1B2C3D-1111-2222-3333-444455556666",
+        "pid": 600,
+        "members": 2,
+        "cpu_pct": 21.400000000000002,
+        "rss_kib": 246000,
+        "started_at": "2026-11-23T03:57:00-06:00",
+        "age_seconds": 180,
+        "booted_recently": true
+      },
+      {
+        "kind": "emulator",
+        "id": "Pixel_7",
+        "avd": "Pixel_7",
+        "pid": 801,
+        "members": 2,
+        "cpu_pct": 64.3,
+        "rss_kib": 2909000,
+        "started_at": "2026-11-23T02:00:00-06:00",
+        "age_seconds": 7200,
+        "booted_recently": false
+      },
+      {
+        "kind": "emulator",
+        "id": "Tablet",
+        "avd": "Tablet",
+        "pid": 821,
+        "members": 2,
+        "cpu_pct": 40.5,
+        "rss_kib": 2108000,
+        "started_at": "2026-11-23T03:56:00-06:00",
+        "age_seconds": 240,
+        "booted_recently": true
+      },
+      {
+        "kind": "emulator",
+        "id": "Wear",
+        "avd": "Wear",
+        "pid": 830,
+        "members": 1,
+        "cpu_pct": 0,
+        "rss_kib": 9000,
+        "started_at": "2026-11-23T01:00:00-06:00",
+        "age_seconds": 10800,
+        "booted_recently": false
+      }
+    ]
+  },
+  "limitations": [
+    "Android devices come from adb, which is asked only when an adb server is already running (or with --start-adb): asking starts a server that outlives Spectra.",
+    "A device that adb or simctl lists may belong to another user or session; processes attribute local emulators and simulators to a --root only through their working directory or parent chain."
+  ]
+}

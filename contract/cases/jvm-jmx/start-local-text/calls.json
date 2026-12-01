@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "ManagementAgent.start_local"
+    ],
+    "stdout": "4012:\nCommand executed successfully\n",
+    "exit_code": 0
+  }
+]

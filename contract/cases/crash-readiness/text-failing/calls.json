@@ -1,0 +1,30 @@
+[
+  {
+    "name": "defaults",
+    "args": [
+      "read",
+      "com.apple.CrashReporter",
+      "DialogType"
+    ],
+    "stdout": "none\n",
+    "exit_code": 0
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.coredump"
+    ],
+    "exit_code": 0,
+    "error": "exec: \"sysctl\": executable file not found in $PATH"
+  },
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "kern.coredump"
+    ],
+    "exit_code": 0,
+    "error": "exec: \"sysctl\": executable file not found in $PATH"
+  }
+]

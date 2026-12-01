@@ -1,0 +1,1 @@
+spindump: pass either --input or a pid, not both

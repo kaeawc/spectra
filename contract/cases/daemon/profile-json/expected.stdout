@@ -1,0 +1,1 @@
+{"kind":"heap","path":"/Users/user/.spectra/profiles/heap-20261128T160000.000Z-1.pprof","heap_alloc_bytes":1048576,"heap_inuse_bytes":1625292,"heap_objects":9000,"sys_bytes":8388608,"num_gc":3,"num_goroutine":12}

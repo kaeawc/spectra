@@ -1,0 +1,89 @@
+{
+  "interval_ms": 1000,
+  "mode": "rusage",
+  "sampled_at": "2026-11-23T04:00:00-06:00",
+  "battery": {
+    "on_battery": false,
+    "pct": 100,
+    "present": true
+  },
+  "thermal": {
+    "pressure": "nominal",
+    "cpu_speed_limit_pct": 100,
+    "lowest_cpu_speed_limit_pct": 100,
+    "average_cpu_speed_limit_pct": 100
+  },
+  "assertions": [
+    {
+      "type": "PreventUserIdleSleep",
+      "pid": 400,
+      "name": "audio playback"
+    },
+    {
+      "type": "PreventUserIdleSystemSleep",
+      "pid": 88,
+      "name": "Powerd - Prevent sleep while display is on"
+    },
+    {
+      "type": "NoDisplaySleepAssertion",
+      "pid": 710
+    }
+  ],
+  "processes": [
+    {
+      "pid": 400,
+      "command": "Google Chrome",
+      "billed_energy_nj": 950000000,
+      "wakeups": {
+        "interrupt": 1200,
+        "pkg_idle": 40
+      },
+      "impact": {
+        "total": 101.201262144,
+        "from_energy": 95,
+        "from_wakeups": 1.2,
+        "from_gpu": 0,
+        "from_assertions": 5,
+        "from_io": 0.001262144
+      },
+      "source": "rusage"
+    },
+    {
+      "pid": 401,
+      "command": "Google Chrome Helper (Renderer)",
+      "billed_energy_nj": 410000000,
+      "wakeups": {
+        "interrupt": 300,
+        "pkg_idle": 5
+      },
+      "impact": {
+        "total": 41.3,
+        "from_energy": 41,
+        "from_wakeups": 0.3,
+        "from_gpu": 0,
+        "from_assertions": 0,
+        "from_io": 0
+      },
+      "source": "rusage"
+    },
+    {
+      "pid": 710,
+      "command": "java",
+      "billed_energy_nj": 410000000,
+      "wakeups": {
+        "interrupt": 300,
+        "pkg_idle": 5
+      },
+      "impact": {
+        "total": 46.3,
+        "from_energy": 41,
+        "from_wakeups": 0.3,
+        "from_gpu": 0,
+        "from_assertions": 5,
+        "from_io": 0
+      },
+      "source": "rusage"
+    }
+  ],
+  "skipped": 10
+}

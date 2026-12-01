@@ -1,0 +1,97 @@
+{
+  "duration_ms": 2000,
+  "interval_ms": 1000,
+  "samples": 3,
+  "samples_failed": 0,
+  "samples_skipped": 0,
+  "basis": "nettop",
+  "remotes_basis": "end-snapshot",
+  "totals": {
+    "bytes_in": 3154928,
+    "bytes_out": 36100,
+    "avg_in_bytes_per_sec": 1577464,
+    "avg_out_bytes_per_sec": 18050,
+    "peak_in_bytes_per_sec": 2102852,
+    "peak_out_bytes_per_sec": 21100,
+    "peak_total_bytes_per_sec": 2117852,
+    "active_processes": 4
+  },
+  "processes": [
+    {
+      "pid": 400,
+      "command": "Google Chrome H",
+      "user": "user",
+      "cwd": "/Users/user/my project",
+      "bytes_in": 3145728,
+      "bytes_out": 30000,
+      "avg_in_bytes_per_sec": 1572864,
+      "avg_out_bytes_per_sec": 15000,
+      "peak_in_bytes_per_sec": 2097152,
+      "peak_out_bytes_per_sec": 20000,
+      "remotes": [
+        "142.250.80.46:443",
+        "142.250.80.47:443"
+      ]
+    },
+    {
+      "pid": 401,
+      "command": "Google Chrome Helper (Renderer)",
+      "user": "user",
+      "bytes_in": 5000,
+      "bytes_out": 5000,
+      "avg_in_bytes_per_sec": 2500,
+      "avg_out_bytes_per_sec": 2500,
+      "peak_in_bytes_per_sec": 5000,
+      "peak_out_bytes_per_sec": 5000,
+      "started": true
+    },
+    {
+      "pid": 730,
+      "command": "node",
+      "user": "user",
+      "cwd": "/Users/user/tools",
+      "bytes_in": 3000,
+      "bytes_out": 1000,
+      "avg_in_bytes_per_sec": 1500,
+      "avg_out_bytes_per_sec": 500,
+      "peak_in_bytes_per_sec": 3000,
+      "peak_out_bytes_per_sec": 1000,
+      "remotes": [
+        "[2606:4700:4700::1111]:443",
+        "104.16.0.1:443"
+      ],
+      "stopped": true
+    },
+    {
+      "pid": 710,
+      "command": "java",
+      "user": "user",
+      "cwd": "/Users/user/app",
+      "bytes_in": 1200,
+      "bytes_out": 100,
+      "avg_in_bytes_per_sec": 600,
+      "avg_out_bytes_per_sec": 50,
+      "peak_in_bytes_per_sec": 700,
+      "peak_out_bytes_per_sec": 100
+    }
+  ],
+  "started": [
+    {
+      "pid": 401,
+      "command": "Google Chrome H"
+    }
+  ],
+  "stopped": [
+    {
+      "pid": 730,
+      "command": "node"
+    }
+  ],
+  "limitations": [
+    "nettop -t external: loopback traffic is not counted",
+    "each interval is one `nettop -d -L 2` run, which counts flows that open and close inside it, but bytes moved in the few milliseconds between runs are missed (about 3% of a steady transfer at a 1s interval)",
+    "nettop's delay is whole seconds, so --interval and --duration are rounded up to whole seconds",
+    "nettop reports no start time, so a pid reused within the window is merged with its predecessor",
+    "remote endpoints are the connections open at the end of the window (one listing), not necessarily those that moved the bytes; 2 listed process(es) had none open then"
+  ]
+}

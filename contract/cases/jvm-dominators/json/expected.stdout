@@ -1,0 +1,191 @@
+{
+  "total_shallow_bytes": 52200,
+  "reachable_objects": 127,
+  "reachable_bytes": 52200,
+  "suspects": [
+    {
+      "id": 1,
+      "class_name": "class com.acme.Cache",
+      "shallow_bytes": 0,
+      "retained_bytes": 52040,
+      "percent_of_heap": 99.69348659003832
+    },
+    {
+      "id": 100,
+      "class_name": "com.acme.Map",
+      "shallow_bytes": 24,
+      "retained_bytes": 52040,
+      "percent_of_heap": 99.69348659003832
+    },
+    {
+      "id": 101,
+      "class_name": "[Lcom.acme.Entry;",
+      "shallow_bytes": 416,
+      "retained_bytes": 52016,
+      "percent_of_heap": 99.64750957854406
+    },
+    {
+      "id": 200,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 201,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 202,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 203,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 204,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 205,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 206,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 207,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 208,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 209,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 210,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 211,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 212,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 213,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 214,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 215,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    },
+    {
+      "id": 216,
+      "class_name": "com.acme.Entry",
+      "shallow_bytes": 16,
+      "retained_bytes": 1032,
+      "percent_of_heap": 1.9770114942528736
+    }
+  ],
+  "classes": [
+    {
+      "class_name": "com.acme.Map",
+      "instances": 1,
+      "shallow_bytes": 24,
+      "retained_bytes": 52040,
+      "percent_of_heap": 99.69348659003832
+    },
+    {
+      "class_name": "java.lang.Class",
+      "instances": 5,
+      "shallow_bytes": 0,
+      "retained_bytes": 52040,
+      "percent_of_heap": 99.69348659003832
+    },
+    {
+      "class_name": "[Lcom.acme.Entry;",
+      "instances": 1,
+      "shallow_bytes": 416,
+      "retained_bytes": 52016,
+      "percent_of_heap": 99.64750957854406
+    },
+    {
+      "class_name": "com.acme.Entry",
+      "instances": 50,
+      "shallow_bytes": 800,
+      "retained_bytes": 51600,
+      "percent_of_heap": 98.85057471264368
+    },
+    {
+      "class_name": "[B",
+      "instances": 50,
+      "shallow_bytes": 50800,
+      "retained_bytes": 50800,
+      "percent_of_heap": 97.31800766283524
+    },
+    {
+      "class_name": "com.acme.Noise",
+      "instances": 20,
+      "shallow_bytes": 160,
+      "retained_bytes": 160,
+      "percent_of_heap": 0.3065134099616858
+    }
+  ]
+}

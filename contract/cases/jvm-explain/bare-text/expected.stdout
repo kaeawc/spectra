@@ -1,0 +1,17 @@
+JVM explanation for PID 4012
+Main class    -
+JDK           Eclipse Adoptium 21.0.6
+Java home     /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
+Soft refs     0 instances, 0 bytes
+
+Observations:
+- [info] vm-args-missing: VM arguments were not available.
+- [info] classloader-footprint: 812 classloaders account for 9876 loaded classes.
+  Evidence: 56.00 MiB metaspace chunks, 55.00 MiB blocks
+- [warning] code-cache-use: Code cache is 90% used.
+  Evidence: 900 KiB used / 1000 KiB reserved; nmethods=8, adapters=1, full_count=2
+  Next: High nmethod use means JIT-compiled Java methods dominate code cache; adapters/non-nmethods are JVM glue. Investigate only if free space is low or full_count increases.
+- [info] native-memory-available: Native memory tracking output is available for category analysis.
+- [good] soft-refs-none: No live java.lang.ref.SoftReference instances were visible in the class histogram.
+- [info] trend-not-collected: Resource trends were not collected in this run.
+  Next: Run `spectra jvm explain --samples 6 --interval 10s <pid>` or use the daemon metrics history to distinguish a leak from a high steady-state footprint.

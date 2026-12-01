@@ -1,0 +1,125 @@
+[
+  {
+    "Path": "/Applications/Qtty.app",
+    "UI": "Qt",
+    "Runtime": "C++",
+    "Language": "C++",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "QtCore.framework or qt.conf"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "org.qtty.viewer",
+    "AppVersion": "0.9",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": {
+      "Qt": "6.7.2"
+    },
+    "Architectures": null,
+    "BundleSizeBytes": 49152,
+    "ApparentSizeBytes": 407,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": {
+      "ThirdPartyFrameworks": [
+        "Python",
+        "QtCore"
+      ],
+      "NPMPackages": null,
+      "JavaJars": 0
+    },
+    "Swift": null,
+    "PythonApp": {
+      "Packaging": "py2app",
+      "RuntimeSource": "bundled-framework",
+      "RuntimePath": "Contents/Frameworks/Python.framework",
+      "Version": "3.11.9",
+      "ModuleRoots": [
+        "Contents/Resources",
+        "Contents/Resources/lib/python"
+      ],
+      "Packages": [
+        {
+          "Name": "attrs",
+          "Version": "23.1.0",
+          "Path": "Contents/Resources/lib/python3.11/site-packages/attrs-23.1.0.egg-info/PKG-INFO"
+        },
+        {
+          "Name": "PyQt6",
+          "Version": "6.7.0",
+          "Path": "Contents/Resources/lib/python3.11/site-packages/PyQt6-6.7.0.dist-info/METADATA"
+        },
+        {
+          "Name": "requests",
+          "Version": "2.31.0",
+          "Path": "Contents/Resources/lib/python3.11/site-packages/requests-2.31.0.dist-info/METADATA"
+        }
+      ],
+      "NativeExtensions": [
+        {
+          "Name": "_ssl.cpython-311-darwin.so",
+          "Path": "Contents/Resources/lib/python3.11/lib-dynload/_ssl.cpython-311-darwin.so",
+          "LinkedLibs": [
+            "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+            "/usr/lib/libc++.1.dylib",
+            "@rpath/libpython3.11.dylib"
+          ],
+          "Hints": [
+            "links CPython runtime",
+            "links libc++",
+            "uses Security"
+          ],
+          "RiskHints": [
+            "credential or security API access"
+          ]
+        },
+        {
+          "Name": "keychain_bridge.cpython-311-darwin.so",
+          "Path": "Contents/Resources/lib/python3.11/site-packages/keyring/keychain_bridge.cpython-311-darwin.so",
+          "LinkedLibs": [
+            "/System/Library/Frameworks/CoreLocation.framework/Versions/A/CoreLocation",
+            "/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit",
+            "/usr/lib/swift/libswiftCore.dylib"
+          ],
+          "Hints": [
+            "links Swift runtime",
+            "uses CoreLocation",
+            "uses ScreenCaptureKit"
+          ],
+          "RiskHints": [
+            "credential or security API access",
+            "location capability",
+            "screen capture capability"
+          ]
+        },
+        {
+          "Name": "_speedups.so",
+          "Path": "Contents/Resources/lib/python3.11/site-packages/plain/_speedups.so",
+          "LinkedLibs": null,
+          "Hints": null,
+          "RiskHints": null
+        }
+      ],
+      "RiskHints": [
+        "environment-sensitive launcher"
+      ]
+    },
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

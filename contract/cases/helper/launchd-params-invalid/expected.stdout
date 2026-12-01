@@ -1,0 +1,31 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare invalid params: json: unknown field \"extra\""}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare: label must be a reverse-DNS id of at most 200 bytes"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare: action must be disable or enable"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare invalid params: EOF"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare: action must be disable or enable"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare invalid params: json: cannot unmarshal array into Go value of type helper.prepareParams"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare invalid params: json: cannot unmarshal string into Go value of type helper.prepareParams"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare invalid params: json: cannot unmarshal number into Go struct field prepareParams.label of type string"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare: label must be a reverse-DNS id of at most 200 bytes"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.prepare: label must be a reverse-DNS id of at most 200 bytes"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.disable invalid params: json: unknown field \"label\""}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.disable requires {\"token\":\"...\"}"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.enable requires {\"token\":\"...\"}"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.enable invalid params: EOF"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"helper.launchd.system.enable invalid params: json: cannot unmarshal bool into Go struct field executeParams.token of type string"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare invalid params: json: unknown field \"extra\""}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare: label must be a reverse-DNS id of at most 200 bytes"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare: action must be disable or enable"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare invalid params: EOF"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare: action must be disable or enable"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare invalid params: json: cannot unmarshal array into Go value of type helper.prepareParams"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare invalid params: json: cannot unmarshal string into Go value of type helper.prepareParams"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare invalid params: json: cannot unmarshal number into Go struct field prepareParams.label of type string"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare: label must be a reverse-DNS id of at most 200 bytes"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system.prepare: label must be a reverse-DNS id of at most 200 bytes"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.disable","ok":false,"duration_ms":0,"error":"helper.launchd.system.disable invalid params: json: unknown field \"label\""}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.disable","ok":false,"duration_ms":0,"error":"helper.launchd.system.disable requires {\"token\":\"...\"}"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.enable","ok":false,"duration_ms":0,"error":"helper.launchd.system.enable requires {\"token\":\"...\"}"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.enable","ok":false,"duration_ms":0,"error":"helper.launchd.system.enable invalid params: EOF"}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.launchd.system.enable","ok":false,"duration_ms":0,"error":"helper.launchd.system.enable invalid params: json: cannot unmarshal bool into Go struct field executeParams.token of type string"}

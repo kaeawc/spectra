@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/opt/android/platform-tools/adb",
+    "args": [
+      "devices",
+      "-l"
+    ],
+    "stdout": "List of devices attached\nemulator-5554\tdevice product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64 device:emu64x transport_id:1\n",
+    "exit_code": 0
+  }
+]

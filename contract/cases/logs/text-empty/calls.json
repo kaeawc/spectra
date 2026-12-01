@@ -1,0 +1,14 @@
+[
+  {
+    "name": "/usr/bin/log",
+    "args": [
+      "show",
+      "--style",
+      "ndjson",
+      "--info",
+      "--last",
+      "1h"
+    ],
+    "exit_code": 0
+  }
+]

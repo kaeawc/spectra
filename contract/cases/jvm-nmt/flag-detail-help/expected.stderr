@@ -1,0 +1,5 @@
+Usage of spectra jvm nmt detail:
+  -json
+    	Emit JSON
+  -top int
+    	Number of call sites / categories to print (default 20)

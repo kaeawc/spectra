@@ -1,0 +1,3 @@
+flag provided but not defined: -nope
+usage: spectra power log [--json] [-n N]
+Show recent sleep/wake history and what is currently keeping this Mac awake.

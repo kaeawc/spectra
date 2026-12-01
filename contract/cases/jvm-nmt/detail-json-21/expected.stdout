@@ -1,0 +1,119 @@
+{
+  "summary": {
+    "enabled": true,
+    "total_reserved_kib": 1772146,
+    "total_committed_kib": 187214,
+    "categories": [
+      {
+        "name": "Java Heap",
+        "reserved_kib": 524288,
+        "committed_kib": 65536
+      },
+      {
+        "name": "Internal",
+        "reserved_kib": 40242,
+        "committed_kib": 40242
+      },
+      {
+        "name": "GC",
+        "reserved_kib": 25622,
+        "committed_kib": 12722
+      },
+      {
+        "name": "Code",
+        "reserved_kib": 50114,
+        "committed_kib": 7962
+      },
+      {
+        "name": "Metaspace",
+        "reserved_kib": 65808,
+        "committed_kib": 7184
+      },
+      {
+        "name": "Native Memory Tracking",
+        "reserved_kib": 2042,
+        "committed_kib": 2042
+      },
+      {
+        "name": "Symbol",
+        "reserved_kib": 1714,
+        "committed_kib": 1714
+      },
+      {
+        "name": "Thread",
+        "reserved_kib": 21562,
+        "committed_kib": 1082
+      },
+      {
+        "name": "Class",
+        "reserved_kib": 1048754,
+        "committed_kib": 1010
+      }
+    ]
+  },
+  "sites": [
+    {
+      "kind": "mmap",
+      "category": "Java Heap",
+      "frames": [
+        "ReservedHeapSpace::try_reserve_heap(unsigned long, unsigned long, unsigned long, char*, bool)+0x1b8",
+        "ReservedHeapSpace::initialize_compressed_heap(unsigned long, unsigned long, bool)+0x5a4",
+        "ReservedHeapSpace::ReservedHeapSpace(unsigned long, unsigned long, unsigned long)+0x1a8",
+        "Universe::reserve_heap(unsigned long, unsigned long)+0x80"
+      ],
+      "reserved_kib": 524288,
+      "committed_kib": 65536
+    },
+    {
+      "kind": "malloc",
+      "category": "Internal",
+      "frames": [
+        "Unsafe_AllocateMemory0+0x8c",
+        "\u003cunknown\u003e"
+      ],
+      "reserved_kib": 32768,
+      "committed_kib": 32768,
+      "count": 4
+    },
+    {
+      "kind": "malloc",
+      "category": "Compiler",
+      "frames": [
+        "Arena::grow(unsigned long, AllocFailStrategy::AllocFailEnum)+0x110",
+        "Chunk::operator new(unsigned long, AllocFailStrategy::AllocFailEnum, unsigned long)+0xb8",
+        "Arena::Arena(MEMFLAGS, unsigned long)+0x44"
+      ],
+      "reserved_kib": 1024,
+      "committed_kib": 1024,
+      "count": 2
+    }
+  ],
+  "regions": [
+    {
+      "start": "0x00000000e0000000",
+      "end": "0x0000000100000000",
+      "category": "Java Heap",
+      "reserved_kib": 524288,
+      "committed_kib": 65536,
+      "frames": [
+        "ReservedHeapSpace::try_reserve_heap(unsigned long, unsigned long, unsigned long, char*, bool)+0x1b8",
+        "ReservedHeapSpace::initialize_compressed_heap(unsigned long, unsigned long, bool)+0x5a4",
+        "ReservedHeapSpace::ReservedHeapSpace(unsigned long, unsigned long, unsigned long)+0x1a8",
+        "Universe::reserve_heap(unsigned long, unsigned long)+0x80"
+      ],
+      "committed": [
+        {
+          "start": "0x00000000e0000000",
+          "end": "0x00000000e4000000",
+          "size_kib": 65536,
+          "frames": [
+            "G1PageBasedVirtualSpace::commit(unsigned long, unsigned long)+0x174",
+            "G1RegionsLargerThanCommitSizeMapper::commit_regions(unsigned int, unsigned long, WorkerThreads*)+0x140",
+            "HeapRegionManager::expand(unsigned int, unsigned int, WorkerThreads*)+0x84",
+            "HeapRegionManager::expand_by(unsigned int, WorkerThreads*)+0x70"
+          ]
+        }
+      ]
+    }
+  ]
+}

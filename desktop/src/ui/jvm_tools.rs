@@ -9,12 +9,13 @@ use super::{Col, failed, figure, figures, grid, line, mono, name, status, tool_r
 use crate::app::App;
 use crate::findings::Severity;
 use crate::jvm_tools::{
-    DominatorReport, ExplainReport, GcReport, HIGHLIGHTS, HeapDumpReport, HistogramReport,
-    JfrReport, LeakReport, NativeMemoryReport, ThreadDumpReport, ThreadState, class_label,
-    collector_flag, growth, severity,
+    DeadlockFigures, DominatorReport, ExplainFigures, ExplainReport, GcFigures, GcReport,
+    HIGHLIGHTS, HeapDumpReport, HistogramFigures, HistogramReport, JfrFigures, JfrReport,
+    LeakReport, NativeMemoryReport, RootPathFigures, ThreadDumpFigures, ThreadDumpReport,
+    ThreadState, VmMemoryFigures, class_label, collector_flag, count, growth, severity,
 };
 use crate::procs::{fmt_count, fmt_mem};
-use crate::tools::{Tool, fmt_bytes};
+use crate::tools::{Tool, fmt_bytes, fmt_size};
 
 /// Thread groups listed before "and N more".
 const GROUPS: usize = 40;
@@ -337,8 +338,8 @@ pub(super) fn histogram(s: &App, r: &HistogramReport, k: &Kit) -> El {
     let mut body = col().w_full().gap(10.0).child(figures(
         "histogram-totals",
         &[
-            ("Live objects", fmt_bytes(r.total_bytes())),
-            ("Objects", fmt_count(r.total_instances())),
+            ("Live objects", fmt_size(r.total_bytes())),
+            ("Objects", fmt_count(count(r.total_instances()))),
             ("Classes", fmt_count(r.histogram.entries.len() as u64)),
         ],
         k,
@@ -361,7 +362,7 @@ pub(super) fn histogram(s: &App, r: &HistogramReport, k: &Kit) -> El {
                             name(class_label(&x.class_name), k),
                             figure(signed_bytes(x.bytes), k),
                             figure(signed_count(x.instances), k),
-                            figure(fmt_bytes(x.bytes_now), k),
+                            figure(fmt_size(x.bytes_now), k),
                         ]
                     })
                     .collect();
@@ -397,8 +398,8 @@ pub(super) fn histogram(s: &App, r: &HistogramReport, k: &Kit) -> El {
                         format!(
                             "{} · {} in {} objects: {}",
                             class_label(&x.class_name),
-                            fmt_bytes(x.bytes),
-                            fmt_count(x.instances),
+                            fmt_size(x.bytes),
+                            fmt_count(count(x.instances)),
                             x.reason
                         ),
                         k,
@@ -416,8 +417,8 @@ pub(super) fn histogram(s: &App, r: &HistogramReport, k: &Kit) -> El {
         .map(|e| {
             vec![
                 name(class_label(&e.class_name), k),
-                figure(fmt_bytes(e.bytes), k),
-                figure(fmt_count(e.instances), k),
+                figure(fmt_size(e.bytes), k),
+                figure(fmt_count(count(e.instances)), k),
                 figure(format!("{:.1}%", 100.0 * e.bytes as f64 / total as f64), k),
             ]
         })
@@ -429,8 +430,8 @@ pub(super) fn histogram(s: &App, r: &HistogramReport, k: &Kit) -> El {
         .map(|e| {
             vec![
                 name(class_label(&e.class_name), k),
-                figure(fmt_count(e.instances), k),
-                figure(fmt_bytes(e.bytes), k),
+                figure(fmt_count(count(e.instances)), k),
+                figure(fmt_size(e.bytes), k),
             ]
         })
         .collect();
@@ -574,8 +575,8 @@ pub(super) fn native_memory(r: &NativeMemoryReport, k: &Kit) -> El {
             .map(|x| {
                 vec![
                     name(x.name.clone(), k),
-                    figure(fmt_mem(x.committed_kib), k),
-                    figure(fmt_mem(x.reserved_kib), k),
+                    figure(fmt_mem(x.committed_kib as f64), k),
+                    figure(fmt_mem(x.reserved_kib as f64), k),
                 ]
             })
             .collect();
@@ -583,8 +584,8 @@ pub(super) fn native_memory(r: &NativeMemoryReport, k: &Kit) -> El {
             .child(figures(
                 "nmt-totals",
                 &[
-                    ("Committed", fmt_mem(n.total_committed_kib)),
-                    ("Reserved", fmt_mem(n.total_reserved_kib)),
+                    ("Committed", fmt_mem(n.total_committed_kib as f64)),
+                    ("Reserved", fmt_mem(n.total_reserved_kib as f64)),
                 ],
                 k,
             ))
@@ -611,7 +612,7 @@ pub(super) fn native_memory(r: &NativeMemoryReport, k: &Kit) -> El {
                 .child(line("The heap, as the JVM describes it:", k))
                 .child(lines);
         }
-        if let Some(cc) = vm.code_cache() {
+        if let Some(cc) = vm.code_cache_line() {
             body = body.child(mono(cc, k).key("nmt-code-cache"));
         }
     }
@@ -682,12 +683,12 @@ pub(super) fn heap_dump(r: &HeapDumpReport, k: &Kit) -> El {
 }
 
 pub(super) fn leaks(r: &LeakReport, k: &Kit) -> El {
-    let l = &r.report;
+    let l = r;
     let mut body = col().w_full().gap(10.0).child(figures(
         "suspects-totals",
         &[
-            ("Reachable heap", fmt_bytes(l.reachable_bytes)),
-            ("Objects", fmt_count(l.reachable_objects)),
+            ("Reachable heap", fmt_size(l.reachable_bytes)),
+            ("Objects", fmt_count(count(l.reachable_objects))),
         ],
         k,
     ));
@@ -715,20 +716,20 @@ pub(super) fn leaks(r: &LeakReport, k: &Kit) -> El {
                 format!(
                     "{} keeps {} alive ({:.0}% of the heap)",
                     class_label(&x.class_name),
-                    fmt_bytes(x.retained_bytes),
+                    fmt_size(x.retained_bytes),
                     x.percent_of_heap
                 ),
                 Severity::Warning,
                 k,
             ));
-        if let Some(a) = &x.accumulation_point {
+        if let Some(a) = &x.accumulation {
             f = f.child(
                 line(
                     format!(
                         "It piles up in {}: {} across {} objects directly under it",
                         class_label(&a.class_name),
-                        fmt_bytes(a.retained_bytes),
-                        fmt_count(a.direct_children)
+                        fmt_size(a.retained_bytes),
+                        fmt_count(count(a.direct_children))
                     ),
                     k,
                 )
@@ -754,7 +755,7 @@ pub(super) fn dominators(r: &DominatorReport, k: &Kit) -> El {
         .map(|x| {
             vec![
                 name(class_label(&x.class_name), k),
-                figure(fmt_bytes(x.retained_bytes), k),
+                figure(fmt_size(x.retained_bytes), k),
                 figure(pct(x.percent_of_heap), k),
             ]
         })
@@ -766,8 +767,8 @@ pub(super) fn dominators(r: &DominatorReport, k: &Kit) -> El {
         .map(|x| {
             vec![
                 name(class_label(&x.class_name), k),
-                figure(fmt_count(x.instances), k),
-                figure(fmt_bytes(x.retained_bytes), k),
+                figure(fmt_count(count(x.instances)), k),
+                figure(fmt_size(x.retained_bytes), k),
                 figure(pct(x.percent_of_heap), k),
             ]
         })
@@ -778,8 +779,8 @@ pub(super) fn dominators(r: &DominatorReport, k: &Kit) -> El {
         .child(figures(
             "dominators-totals",
             &[
-                ("Reachable heap", fmt_bytes(r.reachable_bytes)),
-                ("Objects", fmt_count(r.reachable_objects)),
+                ("Reachable heap", fmt_size(r.reachable_bytes)),
+                ("Objects", fmt_count(count(r.reachable_objects))),
             ],
             k,
         ))
@@ -824,9 +825,15 @@ pub(super) fn recording(r: &JfrReport, k: &Kit) -> El {
         .take(ROWS)
         .map(|e| {
             vec![
-                name(e.kind.strip_prefix("jdk.").unwrap_or(&e.kind).to_owned(), k),
-                figure(fmt_count(e.count), k),
-                figure(fmt_bytes(e.size_bytes), k),
+                name(
+                    e.event_type
+                        .strip_prefix("jdk.")
+                        .unwrap_or(&e.event_type)
+                        .to_owned(),
+                    k,
+                ),
+                figure(fmt_count(count(e.count)), k),
+                figure(fmt_size(e.size_bytes), k),
             ]
         })
         .collect();

@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "timestamp": "2026-11-23T09:27:30-06:00",
+      "process": "demo",
+      "pid": 5,
+      "sender": ".",
+      "log_type": "Default",
+      "message_type": "Default",
+      "event_message": "digit ٣ and café"
+    }
+  ],
+  "clock": {},
+  "query_duration": 0
+}

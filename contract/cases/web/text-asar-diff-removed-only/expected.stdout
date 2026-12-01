@@ -1,0 +1,6 @@
+asar-diff OldChat -> Fewer
+files: +0 added, -0 removed, ~0 changed
+  - npm legacy
+  - endpoint cdn.chat-static.example
+  - endpoint updates.chat.example
+no changes

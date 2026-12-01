@@ -1,4 +1,5 @@
-//! Headless runs of a JVM's page: its JVM tools pressed as a person would, with a fake Spectra.
+//! Headless runs of a JVM's page: its JVM tools pressed as a person would, with a fake command
+//! layer.
 
 use rune::{Env, Runtime, TextEdit};
 
@@ -8,7 +9,7 @@ use crate::inspect::tests::Fake;
 use crate::inspect::{Exec, RunState};
 use crate::sample::sample_scene;
 use crate::sample_jvm::CHECKOUT;
-use crate::tools::Tool;
+use crate::tools::{Step, Tool};
 
 fn runtime(state: App) -> Runtime<App> {
     let env = Env {
@@ -57,7 +58,7 @@ fn page(pid: u32, fake: Fake) -> (Runtime<App>, std::sync::Arc<Fake>) {
     sample_scene(&mut s);
     s.expanded = None;
     let fake = std::sync::Arc::new(fake);
-    s.inspect.spectra = fake.clone();
+    s.inspect.host = fake.clone();
     s.inspect.exec = Exec::Held(Default::default());
     s.show(Nav::All);
     s.open(pid);
@@ -96,10 +97,7 @@ fn a_thread_dump_shows_the_deadlock_first_and_filters() {
     let (mut rt, fake) = page(CHECKOUT, Fake::all());
     press(&mut rt, "tool-threads-run");
     run_held(&mut rt);
-    assert_eq!(
-        fake.calls(),
-        [vec!["jvm", "thread-dump", "--json", &CHECKOUT.to_string()]]
-    );
+    assert_eq!(fake.steps(), [Step::Threads(i64::from(CHECKOUT))]);
     assert_eq!(
         text_of(&rt, "threads-deadlock-0-title").as_deref(),
         Some("Deadlock: lab-worker-1, lab-worker-2")
@@ -189,8 +187,20 @@ fn a_recording_starts_stops_and_is_summarised_from_its_row() {
     run_held(&mut rt);
     assert!(rt.find("jfr-recording").is_none());
     assert!(rt.find("jfr-events").is_some() && rt.find("jfr-path").is_some());
-    let subs: Vec<String> = fake.calls().iter().map(|c| c[2].clone()).collect();
-    assert_eq!(subs, ["start", "dump", "stop", "summary"]);
+    let pid = i64::from(CHECKOUT);
+    let steps = fake.steps();
+    assert!(
+        matches!(
+            steps.as_slice(),
+            [
+                Step::JfrStart(a),
+                Step::JfrDump { pid: b, .. },
+                Step::JfrStop(c),
+                Step::JfrSummary(_)
+            ] if [*a, *b, *c] == [pid; 3]
+        ),
+        "{steps:?}"
+    );
 }
 
 #[test]
@@ -200,7 +210,10 @@ fn leaving_a_recording_page_stops_the_recording() {
     run_held(&mut rt);
     press(&mut rt, "back");
     run_held(&mut rt);
-    assert_eq!(fake.calls().last().map(|c| c[2].as_str()), Some("stop"));
+    assert_eq!(
+        fake.steps().last(),
+        Some(&Step::JfrStop(i64::from(CHECKOUT)))
+    );
     assert!(rt.state.inspect.jvm.recording.is_none());
     assert!(matches!(
         rt.state.inspect.state(Tool::JfrStart),

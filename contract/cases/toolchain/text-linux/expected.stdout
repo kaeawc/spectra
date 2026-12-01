@@ -1,0 +1,30 @@
+=== Toolchain inventory ===
+
+JDKs (3):
+  JDK 21    21.0.6+7-LTS      sdkman    /home/user/.sdkman/candidates/java/21.0.6-tem
+  JDK 21    21.0.6+7-LTS      sdkman    /home/user/.sdkman/candidates/java/current (JAVA_HOME)
+  JDK 23    23.0.1            brew      /home/linuxbrew/.linuxbrew/opt/openjdk
+
+Node (1):
+  23.3.0        brew      /home/linuxbrew/.linuxbrew/Cellar/node/23.3.0/bin/node
+
+Python (2):
+  system        system    /usr/bin/python3 (active)
+  3.13.1        brew      /home/user/.linuxbrew/Cellar/python@3.13/3.13.1/bin/python3
+
+Go (1):
+  1.23.4        asdf      /home/user/.asdf/installs/golang/1.23.4/packages/pkg/tool/linux_arm64/go
+
+Rust (1 toolchains):
+  stable-x86_64-unknown-linux-gnu  stable (default)
+
+Build tools (3):
+  maven     3.8.7         system
+  make      4.3           system
+  cmake     3.28.3        system
+
+JVM managers: sdkman (active: sdkman)
+
+Homebrew: 0 formulae, 0 casks, 0 taps
+
+JAVA_HOME: /home/user/.sdkman/candidates/java/current

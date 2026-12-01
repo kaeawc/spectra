@@ -7,17 +7,19 @@ set -euo pipefail
 # notarytool takes only zip, dmg and flat pkg files, so the binaries from all
 # given archives go into one zip. Apple records each binary's code directory
 # hash, so the tarballs that ship the same binaries are covered. Bare binaries
-# cannot be stapled; Gatekeeper checks the ticket online.
+# cannot be stapled; Gatekeeper checks the ticket online. The desktop archives'
+# Spectra.app bundles go in the same zip and the same submission (what is
+# signed in each archive is listed in scripts/release-darwin-targets.sh).
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="${DIST_DIR:-$ROOT/dist}"
-BINARIES="spectra spectra-mcp spectra-helper"
 
 usage() {
     cat <<EOF
 Usage: $0 [archive ...]
 
-If no archives are passed, all \$DIST_DIR/spectra_*_darwin_*.tar.gz files are used.
+If no archives are passed, all \$DIST_DIR/spectra_*_darwin_*.tar.gz and
+\$DIST_DIR/spectra-desktop_*_darwin_*.tar.gz files are used.
 
 Credentials, one of:
   NOTARY_PROFILE   A keychain profile created once with
@@ -53,6 +55,12 @@ if [[ "$#" -gt 0 ]]; then
     archives=("$@")
 else
     archives=("$DIST_DIR"/spectra_*_darwin_*.tar.gz)
+    for archive in "$DIST_DIR"/spectra-desktop_*_darwin_*.tar.gz; do
+        # An unmatched glob stays literal: no desktop archives is fine.
+        if [[ -f "$archive" ]]; then
+            archives+=("$archive")
+        fi
+    done
 fi
 
 WORK="$(mktemp -d)"
@@ -67,9 +75,11 @@ for archive in "${archives[@]}"; do
     fi
     name="$(basename "$archive" .tar.gz)"
     tar -xzf "$archive" -C "$WORK/spectra-notarize"
-    for cmd in $BINARIES; do
-        bins+=("$WORK/spectra-notarize/$name/bin/$cmd")
-    done
+    # A command substitution, not a process substitution: a failure stops the script.
+    targets="$(bash "$ROOT/scripts/release-darwin-targets.sh" "$name" "$WORK/spectra-notarize/$name")"
+    while IFS= read -r path; do
+        bins+=("$path")
+    done <<<"$targets"
 done
 
 # The notary service rejects anything without a Developer ID signature, the
@@ -117,4 +127,4 @@ if [[ "$status" != "Accepted" ]]; then
     xcrun notarytool log "$id" "${auth[@]}" >&2 || true
     exit 1
 fi
-echo "Notarization $id Accepted for ${#bins[@]} binaries."
+echo "Notarization $id Accepted for ${#bins[@]} binaries and bundles."

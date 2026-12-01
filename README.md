@@ -136,7 +136,8 @@ make docs-serve     # http://127.0.0.1:8080
   the optional helper via the platform-specific installer. App-bundle inspection is macOS-only — it
   shells out to `plutil`, `otool`, `codesign`, `file`, and `sqlite3`, and is
   refused with a clear message on Linux.
-- Go 1.26+ for source builds
+- Rust (the toolchain pinned in `rust-toolchain.toml`) for `make build`; Go 1.26+
+  for the `go-*` targets until the cutover
 
 ## License
 

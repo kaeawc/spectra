@@ -1,0 +1,5 @@
+captive-portal probe: CAPTIVE PORTAL
+  url:     http://captive.apple.com/hotspot-detect.html
+  status:  511 (3ms)
+  server:  nginx
+  511 Network Authentication Required — captive portal

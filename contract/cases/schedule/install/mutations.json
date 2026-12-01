@@ -1,0 +1,36 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/Library/LaunchAgents",
+    "mode": "0700"
+  },
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/Library/Logs/Spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist",
+    "mode": "0644",
+    "data": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\n\u003c!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"\u003e\n\u003cplist version=\"1.0\"\u003e\n\u003cdict\u003e\n    \u003ckey\u003eLabel\u003c/key\u003e\n        \u003cstring\u003edev.spectra.snapshot\u003c/string\u003e\n    \u003ckey\u003eProgramArguments\u003c/key\u003e\n    \u003carray\u003e\n        \u003cstring\u003e/usr/local/bin/spectra\u003c/string\u003e\n        \u003cstring\u003esnapshot\u003c/string\u003e\n    \u003c/array\u003e\n    \u003ckey\u003eStartInterval\u003c/key\u003e\n    \u003cinteger\u003e3600\u003c/integer\u003e\n    \u003ckey\u003eRunAtLoad\u003c/key\u003e\n    \u003ctrue/\u003e\n    \u003ckey\u003eStandardOutPath\u003c/key\u003e\n        \u003cstring\u003e/Users/user/Library/Logs/Spectra/snapshot.launchd.out.log\u003c/string\u003e\n    \u003ckey\u003eStandardErrorPath\u003c/key\u003e\n        \u003cstring\u003e/Users/user/Library/Logs/Spectra/snapshot.launchd.err.log\u003c/string\u003e\n\u003c/dict\u003e\n\u003c/plist\u003e\n"
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootstrap",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/dev.spectra.snapshot.plist"
+    ]
+  }
+]

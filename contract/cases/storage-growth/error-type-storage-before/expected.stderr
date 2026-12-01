@@ -1,0 +1,1 @@
+storage growth: parse /snap/type-storage.json: json: cannot unmarshal array into Go struct field snapshotStorage.storage of type storagestate.State

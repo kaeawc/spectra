@@ -1,0 +1,10 @@
+{
+  "interval_ms": 1000,
+  "mode": "baseline",
+  "sampled_at": "2026-11-23T04:00:00-06:00",
+  "battery": {
+    "on_battery": true,
+    "pct": 62,
+    "present": true
+  }
+}

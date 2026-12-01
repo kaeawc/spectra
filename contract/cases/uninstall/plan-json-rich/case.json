@@ -1,0 +1,44 @@
+{
+  "args": [
+    "uninstall",
+    "plan",
+    "-json",
+    "/Applications/Foo.app"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "fail_rename": null,
+  "gids": [
+    20,
+    80,
+    12,
+    61
+  ],
+  "now": "2026-11-20T12:00:00Z",
+  "os": "darwin",
+  "procs": [
+    [
+      {
+        "pid": 100,
+        "command": "Foo",
+        "executable_path": "/Applications/Foo.app/Contents/MacOS/Foo",
+        "start_time": "2026-11-20T11:00:00Z"
+      },
+      {
+        "pid": 101,
+        "command": "Foo Helper",
+        "executable_path": "/Applications/Foo.app/Contents/Frameworks/Foo Helper.app/Contents/MacOS/Foo Helper",
+        "start_time": "2026-11-20T05:00:00-06:00"
+      },
+      {
+        "pid": 200,
+        "command": "bash",
+        "executable_path": "/bin/bash",
+        "start_time": "2026-11-20T11:00:00Z"
+      }
+    ]
+  ],
+  "self_pid": 4242,
+  "uid": 501
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/lsmp",
+    "args": [
+      "-p",
+      "4012"
+    ],
+    "exit_code": -1,
+    "error": "fork/exec /usr/bin/lsmp: no such file or directory"
+  }
+]

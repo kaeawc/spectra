@@ -1,0 +1,32 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "list_timeout_ms": 30,
+  "steps": [
+    {
+      "op": "list",
+      "list": [
+        {
+          "pids": [
+            1
+          ],
+          "reply_json": "[{\"pid\":1,\"diagnostics\":{\"architecture\":\"\"}}]",
+          "block": true
+        },
+        {
+          "pids": [
+            2
+          ],
+          "reply_json": "[{\"pid\":2,\"diagnostics\":{\"architecture\":\"\"}}]"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    },
+    {
+      "op": "request",
+      "method": "jvm.list"
+    }
+  ]
+}

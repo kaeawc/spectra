@@ -1,0 +1,251 @@
+{
+  "svg": "4012.flamegraph.svg",
+  "stack_count": 5,
+  "stacks": [
+    {
+      "frames": [
+        "Thread_6828",
+        "start",
+        "main",
+        "CFRunLoopRunSpecific",
+        "__CFRunLoopServiceMachPort",
+        "mach_msg",
+        "mach_msg2_trap"
+      ],
+      "count": 850,
+      "frame_details": [
+        {},
+        {
+          "image": "dyld",
+          "image_path": "/usr/lib/dyld",
+          "image_uuid": "B1C2D3E4-F5A6-3B7C-8D9E-0F1A2B3C4D5E",
+          "arch": "arm64",
+          "image_base": "0x187b7a000",
+          "image_offset": "0x64e4",
+          "address": "0x187b804e4"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x3f34",
+          "address": "0x100003f34"
+        },
+        {
+          "image": "CoreFoundation",
+          "image_path": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+          "image_uuid": "F5A6B7C8-D9E0-3F1A-2B3C-4D5E6F708192",
+          "arch": "arm64",
+          "image_base": "0x187f80000",
+          "image_offset": "0x1a264",
+          "address": "0x187f9a264"
+        },
+        {
+          "image": "CoreFoundation",
+          "image_path": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+          "image_uuid": "F5A6B7C8-D9E0-3F1A-2B3C-4D5E6F708192",
+          "arch": "arm64",
+          "image_base": "0x187f80000",
+          "image_offset": "0x29108",
+          "address": "0x187fa9108"
+        },
+        {
+          "image": "libsystem_kernel.dylib",
+          "image_path": "/usr/lib/system/libsystem_kernel.dylib",
+          "image_uuid": "D3E4F5A6-B7C8-3D9E-0F1A-2B3C4D5E6F70",
+          "arch": "arm64",
+          "image_base": "0x187f00000",
+          "image_offset": "0x7fc0",
+          "address": "0x187f07fc0"
+        },
+        {
+          "image": "libsystem_kernel.dylib",
+          "image_path": "/usr/lib/system/libsystem_kernel.dylib",
+          "image_uuid": "D3E4F5A6-B7C8-3D9E-0F1A-2B3C4D5E6F70",
+          "arch": "arm64",
+          "image_base": "0x187f00000",
+          "image_offset": "0x7c34",
+          "address": "0x187f07c34"
+        }
+      ]
+    },
+    {
+      "frames": [
+        "Thread_6828",
+        "start",
+        "main",
+        "CFRunLoopRunSpecific",
+        "__CFRunLoopServiceMachPort",
+        "std::__1::vector\u003cint, std::__1::allocator\u003cint\u003e\u003e::push_back(int\u0026\u0026)"
+      ],
+      "count": 10,
+      "frame_details": [
+        {},
+        {
+          "image": "dyld",
+          "image_path": "/usr/lib/dyld",
+          "image_uuid": "B1C2D3E4-F5A6-3B7C-8D9E-0F1A2B3C4D5E",
+          "arch": "arm64",
+          "image_base": "0x187b7a000",
+          "image_offset": "0x64e4",
+          "address": "0x187b804e4"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x3f34",
+          "address": "0x100003f34"
+        },
+        {
+          "image": "CoreFoundation",
+          "image_path": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+          "image_uuid": "F5A6B7C8-D9E0-3F1A-2B3C-4D5E6F708192",
+          "arch": "arm64",
+          "image_base": "0x187f80000",
+          "image_offset": "0x1a264",
+          "address": "0x187f9a264"
+        },
+        {
+          "image": "CoreFoundation",
+          "image_path": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+          "image_uuid": "F5A6B7C8-D9E0-3F1A-2B3C-4D5E6F708192",
+          "arch": "arm64",
+          "image_base": "0x187f80000",
+          "image_offset": "0x29108",
+          "address": "0x187fa9108"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x4010",
+          "address": "0x100004010"
+        }
+      ]
+    },
+    {
+      "frames": [
+        "Thread_6828",
+        "start",
+        "main",
+        "-[Renderer draw:]"
+      ],
+      "count": 10,
+      "frame_details": [
+        {},
+        {
+          "image": "dyld",
+          "image_path": "/usr/lib/dyld",
+          "image_uuid": "B1C2D3E4-F5A6-3B7C-8D9E-0F1A2B3C4D5E",
+          "arch": "arm64",
+          "image_base": "0x187b7a000",
+          "image_offset": "0x64e4",
+          "address": "0x187b804e4"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x3f34",
+          "address": "0x100003f34"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x5020",
+          "address": "0x100005020"
+        }
+      ]
+    },
+    {
+      "frames": [
+        "Thread_6829: com.example.sync",
+        "start_wqthread",
+        "__workq_kernreturn"
+      ],
+      "count": 870,
+      "frame_details": [
+        {},
+        {
+          "image": "libsystem_pthread.dylib",
+          "image_path": "/usr/lib/system/libsystem_pthread.dylib",
+          "image_uuid": "E4F5A6B7-C8D9-3E0F-1A2B-3C4D5E6F7081",
+          "arch": "arm64",
+          "image_base": "0x187f40000",
+          "image_offset": "0x5b80",
+          "address": "0x187f45b80"
+        },
+        {
+          "image": "libsystem_kernel.dylib",
+          "image_path": "/usr/lib/system/libsystem_kernel.dylib",
+          "image_uuid": "D3E4F5A6-B7C8-3D9E-0F1A-2B3C4D5E6F70",
+          "arch": "arm64",
+          "image_base": "0x187f00000",
+          "image_offset": "0x9f0c",
+          "address": "0x187f09f0c"
+        }
+      ]
+    },
+    {
+      "frames": [
+        "Thread_6830",
+        "thread_start",
+        "_pthread_start",
+        "???",
+        "__semwait_signal"
+      ],
+      "count": 870,
+      "frame_details": [
+        {},
+        {
+          "image": "libsystem_pthread.dylib",
+          "image_path": "/usr/lib/system/libsystem_pthread.dylib",
+          "image_uuid": "E4F5A6B7-C8D9-3E0F-1A2B-3C4D5E6F7081",
+          "arch": "arm64",
+          "image_base": "0x187f40000",
+          "image_offset": "0x5b8c",
+          "address": "0x187f45b8c"
+        },
+        {
+          "image": "libsystem_pthread.dylib",
+          "image_path": "/usr/lib/system/libsystem_pthread.dylib",
+          "image_uuid": "E4F5A6B7-C8D9-3E0F-1A2B-3C4D5E6F7081",
+          "arch": "arm64",
+          "image_base": "0x187f40000",
+          "image_offset": "0xa2e4",
+          "address": "0x187f4a2e4"
+        },
+        {
+          "image": "Chatter",
+          "image_path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+          "image_uuid": "11111111-2222-3333-4444-555555555555",
+          "arch": "arm64",
+          "image_base": "0x100000000",
+          "image_offset": "0x60d0",
+          "address": "0x1000060d0"
+        },
+        {
+          "image": "libsystem_kernel.dylib",
+          "image_path": "/usr/lib/system/libsystem_kernel.dylib",
+          "image_uuid": "D3E4F5A6-B7C8-3D9E-0F1A-2B3C4D5E6F70",
+          "arch": "arm64",
+          "image_base": "0x187f00000",
+          "image_offset": "0xb2c0",
+          "address": "0x187f0b2c0"
+        }
+      ]
+    }
+  ]
+}

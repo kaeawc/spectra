@@ -1,0 +1,2 @@
+Duration:         1.00s
+Steps: 100

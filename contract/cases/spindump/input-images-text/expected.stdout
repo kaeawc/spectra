@@ -1,0 +1,10 @@
+=== spindump summary ===
+duration: 2.01s
+  Chatter [4012]
+       201  main
+       201  start
+       150  -[Renderer draw:]
+       150  CGContextFillRects
+        51  ???
+  helperd [55]
+        40  poll

@@ -242,7 +242,7 @@ fn thermal_ink(t: ThermalState, k: &Kit) -> Color {
     match t {
         ThermalState::Nominal => ink(Severity::Healthy, k),
         ThermalState::Throttled => ink(Severity::Warning, k),
-        ThermalState::Warm | ThermalState::Unknown => k.c.text_muted,
+        ThermalState::Warm => k.c.text_muted,
     }
 }
 

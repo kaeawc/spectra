@@ -1,5 +1,5 @@
 [package]
-name = "kaeawc-spectra-base"
+name = "kae-spectra-base"
 description = "Spectra's seams: host-OS selection, subprocess, clock, env and filesystem traits."
 version.workspace = true
 edition.workspace = true
@@ -15,6 +15,9 @@ doctest = false
 
 [dependencies]
 jiff = { workspace = true }
+plist = { workspace = true }
+# Go regexp filters (`goregexp`): RE2 syntax with Go's ASCII classes and errors.
+regex = { workspace = true }
 ryu = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

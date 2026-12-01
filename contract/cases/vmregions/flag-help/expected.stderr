@@ -1,0 +1,5 @@
+Usage of spectra vmregions:
+  -json
+    	Emit JSON instead of a human summary
+  -top int
+    	Show the top N regions by dirty size (0 for all) (default 8)

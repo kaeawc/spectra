@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "name": "ExampleTool \u0026 Friends With A Very Long Package Name Indeed",
+      "version": "1.2.3",
+      "source": "3rd Party",
+      "install_date": "2026-11-22T10:00:00Z",
+      "package_ids": [
+        "com.example.tool.pkg"
+      ]
+    },
+    {
+      "name": "Third Thing",
+      "source": "3rd Party",
+      "install_date": "2026-11-22T10:00:00Z"
+    }
+  ],
+  "collected_at": "2026-11-23T04:00:00-06:00"
+}

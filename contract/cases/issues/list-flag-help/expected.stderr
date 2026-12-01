@@ -1,0 +1,5 @@
+Usage of spectra issues list:
+  -json
+    	Emit JSON
+  -status string
+    	Filter by status: open, acknowledged, dismissed, fixed, closed

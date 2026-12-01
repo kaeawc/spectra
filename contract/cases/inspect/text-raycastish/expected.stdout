@@ -1,0 +1,11 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Raycastish                    Native (Rust)             Rust                        high
+    id: com.raycastish.app  version: 
+    arch: arm64  size: 12 KB
+    team: ABCDE12345
+    security: hardened-runtime
+    gatekeeper: likely not accepted: signature invalid: code has no resources but signature indicates they must be present (from signature; not assessed)
+    · 150 Rust panic-site strings
+    rust: native  binary=Contents/MacOS/main  panic_strings=150
+    rust follow-ups: inspect code signing, inspect entitlements, inspect helpers, inspect storage, inspect network endpoints

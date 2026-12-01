@@ -1,0 +1,23 @@
+flag provided but not defined: -bogus
+usage: spectra memtrace <pid> [--tree] [--duration 60s] [--interval 2s] [--json]
+
+Sample a process's resident memory over time and say whether it is growing.
+
+The growth rate is the Theil-Sen slope (median of pairwise slopes), so one
+spike or where the first and last samples land does not move it. The verdict
+compares slope x span with max(5% of median RSS, 1 MiB): growing, shrinking
+or steady. Two or more full cycles with swings of 10% of the median are a
+sawtooth, judged by its troughs ("growing under a sawtooth" when they rise);
+with fewer than 3 troughs the all-sample trend decides, and the trough and
+peak changes must agree with it.
+unreadable means every reading was 0; insufficient means fewer than 5
+samples, so --duration must be at least 4 x --interval.
+
+  -duration duration
+    	How long to sample (Ctrl-C stops early) (default 1m0s)
+  -interval duration
+    	Sampling interval (default 2s)
+  -json
+    	Emit one JSON object
+  -tree
+    	Also sum and track the whole descendant subtree

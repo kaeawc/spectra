@@ -1,0 +1,7 @@
+=== Database discovery ===
+
+connection env vars (4):
+  DATABASE_URL     [redacted]
+  POSTGRES_URL     [redacted] (postgres)
+  MONGO_URL        [redacted] (mongodb)
+  REDIS_URL        cache.internal (redis)

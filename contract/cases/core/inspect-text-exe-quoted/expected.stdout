@@ -1,0 +1,15 @@
+core:          /cores/My Core
+executable:    /Users/user/My JDK/bin/java
+format:        unknown
+size:          16 bytes
+runtime:       jvm
+analyzers:     jvm-serviceability-agent
+serviceability_agent: offline JVM inspection requires a matching JDK for the crashed JVM
+
+Suggested commands:
+  jhsdb jstack --exe "/Users/user/My JDK/bin/java" --core "/cores/My Core"
+    Extract Java and native thread state from a crashed JVM core
+  jhsdb jmap --histo --exe "/Users/user/My JDK/bin/java" --core "/cores/My Core"
+    Extract a heap class histogram from a crashed JVM core
+  jhsdb jmap --binaryheap --dumpfile <heap.hprof> --exe "/Users/user/My JDK/bin/java" --core "/cores/My Core"
+    Write an HPROF heap dump from a crashed JVM core

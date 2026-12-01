@@ -1,0 +1,8 @@
+{
+  "artifact": {
+    "path": "/cores/core.105",
+    "format": "mach-o-exec",
+    "architecture": "CpuAmd64",
+    "size_bytes": 56
+  }
+}

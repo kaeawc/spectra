@@ -1,0 +1,19 @@
+{
+  "binary": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+  "load_address": "0x100000000",
+  "arch": "arm64",
+  "frames": [
+    {
+      "address": "0x100004000",
+      "symbol": "main",
+      "location": "main.swift:42",
+      "raw": "main (in Chatter) (main.swift:42)",
+      "resolved": true
+    },
+    {
+      "address": "0x100029f50",
+      "raw": "",
+      "resolved": false
+    }
+  ]
+}

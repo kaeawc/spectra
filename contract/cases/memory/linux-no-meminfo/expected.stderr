@@ -1,0 +1,1 @@
+read meminfo: open /proc/meminfo: no such file or directory

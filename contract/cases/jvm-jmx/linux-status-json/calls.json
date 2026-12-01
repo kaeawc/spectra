@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "ManagementAgent.status"
+    ],
+    "stdout": "4012:\nAgent: enabled\n\nConnection Type: local\nConnector Address: service:jmx:rmi://127.0.0.1/stub/rO0ABXN9\n",
+    "exit_code": 0
+  }
+]

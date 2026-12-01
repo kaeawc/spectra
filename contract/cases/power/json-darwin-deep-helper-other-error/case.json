@@ -1,0 +1,15 @@
+{
+  "args": [
+    "--json",
+    "--deep"
+  ],
+  "helper": {
+    "error": "other"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "soc": {
+    "error": "failed"
+  },
+  "tz_offset": -21600
+}

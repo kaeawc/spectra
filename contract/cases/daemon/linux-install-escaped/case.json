@@ -1,0 +1,27 @@
+{
+  "args": [
+    "daemon",
+    "install"
+  ],
+  "discover": null,
+  "env": {
+    "HOME": "/home/user",
+    "XDG_RUNTIME_DIR": "/run/user/1000"
+  },
+  "exe": "/opt/Spectra % \"Tools\"\\spectra",
+  "exe_error": "",
+  "files": null,
+  "goos": "linux",
+  "mkdir_errors": null,
+  "pid_gone": false,
+  "probes": null,
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "JFR.stop",
+      "name=t",
+      "filename=out/t.jfr"
+    ],
+    "stdout": "4012:\nStopped recording \"t\", 404.9 kB written to:\n\nout/t.jfr\n",
+    "exit_code": 0
+  }
+]

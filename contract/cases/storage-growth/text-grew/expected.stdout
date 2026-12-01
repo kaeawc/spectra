@@ -1,0 +1,7 @@
+=== storage growth (2025-12-31 18:00 → 2026-01-03 06:00, 2.5 days) ===
+total growth: 3 MB
+        GROWTH       PER DAY  CATEGORY    AREA
+          3 MB        1 MB/d  app         /Applications/Bar.app
+          5 KB        2 KB/d  user-libr…  ~/Library
+         700 B       350 B/d  app-caches  ~/Library/Caches
+         600 B       240 B/d  volume      /

@@ -1,0 +1,34 @@
+{
+  "env": [
+    {
+      "name": "DATABASE_URL",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_URL",
+      "value": "jdbc:oracle:[redacted]@mydb_high?TNS_ADMIN=C:/wallet",
+      "engine": "postgres"
+    },
+    {
+      "name": "POSTGRES_DSN",
+      "value": "[redacted]",
+      "engine": "postgres"
+    },
+    {
+      "name": "MONGODB_URI",
+      "value": "jdbc:[redacted]",
+      "engine": "mongodb"
+    },
+    {
+      "name": "MONGO_URL",
+      "value": "[redacted]",
+      "engine": "mongodb"
+    },
+    {
+      "name": "REDIS_URL",
+      "value": "[redacted]",
+      "engine": "redis"
+    }
+  ]
+}

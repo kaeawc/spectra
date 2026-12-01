@@ -16,8 +16,15 @@ import (
 // procLookup resolves a PID to the minimal identity runtimeattach classifies.
 type procLookup func(pid int) (runtimeattach.Process, bool)
 
+// runtimeProcLookup and runtimeProbes are variables so contract tests can
+// classify a recorded process table over a fixture tree.
+var (
+	runtimeProcLookup procLookup = defaultProcLookup
+	runtimeProbes                = runtimeattach.DefaultProbes
+)
+
 func runRuntime(args []string) int {
-	return runRuntimeWithIO(args, os.Stdout, os.Stderr, defaultProcLookup, runtimeattach.DefaultProbes())
+	return runRuntimeWithIO(args, os.Stdout, os.Stderr, runtimeProcLookup, runtimeProbes())
 }
 
 func runRuntimeWithIO(args []string, stdout, stderr io.Writer, lookup procLookup, probes runtimeattach.Probes) int {

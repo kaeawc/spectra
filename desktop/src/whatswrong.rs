@@ -1,5 +1,6 @@
-//! "Right now" on the Overview: why this Mac may be slow at this moment, from
-//! `spectra whatswrong --json`, Spectra's ranked look at the whole machine. Each cause becomes a
+//! "Right now" on the Overview: why this Mac may be slow at this moment, from Spectra's ranked
+//! look at the whole machine: the daemon's cached one when it answers, else the command layer's
+//! `whatswrong` in-process ([`spectra_cli::api`]). Each cause becomes a
 //! line in plain words with its evidence and the page that shows more; a cause that says what a
 //! finding already says takes that finding's place instead of repeating it.
 //!
@@ -7,19 +8,21 @@
 //! the Overview stays on screen, and never while another page is.
 
 use std::collections::HashSet;
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use serde::Deserialize;
+use serde_json::Value;
+use spectra_cli::{Ctx, api};
 
 use crate::app::{App, fmt_ago};
-use crate::bundle::nullable;
+use crate::direct;
 use crate::findings::{Finding, Severity};
 use crate::groups::Nav;
-use crate::inspect::{self, Failure, Spectra};
-use crate::procs::{Process, fmt_mem};
+use crate::procs::{Info, ProcRow, fmt_mem};
+use crate::run::{Ended, Output, RunError};
 
 /// How long one look may take. It usually takes a few seconds; Spectra gives its own daemon one.
 pub const DEADLINE: Duration = Duration::from_secs(20);
@@ -28,74 +31,143 @@ pub const EVERY: f64 = 30.0;
 /// The most causes shown.
 pub const TOP: usize = 3;
 
-/// What `spectra whatswrong --json` prints. Every field may be missing or `null`.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Report {
-    /// Worst first.
-    #[serde(deserialize_with = "nullable")]
-    pub causes: Vec<Cause>,
-    /// Groups of processes that work as one: a browser, a build, a simulator.
-    #[serde(deserialize_with = "nullable")]
-    pub families: Vec<Family>,
-    #[serde(deserialize_with = "nullable")]
-    pub trend: String,
+/// Groups of processes that work as one (a browser, a build, a simulator), and their busiest
+/// members.
+pub use spectra_host::process::{Family, Member};
+/// The ranked report the command layer's `whatswrong` answers in.
+pub use spectra_rules::whatswrong::{Cause, Report};
+
+fn st(v: &Value, key: &str) -> String {
+    v.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Cause {
-    /// `high`, `medium` or `low`.
-    #[serde(deserialize_with = "nullable")]
-    pub severity: String,
-    #[serde(deserialize_with = "nullable")]
-    pub title: String,
-    #[serde(deserialize_with = "nullable")]
-    pub detail: String,
+fn num(v: &Value, key: &str) -> f64 {
+    v.get(key).and_then(Value::as_f64).unwrap_or(0.0)
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Family {
-    #[serde(deserialize_with = "nullable")]
-    pub key: String,
-    #[serde(deserialize_with = "nullable")]
-    pub kind: String,
-    #[serde(deserialize_with = "nullable")]
-    pub name: String,
-    #[serde(deserialize_with = "nullable")]
-    pub members: u64,
-    #[serde(deserialize_with = "nullable")]
-    pub cpu_pct: f64,
-    #[serde(deserialize_with = "nullable")]
-    pub share_pct: f64,
-    #[serde(deserialize_with = "nullable")]
-    pub rss_kib: f64,
-    #[serde(deserialize_with = "nullable")]
-    pub age_seconds: i64,
-    /// Its busiest members, busiest first.
-    #[serde(deserialize_with = "nullable")]
-    pub heaviest: Vec<Member>,
+fn int(v: &Value, key: &str) -> i64 {
+    v.get(key)
+        .and_then(|n| n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)))
+        .unwrap_or(0)
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Member {
-    #[serde(deserialize_with = "nullable")]
-    pub pid: u32,
-    #[serde(deserialize_with = "nullable")]
-    pub command: String,
-    #[serde(deserialize_with = "nullable")]
-    pub cpu_pct: f64,
+fn items_of<'a>(v: &'a Value, key: &str) -> &'a [Value] {
+    v.get(key)
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice)
 }
 
+/// The daemon's `whatswrong.current` answer, in the shape `spectra whatswrong --json` prints, as
+/// the command layer's report: the causes, families and trend the page reads. A field that's
+/// missing or `null` reads as empty.
 pub fn parse(out: &str) -> Result<Report, String> {
-    serde_json::from_str(out)
-        .map_err(|e| format!("Spectra's answer didn't read as expected ({e})."))
+    let v: Value = serde_json::from_str(out)
+        .map_err(|e| format!("Spectra's answer didn't read as expected ({e})."))?;
+    if !v.is_object() {
+        return Err("Spectra's answer didn't read as expected (not an object).".into());
+    }
+    let causes: Vec<Cause> = items_of(&v, "causes")
+        .iter()
+        .map(|c| Cause {
+            severity: st(c, "severity"),
+            title: st(c, "title"),
+            detail: st(c, "detail"),
+        })
+        .collect();
+    let families = items_of(&v, "families")
+        .iter()
+        .map(|f| Family {
+            key: st(f, "key"),
+            kind: st(f, "kind"),
+            name: st(f, "name"),
+            udid: st(f, "udid"),
+            members: int(f, "members"),
+            cpu_pct: num(f, "cpu_pct"),
+            share_pct: num(f, "share_pct"),
+            rss_kib: int(f, "rss_kib"),
+            age_seconds: int(f, "age_seconds"),
+            heaviest: items_of(f, "heaviest")
+                .iter()
+                .map(|m| Member {
+                    pid: int(m, "pid"),
+                    command: st(m, "command"),
+                    cpu_pct: num(m, "cpu_pct"),
+                    age_seconds: int(m, "age_seconds"),
+                    ..Member::default()
+                })
+                .collect(),
+            ..Family::default()
+        })
+        .collect();
+    Ok(Report {
+        causes: (!causes.is_empty()).then_some(causes),
+        families,
+        trend: st(&v, "trend"),
+        ..Report::default()
+    })
 }
 
-pub fn args() -> Vec<String> {
-    vec!["whatswrong".into(), "--json".into()]
+/// The daemon's look when it holds one (stale by at most minutes), else the command layer's
+/// `whatswrong` in-process, stopping at `deadline` or once `cancel` is set. Tests swap in a fake.
+pub trait Looks: Send + Sync {
+    fn look(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Report, String>;
+}
+
+/// The daemon first, then the command layer in-process; never the CLI.
+pub struct DaemonFirst(pub Arc<Ctx>);
+
+/// The most the daemon's answer may hold.
+const MAX_OUTPUT: usize = 8 << 20;
+
+impl Looks for DaemonFirst {
+    fn look(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Report, String> {
+        let start = Instant::now();
+        // The daemon routes a call by the CLI call it stands for; nothing runs it.
+        let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
+        let mut cmd = Command::new(&bin);
+        cmd.args(["whatswrong", "--json"]);
+        if let Some(answer) = crate::run::ask_daemon(&cmd, deadline, MAX_OUTPUT, cancel) {
+            return daemon_answer(answer);
+        }
+        let left = deadline.saturating_sub(start.elapsed());
+        if left.is_zero() {
+            return Err(direct::ended(Ended::Failed(RunError::Timeout(deadline))));
+        }
+        direct::call(&self.0, left, cancel, |ctx| {
+            api::whatswrong(ctx, spectra_cli::whatswrong::Options::default())
+        })
+        .map_err(|e| match e {
+            Ended::Cancelled => "Stopped.".into(),
+            Ended::Failed(RunError::Timeout(_)) => {
+                direct::ended(Ended::Failed(RunError::Timeout(deadline)))
+            }
+            e => direct::ended(e),
+        })
+    }
+}
+
+/// What the daemon answered, read; or why there's no answer.
+fn daemon_answer(answer: Result<Output, Ended>) -> Result<Report, String> {
+    match answer {
+        Err(Ended::Cancelled) => Err("Stopped.".into()),
+        Err(e) => Err(direct::ended(e)),
+        Ok(out) if out.status.success() => parse(&String::from_utf8_lossy(&out.stdout)),
+        Ok(out) => {
+            let said = String::from_utf8_lossy(&out.stderr);
+            Err(match said.lines().map(str::trim).find(|l| !l.is_empty()) {
+                Some(first) => first.to_owned(),
+                None => "Spectra's daemon didn't answer.".into(),
+            })
+        }
+    }
+}
+
+/// A member's pid as the process list has it; 0 for one that can't be.
+fn member_pid(m: &Member) -> u32 {
+    u32::try_from(m.pid).unwrap_or(0)
 }
 
 /// Where a line's link goes.
@@ -150,7 +222,7 @@ fn family_evidence(f: &Family) -> String {
         "{:.1} cores busy across {} processes, holding {}",
         f.cpu_pct / 100.0,
         f.members,
-        fmt_mem(f.rss_kib)
+        fmt_mem(f.rss_kib as f64)
     );
     let busy: Vec<String> = f
         .heaviest
@@ -168,7 +240,7 @@ fn family_evidence(f: &Family) -> String {
 
 /// Whether `p` is still the process Spectra named `command`: the same file name, allowing for
 /// the 15 or 16 characters the kernel keeps of a long one. An empty name says nothing either way.
-fn same_name(p: &Process, command: &str) -> bool {
+fn same_name(p: &Info, command: &str) -> bool {
     let base = |s: &str| {
         s.rsplit('/')
             .find(|n| !n.is_empty())
@@ -183,10 +255,10 @@ fn same_name(p: &Process, command: &str) -> bool {
 }
 
 /// The listed process `pid` when it still has the name Spectra gave it.
-fn listed<'a>(procs: &'a [Process], pid: u32, command: &str) -> Option<&'a Process> {
+fn listed<'a>(procs: &'a [Info], pid: u32, command: &str) -> Option<&'a Info> {
     procs
         .iter()
-        .find(|p| p.pid == pid)
+        .find(|p| p.pid32() == pid)
         .filter(|p| same_name(p, command))
 }
 
@@ -194,11 +266,11 @@ fn listed<'a>(procs: &'a [Process], pid: u32, command: &str) -> Option<&'a Proce
 /// busiest first: an app family opens the app of its busiest member that belongs to one; any
 /// other family opens its busiest member, on its app's page when it belongs to one. Else the
 /// Machine page.
-fn family_action(f: &Family, procs: &[Process]) -> Action {
-    let mut members: Vec<(&Member, &Process)> = f
+fn family_action(f: &Family, procs: &[Info]) -> Action {
+    let mut members: Vec<(&Member, &Info)> = f
         .heaviest
         .iter()
-        .filter_map(|m| listed(procs, m.pid, &m.command).map(|p| (m, p)))
+        .filter_map(|m| listed(procs, member_pid(m), &m.command).map(|p| (m, p)))
         .collect();
     members.sort_by(|a, b| b.0.cpu_pct.total_cmp(&a.0.cpu_pct));
     // Families that are an app and its helpers (Spectra's kinds): open
@@ -213,7 +285,7 @@ fn family_action(f: &Family, procs: &[Process]) -> Action {
     match members.first() {
         Some((_, p)) => match p.bundle_path() {
             Some(path) => Action::App(path.to_owned()),
-            None => Action::Process(p.pid),
+            None => Action::Process(p.pid32()),
         },
         None => Action::Machine,
     }
@@ -446,16 +518,16 @@ fn machine_rules(title: &str) -> &'static [&'static str] {
 /// that shows more, and the ids of the `findings` it repeats. A process cause about the busiest
 /// member of a family already shown is the same news and is left out. `wall` is Unix seconds now,
 /// for saying how long ago the times in a detail were.
-pub fn items(r: &Report, findings: &[Finding], procs: &[Process], wall: i64) -> Vec<Item> {
+pub fn items(r: &Report, findings: &[Finding], procs: &[Info], wall: i64) -> Vec<Item> {
     let ids: HashSet<String> = findings.iter().map(Finding::id).collect();
     let mut shown_pids: HashSet<u32> = HashSet::new();
     let mut out: Vec<Item> = Vec::new();
-    for c in &r.causes {
+    for c in r.causes() {
         if c.title.is_empty() && c.detail.is_empty() {
             continue;
         }
         let (evidence, action, mut covers) = if let Some(f) = family_of(c, &r.families) {
-            shown_pids.extend(f.heaviest.iter().map(|m| m.pid));
+            shown_pids.extend(f.heaviest.iter().map(member_pid));
             let covers = f
                 .heaviest
                 .iter()
@@ -470,7 +542,9 @@ pub fn items(r: &Report, findings: &[Finding], procs: &[Process], wall: i64) -> 
             let name = name_in(&c.detail);
             // A pid the list now gives a different name is another process: no link, and not
             // the same news as that process's findings.
-            let reused = procs.iter().any(|p| p.pid == pid && !same_name(p, name));
+            let reused = procs
+                .iter()
+                .any(|p| p.pid32() == pid && !same_name(p, name));
             let action = match listed(procs, pid, name) {
                 Some(_) => Action::Process(pid),
                 None => Action::Machine,
@@ -540,7 +614,7 @@ pub struct WhatsWrong {
     /// The window clock when the next look may start.
     next: f64,
     job: u64,
-    pub spectra: Arc<dyn Spectra>,
+    pub source: Arc<dyn Looks>,
     /// Tests hold the work here and run it themselves; `None` runs it on a thread.
     pub held: Option<Arc<Mutex<Vec<Work>>>>,
     tx: Sender<Landed>,
@@ -561,7 +635,7 @@ impl WhatsWrong {
             flight: None,
             next: 0.0,
             job: 0,
-            spectra: Arc::new(inspect::System),
+            source: Arc::new(DaemonFirst(direct::host())),
             held: None,
             tx,
             rx,
@@ -661,14 +735,10 @@ impl App {
             job,
             cancel: Arc::clone(&cancel),
         });
-        let spectra = Arc::clone(&w.spectra);
-        let work: Work = Box::new(move || {
-            let result = match spectra.run(&args(), DEADLINE, &cancel) {
-                Ok(out) => parse(&out),
-                Err(Failure::Cancelled) => Err("Stopped.".into()),
-                Err(Failure::Failed(why)) => Err(why),
-            };
-            Landed { job, result }
+        let source = Arc::clone(&w.source);
+        let work: Work = Box::new(move || Landed {
+            job,
+            result: source.look(DEADLINE, &cancel),
         });
         if let Some(q) = &w.held {
             q.lock().expect("the held work").push(work);
@@ -736,7 +806,32 @@ pub(crate) mod tests {
     use super::*;
     use crate::findings::{Chart, Link};
     use crate::groups::tests::{app, proc};
-    use crate::inspect::tests::Fake;
+
+    /// Answers every look with one reply (a `whatswrong --json`, read) and counts the looks.
+    pub struct Looked {
+        pub reply: Result<String, String>,
+        pub looks: Mutex<usize>,
+    }
+
+    impl Looked {
+        pub fn with(reply: Result<&str, &str>) -> Looked {
+            Looked {
+                reply: reply.map(str::to_owned).map_err(str::to_owned),
+                looks: Mutex::new(0),
+            }
+        }
+
+        pub fn calls(&self) -> usize {
+            *self.looks.lock().unwrap()
+        }
+    }
+
+    impl Looks for Looked {
+        fn look(&self, _: Duration, _: &AtomicBool) -> Result<Report, String> {
+            *self.looks.lock().unwrap() += 1;
+            self.reply.clone().and_then(|out| parse(&out))
+        }
+    }
     use crate::procs::Role;
 
     pub const BUSY: &str = include_str!("../tests/fixtures/whatswrong/busy.json");
@@ -773,9 +868,9 @@ pub(crate) mod tests {
     #[test]
     fn the_captured_report_reads() {
         let r = parse(BUSY).unwrap();
-        assert_eq!(r.causes.len(), 2);
-        assert_eq!(r.causes[0].severity, "medium");
-        assert_eq!(r.causes[0].title, "Build tools uses 52% of machine CPU");
+        assert_eq!(r.causes().len(), 2);
+        assert_eq!(r.causes()[0].severity, "medium");
+        assert_eq!(r.causes()[0].title, "Build tools uses 52% of machine CPU");
         assert_eq!(r.families.len(), 4);
         let build = &r.families[0];
         assert_eq!(
@@ -789,11 +884,11 @@ pub(crate) mod tests {
     #[test]
     fn missing_fields_and_nulls_read_as_empty() {
         let r = parse(CALM).unwrap();
-        assert!(r.causes.is_empty(), "Go writes an empty list as null");
+        assert!(r.causes().is_empty(), "Go writes an empty list as null");
         assert!(r.families[0].heaviest.is_empty());
         assert_eq!(parse("{}").unwrap(), Report::default());
         let r = parse(r#"{"causes":[{"severity":null,"title":"Memory pressure is elevated","detail":null}],"families":[{"name":"X","cpu_pct":null,"heaviest":[{"pid":null}]}],"trend":null}"#).unwrap();
-        assert_eq!(r.causes[0], cause("", "Memory pressure is elevated", ""));
+        assert_eq!(r.causes()[0], cause("", "Memory pressure is elevated", ""));
         assert_eq!(r.families[0].heaviest[0].pid, 0);
         assert!(parse("not json").unwrap_err().contains("didn't read"));
     }
@@ -830,11 +925,16 @@ pub(crate) mod tests {
                 pid: 60,
                 command: "Google Chrome Helper (Renderer)".into(),
                 cpu_pct: 300.0,
+                ..Member::default()
             }],
             ..Family::default()
         };
         let r = Report {
-            causes: vec![cause("medium", "Google Chrome uses 42% of machine CPU", "")],
+            causes: Some(vec![cause(
+                "medium",
+                "Google Chrome uses 42% of machine CPU",
+                "",
+            )]),
             families: vec![f],
             ..Report::default()
         };
@@ -864,17 +964,23 @@ pub(crate) mod tests {
                     pid: 70,
                     command: "Code Helper".into(),
                     cpu_pct: 20.0,
+                    ..Member::default()
                 },
                 Member {
                     pid: 71,
                     command: "java".into(),
                     cpu_pct: 400.0,
+                    ..Member::default()
                 },
             ],
             ..Family::default()
         };
         let r = Report {
-            causes: vec![cause("medium", "Build tools uses 42% of machine CPU", "")],
+            causes: Some(vec![cause(
+                "medium",
+                "Build tools uses 42% of machine CPU",
+                "",
+            )]),
             families: vec![f],
             ..Report::default()
         };
@@ -914,11 +1020,11 @@ pub(crate) mod tests {
     #[test]
     fn a_pid_that_now_names_another_process_is_not_linked() {
         let r = Report {
-            causes: vec![cause(
+            causes: Some(vec![cause(
                 "medium",
                 "A process is using heavy CPU",
                 "rust-analyzer (pid 1300) at 138% CPU",
-            )],
+            )]),
             ..Report::default()
         };
         let findings = vec![finding(1300, "proc-busy-cpu", "")];
@@ -952,11 +1058,11 @@ pub(crate) mod tests {
     #[test]
     fn holding_memory_does_not_hide_memory_growth() {
         let r = Report {
-            causes: vec![cause(
+            causes: Some(vec![cause(
                 "low",
                 "A process is holding a lot of memory",
                 "java (pid 4102) at 4.1 GB RSS",
-            )],
+            )]),
             ..Report::default()
         };
         let findings = vec![finding(4102, "proc-memory-growth", "Restart it.")];
@@ -1001,7 +1107,7 @@ pub(crate) mod tests {
     #[test]
     fn a_cause_that_repeats_a_finding_takes_its_place_and_its_fix() {
         let r = Report {
-            causes: vec![
+            causes: Some(vec![
                 cause(
                     "high",
                     "Memory pressure is critical",
@@ -1018,7 +1124,7 @@ pub(crate) mod tests {
                     "java (pid 4102) at 4.1 GB RSS",
                 ),
                 cause("low", "Something else", "no pid here"),
-            ],
+            ]),
             ..Report::default()
         };
         let findings = vec![
@@ -1071,10 +1177,10 @@ pub(crate) mod tests {
         );
     }
 
-    fn faked(reply: Result<&'static str, &'static str>) -> (App, Arc<Fake>) {
+    fn faked(reply: Result<&'static str, &'static str>) -> (App, Arc<Looked>) {
         let mut s = crate::app::init();
-        let fake = Arc::new(Fake::with(&[("whatswrong", reply)]));
-        s.whatswrong.spectra = fake.clone();
+        let fake = Arc::new(Looked::with(reply));
+        s.whatswrong.source = fake.clone();
         s.whatswrong.held = Some(Arc::new(Mutex::new(Vec::new())));
         s.whatswrong.auto = true;
         (s, fake)
@@ -1088,7 +1194,7 @@ pub(crate) mod tests {
         assert!(s.whatswrong.running());
         s.tick_whatswrong();
         s.run_held_whatswrong();
-        assert_eq!(fake.calls(), [args()], "one look, not one per tick");
+        assert_eq!(fake.calls(), 1, "one look, not one per tick");
         assert_eq!(s.right_now_age().as_deref(), Some("Checked just now"));
         s.now = 112.0;
         s.tick_whatswrong();
@@ -1120,7 +1226,7 @@ pub(crate) mod tests {
             s.whatswrong.report.is_none(),
             "what the stopped look said is dropped"
         );
-        assert_eq!(fake.calls().len(), 1);
+        assert_eq!(fake.calls(), 1);
         // Back on the Overview it looks at once: nothing landed, so nothing is fresh.
         s.show(Nav::Overview);
         s.tick_whatswrong();
@@ -1184,7 +1290,7 @@ pub(crate) mod tests {
             assert!(!s.tick_whatswrong(), "nothing drawn while hidden");
             assert!(!s.whatswrong.running(), "no look starts while hidden");
         }
-        assert_eq!(fake.calls().len(), 1);
+        assert_eq!(fake.calls(), 1);
         s.visible = true;
         assert!(s.tick_whatswrong());
         assert!(s.whatswrong.running(), "overdue, so it looks at once");
@@ -1193,22 +1299,38 @@ pub(crate) mod tests {
     #[test]
     fn nothing_runs_until_the_window_turns_it_on() {
         let mut s = crate::app::init();
-        let fake = Arc::new(Fake::with(&[("whatswrong", Ok(BUSY))]));
-        s.whatswrong.spectra = fake.clone();
+        let fake = Arc::new(Looked::with(Ok(BUSY)));
+        s.whatswrong.source = fake.clone();
         s.whatswrong.held = Some(Arc::new(Mutex::new(Vec::new())));
         s.tick_whatswrong();
         s.run_held_whatswrong();
-        assert!(fake.calls().is_empty());
+        assert_eq!(fake.calls(), 0);
     }
 
-    /// A live run against the real Spectra: `SPECTRA_BIN=... cargo test -- --ignored`.
+    /// A live look at this machine, in-process (no daemon is asked in tests):
+    /// `cargo test -- --ignored`.
     #[test]
     #[ignore]
     fn live_whatswrong_reads() {
-        let out = inspect::System
-            .run(&args(), DEADLINE, &AtomicBool::new(false))
+        DaemonFirst(direct::host())
+            .look(DEADLINE, &AtomicBool::new(false))
             .unwrap();
-        parse(&out).unwrap();
+    }
+
+    #[test]
+    fn the_daemons_answer_reads_or_says_why_not() {
+        use std::os::unix::process::ExitStatusExt;
+        let out = |code: i32, stdout: &str, stderr: &str| Output {
+            status: std::process::ExitStatus::from_raw(code << 8),
+            stdout: stdout.as_bytes().to_vec(),
+            stderr: stderr.as_bytes().to_vec(),
+        };
+        assert_eq!(daemon_answer(Ok(out(0, BUSY, ""))), parse(BUSY));
+        assert_eq!(
+            daemon_answer(Ok(out(1, "", "\nSpectra's daemon: busy\n"))),
+            Err("Spectra's daemon: busy".into())
+        );
+        assert_eq!(daemon_answer(Err(Ended::Cancelled)), Err("Stopped.".into()));
     }
 
     #[test]

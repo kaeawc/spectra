@@ -1,0 +1,17 @@
+[
+  {
+    "name": "powermetrics",
+    "args": [
+      "--samplers",
+      "tasks,cpu_power,ane_power",
+      "-n",
+      "1",
+      "-i",
+      "250",
+      "--format",
+      "plist"
+    ],
+    "stdout": "\u003c?xml version=\"1.0\"?\u003e\u003cplist\u003e\u003cdict\u003e\u003ckey\u003etasks\u003c/key\u003e\u003carray/\u003e\u003c/dict\u003e\u003c/plist\u003e",
+    "exit_code": 0
+  }
+]

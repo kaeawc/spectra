@@ -1,0 +1,24 @@
+{
+  "args": [
+    "jvm",
+    "attach",
+    "--transport",
+    "unix",
+    "--socket",
+    "/tmp/s.sock",
+    "--counter",
+    "heap=java.lang:type=Memory:HeapMemoryUsage",
+    "--counter",
+    "threads=java.lang:type=Threading:ThreadCount",
+    "--workflow",
+    "memory=heap=java.lang:type=Memory:HeapMemoryUsage",
+    "4012"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

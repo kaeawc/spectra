@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/vmmap",
+    "args": [
+      "--summary",
+      "4012"
+    ],
+    "stdout": "Only root can examine this process\n",
+    "exit_code": 0
+  }
+]

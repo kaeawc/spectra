@@ -1,0 +1,4 @@
+entries: 3 (truncated) wall-clock-adjusted
+2026-11-23T09:27:26-06:00  pid=123  Info     backupd             fs_snapshot_list failed <disk3> & more
+2026-11-23T09:27:27-06:00  pid=77  Error    longprocessname     Snapshot deletion not completed
+2026-11-23T15:27:28Z  pid=0  Fault    kernel_task_helper  

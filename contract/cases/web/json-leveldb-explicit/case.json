@@ -1,0 +1,17 @@
+{
+  "args": [
+    "web",
+    "leveldb-health",
+    "--json",
+    "/Users/user/store",
+    "/Users/user/missing",
+    "/Users/user/Library/Application Support/Chatter/Session Storage",
+    "/Users/user/Library/Application Support/Chatter/Locked"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

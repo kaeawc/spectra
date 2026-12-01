@@ -1,0 +1,22 @@
+=== Network state ===
+default route: eth0 via 192.168.2.1
+connections:   2 established
+vpn:           active (ppp0, tailscale0, wg0)
+dns:           127.0.0.53, 1.1.1.1
+
+proxy:
+  http:  http://proxy.corp:3128
+  https: http://secure.corp:3129
+  socks: socks5://socks.corp:1080
+
+hosts overrides (2):
+  ff02::2           ip6-allrouters corp-router
+  10.1.2.3          registry.internal registry
+
+listening ports (6):
+  tcp/22 addr=0.0.0.0 pid=789 cmd=sshd
+  tcp/53 addr=127.0.0.53%lo pid=600 cmd=systemd-resolve
+  udp/53 addr=127.0.0.53%lo pid=600 cmd=systemd-resolve
+  tcp/443 addr=[::] pid=1011 cmd=nginx
+  udp/5353 addr=0.0.0.0
+  tcp/9100 addr=*

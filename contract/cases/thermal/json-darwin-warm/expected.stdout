@@ -1,0 +1,18 @@
+{
+  "os": "darwin",
+  "verdict": "warm",
+  "evidence": "thermal warning level 1",
+  "findings": [
+    {
+      "verdict": "warm",
+      "evidence": "thermal warning level 1"
+    }
+  ],
+  "limits": {
+    "thermal_warning_level": 1
+  },
+  "notes": [
+    "pmset printed no CPU limit fields (common on Apple silicon); only warning levels were available"
+  ],
+  "samples": 1
+}

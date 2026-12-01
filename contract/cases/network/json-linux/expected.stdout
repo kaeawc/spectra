@@ -1,0 +1,76 @@
+{
+  "default_route_iface": "eth0",
+  "default_route_gw": "192.168.2.1",
+  "dns_servers": [
+    "127.0.0.53",
+    "1.1.1.1"
+  ],
+  "proxy": {
+    "http": "http://proxy.corp:3128",
+    "https": "http://secure.corp:3129",
+    "socks": "socks5://socks.corp:1080"
+  },
+  "hosts_overrides": [
+    {
+      "ip": "ff02::2",
+      "names": [
+        "ip6-allrouters",
+        "corp-router"
+      ]
+    },
+    {
+      "ip": "10.1.2.3",
+      "names": [
+        "registry.internal",
+        "registry"
+      ]
+    }
+  ],
+  "listening_ports": [
+    {
+      "port": 22,
+      "proto": "tcp",
+      "local_addr": "0.0.0.0",
+      "pid": 789,
+      "command": "sshd"
+    },
+    {
+      "port": 53,
+      "proto": "tcp",
+      "local_addr": "127.0.0.53%lo",
+      "pid": 600,
+      "command": "systemd-resolve"
+    },
+    {
+      "port": 443,
+      "proto": "tcp",
+      "local_addr": "[::]",
+      "pid": 1011,
+      "command": "nginx"
+    },
+    {
+      "port": 9100,
+      "proto": "tcp",
+      "local_addr": "*"
+    },
+    {
+      "port": 53,
+      "proto": "udp",
+      "local_addr": "127.0.0.53%lo",
+      "pid": 600,
+      "command": "systemd-resolve"
+    },
+    {
+      "port": 5353,
+      "proto": "udp",
+      "local_addr": "0.0.0.0"
+    }
+  ],
+  "established_connections_count": 2,
+  "vpn_active": true,
+  "vpn_interfaces": [
+    "ppp0",
+    "tailscale0",
+    "wg0"
+  ]
+}

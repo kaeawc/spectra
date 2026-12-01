@@ -1,0 +1,34 @@
+[
+  {
+    "name": "ss",
+    "args": [
+      "-tinpeH"
+    ],
+    "stdout": "ESTAB 0 0 10.0.0.5:51000 140.82.112.3:443 users:((\"python3\",pid=101,fd=5)) uid:1000 ino:1 sk:3c \u003c-\u003e\n\t cubic rto:204 bytes_acked:100 bytes_received:1000\nESTAB 0 0 [2001:db8::5]:40112 [2606:4700::1]:443 users:((\"node\",pid=102,fd=5)) uid:1000 ino:1 sk:a1 \u003c-\u003e\n\t cubic rto:204 bytes_acked:0 bytes_received:0\nESTAB 0 0 127.0.0.1:5432 127.0.0.1:41000 users:((\"node\",pid=102,fd=5)) uid:1000 ino:1 sk:9f \u003c-\u003e\n\t cubic rto:204 bytes_acked:10 bytes_received:20\nESTAB 0 0 10.0.0.5:5432 10.0.0.9:41000\n\t cubic bytes_acked:100 bytes_received:200\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tinpeH"
+    ],
+    "stderr": "ss: boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tinpeH"
+    ],
+    "stderr": "ss: boom\n",
+    "exit_code": 1
+  },
+  {
+    "name": "ss",
+    "args": [
+      "-tinpeH"
+    ],
+    "stderr": "ss: boom\n",
+    "exit_code": 1
+  }
+]

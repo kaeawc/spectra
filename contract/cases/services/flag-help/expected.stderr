@@ -1,0 +1,11 @@
+Usage of spectra services:
+  -domain string
+    	Domain: system, user, or all (default "system")
+  -json
+    	Emit JSON
+  -label string
+    	Filter labels by substring
+  -on-demand
+    	Only show on-demand jobs
+  -running
+    	Only show running jobs

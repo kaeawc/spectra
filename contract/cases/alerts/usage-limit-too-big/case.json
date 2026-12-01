@@ -1,0 +1,11 @@
+{
+  "args": [
+    "alerts",
+    "--limit",
+    "2001"
+  ],
+  "env": {},
+  "now": "2026-09-27T12:01:00Z",
+  "version": "dev",
+  "daemon": null
+}

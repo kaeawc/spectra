@@ -1,0 +1,384 @@
+//! Go's `internal/toolchain` tests, on real temporary trees through [`OsFs`].
+#![allow(clippy::disallowed_methods)] // fixtures are written with std::fs
+
+use spectra_base::env::MapEnv;
+use spectra_base::fs::OsFs;
+use spectra_base::hostos::Kind;
+use spectra_base::proc::{FakeRunner, match_exact};
+use std::os::unix::fs::PermissionsExt;
+
+use super::*;
+
+fn mkdir(p: &str) {
+    std::fs::create_dir_all(p).expect("mkdir");
+}
+
+fn write(p: &str, content: &str, mode: u32) {
+    mkdir(&gopath::dir(p));
+    std::fs::write(p, content).expect("write");
+    std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode)).expect("chmod");
+}
+
+fn tmp(name: &str) -> String {
+    crate::process::test_dir(&format!("toolchain-{name}")).to_string_lossy().into_owned()
+}
+
+fn make_jdk(dir: &str, name: &str, version: &str, runtime: &str, vendor: &str) -> String {
+    let home = gopath::join(&[dir, name]);
+    write(
+        &gopath::join(&[&home, "release"]),
+        &format!("JAVA_VERSION=\"{version}\"\nJAVA_RUNTIME_VERSION=\"{runtime}\"\nIMPLEMENTOR=\"{vendor}\"\n"),
+        0o644,
+    );
+    home
+}
+
+/// Resolved seams over the real filesystem with `runner` and `env`, rooted at `home`.
+fn with<R>(home: &str, runner: &FakeRunner, env: &MapEnv, cellars: Vec<String>, f: impl FnOnce(&Resolved<'_>) -> R) -> R {
+    let s = Seams { os: Kind::Darwin, arch: "arm64", runner, env, fs: &OsFs };
+    let opts = CollectOptions {
+        home: home.to_string(),
+        brew_cellars: if cellars.is_empty() { vec![gopath::join(&[home, "cellar"])] } else { cellars },
+        system_jvm_root: gopath::join(&[home, "nope"]),
+        user_jvm_root: gopath::join(&[home, "nope2"]),
+    };
+    f(&resolve(&s, &opts))
+}
+
+const BREW_INFO: &str = r#"{"formulae": [
+  {"name": "openjdk@21", "full_name": "openjdk@21", "tap": "homebrew/core", "deprecated": false, "pinned": false, "installed": [{"version": "21.0.6", "installed_on_request": true}]},
+  {"name": "node", "full_name": "node", "tap": "homebrew/core", "pinned": true, "installed": [{"version": "22.1.0"}]},
+  {"name": "old-formula", "full_name": "old-formula", "tap": "homebrew/core", "deprecated": true, "installed": [{"version": "1.0.0"}]}
+]}"#;
+
+fn brew_runner(formulae: &str, casks: Option<&str>, taps: Option<&str>) -> FakeRunner {
+    let r = FakeRunner::new();
+    r.on_stdout(match_exact("brew", &["info", "--json=v2", "--installed"]), formulae);
+    if let Some(c) = casks {
+        r.on_stdout(match_exact("brew", &["list", "--cask", "--versions"]), c);
+    }
+    if let Some(t) = taps {
+        r.on_stdout(match_exact("brew", &["tap"]), t);
+    }
+    r
+}
+
+// Go: TestDiscoverBrewFormulae, TestDiscoverBrewCasks, TestDiscoverBrewTaps.
+#[test]
+fn discover_brew() {
+    let runner =
+        brew_runner(BREW_INFO, Some("slack 4.39.95\nvisual-studio-code 1.89.0\n"), Some("homebrew/core\nhomebrew/cask\nkaeawc/tap\n"));
+    let inv = with("/nonexistent", &runner, &MapEnv::default(), vec![], brew::discover);
+    assert_eq!(inv.formulae.len(), 3);
+    assert_eq!((inv.formulae[0].version.as_str(), inv.formulae[0].installed_via.as_str()), ("21.0.6", "core"));
+    assert!(inv.formulae[1].pinned && inv.formulae[2].deprecated);
+    assert_eq!(inv.casks[0], BrewCask { name: "slack".into(), version: "4.39.95".into() });
+    assert_eq!(inv.casks.len(), 2);
+    assert_eq!(inv.taps.len(), 3);
+    let inv = with("/nonexistent", &brew_runner(r#"{"formulae":[]}"#, None, None), &MapEnv::default(), vec![], brew::discover);
+    assert!(inv.formulae.is_empty() && inv.casks.is_empty() && inv.taps.is_empty());
+}
+
+// Go: TestDiscoverBrewCommandFails.
+#[test]
+fn discover_brew_command_fails() {
+    let inv = with("/nonexistent", &FakeRunner::new(), &MapEnv::default(), vec![], brew::discover);
+    assert_eq!(inv, BrewInventory::default());
+}
+
+#[test]
+fn brew_formula_taps_and_bad_json() {
+    let f = parse_brew_formulae(br#"{"formulae":[{"name":"a","full_name":"u/t/a","tap":"","installed":[]},{"name":"b","tap":"u/t"}]}"#);
+    assert_eq!(f.iter().map(|x| x.installed_via.as_str()).collect::<Vec<_>>(), ["tap", "tap"]);
+    assert_eq!(f[0].version, "");
+    assert!(parse_brew_formulae(b"not json").is_empty());
+    assert_eq!(parse_brew_casks(b"\n firefox \n"), [BrewCask { name: "firefox".into(), version: String::new() }]);
+}
+
+// Go: TestWithDefaultsLinux.
+#[test]
+fn with_defaults_linux() {
+    let (runner, env) = (FakeRunner::new(), MapEnv::default());
+    let s = Seams { os: Kind::Linux, arch: "amd64", runner: &runner, env: &env, fs: &OsFs };
+    let r = resolve(&s, &CollectOptions { home: "/home/u".into(), ..CollectOptions::default() });
+    assert_eq!(r.brew_cellars, ["/home/linuxbrew/.linuxbrew/Cellar", "/home/u/.linuxbrew/Cellar"]);
+    assert_eq!(r.system_jvm_root, "/usr/lib/jvm");
+    assert_eq!(r.user_jvm_root, "");
+    let s = Seams { os: Kind::Darwin, ..s };
+    let env = MapEnv::new([("HOME", "/Users/u")]);
+    let r = resolve(&Seams { env: &env, ..s }, &CollectOptions::default());
+    assert_eq!((r.home.as_str(), r.user_jvm_root.as_str()), ("/Users/u", "/Users/u/Library/Java/JavaVirtualMachines"));
+    assert_eq!(r.brew_cellars, ["/opt/homebrew/Cellar", "/usr/local/Cellar"]);
+}
+
+// Go: TestCollectIntegration.
+#[test]
+fn collect_integration() {
+    let home = tmp("collect");
+    make_jdk(&gopath::join(&[&home, ".sdkman", "candidates", "java"]), "21.0.6-tem", "21.0.6", "21.0.6+7-LTS", "Eclipse Adoptium");
+    mkdir(&gopath::join(&[&home, ".nvm", "versions", "node", "v22.1.0"]));
+    mkdir(&gopath::join(&[&home, ".rustup", "toolchains", "stable-aarch64-apple-darwin"]));
+    write(&gopath::join(&[&home, ".jenv", "bin", "jenv"]), "", 0o755);
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("brew", &["info", "--json=v2", "--installed"]), r#"{"formulae":[]}"#);
+    runner.on_stdout(match_exact("which", &["java"]), format!("{home}/.jenv/shims/java\n"));
+    let (env, fs) = (MapEnv::default(), OsFs);
+    let s = Seams { os: Kind::Darwin, arch: "arm64", runner: &runner, env: &env, fs: &fs };
+    let opts = CollectOptions {
+        home: home.clone(),
+        brew_cellars: vec![gopath::join(&[&home, "cellar"])],
+        system_jvm_root: gopath::join(&[&home, "nope"]),
+        user_jvm_root: gopath::join(&[&home, "nope2"]),
+    };
+    let tc = collect(&s, &opts);
+    assert_eq!((tc.jdks.len(), tc.node.len(), tc.rust.len()), (1, 1, 1));
+    assert_eq!(tc.active_jvm_manager, "jenv");
+    // Go: TestCollectJDKsOnly.
+    let jdks = collect_jdks(&s, &opts);
+    assert_eq!(jdks.len(), 1);
+    assert_eq!(jdks[0].source, "sdkman");
+}
+
+// Go: TestCollectEnv* (shell, PATH, JAVA_HOME, proxies, empty).
+#[test]
+fn collect_env() {
+    let env = MapEnv::new([
+        ("SHELL", "/bin/zsh"),
+        ("PATH", "/usr/bin:/usr/local/bin:/usr/bin"),
+        ("JAVA_HOME", "/usr/local/opt/openjdk@21"),
+        ("HTTPS_PROXY", "http://proxy.example.com:8080"),
+        ("https_proxy", "http://lower"),
+        ("NO_PROXY", "localhost,127.0.0.1"),
+        ("all_proxy", ""),
+    ]);
+    let snap = env::collect(&env);
+    assert_eq!(snap.shell, "zsh");
+    assert_eq!(snap.path_dirs, ["/usr/bin", "/usr/local/bin"]);
+    assert_eq!(snap.java_home, "/usr/local/opt/openjdk@21");
+    assert_eq!(snap.proxy_env_vars.get("https_proxy").map(String::as_str), Some("http://proxy.example.com:8080"));
+    assert_eq!(snap.proxy_env_vars.get("no_proxy").map(String::as_str), Some("localhost,127.0.0.1"));
+    assert_eq!(snap.proxy_env_vars.len(), 2);
+    let snap = env::collect(&MapEnv::new([("PATH", ""), ("SHELL", "/bin/bash")]));
+    assert!(snap.path_dirs.is_empty() && snap.proxy_env_vars.is_empty());
+    assert_eq!(snap.shell, "bash");
+    assert_eq!(env::collect(&MapEnv::new([("SHELL", "fish")])).shell, "fish");
+}
+
+// Go: TestParseJDKHome, TestParseJDKHomeLegacy, TestParseJDKHomeMalformedVersion.
+#[test]
+fn parse_jdk_release_versions() {
+    let j =
+        parse_jdk_release(b"JAVA_VERSION=\"21.0.6\"\nJAVA_RUNTIME_VERSION=\"21.0.6+7-LTS\"\nIMPLEMENTOR=\"Eclipse Adoptium\"\n", "sdkman")
+            .expect("jdk");
+    assert_eq!((j.version_major, j.version_minor, j.version_patch), (21, 0, 6));
+    assert_eq!((j.vendor.as_str(), j.release_string.as_str(), j.source.as_str()), ("Eclipse Adoptium", "21.0.6+7-LTS", "sdkman"));
+    let j = parse_jdk_release(b"JAVA_VERSION=\"1.8.0_392\"\n", "brew").expect("jdk8");
+    assert_eq!((j.version_major, j.version_minor, j.version_patch), (8, 8, 0));
+    assert!(parse_jdk_release(b"JAVA_VERSION=\"---\"\n", "manual").is_none());
+    let j = parse_jdk_release(b"JAVA_VERSION=\"21.0._\"\n", "manual").expect("underscore patch");
+    assert_eq!((j.version_major, j.version_minor, j.version_patch), (21, 0, 0));
+    let j = parse_jdk_release(b"JAVA_RUNTIME_VERSION=\"23.0.1+11\"\r\n", "mise").expect("runtime only");
+    assert_eq!((j.version_major, j.release_string.as_str()), (23, "23.0.1+11"));
+    let j = parse_jdk_release(b"JAVA_VERSION=\"99999999999999999999.x\"\n", "m").expect("huge");
+    assert_eq!((j.version_major, j.version_minor), (i64::MAX, 0));
+    assert!(parse_jdk_release(b"", "manual").is_none());
+    assert_eq!(sanitize("Azul Systems, Inc."), "Azul-Systems--Inc-");
+    assert_eq!(sanitize("Jé"), "J-");
+}
+
+// Go: TestParseJDKHomeMissingRelease, TestDiscoverJDKsFromFakeSDKMAN, TestDiscoverJDKsDedup.
+#[test]
+fn discover_jdks_sdkman() {
+    let home = tmp("sdkman");
+    mkdir(&gopath::join(&[&home, ".sdkman", "candidates", "java", "empty"]));
+    let base = gopath::join(&[&home, ".sdkman", "candidates", "java"]);
+    make_jdk(&base, "21.0.6-tem", "21.0.6", "21.0.6+7-LTS", "Eclipse Adoptium");
+    make_jdk(&base, "17.0.10-zulu", "17.0.10", "17.0.10+7", "Azul Systems");
+    let env = MapEnv::new([("JAVA_HOME", base.as_str())]);
+    let jdks = with(&home, &FakeRunner::new(), &env, vec![], jdk::discover);
+    assert_eq!(jdks.len(), 2);
+    assert_eq!(jdks[0].install_id, "sdkman-Azul-Systems-17.0.10");
+    assert!(jdks.iter().all(|j| j.is_active_java_home));
+    assert_eq!(with(&home, &FakeRunner::new(), &env, vec![], jdk::discover), jdks);
+}
+
+// Go: TestDiscoverJDKsSystemVirtualMachines.
+#[test]
+fn discover_jdks_system() {
+    let sys = tmp("sysjvm");
+    write(
+        &gopath::join(&[&sys, "temurin-21.jdk", "Contents", "Home", "release"]),
+        "JAVA_VERSION=\"21.0.7\"\nIMPLEMENTOR=\"Eclipse Adoptium\"\nJAVA_RUNTIME_VERSION=\"21.0.7+6-LTS\"\n",
+        0o644,
+    );
+    let home = tmp("sysjvm-home");
+    let (runner, env) = (FakeRunner::new(), MapEnv::default());
+    let s = Seams { os: Kind::Darwin, arch: "arm64", runner: &runner, env: &env, fs: &OsFs };
+    let opts =
+        CollectOptions { home: home.clone(), brew_cellars: vec!["/nonexistent/Cellar".into()], system_jvm_root: sys, user_jvm_root: home };
+    let jdks = collect_jdks(&s, &opts);
+    assert_eq!(jdks.len(), 1);
+    assert_eq!((jdks[0].source.as_str(), jdks[0].version_major), ("system", 21));
+    assert!(jdks[0].path.ends_with("/temurin-21.jdk/Contents/Home"));
+}
+
+// Go: TestDiscoverNodeFromNVM, TestDiscoverNodeFromMultipleManagers.
+#[test]
+fn discover_node_managers() {
+    let home = tmp("node");
+    mkdir(&gopath::join(&[&home, ".nvm", "versions", "node", "v18.20.4"]));
+    mkdir(&gopath::join(&[&home, ".nvm", "versions", "node", "v22.1.0"]));
+    mkdir(&gopath::join(&[&home, ".fnm", "node-versions", "v20.0.0"]));
+    mkdir(&gopath::join(&[&home, ".local", "share", "mise", "installs", "node", "22.1.0"]));
+    let installs = with(&home, &FakeRunner::new(), &MapEnv::default(), vec![], runtime::discover_node);
+    let sources: Vec<&str> = installs.iter().map(|i| i.source.as_str()).collect();
+    assert_eq!(sources, ["nvm", "nvm", "fnm", "mise"]);
+}
+
+// Go: TestDiscoverNodeMarksActiveFromInjectedRunner, TestDiscoverNodeUsesExecutableVersionOutput.
+#[test]
+fn discover_node_active_and_probe() {
+    let home = tmp("node-active");
+    let active = gopath::join(&[&home, ".nvm", "versions", "node", "v22.1.0", "bin", "node"]);
+    mkdir(&gopath::dir(&active));
+    let probe = gopath::join(&[&home, ".nvm", "versions", "node", "current", "bin", "node"]);
+    write(&probe, "#!/bin/sh\n", 0o755);
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("which", &["node"]), format!("{active}\n"));
+    runner.on_stdout(match_exact(&probe, &["--version"]), "v22.1.1\n");
+    let installs = with(&home, &runner, &MapEnv::default(), vec![], runtime::discover_node);
+    assert_eq!(installs.len(), 2);
+    assert_eq!((installs[0].version.as_str(), installs[0].active), ("v22.1.1", false));
+    assert_eq!((installs[1].version.as_str(), installs[1].active), ("v22.1.0", true));
+}
+
+// Go: TestDiscoverRustToolchains, TestRustChannel.
+#[test]
+fn discover_rust_toolchains() {
+    let home = tmp("rust");
+    for t in ["stable-aarch64-apple-darwin", "nightly-2025-03-01-aarch64-apple-darwin", "beta-aarch64-apple-darwin"] {
+        mkdir(&gopath::join(&[&home, ".rustup", "toolchains", t]));
+    }
+    write(&gopath::join(&[&home, ".rustup", "settings.toml"]), "default_toolchain = \"stable-aarch64-apple-darwin\"\n", 0o644);
+    let chains = runtime::discover_rust(&OsFs, &home);
+    assert_eq!(chains.len(), 3);
+    let stable = chains.iter().find(|c| c.channel == "stable").expect("stable");
+    assert!(stable.default);
+    assert!(chains.iter().any(|c| c.channel == "nightly"));
+    for (name, want) in [
+        ("stable-aarch64-apple-darwin", "stable"),
+        ("nightly-2025-03-01-aarch64-apple-darwin", "nightly"),
+        ("beta-aarch64-apple-darwin", "beta"),
+        ("1.78.0-aarch64-apple-darwin", "custom"),
+    ] {
+        assert_eq!(rust_channel(name), want, "{name}");
+    }
+}
+
+// Go: TestDiscoverPythonFromPyenv, TestDiscoverGoFromGoenv, TestDiscoverRubyFromRbenv.
+#[test]
+fn discover_python_go_ruby_managers() {
+    let home = tmp("pgr");
+    for v in ["3.12.3", "3.11.9"] {
+        mkdir(&gopath::join(&[&home, ".pyenv", "versions", v]));
+    }
+    for v in ["1.22.3", "1.23.0"] {
+        mkdir(&gopath::join(&[&home, ".goenv", "versions", v]));
+    }
+    mkdir(&gopath::join(&[&home, ".asdf", "installs", "golang", "1.21.0"]));
+    mkdir(&gopath::join(&[&home, ".rbenv", "versions", "3.3.0"]));
+    let (runner, env) = (FakeRunner::new(), MapEnv::default());
+    let count = |v: &[RuntimeInstall], s: &str| v.iter().filter(|i| i.source == s).count();
+    assert_eq!(count(&with(&home, &runner, &env, vec![], runtime::discover_python), "pyenv"), 2);
+    let go = with(&home, &runner, &env, vec![], runtime::discover_go);
+    assert_eq!(count(&go, "goenv"), 2);
+    assert!(go.iter().any(|i| i.path.ends_with("/packages/pkg/tool/darwin_arm64/go")));
+    assert_eq!(count(&with(&home, &runner, &env, vec![], runtime::discover_ruby), "rbenv"), 1);
+}
+
+// Go: TestDiscoverJVMManagers{None,SDKMan,Mise,Multiple}.
+#[test]
+fn discover_jvm_managers() {
+    let home = tmp("jvm-none");
+    assert!(runtime::discover_jvm_managers(&OsFs, &home).is_empty());
+    write(&gopath::join(&[&home, ".sdkman", "bin", "sdkman-init.sh"]), "", 0o644);
+    assert_eq!(runtime::discover_jvm_managers(&OsFs, &home), ["sdkman"]);
+    let home = tmp("jvm-mise");
+    mkdir(&gopath::join(&[&home, ".local", "share", "mise"]));
+    assert_eq!(runtime::discover_jvm_managers(&OsFs, &home), ["mise"]);
+    let home = tmp("jvm-multi");
+    write(&gopath::join(&[&home, ".asdf", "bin", "asdf"]), "", 0o755);
+    write(&gopath::join(&[&home, ".jenv", "bin", "jenv"]), "", 0o755);
+    assert_eq!(runtime::discover_jvm_managers(&OsFs, &home), ["asdf", "jenv"]);
+}
+
+// Go: TestDiscoverActiveJVMManagerFromJenvShim, TestDiscoverActiveJVMManagerIgnoresSystemJava.
+#[test]
+fn discover_active_jvm_manager() {
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("which", &["java"]), "/h/.jenv/shims/java\n");
+    assert_eq!(with("/h", &runner, &MapEnv::default(), vec![], runtime::discover_active_jvm_manager), "jenv");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("which", &["java"]), "/usr/bin/java\n");
+    assert_eq!(with("/h", &runner, &MapEnv::default(), vec![], runtime::discover_active_jvm_manager), "");
+    assert_eq!(with("/h", &FakeRunner::new(), &MapEnv::default(), vec![], runtime::discover_active_jvm_manager), "");
+}
+
+fn tools(home: &str, runner: &FakeRunner, env: &MapEnv) -> Vec<BuildTool> {
+    with(home, runner, env, vec![gopath::join(&[home, "Cellar"])], runtime::discover_build_tools)
+}
+
+// Go: TestDiscoverBuildTools* (none, maven from brew and from mvn, config paths, gradle, bazel,
+// make from brew and from xcrun).
+#[test]
+fn discover_build_tools() {
+    let home = tmp("tools");
+    let env = MapEnv::default();
+    assert!(tools(&home, &FakeRunner::new(), &env).is_empty());
+    mkdir(&gopath::join(&[&home, "Cellar", "maven", "3.9.6"]));
+    mkdir(&gopath::join(&[&home, "Cellar", "make", "4.4.1"]));
+    let t = tools(&home, &FakeRunner::new(), &env);
+    assert_eq!(
+        t.iter().map(|b| (b.name.as_str(), b.version.as_str(), b.source.as_str())).collect::<Vec<_>>(),
+        [("maven", "3.9.6", "brew"), ("make", "4.4.1", "brew")]
+    );
+
+    let home = tmp("tools-cmd");
+    write(&gopath::join(&[&home, ".m2", "settings.xml"]), "<settings></settings>\n", 0o644);
+    write(&gopath::join(&[&home, ".bazelrc"]), "build --color=yes\n", 0o644);
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("mvn", &["-version"]), "Apache Maven 3.9.6\n");
+    runner.on_stdout(match_exact("gradle", &["-version"]), "Gradle 8.5\n...");
+    runner.on_stdout(match_exact("bazel", &["version"]), "Build label: 7.2.1\n");
+    runner.on_stdout(match_exact("xcrun", &["make", "--version"]), "GNU Make 3.81\n");
+    let env = MapEnv::new([("GRADLE_USER_HOME", "/h/.gradle-custom")]);
+    let t = tools(&home, &runner, &env);
+    let row = |n: &str| t.iter().find(|b| b.name == n).cloned().expect(n);
+    assert_eq!(
+        (row("maven").version, row("maven").source, row("maven").config_path),
+        ("3.9.6".into(), "system".into(), format!("{home}/.m2/settings.xml"))
+    );
+    assert_eq!((row("gradle").version, row("gradle").user_home), ("8.5".into(), "/h/.gradle-custom".into()));
+    assert_eq!((row("bazel").version, row("bazel").config_path), ("7.2.1".into(), format!("{home}/.bazelrc")));
+    assert_eq!((row("make").version, row("make").source), ("3.81".into(), "system".into()));
+}
+
+#[test]
+fn version_from_output_matches_go_regexp() {
+    for (out, want) in [
+        ("Gradle 8.5\n", "8.5"),
+        ("v1.2.3.4-rc", "1.2.3.4"),
+        ("x 12. 3.4", "3.4"),
+        ("1..2 7.0.", "7.0."),
+        ("no version", ""),
+        ("abc123.456def", "123.456"),
+    ] {
+        assert_eq!(version_from_output(out.as_bytes()), want, "{out:?}");
+    }
+}
+
+#[test]
+fn lines_trims_and_skips_blanks() {
+    assert_eq!(lines(b"  a \n\n b\n"), ["a", "b"]);
+    assert!(lines(b"").is_empty());
+}

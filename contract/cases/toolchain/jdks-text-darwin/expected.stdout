@@ -1,0 +1,11 @@
+MAJOR     VERSION       VENDOR      SOURCE    PATH
+--------------------------------------------------------------------------------
+8         1.8.0_392-b…  Temurin     system    /Library/Java/JavaVirtualMachines/temurin-8.jdk/Contents/Home
+17        17.0.10+7-L…  Azul Syst…  system    /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home *
+11        11.0.22+7-L…  Amazon.co…  manual    /Users/user/Library/Java/JavaVirtualMachines/corretto-11.0.22/Contents/Home
+21        21.0.6+7-LTS  Eclipse A…  sdkman    /Users/user/.sdkman/candidates/java/21.0.6-tem
+22        22.0.1+8      Eclipse A…  asdf      /Users/user/.asdf/installs/java/temurin-22.0.1+8
+23        23.0.1+11     Oracle Co…  mise      /Users/user/.local/share/mise/installs/java/23.0.1
+11        11.0.11+9     AdoptOpen…  coursier  /Users/user/Library/Caches/Coursier/jvm/adopt@1.11.0-11
+21        21.0.6        Homebrew    brew      /opt/homebrew/opt/openjdk@21
+21        21.0.5+8-b6…  JetBrains…  jbr-toolbox  /Users/user/Library/Application Support/JetBrains/Toolbox/apps/IDEA-U/jbr/Contents/Home

@@ -1,0 +1,8 @@
+trash folder /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000
+skipped   /Applications/Foo.app (move failed: rename /Applications/Foo.app /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app: operation not permitted)
+skipped   /Users/user/Library/Application Support/com.foo.app (not moved: the app bundle could not be moved, so no launch agent was booted out (pass --data-only to move data anyway))
+skipped   /Users/user/Library/Caches/com.foo.app (not moved: the app bundle could not be moved, so no launch agent was booted out (pass --data-only to move data anyway))
+skipped   /Users/user/Library/LaunchAgents/com.foo.app.agent.plist (not moved: the app bundle could not be moved, so no launch agent was booted out (pass --data-only to move data anyway))
+skipped   /Users/user/Library/Preferences/com.foo.app.plist (not moved: the app bundle could not be moved, so no launch agent was booted out (pass --data-only to move data anyway))
+needs root /Library/Application Support/com.foo.app
+    sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'

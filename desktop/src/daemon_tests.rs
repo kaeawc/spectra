@@ -1,20 +1,22 @@
-//! The daemon transport against a fake daemon on a socket in a temporary folder.
+//! The daemon transport against an in-process Rust daemon ([`spectra_daemon::Server`]) on a
+//! socket in a temporary folder, never the user's: each test daemon serves fake methods that
+//! answer what the test says, through the same server and client the CLI uses.
 
 use super::*;
+use crate::system::{NetworkFigures, PowerFigures, ThermalFigures};
+use serde_json::{Value, json};
+use spectra_base::env::MapEnv;
+use spectra_daemon::Paths;
+use spectra_daemon::server::{self, HandlerError, Notifier, Request, Server};
+use std::future::Future;
+use std::io::Read;
 use std::os::unix::net::UnixListener;
+use std::pin::pin;
 use std::sync::atomic::AtomicUsize;
+use std::task::Poll;
+use std::thread::JoinHandle;
 
 type Handler = Arc<dyn Fn(&str, &Value) -> Option<Result<Value, (i64, String)>> + Send + Sync>;
-
-/// A fake daemon: answers `daemon.status` with `methods`, everything else with `handler`
-/// (`None` never answers), records each request, and can push notifications.
-struct Fake {
-    path: PathBuf,
-    calls: Arc<Mutex<Vec<(String, Value)>>>,
-    conns: Arc<Mutex<Vec<UnixStream>>>,
-    /// Connections the fake still has open: accepted and not yet closed by the app.
-    open: Arc<AtomicUsize>,
-}
 
 /// A handler, typed so its closure takes any borrow.
 fn h(
@@ -23,94 +25,130 @@ fn h(
     Arc::new(f)
 }
 
-static DIRS: AtomicUsize = AtomicUsize::new(0);
+/// A short temporary folder for a socket (a macOS `$TMPDIR` is too long for one), removed on
+/// drop.
+struct Dir(PathBuf);
 
-fn socket() -> PathBuf {
-    let n = DIRS.fetch_add(1, Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!("sdd-{}-{n}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir.join("d.sock")
+impl Dir {
+    fn new() -> Dir {
+        static N: AtomicUsize = AtomicUsize::new(0);
+        loop {
+            let n = N.fetch_add(1, Ordering::SeqCst);
+            let p = PathBuf::from(format!("/tmp/sdd-{}-{n}", std::process::id()));
+            if std::fs::create_dir(&p).is_ok() {
+                return Dir(p);
+            }
+        }
+    }
+
+    fn paths(&self) -> Paths {
+        Paths::in_dir(self.0.to_str().unwrap())
+    }
+
+    fn socket(&self) -> PathBuf {
+        PathBuf::from(self.paths().socket)
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Resolves once either future does.
+async fn either(a: impl Future<Output = ()>, b: impl Future<Output = ()>) {
+    let (mut a, mut b) = (pin!(a), pin!(b));
+    std::future::poll_fn(|cx| {
+        if a.as_mut().poll(cx).is_ready() || b.as_mut().poll(cx).is_ready() {
+            Poll::Ready(())
+        } else {
+            Poll::Pending
+        }
+    })
+    .await;
+}
+
+/// A Rust daemon on its own thread: serves `methods` with `handler` (`None` never answers, until
+/// the connection or the server goes), records each request, and can push notifications on the
+/// connections that took `alerts.subscribe`.
+struct Fake {
+    dir: Arc<Dir>,
+    server: Server,
+    run: Option<JoinHandle<()>>,
+    calls: Arc<Mutex<Vec<(String, Value)>>>,
+    subscribers: Arc<Mutex<Vec<Notifier>>>,
 }
 
 impl Fake {
     fn serve(methods: &[&str], handler: Handler) -> Fake {
-        Fake::serve_at(socket(), methods, handler)
+        Fake::serve_in(Arc::new(Dir::new()), methods, handler)
     }
 
-    fn serve_at(path: PathBuf, methods: &[&str], handler: Handler) -> Fake {
-        Fake::serve_any(path, Some(methods), handler)
-    }
-
-    /// A daemon that takes connections and never answers anything, not even hello.
-    fn silent() -> Fake {
-        Fake::serve_any(socket(), None, h(|_, _| None))
-    }
-
-    fn serve_any(path: PathBuf, methods: Option<&[&str]>, handler: Handler) -> Fake {
-        let _ = std::fs::remove_file(&path);
-        let listener = UnixListener::bind(&path).unwrap();
-        let methods: Option<Vec<String>> =
-            methods.map(|m| m.iter().map(|m| (*m).to_owned()).collect());
-        let (calls, conns) = (
-            Arc::new(Mutex::new(Vec::new())),
-            Arc::new(Mutex::new(Vec::new())),
-        );
-        let open = Arc::new(AtomicUsize::new(0));
-        let (c, k, o) = (Arc::clone(&calls), Arc::clone(&conns), Arc::clone(&open));
-        std::thread::spawn(move || {
-            for stream in listener.incoming() {
-                let Ok(stream) = stream else { return };
-                lock(&k).push(stream.try_clone().unwrap());
-                o.fetch_add(1, Ordering::SeqCst);
-                let (c, handler, methods, o) = (
-                    Arc::clone(&c),
-                    Arc::clone(&handler),
-                    methods.clone(),
-                    Arc::clone(&o),
-                );
-                std::thread::spawn(move || {
-                    // Counted closed once the app's end of it closes.
-                    struct Closed(Arc<AtomicUsize>);
-                    impl Drop for Closed {
-                        fn drop(&mut self) {
-                            self.0.fetch_sub(1, Ordering::SeqCst);
-                        }
-                    }
-                    let _closed = Closed(o);
-                    let mut out = stream.try_clone().unwrap();
-                    for line in BufReader::new(stream).lines() {
-                        let Ok(line) = line else { return };
-                        let v: Value = serde_json::from_str(&line).unwrap();
-                        let (id, method) = (
-                            v["id"].clone(),
-                            v["method"].as_str().unwrap_or_default().to_owned(),
-                        );
-                        lock(&c).push((method.clone(), v["params"].clone()));
-                        let reply = if method == "daemon.status" {
-                            methods.as_ref().map(|m| Ok(json!({"methods": m})))
-                        } else {
-                            handler(&method, &v["params"])
-                        };
-                        let msg = match reply {
-                            None => continue,
-                            Some(Ok(r)) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
-                            Some(Err((code, m))) => {
-                                json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": m}})
-                            }
-                        };
-                        if writeln!(out, "{msg}").is_err() {
-                            return;
-                        }
-                    }
-                });
-            }
+    fn serve_in(dir: Arc<Dir>, methods: &[&str], handler: Handler) -> Fake {
+        let server = Server::new(server::Options {
+            paths: dir.paths(),
+            version: "dev".into(),
+            ..server::Options::default()
         });
-        Fake {
-            path,
-            calls,
-            conns,
-            open,
+        let calls: Arc<Mutex<Vec<(String, Value)>>> = Arc::default();
+        let subscribers: Arc<Mutex<Vec<Notifier>>> = Arc::default();
+        for method in methods.iter().filter(|m| !m.starts_with("daemon.")) {
+            let (calls, subscribers, handler) = (
+                Arc::clone(&calls),
+                Arc::clone(&subscribers),
+                Arc::clone(&handler),
+            );
+            server.register(
+                method,
+                Arc::new(move |req: Request| {
+                    let params = req
+                        .params
+                        .as_ref()
+                        .map_or(Value::Null, |p| serde_json::from_str(p.get()).unwrap());
+                    lock(&calls).push((req.method.clone(), params.clone()));
+                    let reply = if req.method == SUBSCRIBE {
+                        lock(&subscribers).push(req.notifier.clone());
+                        Some(Ok(json!({"subscribed": true})))
+                    } else {
+                        handler(&req.method, &params)
+                    };
+                    Box::pin(async move {
+                        match reply {
+                            Some(Ok(v)) => server::reply(&v),
+                            Some(Err((code, m))) if code == INVALID_PARAMS => {
+                                Err(HandlerError::invalid_params(m))
+                            }
+                            Some(Err((_, m))) => Err(HandlerError::internal(m)),
+                            None => {
+                                either(req.done.wait(), req.shutdown.wait()).await;
+                                Err(HandlerError::internal("gone"))
+                            }
+                        }
+                    })
+                }),
+            );
         }
+        let s = server.clone();
+        let run = std::thread::spawn(move || {
+            let _ = s.run_blocking(std::future::pending());
+        });
+        let socket = dir.socket();
+        assert!(
+            eventually(|| socket.exists()),
+            "the test daemon didn't start"
+        );
+        Fake {
+            dir,
+            server,
+            run: Some(run),
+            calls,
+            subscribers,
+        }
+    }
+
+    fn path(&self) -> PathBuf {
+        self.dir.socket()
     }
 
     fn calls(&self, method: &str) -> Vec<Value> {
@@ -121,31 +159,80 @@ impl Fake {
             .collect()
     }
 
-    /// Pushes a notification on every open connection.
+    /// Pushes a notification to every subscriber.
     fn push(&self, method: &str, params: Value) {
-        for c in lock(&self.conns).iter_mut() {
-            let _ = writeln!(
-                c,
-                "{}",
-                json!({"jsonrpc": "2.0", "method": method, "params": params})
-            );
+        for n in lock(&self.subscribers).iter() {
+            let _ = n.notify(method, &params);
         }
     }
 
-    /// The daemon going away: its connections close and its socket goes.
-    fn stop(&self) {
-        for c in lock(&self.conns).drain(..) {
-            let _ = c.shutdown(std::net::Shutdown::Both);
+    /// The daemon going away: it stops, its connections close and its socket goes.
+    fn stop(&mut self) {
+        self.server.stop();
+        if let Some(run) = self.run.take() {
+            let _ = run.join();
         }
-        let _ = std::fs::remove_file(&self.path);
     }
 
     fn daemon(&self) -> Daemon {
-        Daemon::new(self.path.clone(), Box::new(|| {}))
+        Daemon::new(self.path(), Box::new(|| {}))
+    }
+}
+
+impl Drop for Fake {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// A daemon that takes connections and never says anything, not even hello: a hung one.
+struct Silent {
+    _dir: Arc<Dir>,
+    path: PathBuf,
+    /// Connections taken so far.
+    taken: Arc<AtomicUsize>,
+    /// Connections still open: taken and not yet closed by the app.
+    open: Arc<AtomicUsize>,
+}
+
+impl Silent {
+    fn serve() -> Silent {
+        Silent::serve_in(Arc::new(Dir::new()))
+    }
+
+    fn serve_in(dir: Arc<Dir>) -> Silent {
+        let path = dir.socket();
+        let _ = std::fs::remove_file(&path);
+        let listener = UnixListener::bind(&path).unwrap();
+        let (taken, open) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let (t, o) = (Arc::clone(&taken), Arc::clone(&open));
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { return };
+                t.fetch_add(1, Ordering::SeqCst);
+                o.fetch_add(1, Ordering::SeqCst);
+                let o = Arc::clone(&o);
+                std::thread::spawn(move || {
+                    let mut sink = [0u8; 512];
+                    while matches!(stream.read(&mut sink), Ok(n) if n > 0) {}
+                    o.fetch_sub(1, Ordering::SeqCst);
+                });
+            }
+        });
+        Silent {
+            _dir: dir,
+            path,
+            taken,
+            open,
+        }
     }
 
     fn daemon_with(&self, timing: Timing) -> Daemon {
         Daemon::with_timing(self.path.clone(), Box::new(|| {}), timing)
+    }
+
+    fn daemon(&self) -> Daemon {
+        self.daemon_with(TIMING)
     }
 }
 
@@ -240,20 +327,73 @@ fn load_comes_from_the_host_sample_in_the_shape_the_cli_prints() {
 
 #[test]
 fn a_method_the_daemon_lacks_or_refuses_runs_the_cli() {
+    // A daemon with only its built-in methods.
     let f = Fake::serve(&["daemon.status"], h(|_, _| Some(Ok(Value::Null))));
     assert!(
         f.daemon()
             .answer(&["load", "--json"], SEC, &never())
             .is_none()
     );
-    let f = Fake::serve(
-        &["watch.current"],
-        h(|_, _| Some(Err((-32601, "method not found".into())))),
+    // One that lists a method and then doesn't know it, or refuses how it's asked.
+    for code in [NOT_FOUND, INVALID_PARAMS] {
+        let refused = Err(Error::Rpc {
+            code,
+            message: "no".into(),
+        });
+        assert_eq!(settle(WATCH, refused, false), Settled::Unroute);
+    }
+}
+
+#[test]
+fn what_an_answer_settles() {
+    let ok = || Ok("{}".to_string());
+    assert_eq!(settle(MEMORY, ok(), false), Settled::Answer(ok()));
+    for e in [Error::Cancelled, Error::Timeout, Error::Warned("w".into())] {
+        assert_eq!(
+            settle(MEMORY, Err(e.clone()), false),
+            Settled::Answer(Err(e))
+        );
+    }
+    assert_eq!(
+        settle(MEMORY, Err(Error::Shape("s".into())), false),
+        Settled::Unroute
     );
-    assert!(
-        f.daemon()
-            .answer(&["load", "--json"], SEC, &never())
-            .is_none()
+    assert_eq!(
+        settle(MEMORY, Err(Error::Unavailable("u".into())), false),
+        Settled::Cli
+    );
+    // A connection that had gone: a read is asked once more, on a new connection.
+    assert_eq!(
+        settle(MEMORY, Err(Error::Disconnected), false),
+        Settled::Retry
+    );
+    assert_eq!(
+        settle(MEMORY, Err(Error::Disconnected), true),
+        Settled::Answer(Err(Error::Disconnected))
+    );
+    // A write is never sent twice, nor handed to the CLI once it may have been sent.
+    for e in [
+        Error::Disconnected,
+        Error::Shape("s".into()),
+        Error::Rpc {
+            code: NOT_FOUND,
+            message: "no".into(),
+        },
+    ] {
+        assert_eq!(
+            settle(ALERTS_ACK, Err(e.clone()), false),
+            Settled::Answer(Err(e))
+        );
+    }
+    assert_eq!(
+        settle(ALERTS_ACK, Err(Error::Unavailable("u".into())), false),
+        Settled::Cli
+    );
+    // Gone before anything was sent: a write is asked again too, once.
+    assert_eq!(settle(ALERTS_ACK, Err(Error::Gone), false), Settled::Retry);
+    assert_eq!(
+        settle(ALERTS_ACK, Err(Error::Gone), true),
+        Settled::Answer(Err(Error::Gone))
     );
 }
 
@@ -261,8 +401,9 @@ fn a_method_the_daemon_lacks_or_refuses_runs_the_cli() {
 fn no_daemon_runs_the_cli_and_starts_the_daemon_once() {
     let started = Arc::new(AtomicUsize::new(0));
     let s = Arc::clone(&started);
+    let dir = Dir::new();
     let d = Daemon::with_timing(
-        socket(),
+        dir.socket(),
         Box::new(move || {
             s.fetch_add(1, Ordering::SeqCst);
         }),
@@ -285,7 +426,7 @@ fn no_daemon_runs_the_cli_and_starts_the_daemon_once() {
 #[test]
 fn reconnects_after_the_daemon_restarts() {
     let handler = h(|m, _| (m == "watch.current").then(|| Ok(current(1.0))));
-    let f = Fake::serve(&["watch.current"], Arc::clone(&handler));
+    let mut f = Fake::serve(&["watch.current"], Arc::clone(&handler));
     let d = f.daemon();
     assert!(
         d.answer(&["load", "--json"], SEC, &never())
@@ -293,18 +434,13 @@ fn reconnects_after_the_daemon_restarts() {
             .is_ok()
     );
     f.stop();
-    std::thread::sleep(Duration::from_millis(100));
-    let g = Fake::serve_at(f.path.clone(), &["watch.current"], handler);
+    let g = Fake::serve_in(Arc::clone(&f.dir), &["watch.current"], handler);
     let out = d
         .answer(&["load", "--json"], SEC, &never())
         .unwrap()
         .unwrap();
-    assert!(out.contains("\"load1\":1.0"), "{out}");
-    assert_eq!(
-        g.calls("daemon.status").len(),
-        1,
-        "it said hello to the new daemon"
-    );
+    assert_eq!(crate::system::parse_load(&out).unwrap().load1, 1.0);
+    assert_eq!(g.calls("watch.current").len(), 1, "the new daemon answered");
 }
 
 #[test]
@@ -339,6 +475,7 @@ fn a_pushed_host_sample_answers_without_asking() {
     );
     let d = f.daemon();
     connect(&d);
+    assert!(eventually(|| !lock(&f.subscribers).is_empty()));
     assert_eq!(f.calls("alerts.subscribe"), vec![json!({"samples": true})]);
     f.push(
         "watch.sample",
@@ -483,7 +620,7 @@ fn a_classification_that_failed_is_a_failed_reading_not_a_reason_to_stop() {
 }
 
 #[test]
-fn the_jvm_list_is_read_in_either_shape() {
+fn the_jvm_list_is_passed_on_as_the_cli_prints_it() {
     let f = Fake::serve(
         &["jvm.list"],
         h(|_, _| Some(Ok(json!([{"pid": 5, "main_class": "a.B"}])))),
@@ -494,16 +631,14 @@ fn the_jvm_list_is_read_in_either_shape() {
         .unwrap()
         .unwrap();
     assert_eq!(crate::data::parse(&out).unwrap()[0].pid, 5);
+    // Anything but a list isn't the CLI's answer: the CLI runs it.
     let f = Fake::serve(
         &["jvm.list"],
         h(|_, _| Some(Ok(json!({"jvms": [{"pid": 6}]})))),
     );
-    let out = f
-        .daemon()
-        .answer(&["jvm", "-json"], SEC, &never())
-        .unwrap()
-        .unwrap();
-    assert_eq!(crate::data::parse(&out).unwrap()[0].pid, 6);
+    let d = f.daemon();
+    assert!(d.answer(&["jvm", "-json"], SEC, &never()).is_none());
+    assert!(!d.has("jvm.list"));
     let f = Fake::serve(&["jvm.list"], h(|_, _| Some(Ok(Value::Null))));
     assert_eq!(
         f.daemon().answer(&["jvm", "-json"], SEC, &never()),
@@ -572,7 +707,7 @@ fn memory_comes_from_the_daemon_in_the_shape_the_cli_prints() {
         .unwrap()
         .unwrap();
     let m = crate::system::parse_memory(&out).unwrap();
-    assert_eq!((m.physical, m.swap_used), (17179869184.0, 1024.0));
+    assert_eq!((m.physical_bytes, m.swap.used_bytes), (17179869184, 1024));
     assert_eq!(f.calls("memory.current"), vec![json!({})]);
 }
 
@@ -588,8 +723,8 @@ fn thermal_comes_from_the_daemon_in_the_shape_the_cli_prints() {
         .unwrap()
         .unwrap();
     let t = crate::system::parse_thermal(&out).unwrap();
-    assert_eq!(t.state, crate::system::ThermalState::Throttled);
-    assert_eq!(t.speed_limit, Some(70.0));
+    assert_eq!(t.state(), crate::system::ThermalState::Throttled);
+    assert_eq!(t.speed_limit(), Some(70.0));
 }
 
 #[test]
@@ -604,11 +739,8 @@ fn power_comes_from_the_daemon_in_the_shape_the_cli_prints() {
         .unwrap()
         .unwrap();
     let p = crate::system::parse_power(&out).unwrap();
-    assert_eq!(
-        p.battery.map(|b| (b.pct, b.on_battery)),
-        Some((Some(42.0), true))
-    );
-    assert_eq!(p.thermal_pressure.as_deref(), Some("nominal"));
+    assert_eq!((p.charge(), p.on_battery()), (Some(42.0), true));
+    assert_eq!(p.thermal_pressure(), Some("nominal"));
 }
 
 #[test]
@@ -624,7 +756,7 @@ fn network_comes_from_the_daemon_in_the_shape_the_cli_prints() {
         .unwrap();
     let n = crate::system::parse_network(&out).unwrap();
     assert_eq!(
-        n.ports.iter().map(|p| p.port).collect::<Vec<_>>(),
+        n.ports().iter().map(|p| p.port).collect::<Vec<_>>(),
         vec![8080]
     );
 }
@@ -662,7 +794,7 @@ fn one_failed_call_does_not_take_the_route_away() {
             Some(if once.swap(true, Ordering::SeqCst) {
                 Ok(json!({"physical_bytes": 1}))
             } else {
-                Err((-32000, "collector busy".into()))
+                Err((-32603, "collector busy".into()))
             })
         }),
     );
@@ -671,7 +803,7 @@ fn one_failed_call_does_not_take_the_route_away() {
     assert_eq!(
         d.answer(&args, SEC, &never()),
         Some(Err(Error::Rpc {
-            code: -32000,
+            code: -32603,
             message: "collector busy".into()
         })),
         "a failed reading, not a CLI run"
@@ -679,10 +811,10 @@ fn one_failed_call_does_not_take_the_route_away() {
     assert!(d.has("memory.current"));
     assert!(d.answer(&args, SEC, &never()).unwrap().is_ok());
     assert_eq!(f.calls("memory.current").len(), 2);
-    // Method not found does take it away, until the next connection.
+    // Refusing the call's parameters does take it away, until the next connection.
     let f = Fake::serve(
         &["memory.current"],
-        h(|_, _| Some(Err((-32601, "method not found".into())))),
+        h(|_, _| Some(Err((-32602, "invalid params".into())))),
     );
     let d = f.daemon();
     assert!(d.answer(&args, SEC, &never()).is_none());
@@ -706,7 +838,8 @@ fn a_host_sample_not_taken_yet_runs_the_cli_and_asks_again() {
         json!({"load1": 1.0, "ncpu": 8}),
         json!({"at": "2026-11-22T00:00:00Z", "load1": 1.0, "ncpu": 0}),
     ] {
-        assert!(!taken(&sample), "{sample}");
+        let s: Sample = serde_json::from_value(sample.clone()).unwrap();
+        assert!(!taken(&s), "{sample}");
     }
     // A pushed one not taken yet doesn't answer either.
     let f = Fake::serve(
@@ -718,6 +851,7 @@ fn a_host_sample_not_taken_yet_runs_the_cli_and_asks_again() {
     );
     let d = f.daemon();
     connect(&d);
+    assert!(eventually(|| !lock(&f.subscribers).is_empty()));
     f.push(
         "watch.sample",
         json!({"at": "0001-01-01T00:00:00Z", "ncpu": 0}),
@@ -728,12 +862,12 @@ fn a_host_sample_not_taken_yet_runs_the_cli_and_asks_again() {
         .answer(&["load", "--json"], SEC, &never())
         .unwrap()
         .unwrap();
-    assert!(out.contains("4.0"), "{out}");
+    assert_eq!(crate::system::parse_load(&out).unwrap().load1, 4.0);
 }
 
 #[test]
-fn a_failed_hello_leaves_no_thread_or_connection_behind() {
-    let f = Fake::silent();
+fn a_failed_hello_leaves_no_connection_behind() {
+    let f = Silent::serve();
     let d = f.daemon_with(Timing {
         hello: Duration::from_millis(50),
         retry: Duration::ZERO,
@@ -744,22 +878,17 @@ fn a_failed_hello_leaves_no_thread_or_connection_behind() {
     // attempt must have failed and closed; otherwise a slow runner folds two calls into one dial.
     for i in 0..5 {
         assert!(
-            eventually(|| lock(&f.conns).len() >= i
-                && d.s.readers.load(Ordering::SeqCst) == 0
+            eventually(|| f.taken.load(Ordering::SeqCst) >= i
+                && !lock(&d.s.link).connecting
                 && f.open.load(Ordering::SeqCst) == 0),
             "attempt {i} still in flight"
         );
         assert!(d.answer(&["load", "--json"], SEC, &never()).is_none());
     }
     assert!(
-        eventually(|| lock(&f.conns).len() >= 5),
+        eventually(|| f.taken.load(Ordering::SeqCst) >= 5),
         "it dialled each time: {}",
-        lock(&f.conns).len()
-    );
-    assert!(
-        eventually(|| d.s.readers.load(Ordering::SeqCst) == 0),
-        "{} reader threads left",
-        d.s.readers.load(Ordering::SeqCst)
+        f.taken.load(Ordering::SeqCst)
     );
     assert!(
         eventually(|| f.open.load(Ordering::SeqCst) == 0),
@@ -770,7 +899,7 @@ fn a_failed_hello_leaves_no_thread_or_connection_behind() {
 
 #[test]
 fn a_call_keeps_its_deadline_while_a_reconnect_is_stuck() {
-    let f = reading_daemon("watch.current", current(1.0));
+    let mut f = reading_daemon("watch.current", current(1.0));
     let d = f.daemon();
     assert!(
         d.answer(&["load", "--json"], SEC, &never())
@@ -779,8 +908,7 @@ fn a_call_keeps_its_deadline_while_a_reconnect_is_stuck() {
     );
     // The daemon restarts as one that takes the connection and never says hello.
     f.stop();
-    let g = Fake::serve_any(f.path.clone(), None, h(|_, _| None));
-    assert!(eventually(|| d.s.readers.load(Ordering::SeqCst) == 0));
+    let g = Silent::serve_in(Arc::clone(&f.dir));
     let at = Instant::now();
     let r = d.answer(&["load", "--json"], Duration::from_secs(1), &never());
     assert!(matches!(r, None | Some(Err(Error::Timeout))), "{r:?}");
@@ -812,7 +940,7 @@ fn a_call_keeps_its_deadline_while_a_reconnect_is_stuck() {
 
 #[test]
 fn the_first_call_waits_only_half_its_deadline_for_a_daemon_that_never_says_hello() {
-    let f = Fake::silent();
+    let f = Silent::serve();
     let d = f.daemon();
     let at = Instant::now();
     assert!(
@@ -827,7 +955,7 @@ fn the_first_call_waits_only_half_its_deadline_for_a_daemon_that_never_says_hell
 #[test]
 fn a_call_no_route_names_never_waits_for_the_first_connection() {
     // The daemon takes the connection and never says hello: the first connection hangs.
-    let g = Fake::silent();
+    let g = Silent::serve();
     let d = g.daemon();
     let at = Instant::now();
     assert!(
@@ -883,15 +1011,22 @@ fn the_alert_calls_route_to_the_daemon_only_while_it_lists_them() {
 
 #[test]
 fn the_alert_history_asks_for_the_state_and_limit_and_comes_back_as_the_cli_prints_it() {
-    let list = json!([{"id": "a", "title": "Load climbing", "state": "resolved"}]);
-    let reply = list.clone();
     let f = Fake::serve(
         &["alerts.list"],
-        h(move |m, _| (m == "alerts.list").then(|| Ok(reply.clone()))),
+        h(|m, _| {
+            (m == "alerts.list")
+                .then(|| Ok(json!([{"id": "a", "title": "Load climbing", "state": "resolved"}])))
+        }),
     );
     let d = f.daemon();
     let out = d.answer(&LIST_ARGS, SEC, &never()).unwrap().unwrap();
-    assert_eq!(serde_json::from_str::<Value>(&out).unwrap(), list);
+    let want = vec![Alert {
+        id: "a".into(),
+        title: "Load climbing".into(),
+        state: "resolved".into(),
+        ..Alert::default()
+    }];
+    assert_eq!(out, encode(&want).unwrap(), "the bytes the CLI prints");
     assert_eq!(
         f.calls("alerts.list"),
         [json!({"state": "all", "limit": 100})]
@@ -992,4 +1127,169 @@ fn a_busy_daemon_timing_out_its_own_collection_starts_no_process() {
         d.has("process.list") && d.has("power.current"),
         "still asked next time"
     );
+}
+
+#[test]
+fn a_pages_logs_and_the_services_list_route_to_the_daemon_only_while_it_lists_them() {
+    let logs = crate::logs::args(&crate::logs::options(
+        "Finder",
+        crate::logs::Window::Min5.last(),
+        crate::logs::Level::Error,
+    ));
+    let logs: Vec<&str> = logs.iter().map(String::as_str).collect();
+    let all = ["logs.query", "services.list"];
+    assert_eq!(routed(&logs, &all), "logs.query");
+    assert_eq!(routed(&logs, &[]), "cli");
+    let services = ["services", "--json", "--domain", "all"];
+    assert_eq!(routed(&services, &all), "services.list");
+    assert_eq!(routed(&services, &["logs.query"]), "cli");
+    // A stream isn't a query the daemon answers.
+    assert_eq!(routed(&["logs", "--stream"], &all), "cli");
+}
+
+#[test]
+fn a_pages_logs_come_from_the_daemon_asked_with_its_flags() {
+    let f = reading_daemon(
+        "logs.query",
+        json!({"entries": [{"timestamp": "2026-11-21T10:00:00-05:00", "pid": 685, "message_type": "Error", "event_message": "hi"}], "clock": {}, "query_duration": 1}),
+    );
+    let args = crate::logs::args(&crate::logs::options(
+        "Chat Helper (GPU)",
+        crate::logs::Window::Min15.last(),
+        crate::logs::Level::Error,
+    ));
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let out = f.daemon().answer(&args, SEC, &never()).unwrap().unwrap();
+    let r = crate::logs::parse(&out).unwrap();
+    assert_eq!(r.entries[0].event_message, "hi");
+    assert_eq!(
+        f.calls("logs.query"),
+        vec![
+            json!({"process": "Chat Helper (GPU)", "level": "Error", "last_ms": 900_000, "top": 2000})
+        ]
+    );
+}
+
+#[test]
+fn the_services_list_comes_from_the_daemon_for_the_domain_asked() {
+    let f = reading_daemon(
+        "services.list",
+        json!({"jobs": [{"label": "com.example.agent", "domain": "user", "pid": 42}], "collected_at": "2026-11-21T10:00:00Z"}),
+    );
+    let out = f
+        .daemon()
+        .answer(&["services", "--json", "--domain", "all"], SEC, &never())
+        .unwrap()
+        .unwrap();
+    let inv: spectra_macos::services::LaunchInventory = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        (inv.jobs()[0].label.as_str(), inv.jobs()[0].pid),
+        ("com.example.agent", 42)
+    );
+    assert_eq!(f.calls("services.list"), vec![json!({"domain": "all"})]);
+}
+
+#[test]
+fn the_socket_is_where_spectra_puts_it_and_nowhere_with_the_daemon_off() {
+    let home = Dir::new();
+    let home = home.0.to_str().unwrap();
+    let env = |vars: &[(&str, &str)]| {
+        let mut all = vec![("HOME", home)];
+        all.extend_from_slice(vars);
+        MapEnv::new(all)
+    };
+    let at = |vars: &[(&str, &str)], os| socket_path_in(&env(vars), os);
+    assert_eq!(
+        at(&[], Kind::Darwin),
+        Some(PathBuf::from(format!("{home}/.spectra/daemon.sock")))
+    );
+    assert_eq!(
+        at(&[("XDG_RUNTIME_DIR", "/run/user/7")], Kind::Linux),
+        Some(PathBuf::from("/run/user/7/spectra/daemon.sock"))
+    );
+    assert_eq!(
+        at(&[("XDG_RUNTIME_DIR", "/run/user/7")], Kind::Darwin),
+        Some(PathBuf::from(format!("{home}/.spectra/daemon.sock")))
+    );
+    assert_eq!(
+        at(&[("SPECTRA_DAEMON_DIR", "/tmp/spd")], Kind::Linux),
+        Some(PathBuf::from("/tmp/spd/daemon.sock"))
+    );
+    for off in ["1", "TRUE"] {
+        assert_eq!(at(&[("SPECTRA_NO_DAEMON", off)], Kind::Darwin), None);
+    }
+    assert_eq!(
+        socket_path_in(&MapEnv::new(Vec::<(String, String)>::new()), Kind::Darwin),
+        None
+    );
+}
+
+#[test]
+fn the_subscription_closes_with_its_connection() {
+    let f = Fake::serve(
+        &["watch.current", "alerts.subscribe"],
+        h(|_, _| Some(Ok(current(1.0)))),
+    );
+    let d = f.daemon();
+    connect(&d);
+    assert!(eventually(|| lock(&f.subscribers).len() == 1));
+    let Ready::Conn(conn) = d.link(Instant::now()) else {
+        panic!("connected")
+    };
+    d.forget(&conn);
+    let sub = conn.sub.as_ref().expect("subscribed");
+    assert!(sub.stop.is_stopped());
+    // The daemon's side sees the subscriber go.
+    assert!(eventually(|| lock(&f.subscribers)
+        .iter()
+        .all(|n| n.notify("watch.sample", &json!({})).is_err())));
+}
+
+/// A daemon that acknowledges any alert, answering it with its id.
+fn acking(dir: Arc<Dir>) -> Fake {
+    Fake::serve_in(
+        dir,
+        &["alerts.ack"],
+        h(|m, p| (m == "alerts.ack").then(|| Ok(json!({"id": p["id"], "state": "firing"})))),
+    )
+}
+
+#[test]
+fn an_acknowledgement_after_the_daemon_restarts_goes_to_the_new_daemon_once() {
+    let mut f = acking(Arc::new(Dir::new()));
+    let d = f.daemon();
+    let ack = |id| d.answer(&["alerts", "ack", id, "--json"], SEC, &never());
+    assert!(ack("a").unwrap().unwrap().contains("\"a\""));
+    f.stop();
+    let g = acking(Arc::clone(&f.dir));
+    let out = ack("b").expect("the daemon answered").unwrap();
+    assert!(out.contains("\"b\""), "{out}");
+    assert_eq!(g.calls("alerts.ack"), vec![json!({"id": "b"})]);
+    assert_eq!(f.calls("alerts.ack"), vec![json!({"id": "a"})]);
+}
+
+#[test]
+fn a_subscription_the_client_gave_up_is_taken_again_on_the_same_connection() {
+    let f = Fake::serve(
+        &["watch.current", "alerts.subscribe"],
+        h(|_, _| Some(Ok(current(1.0)))),
+    );
+    let d = f.daemon();
+    connect(&d);
+    assert!(eventually(|| lock(&f.subscribers).len() == 1));
+    // A sample the client can't read ends its subscription.
+    f.push("watch.sample", json!({"ncpu": "many"}));
+    assert!(
+        eventually(|| lock(&f.subscribers).len() == 2),
+        "subscribed again"
+    );
+    f.push(
+        "watch.sample",
+        json!({"at": "2026-11-22T00:00:00Z", "load1": 2.5, "ncpu": 4}),
+    );
+    assert!(eventually(|| d
+        .pushed_sample()
+        .is_some_and(|s| s.load1 == 2.5)));
+    // Still the one connection.
+    assert!(matches!(d.link(Instant::now()), Ready::Conn(_)));
 }

@@ -1,0 +1,14 @@
+=== Spectra snapshot ===
+id:             snap-20261123T100000Z-0000
+kind:           live
+taken-at:       2026-11-23T10:00:00Z
+
+host:           fixture-host
+machine-uuid:   0123456789abcdef0123456789abcdef
+os:             Fixture Linux 24.04
+cpu:            Fixture CPU @ 3.00GHz (2 cores, arm64)
+ram:            3.8 GB
+uptime:         1d 2h 0m
+spectra:        dev
+memory:         phys=3.8GB  available=2.9GB(75%)  anon=391MB  file=1.9GB  zswap=98MB(stored=293MB ratio=3.0x)  swap=488MB/1.9GB  pressure=Normal
+pressure: 75.0% of memory available

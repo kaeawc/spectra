@@ -6,6 +6,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/kaeawc/spectra/internal/fsutil"
 	"github.com/kaeawc/spectra/internal/hostos"
 )
 
@@ -48,8 +49,12 @@ type Footprint struct {
 // FootprintRoot is the directory the footprint walk starts from: ~/Library
 // on macOS, the XDG cache dir ($XDG_CACHE_HOME or ~/.cache) on Linux.
 func FootprintRoot(osKind hostos.Kind, home string) string {
+	return footprintRoot(osKind, home, os.Getenv)
+}
+
+func footprintRoot(osKind hostos.Kind, home string, getenv func(string) string) string {
 	if hostos.Resolve(osKind) == hostos.Linux {
-		if xdg := os.Getenv("XDG_CACHE_HOME"); xdg != "" {
+		if xdg := getenv("XDG_CACHE_HOME"); xdg != "" {
 			return xdg
 		}
 		return filepath.Join(home, ".cache")
@@ -63,13 +68,17 @@ func FootprintRoot(osKind hostos.Kind, home string) string {
 // walked and LibraryBytes stays zero. now stamps the result; nil uses
 // time.Now.
 func CollectFootprint(osKind hostos.Kind, home string, now func() time.Time) Footprint {
+	return collectFootprint(fsutil.OS, os.Getenv, osKind, home, now)
+}
+
+func collectFootprint(fsys fsutil.ReadFS, getenv func(string) string, osKind hostos.Kind, home string, now func() time.Time) Footprint {
 	if now == nil {
 		now = time.Now
 	}
 	osKind = hostos.Resolve(osKind)
-	root := FootprintRoot(osKind, home)
+	root := footprintRoot(osKind, home, getenv)
 	if osKind == hostos.Linux {
-		u := walkTree(root, root)
+		u := walkTreeFS(fsys, root, root)
 		return Footprint{CachesBytes: u.Tracked[0], SkippedDirs: u.SkippedDirs, AsOf: now().UTC()}
 	}
 
@@ -77,7 +86,7 @@ func CollectFootprint(osKind hostos.Kind, home string, now func() time.Time) Foo
 	for _, area := range reclaimableAreas {
 		tracked = append(tracked, filepath.Join(root, filepath.FromSlash(area)))
 	}
-	u := walkTree(root, tracked...)
+	u := walkTreeFS(fsys, root, tracked...)
 	fp := Footprint{
 		LibraryBytes: u.Total,
 		CachesBytes:  u.Tracked[0],

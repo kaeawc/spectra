@@ -1,0 +1,13 @@
+Usage of spectra jvm attach:
+  -agent string
+    	Path to spectra-agent.jar (default: SPECTRA_AGENT_JAR, binary dir, or ./agent/spectra-agent.jar)
+  -counter value
+    	Named counter as name=object-name:attribute; repeatable
+  -json
+    	Emit JSON
+  -socket string
+    	Unix socket path when --transport unix (default: target JVM temp dir)
+  -transport string
+    	Agent transport: http or unix (default "http")
+  -workflow value
+    	Workflow probe as name=counter=object-name:attribute[+...]; repeatable

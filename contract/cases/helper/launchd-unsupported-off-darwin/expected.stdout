@@ -1,0 +1,9 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"helper.launchd.system: unsupported on host OS (darwin)"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"helper.launchd.system: unsupported on host OS (darwin)"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"helper.launchd.system: unsupported on host OS (darwin)"}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"helper.launchd.system: unsupported on host OS (darwin)"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system: unsupported on host OS (darwin)"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.disable","ok":false,"duration_ms":0,"error":"helper.launchd.system: unsupported on host OS (darwin)"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.enable","ok":false,"duration_ms":0,"error":"helper.launchd.system: unsupported on host OS (darwin)"}
+{"time":"2026-11-20T17:00:00Z","uid":0,"method":"helper.launchd.system.prepare","ok":false,"duration_ms":0,"error":"helper.launchd.system: unsupported on host OS (darwin)"}

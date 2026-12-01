@@ -1,0 +1,7 @@
+{
+  "args": [
+    "whois",
+    "abc"
+  ],
+  "os": "darwin"
+}

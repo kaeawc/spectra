@@ -1,0 +1,3516 @@
+{
+  "functions": [
+    {
+      "name": "!_",
+      "overloads": [
+        {
+          "id": "logical_not",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "-_",
+      "overloads": [
+        {
+          "id": "negate_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "negate_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@in",
+      "overloads": [
+        {
+          "id": "in_list",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A"
+          ]
+        },
+        {
+          "id": "in_map",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "map",
+              "name": "map",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                },
+                {
+                  "kind": "param",
+                  "name": "B"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A",
+            "B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "@not_strictly_false",
+      "overloads": [
+        {
+          "id": "not_strictly_false",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_!=_",
+      "overloads": [
+        {
+          "id": "not_equals",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "param",
+              "name": "A"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "_%_",
+      "overloads": [
+        {
+          "id": "modulo_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "modulo_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_&&_",
+      "overloads": [
+        {
+          "id": "logical_and",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            },
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_*_",
+      "overloads": [
+        {
+          "id": "multiply_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "multiply_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "multiply_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_+_",
+      "overloads": [
+        {
+          "id": "add_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            },
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "bytes",
+            "name": "bytes"
+          }
+        },
+        {
+          "id": "add_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "add_duration_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "duration",
+            "name": "google.protobuf.Duration"
+          }
+        },
+        {
+          "id": "add_duration_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            },
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "timestamp",
+            "name": "google.protobuf.Timestamp"
+          }
+        },
+        {
+          "id": "add_timestamp_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "timestamp",
+            "name": "google.protobuf.Timestamp"
+          }
+        },
+        {
+          "id": "add_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "add_list",
+          "member": false,
+          "args": [
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            },
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "list",
+            "name": "list",
+            "params": [
+              {
+                "kind": "param",
+                "name": "A"
+              }
+            ]
+          },
+          "type_params": [
+            "A"
+          ]
+        },
+        {
+          "id": "add_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "add_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_-_",
+      "overloads": [
+        {
+          "id": "subtract_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "subtract_duration_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "duration",
+            "name": "google.protobuf.Duration"
+          }
+        },
+        {
+          "id": "subtract_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "subtract_timestamp_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "timestamp",
+            "name": "google.protobuf.Timestamp"
+          }
+        },
+        {
+          "id": "subtract_timestamp_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "duration",
+            "name": "google.protobuf.Duration"
+          }
+        },
+        {
+          "id": "subtract_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_/_",
+      "overloads": [
+        {
+          "id": "divide_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "divide_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "divide_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_<=_",
+      "overloads": [
+        {
+          "id": "less_equals_bool",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            },
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_int64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_int64_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_uint64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_uint64_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_double_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_double_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            },
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_equals_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_<_",
+      "overloads": [
+        {
+          "id": "less_bool",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            },
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_int64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_int64_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_uint64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_uint64_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_double_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_double_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            },
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "less_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_==_",
+      "overloads": [
+        {
+          "id": "equals",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "param",
+              "name": "A"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "_>=_",
+      "overloads": [
+        {
+          "id": "greater_equals_bool",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            },
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_int64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_int64_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_uint64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_uint64_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_double_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_double_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            },
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_equals_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_>_",
+      "overloads": [
+        {
+          "id": "greater_bool",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            },
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_int64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_int64_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_uint64_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_uint64_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_double_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_double_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            },
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            },
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "greater_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            },
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_?_:_",
+      "overloads": [
+        {
+          "id": "conditional",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            },
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "param",
+              "name": "A"
+            }
+          ],
+          "result": {
+            "kind": "param",
+            "name": "A"
+          },
+          "type_params": [
+            "A"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "_[_]",
+      "overloads": [
+        {
+          "id": "index_list",
+          "member": false,
+          "args": [
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            },
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "param",
+            "name": "A"
+          },
+          "type_params": [
+            "A"
+          ]
+        },
+        {
+          "id": "index_map",
+          "member": false,
+          "args": [
+            {
+              "kind": "map",
+              "name": "map",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                },
+                {
+                  "kind": "param",
+                  "name": "B"
+                }
+              ]
+            },
+            {
+              "kind": "param",
+              "name": "A"
+            }
+          ],
+          "result": {
+            "kind": "param",
+            "name": "B"
+          },
+          "type_params": [
+            "A",
+            "B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "__not_strictly_false__",
+      "overloads": [
+        {
+          "id": "__not_strictly_false__",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "_in_",
+      "overloads": [
+        {
+          "id": "in_list",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A"
+          ]
+        },
+        {
+          "id": "in_map",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "map",
+              "name": "map",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                },
+                {
+                  "kind": "param",
+                  "name": "B"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A",
+            "B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "_||_",
+      "overloads": [
+        {
+          "id": "logical_or",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            },
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bool",
+      "overloads": [
+        {
+          "id": "bool_to_bool",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "string_to_bool",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bytes",
+      "overloads": [
+        {
+          "id": "bytes_to_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "bytes",
+            "name": "bytes"
+          }
+        },
+        {
+          "id": "string_to_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bytes",
+            "name": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bytesGB",
+      "overloads": [
+        {
+          "id": "bytes_gb_dyn",
+          "member": false,
+          "args": [
+            {
+              "kind": "dyn",
+              "name": "dyn"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        }
+      ]
+    },
+    {
+      "name": "contains",
+      "overloads": [
+        {
+          "id": "contains_string",
+          "member": true,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "double",
+      "overloads": [
+        {
+          "id": "double_to_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "int64_to_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "string_to_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        },
+        {
+          "id": "uint64_to_double",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        }
+      ]
+    },
+    {
+      "name": "duration",
+      "overloads": [
+        {
+          "id": "duration_to_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "duration",
+            "name": "google.protobuf.Duration"
+          }
+        },
+        {
+          "id": "string_to_duration",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "duration",
+            "name": "google.protobuf.Duration"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dyn",
+      "overloads": [
+        {
+          "id": "to_dyn",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            }
+          ],
+          "result": {
+            "kind": "dyn",
+            "name": "dyn"
+          },
+          "type_params": [
+            "A"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "endsWith",
+      "overloads": [
+        {
+          "id": "ends_with_string",
+          "member": true,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getDate",
+      "overloads": [
+        {
+          "id": "timestamp_to_day_of_month_1_based",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_day_of_month_1_based_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getDayOfMonth",
+      "overloads": [
+        {
+          "id": "timestamp_to_day_of_month",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_day_of_month_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getDayOfWeek",
+      "overloads": [
+        {
+          "id": "timestamp_to_day_of_week",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_day_of_week_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getDayOfYear",
+      "overloads": [
+        {
+          "id": "timestamp_to_day_of_year",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_day_of_year_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getFullYear",
+      "overloads": [
+        {
+          "id": "timestamp_to_year",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_year_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getHours",
+      "overloads": [
+        {
+          "id": "timestamp_to_hours",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_hours_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "duration_to_hours",
+          "member": true,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getMilliseconds",
+      "overloads": [
+        {
+          "id": "timestamp_to_milliseconds",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_milliseconds_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "duration_to_milliseconds",
+          "member": true,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getMinutes",
+      "overloads": [
+        {
+          "id": "timestamp_to_minutes",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_minutes_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "duration_to_minutes",
+          "member": true,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getMonth",
+      "overloads": [
+        {
+          "id": "timestamp_to_month",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_month_with_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "getSeconds",
+      "overloads": [
+        {
+          "id": "timestamp_to_seconds",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_seconds_tz",
+          "member": true,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "duration_to_seconds",
+          "member": true,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "in",
+      "overloads": [
+        {
+          "id": "in_list",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A"
+          ]
+        },
+        {
+          "id": "in_map",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            },
+            {
+              "kind": "map",
+              "name": "map",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                },
+                {
+                  "kind": "param",
+                  "name": "B"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          },
+          "type_params": [
+            "A",
+            "B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "int",
+      "overloads": [
+        {
+          "id": "int64_to_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "double_to_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "duration_to_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "string_to_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "timestamp_to_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "uint64_to_int64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "matches",
+      "overloads": [
+        {
+          "id": "matches",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        },
+        {
+          "id": "matches_string",
+          "member": true,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "percent",
+      "overloads": [
+        {
+          "id": "percent_dyn_dyn",
+          "member": false,
+          "args": [
+            {
+              "kind": "dyn",
+              "name": "dyn"
+            },
+            {
+              "kind": "dyn",
+              "name": "dyn"
+            }
+          ],
+          "result": {
+            "kind": "double",
+            "name": "double"
+          }
+        }
+      ]
+    },
+    {
+      "name": "semverCompare",
+      "overloads": [
+        {
+          "id": "semver_compare_string_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "size",
+      "overloads": [
+        {
+          "id": "size_bytes",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "bytes_size",
+          "member": true,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "size_list",
+          "member": false,
+          "args": [
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          },
+          "type_params": [
+            "A"
+          ]
+        },
+        {
+          "id": "list_size",
+          "member": true,
+          "args": [
+            {
+              "kind": "list",
+              "name": "list",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          },
+          "type_params": [
+            "A"
+          ]
+        },
+        {
+          "id": "size_map",
+          "member": false,
+          "args": [
+            {
+              "kind": "map",
+              "name": "map",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                },
+                {
+                  "kind": "param",
+                  "name": "B"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          },
+          "type_params": [
+            "A",
+            "B"
+          ]
+        },
+        {
+          "id": "map_size",
+          "member": true,
+          "args": [
+            {
+              "kind": "map",
+              "name": "map",
+              "params": [
+                {
+                  "kind": "param",
+                  "name": "A"
+                },
+                {
+                  "kind": "param",
+                  "name": "B"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          },
+          "type_params": [
+            "A",
+            "B"
+          ]
+        },
+        {
+          "id": "size_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        },
+        {
+          "id": "string_size",
+          "member": true,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "int",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "startsWith",
+      "overloads": [
+        {
+          "id": "starts_with_string",
+          "member": true,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            },
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "bool",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "string",
+      "overloads": [
+        {
+          "id": "string_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "bool_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "bool",
+              "name": "bool"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "bytes_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "bytes",
+              "name": "bytes"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "double_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "duration_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "duration",
+              "name": "google.protobuf.Duration"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "int64_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "timestamp_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        },
+        {
+          "id": "uint64_to_string",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "string",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "timestamp",
+      "overloads": [
+        {
+          "id": "timestamp_to_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "timestamp",
+              "name": "google.protobuf.Timestamp"
+            }
+          ],
+          "result": {
+            "kind": "timestamp",
+            "name": "google.protobuf.Timestamp"
+          }
+        },
+        {
+          "id": "int64_to_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "timestamp",
+            "name": "google.protobuf.Timestamp"
+          }
+        },
+        {
+          "id": "string_to_timestamp",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "timestamp",
+            "name": "google.protobuf.Timestamp"
+          }
+        }
+      ]
+    },
+    {
+      "name": "type",
+      "overloads": [
+        {
+          "id": "type",
+          "member": false,
+          "args": [
+            {
+              "kind": "param",
+              "name": "A"
+            }
+          ],
+          "result": {
+            "kind": "type",
+            "name": "type",
+            "params": [
+              {
+                "kind": "param",
+                "name": "A"
+              }
+            ]
+          },
+          "type_params": [
+            "A"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "uint",
+      "overloads": [
+        {
+          "id": "uint64_to_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "uint",
+              "name": "uint"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        },
+        {
+          "id": "double_to_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "double",
+              "name": "double"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        },
+        {
+          "id": "int64_to_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "int",
+              "name": "int"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        },
+        {
+          "id": "string_to_uint64",
+          "member": false,
+          "args": [
+            {
+              "kind": "string",
+              "name": "string"
+            }
+          ],
+          "result": {
+            "kind": "uint",
+            "name": "uint"
+          }
+        }
+      ]
+    }
+  ],
+  "idents": [
+    {
+      "name": "bool",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "bool",
+            "name": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bytes",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "bytes",
+            "name": "bytes"
+          }
+        ]
+      }
+    },
+    {
+      "name": "double",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "double",
+            "name": "double"
+          }
+        ]
+      }
+    },
+    {
+      "name": "google.protobuf.Duration",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "duration",
+            "name": "google.protobuf.Duration"
+          }
+        ]
+      }
+    },
+    {
+      "name": "int",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "int",
+            "name": "int"
+          }
+        ]
+      }
+    },
+    {
+      "name": "list",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "list",
+            "name": "list",
+            "params": [
+              {
+                "kind": "param",
+                "name": "A"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "map",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "map",
+            "name": "map",
+            "params": [
+              {
+                "kind": "param",
+                "name": "A"
+              },
+              {
+                "kind": "param",
+                "name": "B"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "null_type",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "null",
+            "name": "null_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "string",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "string",
+            "name": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "google.protobuf.Timestamp",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "timestamp",
+            "name": "google.protobuf.Timestamp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "type",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "type",
+            "name": "type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "uint",
+      "type": {
+        "kind": "type",
+        "name": "type",
+        "params": [
+          {
+            "kind": "uint",
+            "name": "uint"
+          }
+        ]
+      }
+    }
+  ],
+  "variables": [
+    {
+      "name": "snapshot",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "host",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "apps",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "processes",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "jvms",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "toolchains",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "network",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "storage",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "power",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "sysctls",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    },
+    {
+      "name": "item",
+      "type": {
+        "kind": "dyn",
+        "name": "dyn"
+      }
+    }
+  ],
+  "macros": [
+    "has",
+    "all",
+    "exists",
+    "exists_one",
+    "map",
+    "map",
+    "filter"
+  ]
+}

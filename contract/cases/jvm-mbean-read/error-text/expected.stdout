@@ -1,0 +1,3 @@
+MBean      com.example:type=Cache,name="a b"
+Attribute  Missing Attr?#&+%
+Error      javax.management.AttributeNotFoundException: No such attribute: Missing Attr?#&+%

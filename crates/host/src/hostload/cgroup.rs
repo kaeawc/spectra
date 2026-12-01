@@ -1,0 +1,232 @@
+//! The slice of the host this process's cgroup allows (Go's `cgroup.go`), reported only on Linux
+//! and only when a CPU quota or memory limit applies.
+
+use serde::{Deserialize, Serialize};
+use spectra_base::hostos::Kind;
+
+use super::collect::Host;
+use super::verdict::Reading;
+use crate::goerr::{parse_float, parse_uint};
+use crate::pressure::{self, gopath};
+
+/// Go's `Cgroup`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Cgroup {
+    /// 1 or 2.
+    pub version: i64,
+    pub path: String,
+    /// quota/period of the tightest `cpu.max` (v2) or `cpu.cfs_quota_us` (v1); absent when
+    /// unlimited.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_quota_cpus: Option<f64>,
+    /// The tightest `memory.max` or `memory.high` on the cgroup or an ancestor (v2), or
+    /// `memory.limit_in_bytes` (v1); absent when unlimited. Used and available are measured where
+    /// that limit is set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_limit_bytes: Option<u64>,
+    /// Excludes inactive page cache, which the kernel reclaims before enforcing the limit (the
+    /// same working set `docker stats` shows).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_used_bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_available_bytes: Option<u64>,
+    /// The cgroup's PSI "some" avg10 percentages (v2 only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_pressure: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_pressure: Option<f64>,
+}
+
+const CGROUP_ROOT: &str = "/sys/fs/cgroup";
+
+/// v1 reports "no limit" as the largest page-aligned int64, not "max".
+const V1_UNLIMITED: u64 = 1 << 62;
+
+impl Host<'_> {
+    /// The cgroup limits of this process (or of `cgroup_pid`), or `None` when the host is not
+    /// Linux, the cgroup cannot be read, or no limit applies.
+    pub fn cgroup(&self) -> Option<Cgroup> {
+        if self.os() != Kind::Linux {
+            return None;
+        }
+        let who = if self.cgroup_pid > 0 { self.cgroup_pid.to_string() } else { "self".to_string() };
+        let data = self.read_file(&format!("/proc/{who}/cgroup")).ok()?;
+        let mut cg = pressure::v2_path(&data).and_then(|p| self.cgroup_v2(&p));
+        if cg.is_none() {
+            cg = self.cgroup_v1(&String::from_utf8_lossy(&data));
+        }
+        cg.filter(|cg| cg.cpu_quota_cpus.is_some() || cg.memory_limit_bytes.is_some())
+    }
+
+    fn cgroup_v2(&self, p: &str) -> Option<Cgroup> {
+        let rel = self.v2_rel(p)?;
+        let mut cg = Cgroup { version: 2, path: p.to_string(), ..Cgroup::default() };
+        let mut mem_at = String::new();
+        let mut q = rel.clone();
+        loop {
+            let dir = gopath::join(&[CGROUP_ROOT, &q]);
+            if let Some(cpus) = self.v2_quota(&dir)
+                && cg.cpu_quota_cpus.is_none_or(|c| cpus < c)
+            {
+                cg.cpu_quota_cpus = Some(cpus);
+            }
+            for f in ["memory.max", "memory.high"] {
+                if let Some(v) = self.read_uint(&format!("{dir}/{f}"))
+                    && cg.memory_limit_bytes.is_none_or(|m| v < m)
+                {
+                    cg.memory_limit_bytes = Some(v);
+                    mem_at = dir.clone();
+                }
+            }
+            if q == "/" {
+                break;
+            }
+            q = gopath::dir(&q);
+        }
+        if cg.memory_limit_bytes.is_some() {
+            self.fill_memory_use(&mut cg, &format!("{mem_at}/memory.current"), &format!("{mem_at}/memory.stat"), "inactive_file");
+        }
+        let dir = gopath::join(&[CGROUP_ROOT, &rel]);
+        cg.cpu_pressure = self.psi_avg10(&format!("{dir}/cpu.pressure"));
+        cg.memory_pressure = self.psi_avg10(&format!("{dir}/memory.pressure"));
+        Some(cg)
+    }
+
+    /// `p` under the mount, or "/" when the mount is a cgroup namespace root that does not show
+    /// the host path `p`.
+    fn v2_rel(&self, p: &str) -> Option<String> {
+        [p, "/"].into_iter().find_map(|rel| {
+            self.read_file(&gopath::join(&[CGROUP_ROOT, rel, "cgroup.controllers"])).ok().map(|_| gopath::clean(&format!("/{rel}")))
+        })
+    }
+
+    /// Parses `cpu.max` (`<quota> <period>` or `max <period>`).
+    fn v2_quota(&self, dir: &str) -> Option<f64> {
+        let data = self.read_file(&format!("{dir}/cpu.max")).ok()?;
+        let text = String::from_utf8_lossy(&data);
+        let f: Vec<&str> = text.split_whitespace().collect();
+        if f.len() != 2 {
+            return None;
+        }
+        quota_cpus(f[0], f[1])
+    }
+
+    /// Reads the cpu and memory controllers of a v1 (or hybrid) host. Only the process's own
+    /// cgroup is read; v1 ancestors are not walked.
+    fn cgroup_v1(&self, proc_cgroup: &str) -> Option<Cgroup> {
+        let d = v1_dirs(proc_cgroup);
+        if d.cpu_dir.is_empty() && d.mem_dir.is_empty() {
+            return None;
+        }
+        let mut cg = Cgroup { version: 1, path: d.mem_path.clone(), ..Cgroup::default() };
+        if cg.path.is_empty() {
+            cg.path = d.cpu_path.clone();
+        }
+        if let Some(dir) = self.existing_dir(&d.cpu_dir, "cpu.cfs_period_us") {
+            let q = self.read_file(&format!("{dir}/cpu.cfs_quota_us")).unwrap_or_default();
+            let p = self.read_file(&format!("{dir}/cpu.cfs_period_us")).unwrap_or_default();
+            cg.cpu_quota_cpus = quota_cpus(String::from_utf8_lossy(&q).trim(), String::from_utf8_lossy(&p).trim());
+        }
+        if let Some(dir) = self.existing_dir(&d.mem_dir, "memory.limit_in_bytes")
+            && let Some(v) = self.read_uint(&format!("{dir}/memory.limit_in_bytes"))
+            && v < V1_UNLIMITED
+        {
+            cg.memory_limit_bytes = Some(v);
+            self.fill_memory_use(&mut cg, &format!("{dir}/memory.usage_in_bytes"), &format!("{dir}/memory.stat"), "total_inactive_file");
+        }
+        Some(cg)
+    }
+
+    /// `dir`, or its controller mount root when a container's namespaced mount hides the host
+    /// path, whichever holds `probe`.
+    fn existing_dir(&self, dir: &str, probe: &str) -> Option<String> {
+        if dir.is_empty() {
+            return None;
+        }
+        if self.read_file(&format!("{dir}/{probe}")).is_ok() {
+            return Some(dir.to_string());
+        }
+        // The mount root is the first element below the cgroup root.
+        let rest = dir.strip_prefix(&format!("{CGROUP_ROOT}/")).unwrap_or(dir);
+        let mount = format!("{CGROUP_ROOT}/{}", rest.split('/').next().unwrap_or(""));
+        (mount != dir && self.read_file(&format!("{mount}/{probe}")).is_ok()).then_some(mount)
+    }
+
+    fn fill_memory_use(&self, cg: &mut Cgroup, current_file: &str, stat_file: &str, inactive_key: &str) {
+        let Some(cur) = self.read_uint(current_file) else { return };
+        let used = match self.stat_value(stat_file, inactive_key) {
+            Some(inactive) if inactive <= cur => cur - inactive,
+            _ => cur,
+        };
+        let limit = cg.memory_limit_bytes.unwrap_or(0);
+        let avail = limit.saturating_sub(used);
+        cg.memory_used_bytes = Some(used);
+        cg.memory_available_bytes = Some(avail);
+    }
+
+    fn stat_value(&self, file: &str, key: &str) -> Option<u64> {
+        let data = self.read_file(file).ok()?;
+        for line in String::from_utf8_lossy(&data).lines() {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f.len() == 2 && f[0] == key {
+                return parse_uint(f[1]).ok();
+            }
+        }
+        None
+    }
+
+    /// Reads a single unsigned number; "max" and unreadable files fail.
+    fn read_uint(&self, file: &str) -> Option<u64> {
+        let data = self.read_file(file).ok()?;
+        parse_uint(String::from_utf8_lossy(&data).trim()).ok()
+    }
+
+    fn psi_avg10(&self, file: &str) -> Option<f64> {
+        let data = self.read_file(file).ok()?;
+        pressure::parse_resource(&data).ok().map(|r| r.some.avg10)
+    }
+}
+
+fn quota_cpus(quota: &str, period: &str) -> Option<f64> {
+    let (q, per) = (parse_float(quota).ok()?, parse_float(period).ok()?);
+    (q > 0.0 && per > 0.0).then(|| q / per)
+}
+
+#[derive(Default)]
+struct V1Dirs {
+    cpu_dir: String,
+    cpu_path: String,
+    mem_dir: String,
+    mem_path: String,
+}
+
+/// Maps the cpu and memory lines of `/proc/self/cgroup` (`<id>:<controllers>:<path>`) to their
+/// directories under the mount.
+fn v1_dirs(proc_cgroup: &str) -> V1Dirs {
+    let mut d = V1Dirs::default();
+    for line in proc_cgroup.split('\n') {
+        let parts: Vec<&str> = line.trim().splitn(3, ':').collect();
+        if parts.len() != 3 || parts[1].is_empty() {
+            continue;
+        }
+        for c in parts[1].split(',') {
+            let dir = gopath::join(&[CGROUP_ROOT, parts[1], parts[2]]);
+            match c {
+                "cpu" => (d.cpu_dir, d.cpu_path) = (dir, parts[2].to_string()),
+                "memory" => (d.mem_dir, d.mem_path) = (dir, parts[2].to_string()),
+                _ => {}
+            }
+        }
+    }
+    d
+}
+
+/// Go's `effectiveSlice`: min(host, cgroup) for CPUs and available memory, each `None` when no
+/// cgroup limit applies to it or the host figure is unknown.
+pub fn effective_slice(cg: Option<&Cgroup>, r: &Reading) -> (Option<f64>, Option<u64>) {
+    let Some(cg) = cg else { return (None, None) };
+    let cpus = cg.cpu_quota_cpus.map(|q| (r.cpus as f64).min(q));
+    let avail = cg.memory_available_bytes.filter(|_| r.mem_known).map(|a| r.avail_bytes.min(a));
+    (cpus, avail)
+}

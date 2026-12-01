@@ -19,8 +19,8 @@ use rune::{
 use crate::app::App;
 use crate::findings::{Link, Severity};
 use crate::groups::Nav;
-use crate::procs::Process;
-use crate::system::{Pressure, ThermalState};
+use crate::procs::{Info, ProcRow};
+use crate::system::{MemoryFigures, Pressure, ThermalState, VolumeFigures};
 use crate::whatswrong::Action;
 
 /// The panel's window key: `--window menubar` renders it headless.
@@ -197,8 +197,8 @@ pub fn snapshot(s: &App) -> Snapshot {
         Vec::new()
     };
     let mem = sys.memory.last.as_ref().map(|m| Mem {
-        pressure: m.pressure,
-        free_pct: m.free_pct,
+        pressure: m.pressure(),
+        free_pct: m.free_pct(),
     });
     let memory = if mem.as_ref().is_some_and(|m| m.free_pct.is_some()) {
         last(
@@ -211,9 +211,9 @@ pub fn snapshot(s: &App) -> Snapshot {
         Vec::new()
     };
     // The top few by reference; only those get an owned name.
-    let mut leaders: Vec<&Process> = Vec::with_capacity(BUSIEST + 1);
+    let mut leaders: Vec<&Info> = Vec::with_capacity(BUSIEST + 1);
     if procs {
-        let before = |a: &Process, b: &Process| {
+        let before = |a: &Info, b: &Info| {
             b.cpu_pct
                 .total_cmp(&a.cpu_pct)
                 .then(a.pid.cmp(&b.pid))
@@ -233,10 +233,10 @@ pub fn snapshot(s: &App) -> Snapshot {
     let busiest: Vec<Busy> = leaders
         .into_iter()
         .map(|p| Busy {
-            pid: p.pid,
+            pid: p.pid32(),
             name: p.name().into_owned(),
             cpu: p.cpu_pct,
-            rss_kib: p.rss_kib,
+            rss_kib: p.rss(),
         })
         .collect();
     let disk = sys
@@ -245,7 +245,7 @@ pub fn snapshot(s: &App) -> Snapshot {
         .max_by(|a, b| a.used_pct().total_cmp(&b.used_pct()))
         .map(|v| Disk {
             label: v.label(),
-            avail: v.avail,
+            avail: v.avail(),
             used_pct: v.used_pct(),
         });
     let cores = sys.load.last.as_ref().map_or(0, |l| l.cpus as usize);
@@ -654,13 +654,13 @@ mod tests {
         let s = alert_app();
         let snap = snapshot(&s);
         assert_eq!(snap.busiest.len(), BUSIEST);
-        let mut want: Vec<(f64, u32)> = s.procs.iter().map(|p| (p.cpu_pct, p.pid)).collect();
+        let mut want: Vec<(f64, u32)> = s.procs.iter().map(|p| (p.cpu_pct, p.pid32())).collect();
         want.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let got: Vec<(f64, u32)> = snap.busiest.iter().map(|b| (b.cpu, b.pid)).collect();
         assert_eq!(got, want[..BUSIEST].to_vec());
         let p = s.process(got[0].1).unwrap();
         assert_eq!(snap.busiest[0].name, p.name());
-        assert_eq!(snap.busiest[0].rss_kib, p.rss_kib);
+        assert_eq!(snap.busiest[0].rss_kib, p.rss());
     }
 
     #[test]
@@ -816,7 +816,7 @@ mod tests {
         let mut s = alert_app();
         Go::Machine.apply(&mut s);
         assert_eq!(s.nav, Nav::System);
-        let pid = s.procs[0].pid;
+        let pid = s.procs[0].pid32();
         Go::Process(pid).apply(&mut s);
         assert_eq!(s.selected, Some(pid));
         Go::Overview.apply(&mut s);

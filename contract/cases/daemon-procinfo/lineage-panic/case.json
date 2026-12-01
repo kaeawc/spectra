@@ -1,0 +1,15 @@
+{
+  "work": {
+    "lineage.report": {
+      "panic": "boom"
+    }
+  },
+  "requests": [
+    {
+      "method": "lineage.report",
+      "params": {
+        "pid": 1
+      }
+    }
+  ]
+}

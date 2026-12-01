@@ -1,0 +1,14 @@
+flag provided but not defined: -bogus
+Usage of spectra updates:
+  -grep string
+    	Regex filter for history; substring filter for logs
+  -history
+    	Show system_profiler install history
+  -json
+    	Emit JSON
+  -max-lines int
+    	Maximum entries (default 5000)
+  -since duration
+    	Look back duration (default: 30d for logs, all history)
+  -source string
+    	History source filter: apple or third-party

@@ -1,0 +1,133 @@
+{
+  "files": [
+    {
+      "path": "/Users/user/Downloads/._tool.pkg"
+    },
+    {
+      "path": "/Users/user/Downloads/broken.bin",
+      "error": "xattr /Users/user/Downloads/broken.bin: exit status 1"
+    },
+    {
+      "path": "/Users/user/Downloads/garbage.dmg",
+      "attrs": [
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        },
+        {
+          "name": "com.apple.metadata:kMDItemWhereFroms",
+          "class": "where-froms"
+        },
+        {
+          "name": "com.apple.cs.CodeDirectory",
+          "class": "security"
+        },
+        {
+          "name": "com.apple.security.flags",
+          "class": "security"
+        }
+      ]
+    },
+    {
+      "path": "/Users/user/Downloads/notes.txt"
+    },
+    {
+      "path": "/Users/user/Downloads/quiet.bin",
+      "attrs": [
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        },
+        {
+          "name": "com.apple.metadata:kMDItemWhereFroms",
+          "class": "where-froms"
+        },
+        {
+          "name": "com.apple.lastuseddate#PS",
+          "class": "other"
+        }
+      ]
+    },
+    {
+      "path": "/Users/user/Downloads/sub/a.txt"
+    },
+    {
+      "path": "/Users/user/Downloads/sub/deep.zip",
+      "attrs": [
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        },
+        {
+          "name": "com.apple.rootless",
+          "class": "security"
+        }
+      ],
+      "quarantine": {
+        "flags": "0081"
+      }
+    },
+    {
+      "path": "/Users/user/Downloads/sub/long.dmg",
+      "attrs": [
+        {
+          "name": "com.apple.metadata:kMDItemWhereFroms",
+          "class": "where-froms"
+        },
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        }
+      ],
+      "quarantine": {
+        "agent": "Firefox Nightly",
+        "flags": "01c1"
+      },
+      "where_froms": [
+        "https://downloads.example.com/releases/stable/segment/segment/segment/segment/segment/segment/segment/segment/Tool-1.2.3-universal.dmg",
+        "http://plain.example.com/a b",
+        "https://x.example/ét"
+      ]
+    },
+    {
+      "path": "/Users/user/Downloads/tool.pkg",
+      "attrs": [
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        },
+        {
+          "name": "com.apple.metadata:kMDItemWhereFroms",
+          "class": "where-froms"
+        },
+        {
+          "name": "com.apple.provenance",
+          "class": "provenance"
+        },
+        {
+          "name": "com.apple.macl",
+          "class": "security"
+        },
+        {
+          "name": "com.apple.FinderInfo",
+          "class": "other"
+        }
+      ],
+      "quarantine": {
+        "agent": "Safari",
+        "timestamp": "2024-08-30T10:50:40Z",
+        "flags": "0083"
+      },
+      "where_froms": [
+        "https://dl.example.com/tool.pkg_",
+        "https://example.com/"
+      ],
+      "apple_double": true
+    }
+  ],
+  "scanned": 9,
+  "quarantined": 5,
+  "provenanced": 1,
+  "with_where_froms": 4,
+  "with_apple_double": 1
+}

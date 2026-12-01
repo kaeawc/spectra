@@ -6,8 +6,8 @@ Spectra can do. This page captures the analysis behind the current
 release packaging now present in-tree, and why the Mac App Store is out
 of scope for the full product.
 
-Spectra also ships Linux archives. `scripts/dist.sh` cross-builds
-`linux_amd64` and `linux_arm64` tarballs (static, `CGO_ENABLED=0`)
+Spectra also ships Linux archives. The release workflow builds
+`linux_amd64` and `linux_arm64` tarballs (static musl, on native runners)
 alongside the macOS ones, and each Linux archive includes the systemd unit
 templates in `packaging/systemd/`. On Linux the daemon installs as a
 `systemctl --user` unit and the privileged helper as a systemd system unit
@@ -74,8 +74,8 @@ worth the engineering for that capability slice.
 Source build is the only supported channel today. It keeps distribution
 honest while the product surface is still changing quickly:
 
-- `make build` produces the unprivileged CLI.
-- `make build-all` produces both `spectra` and `spectra-helper`.
+- `make build` (or its alias `make build-all`) produces `spectra`,
+  `spectra-helper` and `spectra-mcp` from the Rust workspace.
 - `spectra install-helper` copies the helper to
   `/Library/PrivilegedHelperTools/spectra-helper`, writes
   `/Library/LaunchDaemons/dev.spectra.helper.plist`, and loads it with
@@ -174,6 +174,14 @@ Signed archives can be submitted with:
 ```bash
 NOTARY_PROFILE=spectra-notary make notarize
 ```
+
+The desktop app (`desktop/`) ships in the same release as
+`spectra-desktop_<tag>_darwin_<arch>.tar.gz`, holding a `Spectra.app` bundle rather than bare
+binaries. `scripts/dist-desktop.sh` builds it, and the release workflow signs and notarizes it
+with the same identity and the same notary submission as the CLI binaries
+(`scripts/release-darwin-targets.sh` says what is signed in each archive kind). Its checksums,
+attestations and SBOM sit beside the CLI archives'; it is not in the signed release manifest,
+which lists one CLI artifact per platform.
 
 The repo cannot provide Developer ID credentials or a notary keychain
 profile. Those remain release-owner inputs. A future cask can either

@@ -1,0 +1,10 @@
+{
+  "report": {
+    "total_shallow_bytes": 52200,
+    "reachable_objects": 127,
+    "reachable_bytes": 52200,
+    "threshold_percent": 100,
+    "suspects": null
+  },
+  "findings": []
+}

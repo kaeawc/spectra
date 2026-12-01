@@ -1,0 +1,52 @@
+[
+  {
+    "ID": "snap-20261123T093000Z-0007",
+    "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+    "TakenAt": "2026-11-23T09:30:00Z",
+    "Kind": "live",
+    "Tag": "",
+    "Name": "",
+    "SpectraVer": "0.9.0",
+    "AppCount": 0
+  },
+  {
+    "ID": "snap-20261123T090000Z-0006",
+    "MachineUUID": "0123456789abcdef0123456789abcdef",
+    "TakenAt": "2026-11-23T09:00:00Z",
+    "Kind": "live",
+    "Tag": "",
+    "Name": "",
+    "SpectraVer": "0.9.1",
+    "AppCount": 0
+  },
+  {
+    "ID": "snap-20261123T080000Z-0005",
+    "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+    "TakenAt": "2026-11-23T08:00:00Z",
+    "Kind": "live",
+    "Tag": "",
+    "Name": "",
+    "SpectraVer": "0.9.0",
+    "AppCount": 0
+  },
+  {
+    "ID": "snap-20261122T090000Z-0003",
+    "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+    "TakenAt": "2026-11-22T09:00:00Z",
+    "Kind": "live",
+    "Tag": "auto",
+    "Name": "",
+    "SpectraVer": "0.9.0",
+    "AppCount": 0
+  },
+  {
+    "ID": "snap-20261121T090000Z-0002",
+    "MachineUUID": "00000000-0000-4000-8000-0000000000AA",
+    "TakenAt": "2026-11-21T09:00:00.5Z",
+    "Kind": "live",
+    "Tag": "",
+    "Name": "",
+    "SpectraVer": "0.9.0",
+    "AppCount": 2
+  }
+]

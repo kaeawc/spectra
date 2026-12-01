@@ -1,0 +1,28 @@
+PID           777
+Main class    -
+JDK vendor    Ubuntu
+JDK version   21.0.5
+Posture       virtual-thread-production-baseline
+Java home     /usr/lib/jvm/java-21-openjdk-amd64
+JDK install   -
+JDK source    -
+VM args       -Xmx512m
+VM flags      -
+Threads       1
+
+Diagnostics:
+  jvm.jcmd                     available   jcmd <pid> help
+  jvm.thread_dump.platform     available   jcmd <pid> Thread.print
+  jvm.thread_dump.virtual      available   jcmd <pid> Thread.dump_to_file -format=json <path>
+  jvm.jfr.virtual_threads      available   jcmd <pid> JFR.start settings=profile
+  jvm.jstat.gc                 available   jstat -gc <pid>
+  jvm.jfr.control              available   jcmd <pid> JFR.start
+  jvm.native_memory            available   jcmd <pid> VM.native_memory summary
+  jvm.jmx.local                available   jcmd <pid> ManagementAgent.status
+
+System properties:
+  java.home                       /usr/lib/jvm/java-21-openjdk-amd64
+  java.vendor                     Ubuntu
+  java.version                    21.0.5
+  os.name                         Linux
+  user.dir                        /opt/app

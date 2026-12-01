@@ -1,0 +1,1 @@
+decode impact inputs: json: cannot unmarshal number -1 into Go struct field .interrupt_wakeups of type uint64

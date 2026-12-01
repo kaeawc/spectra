@@ -1,0 +1,54 @@
+//! Replays the protocol cases of `contract/cases/mcp/`: stdio transcripts recorded from the Go
+//! server (`internal/mcp/mcp_contract_test.go`). Each request line goes to a running server and,
+//! when it is a call, its reply is read before the next line goes out; every byte the server
+//! wrote must match Go's, newline framing included, and so must the exit (1 when the session
+//! ended on a transport error). Cases named `tool-*` belong to `tests/tools_*.rs` and `session-*` to `tests/session.rs`; the resource, prompt, completion and
+//! subscription cases to `tests/proto.rs`.
+
+mod common;
+
+use std::time::Duration;
+
+use common::{Input, config, replay};
+use serde_json::value::RawValue;
+use spectra_mcp::{CallCtx, Registry, Server, ToolResult, tool_text};
+
+/// The recording's spawns tool: its process collection blocks until the call is cancelled.
+fn blocking_spawns(ctx: &CallCtx, _: Option<&RawValue>) -> ToolResult {
+    while !ctx.cancel.wait_timeout(Duration::from_millis(5)) {}
+    tool_text(&"cancelled")
+}
+
+fn server() -> Server {
+    let mut reg = Registry::new();
+    reg.register_job("spawns", blocking_spawns, |_| Ok(String::new())).expect("register spawns");
+    Server::new(reg, config())
+}
+
+/// The cases of resources, prompts, completions and subscriptions replay in `tests/proto.rs`.
+fn is_proto(name: &str) -> bool {
+    ["resources-", "prompts-", "completion-", "subscribe-", "listen-"].iter().any(|p| name.starts_with(p))
+}
+
+#[test]
+fn mcp_cases_match_go() {
+    let cases = spectra_contract::cases("mcp");
+    assert!(cases.len() >= 20, "expected the recorded MCP transcripts, found {}", cases.len());
+    for case in cases.into_iter().filter(|c| !c.name.starts_with("tool-") && !c.name.starts_with("session-") && !is_proto(&c.name)) {
+        let input: Input = case.input();
+        let (stdout, exit) = replay(server(), &input.requests);
+        case.assert_stdout(&stdout);
+        case.assert_exit(exit);
+    }
+}
+
+#[test]
+fn tools_list_is_gos_bytes() {
+    let case = spectra_contract::cases("mcp").into_iter().find(|c| c.name == "tools-list").expect("tools-list case");
+    let input: Input = case.input();
+    let (got, _) = replay(server(), &input.requests);
+    case.assert_stdout(&got);
+    let line = got.split(|&c| c == b'\n').rfind(|l| !l.is_empty()).map(<[u8]>::to_vec).unwrap_or_default();
+    let tools: serde_json::Value = serde_json::from_slice(&line).expect("json");
+    assert_eq!(tools["result"]["tools"].as_array().map(Vec::len), Some(36), "Go's tools/list has 36 tools");
+}

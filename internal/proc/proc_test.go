@@ -50,6 +50,25 @@ func TestOS_Run_NonZeroExitNotAnError(t *testing.T) {
 	}
 }
 
+func TestOS_Run_SignalSetsExitText(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses POSIX shell")
+	}
+	t.Parallel()
+
+	res, err := OS{}.Run(context.Background(), Cmd{Name: "sh", Args: []string{"-c", "kill -KILL $$"}})
+	if err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+	if res.ExitCode != -1 || res.ExitText != "signal: killed" {
+		t.Fatalf("got ExitCode %d ExitText %q, want -1 and \"signal: killed\"", res.ExitCode, res.ExitText)
+	}
+	res, _ = OS{}.Run(context.Background(), Cmd{Name: "sh", Args: []string{"-c", "exit 7"}})
+	if res.ExitText != "exit status 7" {
+		t.Fatalf("ExitText = %q, want \"exit status 7\"", res.ExitText)
+	}
+}
+
 func TestOS_Run_StdinPassed(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses POSIX cat")

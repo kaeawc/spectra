@@ -1,0 +1,16 @@
+core:          /cores/core.104
+executable:    /opt/JDK-17/bin/server
+format:        mach-o-core
+architecture:  CpuArm64
+size:          56 bytes
+runtime:       jvm
+analyzers:     jvm-serviceability-agent
+serviceability_agent: offline JVM inspection requires a matching JDK for the crashed JVM
+
+Suggested commands:
+  jhsdb jstack --exe /opt/JDK-17/bin/server --core /cores/core.104
+    Extract Java and native thread state from a crashed JVM core
+  jhsdb jmap --histo --exe /opt/JDK-17/bin/server --core /cores/core.104
+    Extract a heap class histogram from a crashed JVM core
+  jhsdb jmap --binaryheap --dumpfile <heap.hprof> --exe /opt/JDK-17/bin/server --core /cores/core.104
+    Write an HPROF heap dump from a crashed JVM core

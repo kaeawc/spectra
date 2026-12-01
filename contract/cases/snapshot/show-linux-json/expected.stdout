@@ -1,0 +1,134 @@
+{
+  "id": "snap-20261123T090000Z-0006",
+  "taken_at": "2026-11-23T09:00:00Z",
+  "kind": "live",
+  "host": {
+    "hostname": "ci-runner",
+    "machine_uuid": "0123456789abcdef0123456789abcdef",
+    "os_name": "Ubuntu",
+    "os_version": "24.04",
+    "cpu_brand": "AMD EPYC 7763",
+    "cpu_cores": 4,
+    "ram_bytes": 17179869184,
+    "architecture": "amd64",
+    "uptime_seconds": 600,
+    "memory": {
+      "physical_bytes": 17179869184,
+      "page_size_bytes": 0,
+      "wired": 0,
+      "active": 0,
+      "inactive": 0,
+      "speculative": 0,
+      "free": 0,
+      "purgeable": 0,
+      "file_backed": 2147483648,
+      "anonymous": 5368709120,
+      "compressor_occupied": 0,
+      "compressor_stored": 0,
+      "compressor_ratio": 0,
+      "swap": {
+        "total_bytes": 0,
+        "used_bytes": 0,
+        "free_bytes": 0,
+        "encrypted": false
+      },
+      "pressure_level": "Normal",
+      "pressure_free_percent": 56.25,
+      "compressions": 0,
+      "decompressions": 0,
+      "swap_ins": 0,
+      "swap_outs": 0,
+      "collected_at": "2026-11-23T09:00:00Z",
+      "os": "linux",
+      "available_bytes": 9663676416,
+      "pressure_reason": "MemAvailable 56% of RAM"
+    },
+    "time_machine": {
+      "status": {
+        "running": false,
+        "percent": 0,
+        "first_backup": false
+      },
+      "destinations": null,
+      "local_snapshots": null,
+      "auto_backup_enabled": false,
+      "scheduler_loaded": false,
+      "collected_at": "0001-01-01T00:00:00Z"
+    }
+  },
+  "host_facts": {
+    "hostname": "ci-runner",
+    "architecture": "amd64",
+    "os_product_name": "Ubuntu",
+    "hardware": {},
+    "boot_time": "0001-01-01T00:00:00Z",
+    "uptime": 600000000000,
+    "load_averages": {
+      "at": "0001-01-01T00:00:00Z"
+    }
+  },
+  "apps": null,
+  "toolchains": {
+    "brew": {},
+    "env": {}
+  },
+  "power": {
+    "on_battery": false,
+    "battery_pct": 0,
+    "thermal_pressure": "nominal",
+    "thermal_throttled": false
+  },
+  "system_limits": {
+    "pty": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "files": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "max_files_per_proc": 0,
+    "procs": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "procs_per_uid": {
+      "limit": 0,
+      "current": 0,
+      "pct": 0,
+      "warn": false,
+      "critical": false
+    },
+    "collected_at": "0001-01-01T00:00:00Z"
+  },
+  "fd_limit": {},
+  "network": {
+    "proxy": {},
+    "vpn_active": false
+  },
+  "storage": {
+    "user_library_bytes": 0,
+    "app_caches_bytes": 0
+  },
+  "services": {
+    "jobs": null,
+    "collected_at": "0001-01-01T00:00:00Z"
+  },
+  "updates": {
+    "entries": null,
+    "history": {
+      "entries": null,
+      "collected_at": "0001-01-01T00:00:00Z"
+    },
+    "files_read": null
+  }
+}

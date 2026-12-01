@@ -1,0 +1,26 @@
+.: 5.0M allocated, 10 files, 7 directories, 1234ms
+
+Top directories (cumulative):
+      4.9M  proj
+      3.9M  proj/assets
+       60K  proj/data
+       16K  proj/src
+        4K  proj/data/empty
+        4K  proj/locked
+
+Top files:
+      2.9M  proj/assets/big.bin
+      1.0M  proj/assets/sparse.img  (apparent 1.0G)
+      980K  proj/build.log
+       72K  file.bin
+       52K  proj/data/link.bin
+        8K  proj/src/main.go  (apparent 4K)
+        4K  proj/assets/compressed.dat  (apparent 97K)
+        4K  proj/src/util.go  (apparent 1K)
+         -  link  (apparent 10B)
+         -  proj/shortcut  (apparent 14B)
+
+Unreadable (1):
+  proj/locked: open /work/proj/locked: permission denied
+
+2 directories skipped (other filesystems or already visited); use --cross-mounts to descend into other filesystems

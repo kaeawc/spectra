@@ -1,0 +1,18 @@
+invalid value "soon" for flag -duration: parse error
+usage: spectra fswatch <path> [--duration 30s] [--interval 1s] [--top 10] [--max-entries N] [--holders-timeout 10s] [--json]
+
+Watch a directory tree by polling and report what keeps changing.
+Note: polling misses files that appear and vanish between polls; multiple writes within one interval count as one modification.
+
+  -duration duration
+    	How long to watch (Ctrl-C stops early) (default 30s)
+  -holders-timeout duration
+    	Total time allowed for naming holders of the busiest files (0 disables holder lookup) (default 10s)
+  -interval duration
+    	Polling interval (default 1s)
+  -json
+    	Emit one JSON object at the end instead of streaming text
+  -max-entries int
+    	Maximum tracked entries before the tree is reported as truncated (default 200000)
+  -top int
+    	Show the top N busiest files and directories (default 10)

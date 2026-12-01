@@ -1,0 +1,41 @@
+[
+  {
+    "op": "run",
+    "name": "dseditgroup",
+    "args": [
+      "-o",
+      "read",
+      "_spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "dseditgroup",
+    "args": [
+      "-o",
+      "edit",
+      "-a",
+      "alice",
+      "-t",
+      "user",
+      "_spectra"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "mkdir",
+    "args": [
+      "-p",
+      "/Library/PrivilegedHelperTools"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "cp",
+    "args": [
+      "/usr/local/bin/spectra-helper",
+      "/Library/PrivilegedHelperTools/spectra-helper"
+    ],
+    "error": "exit status 1"
+  }
+]

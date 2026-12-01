@@ -1,0 +1,5 @@
+=== storage growth (2026-01-03 06:00 → 2025-12-31 18:00, -2.5 days) ===
+total growth: -5300 B
+note: non-positive interval between snapshots; rates are zero
+        GROWTH       PER DAY  CATEGORY    AREA
+        1000 B         0 B/d  volume      /data

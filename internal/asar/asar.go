@@ -58,7 +58,12 @@ func ParseFile(path string) (*Archive, error) {
 		return nil, err
 	}
 	defer f.Close()
+	return ParseReader(f)
+}
 
+// ParseReader parses the asar header at the start of r, reading only the
+// header bytes.
+func ParseReader(f io.Reader) (*Archive, error) {
 	prefix := make([]byte, 16)
 	if _, err := io.ReadFull(f, prefix); err != nil {
 		return nil, fmt.Errorf("asar: read header prefix: %w", err)

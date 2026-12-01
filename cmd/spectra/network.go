@@ -26,6 +26,9 @@ var (
 	networkCaptureStop = func(handle string) (map[string]any, error) {
 		return helperclient.New().NetCaptureStop(handle)
 	}
+	networkFirewallRules = func() (map[string]any, error) {
+		return helperclient.New().FirewallRules()
+	}
 	networkCaptureSummarize = func(path string, limit int) (netcap.PCAPSummary, error) {
 		f, err := os.Open(path)
 		if err != nil {
@@ -37,6 +40,10 @@ var (
 	networkDiagnose = func(ctx context.Context, opts netdiag.Options) (netdiag.Report, error) {
 		return netdiag.Diagnose(ctx, opts)
 	}
+	// networkHost and networkRunner are what `network` and `network
+	// connections` read; contract tests point them at a fixture.
+	networkHost   netstate.Host
+	networkRunner netstate.CmdRunner = netstate.DefaultRunner
 )
 
 func runNetwork(args []string) int {
@@ -72,7 +79,7 @@ func runNetwork(args []string) int {
 		return 2
 	}
 
-	state := netstate.Collect(netstate.DefaultRunner)
+	state := netstate.CollectOn(networkHost, networkRunner)
 
 	if *asJSON {
 		enc := json.NewEncoder(os.Stdout)
@@ -533,7 +540,7 @@ func runNetworkFirewall(args []string) int {
 		return 2
 	}
 
-	result, err := helperclient.New().FirewallRules()
+	result, err := networkFirewallRules()
 	if err != nil {
 		if helperclient.IsUnavailable(err) {
 			fmt.Fprintln(os.Stderr, "privileged helper not running; install with: sudo spectra install-helper")
@@ -569,7 +576,7 @@ func runNetworkConnections(args []string) int {
 		return 2
 	}
 
-	conns := netstate.CollectConnections(netstate.DefaultRunner)
+	conns := netstate.CollectConnections(networkRunner)
 
 	var filtered []netstate.Connection
 	for _, c := range conns {

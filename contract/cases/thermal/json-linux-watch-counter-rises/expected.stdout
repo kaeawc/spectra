@@ -1,0 +1,32 @@
+{
+  "os": "linux",
+  "verdict": "throttled",
+  "evidence": "cpu0/thermal_throttle/package_throttle_count rose 3 -\u003e 5 during watch",
+  "findings": [
+    {
+      "verdict": "throttled",
+      "evidence": "cpu0/thermal_throttle/package_throttle_count rose 3 -\u003e 5 during watch"
+    }
+  ],
+  "zones": [
+    {
+      "name": "thermal_zone0",
+      "type": "",
+      "temp_c": 40
+    }
+  ],
+  "throttle_counts": {
+    "cpu0/thermal_throttle/package_throttle_count": 3
+  },
+  "notes": [
+    "cpu0/thermal_throttle/package_throttle_count is 3 (cumulative since boot; use --watch to see whether it is rising)"
+  ],
+  "samples": 3,
+  "counter_increases": [
+    {
+      "path": "cpu0/thermal_throttle/package_throttle_count",
+      "from": 3,
+      "to": 5
+    }
+  ]
+}

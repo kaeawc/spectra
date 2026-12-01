@@ -1,0 +1,25 @@
+VM memory diagnostics for PID 4012
+
+Heap
+Command  jcmd 4012 GC.heap_info
+Error    exit status 1
+
+Metaspace
+Command  jcmd 4012 VM.metaspace
+Error    exit status 1
+
+Native memory
+Command  jcmd 4012 VM.native_memory summary
+Error    exit status 1
+
+Class loaders
+Command  jcmd 4012 VM.classloader_stats
+Error    exit status 1
+
+Code cache
+Command  jcmd 4012 Compiler.codecache
+Error    exit status 1
+
+Code heap
+Command  jcmd 4012 Compiler.CodeHeap_Analytics
+Error    exit status 1

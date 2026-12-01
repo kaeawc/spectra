@@ -1,0 +1,122 @@
+{
+  "args": [
+    "whatswrong",
+    "--json"
+  ],
+  "host": {
+    "load": {
+      "memory_pressure": "critical",
+      "pressure_level": 4,
+      "swap_used_mb": 6000,
+      "swap_total_mb": 8192
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "nominal",
+      "thermal_throttled": false
+    },
+    "procs": [
+      {
+        "pid": 300,
+        "ppid": 1,
+        "uid": 0,
+        "command": "Finder",
+        "full_command_line": "",
+        "rss_kib": 150000,
+        "vsize_kib": 0,
+        "thread_count": 0,
+        "cpu_pct": 2,
+        "cpu_percent": 0,
+        "mem_percent": 0,
+        "start_time": "0001-01-01T00:00:00Z",
+        "started_at": "0001-01-01T00:00:00Z"
+      }
+    ],
+    "cpus": 8,
+    "self_pid": 999,
+    "watch": {
+      "alerts": [
+        {
+          "id": "a1",
+          "key": "memory.pressure",
+          "severity": "critical",
+          "title": "Memory pressure is critical",
+          "detail": "daemon detail",
+          "state": "firing",
+          "fired_at": "2026-11-22T08:55:00Z"
+        },
+        {
+          "id": "a2",
+          "key": "disk.free",
+          "severity": "critical",
+          "title": "Data disk nearly full",
+          "detail": "4.0 GB free",
+          "state": "firing",
+          "fired_at": "2026-11-22T08:55:00Z"
+        },
+        {
+          "id": "a3",
+          "key": "load.high",
+          "severity": "warning",
+          "title": "Load is high",
+          "detail": "load1 12.00 on 8 cpus",
+          "state": "firing",
+          "fired_at": "2026-11-22T08:56:00Z"
+        }
+      ],
+      "samples": [
+        {
+          "at": "2026-11-22T08:57:00Z",
+          "ncpu": 0,
+          "load1": 9.5,
+          "load5": 7.25,
+          "load15": 4,
+          "memory_pressure": "normal",
+          "swap_used_mb": 0,
+          "mem_free_pct": 0,
+          "limits": null,
+          "data_free_gb": 0,
+          "thermal_throttled": false,
+          "kinds": null,
+          "top_cpu": null,
+          "self_cpu_pct": 0
+        },
+        {
+          "at": "2026-11-22T08:59:00Z",
+          "ncpu": 0,
+          "load1": 11.125,
+          "load5": 8,
+          "load15": 5.5,
+          "memory_pressure": "warn",
+          "swap_used_mb": 0,
+          "mem_free_pct": 0,
+          "limits": null,
+          "data_free_gb": 0,
+          "thermal_throttled": false,
+          "kinds": null,
+          "top_cpu": null,
+          "self_cpu_pct": 0
+        },
+        {
+          "at": "2026-11-22T08:58:00Z",
+          "ncpu": 0,
+          "load1": 10,
+          "load5": 7.5,
+          "load15": 4.5,
+          "memory_pressure": "normal",
+          "swap_used_mb": 0,
+          "mem_free_pct": 0,
+          "limits": null,
+          "data_free_gb": 0,
+          "thermal_throttled": false,
+          "kinds": null,
+          "top_cpu": null,
+          "self_cpu_pct": 0
+        }
+      ]
+    }
+  },
+  "now": "2026-11-22T09:00:00Z",
+  "os": "darwin"
+}

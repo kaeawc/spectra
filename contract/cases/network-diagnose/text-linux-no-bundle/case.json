@@ -1,0 +1,37 @@
+{
+  "args": [
+    "--ports",
+    "443",
+    "api.example.test"
+  ],
+  "certs": {
+    "api": "-----BEGIN CERTIFICATE-----\nMIIDMzCCAhugAwIBAgIBCjANBgkqhkiG9w0BAQsFADApMRUwEwYDVQQKEwxTcGVj\ndHJhIFRlc3QxEDAOBgNVBAsTB0lzc3VpbmcwHhcNMjYwNTAxMTIwMDAwWhcNMjcw\nNTAxMTIwMDAwWjCBuDELMAkGA1UEBhMCVVMxDTALBgNVBAgTBE9oaW8xEDAOBgNV\nBAcMB1rDvHJpY2gxEjAQBgNVBAkTCSBNYWluIFN0IDEOMAwGA1UEERMFMTIzNDUx\nKTARBgNVBAoTClNlY29uZCtPcmcwFAYDVQQKEw1FeGFtcGxlLCBJbmMuMQ4wDAYD\nVQQLDAUjRWRnZTEZMBcGA1UEAxMQYXBpLmV4YW1wbGUudGVzdDEOMAwGA1UEBRMF\nU04tNDIwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASWK9daNhvYcVxe/uK1oHmd\nWuJ0D/c/ly/7PJ6gxcWs5u7Z4Ivsw4IKHUkbFPc436nhw5/V3Pos0LcsyA62hebj\no4GgMIGdMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNV\nHRMBAf8EAjAAMB8GA1UdIwQYMBaAFIWRATZk09aetdYrVDsdmDgpsXSzMEcGA1Ud\nEQRAMD6CEGFwaS5leGFtcGxlLnRlc3SCEiouY2RuLmV4YW1wbGUudGVzdIcEwAAC\nCocQIAENuAAAAAAAAAAAAAAAEDANBgkqhkiG9w0BAQsFAAOCAQEADs11pwqYhgtT\nqrHuSLH6eLL8oDedeIQto7vzkuvAlphgO7H21it1WyAW8ef8TcZhEdpbWoe/A0ib\nnA9eMgdq915F5lUFOo7koLibiIN957h+h6Sy/6qMSPNB+ZFE1amkMm80VblCNNwk\n0YALx2k18B+el1tMRQYaHJf3LCutHqJNUWx+BnWOx2AcTR9FhkDlLLtsANTpO96i\nmbwExS4fwZa1nhskNMnNjjItMlnWrbgjD5mQhAME8+eSYMxYq+faS3SzPZiP6BWD\nhUIP+fU00O5xsp9mFfCQuqbYJrmMLSNUbeudWfbatcPRkHjWfqD2mIVSw8QNwPGv\nKMtNjCtjsg==\n-----END CERTIFICATE-----\n",
+    "issuing": "-----BEGIN CERTIFICATE-----\nMIICqDCCAi+gAwIBAgIBAjAKBggqhkjOPQQDAzBDMQswCQYDVQQGEwJVUzEVMBMG\nA1UEChMMU3BlY3RyYSBUZXN0MR0wGwYDVQQDExRTcGVjdHJhIFRlc3QgUm9vdCBD\nQTAeFw0yMTAxMDExMjAwMDBaFw0zNTAxMDExMjAwMDBaMCkxFTATBgNVBAoTDFNw\nZWN0cmEgVGVzdDEQMA4GA1UECxMHSXNzdWluZzCCASIwDQYJKoZIhvcNAQEBBQAD\nggEPADCCAQoCggEBANar685iBWOzf2HiKc35pcl9wk81mL1bTLvTyCOCo76jEeZ7\nScb+o+YU0faWy9LANv56rUNP6mCXMMiub4CdkyC+KGUBKCV+dHaJE9CML/+8QNfK\n/PyxX0mfKkmjfazacL7YiUU8W11WiQqqo5GYOuJDVwuGRKljxQ33ZZZLEyoQJvTV\nmSfaGopoRXln1xpbPbjOGoZf25GdkcA/jY3F1CKnFM7coxz1vLYWQ2FgD37IrtmT\nmonYTRkV96kS7IdB/trzxdx62YiyB+xbb0H3Ldkzj3+2HSEbrSH+2EXwSV8/XPvA\n2OSv3ezqBURWrA57I0PIfxwMFuBj9reAMW3KHzUCAwEAAaNjMGEwDgYDVR0PAQH/\nBAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFIWRATZk09aetdYrVDsd\nmDgpsXSzMB8GA1UdIwQYMBaAFCf8dEW4kuiRh3VJkUYtUGANK16VMAoGCCqGSM49\nBAMDA2cAMGQCMEhdqONneQRNZDLfgPY4WxYXeu9Etn2O5YtkUdjr3PuybACbEhC0\nCzEFPWEYb3OtzwIwDwigTkjeNN9iv8ETTrdFeDSHirY0Oxvy3Ua6W1hYvt60zAPy\naxmk703mvB1BEU8y\n-----END CERTIFICATE-----\n"
+  },
+  "dials": {
+    "api.example.test:443": "",
+    "api.example.test:8443": ""
+  },
+  "handshakes": {
+    "api.example.test:443": {
+      "duration_ms": 5,
+      "version": 772,
+      "chain": [
+        "api",
+        "issuing"
+      ]
+    },
+    "api.example.test:8443": {
+      "duration_ms": 6,
+      "unverified": true,
+      "chain": [
+        "api"
+      ]
+    }
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "roots": null,
+  "tz_offset": -21600
+}

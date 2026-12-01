@@ -80,6 +80,10 @@ func ReadSpotlightPrefs() (SpotlightPrefs, error) {
 	return spotlightPrefsFromValue(d.Root), nil
 }
 
+// TimeMachinePrefsFromValue reads TMPrefs from a decoded preferences plist,
+// for callers that read the file through their own filesystem seam.
+func TimeMachinePrefsFromValue(root Value) TMPrefs { return timeMachinePrefsFromValue(root) }
+
 func timeMachinePrefsFromValue(root Value) TMPrefs {
 	return TMPrefs{
 		AutoBackup:         boolKey(root, "AutoBackup", "AutoBackupEnabled"),

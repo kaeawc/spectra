@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 
 	"github.com/kaeawc/spectra/internal/hostos"
@@ -30,7 +31,29 @@ type CollectOptions struct {
 	// EnvLookup reads named environment variables. Defaults to os.LookupEnv.
 	// Inject a fake in tests to avoid mutating process environment.
 	EnvLookup EnvLookup
+	// OS selects the per-OS defaults; the zero value is the host.
+	OS hostos.Kind
+	// Arch is the GOARCH in asdf's Go tool directory; defaults to runtime.GOARCH.
+	Arch string
+	// FS reads the filesystem. Defaults to the real one.
+	FS FS
 }
+
+// FS is the filesystem the discoverers read: os.ReadDir, os.Stat and
+// os.ReadFile semantics.
+type FS interface {
+	ReadDir(name string) ([]os.DirEntry, error)
+	Stat(name string) (os.FileInfo, error)
+	ReadFile(name string) ([]byte, error)
+}
+
+type osFS struct{}
+
+func (osFS) ReadDir(name string) ([]os.DirEntry, error) { return os.ReadDir(name) }
+func (osFS) Stat(name string) (os.FileInfo, error)      { return os.Stat(name) }
+
+// ReadFile reads a fixed, well-known path under a JDK or tool install.
+func (osFS) ReadFile(name string) ([]byte, error) { return os.ReadFile(name) } // #nosec G304 -- discovery paths
 
 // CmdRunner abstracts exec.Command for testability.
 type CmdRunner func(name string, args ...string) ([]byte, error)
@@ -93,11 +116,11 @@ func Collect(ctx context.Context, opts CollectOptions) Toolchains {
 			return func(t *Toolchains) { t.Ruby = installs }, err
 		}),
 		run(func() (func(*Toolchains), error) {
-			chains, err := discoverRust(opts.Home)
+			chains, err := discoverRust(opts.FS, opts.Home)
 			return func(t *Toolchains) { t.Rust = chains }, err
 		}),
 		run(func() (func(*Toolchains), error) {
-			managers := discoverJVMManagers(opts.Home)
+			managers := discoverJVMManagers(opts.FS, opts.Home)
 			active := discoverActiveJVMManager(opts.Home, opts.CmdRunner)
 			return func(t *Toolchains) {
 				t.JVMManagers = managers
@@ -109,7 +132,7 @@ func Collect(ctx context.Context, opts CollectOptions) Toolchains {
 			return func(t *Toolchains) { t.BuildTools = buildTools }, nil
 		}),
 		run(func() (func(*Toolchains), error) {
-			snap := collectEnv()
+			snap := collectEnv(opts.EnvLookup)
 			return func(t *Toolchains) { t.Env = snap }, nil
 		}),
 	}
@@ -151,11 +174,21 @@ func CollectJDKs(ctx context.Context, opts CollectOptions) []JDKInstall {
 }
 
 func withDefaults(o CollectOptions) CollectOptions {
-	if o.Home == "" {
-		h, _ := os.UserHomeDir()
-		o.Home = h
+	if o.EnvLookup == nil {
+		o.EnvLookup = os.LookupEnv
 	}
-	linux := hostos.Current() == hostos.Linux
+	if o.Home == "" {
+		// os.UserHomeDir on Unix: $HOME, empty when unset.
+		o.Home, _ = o.EnvLookup("HOME")
+	}
+	o.OS = hostos.Resolve(o.OS)
+	if o.Arch == "" {
+		o.Arch = runtime.GOARCH
+	}
+	if o.FS == nil {
+		o.FS = osFS{}
+	}
+	linux := o.OS == hostos.Linux
 	if len(o.BrewCellars) == 0 {
 		if linux {
 			o.BrewCellars = []string{"/home/linuxbrew/.linuxbrew/Cellar", filepath.Join(o.Home, ".linuxbrew", "Cellar")}
@@ -175,9 +208,6 @@ func withDefaults(o CollectOptions) CollectOptions {
 	}
 	if o.CmdRunner == nil {
 		o.CmdRunner = execRunner
-	}
-	if o.EnvLookup == nil {
-		o.EnvLookup = os.LookupEnv
 	}
 	return o
 }

@@ -125,15 +125,35 @@ func DiscoverEnv(getenv func(string) string) []EnvHint {
 		switch {
 		case v.secret:
 			hint.Value = redacted
-		case strings.Contains(value, "://"):
+		case hasURLScheme(value):
 			hint.Value = RedactDSN(value)
 			hint.Engine = engineFromScheme(value)
+		case strings.Contains(value, "="), isMySQLDSNWithPassword(value), hasJDBCPrefix(value):
+			// libpq keyword form ("host=x password=y"), go-sql-driver's native DSN
+			// or a JDBC URL.
+			hint.Value = RedactDSN(value)
+		case holdsCredential(value):
+			// Anything else ("scott/s3cret@h:1521/svc", an Oracle user/password
+			// with no key) goes through the same net RedactDSN ends with.
+			hint.Value = redacted
 		default:
 			hint.Value = value
 		}
 		out = append(out, hint)
 	}
 	return out
+}
+
+// isMySQLDSNWithPassword reports whether value is go-sql-driver's native DSN
+// with a password in it, or one whose credentials cannot be bounded.
+func isMySQLDSNWithPassword(value string) bool {
+	_, status := maskMySQLDSN(value)
+	return status != mysqlSkip
+}
+
+func hasJDBCPrefix(value string) bool {
+	_, ok := cutJDBCPrefix(value)
+	return ok
 }
 
 func engineFromScheme(dsn string) Engine {

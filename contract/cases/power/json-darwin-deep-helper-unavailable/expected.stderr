@@ -1,0 +1,3 @@
+spectra power: privileged helper not installed.
+Install with: sudo spectra install-helper
+Falling back to L1+L2 (no-privilege) energy estimate.

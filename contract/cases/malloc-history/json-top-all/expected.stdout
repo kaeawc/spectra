@@ -1,0 +1,80 @@
+{
+  "pid": 4012,
+  "sites": [
+    {
+      "bytes": 9223372036854775807,
+      "calls": 5,
+      "stack": [
+        "thread_7fffc",
+        "huge"
+      ]
+    },
+    {
+      "bytes": 262144,
+      "calls": 16,
+      "stack": [
+        "thread_7fff8",
+        "start",
+        "main",
+        "-[Canvas render]",
+        "operator new(unsigned long)",
+        "malloc"
+      ]
+    },
+    {
+      "bytes": 131072,
+      "calls": 8,
+      "stack": [
+        "thread_7fff8",
+        "start",
+        "main",
+        "Loader::load()",
+        "malloc"
+      ]
+    },
+    {
+      "bytes": 131072,
+      "calls": 1,
+      "stack": [
+        "thread_7fff9",
+        "start",
+        "worker",
+        "strdup"
+      ]
+    },
+    {
+      "bytes": 4096,
+      "calls": 2,
+      "stack": [
+        "thread_7fff8",
+        "start",
+        "helper",
+        "malloc zone \u003cb\u003e\u0026amp;\u003c/b\u003e",
+        "calloc"
+      ]
+    },
+    {
+      "bytes": 2048,
+      "calls": 4,
+      "stack": [
+        "thread_7fffb",
+        "start",
+        "bad-�-frame"
+      ]
+    },
+    {
+      "bytes": 512,
+      "calls": 3,
+      "stack": [
+        "thread_7fffa",
+        "start",
+        "décodeur_d'images_très_long_avec_un_nom_qui_dépasse_soixante_quatre_caractères"
+      ]
+    },
+    {
+      "bytes": 64,
+      "calls": 1,
+      "stack": null
+    }
+  ]
+}

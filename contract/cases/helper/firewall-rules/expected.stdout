@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"result":{"raw_rules":"block drop all\npass out all\n"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.firewall.rules","ok":true,"duration_ms":0}

@@ -1,0 +1,149 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "collector",
+      "outcomes": [
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 100
+            },
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 900
+            }
+          ]
+        },
+        {
+          "procs": [
+            {
+              "pid": 1,
+              "command": "p1",
+              "full_command_line": "p1",
+              "rss_kib": 100
+            },
+            {
+              "pid": 2,
+              "command": "p2",
+              "full_command_line": "p2",
+              "rss_kib": 900
+            },
+            {
+              "pid": 3,
+              "command": "p3",
+              "full_command_line": "p3",
+              "rss_kib": 500
+            }
+          ]
+        },
+        {
+          "procs": [
+            {
+              "pid": 4,
+              "command": "p4",
+              "full_command_line": "p4",
+              "rss_kib": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "classifier",
+      "outcomes": [
+        {
+          "apply": {
+            "role": "app",
+            "runtime": "jvm",
+            "app": {
+              "name": "App",
+              "bundle_path": "/Applications/App.app",
+              "bundle_id": "com.example.app"
+            },
+            "evidence": [
+              "fake",
+              "second \u003cev\u003e"
+            ]
+          }
+        },
+        {
+          "apply": {
+            "role": "app",
+            "runtime": "jvm",
+            "app": {
+              "name": "App",
+              "bundle_path": "/Applications/App.app",
+              "bundle_id": "com.example.app"
+            },
+            "evidence": [
+              "fake",
+              "second \u003cev\u003e"
+            ]
+          }
+        },
+        {
+          "apply": {
+            "role": "app",
+            "runtime": "jvm",
+            "app": {
+              "name": "App",
+              "bundle_path": "/Applications/App.app",
+              "bundle_id": "com.example.app"
+            },
+            "evidence": [
+              "fake",
+              "second \u003cev\u003e"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": true
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.list"
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": true
+      }
+    },
+    {
+      "op": "advance",
+      "ms": 2000
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": true
+      }
+    },
+    {
+      "op": "request",
+      "method": "process.list",
+      "params": {
+        "classify": true,
+        "refresh": true
+      }
+    }
+  ]
+}

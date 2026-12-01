@@ -1,0 +1,17 @@
+{
+  "pid": 102,
+  "command": "node",
+  "executable_path": "/usr/bin/node",
+  "runtime": "node",
+  "evidence": "node executable or --inspect flag",
+  "capabilities": [
+    {
+      "name": "open the V8 inspector",
+      "how": "kill -USR1 102, then connect a CDP client to 127.0.0.1:9229"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 102"
+    }
+  ]
+}

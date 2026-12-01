@@ -1,0 +1,10 @@
+=== Time Machine ===
+status:          running 7% 3
+auto-backup:     false
+scheduler:       loaded
+destinations:    4 configured
+  - Backup SSD  Local  /Volumes/Backup
+  - smb://nas/TimeMachine?a=1&b=2  Network
+  - ID-ONLY
+  - 42
+local snapshots: 5

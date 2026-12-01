@@ -1,0 +1,40 @@
+{
+  "report": {
+    "total_shallow_bytes": 31448,
+    "reachable_objects": 63,
+    "reachable_bytes": 31448,
+    "threshold_percent": 10,
+    "suspects": [
+      {
+        "kind": "class",
+        "class_name": "com.acme.Session",
+        "instances": 30,
+        "retained_bytes": 31440,
+        "percent_of_heap": 99.97456118036123,
+        "path_to_root": {
+          "roots": [
+            {
+              "kind": "jni_global"
+            }
+          ],
+          "steps": [
+            {
+              "id": 100,
+              "class_name": "com.acme.Session"
+            }
+          ]
+        },
+        "description": "30 instances of com.acme.Session together retain 30.7 KiB (100.0% of the reachable heap); none is dominated by another object, so each is held directly by GC roots or shared referrers. Largest instance path: [jni_global] com.acme.Session (0x64)."
+      }
+    ]
+  },
+  "findings": [
+    {
+      "rule_id": "jvm-heap-leak-suspect",
+      "severity": "high",
+      "message": "30 instances of com.acme.Session together retain 30.7 KiB (100.0% of the reachable heap); none is dominated by another object, so each is held directly by GC roots or shared referrers. Largest instance path: [jni_global] com.acme.Session (0x64). (heap dump dumps/sessions.hprof)",
+      "fix": "Release the references that keep the subtree alive or bound the collection; trace them with `spectra jvm heap-hprof --paths \"com.acme.Session\" dumps/sessions.hprof`.",
+      "subject": "heap leak suspect: com.acme.Session"
+    }
+  ]
+}

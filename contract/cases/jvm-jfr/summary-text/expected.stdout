@@ -1,0 +1,13 @@
+File      rec.jfr
+Version   2.1
+Chunks    1204
+Start     2026-11-26 10:00:00 (UTC)
+Duration  60 s
+
+Events:
+TYPE                                                  COUNT        BYTES
+--------------------------------------------------------------------------
+jdk.GarbageCollection                                    12          768
+jdk.GCPhasePause                                         12          600
+jdk.ObjectAllocationInNewTLAB                          1234        98765
+jdk.SomeRemarkablyLongEventTypeNameThatGoesPast…          3           96

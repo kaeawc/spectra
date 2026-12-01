@@ -38,6 +38,18 @@ PostgreSQL sessions set at startup:
 | `idle_in_transaction_session_timeout` | 5s | can't pin vacuum horizon |
 | `application_name` | `spectra-dbinspect` | identifiable in `pg_stat_activity` |
 
+One 10 s deadline bounds a whole inspection — the connect and every query
+after it share it, rather than each step getting its own.
+
+PostgreSQL TLS follows libpq's `sslmode` (the DSN key, or `PGSSLMODE`):
+`disable`, `allow`/`prefer` (the default; TLS when the server offers it,
+unverified), `require` (encrypted, certificate not checked), `verify-ca`
+(chain checked, host name not) and `verify-full` (both). `sslrootcert`
+(or `PGSSLROOTCERT`) names the CA file; with it `require` checks the chain
+like `verify-ca`, and `sslrootcert=system` is `verify-full` on the OS trust
+store. `sslsni=0` turns off server-name indication. Client certificates
+(`sslcert`/`sslkey`) are not supported and are refused.
+
 MySQL/MariaDB sessions run `SET SESSION TRANSACTION READ ONLY` immediately
 after connecting — if the server refuses, spectra refuses to inspect it —
 then bound waits best-effort (`max_execution_time` on MySQL,
@@ -87,7 +99,32 @@ the SQL engines) resolves the name through the catalog first
 - **Connection env vars** — a fixed allowlist (`DATABASE_URL`,
   `POSTGRES_URL`, `PGHOST`, `PGUSER`, `PGPASSWORD`, ...), never the full
   environment. Passwords and URL credentials are redacted before they reach
-  output or logs.
+  output or logs, including `password=` in libpq keyword form (bare or
+  single-quoted) and the password of go-sql-driver's native MySQL DSN
+  (`user:password@tcp(host:3306)/db`, split the way the driver does, so the
+  password may hold `@`, `:` or `/`). A DSN is not classified as one form:
+  the URL userinfo and secret query keys, every `password=` pair, and the
+  native split each run when their pattern appears. A `jdbc:` prefix is
+  peeled and the rest redacted as its own DSN, including the `;key=value`
+  properties some JDBC URLs carry. A URL's userinfo runs to the last `@`
+  before the first `/`, with `#` and `?` as ordinary characters as in libpq
+  (which stops at the first `@`; the last one masks at least as much), so a
+  password holding `#` or `?` is masked. A DSN whose credentials cannot be bounded (a native DSN that
+  names a driver network with `@tcp(`/`@unix(`, a user name holding `#` or
+  `?`, a `mysql://a?x=b@tcp(db)/o` whose password starts with `//`, a
+  `;` property list holding `@`) is shown as `[redacted]` whole. A final
+  safety net percent-decodes and lowercases the result and redacts the whole
+  DSN when it still holds `password`, `passwd`, `pwd`, `secret` or `token`
+  anywhere not followed by `=[redacted]` or `:[redacted]`, or any `@` not
+  right behind `[redacted]`. It favours safety over diagnostics, so a
+  user-only URL (`postgres://app@db/orders`), `host=db user=a@b.c` or a host
+  named `token-db` is hidden whole. The same net covers env values that are
+  not a recognised DSN form (`scott/s3cret@h:1521/svc`). In a URL query a
+  `;` after a secret value fails closed, since pgx and libpq read it as part
+  of the value. Parse
+  errors name the redacted DSN with a fixed reason (`invalid DSN`,
+  `invalid URL`) rather than the driver's text, which can quote the whole
+  DSN or leave part of a password unmasked.
 - **Open SQLite files** — regular-file handles whose path ends in a
   database suffix (`.db`, `.sqlite`, `.sqlite3`), from one host-wide
   `lsof` pass, with WAL/SHM/journal sidecars folded into their database

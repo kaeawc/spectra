@@ -1,0 +1,21 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/var",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    }
+  ]
+}

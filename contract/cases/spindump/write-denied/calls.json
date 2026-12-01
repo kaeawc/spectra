@@ -1,0 +1,13 @@
+[
+  {
+    "name": "/usr/sbin/spindump",
+    "args": [
+      "4012",
+      "2",
+      "-stdout"
+    ],
+    "stdout": "Date/Time:        2026-11-23 04:00:00 -0600\nDuration:         2.01s\nSteps:            201\n\nProcess:          Chatter [4012]\nPath:             /Applications/Chatter.app/Contents/MacOS/Chatter\nArchitecture:     arm64\n\n  201  Thread_1001   DispatchQueue_1: com.apple.main-thread  (serial)\n    201  start + 1903 (dyld + 21631) [0x1a2b3c4d]\n      201  main + 128 (Chatter + 4096) [0x104a01000]\n        150  -[Renderer draw:] + 44 (Chatter + 8192) [0x104a02000]\n          150  CGContextFillRects + 12 (CoreGraphics + 100) [0x1b0000000]\n        51  -[Renderer idle] + 8 (Chatter + 9000) [0x104a03000]\n        12  $s7Chatter14RenderPipelineC4draw_2in5scale7optionsySo6CGRectV_So12CGContextRefa12CoreGraphics7CGFloatVtF + 8 (Chatter + 9100) [0x104a03100]\n\nProcess:          helperd [55]\nPath:             /usr/libexec/helperd\n\n  40  Thread_2002\n    40  poll + 10 (libsystem_kernel.dylib + 20) [0x1c0000000]\n",
+    "stderr": "spindump: sampling for 2 seconds\n",
+    "exit_code": 0
+  }
+]

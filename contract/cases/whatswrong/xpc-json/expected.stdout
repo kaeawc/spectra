@@ -1,0 +1,88 @@
+{
+  "causes": [
+    {
+      "severity": "medium",
+      "title": "A process is using heavy CPU",
+      "detail": "OSLogService (pid 17874) at 95% CPU"
+    },
+    {
+      "severity": "medium",
+      "title": "A busy service is being driven by another process",
+      "detail": "OSLogService (17874) busy, driven by Runner (17649), launched by xcodebuild (17491)"
+    }
+  ],
+  "families": [
+    {
+      "key": "xcode",
+      "kind": "xcode",
+      "name": "Xcode",
+      "members": 4,
+      "cpu_pct": 47,
+      "share_pct": 33.098591549295776,
+      "rss_kib": 990000,
+      "heaviest": [
+        {
+          "pid": 17649,
+          "command": "Runner",
+          "cpu_pct": 30
+        },
+        {
+          "pid": 17700,
+          "command": "Simulator",
+          "cpu_pct": 12
+        },
+        {
+          "pid": 17491,
+          "command": "xcodebuild",
+          "cpu_pct": 4
+        }
+      ]
+    }
+  ],
+  "signals": {
+    "load": {
+      "memory_pressure": "normal",
+      "pressure_level": 1,
+      "swap_used_mb": 0,
+      "swap_total_mb": 0
+    },
+    "power": {
+      "on_battery": false,
+      "battery_pct": 0,
+      "thermal_pressure": "nominal",
+      "thermal_throttled": false
+    },
+    "top_cpu": {
+      "pid": 17874,
+      "ppid": 1,
+      "uid": 0,
+      "command": "OSLogService",
+      "executable_path": "/usr/libexec/OSLogService",
+      "full_command_line": "",
+      "rss_kib": 80000,
+      "vsize_kib": 0,
+      "thread_count": 0,
+      "cpu_pct": 95,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "0001-01-01T00:00:00Z",
+      "started_at": "0001-01-01T00:00:00Z"
+    },
+    "top_rss": {
+      "pid": 17700,
+      "ppid": 1,
+      "uid": 0,
+      "command": "Simulator",
+      "executable_path": "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator",
+      "full_command_line": "",
+      "rss_kib": 400000,
+      "vsize_kib": 0,
+      "thread_count": 0,
+      "cpu_pct": 12,
+      "cpu_percent": 0,
+      "mem_percent": 0,
+      "start_time": "0001-01-01T00:00:00Z",
+      "started_at": "0001-01-01T00:00:00Z"
+    }
+  }
+}

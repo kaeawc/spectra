@@ -1,0 +1,252 @@
+{
+  "link_type": 1,
+  "packets": 13,
+  "decoded_flows": 11,
+  "decode_errors": 2,
+  "dns": [
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "udp",
+        "src_addr": "192.168.1.42",
+        "src_port": 53001,
+        "dst_addr": "192.168.1.1",
+        "dst_port": 53
+      },
+      "message": {
+        "id": 4660,
+        "response": false,
+        "questions": [
+          {
+            "name": "api.example.com",
+            "type": "A",
+            "class": "IN"
+          },
+          {
+            "name": "api.example.com",
+            "type": "AAAA",
+            "class": "IN"
+          },
+          {
+            "name": "www.example.com",
+            "type": "HTTPS",
+            "class": "IN"
+          }
+        ]
+      }
+    },
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "udp",
+        "src_addr": "192.168.1.1",
+        "src_port": 53,
+        "dst_addr": "192.168.1.42",
+        "dst_port": 53001
+      },
+      "message": {
+        "id": 4660,
+        "response": true,
+        "rcode": 3,
+        "questions": [
+          {
+            "name": "nx.example.com",
+            "type": "A",
+            "class": "IN"
+          }
+        ],
+        "answers": 2
+      }
+    }
+  ],
+  "tls": [
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "tcp",
+        "src_addr": "192.168.1.42",
+        "src_port": 51000,
+        "dst_addr": "93.184.216.34",
+        "dst_port": 443
+      },
+      "client_hello": {
+        "sni": "example.com",
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "legacy_version": "TLS 1.2",
+        "supported_versions": [
+          "TLS 1.3",
+          "TLS 1.2"
+        ]
+      }
+    },
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "tcp",
+        "src_addr": "192.168.1.42",
+        "src_port": 51001,
+        "dst_addr": "93.184.216.34",
+        "dst_port": 443
+      },
+      "client_hello": {
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "legacy_version": "TLS 1.2",
+        "supported_versions": [
+          "TLS 1.3",
+          "TLS 1.2"
+        ],
+        "ech_present": true
+      }
+    },
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "tcp",
+        "src_addr": "192.168.1.42",
+        "src_port": 51002,
+        "dst_addr": "93.184.216.34",
+        "dst_port": 443
+      },
+      "client_hello": {
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "legacy_version": "TLS 1.2",
+        "supported_versions": [
+          "TLS 1.3",
+          "TLS 1.2"
+        ]
+      }
+    }
+  ],
+  "http": [
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "tcp",
+        "src_addr": "192.168.1.42",
+        "src_port": 51003,
+        "dst_addr": "93.184.216.34",
+        "dst_port": 80
+      },
+      "message": {
+        "is_request": true,
+        "method": "GET",
+        "target": "/api/v1/items?q=a\u0026b=\u003cc\u003e",
+        "version": "HTTP/1.1",
+        "headers": [
+          {
+            "name": "Host",
+            "value": "api.example.com"
+          },
+          {
+            "name": "Authorization",
+            "value": "[redacted]",
+            "redacted": true
+          },
+          {
+            "name": "Cookie",
+            "value": "[redacted]",
+            "redacted": true
+          },
+          {
+            "name": "User-Agent",
+            "value": "fixture/1.0"
+          }
+        ]
+      }
+    },
+    {
+      "flow": {
+        "network_proto": "ipv6",
+        "transport_proto": "tcp",
+        "src_addr": "2001:db8::1",
+        "src_port": 52000,
+        "dst_addr": "2001:db8::2",
+        "dst_port": 8080
+      },
+      "message": {
+        "is_request": true,
+        "method": "GET",
+        "target": "/socket",
+        "version": "HTTP/1.1",
+        "headers": [
+          {
+            "name": "Host",
+            "value": "ws.example.com"
+          },
+          {
+            "name": "Connection",
+            "value": "keep-alive, Upgrade"
+          },
+          {
+            "name": "Upgrade",
+            "value": "websocket"
+          }
+        ],
+        "websocket": true
+      }
+    },
+    {
+      "flow": {
+        "network_proto": "ipv6",
+        "transport_proto": "tcp",
+        "src_addr": "2001:db8::2",
+        "src_port": 8080,
+        "dst_addr": "2001:db8::1",
+        "dst_port": 52000
+      },
+      "message": {
+        "is_request": false,
+        "status_code": 101,
+        "reason": "Switching Protocols",
+        "version": "HTTP/1.1",
+        "headers": [
+          {
+            "name": "Connection",
+            "value": "Upgrade"
+          },
+          {
+            "name": "Upgrade",
+            "value": "websocket"
+          },
+          {
+            "name": "Set-Cookie",
+            "value": "[redacted]",
+            "redacted": true
+          }
+        ],
+        "websocket": true
+      }
+    },
+    {
+      "flow": {
+        "network_proto": "ipv4",
+        "transport_proto": "tcp",
+        "src_addr": "93.184.216.34",
+        "src_port": 80,
+        "dst_addr": "192.168.1.42",
+        "dst_port": 51003
+      },
+      "message": {
+        "is_request": false,
+        "status_code": 302,
+        "reason": "Found",
+        "version": "HTTP/1.1",
+        "headers": [
+          {
+            "name": "Location",
+            "value": "https://example.com/"
+          }
+        ]
+      }
+    }
+  ]
+}

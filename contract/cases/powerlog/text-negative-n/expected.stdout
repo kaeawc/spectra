@@ -1,0 +1,11 @@
+Sleep/Wake events (showing 6 of 6):
+  2026-11-22 20:42:04 -0600  Wake      DarkWake to FullWake from Deep Idle [CDNVAP] : due to Notification Using AC (Charge:72%) 4 secs
+  2026-11-22 20:42:08 -0600  Sleep     Entering DarkWake state due to 'Notification Wake Back to Sleep':TCPKeepAlive=active Using AC (Charge:72%)
+  2026-11-22 20:55:59 -0600  DarkWake  DarkWake to FullWake from Deep Idle [CDNVA] : due to UserActivity Assertion
+  2026-11-23 02:00:00 +0530  Wake      
+  2026-13-23 03:00:00 -0600  Sleep     Entering Sleep state: bad month
+  2026-11-23 04:00:00 +0000  Sleep     Entering Sleep state
+
+Currently blocking sleep:
+  caffeinate (pid 21574) PreventUserIdleSystemSleep, held 161:27:38 — "caffeinate command-line tool"
+  caffeinate (pid 21574) PreventSystemSleep, held 161:27:38 — "caffeinate \\"

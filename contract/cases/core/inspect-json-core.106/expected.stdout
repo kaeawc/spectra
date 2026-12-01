@@ -1,0 +1,8 @@
+{
+  "artifact": {
+    "path": "/cores/core.106",
+    "format": "fat-mach-o-core",
+    "architecture": "CpuAmd64",
+    "size_bytes": 8248
+  }
+}

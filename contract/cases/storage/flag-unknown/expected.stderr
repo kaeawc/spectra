@@ -1,0 +1,10 @@
+flag provided but not defined: -bogus
+Usage of spectra storage:
+  -fresh
+    	Re-walk ~/Library instead of using a footprint cached within the last 10 minutes
+  -json
+    	Emit JSON instead of a human summary
+  -snapshots
+    	Include APFS snapshots
+  -spotlight
+    	Include Spotlight indexing status

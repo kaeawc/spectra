@@ -1,0 +1,6 @@
+=== Time Machine ===
+status:          idle
+auto-backup:     false
+scheduler:       loaded
+destinations:    no destinations configured
+local snapshots: 5

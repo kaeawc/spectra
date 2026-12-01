@@ -346,7 +346,7 @@ func newDetector(opts Options) detector {
 	// it gets memos scoped to this detector.
 	launch, tcc := sharedLaunchPlists, sharedTCCGrants
 	if opts.Runner != nil {
-		launch, tcc = newLaunchPlistMemo(os.Stat), newTCCMemo(os.Stat)
+		launch, tcc = newLaunchPlistMemo(fsys.Stat), newTCCMemo(fsys.Stat)
 	}
 	return detector{opts: opts, plists: &plistCache{m: map[string]map[string]any{}}, launch: launch, tcc: tcc}
 }
@@ -475,29 +475,29 @@ type nodeAppCommands interface {
 type osNodeAppFS struct{}
 
 func (osNodeAppFS) Exists(path string) bool {
-	_, err := os.Stat(path)
+	_, err := fsys.Stat(path)
 	return err == nil
 }
 
 func (osNodeAppFS) IsDir(path string) bool {
-	info, err := os.Stat(path)
+	info, err := fsys.Stat(path)
 	return err == nil && info.IsDir()
 }
 
 func (osNodeAppFS) Open(path string) (io.ReadCloser, error) {
-	return os.Open(path)
+	return fsys.Open(path)
 }
 
 func (osNodeAppFS) ReadDir(path string) ([]os.DirEntry, error) {
-	return os.ReadDir(path)
+	return fsys.ReadDir(path)
 }
 
 func (osNodeAppFS) ReadFile(path string) ([]byte, error) {
-	return os.ReadFile(path)
+	return fsys.ReadFile(path)
 }
 
 func (osNodeAppFS) WalkDir(root string, fn fs.WalkDirFunc) error {
-	return filepath.WalkDir(root, fn)
+	return walkDir(root, fn)
 }
 
 type execNodeAppCommands struct{}
@@ -542,7 +542,7 @@ func DetectWith(appPath string, opts Options) (Result, error) {
 
 	d := newDetector(opts)
 
-	info, err := os.Stat(appPath)
+	info, err := fsys.Stat(appPath)
 	if err != nil {
 		return r, fmt.Errorf("stat %s: %w", appPath, err)
 	}
@@ -573,7 +573,7 @@ func DetectWith(appPath string, opts Options) (Result, error) {
 		// real implementation in a sibling .framework. Follow it before L2/L3.
 		exe = followFrameworkShim(appPath, exe, &r)
 		// Layer 2: linked dylibs (sets a tentative UI for AppKit/SwiftUI/etc.).
-		classifyByLinkedLibs(exe, &r)
+		classifyByLinkedLibsWith(exe, &r, d.commands())
 		// Layer 3: Rust/Go markers can override an AppKit guess
 		// (Warp, Zed, Conductor, Ollama all link AppKit but are Rust/Go).
 		classifyByStringsWith(exe, &r, markers)
@@ -585,9 +585,9 @@ func DetectWith(appPath string, opts Options) (Result, error) {
 	// for Electron, where they reveal hybrid architectures (Claude's Rust +
 	// Swift bridges vs Codex's plain JS).
 	if r.UI == "Electron" {
-		r.NativeModules = scanNativeModules(appPath)
+		r.NativeModules = d.nodeApps().scanNativeModules(appPath)
 	}
-	r.Rust = inspectRustApp(appPath, exe, &r, markers)
+	r.Rust = newRustInspector(markers, d.commands(), nil).inspectApp(appPath, exe, &r)
 
 	si := d.populateMetadata(appPath, exe, &r)
 
@@ -621,9 +621,9 @@ func DetectWith(appPath string, opts Options) (Result, error) {
 	}
 	spawn(func() { privacy = d.readPrivacyDescriptions(appPath) })
 	spawn(func() { deps = scanDependencies(appPath, jarCount) })
-	spawn(func() { pyApp = scanPythonApp(appPath, contentsTree) })
+	spawn(func() { pyApp = d.scanPythonApp(appPath, contentsTree) })
 	spawn(func() { helpers = scanHelpers(appPath) })
-	spawn(func() { objc = scanObjCInspection(appPath, exe, objcInput) })
+	spawn(func() { objc = d.scanObjCInspection(appPath, exe, objcInput) })
 	spawn(func() { live = d.collectLive(appPath, bundleID) })
 	spawn(func() { likely = d.likelyGatekeeper(appPath, si) })
 	if opts.AssessGatekeeper {
@@ -718,7 +718,7 @@ func (d detector) populateMetadata(appPath, exe string, r *Result) signingInfo {
 	r.Sandboxed, r.Entitlements, appGroups = d.readEntitlementsDetail(appPath)
 	r.MASReceipt = exists(filepath.Join(appPath, "Contents", "_MASReceipt"))
 	r.Storage = scanStorage(appPath, r.BundleID)
-	r.Swift = inspectSwiftApp(appPath, exe, realSwiftInspectionSource{appGroups: appGroups})
+	r.Swift = inspectSwiftApp(appPath, exe, realSwiftInspectionSource{appGroups: appGroups, cmds: d.commands()})
 	return si
 }
 
@@ -845,7 +845,7 @@ func scanStorage(appPath, bundleID string) *StorageFootprint {
 	// Preferences: a single .plist file per bundle.
 	for _, k := range keys {
 		p := filepath.Join(home, "Library", "Preferences", k+".plist")
-		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+		if fi, err := fsys.Stat(p); err == nil && !fi.IsDir() {
 			s.Preferences += fi.Size()
 			s.Paths = append(s.Paths, p)
 		}
@@ -1100,10 +1100,6 @@ func classifyJVMMarkers(appPath, contents, jvmRoot string, jarCount int, r *Resu
 
 // --- Layer 2: linked dylibs --------------------------------------------------
 
-func classifyByLinkedLibs(exe string, r *Result) {
-	classifyByLinkedLibsWith(exe, r, execNodeAppCommands{})
-}
-
 func classifyByLinkedLibsWith(exe string, r *Result, cmds nodeAppCommands) {
 	if exe == "" {
 		return
@@ -1250,7 +1246,7 @@ func bundleRootFromExe(exe string) string {
 func hasBundledWebApp(appPath string) bool {
 	res := filepath.Join(appPath, "Contents", "Resources")
 	var hit bool
-	_ = filepath.WalkDir(res, func(_ string, d os.DirEntry, _ error) error {
+	_ = walkDir(res, func(_ string, d os.DirEntry, _ error) error {
 		if d == nil || d.IsDir() {
 			return nil
 		}
@@ -1298,6 +1294,34 @@ func otoolL(exe string) []string {
 	return newDetector(Options{}).otoolL(exe)
 }
 
+// detectorCommands runs the inspection tools through the detector's Runner,
+// or the bounded default when none is injected.
+type detectorCommands struct{ d detector }
+
+func (c detectorCommands) OtoolL(path string) []string { return c.d.otoolL(path) }
+
+func (c detectorCommands) linkedLibs(path string) []string { return c.d.otoolL(path) }
+
+func (c detectorCommands) Run(name string, args ...string) ([]byte, error) {
+	return c.d.output(name, args...)
+}
+
+func (d detector) commands() detectorCommands { return detectorCommands{d: d} }
+
+// nodeApps is the Electron payload inspector over the real filesystem and
+// the detector's tools.
+func (d detector) nodeApps() nodeAppInspector {
+	return nodeAppInspector{fs: osNodeAppFS{}, cmd: d.commands()}
+}
+
+// runner is the injected Runner, or the process-wide default.
+func (d detector) runner() proc.Runner {
+	if d.opts.Runner != nil {
+		return d.opts.Runner
+	}
+	return proc.Default
+}
+
 func (d detector) otoolL(exe string) []string {
 	out, err := d.output("otool", "-L", exe)
 	if err != nil {
@@ -1330,12 +1354,12 @@ type binaryMarkers struct {
 }
 
 func exists(p string) bool {
-	_, err := os.Stat(p)
+	_, err := fsys.Stat(p)
 	return err == nil
 }
 
 func isDir(p string) bool {
-	info, err := os.Stat(p)
+	info, err := fsys.Stat(p)
 	return err == nil && info.IsDir()
 }
 
@@ -1355,10 +1379,6 @@ func findJVMRoot(contents, libjvmDir string) string {
 // scanNativeModules walks Electron's unpacked payload roots for *.node
 // add-ons and classifies each by language using its link map and binary
 // fingerprint.
-func scanNativeModules(appPath string) []NativeModule {
-	return defaultNodeAppInspector().scanNativeModules(appPath)
-}
-
 func (ins nodeAppInspector) scanNativeModules(appPath string) []NativeModule {
 	var mods []NativeModule
 	seen := map[string]struct{}{}
@@ -1582,12 +1602,12 @@ func followFrameworkShim(appPath, exe string, r *Result) string {
 	if exe == "" {
 		return exe
 	}
-	info, err := os.Stat(exe)
+	info, err := fsys.Stat(exe)
 	if err != nil || info.Size() > 512*1024 {
 		return exe
 	}
 	frameworks := filepath.Join(appPath, "Contents", "Frameworks")
-	entries, err := os.ReadDir(frameworks)
+	entries, err := fsys.ReadDir(frameworks)
 	if err != nil {
 		return exe
 	}
@@ -1620,12 +1640,12 @@ func followWrapper(exe string) string {
 	if exe == "" {
 		return exe
 	}
-	info, err := os.Stat(exe)
+	info, err := fsys.Stat(exe)
 	if err != nil || info.Size() > 256*1024 {
 		return exe
 	}
 	dir := filepath.Dir(exe)
-	entries, err := os.ReadDir(dir)
+	entries, err := fsys.ReadDir(dir)
 	if err != nil {
 		return exe
 	}
@@ -1675,7 +1695,7 @@ func (ins nodeAppInspector) countJars(root string) int {
 // in its basename. Bounded walk; bundles aren't deep.
 func hasFileLike(root, sub string) bool {
 	var hit bool
-	_ = filepath.WalkDir(root, func(_ string, d os.DirEntry, _ error) error {
+	_ = walkDir(root, func(_ string, d os.DirEntry, _ error) error {
 		if d == nil {
 			return nil
 		}
@@ -1699,21 +1719,21 @@ func validBundleID(s string) bool {
 func scanHelpers(appPath string) *Helpers {
 	h := &Helpers{}
 	frameworks := filepath.Join(appPath, "Contents", "Frameworks")
-	if entries, err := os.ReadDir(frameworks); err == nil {
+	if entries, err := fsys.ReadDir(frameworks); err == nil {
 		for _, e := range entries {
 			if strings.HasSuffix(e.Name(), ".app") {
 				h.HelperApps = append(h.HelperApps, strings.TrimSuffix(e.Name(), ".app"))
 			}
 		}
 	}
-	if entries, err := os.ReadDir(filepath.Join(appPath, "Contents", "XPCServices")); err == nil {
+	if entries, err := fsys.ReadDir(filepath.Join(appPath, "Contents", "XPCServices")); err == nil {
 		for _, e := range entries {
 			if strings.HasSuffix(e.Name(), ".xpc") {
 				h.XPCServices = append(h.XPCServices, strings.TrimSuffix(e.Name(), ".xpc"))
 			}
 		}
 	}
-	if entries, err := os.ReadDir(filepath.Join(appPath, "Contents", "PlugIns")); err == nil {
+	if entries, err := fsys.ReadDir(filepath.Join(appPath, "Contents", "PlugIns")); err == nil {
 		for _, e := range entries {
 			h.Plugins = append(h.Plugins, e.Name())
 		}
@@ -1746,7 +1766,7 @@ func (d detector) scanLoginItems(appPath, bundleID string) []LoginItem {
 		{"/Library/LaunchDaemons", "system", true},
 	}
 	for _, dir := range dirs {
-		entries, err := os.ReadDir(dir.path)
+		entries, err := fsys.ReadDir(dir.path)
 		if err != nil {
 			continue
 		}

@@ -1,0 +1,28 @@
+{
+  "args": [
+    "daemon",
+    "start"
+  ],
+  "discover": [
+    false
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "",
+  "exe_error": "readlink /proc/self/exe: no such file or directory",
+  "files": null,
+  "goos": "darwin",
+  "mkdir_errors": null,
+  "pid_gone": false,
+  "probes": null,
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

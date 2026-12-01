@@ -5,7 +5,9 @@
 use std::process::Command;
 use std::time::Duration;
 
-use crate::procs::{Process, Role, parse_rfc3339};
+use spectra_base::gojson::GoTime;
+
+use crate::procs::{Info, ProcRow, Role, parse_rfc3339, unix_secs};
 use crate::run::{self, RunError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,12 +76,12 @@ pub struct Me {
 pub struct Target {
     pub pid: u32,
     /// The feed's `started_at`.
-    pub started: String,
+    pub started: GoTime,
     /// What it's called on screen: an app by its app's name.
     pub name: String,
     pub system: bool,
     /// The process as last read, for a page that outlives it.
-    pub process: Process,
+    pub process: Info,
 }
 
 /// The same process, named the same; the rest of the snapshot doesn't matter.
@@ -90,26 +92,26 @@ impl PartialEq for Target {
 }
 
 impl Target {
-    pub fn of(p: &Process) -> Target {
+    pub fn of(p: &Info) -> Target {
         Target {
-            pid: p.pid,
-            started: p.started_at.clone(),
+            pid: p.pid32(),
+            started: p.started_at,
             name: display_name(p),
-            system: p.role == Role::System,
+            system: p.role() == Role::System,
             process: p.clone(),
         }
     }
 
     /// Whether `p` is this target: the same pid and start.
-    pub fn is(&self, p: &Process) -> bool {
-        p.pid == self.pid && p.started_at == self.started
+    pub fn is(&self, p: &Info) -> bool {
+        p.pid32() == self.pid && p.started_at == self.started
     }
 }
 
 /// An app by its app's name ("Slack"), anything else by its own.
-pub fn display_name(p: &Process) -> String {
+pub fn display_name(p: &Info) -> String {
     match &p.app {
-        Some(app) if p.role == Role::App && !app.name.is_empty() => app.name.clone(),
+        Some(app) if p.role() == Role::App && !app.name.is_empty() => app.name.clone(),
         _ => p.name().into_owned(),
     }
 }
@@ -121,8 +123,8 @@ const MAX_ANCESTORS: usize = 64;
 /// Whether the app is among `p`'s ancestors, by `parent_of` (a pid's ppid in the current
 /// reading). An ancestor missing from the reading ends the walk: a reading's grandchild whose
 /// parent already exited and was reparented is no longer the app's.
-fn started_by(p: &Process, me: u32, parent_of: &dyn Fn(u32) -> Option<u32>) -> bool {
-    let mut ppid = p.ppid;
+fn started_by(p: &Info, me: u32, parent_of: &dyn Fn(u32) -> Option<u32>) -> bool {
+    let mut ppid = p.ppid32();
     for _ in 0..MAX_ANCESTORS {
         if ppid == me {
             return true;
@@ -140,17 +142,17 @@ fn started_by(p: &Process, me: u32, parent_of: &dyn Fn(u32) -> Option<u32>) -> b
 
 /// Why `p` can't be quit from here, or `None` when it can. `parent_of` gives a pid's ppid in
 /// the current reading, to refuse what the app's readings started and what those started.
-pub fn refusal(p: &Process, me: Me, parent_of: &dyn Fn(u32) -> Option<u32>) -> Option<String> {
-    if p.pid == 0 {
+pub fn refusal(p: &Info, me: Me, parent_of: &dyn Fn(u32) -> Option<u32>) -> Option<String> {
+    if p.pid32() == 0 {
         return Some("This is the kernel; it can't be stopped.".into());
     }
-    if p.pid == 1 {
+    if p.pid32() == 1 {
         return Some(format!(
             "{} starts and looks after everything else; Spectra Desktop won't stop it.",
             p.name()
         ));
     }
-    if p.pid == me.pid {
+    if p.pid32() == me.pid {
         return Some("This is Spectra Desktop itself.".into());
     }
     if started_by(p, me.pid, parent_of) {
@@ -167,7 +169,7 @@ pub fn refusal(p: &Process, me: Me, parent_of: &dyn Fn(u32) -> Option<u32>) -> O
         };
         return Some(format!("Owned by {owner}; Spectra Desktop can't stop it"));
     }
-    if parse_rfc3339(&p.started_at).is_none() {
+    if p.start_secs().is_none() {
         return Some("Spectra didn't say when it started, so Spectra Desktop can't make sure the pid is still the same process.".into());
     }
     None
@@ -279,7 +281,7 @@ fn base(path: &str) -> &str {
 /// On macOS `ps -o comm` is the process's argv[0], which a program may rewrite (Chromium-style
 /// helpers and some daemons do). Such a process fails this check and is refused with "now runs
 /// …": a false refusal, never a signal to the wrong process.
-pub fn same_program(comm: &str, t: &Process) -> bool {
+pub fn same_program(comm: &str, t: &Info) -> bool {
     let comm = comm.trim();
     let theirs = base(comm.trim_start_matches('-'));
     let exe = t.executable_path.as_str();
@@ -305,7 +307,7 @@ pub fn verify(t: &Target, now: Option<&Identity>) -> Result<(), String> {
     let Some(now) = now else {
         return Err("That process has already ended. Nothing was sent.".into());
     };
-    let Some(started) = parse_rfc3339(&t.started) else {
+    let Some(started) = unix_secs(&t.started) else {
         return Err(format!(
             "Spectra didn't say when {} started, so nothing was sent.",
             t.name
@@ -356,7 +358,7 @@ pub fn quit(signals: &dyn Signals, t: &Target, signal: Signal) -> Attempt {
 
 /// Whether `now` is `t` exited and waiting for its parent: the same start, in state `Z`.
 pub fn waits_for_parent(t: &Target, now: Option<&Identity>) -> bool {
-    now.is_some_and(|now| now.zombie && parse_rfc3339(&t.started) == Some(now.started))
+    now.is_some_and(|now| now.zombie && unix_secs(&t.started) == Some(now.started))
 }
 
 /// How long `ps` or `kill` may take.
@@ -477,6 +479,7 @@ impl Signals for System {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::procs::start_time;
     use std::sync::{Arc, Mutex};
 
     #[test]
@@ -587,17 +590,17 @@ pub(crate) mod tests {
         }
     }
 
-    fn slack() -> Process {
-        Process {
+    fn slack() -> Info {
+        Info {
             pid: 900,
             ppid: 1,
             uid: 501,
             user: "user".into(),
             command: "Slack".into(),
             executable_path: "/Applications/Slack.app/Contents/MacOS/Slack".into(),
-            started_at: "2026-11-19T19:28:38-05:00".into(),
-            role: Role::App,
-            ..Process::default()
+            started_at: start_time("2026-11-19T19:28:38-05:00"),
+            role: Role::App.into(),
+            ..Info::default()
         }
     }
 
@@ -670,7 +673,7 @@ pub(crate) mod tests {
             "-05:00 is 00:28:38 UTC"
         );
         let mut ist = t.clone();
-        ist.started = "2026-11-20T05:58:38.900+05:30".into();
+        ist.started = start_time("2026-11-20T05:58:38.900+05:30");
         assert_eq!(
             verify(&ist, Some(&at("Fri Nov 20 00:28:38 2026"))),
             Ok(()),
@@ -700,18 +703,18 @@ pub(crate) mod tests {
         ));
         assert!(same_program("Slack", &p), "a bare name");
         assert!(!same_program("/usr/bin/node", &p));
-        let mut zsh = Process {
+        let mut zsh = Info {
             command: "zsh".into(),
             executable_path: "/bin/zsh".into(),
-            ..Process::default()
+            ..Info::default()
         };
         assert!(same_program("-zsh", &zsh), "a login shell");
         zsh.command = "deploy.sh".into();
         zsh.executable_path = "/bin/bash".into();
         assert!(same_program("/bin/bash", &zsh));
-        let long = Process {
+        let long = Info {
             command: "qemu-system-aarch64-headless".into(),
-            ..Process::default()
+            ..Info::default()
         };
         assert!(
             same_program("qemu-system-aar", &long),
@@ -720,7 +723,7 @@ pub(crate) mod tests {
         assert!(!same_program("qemu-system-x86", &long));
         let t = Target::of(&slack());
         let id = Identity {
-            started: parse_rfc3339(&t.started).unwrap(),
+            started: unix_secs(&t.started).unwrap(),
             comm: "/usr/bin/node".into(),
             zombie: false,
         };
@@ -802,7 +805,7 @@ pub(crate) mod tests {
         let none = |_: u32| None;
         let ok = slack();
         assert_eq!(refusal(&ok, ME, &none), None);
-        let with = |f: &dyn Fn(&mut Process)| {
+        let with = |f: &dyn Fn(&mut Info)| {
             let mut p = slack();
             f(&mut p);
             refusal(&p, ME, &none)
@@ -810,11 +813,11 @@ pub(crate) mod tests {
         assert!(with(&|p| p.pid = 0).unwrap().contains("kernel"));
         assert!(with(&|p| p.pid = 1).unwrap().contains("won't stop it"));
         assert_eq!(
-            with(&|p| p.pid = ME.pid).as_deref(),
+            with(&|p| p.pid = ME.pid.into()).as_deref(),
             Some("This is Spectra Desktop itself.")
         );
         assert!(
-            with(&|p| p.ppid = ME.pid)
+            with(&|p| p.ppid = ME.pid.into())
                 .unwrap()
                 .contains("to take a reading")
         );
@@ -835,11 +838,10 @@ pub(crate) mod tests {
             Some("Owned by uid -2; Spectra Desktop can't stop it")
         );
         assert!(
-            with(&|p| p.started_at.clear())
+            with(&|p| p.started_at = GoTime::zero())
                 .unwrap()
                 .contains("didn't say when it started")
         );
-        assert!(with(&|p| p.started_at = "yesterday".into()).is_some());
         // Its parent is not refused.
         assert_eq!(with(&|p| p.pid = 4999), None);
         // Run as root, it may stop anyone's; unsure who it is, the kill says.
@@ -880,7 +882,10 @@ pub(crate) mod tests {
             (4000, 1),
         ];
         let parent_of = |pid: u32| parents.iter().find(|(p, _)| *p == pid).map(|(_, pp)| *pp);
-        let child = |ppid: u32| Process { ppid, ..slack() };
+        let child = |ppid: u32| Info {
+            ppid: ppid.into(),
+            ..slack()
+        };
         for ppid in [ME.pid, 5001, 5002, 5003] {
             assert!(
                 refusal(&child(ppid), ME, &parent_of)
@@ -908,7 +913,7 @@ pub(crate) mod tests {
             ["Slack (pid 900) will be stopped immediately. Unsaved changes will be lost."]
         );
         let mut sys = slack();
-        sys.role = Role::System;
+        sys.role = Role::System.into();
         sys.command = "trustd".into();
         let lines = consequence(&Target::of(&sys), Signal::Term);
         assert_eq!(
@@ -997,15 +1002,15 @@ pub(crate) mod tests {
         let pid = child.0.id();
         assert_eq!(parse_rfc3339(&rfc3339(started)), Some(started));
         let uid = my_uid().expect("id -u");
-        let sleeper = |started_at: String| Process {
-            pid,
+        let sleeper = |started_at: String| Info {
+            pid: pid.into(),
             // As if someone else started it: the app doesn't offer to stop its own children.
             ppid: 1,
             uid,
             command: "sleep".into(),
             executable_path: "/bin/sleep".into(),
-            started_at,
-            ..Process::default()
+            started_at: start_time(&started_at),
+            ..Info::default()
         };
         let mut s = crate::app::init();
         s.me = Me {
@@ -1081,12 +1086,12 @@ pub(crate) mod tests {
             std::thread::sleep(Duration::from_millis(20));
         };
         assert_eq!(id.started, started, "a zombie keeps its start");
-        let t = Target::of(&Process {
-            pid,
+        let t = Target::of(&Info {
+            pid: pid.into(),
             command: "sleep".into(),
             executable_path: "/bin/sleep".into(),
-            started_at: rfc3339(started),
-            ..Process::default()
+            started_at: start_time(&rfc3339(started)),
+            ..Info::default()
         });
         assert!(waits_for_parent(&t, Some(&id)));
         assert!(

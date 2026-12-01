@@ -1,0 +1,116 @@
+[
+  {
+    "pid": 4014,
+    "posture": "unknown",
+    "diagnostics": {
+      "architecture": "jvm",
+      "runtime": "HotSpot-compatible JVM",
+      "capabilities": [
+        {
+          "id": "jvm.jcmd",
+          "category": "tooling",
+          "status": "unknown",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "help"
+          ],
+          "description": "HotSpot diagnostic command transport used by most live JVM inspections."
+        },
+        {
+          "id": "jvm.thread_dump.platform",
+          "category": "threads",
+          "status": "unknown",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "Thread.print"
+          ],
+          "description": "Traditional live thread dump for platform threads, monitors, and deadlock clues.",
+          "limitations": "On virtual-thread-heavy JVMs this is not the preferred full inventory view."
+        },
+        {
+          "id": "jvm.thread_dump.virtual",
+          "category": "threads",
+          "status": "unknown",
+          "since": "21",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "Thread.dump_to_file",
+            "-format=json",
+            "\u003cpath\u003e"
+          ],
+          "description": "Virtual-thread-aware thread inventory suitable for Loom-era diagnostics.",
+          "limitations": "Requires JDK 21+ target support; output can be large for applications with many virtual threads."
+        },
+        {
+          "id": "jvm.jfr.virtual_threads",
+          "category": "flight_recorder",
+          "status": "unknown",
+          "since": "21",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "JFR.start",
+            "settings=profile"
+          ],
+          "description": "JFR virtual-thread lifecycle and pinning events for post-capture analysis."
+        },
+        {
+          "id": "jvm.jstat.gc",
+          "category": "gc",
+          "status": "unknown",
+          "since": "8",
+          "command": [
+            "jstat",
+            "-gc",
+            "\u003cpid\u003e"
+          ],
+          "description": "One-shot GC and memory-pool counters."
+        },
+        {
+          "id": "jvm.jfr.control",
+          "category": "flight_recorder",
+          "status": "unknown",
+          "since": "11",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "JFR.start"
+          ],
+          "description": "Start, stop, dump, and summarize Java Flight Recorder recordings.",
+          "limitations": "JFR exists in many JDK 8 vendor builds, but Spectra treats JDK 11+ as the portable baseline."
+        },
+        {
+          "id": "jvm.native_memory",
+          "category": "memory",
+          "status": "unknown",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "VM.native_memory",
+            "summary"
+          ],
+          "description": "Native memory tracking category summary.",
+          "limitations": "Requires the target JVM to have started with NativeMemoryTracking enabled."
+        },
+        {
+          "id": "jvm.jmx.local",
+          "category": "management",
+          "status": "unknown",
+          "since": "8",
+          "command": [
+            "jcmd",
+            "\u003cpid\u003e",
+            "ManagementAgent.status"
+          ],
+          "description": "Local JMX management-agent discovery and startup."
+        }
+      ]
+    }
+  }
+]

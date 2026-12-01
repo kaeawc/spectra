@@ -1,0 +1,31 @@
+[
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  650     1   1.1    98000  409000000   501 user           Sat Nov 21 10:00:00 2026 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n  700   650   0.2     6100  408000000   501 user           Sat Nov 21 11:00:00 2026 -zsh\n  100     1   0.3    80000  410000000   501 user           Mon Nov 23 04:00:00 2026 claude --resume\n  810     1   2.5   120000  411000000   501 user           Mon Nov 23 07:00:00 2026 /opt/homebrew/bin/node server.js\n  811   810   1.5    60000  412000000   501 user           Mon Nov 23 07:00:00 2026 /opt/homebrew/bin/node vite.js\n  812   811   0.5    20000  413000000   501 user           Mon Nov 23 08:00:00 2026 /usr/local/bin/esbuild --service\n  820     1  40.2   300000  414000000   501 user           Mon Nov 23 05:00:00 2026 /usr/local/go/bin/go test ./...\n  830     1   0.0     9000  405000000   501 user           Sun Nov 22 04:00:00 2026 /opt/homebrew/bin/tmux new -s work\n  831     1   0.1   700000  450000000   501 user           Sun Nov 22 14:00:00 2026 /usr/bin/java -cp gradle-launcher.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10\n  840     1   0.0     4000  404000000   501 user           Mon Nov 23 09:59:50 2026 /usr/bin/sleep 600\n  850     1   0.0     5000  404000000   501 user           Mon Nov 23 06:00:00 2026 /usr/bin/python3 worker.py\n  860     1   0.0     6000  404000000   501 user           Mon Nov 23 06:00:00 2026 /bin/sleep 1000\n  870     1   0.0     7000  404000000   501 user           Mon Nov 23 08:00:00 2026 /usr/bin/ruby cron.rb\n  880     1   0.0     8000  404000000     0 root           Mon Nov 23 08:00:00 2026 /usr/sbin/cupsd\n  890     1   0.0    10000  404000000   501 user           Mon Nov 23 08:00:00 2026 /usr/local/bin/long-running --config /Users/user/wts/lane1/config/production.yaml --flag=value --flag=value --flag=value --flag=value --flag=value --flag=value --flag=value --flag=value --flag=value --flag=value --flag=value --flag=value \n 4242   700   0.5    30000  404000000   501 user           Mon Nov 23 09:59:00 2026 spectra orphans\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n  700 -zsh\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-a",
+      "-d",
+      "cwd",
+      "-Fpn"
+    ],
+    "stdout": "p100\nn/Users/user/elsewhere\np650\nn/Users/user\np700\nn/Users/user/wts/lane1\np810\nn/Users/user/wts/lane1/pkg\np811\nn/Users/user/wts/lane1/pkg\np812\nn/Users/user/wts/lane1/pkg/node_modules\np820\nn/Users/user/repo/.claude/worktrees/old/src\np830\nn/Users/user/wts/lane1\np831\nn/Users/user/wts/lane2\np840\nn/Users/user/wts/lane1\np860\nn/Users/user/other\np870\nn/Users/user/wts/lane2/deleted\np880\nn/Users/user/wts/lane1\np890\nn/Users/user/wts/lane1\np4242\nn/Users/user/wts/lane1\n",
+    "exit_code": 1
+  }
+]

@@ -1,0 +1,1 @@
+spectra uninstall apply: plan rejected: /Applications/Foo.app is still installed; --leftovers is only for an app whose bundle is gone

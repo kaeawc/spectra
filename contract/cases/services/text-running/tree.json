@@ -1,0 +1,193 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/README.txt",
+      "type": "file",
+      "size": 12,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/broken.plist",
+      "type": "file",
+      "size": 20,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.calendar.plist",
+      "type": "file",
+      "size": 627,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.dup.plist",
+      "type": "file",
+      "size": 343,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.helper.plist",
+      "type": "file",
+      "size": 626,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/nolabel.plist",
+      "type": "file",
+      "size": 237,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/vendor",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/vendor/com.example.nested.plist",
+      "type": "file",
+      "size": 378,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchDaemons",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.backupd-auto.plist",
+      "type": "file",
+      "size": 434,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.metadata.mds.plist",
+      "type": "file",
+      "size": 471,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.agent.plist",
+      "type": "file",
+      "size": 423,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.dup.plist",
+      "type": "file",
+      "size": 342,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.ondemand.plist",
+      "type": "file",
+      "size": 370,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    }
+  ]
+}

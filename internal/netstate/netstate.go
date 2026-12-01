@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -93,13 +94,41 @@ func ContextRunner(parent context.Context) CmdRunner {
 	}
 }
 
+// Host is where the collectors read on-disk state. Root prefixes every
+// absolute path read (/etc/hosts; on Linux also /proc, /sys and
+// /etc/resolv.conf) and Getenv reads the Linux proxy variables; the zero
+// value reads the host. Contract tests point it at a fixture tree.
+type Host struct {
+	Root   string
+	Getenv func(string) string
+}
+
+func (h Host) path(p string) string {
+	if h.Root == "" {
+		return p
+	}
+	return filepath.Join(h.Root, p)
+}
+
+func (h Host) getenv(k string) string {
+	if h.Getenv == nil {
+		return os.Getenv(k)
+	}
+	return h.Getenv(k)
+}
+
 // Collect gathers network state. Any sub-command failure is silently
 // absorbed; partial results are still valid.
 func Collect(run CmdRunner) State {
+	return CollectOn(Host{}, run)
+}
+
+// CollectOn is Collect reading on-disk state through h.
+func CollectOn(h Host, run CmdRunner) State {
 	if hostos.Current() == hostos.Linux {
-		return collectLinux(run)
+		return collectLinux(h, run)
 	}
-	return CollectWithConnections(run, collectConnectionRows(run))
+	return collectWithConnections(h, run, collectConnectionRows(run))
 }
 
 // CollectWithConnections is Collect for callers that have already gathered the
@@ -108,8 +137,18 @@ func Collect(run CmdRunner) State {
 // netdiag.Diagnose needs both the full connection list and the State, so it
 // collects once and passes the rows here.
 func CollectWithConnections(run CmdRunner, conns []Connection) State {
+	return collectWithConnections(Host{}, run, conns)
+}
+
+// CollectWithConnectionsOn is CollectWithConnections reading on-disk state
+// through h.
+func CollectWithConnectionsOn(h Host, run CmdRunner, conns []Connection) State {
+	return collectWithConnections(h, run, conns)
+}
+
+func collectWithConnections(h Host, run CmdRunner, conns []Connection) State {
 	if hostos.Current() == hostos.Linux {
-		return collectLinux(run)
+		return collectLinux(h, run)
 	}
 	var s State
 	if out, err := run("route", "-n", "get", "default"); err == nil {
@@ -121,7 +160,7 @@ func CollectWithConnections(run CmdRunner, conns []Connection) State {
 	if out, err := run("scutil", "--proxy"); err == nil {
 		s.Proxy = parseProxy(string(out))
 	}
-	s.HostsOverrides = readHostsOverrides("/etc/hosts", hostsDefaultsDarwin)
+	s.HostsOverrides = readHostsOverrides(h.path("/etc/hosts"), hostsDefaultsDarwin)
 	if out, err := run("lsof", "-i", "-P", "-n", "-sTCP:LISTEN"); err == nil {
 		s.ListeningPorts = parseLSOFListen(string(out))
 	}

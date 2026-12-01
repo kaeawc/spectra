@@ -1,0 +1,63 @@
+{
+  "roots": [
+    "/Users/user/wts/lane1"
+  ],
+  "min_age_seconds": 600,
+  "max_cpu_pct": 1,
+  "window_ms": 2000,
+  "cpu_basis": "window",
+  "result": {
+    "holders": [
+      {
+        "pid": 110,
+        "ppid": 100,
+        "user": "user",
+        "command": "slot",
+        "command_line": "slot run",
+        "cwd": "/Users/user/wts/lane1",
+        "matched": "/Users/user/wts/lane1",
+        "started": "2026-11-22T16:53:20-06:00",
+        "age_seconds": 39997,
+        "cpu_pct": 0,
+        "tree_cpu_pct": 0,
+        "descendants": [
+          {
+            "pid": 111,
+            "ppid": 110,
+            "command": "slot",
+            "cpu_pct": 0,
+            "started": "2026-11-22T16:53:21-06:00"
+          }
+        ],
+        "descendants_total": 1,
+        "chain": [
+          {
+            "pid": 100,
+            "command": "bash"
+          },
+          {
+            "pid": 1,
+            "command": "init"
+          }
+        ],
+        "wait": {
+          "wchan": "futex_wait_queue",
+          "lock_files": [
+            "/Users/user/wts/lane1/.slot.lock"
+          ]
+        }
+      }
+    ],
+    "checked": 6,
+    "skipped_young": 2,
+    "skipped_busy": 2,
+    "skipped_unmeasured": 0,
+    "nested": 1
+  },
+  "limitations": [
+    "Evidence only: nothing is signalled. A process that is legitimately waiting (a server between requests, an editor, a shell) also looks idle.",
+    "CPU is summed over the process and all its descendants for one window; a descendant started during the window counts as activity.",
+    "A process whose CPU could not be measured, or whose working directory could not be read, is never reported.",
+    "Spectra, its ancestors and its descendants are excluded."
+  ]
+}

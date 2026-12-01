@@ -1,0 +1,13 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Pixelate                      Tauri                     Rust                        high
+    id: io.pixelate.app  version: 1.6.0
+    arch: arm64  size: 12 KB
+    team: ABCDE12345
+    security: hardened-runtime
+    gatekeeper: likely not accepted: resource seal invalid (from signature; not assessed)
+    · links AppKit + WebKit (Tauri suspect)
+    · 121 Rust panic-site strings
+    rust: tauri  binary=Contents/MacOS/main  panic_strings=121
+    rust frameworks: AppKit, Metal, Security, WebKit
+    rust follow-ups: inspect WebKit usage, inspect custom protocols, inspect local resources, inspect network endpoints

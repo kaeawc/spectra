@@ -1,0 +1,12 @@
+capture summary
+  packets: 13
+  decoded_flows: 11
+  decode_errors: 2
+  dns: 2
+  tls_client_hello: 0
+  http: 0
+  events_dropped: 7
+  dns_query: api.example.com A 192.168.1.42:53001 -> 192.168.1.1:53
+  dns_query: api.example.com AAAA 192.168.1.42:53001 -> 192.168.1.1:53
+  dns_query: www.example.com HTTPS 192.168.1.42:53001 -> 192.168.1.1:53
+  dns_query: nx.example.com A 192.168.1.1:53 -> 192.168.1.42:53001

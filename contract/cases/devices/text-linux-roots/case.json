@@ -1,0 +1,18 @@
+{
+  "args": [
+    "devices",
+    "--root",
+    "/Users/user/wts/lane1",
+    "--root=/Users/user/wts/lane2/",
+    "--root",
+    ""
+  ],
+  "env": {
+    "ANDROID_SDK_ROOT": "/opt/android",
+    "PATH": "/usr/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "linux",
+  "page_size": 4096,
+  "tz_offset": -21600
+}

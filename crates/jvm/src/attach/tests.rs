@@ -1,0 +1,105 @@
+//! Go's `runtimeattach_test.go`.
+
+use spectra_base::env::MapEnv;
+
+use super::*;
+use crate::testfs::MapFs;
+
+struct Probe {
+    go: bool,
+    dotnet: bool,
+}
+
+impl Probes for Probe {
+    fn go_binary(&self, _: &str) -> bool {
+        self.go
+    }
+
+    fn dotnet_socket(&self, _: i64) -> bool {
+        self.dotnet
+    }
+}
+
+const NONE: Probe = Probe { go: false, dotnet: false };
+
+fn proc(exe: &str, cmdline: &str) -> Process {
+    Process { executable_path: exe.into(), command_line: cmdline.into(), ..Process::default() }
+}
+
+#[test]
+fn classify_runtimes() {
+    let go = Probe { go: true, dotnet: false };
+    let dotnet = Probe { go: false, dotnet: true };
+    let cases: Vec<(&str, Process, &Probe, &str)> = vec![
+        ("java exe + flags", proc("/usr/bin/java", "java -Xmx2g -jar app.jar"), &NONE, RUNTIME_JVM),
+        ("jdk path", proc("/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java", ""), &NONE, RUNTIME_JVM),
+        ("electron renderer", proc("/Applications/Foo.app/Contents/MacOS/Foo", "Foo --type=renderer"), &NONE, RUNTIME_ELECTRON),
+        (
+            "electron framework",
+            proc("/Applications/Foo.app/Contents/Frameworks/Electron Framework.framework/Electron", ""),
+            &NONE,
+            RUNTIME_ELECTRON,
+        ),
+        (
+            "electron utility child",
+            proc(
+                "/Applications/Foo.app/Contents/MacOS/Foo Helper",
+                "Foo Helper --type=utility --utility-sub-type=network.mojom.NetworkService",
+            ),
+            &NONE,
+            RUNTIME_ELECTRON,
+        ),
+        ("node exe", proc("/usr/local/bin/node", "node server.js"), &NONE, RUNTIME_NODE),
+        ("node inspect", proc("/opt/x", "x --inspect=9229"), &NONE, RUNTIME_NODE),
+        ("dotnet exe", proc("/usr/local/share/dotnet/dotnet", "dotnet App.dll"), &NONE, RUNTIME_DOTNET),
+        ("dotnet socket", Process { pid: 42, ..proc("/opt/app/App", "") }, &dotnet, RUNTIME_DOTNET),
+        ("python", proc("/usr/bin/python3.11", "python3 run.py"), &NONE, RUNTIME_PYTHON),
+        ("go binary", proc("/opt/svc/server", ""), &go, RUNTIME_GO),
+        ("native", proc("/bin/zsh", "-zsh"), &NONE, RUNTIME_NATIVE),
+    ];
+    for (name, p, probe, want) in cases {
+        let got = classify(&p, probe);
+        assert_eq!(got.runtime, want, "{name}: evidence {:?}", got.evidence);
+        assert!(!got.evidence.is_empty(), "{name}: expected evidence");
+    }
+}
+
+#[test]
+fn dotnet_socket_wins_over_go_binary() {
+    let got = classify(&Process { pid: 7, ..proc("/x", "") }, &Probe { go: true, dotnet: true });
+    assert_eq!(got.runtime, RUNTIME_DOTNET);
+}
+
+#[test]
+fn capabilities_always_include_sample_last() {
+    for r in [RUNTIME_JVM, RUNTIME_NODE, RUNTIME_ELECTRON, RUNTIME_GO, RUNTIME_DOTNET, RUNTIME_PYTHON, RUNTIME_NATIVE] {
+        let caps = capabilities(r, 1234);
+        assert!(!caps.is_empty(), "{r}: no capabilities");
+        assert_eq!(caps.last().map(|c| c.how.as_str()), Some("spectra sample 1234"), "{r}");
+    }
+}
+
+#[test]
+fn capabilities_route_jvm_and_electron() {
+    assert!(capabilities(RUNTIME_JVM, 5)[0].how.starts_with("spectra jvm "));
+    assert_eq!(capabilities(RUNTIME_ELECTRON, 5)[0].how, "spectra web processes");
+}
+
+#[test]
+fn host_probes_find_the_dotnet_socket_in_tmpdir() {
+    let fs = MapFs::new([
+        ("/var/t/dotnet-diagnostic-42-1234-socket", &b""[..]),
+        ("/var/t/dotnet-diagnostic-43--socket", b""),
+        ("/tmp/dotnet-diagnostic-44-1-socket", b""),
+    ]);
+    let probes =
+        HostProbes { fs: Arc::new(fs), env: Arc::new(MapEnv([("TMPDIR".to_string(), "/var/t/".to_string())].into_iter().collect())) };
+    assert!(probes.dotnet_socket(42));
+    assert!(probes.dotnet_socket(43), "Go's * matches an empty run");
+    assert!(!probes.dotnet_socket(4));
+    assert!(!probes.dotnet_socket(44), "TMPDIR replaces /tmp");
+    assert!(!probes.go_binary("/var/t/dotnet-diagnostic-42-1234-socket"));
+    assert!(!probes.go_binary(""));
+    let probes = HostProbes { fs: probes.fs, env: Arc::new(MapEnv::default()) };
+    assert!(probes.dotnet_socket(44), "no TMPDIR means /tmp");
+}

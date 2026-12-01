@@ -1,0 +1,14 @@
+{
+  "main_thread": {
+    "found": true,
+    "verdict": "spinning",
+    "reason": "main thread is on-CPU in application code (crunchNumbers) — a compute hang",
+    "leaf": "crunchNumbers",
+    "top_frames": [
+      "Thread_2",
+      "main",
+      "-[Layout compute]",
+      "crunchNumbers"
+    ]
+  }
+}

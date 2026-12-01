@@ -1,0 +1,7 @@
+Thread dump for PID 777
+  Total:    1 threads (0 daemon, 0 virtual)
+  By state:
+    RUNNABLE       1
+  By category:
+    running        1
+  Deadlocks: none

@@ -64,6 +64,13 @@ func runInspect(args []string) int {
 	return 0
 }
 
+// inspectDetect and inspectReadDir are what inspect runs and lists /Applications
+// with; contract tests replay fixture bundles through them.
+var (
+	inspectDetect  = detect.DetectWith
+	inspectReadDir = os.ReadDir
+)
+
 // scanInspect runs detect.Detect across paths in parallel, reporting each
 // failure on stderr. It returns the successful results and the failure count.
 func scanInspect(paths []string, opts detect.Options) ([]detect.Result, int) {
@@ -88,7 +95,7 @@ func scanInspect(paths []string, opts detect.Options) ([]detect.Result, int) {
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
-				r, err := detect.DetectWith(paths[i], opts)
+				r, err := inspectDetect(paths[i], opts)
 				out <- indexed{i: i, r: r, err: err}
 			}
 		}()
@@ -119,7 +126,7 @@ func scanInspect(paths []string, opts detect.Options) ([]detect.Result, int) {
 }
 
 func scanAppDir(dir string) []string {
-	entries, err := os.ReadDir(dir)
+	entries, err := inspectReadDir(dir)
 	if err != nil {
 		return nil
 	}

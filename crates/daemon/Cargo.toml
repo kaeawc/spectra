@@ -1,0 +1,41 @@
+[package]
+name = "kae-spectra-daemon"
+description = "Spectra's per-user daemon: the Unix-socket JSON-RPC server, its lock and paths, kernel-authenticated peer checks, and the client with detached startup."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_daemon"
+doctest = false
+
+[dependencies]
+jiff = { workspace = true }
+# The sustained-CPU alert detail's `since` and `started` stamps (Go's `regexp`).
+regex = { workspace = true }
+# `watch.yml`.
+saphyr-parser = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+spectra-base = { workspace = true }
+# Go's path joins and error texts (`os.PathError`, errno).
+spectra-host = { workspace = true }
+# The JVM history sampler's discovery.
+spectra-jvm = { workspace = true }
+# The host-watch alert and sample tables, and the JVM history samples.
+spectra-store = { workspace = true }
+# Peer credentials (getpeereid / SO_PEERCRED) and the detached spawn's setsid.
+spectra-sys = { workspace = true }
+# The server's runtime; the client is plain std so the CLI starts no runtime to ask for status.
+tokio = { workspace = true }
+
+[dev-dependencies]
+# The Go build's recorded RPC cases.
+spectra-contract = { workspace = true }
+
+[lints]
+workspace = true

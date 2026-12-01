@@ -1,0 +1,67 @@
+[package]
+name = "kae-spectra-store"
+description = "Spectra's local SQLite store (Go's schema and migrations), the sharded blob cache, and structured snapshots."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_store"
+doctest = false
+
+[dependencies]
+# MongoDB binary values as Go's encoding/json writes a []byte; SCRAM payloads.
+base64 = { workspace = true }
+jiff = { workspace = true }
+# The local database (~/.spectra/spectra.db), with SQLite compiled in as the Go build's
+# modernc.org/sqlite is.
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+spectra-base = { workspace = true }
+spectra-host = { workspace = true }
+spectra-jvm = { workspace = true }
+spectra-macos = { workspace = true }
+# kern.hostname, kern.boottime and vm.loadavg for the snapshot host facts (Go's os.Hostname and
+# unix.Sysctl*).
+spectra-sys = { workspace = true }
+
+# `spectra db` against PostgreSQL; tokio is the current-thread runtime it runs on.
+tokio = { workspace = true, optional = true }
+tokio-postgres = { workspace = true, optional = true }
+tokio-rustls = { workspace = true, optional = true }
+# The MySQL, MongoDB and Redis wire clients (dbwire): TLS on rustls with ring, and the
+# authentication digests.
+getrandom = { workspace = true, optional = true }
+hmac = { workspace = true, optional = true }
+md-5 = { workspace = true, optional = true }
+ring = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true }
+rustls-platform-verifier = { workspace = true, optional = true }
+sha1 = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+
+[features]
+default = ["db"]
+# The built-in PostgreSQL, MySQL, MongoDB and Redis connectors for `dbinspect`; without it those
+# DSNs report that the connector is not built in.
+db = [
+    "dep:tokio",
+    "dep:tokio-postgres",
+    "dep:tokio-rustls",
+    "dep:getrandom",
+    "dep:hmac",
+    "dep:md-5",
+    "dep:ring",
+    "dep:rustls",
+    "dep:rustls-platform-verifier",
+    "dep:sha1",
+    "dep:sha2",
+]
+
+[lints]
+workspace = true

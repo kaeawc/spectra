@@ -1,0 +1,14 @@
+    0.1s  rss     102400 KiB
+    1.1s  rss     122880 KiB
+    2.1s  rss     143360 KiB
+    3.1s  rss     163840 KiB
+    4.1s  rss     184320 KiB
+
+Summary for app (pid 400) over 5.1s
+process exited (zombie, not yet reaped); showing what was collected.
+  samples: 5
+  min: 102400 KiB  max: 184320 KiB
+  first: 102400 KiB  last: 184320 KiB
+  net change: +81920 KiB
+  growth rate: +1228800.0 KiB/min
+  verdict: growing

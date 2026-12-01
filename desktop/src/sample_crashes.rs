@@ -8,7 +8,7 @@ use crate::crashes::{
     Crashes, Section, parse_inspect, parse_kills, parse_reports, parse_signatures,
 };
 use crate::groups::Nav;
-use crate::procs::Process;
+use crate::procs::{Info, start_time};
 use crate::sample::sample_scene;
 
 pub const SIGNATURES: &str = include_str!("../tests/fixtures/crashes/signatures.json");
@@ -72,18 +72,18 @@ pub fn crashes_report_scene(s: &mut App) {
 /// Invented processes with crashed processes' names, landed beside the sample's: the sync
 /// daemon restarted two minutes after its last crash, and two widget hosts, one from yesterday.
 pub fn land_crashed_running(s: &mut App) {
-    let run = |pid: u32, name: &str, started: &str, cpu: f64, mb: f64| Process {
-        pid,
+    let run = |pid: u32, name: &str, started: &str, cpu: f64, mb: f64| Info {
+        pid: pid.into(),
         ppid: 1,
         uid: 501,
         user: "user".into(),
         command: name.into(),
         full_command_line: name.into(),
         cpu_pct: cpu,
-        rss_kib: mb * 1024.0,
+        rss_kib: (mb * 1024.0) as i64,
         thread_count: 6,
-        started_at: started.into(),
-        ..Process::default()
+        started_at: start_time(started),
+        ..Info::default()
     };
     let mut all = s.procs.clone();
     all.extend([

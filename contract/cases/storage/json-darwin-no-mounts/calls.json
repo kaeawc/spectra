@@ -1,0 +1,24 @@
+[
+  {
+    "name": "/usr/bin/mdutil",
+    "args": [
+      "-sa"
+    ],
+    "stdout": "/:\n\tIndexing enabled.\n/System/Volumes/Data:\n\tIndexing enabled.\n/System/Volumes/Preboot:\n\tIndexing disabled.\n/System/Volumes/VM:\n\tError: unknown indexing state.\n",
+    "exit_code": 0
+  },
+  {
+    "name": "df",
+    "args": [
+      "-Pk"
+    ],
+    "stdout": "Filesystem                      1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s1s1                    971350180  12000000 410000000     3%    /\ndevfs                                   205       205         0   100%    /dev\n/dev/disk3s6                      971350180   2097152 410000000     1%    /System/Volumes/VM\n/dev/disk3s2                      971350180    700000 410000000     1%    /System/Volumes/Preboot\n/dev/disk3s5                      971350180 521349168 410000000    56%    /System/Volumes/Data\nmap auto_home                             0         0         0   100%    /System/Volumes/Data/home\n/dev/disk4s1                       488386560 100000000 388386560    21%    /Volumes/Backup Drive\n",
+    "exit_code": 0
+  },
+  {
+    "name": "mount",
+    "args": [],
+    "stdout": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\ndevfs on /dev (devfs, local, nobrowse)\n/dev/disk3s6 on /System/Volumes/VM (apfs, local, noexec, journaled, noatime, nobrowse)\n/dev/disk3s2 on /System/Volumes/Preboot (apfs, local, journaled, nobrowse)\n/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect)\nmap auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)\n/dev/disk4s1 on /Volumes/Backup Drive (msdos, local, nodev, nosuid, read-only)\n",
+    "exit_code": 0
+  }
+]

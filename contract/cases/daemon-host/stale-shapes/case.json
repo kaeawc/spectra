@@ -1,0 +1,93 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "answer_within_ms": 20,
+  "steps": [
+    {
+      "op": "collector",
+      "method": "memory.current",
+      "outcomes": [
+        {
+          "json": "{ \"z\": 1, \"a\": {\"b\": [1, 2]}, \"sampled_at\": \"2025-12-31T00:00:00Z\" }"
+        },
+        {
+          "error": "vm_stat \u003cfailed\u003e \u0026 \"quoted\""
+        },
+        {
+          "json": "7"
+        },
+        {
+          "error": "no"
+        },
+        {
+          "json": "null"
+        },
+        {
+          "error": "no"
+        },
+        {
+          "json": "[1,2]"
+        },
+        {
+          "error": "no"
+        }
+      ]
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "advance",
+      "ms": 60000
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "advance",
+      "ms": 60000
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": true
+      }
+    },
+    {
+      "op": "advance",
+      "ms": 60000
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": true
+      }
+    },
+    {
+      "op": "advance",
+      "ms": 60000
+    },
+    {
+      "op": "request",
+      "method": "memory.current"
+    },
+    {
+      "op": "request",
+      "method": "memory.current",
+      "params": {
+        "refresh": true
+      }
+    }
+  ]
+}

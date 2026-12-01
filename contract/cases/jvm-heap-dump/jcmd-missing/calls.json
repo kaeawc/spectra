@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4014",
+      "GC.heap_dump",
+      "x.hprof"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  }
+]

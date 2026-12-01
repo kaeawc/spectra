@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "timestamp": "2026-11-15T01:02:03-06:00",
+      "hostname": "mac",
+      "process": "installer",
+      "pid": 55,
+      "message": "from the first rotation"
+    },
+    {
+      "timestamp": "2026-11-21T12:00:00-06:00",
+      "hostname": "mac",
+      "process": "installer",
+      "pid": 56,
+      "message": "tie from gz"
+    }
+  ],
+  "history": {
+    "entries": null,
+    "collected_at": "0001-01-01T00:00:00Z"
+  },
+  "files_read": [
+    "/var/log/install.log.0.gz"
+  ]
+}

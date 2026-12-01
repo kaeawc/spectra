@@ -1,0 +1,7 @@
+{
+  "artifact": {
+    "path": "/cores/core.107",
+    "format": "fat-mach-o",
+    "size_bytes": 4152
+  }
+}

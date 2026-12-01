@@ -1,0 +1,4 @@
+MBean      java.lang:type=Memory
+Operation  gc
+Type       void
+Value      <nil>

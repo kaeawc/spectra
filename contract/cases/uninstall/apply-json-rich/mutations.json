@@ -1,0 +1,90 @@
+[
+  {
+    "op": "mkdir",
+    "path": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000",
+    "mode": "0700"
+  },
+  {
+    "op": "rename",
+    "path": "/Applications/Foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app"
+  },
+  {
+    "op": "run",
+    "name": "launchctl",
+    "args": [
+      "bootout",
+      "gui/501/com.foo.app.agent"
+    ]
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Application Support/com.foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Caches/com.foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 2.app"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Caches/com.foo.app.helper",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.helper"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Containers/com.foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 3.app"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Group Containers/ABCDE12345.com.foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/ABCDE12345.com.foo.app"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Group Containers/group.com.foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/group.com.foo.app"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/HTTPStorages/com.foo.app.binarycookies",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.binarycookies"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/LaunchAgents/com.foo.app.agent.plist",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.agent.plist"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/LaunchAgents/whatever.plist",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/whatever.plist"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Logs/com.foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 4.app"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Preferences/ByHost/com.foo.app.0123456789AB-CDEF.plist",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.0123456789AB-CDEF.plist"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Preferences/com.foo.app.plist",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.plist"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/Saved Application State/com.foo.app.savedState",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.savedState"
+  },
+  {
+    "op": "rename",
+    "path": "/Users/user/Library/WebKit/com.foo.app",
+    "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 5.app"
+  }
+]

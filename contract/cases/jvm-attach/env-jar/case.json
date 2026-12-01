@@ -1,0 +1,15 @@
+{
+  "args": [
+    "jvm",
+    "attach",
+    "--json",
+    "4012"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "SPECTRA_AGENT_JAR": "lib/agent.jar"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

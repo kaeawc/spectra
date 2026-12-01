@@ -1,0 +1,16 @@
+[
+  {
+    "name": "atos",
+    "args": [
+      "-o",
+      "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "-l",
+      "0x100000000",
+      "-arch",
+      "x86_64",
+      "0x1"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"atos\": executable file not found in $PATH"
+  }
+]

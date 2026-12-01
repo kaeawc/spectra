@@ -1,0 +1,44 @@
+{
+  "pid": 400,
+  "command": "app",
+  "tree": false,
+  "duration_ms": 5100,
+  "interval_ms": 1000,
+  "samples": [
+    {
+      "elapsed_ms": 100,
+      "rss_kib": 102400
+    },
+    {
+      "elapsed_ms": 1100,
+      "rss_kib": 122880
+    },
+    {
+      "elapsed_ms": 2100,
+      "rss_kib": 143360
+    },
+    {
+      "elapsed_ms": 3100,
+      "rss_kib": 163840
+    },
+    {
+      "elapsed_ms": 4100,
+      "rss_kib": 184320
+    }
+  ],
+  "polls_failed": 0,
+  "polls_skipped": 0,
+  "summary": {
+    "samples": 5,
+    "min_kib": 102400,
+    "max_kib": 184320,
+    "first_kib": 102400,
+    "last_kib": 184320,
+    "net_change_kib": 81920,
+    "growth_kib_per_min": 1228800,
+    "verdict": "growing",
+    "exited": true,
+    "exit_reason": "zombie"
+  },
+  "growers": []
+}

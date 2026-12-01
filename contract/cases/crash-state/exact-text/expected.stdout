@@ -1,0 +1,3 @@
+MyApp crashed at 2026-11-22 08:10:00
+Nearest snapshot on build-mac: snap-early at 2026-11-22 08:10:00 (at crash time)
+Machine context at that snapshot (correlational, bounded by capture cadence):

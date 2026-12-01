@@ -1,0 +1,16 @@
+=== retained-size analysis: dumps/sessions.hprof ===
+total heap (shallow): 31 KB | reachable: 31 KB across 63 objects
+
+Top classes by retained size:
+      RETAINED    %HEAP       SHALLOW   INSTANCES  CLASS
+         31 KB   100.0%         960 B          30  com.acme.Session
+         30 KB    96.9%         30 KB          30  [B
+           8 B     0.0%           8 B           1  com.acme.Small
+           0 B     0.0%           0 B           2  java.lang.Class
+
+Top objects by retained size:
+      RETAINED    %HEAP  CLASS (object id)                       
+          1 KB     3.3%  com.acme.Session (0x64)
+          1 KB     3.3%  com.acme.Session (0x65)
+          1 KB     3.3%  com.acme.Session (0x66)
+          1 KB     3.3%  com.acme.Session (0x67)

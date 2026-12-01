@@ -1,0 +1,25 @@
+Usage:
+  spectra uninstall plan <path/to/App.app | bundle id> [-json]
+  spectra uninstall apply --plan <plan.json> [-json] [--dry-run] [--quit]
+                          [--include-low-confidence] [--data-only] [--leftovers]
+
+plan is read-only: it lists the bundle and every file tied to it by bundle id,
+declared helper ids, app-group entitlements, launchd jobs or pkgutil receipts,
+with size, owner and whether you can move it. Save it with -json.
+
+apply acts only on the items in a plan file. It re-checks each item, skips any
+that drifted or are gone, refuses while the app runs (--quit sends SIGTERM and
+waits up to 10s), moves the bundle into a new folder in the Trash, then boots
+out your own launch agents, then moves your own items into the same folder.
+If the bundle will not move, nothing is booted out. It never deletes and never
+touches root-owned, shared or receipt-installed items: those are printed with
+a command you can run yourself.
+
+  --data-only  move the app's data even though the bundle cannot be moved
+               (root-owned, or a move that fails); without it apply stops
+  --leftovers  the bundle is gone: move only exact <location>/<bundle id>
+               folders; refused for com.apple.* ids, ids of fewer than three
+               segments, an installed app's id, or when Spotlight is down
+
+Exit codes: 0 ok, 1 error or refused, 2 usage, 3 apply left items needing root
+or failed to move some.

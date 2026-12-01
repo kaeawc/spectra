@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4013",
+      "JFR.start",
+      "name=spectra"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  }
+]

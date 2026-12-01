@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "path": "Users/user/Downloads/sub/a.txt"
+    },
+    {
+      "path": "Users/user/Downloads/sub/deep.zip",
+      "attrs": [
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        },
+        {
+          "name": "com.apple.rootless",
+          "class": "security"
+        }
+      ],
+      "quarantine": {
+        "flags": "0081"
+      }
+    },
+    {
+      "path": "Users/user/Downloads/sub/long.dmg",
+      "attrs": [
+        {
+          "name": "com.apple.metadata:kMDItemWhereFroms",
+          "class": "where-froms"
+        },
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        }
+      ],
+      "quarantine": {
+        "agent": "Firefox Nightly",
+        "flags": "01c1"
+      },
+      "where_froms": [
+        "https://downloads.example.com/releases/stable/segment/segment/segment/segment/segment/segment/segment/segment/Tool-1.2.3-universal.dmg",
+        "http://plain.example.com/a b",
+        "https://x.example/ét"
+      ]
+    }
+  ],
+  "scanned": 3,
+  "quarantined": 2,
+  "provenanced": 0,
+  "with_where_froms": 1,
+  "with_apple_double": 0
+}

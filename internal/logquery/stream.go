@@ -19,6 +19,9 @@ func Stream(ctx context.Context, q Query) (<-chan LogEntry, <-chan error, error)
 		return nil, nil, ErrUnsafePredicate
 	}
 	args := buildStreamArgs(q)
+	if q.Runner != nil {
+		return streamRunner(ctx, q.Runner, args)
+	}
 	cmd := exec.CommandContext(ctx, "/usr/bin/log", args...)
 	stderr := &bytes.Buffer{}
 	cmd.Stderr = stderr
@@ -38,6 +41,19 @@ func Stream(ctx context.Context, q Query) (<-chan LogEntry, <-chan error, error)
 		close(waitErrs)
 	}()
 	return entries, mergeStreamErrors(errs, waitErrs), nil
+}
+
+// streamRunner runs `log stream` through run to completion and streams what
+// it printed, so tests and replays drive the stream from recorded output.
+func streamRunner(ctx context.Context, run Runner, args []string) (<-chan LogEntry, <-chan error, error) {
+	stdout, _, err := run.Run(ctx, "/usr/bin/log", args...)
+	entries, errs := StreamReader(ctx, bytes.NewReader(stdout))
+	runErrs := make(chan error, 1)
+	if err != nil && ctx.Err() == nil {
+		runErrs <- err
+	}
+	close(runErrs)
+	return entries, mergeStreamErrors(errs, runErrs), nil
 }
 
 func StreamReader(ctx context.Context, r io.Reader) (<-chan LogEntry, <-chan error) {

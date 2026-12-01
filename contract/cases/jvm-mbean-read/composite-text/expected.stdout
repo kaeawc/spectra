@@ -1,0 +1,4 @@
+MBean      java.lang:type=Memory
+Attribute  HeapMemoryUsage
+Type       javax.management.openmbean.CompositeDataSupport
+Value      map[committed:2.68435456e+08 init:2.68435456e+08 max:2.147483648e+09 note:a&b <c> used:3.1277056e+07]

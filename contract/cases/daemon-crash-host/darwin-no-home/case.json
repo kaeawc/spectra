@@ -1,0 +1,19 @@
+{
+  "os": "darwin",
+  "no_home": true,
+  "requests": [
+    {
+      "method": "crash.list"
+    },
+    {
+      "method": "crash.signatures",
+      "params": {}
+    },
+    {
+      "method": "crash.oom",
+      "params": {
+        "limit": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+123:
+
+Native Memory Tracking:
+
+Total: reserved=1900KB, committed=1400KB
+
+-                 Java Heap (reserved=600KB, committed=300KB)
+-                    Thread (reserved=400KB, committed=200KB)
+-                     Other (reserved=900KB, committed=900KB)

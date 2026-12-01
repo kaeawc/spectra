@@ -1,0 +1,67 @@
+{
+  "schema": {
+    "name": "spectra.devices",
+    "version": 1
+  },
+  "os": "linux",
+  "android": {
+    "status": "ok",
+    "adb": "/opt/android/platform-tools/adb",
+    "devices": [
+      {
+        "serial": "emulator-5554",
+        "state": "device",
+        "emulator": true,
+        "remote": false,
+        "model": "sdk_gphone64_x86_64",
+        "product": "sdk_gphone64_x86_64",
+        "device": "emu64x",
+        "transport_id": "1",
+        "avd": "Pixel_7"
+      }
+    ]
+  },
+  "ios_simulators": {
+    "status": "unsupported",
+    "message": "iOS simulators (xcrun simctl): unsupported on host OS (linux)",
+    "booted": []
+  },
+  "processes": {
+    "simulators": 0,
+    "emulators": 2,
+    "booted": 2,
+    "booted_recently": 0,
+    "boot_window_seconds": 300,
+    "by_root": [],
+    "list": [
+      {
+        "kind": "emulator",
+        "id": "Pixel_7",
+        "avd": "Pixel_7",
+        "pid": 111,
+        "members": 2,
+        "cpu_pct": 200.006000005,
+        "rss_kib": 196608,
+        "started_at": "2026-11-22T22:26:40-06:00",
+        "age_seconds": 20000,
+        "booted_recently": false
+      },
+      {
+        "kind": "emulator",
+        "id": "Pixel_7",
+        "avd": "Pixel_7",
+        "pid": 112,
+        "members": 2,
+        "cpu_pct": 0.0055000050000500005,
+        "rss_kib": 196608,
+        "started_at": "2026-11-22T22:26:40-06:00",
+        "age_seconds": 20000,
+        "booted_recently": false
+      }
+    ]
+  },
+  "limitations": [
+    "Android devices come from adb, which is asked only when an adb server is already running (or with --start-adb): asking starts a server that outlives Spectra.",
+    "A device that adb or simctl lists may belong to another user or session; processes attribute local emulators and simulators to a --root only through their working directory or parent chain."
+  ]
+}

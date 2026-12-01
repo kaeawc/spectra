@@ -1,0 +1,13 @@
+/Users/user/wts/lane1  (root /Users/user)  2 processes  288 MB incl. descendants
+     110  user        11h6m40s       96 MB    0.2% cpu  node /srv/work/lane1/server.js  /Users/user/wts/lane1/pkg  +1 descendants, 192 MB
+     120  user         8h20m0s       96 MB    0.0% cpu  tmux new  /Users/user/wts/lane1  +0 descendants, 96 MB
+/Users/user/wts/gone  (root /Users/user)  1 processes  96 MB incl. descendants
+     140  user        2h46m40s       96 MB    0.0% cpu  make all  /Users/user/wts/gone  +0 descendants, 96 MB  [cwd missing]
+/Users/user/wts/lane2  (root /Users/user)  1 processes  96 MB incl. descendants
+     130  runner      5h33m20s       96 MB    0.0% cpu  python3 job.py  /Users/user/wts/lane2  +0 descendants, 96 MB  [cwd missing]
+4 candidate processes
+note: PPID 1 is a heuristic: per-user launchd/systemd services, tools that daemonize on purpose, and anything started with nohup/disown also have PPID 1.
+note: This list is evidence, not a kill list: a candidate with descendants may be the parent of live work.
+note: Processes whose working directory cannot be read (other users) are skipped and counted.
+note: Origins come from the running daemon's spawn probe (every 5s by default, held in memory only): a process whose parent exited within one probe, or that started before the daemon, has an unknown origin.
+pids: 110 120 140 130

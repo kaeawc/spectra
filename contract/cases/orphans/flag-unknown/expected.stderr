@@ -1,0 +1,27 @@
+flag provided but not defined: -nope
+Usage: spectra orphans [flags]
+
+Find leftover processes from worktrees and finished jobs: parent is pid 1 and
+the working directory is under a root. Nothing is ever killed. PPID 1 also
+covers tools that daemonize on purpose and anything started with nohup/disown,
+so the list is evidence, not a kill list, and a candidate with descendants may
+be the parent of live work. Known daemonize-by-design tools are listed
+separately and left out of the exit code and --pids.
+
+Flags:
+  -json
+    	Emit JSON instead of text
+  -min-age duration
+    	Ignore processes younger than this (default 1m0s)
+  -no-daemon
+    	Do not ask the running daemon for recorded spawn origins
+  -pids
+    	Print a space-separated pid line for non-daemon candidates (review before use)
+  -root value
+    	Directory holding worktrees (repeatable; default: the current directory)
+
+Exit codes:
+  0  no orphans found
+  3  non-daemon orphans found
+  1  runtime or output error
+  2  usage

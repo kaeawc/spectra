@@ -1,0 +1,2 @@
+thermal: nominal — no deciding thermal-throttling signal found (no thermal zone near a trip point, no throttle counter)
+  note: cooling device cooling_device0 (Fan) cur_state 1/10 (active, not a throttling signal)

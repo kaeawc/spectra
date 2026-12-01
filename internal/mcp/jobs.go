@@ -69,6 +69,8 @@ type jobConfig struct {
 	ShutdownWait time.Duration
 	// MaxArgsBytes caps a job's raw arguments, which it holds until it runs.
 	MaxArgsBytes int
+	// NewID mints job ids; nil is newJobID (random). Contract recordings fix it.
+	NewID func() (string, error)
 }
 
 func (c jobConfig) withDefaults(clock Clock) jobConfig {
@@ -90,6 +92,9 @@ func (c jobConfig) withDefaults(clock Clock) jobConfig {
 	setDefault(&c.MaxRetainedBytes, defaultMaxRetainedResult)
 	setDefault(&c.ShutdownWait, defaultJobShutdownWait)
 	setDefault(&c.MaxArgsBytes, defaultMaxJobArgs)
+	if c.NewID == nil {
+		c.NewID = newJobID
+	}
 	return c
 }
 
@@ -191,7 +196,7 @@ func (st *jobStore) startCtx(ctx context.Context, owner any, tool, op string, ar
 	if len(args) > st.cfg.MaxArgsBytes {
 		return jobRecord{}, fmt.Errorf("arguments are %d bytes, over the %d-byte job limit", len(args), st.cfg.MaxArgsBytes)
 	}
-	id, err := newJobID()
+	id, err := st.cfg.NewID()
 	if err != nil {
 		return jobRecord{}, err
 	}

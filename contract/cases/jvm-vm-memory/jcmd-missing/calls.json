@@ -1,0 +1,57 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.CodeHeap_Analytics"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "Compiler.codecache"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "GC.heap_info"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.classloader_stats"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.metaspace"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  },
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "summary"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jcmd\": executable file not found in $PATH"
+  }
+]

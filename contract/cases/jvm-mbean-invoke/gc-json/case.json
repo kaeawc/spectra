@@ -1,0 +1,17 @@
+{
+  "args": [
+    "jvm",
+    "mbean-invoke",
+    "--json",
+    "4012",
+    "java.lang:type=Memory",
+    "gc"
+  ],
+  "env": {
+    "HOME": "/Users/user",
+    "PATH": "/usr/bin:/bin"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

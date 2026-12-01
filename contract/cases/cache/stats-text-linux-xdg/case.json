@@ -1,0 +1,54 @@
+{
+  "args": [
+    "cache",
+    "stats"
+  ],
+  "env": {
+    "HOME": "/home/user",
+    "XDG_CACHE_HOME": "/xdg/cache"
+  },
+  "files": [
+    {
+      "path": "/xdg/cache/spectra/v1/detect/8f/b9564cc387f5065ab2113a42253684e1f31164c3eac588279faf4abef65461",
+      "size": 2048,
+      "mtime": "2026-11-22T08:15:00Z"
+    },
+    {
+      "path": "/xdg/cache/spectra/v1/detect/b4/1588a9774e062ec887b6d7cf88d879cd2612e8942be7d29c890df2813bf823",
+      "size": 900,
+      "mtime": "2026-11-23T09:30:45Z"
+    },
+    {
+      "path": "/xdg/cache/spectra/v1/detect/14/5261d48eae4edfe176177c2f51fe8dc6316e31f42dad6fc5a32a6154b172f5",
+      "size": 1500000,
+      "mtime": "2026-11-01T00:00:00Z"
+    },
+    {
+      "path": "/xdg/cache/spectra/v1/toolchain/0d/b3de82a739e43a2b560d166d037c3c0061601bb194866eb79b2c87045d00f2",
+      "size": 12345,
+      "mtime": "2026-11-23T09:59:00Z"
+    },
+    {
+      "path": "/xdg/cache/spectra/v1/storage/5b/d40cf1790a0de7b8a3f0af5736f2ae92e0ac238833cb4847ae5aab10888999",
+      "size": 700,
+      "mtime": "2026-11-23T09:59:30Z"
+    },
+    {
+      "path": "/xdg/cache/spectra/v1/storage/ab/.tmp-123",
+      "size": 10,
+      "mtime": "2026-11-20T00:00:00Z"
+    },
+    {
+      "path": "/xdg/cache/spectra/v1/hprof/10/3a360f285151bfda3fb4009852c15084fd9bf997470c43c20eef413ed98898",
+      "size": 3221225472,
+      "mtime": "2026-10-31T23:59:59Z"
+    },
+    {
+      "path": "/xdg/cache/spectra/v1/classify/a7/3f82cea990dfeb86650d30b660be3a8a947c5916982cb8b22f97b261cf607e",
+      "size": 64,
+      "mtime": "2026-11-23T10:00:00Z"
+    }
+  ],
+  "os": "linux",
+  "tz_offset": -21600
+}

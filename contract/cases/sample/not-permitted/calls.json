@@ -1,0 +1,14 @@
+[
+  {
+    "name": "sample",
+    "args": [
+      "88",
+      "1",
+      "10",
+      "-file",
+      "/var/folders/ct/T/spectra-1234567890.sample.txt"
+    ],
+    "stderr": "sample[4013]: sample cannot examine process 88 (Locked) because you do not have appropriate privileges to examine it; try running with `sudo`.\n",
+    "exit_code": 255
+  }
+]

@@ -1,13 +1,16 @@
-//! The tools a process page runs on demand: which Spectra command each one is, how long it may
-//! take, and its JSON, parsed into what the page shows.
+//! The tools a process page runs on demand: which command-layer calls each one makes
+//! ([`Step`], answered in-process by [`crate::inspect::Host::tool`]; lineage, owner and the memory
+//! trend by their own typed calls), how long it may take, and the typed report the page shows.
 
 use std::time::Duration;
 
-use serde::Deserialize;
+use spectra_base::gojson::GoDuration;
+use spectra_macos::hangcapture::{self, Verdict};
+use spectra_macos::nativeprofile::{self, SampleStack};
 
 use crate::jvm_tools::{
     self, DominatorReport, ExplainReport, GcReport, HeapDumpReport, HistogramReport, JfrReport,
-    LeakReport, NativeMemoryReport, ThreadDumpReport,
+    JfrSummary, LeakReport, NativeMemoryReport, Nmt, ThreadDumpReport, VmMemory,
 };
 
 /// One of Spectra's per-process tools.
@@ -83,6 +86,30 @@ impl Kind {
 
 /// How long memtrace watches, in seconds.
 pub const MEMTRACE_SECS: u64 = 20;
+
+/// The memory trend on `pid`: [`MEMTRACE_SECS`] of readings, every two seconds.
+pub fn memtrace_options(pid: u32) -> spectra_cli::memtrace::Options {
+    spectra_cli::memtrace::Options {
+        pid: i64::from(pid),
+        tree: false,
+        interval: GoDuration(2_000_000_000),
+        duration: GoDuration(i64::try_from(MEMTRACE_SECS).unwrap_or(0) * 1_000_000_000),
+    }
+}
+
+pub fn lineage_options(pid: u32) -> spectra_cli::lineage::Options {
+    spectra_cli::lineage::Options {
+        pid: i64::from(pid),
+    }
+}
+
+/// Who holds `pid`: its user, executable, start and parent chain.
+pub fn owner_options(pid: u32) -> spectra_cli::owner::Options {
+    spectra_cli::owner::Options {
+        args: vec![pid.to_string()],
+        ..spectra_cli::owner::Options::default()
+    }
+}
 
 impl Tool {
     pub const ALL: [Tool; 20] = [
@@ -249,68 +276,46 @@ impl Tool {
         }
     }
 
-    /// The Spectra arguments that run it on `pid`. Flags go before the pid, which Go's flag
-    /// package needs; memtrace takes its pid first.
-    pub fn args(self, pid: u32) -> Vec<String> {
-        self.steps(pid, &Paths::default()).swap_remove(0)
+    /// Whether it's one of the command layer's own typed calls on [`crate::inspect::Host`]
+    /// (lineage, owner, the memory trend) rather than a run of [`Step`]s.
+    pub fn typed_call(self) -> bool {
+        matches!(self, Tool::Memtrace | Tool::Lineage | Tool::Owner)
     }
 
-    /// Every Spectra run it takes, in order, with the files it reads or writes from `paths`.
-    pub fn steps(self, pid: u32, paths: &Paths) -> Vec<Vec<String>> {
-        let own = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<String>>();
-        let p = pid.to_string();
-        let name = jvm_tools::RECORDING;
+    /// Every command-layer call it makes on `pid`, in order, with the files it reads or writes
+    /// from `paths`. A [`Tool::typed_call`], a tool that needs root, and Logs make none here.
+    pub fn steps(self, pid: u32, paths: &Paths) -> Vec<Step> {
+        let pid = i64::from(pid);
+        let out = || paths.out.clone();
         match self {
-            Tool::NativeMemory => vec![
-                own(&["jvm", "nmt", "--json", &p]),
-                own(&["jvm", "vm-memory", "--json", &p]),
-            ],
+            Tool::Sample => vec![Step::Sample(pid)],
+            Tool::Hang => vec![Step::Hang(pid)],
+            Tool::Vmmap => vec![Step::Vmmap(pid)],
+            Tool::Vmregions => vec![Step::Vmregions(pid)],
+            Tool::Runtime => vec![Step::Runtime(pid)],
+            Tool::Threads => vec![Step::Threads(pid)],
+            Tool::Histogram => vec![Step::Histogram(pid)],
+            Tool::Gc => vec![Step::Gc(pid)],
+            Tool::NativeMemory => vec![Step::Nmt(pid), Step::VmMemory(pid)],
+            Tool::Explain => vec![Step::Explain(pid)],
+            Tool::HeapDump => vec![Step::HeapDump { pid, out: out() }],
+            Tool::LeakSuspects => vec![Step::Leaks(paths.hprof.clone())],
+            Tool::Dominators => vec![Step::Dominators(paths.hprof.clone())],
+            Tool::JfrStart => vec![Step::JfrStart(pid)],
             Tool::JfrStop => vec![
-                own(&[
-                    "jvm", "jfr", "dump", "--name", name, "--out", &paths.out, &p,
-                ]),
-                jvm_tools::stop_args(pid),
-                own(&["jvm", "jfr", "summary", "--json", &paths.out]),
+                Step::JfrDump { pid, out: out() },
+                Step::JfrStop(pid),
+                Step::JfrSummary(out()),
             ],
-            _ => vec![self.command(&p, &paths.out, &paths.hprof)],
+            // In-process through their own calls: `memtrace_options`, `lineage_options`,
+            // `owner_options`; Logs goes by name (`logs::query`); the root ones never run.
+            Tool::Memtrace
+            | Tool::Lineage
+            | Tool::Owner
+            | Tool::Logs
+            | Tool::Spindump
+            | Tool::Lsmp => Vec::new(),
         }
-    }
-
-    fn command(self, pid: &str, out: &str, hprof: &str) -> Vec<String> {
-        let name = jvm_tools::RECORDING;
-        let v: Vec<&str> = match self {
-            Tool::Sample => vec!["sample", "-json", pid],
-            Tool::Hang => vec!["hang", "--json", pid],
-            Tool::Vmmap => vec!["vmmap", "--json", pid],
-            Tool::Vmregions => vec!["vmregions", "--json", pid],
-            Tool::Memtrace => {
-                return vec![
-                    "memtrace".into(),
-                    pid.into(),
-                    "--duration".into(),
-                    format!("{MEMTRACE_SECS}s"),
-                    "--json".into(),
-                ];
-            }
-            Tool::Lineage => vec!["lineage", "--json", pid],
-            Tool::Owner => vec!["owner", "--json", pid],
-            Tool::Runtime => vec!["runtime", "--json", pid],
-            Tool::Spindump => vec!["spindump", "--json", pid],
-            Tool::Lsmp => vec!["lsmp", "--json", pid],
-            Tool::Threads => vec!["jvm", "thread-dump", "--json", pid],
-            Tool::Histogram => vec!["jvm", "heap-histogram", "--json", pid],
-            Tool::Gc => vec!["jvm", "gc-stats", "--json", pid],
-            Tool::NativeMemory => vec!["jvm", "nmt", "--json", pid],
-            Tool::Explain => vec!["jvm", "explain", "--json", pid],
-            Tool::HeapDump => vec!["jvm", "heap-dump", "--out", out, pid],
-            Tool::LeakSuspects => vec!["jvm", "heap-hprof", "--json", "--leak-suspects", hprof],
-            Tool::Dominators => vec!["jvm", "dominators", "--json", hprof],
-            Tool::JfrStart => vec!["jvm", "jfr", "start", "--name", name, pid],
-            Tool::JfrStop => vec!["jvm", "jfr", "summary", "--json", out],
-            // It goes by name, not pid: `logs::args`.
-            Tool::Logs => return Vec::new(),
-        };
-        v.into_iter().map(str::to_owned).collect()
     }
 
     /// How long a run may take before it's stopped: its own capture time and room to spare.
@@ -347,36 +352,36 @@ impl Tool {
         }
     }
 
+    /// Its report from what `spectra <command> --json` printed for it: the sample scenes'
+    /// fixtures, read into the command layer's types.
     pub fn parse(self, json: &str) -> Result<Report, String> {
         use jvm_tools::read;
         Ok(match self {
-            Tool::Sample => {
-                let mut r: SampleReport = read(json)?;
-                r.flame = Box::new(crate::flame::Flame::build(&r.stacks, r.total_samples));
-                Report::Sample(r)
-            }
+            Tool::Sample => Report::Sample(Sampled::new(read(json)?)),
             Tool::Hang => Report::Hang(read(json)?),
             Tool::Vmmap => Report::Vmmap(read(json)?),
             Tool::Vmregions => Report::Regions(read(json)?),
-            Tool::Memtrace => Report::Memtrace(read(json)?),
-            Tool::Lineage => Report::Lineage(read(json)?),
-            Tool::Owner => Report::Owner(read(json)?),
+            Tool::Memtrace => Report::Memtrace(Box::new(read(json)?)),
+            Tool::Lineage => Report::Lineage(Box::new(read(json)?)),
+            Tool::Owner => Report::Owner(Box::new(read(json)?)),
             Tool::Runtime => Report::Runtime(read(json)?),
-            Tool::Threads => Report::Threads(read(json)?),
+            Tool::Threads => Report::Threads(Box::new(read(json)?)),
             Tool::Histogram => Report::Histogram(read(json)?),
             Tool::Gc => Report::Gc(read(json)?),
-            Tool::NativeMemory => Report::NativeMemory(NativeMemoryReport {
+            Tool::NativeMemory => Report::NativeMemory(Box::new(NativeMemoryReport {
                 nmt: Ok(read(json)?),
                 vm: None,
-            }),
-            Tool::Explain => Report::Explain(read(json)?),
+            })),
+            Tool::Explain => Report::Explain(Box::new(read(json)?)),
             Tool::HeapDump => Report::HeapDump(jvm_tools::heap_dump(json)?),
-            Tool::LeakSuspects => Report::Leaks(read(json)?),
+            Tool::LeakSuspects => {
+                Report::Leaks(read::<spectra_cli::jvm::heap::LeakJson>(json)?.report)
+            }
             Tool::Dominators => Report::Dominators(read(json)?),
             // It prints a line of text, not JSON.
             Tool::JfrStart => Report::JfrStarted,
             Tool::JfrStop => {
-                let summary: jvm_tools::JfrSummary = read(json)?;
+                let summary: JfrSummary = read(json)?;
                 Report::Jfr(JfrReport {
                     path: summary.path.clone(),
                     summary,
@@ -390,22 +395,87 @@ impl Tool {
     }
 }
 
-/// A tool's result.
+/// One command-layer call a tool makes, on a pid or a file the page picked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// `sample(1)` for a second, every 10 ms: the self-time stacks and the main thread.
+    Sample(i64),
+    /// Two seconds of the main thread, classified.
+    Hang(i64),
+    /// The eight region types with the most dirty memory.
+    Vmmap(i64),
+    /// The eight regions with the most dirty memory.
+    Vmregions(i64),
+    Runtime(i64),
+    Threads(i64),
+    Histogram(i64),
+    Gc(i64),
+    /// NMT's summary.
+    Nmt(i64),
+    /// The VM's own memory sections.
+    VmMemory(i64),
+    Explain(i64),
+    /// Writes `pid`'s heap to `out`.
+    HeapDump {
+        pid: i64,
+        out: String,
+    },
+    /// A heap dump's leak suspects.
+    Leaks(String),
+    /// A heap dump's objects and classes by retained size.
+    Dominators(String),
+    /// Starts the page's flight recording ([`jvm_tools::RECORDING`]).
+    JfrStart(i64),
+    /// Writes the page's recording to `out`.
+    JfrDump {
+        pid: i64,
+        out: String,
+    },
+    /// Stops the page's recording and keeps nothing.
+    JfrStop(i64),
+    /// A recording file, summarised.
+    JfrSummary(String),
+}
+
+/// What one [`Step`] answered.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Report {
+pub enum Answer {
     Sample(SampleReport),
     Hang(HangReport),
     Vmmap(VmmapReport),
     Regions(RegionsReport),
-    Memtrace(MemtraceReport),
-    Lineage(LineageReport),
-    Owner(OwnerReport),
     Runtime(RuntimeReport),
     Threads(ThreadDumpReport),
     Histogram(HistogramReport),
     Gc(GcReport),
-    NativeMemory(NativeMemoryReport),
+    Nmt(Nmt),
+    VmMemory(VmMemory),
     Explain(ExplainReport),
+    /// The file a heap dump or a recording was written to.
+    Written(String),
+    Leaks(LeakReport),
+    Dominators(DominatorReport),
+    /// A recording started or stopped.
+    Done,
+    Jfr(JfrSummary),
+}
+
+/// A tool's result.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Report {
+    Sample(Sampled),
+    Hang(HangReport),
+    Vmmap(VmmapReport),
+    Regions(RegionsReport),
+    Memtrace(Box<MemtraceReport>),
+    Lineage(Box<LineageReport>),
+    Owner(Box<OwnerReport>),
+    Runtime(RuntimeReport),
+    Threads(Box<ThreadDumpReport>),
+    Histogram(HistogramReport),
+    Gc(GcReport),
+    NativeMemory(Box<NativeMemoryReport>),
+    Explain(Box<ExplainReport>),
     HeapDump(HeapDumpReport),
     Leaks(LeakReport),
     Dominators(DominatorReport),
@@ -414,58 +484,73 @@ pub enum Report {
     Logs(crate::logs::LogsReport),
 }
 
+/// A sample's report.
+pub type SampleReport = nativeprofile::SampleReport;
 /// What the main thread was doing, as `sample` and `hang` judge it.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct MainThread {
-    pub found: bool,
-    /// `idle`, `spinning`, `lock-blocked`, `io-blocked` or `unknown`.
-    pub verdict: String,
-    pub reason: String,
-    pub leaf: String,
-    pub top_frames: Vec<String>,
+pub type MainThread = hangcapture::MainThread;
+pub type Stack = SampleStack;
+pub type HangReport = hangcapture::Analysis;
+pub type VmmapReport = spectra_macos::vmmap::Summary;
+pub type RegionsReport = spectra_macos::vmregions::Composition;
+/// What a process runs on.
+pub type RuntimeReport = spectra_jvm::attach::Classification;
+
+/// A sample and its stacks as a call tree for the flame chart, built when the result is read.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Sampled {
+    pub report: SampleReport,
+    pub flame: Box<crate::flame::Flame>,
 }
 
-impl MainThread {
-    pub fn headline(&self) -> String {
+impl Sampled {
+    pub fn new(report: SampleReport) -> Sampled {
+        let flame = Box::new(crate::flame::Flame::build(
+            &report.stacks,
+            report.total_samples,
+        ));
+        Sampled { report, flame }
+    }
+}
+
+/// What the page says of a main thread.
+pub trait MainThreadFigures {
+    fn headline(&self) -> String;
+    /// Whether the verdict says the main thread can't respond: blocked, or spinning.
+    fn stuck(&self) -> bool;
+}
+
+impl MainThreadFigures for MainThread {
+    fn headline(&self) -> String {
         if !self.found {
             return "Main thread not found".into();
         }
-        match self.verdict.as_str() {
-            "idle" => "Idle: waiting for work".into(),
-            "spinning" => "Busy: the main thread is running code".into(),
-            "lock-blocked" => "Blocked on a lock".into(),
-            "io-blocked" => "Blocked on I/O".into(),
-            "" | "unknown" => "No verdict".into(),
-            v => v.to_owned(),
+        match self.verdict {
+            Verdict::Idle => "Idle: waiting for work".into(),
+            Verdict::Spinning => "Busy: the main thread is running code".into(),
+            Verdict::LockBlocked => "Blocked on a lock".into(),
+            Verdict::IoBlocked => "Blocked on I/O".into(),
+            Verdict::Unknown => "No verdict".into(),
         }
     }
 
-    /// Whether the verdict says the main thread can't respond: blocked, or spinning.
-    pub fn stuck(&self) -> bool {
-        matches!(
-            self.verdict.as_str(),
-            "lock-blocked" | "io-blocked" | "spinning"
-        )
+    fn stuck(&self) -> bool {
+        self.verdict.is_hung()
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Stack {
-    /// Outermost first, the leaf last.
-    pub frames: Vec<String>,
-    pub count: u64,
-    pub percent: f64,
+/// A sampled stack's frames as the page shows them.
+pub trait StackFigures {
+    fn leaf(&self) -> &str;
+    /// The callers just above the leaf, nearest last, skipping the thread's own name.
+    fn callers(&self, n: usize) -> Vec<&str>;
 }
 
-impl Stack {
-    pub fn leaf(&self) -> &str {
+impl StackFigures for Stack {
+    fn leaf(&self) -> &str {
         self.frames.last().map_or("(no frames)", String::as_str)
     }
 
-    /// The callers just above the leaf, nearest last, skipping the thread's own name.
-    pub fn callers(&self, n: usize) -> Vec<&str> {
+    fn callers(&self, n: usize) -> Vec<&str> {
         let inner: Vec<&str> = self
             .frames
             .iter()
@@ -477,112 +562,23 @@ impl Stack {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct SampleReport {
-    pub pid: u32,
-    pub process: String,
-    pub duration_ms: u64,
-    pub total_samples: u64,
-    pub stack_count: u64,
-    pub stacks: Vec<Stack>,
-    pub main_thread: Option<MainThread>,
-    /// The stacks as a call tree for the flame chart, built when the result is read.
-    #[serde(skip)]
-    pub flame: Box<crate::flame::Flame>,
+/// The memory trend over the trace.
+pub type MemtraceReport = spectra_host::memtrace::TraceResult;
+/// Who started a process and what it started.
+pub type LineageReport = spectra_host::lineage::Lineage;
+/// A lineage's process tree.
+pub type Node = spectra_host::lineage::Node;
+/// Who holds a process.
+pub type OwnerReport = spectra_host::owner::Report;
+
+/// What the page says of a memory trend.
+pub trait MemtraceFigures {
+    fn headline(&self) -> String;
+    fn growing(&self) -> bool;
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct HangReport {
-    pub main_thread: MainThread,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct RegionType {
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub virtual_bytes: u64,
-    pub resident_bytes: u64,
-    pub dirty_bytes: u64,
-    pub swapped_bytes: u64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct VmmapReport {
-    pub footprint_bytes: u64,
-    pub footprint_peak_bytes: u64,
-    pub regions: Vec<RegionType>,
-    pub total_virtual_bytes: u64,
-    pub total_resident_bytes: u64,
-    pub total_dirty_bytes: u64,
-    pub total_swapped_bytes: u64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Region {
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub addr_start: String,
-    pub addr_end: String,
-    pub prot: String,
-    pub share: String,
-    /// What's mapped there: a library, a malloc zone, a thread's stack.
-    pub detail: String,
-    pub resident_bytes: u64,
-    pub dirty_bytes: u64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct RegionsReport {
-    pub total_resident_bytes: u64,
-    pub total_dirty_bytes: u64,
-    pub shared_resident_bytes: u64,
-    pub file_backed_dirty_bytes: u64,
-    pub anonymous_dirty_bytes: u64,
-    pub top_dirty: Vec<Region>,
-}
-
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct MemSample {
-    pub elapsed_ms: u64,
-    pub rss_kib: f64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct MemSummary {
-    pub samples: u64,
-    pub min_kib: f64,
-    pub max_kib: f64,
-    pub first_kib: f64,
-    pub last_kib: f64,
-    pub net_change_kib: f64,
-    pub growth_kib_per_min: f64,
-    /// `steady`, `growing`, `shrinking`, `sawtooth`, `insufficient` or `unreadable`.
-    pub verdict: String,
-    pub pattern: String,
-    pub exited: bool,
-    pub exit_reason: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct MemtraceReport {
-    pub duration_ms: u64,
-    pub interval_ms: u64,
-    pub samples: Vec<MemSample>,
-    pub polls_failed: u64,
-    pub summary: MemSummary,
-}
-
-impl MemtraceReport {
-    pub fn headline(&self) -> String {
+impl MemtraceFigures for MemtraceReport {
+    fn headline(&self) -> String {
         let s = &self.summary;
         let rate = crate::procs::fmt_mem(s.growth_kib_per_min.abs());
         let under = if s.pattern == "sawtooth" {
@@ -610,49 +606,19 @@ impl MemtraceReport {
         }
     }
 
-    pub fn growing(&self) -> bool {
+    fn growing(&self) -> bool {
         self.summary.verdict == "growing"
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Ancestor {
-    pub pid: u32,
-    pub ppid: u32,
-    pub user: String,
-    pub start_time: String,
-    pub command: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Node {
-    pub pid: u32,
-    pub user: String,
-    pub command: String,
-    pub rss_kib: f64,
-    pub cpu_pct: f64,
-    pub flags: Vec<String>,
-    /// It and everything under it.
-    pub count: u64,
-    pub subtree_rss_kib: f64,
-    pub children: Vec<Node>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct LineageReport {
-    pub pid: u32,
-    pub flags: Vec<String>,
-    /// It first, then its parent, up to launchd.
-    pub ancestors: Vec<Ancestor>,
-    pub tree: Option<Node>,
-}
-
-impl LineageReport {
+/// A lineage's tree as rows.
+pub trait LineageFigures {
     /// The tree under it, a row per process, depth first: (depth, node).
-    pub fn descendants(&self) -> Vec<(usize, &Node)> {
+    fn descendants(&self) -> Vec<(usize, &Node)>;
+}
+
+impl LineageFigures for LineageReport {
+    fn descendants(&self) -> Vec<(usize, &Node)> {
         fn walk<'a>(n: &'a Node, depth: usize, out: &mut Vec<(usize, &'a Node)>) {
             out.push((depth, n));
             for c in &n.children {
@@ -660,60 +626,17 @@ impl LineageReport {
             }
         }
         let mut out = Vec::new();
-        if let Some(t) = &self.tree {
-            walk(t, 0, &mut out);
+        // A tree with no pid is none: the lineage had nothing under it.
+        if self.tree.pid > 0 {
+            walk(&self.tree, 0, &mut out);
         }
         out
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Link {
-    pub pid: u32,
-    pub command: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Holder {
-    pub pid: u32,
-    pub user: String,
-    pub command: String,
-    pub executable: String,
-    pub started: String,
-    pub hold: String,
-    pub mode: String,
-    pub detail: String,
-    /// Its parent first, up to launchd.
-    pub chain: Vec<Link>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct OwnerReport {
-    pub holders: Vec<Holder>,
-    /// Without root only one's own processes are visible; Spectra says so here.
-    pub incomplete: bool,
-    pub hint: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Capability {
-    pub name: String,
-    pub how: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct RuntimeReport {
-    pub pid: u32,
-    pub command: String,
-    pub executable_path: String,
-    pub runtime: String,
-    pub evidence: String,
-    pub capabilities: Vec<Capability>,
+/// A size the command layer gives as `i64`, as [`fmt_bytes`] writes it.
+pub fn fmt_size(b: i64) -> String {
+    fmt_bytes(u64::try_from(b).unwrap_or(0))
 }
 
 /// Bytes as `912 KB`, `48 MB`, `1.2 GB`.
@@ -771,15 +694,30 @@ pub(crate) mod tests {
                         {"name":"user-space CPU sample","how":"spectra sample 4242"}]}"#;
 
     #[test]
-    fn each_tool_runs_its_command_with_flags_before_the_pid() {
-        assert_eq!(Tool::Sample.args(7), ["sample", "-json", "7"]);
-        assert_eq!(Tool::Hang.args(7), ["hang", "--json", "7"]);
-        assert_eq!(Tool::Vmregions.args(7), ["vmregions", "--json", "7"]);
+    fn each_tool_is_a_command_layer_call_on_the_pid() {
+        let none = Paths::default();
+        assert_eq!(Tool::Sample.steps(7, &none), [Step::Sample(7)]);
+        assert_eq!(Tool::Hang.steps(7, &none), [Step::Hang(7)]);
+        assert_eq!(Tool::Vmmap.steps(7, &none), [Step::Vmmap(7)]);
+        assert_eq!(Tool::Vmregions.steps(7, &none), [Step::Vmregions(7)]);
+        assert_eq!(Tool::Runtime.steps(7, &none), [Step::Runtime(7)]);
+        // Lineage, owner and the memory trend are typed calls of their own.
+        for t in [Tool::Memtrace, Tool::Lineage, Tool::Owner] {
+            assert!(t.typed_call() && t.steps(7, &none).is_empty(), "{t:?}");
+        }
+        let m = memtrace_options(7);
         assert_eq!(
-            Tool::Memtrace.args(7),
-            ["memtrace", "7", "--duration", "20s", "--json"]
+            (m.pid, m.tree, m.duration, m.interval),
+            (
+                7,
+                false,
+                GoDuration(20_000_000_000),
+                GoDuration(2_000_000_000)
+            )
         );
-        assert_eq!(Tool::Lineage.args(7), ["lineage", "--json", "7"]);
+        assert_eq!(lineage_options(7).pid, 7);
+        let o = owner_options(7);
+        assert_eq!((o.args.as_slice(), o.under), (&["7".to_owned()][..], false));
         assert!(
             Tool::Memtrace.deadline() > Duration::from_secs(MEMTRACE_SECS),
             "longer than it watches"
@@ -789,51 +727,43 @@ pub(crate) mod tests {
             .filter(|t| t.needs_root().is_some())
             .collect();
         assert_eq!(root, [Tool::Spindump, Tool::Lsmp]);
+        assert!(
+            root.iter().all(|t| t.steps(7, &none).is_empty()),
+            "never run"
+        );
         assert!(Tool::Spindump.parse("{}").is_err(), "never run");
     }
 
     #[test]
-    fn jvm_tools_run_spectras_jvm_commands_with_flags_before_the_pid_or_file() {
+    fn jvm_tools_are_calls_on_the_pid_or_the_pages_files() {
         let paths = Paths {
             out: "/d/App-7-T.hprof".into(),
             hprof: "/d/x.hprof".into(),
         };
-        assert_eq!(Tool::Threads.args(7), ["jvm", "thread-dump", "--json", "7"]);
-        assert_eq!(
-            Tool::Histogram.args(7),
-            ["jvm", "heap-histogram", "--json", "7"]
-        );
-        assert_eq!(Tool::Gc.args(7), ["jvm", "gc-stats", "--json", "7"]);
-        assert_eq!(Tool::Explain.args(7), ["jvm", "explain", "--json", "7"]);
+        assert_eq!(Tool::Threads.steps(7, &paths), [Step::Threads(7)]);
+        assert_eq!(Tool::Histogram.steps(7, &paths), [Step::Histogram(7)]);
+        assert_eq!(Tool::Gc.steps(7, &paths), [Step::Gc(7)]);
+        assert_eq!(Tool::Explain.steps(7, &paths), [Step::Explain(7)]);
         assert_eq!(
             Tool::NativeMemory.steps(7, &paths),
-            [
-                vec!["jvm", "nmt", "--json", "7"],
-                vec!["jvm", "vm-memory", "--json", "7"]
-            ]
+            [Step::Nmt(7), Step::VmMemory(7)]
         );
         assert_eq!(
             Tool::HeapDump.steps(7, &paths),
-            [vec!["jvm", "heap-dump", "--out", "/d/App-7-T.hprof", "7"]]
+            [Step::HeapDump {
+                pid: 7,
+                out: "/d/App-7-T.hprof".into()
+            }]
         );
         assert_eq!(
             Tool::LeakSuspects.steps(7, &paths),
-            [vec![
-                "jvm",
-                "heap-hprof",
-                "--json",
-                "--leak-suspects",
-                "/d/x.hprof"
-            ]]
+            [Step::Leaks("/d/x.hprof".into())]
         );
         assert_eq!(
             Tool::Dominators.steps(7, &paths),
-            [vec!["jvm", "dominators", "--json", "/d/x.hprof"]]
+            [Step::Dominators("/d/x.hprof".into())]
         );
-        assert_eq!(
-            Tool::JfrStart.args(7),
-            ["jvm", "jfr", "start", "--name", "spectra-desktop", "7"]
-        );
+        assert_eq!(Tool::JfrStart.steps(7, &paths), [Step::JfrStart(7)]);
         let paths = Paths {
             out: "/d/r.jfr".into(),
             ..Paths::default()
@@ -841,18 +771,12 @@ pub(crate) mod tests {
         assert_eq!(
             Tool::JfrStop.steps(7, &paths),
             [
-                vec![
-                    "jvm",
-                    "jfr",
-                    "dump",
-                    "--name",
-                    "spectra-desktop",
-                    "--out",
-                    "/d/r.jfr",
-                    "7"
-                ],
-                vec!["jvm", "jfr", "stop", "--name", "spectra-desktop", "7"],
-                vec!["jvm", "jfr", "summary", "--json", "/d/r.jfr"],
+                Step::JfrDump {
+                    pid: 7,
+                    out: "/d/r.jfr".into()
+                },
+                Step::JfrStop(7),
+                Step::JfrSummary("/d/r.jfr".into()),
             ]
         );
         let jvm: Vec<Tool> = Tool::ALL
@@ -879,9 +803,10 @@ pub(crate) mod tests {
 
     #[test]
     fn parses_a_sample() {
-        let Report::Sample(r) = Tool::Sample.parse(SAMPLE).unwrap() else {
+        let Report::Sample(s) = Tool::Sample.parse(SAMPLE).unwrap() else {
             panic!()
         };
+        let r = s.report;
         assert_eq!((r.total_samples, r.stacks.len()), (85, 2));
         assert_eq!(r.stacks[0].leaf(), "__semwait_signal");
         assert_eq!(
@@ -889,7 +814,7 @@ pub(crate) mod tests {
             ["main", "nanosleep"],
             "the thread's name is skipped"
         );
-        let main = r.main_thread.unwrap();
+        let main = r.main_thread;
         assert_eq!(main.headline(), "Idle: waiting for work");
         assert!(!main.stuck());
     }
@@ -911,7 +836,7 @@ pub(crate) mod tests {
         };
         assert_eq!(r.regions[0].kind, "MALLOC metadata");
         assert_eq!(r.regions[1].swapped_bytes, 4096);
-        assert_eq!(fmt_bytes(r.footprint_bytes), "912 KB");
+        assert_eq!(fmt_size(r.footprint_bytes), "912 KB");
         let Report::Regions(r) = Tool::Vmregions.parse(VMREGIONS).unwrap() else {
             panic!()
         };
@@ -947,7 +872,7 @@ pub(crate) mod tests {
             r.ancestors.iter().map(|a| a.pid).collect::<Vec<_>>(),
             [4300, 4299, 1]
         );
-        let rows: Vec<(usize, u32)> = r.descendants().iter().map(|(d, n)| (*d, n.pid)).collect();
+        let rows: Vec<(usize, i64)> = r.descendants().iter().map(|(d, n)| (*d, n.pid)).collect();
         assert_eq!(rows, [(0, 4300), (1, 4302), (2, 4303)]);
     }
 

@@ -1,0 +1,1 @@
+spectra uninstall apply: parse plan /tmp/plan.json: json: cannot unmarshal string into Go struct field Plan.uid of type int64

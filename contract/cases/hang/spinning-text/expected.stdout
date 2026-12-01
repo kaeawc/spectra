@@ -1,0 +1,8 @@
+=== hang analysis ===
+  main thread: spinning
+  main thread is on-CPU in application code (crunchNumbers) — a compute hang
+  stack (leaf last):
+    Thread_2
+    main
+    -[Layout compute]
+    crunchNumbers

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "java",
+    "args": [
+      "--add-modules",
+      "jdk.attach",
+      "-cp",
+      "lib/agent.jar",
+      "com.spectra.agent.AttachMain",
+      "4012",
+      "lib/agent.jar",
+      "transport=http"
+    ],
+    "exit_code": -1,
+    "error": "proc.Fake: no rule matched java --add-modules jdk.attach -cp lib/agent.jar com.spectra.agent.AttachMain 4012 lib/agent.jar transport=http"
+  }
+]

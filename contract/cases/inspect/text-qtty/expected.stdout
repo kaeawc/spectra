@@ -1,0 +1,7 @@
+APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
+------------------------------------------------------------------------------------------------
+Qtty                          Qt                        C++                         high
+    id: org.qtty.viewer  version: 0.9
+    arch:   size: 48 KB
+    frameworks (2): Python, QtCore
+    · QtCore.framework or qt.conf

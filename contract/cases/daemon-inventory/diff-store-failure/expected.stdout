@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"baseline \"latest\": database is locked"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"snapshot \"snap-a\": not found"}}

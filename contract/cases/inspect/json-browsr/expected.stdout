@@ -1,0 +1,64 @@
+[
+  {
+    "Path": "/Applications/Browsr.app",
+    "UI": "AppKit",
+    "Runtime": "ObjC",
+    "Language": "Obj-C/Swift",
+    "Packaging": "",
+    "Confidence": "medium",
+    "Signals": [
+      "shim launcher → Browsr Framework.framework",
+      "links AppKit/Cocoa, no Swift dylibs"
+    ],
+    "NativeModules": null,
+    "ObjC": {
+      "LinkedFrameworks": [
+        "AppKit",
+        "Metal"
+      ],
+      "PrincipalClass": "",
+      "MainNibFile": "",
+      "MainStoryboardFile": "",
+      "DocumentTypes": null,
+      "URLSchemes": null,
+      "Services": null,
+      "AutomationEntitlements": null,
+      "UpdateMechanism": "Sparkle"
+    },
+    "Rust": null,
+    "BundleID": "com.browsr.app",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": null,
+    "BundleSizeBytes": 16384,
+    "ApparentSizeBytes": 163,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": {
+      "ThirdPartyFrameworks": [
+        "Browsr Framework",
+        "Other",
+        "Sparkle"
+      ],
+      "NPMPackages": null,
+      "JavaJars": 0
+    },
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

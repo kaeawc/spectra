@@ -5,43 +5,78 @@
 use crate::app::App;
 use crate::groups::Nav;
 use crate::sample::sample_scene;
-use crate::startup::{Action, Listing, merge, parse_services, parse_startup};
+use crate::startup::{Action, Inventory, Listing, Report, from_inventory, from_report, merge};
 
 pub const LIST: &str = include_str!("../tests/fixtures/startup/startup-list.json");
 pub const SERVICES: &str = include_str!("../tests/fixtures/startup/services.json");
 
-/// What `spectra startup disable com.github.domt4.homebrew-autoupdate --json` prints when it
-/// works, in the shape of Spectra's `spectra.startup.change` result.
-#[cfg(test)]
-pub const DISABLED_JSON: &str = r#"{
-  "action": "disable",
-  "label": "com.github.domt4.homebrew-autoupdate",
-  "domain": "gui/501",
-  "refused": false,
-  "commands": [
-    {"argv": ["launchctl", "disable", "gui/501/com.github.domt4.homebrew-autoupdate"], "exit_code": 0}
-  ],
-  "before": {"label": "com.github.domt4.homebrew-autoupdate", "kind": "launch_agent", "scope": "user", "disabled": false, "loaded": false, "running": false, "sources": ["launchd_plist"]},
-  "after": {"label": "com.github.domt4.homebrew-autoupdate", "kind": "launch_agent", "scope": "user", "disabled": true, "disabled_by": "launchctl override", "loaded": false, "running": false, "sources": ["launchd_plist"]}
-}"#;
+/// The trimmed startup listing, as the command layer answers it.
+pub fn report() -> Report {
+    serde_json::from_str(LIST).expect("the startup fixture reads as the command layer's report")
+}
 
-/// What it prints when a second plist defines the label (exit 3): nothing ran.
+/// The trimmed launchd jobs, as the command layer (or the daemon) answers them.
+pub fn inventory() -> Inventory {
+    serde_json::from_str(SERVICES).expect("the services fixture reads as the command layer's")
+}
+
+/// What disabling `com.github.domt4.homebrew-autoupdate` comes to when it works, in the shape
+/// of Spectra's `spectra.startup.change` result.
 #[cfg(test)]
-pub const REFUSED_JSON: &str = r#"{
-  "action": "disable",
-  "label": "com.github.domt4.homebrew-autoupdate",
-  "refused": true,
-  "reason": "duplicate_label",
-  "message": "refusing to disable com.github.domt4.homebrew-autoupdate: the label is defined by 2 plists (/Users/me/Library/LaunchAgents/a.plist, /Users/me/Library/LaunchAgents/b.plist) and launchd loads only one; remove or rename the extra plist first",
-  "commands": []
-}"#;
+pub fn disabled() -> crate::startup::Change {
+    use spectra_macos::startup::{Command, Item};
+    let label = "com.github.domt4.homebrew-autoupdate";
+    // The item's crate-private fields rule out a struct literal.
+    let agent = |disabled: bool| {
+        let mut it = Item::default();
+        it.label = label.into();
+        it.kind = "launch_agent".into();
+        it.disabled = disabled;
+        if disabled {
+            it.disabled_by = "launchctl override".into();
+        }
+        it.sources = vec!["launchd_plist".into()];
+        it
+    };
+    crate::startup::Change {
+        action: "disable".into(),
+        label: label.into(),
+        domain: "gui/501".into(),
+        commands: vec![Command {
+            argv: [
+                "launchctl",
+                "disable",
+                "gui/501/com.github.domt4.homebrew-autoupdate",
+            ]
+            .map(String::from)
+            .to_vec(),
+            exit_code: 0,
+            stderr: String::new(),
+        }],
+        before: Some(agent(false)),
+        after: Some(agent(true)),
+        ..crate::startup::Change::default()
+    }
+}
+
+/// What it comes to when a second plist defines the label: nothing ran.
+#[cfg(test)]
+pub fn refused() -> crate::startup::Change {
+    crate::startup::Change {
+        action: "disable".into(),
+        label: "com.github.domt4.homebrew-autoupdate".into(),
+        refused: true,
+        reason: "duplicate_label".into(),
+        message: "refusing to disable com.github.domt4.homebrew-autoupdate: the label is defined by 2 plists (/Users/me/Library/LaunchAgents/a.plist, /Users/me/Library/LaunchAgents/b.plist) and launchd loads only one; remove or rename the extra plist first".into(),
+        ..crate::startup::Change::default()
+    }
+}
 
 /// The trimmed listing, as a read lands it.
 pub fn listing() -> Listing {
-    let (items, notes) = parse_startup(LIST).expect("the startup fixture reads");
-    let services = parse_services(SERVICES).expect("the services fixture reads");
+    let (items, notes) = from_report(report());
     Listing {
-        items: merge(items, services),
+        items: merge(items, from_inventory(inventory())),
         notes,
         apple: false,
     }

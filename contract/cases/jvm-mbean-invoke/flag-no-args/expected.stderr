@@ -1,0 +1,1 @@
+usage: spectra jvm mbean-invoke [--json] <pid> <object-name> <zero-arg-operation>

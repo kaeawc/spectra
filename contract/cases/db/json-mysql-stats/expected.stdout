@@ -1,0 +1,23 @@
+{
+  "engine": "mysql",
+  "tables": [
+    {
+      "schema": "orders",
+      "name": "very_long_table_name_for_the_stats_column_width",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 3,
+      "dead_rows": 0,
+      "total_bytes": 1610612736
+    },
+    {
+      "schema": "orders",
+      "name": "invoices",
+      "seq_scans": 0,
+      "idx_scans": 0,
+      "live_rows": 1200,
+      "dead_rows": 0,
+      "total_bytes": 4096000
+    }
+  ]
+}

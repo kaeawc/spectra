@@ -3,7 +3,9 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +15,8 @@ import (
 	"time"
 
 	"howett.net/plist"
+
+	"github.com/kaeawc/spectra/internal/fsutil"
 )
 
 type Runner interface {
@@ -37,6 +41,8 @@ type Options struct {
 	Now       func() time.Time
 	Home      string
 	PlistDirs []string
+	// FS reads the plist directories; nil is the real filesystem.
+	FS fsutil.ReadFS
 }
 
 func List(ctx context.Context, opts Options) (LaunchInventory, error) {
@@ -131,16 +137,20 @@ func readPlistJobs(opts Options, domain string) []LaunchJob {
 	if len(dirs) == 0 {
 		dirs = plistDirs(domain, opts.Home)
 	}
+	fsys := opts.FS
+	if fsys == nil {
+		fsys = fsutil.OS
+	}
 	var jobs []LaunchJob
 	for _, dir := range dirs {
-		filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error { //nolint:errcheck
+		walkDir(fsys, dir, func(path string, entry fs.DirEntry, err error) error { //nolint:errcheck
 			if err != nil {
 				return err
 			}
 			if entry.IsDir() || filepath.Ext(path) != ".plist" {
 				return nil
 			}
-			job, err := readLaunchPlist(path, domainForPlistPath(path))
+			job, err := readLaunchPlist(fsys, path, domainForPlistPath(path))
 			if err == nil && job.Label != "" {
 				jobs = append(jobs, job)
 			}
@@ -148,6 +158,48 @@ func readPlistJobs(opts Options, domain string) []LaunchJob {
 		})
 	}
 	return jobs
+}
+
+// walkDir is filepath.WalkDir over fsys: lexical order, symlinks not
+// followed, and the walk stops at the first error fn returns.
+func walkDir(fsys fsutil.ReadFS, root string, fn fs.WalkDirFunc) error {
+	info, err := fsys.Lstat(root)
+	if err != nil {
+		err = fn(root, nil, err)
+	} else {
+		err = walkDirEntry(fsys, root, fs.FileInfoToDirEntry(info), fn)
+	}
+	if errors.Is(err, fs.SkipDir) || errors.Is(err, fs.SkipAll) {
+		return nil
+	}
+	return err
+}
+
+func walkDirEntry(fsys fsutil.ReadFS, path string, d fs.DirEntry, fn fs.WalkDirFunc) error {
+	if err := fn(path, d, nil); err != nil || !d.IsDir() {
+		if errors.Is(err, fs.SkipDir) && d.IsDir() {
+			err = nil
+		}
+		return err
+	}
+	entries, err := fsys.ReadDir(path)
+	if err != nil {
+		if err = fn(path, d, err); err != nil {
+			if errors.Is(err, fs.SkipDir) {
+				err = nil
+			}
+			return err
+		}
+	}
+	for _, e := range entries {
+		if err := walkDirEntry(fsys, filepath.Join(path, e.Name()), e, fn); err != nil {
+			if errors.Is(err, fs.SkipDir) {
+				break
+			}
+			return err
+		}
+	}
+	return nil
 }
 
 func plistDirs(domain, home string) []string {
@@ -166,12 +218,12 @@ func plistDirs(domain, home string) []string {
 	return dirs
 }
 
-func readLaunchPlist(path, domain string) (LaunchJob, error) {
-	data, err := os.ReadFile(path)
+func readLaunchPlist(fsys fsutil.ReadFS, path, domain string) (LaunchJob, error) {
+	data, err := fsys.ReadFile(path)
 	if err != nil {
 		return LaunchJob{}, err
 	}
-	info, err := os.Stat(path)
+	info, err := fsys.Stat(path)
 	if err != nil {
 		return LaunchJob{}, err
 	}

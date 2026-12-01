@@ -1,0 +1,601 @@
+[
+  {
+    "Path": "/Applications/Chatter.app",
+    "UI": "Electron",
+    "Runtime": "Node+Chromium",
+    "Language": "TypeScript/JS",
+    "Packaging": "Squirrel",
+    "Confidence": "high",
+    "Signals": [
+      "Frameworks/Electron Framework.framework",
+      "Resources/app.asar"
+    ],
+    "NativeModules": [
+      {
+        "Name": "keytar.node",
+        "Path": "Contents/Resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node",
+        "PackageName": "keytar",
+        "PackageVersion": "7.9.0",
+        "Language": "Swift",
+        "Hints": [
+          "uses macOS Keychain",
+          "rpath sibling: libKeytarSwift.dylib",
+          "links Swift runtime / Swift sidecar dylib",
+          "uses Combine",
+          "uses AppKit"
+        ],
+        "RiskHints": [
+          "credential store access"
+        ]
+      },
+      {
+        "Name": "pty.node",
+        "Path": "Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node",
+        "PackageName": "node-pty",
+        "PackageVersion": "1.0.0",
+        "Language": "C++",
+        "Hints": [
+          "uses pseudoterminals",
+          "links libc++"
+        ],
+        "RiskHints": [
+          "shell or terminal process control"
+        ]
+      },
+      {
+        "Name": "index.node",
+        "Path": "Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node",
+        "PackageName": "rustmod",
+        "PackageVersion": "",
+        "Language": "Rust",
+        "Hints": [
+          "rpath sibling: librustmod_core.dylib",
+          "60 Rust panic-site strings"
+        ],
+        "RiskHints": null
+      },
+      {
+        "Name": "plain.node",
+        "Path": "Contents/Resources/app/node_modules/plain/plain.node",
+        "PackageName": "",
+        "PackageVersion": "",
+        "Language": "C++",
+        "Hints": null,
+        "RiskHints": null
+      }
+    ],
+    "ObjC": null,
+    "Rust": {
+      "Kind": "electron-native-module",
+      "PrimaryBinary": "",
+      "PanicStringHits": 0,
+      "LinkedFrameworks": null,
+      "NativeModules": [
+        "Contents/Resources/app.asar.unpacked/node_modules/rustmod/index.node"
+      ],
+      "Sidecars": [
+        "Contents/Resources/app.asar.unpacked/node_modules/rustmod/librustmod_core.dylib"
+      ],
+      "FollowUps": [
+        "inspect native modules",
+        "inspect sidecar dylibs",
+        "inspect linked Apple frameworks"
+      ]
+    },
+    "BundleID": "com.chatter.desktop",
+    "AppVersion": "4.41.0",
+    "BuildNumber": "441000",
+    "ElectronVersion": "31.2.0",
+    "FrameworkVersions": {
+      "Electron": "31.2.0"
+    },
+    "Architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "BundleSizeBytes": 61440,
+    "ApparentSizeBytes": 2398,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": true,
+    "Sandboxed": false,
+    "Entitlements": [
+      "cs.allow-jit",
+      "cs.disable-library-validation",
+      "device.audio-input",
+      "network.client"
+    ],
+    "Storage": {
+      "ApplicationSupport": 905216,
+      "Caches": 3502080,
+      "Containers": 0,
+      "GroupContainers": 0,
+      "HTTPStorages": 0,
+      "WebKit": 0,
+      "Logs": 40960,
+      "Preferences": 1234,
+      "Total": 4449490,
+      "Paths": [
+        "/Users/user/Library/Application Support/Chatter",
+        "/Users/user/Library/Caches/com.chatter.desktop",
+        "/Users/user/Library/Logs/Chatter",
+        "/Users/user/Library/Preferences/com.chatter.desktop.plist"
+      ]
+    },
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": {
+      "NSCameraUsageDescription": "Chatter uses the camera for video \u003ccalls\u003e \u0026 more.",
+      "NSMicrophoneUsageDescription": "Chatter uses the microphone for calls."
+    },
+    "Dependencies": {
+      "ThirdPartyFrameworks": [
+        "Mantle",
+        "Squirrel"
+      ],
+      "NPMPackages": [
+        "@scope/pkg",
+        "keytar",
+        "node-pty",
+        "plain",
+        "rustmod"
+      ],
+      "JavaJars": 0
+    },
+    "Swift": null,
+    "PythonApp": {
+      "Packaging": "unknown",
+      "RuntimeSource": "unknown",
+      "RuntimePath": "",
+      "Version": "",
+      "ModuleRoots": [
+        "Contents/Resources/app"
+      ],
+      "Packages": null,
+      "NativeExtensions": null,
+      "RiskHints": null
+    },
+    "Helpers": {
+      "HelperApps": [
+        "Chatter Helper",
+        "Chatter Helper (GPU)",
+        "Chatter Helper (Renderer)"
+      ],
+      "XPCServices": null,
+      "Plugins": null
+    },
+    "LoginItems": [
+      {
+        "Path": "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist",
+        "Label": "com.chatter.desktop.ShipIt",
+        "Scope": "user",
+        "Daemon": false,
+        "RunAtLoad": true,
+        "KeepAlive": false
+      },
+      {
+        "Path": "/Library/LaunchAgents/com.chatter.updater.plist",
+        "Label": "com.chatter.updater",
+        "Scope": "system",
+        "Daemon": false,
+        "RunAtLoad": true,
+        "KeepAlive": true
+      }
+    ],
+    "RunningProcesses": [
+      {
+        "PID": 501,
+        "RSSKiB": 204800,
+        "Command": "Contents/MacOS/Chatter",
+        "StartTime": "2026-11-23T02:00:00-06:00"
+      },
+      {
+        "PID": 502,
+        "RSSKiB": 102400,
+        "Command": "Contents/Frameworks/Chatter Helper (GPU).app/Contents/MacOS/Chatter Helper (GPU)",
+        "StartTime": "2026-11-23T01:30:00-06:00"
+      },
+      {
+        "PID": 503,
+        "RSSKiB": 51200,
+        "Command": "Contents/Frameworks/Chatter Helper.app/Contents/MacOS/Chatter Helper",
+        "StartTime": "0001-01-01T00:00:00Z"
+      }
+    ],
+    "AppStartedAt": "2026-11-23T01:30:00-06:00",
+    "AppUptimeSeconds": 9000,
+    "GrantedPermissions": [
+      "Microphone",
+      "ScreenCapture"
+    ],
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "GatekeeperLikely": "accepted",
+    "GatekeeperLikelySource": "Notarized Developer ID",
+    "GatekeeperMethod": "signature",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  },
+  {
+    "Path": "/Applications/Ledger.app",
+    "UI": "AppKit",
+    "Runtime": "ObjC",
+    "Language": "Obj-C/Swift",
+    "Packaging": "",
+    "Confidence": "medium",
+    "Signals": [
+      "links AppKit/Cocoa, no Swift dylibs"
+    ],
+    "NativeModules": null,
+    "ObjC": {
+      "LinkedFrameworks": [
+        "AppKit",
+        "Cocoa",
+        "Foundation"
+      ],
+      "PrincipalClass": "NSApplication",
+      "MainNibFile": "MainMenu",
+      "MainStoryboardFile": "",
+      "DocumentTypes": [
+        {
+          "Name": "Ledger Book",
+          "Role": "Editor",
+          "Extensions": [
+            "ldg",
+            "ledger"
+          ]
+        },
+        {
+          "Name": "CSV \u0026 Text",
+          "Role": "Viewer",
+          "Extensions": []
+        }
+      ],
+      "URLSchemes": [
+        "ledger",
+        "ledger-sync"
+      ],
+      "Services": [
+        "Ledger",
+        "quickEntry"
+      ],
+      "AutomationEntitlements": [
+        "com.apple.security.automation.apple-events"
+      ],
+      "UpdateMechanism": "MAS"
+    },
+    "Rust": null,
+    "BundleID": "com.ledger.books",
+    "AppVersion": "5.1",
+    "BuildNumber": "510",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "BundleSizeBytes": 12288,
+    "ApparentSizeBytes": 157,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "",
+    "MASReceipt": true,
+    "HardenedRuntime": false,
+    "Sandboxed": true,
+    "Entitlements": [
+      "app-sandbox",
+      "automation.apple-events"
+    ],
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "GatekeeperLikely": "accepted",
+    "GatekeeperLikelySource": "Mac App Store",
+    "GatekeeperMethod": "signature",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  },
+  {
+    "Path": "/Applications/Notes Pro.app",
+    "UI": "SwiftUI",
+    "Runtime": "Swift",
+    "Language": "Swift",
+    "Packaging": "Sparkle",
+    "Confidence": "high",
+    "Signals": [
+      "links SwiftUI.framework"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "com.notespro.mac",
+    "AppVersion": "2.0",
+    "BuildNumber": "2.0",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": [
+      "arm64"
+    ],
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 143,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "https://notespro.example/appcast.xml?a=1\u0026b=2",
+    "MASReceipt": false,
+    "HardenedRuntime": true,
+    "Sandboxed": true,
+    "Entitlements": [
+      "app-sandbox",
+      "network.client"
+    ],
+    "Storage": {
+      "ApplicationSupport": 0,
+      "Caches": 0,
+      "Containers": 5001216,
+      "GroupContainers": 12288,
+      "HTTPStorages": 8192,
+      "WebKit": 0,
+      "Logs": 0,
+      "Preferences": 900,
+      "Total": 5022596,
+      "Paths": [
+        "/Users/user/Library/Containers/com.notespro.mac",
+        "/Users/user/Library/Group Containers/com.notespro.mac",
+        "/Users/user/Library/HTTPStorages/com.notespro.mac",
+        "/Users/user/Library/Preferences/Notes Pro.plist"
+      ]
+    },
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": {
+      "NSAppleEventsUsageDescription": "Automate Notes."
+    },
+    "Dependencies": {
+      "ThirdPartyFrameworks": [
+        "Sparkle"
+      ],
+      "NPMPackages": null,
+      "JavaJars": 0
+    },
+    "Swift": {
+      "RuntimeLibraries": [
+        "libswiftCore.dylib",
+        "libswiftFoundation.dylib"
+      ],
+      "AppleFrameworks": [
+        "AppIntents.framework",
+        "AppKit.framework",
+        "Foundation.framework",
+        "ScreenCaptureKit.framework",
+        "SkyLight.framework",
+        "SwiftUI.framework"
+      ],
+      "UsesSwiftUI": true,
+      "UsesAppIntents": true,
+      "UsesScreenCapture": true,
+      "AppGroups": [
+        "ABCDE12345.com.notespro",
+        "group.com.notespro.shared"
+      ]
+    },
+    "PythonApp": null,
+    "Helpers": {
+      "HelperApps": null,
+      "XPCServices": [
+        "Indexer",
+        "Renderer"
+      ],
+      "Plugins": [
+        "Share.appex",
+        "Widget.appex"
+      ]
+    },
+    "LoginItems": [
+      {
+        "Path": "/Library/LaunchDaemons/org.helper.notes.plist",
+        "Label": "org.helper.notes",
+        "Scope": "system",
+        "Daemon": true,
+        "RunAtLoad": false,
+        "KeepAlive": true
+      }
+    ],
+    "RunningProcesses": [
+      {
+        "PID": 600,
+        "RSSKiB": 30000,
+        "Command": "Contents/MacOS/main",
+        "StartTime": "2026-11-19T00:00:00-06:00"
+      },
+      {
+        "PID": 601,
+        "RSSKiB": 10000,
+        "Command": "Contents/XPCServices/Renderer.xpc/Contents/MacOS/Renderer",
+        "StartTime": "2026-11-23T03:59:30-06:00"
+      }
+    ],
+    "AppStartedAt": "2026-11-19T00:00:00-06:00",
+    "AppUptimeSeconds": 360000,
+    "GrantedPermissions": [
+      "AppleEvents"
+    ],
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  },
+  {
+    "Path": "/Applications/Pixelate.app",
+    "UI": "Tauri",
+    "Runtime": "Rust",
+    "Language": "Rust",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "links AppKit + WebKit (Tauri suspect)",
+      "121 Rust panic-site strings"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": {
+      "Kind": "tauri",
+      "PrimaryBinary": "Contents/MacOS/main",
+      "PanicStringHits": 121,
+      "LinkedFrameworks": [
+        "AppKit",
+        "Metal",
+        "Security",
+        "WebKit"
+      ],
+      "NativeModules": null,
+      "Sidecars": null,
+      "FollowUps": [
+        "inspect WebKit usage",
+        "inspect custom protocols",
+        "inspect local resources",
+        "inspect network endpoints"
+      ]
+    },
+    "BundleID": "io.pixelate.app",
+    "AppVersion": "1.6.0",
+    "BuildNumber": "1.6.0",
+    "ElectronVersion": "",
+    "FrameworkVersions": {
+      "Tauri": "1.6.0"
+    },
+    "Architectures": [
+      "arm64"
+    ],
+    "BundleSizeBytes": 12288,
+    "ApparentSizeBytes": 3444,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": true,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "GatekeeperLikelyReason": "resource seal invalid",
+    "GatekeeperMethod": "signature",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  },
+  {
+    "Path": "/Applications/Raycastish.app",
+    "UI": "Native (Rust)",
+    "Runtime": "Rust",
+    "Language": "Rust",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "150 Rust panic-site strings"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": {
+      "Kind": "native",
+      "PrimaryBinary": "Contents/MacOS/main",
+      "PanicStringHits": 150,
+      "LinkedFrameworks": null,
+      "NativeModules": null,
+      "Sidecars": null,
+      "FollowUps": [
+        "inspect code signing",
+        "inspect entitlements",
+        "inspect helpers",
+        "inspect storage",
+        "inspect network endpoints"
+      ]
+    },
+    "BundleID": "com.raycastish.app",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": {
+      "Tauri": "2.2.0"
+    },
+    "Architectures": [
+      "arm64"
+    ],
+    "BundleSizeBytes": 12288,
+    "ApparentSizeBytes": 4203,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": true,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "GatekeeperLikelyReason": "signature invalid: code has no resources but signature indicates they must be present",
+    "GatekeeperMethod": "signature",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  },
+  {
+    "Path": "/Applications/Wailsy.app",
+    "UI": "Wails",
+    "Runtime": "Go",
+    "Language": "Go",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "links AppKit + WebKit (Tauri suspect)",
+      "wailsapp/wails import in binary",
+      "__go_buildinfo section present"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": [
+      "x86_64"
+    ],
+    "BundleSizeBytes": 8192,
+    "ApparentSizeBytes": 195,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

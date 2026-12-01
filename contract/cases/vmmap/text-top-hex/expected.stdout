@@ -1,0 +1,19 @@
+=== vmmap composition (pid 4012) ===
+footprint: 48 MB (peak 61 MB)
+  REGION                            VIRTUAL   RESIDENT      DIRTY    SWAPPED
+  MALLOC_SMALL                        74 MB      29 MB      28 MB       1 MB
+  MALLOC_TINY                          4 MB       2 MB       2 MB        0 B
+  CoreAnimation                        4 MB       1 MB       1 MB     512 KB
+  Région graphique très très lo…       2 MB       1 MB       1 MB        0 B
+  __DATA                               1 MB     904 KB     412 KB      48 KB
+  Stack                                8 MB     112 KB     112 KB        0 B
+  unused but dirty shlib __DATA      112 KB     112 KB     112 KB        0 B
+  Activity Tracing                   256 KB      32 KB      32 KB        0 B
+  Memory Tag 22                       64 MB      16 KB      16 KB        0 B
+  dyld private memory                160 KB       56 B       56 B        0 B
+  IOSurface                           16 MB       8 MB        0 B        0 B
+  MALLOC guard page                   96 KB        0 B        0 B        0 B
+  Memory Tag 255 (reserved)          320 KB        0 B        0 B        0 B
+  __CTF                               824 B      824 B        0 B        0 B
+  __TEXT                             512 MB     190 MB        0 B        0 B
+  TOTAL                              1.1 GB     231 MB      32 MB       2 MB

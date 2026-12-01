@@ -1,0 +1,13 @@
+[
+  {
+    "endpoint": "tcp:127.0.0.1:41299",
+    "method": "GET",
+    "url": "http://127.0.0.1:41299/mbeans",
+    "token": "t0ken-fixture",
+    "content_type": "",
+    "body": "",
+    "status": 0,
+    "response": "",
+    "error": "dial tcp 127.0.0.1:41299: connect: connection refused"
+  }
+]

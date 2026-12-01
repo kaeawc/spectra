@@ -1,0 +1,34 @@
+{
+  "args": [
+    "daemon",
+    "stop"
+  ],
+  "discover": [
+    false
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "exe": "/usr/local/bin/spectra",
+  "exe_error": "",
+  "files": null,
+  "goos": "darwin",
+  "mkdir_errors": null,
+  "pid_gone": false,
+  "probes": [
+    {
+      "running": false,
+      "pid": 0,
+      "error": "daemon: open lock: open /Users/user/.spectra/daemon.lock: permission denied"
+    }
+  ],
+  "read_errors": null,
+  "remove_error": "",
+  "remove_missing": false,
+  "replies": null,
+  "signal_errors": null,
+  "spawn_error": "",
+  "uid": 501,
+  "version": "dev",
+  "write_error": ""
+}

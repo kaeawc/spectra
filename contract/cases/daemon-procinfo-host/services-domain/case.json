@@ -1,0 +1,23 @@
+{
+  "os": "darwin",
+  "requests": [
+    {
+      "method": "services.list",
+      "params": {
+        "domain": "gui"
+      }
+    },
+    {
+      "method": "services.list",
+      "params": {
+        "domain": "System"
+      }
+    },
+    {
+      "method": "services.list",
+      "params": {
+        "domain": " "
+      }
+    }
+  ]
+}

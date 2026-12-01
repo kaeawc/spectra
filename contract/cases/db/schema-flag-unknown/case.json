@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "schema",
+    "--limit",
+    "3"
+  ],
+  "root": false
+}

@@ -1,0 +1,58 @@
+{
+  "runtime": {
+    "available_processors": 10,
+    "free_memory": 201326592,
+    "total_memory": 268435456,
+    "max_memory": 2147483648
+  },
+  "threads": {
+    "live": 25
+  },
+  "counters": [
+    {
+      "name": "heap",
+      "mbean": "java.lang:type=Memory",
+      "attribute": "HeapMemoryUsage",
+      "type": "javax.management.openmbean.CompositeDataSupport",
+      "value": {
+        "max": 2147483648,
+        "used": 67108864
+      }
+    },
+    {
+      "name": "threads",
+      "mbean": "java.lang:type=Threading",
+      "attribute": "ThreadCount",
+      "type": "java.lang.Integer",
+      "value": 25
+    },
+    {
+      "name": "a-very-long-counter-name",
+      "mbean": "x:type=Y",
+      "attribute": "Z",
+      "error": "javax.management.InstanceNotFoundException: x:type=Y"
+    }
+  ],
+  "workflows": [
+    {
+      "name": "memory",
+      "counters": [
+        {
+          "name": "heap",
+          "mbean": "java.lang:type=Memory",
+          "attribute": "HeapMemoryUsage",
+          "value": 0.25
+        },
+        {
+          "name": "old",
+          "mbean": "java.lang:type=MemoryPool,name=G1 Old Gen",
+          "attribute": "Usage",
+          "error": "not found"
+        }
+      ]
+    },
+    {
+      "name": "empty"
+    }
+  ]
+}

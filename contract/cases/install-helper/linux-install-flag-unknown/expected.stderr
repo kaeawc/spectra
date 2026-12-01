@@ -1,0 +1,4 @@
+flag provided but not defined: -nope
+Usage of spectra install-helper:
+  -require-signed
+    	macOS-only; ignored on Linux

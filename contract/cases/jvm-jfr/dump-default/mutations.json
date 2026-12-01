@@ -1,0 +1,18 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/Users/user/.spectra/artifacts.json",
+    "mode": "0600",
+    "data": "[\n  {\n    \"id\": \"art-51995c05de647da3\",\n    \"kind\": \"jfr\",\n    \"sensitivity\": \"medium-high\",\n    \"source\": \"cli\",\n    \"command\": \"spectra jvm jfr dump\",\n    \"path\": \"/Users/user/.spectra/4012-20261123T100000Z.jfr\",\n    \"cache_kind\": \"jfr\",\n    \"pid\": 4012,\n    \"created_at\": \"2026-11-23T10:00:00Z\",\n    \"metadata\": {\n      \"name\": \"spectra\"\n    }\n  }\n]\n"
+  }
+]

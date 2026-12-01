@@ -1,0 +1,3 @@
+MBean      com.example:type=Cache
+Operation  find
+Error      operation requires parameters

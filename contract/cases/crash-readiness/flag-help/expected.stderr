@@ -1,0 +1,2 @@
+usage: spectra crash readiness [--json] [/path/to/App.app]
+Audit whether this machine (and optionally one app) can produce a debuggable crash.

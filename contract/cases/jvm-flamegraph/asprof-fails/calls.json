@@ -1,0 +1,16 @@
+[
+  {
+    "name": "asprof",
+    "args": [
+      "-d",
+      "30",
+      "-e",
+      "lock",
+      "-f",
+      "x.html",
+      "4013"
+    ],
+    "stdout": "Target JVM failed to load libasyncProfiler\n",
+    "exit_code": 1
+  }
+]

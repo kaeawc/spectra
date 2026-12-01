@@ -1,0 +1,13 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/Users/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/Users/user/.spectra/artifacts.json",
+    "mode": "0600",
+    "data": "[\n  {\n    \"id\": \"art-d7171e7790ae2629\",\n    \"kind\": \"packet_capture\",\n    \"sensitivity\": \"high\",\n    \"source\": \"cli\",\n    \"command\": \"spectra network capture start\",\n    \"path\": \"/Users/user/.spectra/netcap/cap-1.pcap\",\n    \"cache_kind\": \"netcap\",\n    \"size_bytes\": 1647,\n    \"created_at\": \"2026-11-23T10:00:00Z\",\n    \"metadata\": {\n      \"handle\": \"cap-1\",\n      \"host\": \"\",\n      \"interface\": \"en0\",\n      \"port\": \"0\",\n      \"proto\": \"\"\n    }\n  }\n]\n"
+  }
+]

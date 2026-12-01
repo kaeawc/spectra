@@ -1,0 +1,8 @@
+{
+  "args": [
+    "network",
+    "connections",
+    "--proto=udp"
+  ],
+  "os": "darwin"
+}

@@ -76,6 +76,19 @@ func NewSampler(runner CommandRunner, store SampleStore) *Sampler {
 	}
 }
 
+// NewSamplerWithFiles is NewSampler with its clock and report files
+// replaced; a nil now or files keeps the default.
+func NewSamplerWithFiles(runner CommandRunner, store SampleStore, now func() time.Time, files ReportFiles) *Sampler {
+	s := NewSampler(runner, store)
+	if now != nil {
+		s.now = now
+	}
+	if files != nil {
+		s.files = files
+	}
+	return s
+}
+
 // Capture runs `sample <pid> <duration-seconds> <interval-ms>`.
 func (s *Sampler) Capture(ctx context.Context, opts SampleOptions) (SampleResult, error) {
 	// sample(1) is a macOS developer tool with no cross-platform

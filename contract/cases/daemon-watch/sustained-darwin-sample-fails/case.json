@@ -1,0 +1,149 @@
+{
+  "os": "darwin",
+  "ncpu": 8,
+  "nproc_limit": 0,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "config_yaml": "sustained:\n  allowlist: [backupd]\n",
+  "steps": [
+    {
+      "op": "sustained",
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:00:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:00:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:01:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:01:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:02:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:02:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:03:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:03:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:04:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:04:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:05:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:05:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:06:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:06:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:07:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:07:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:08:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:08:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:09:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:09:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:10:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:10:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:11:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:11:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:12:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:12:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:13:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:13:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:14:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:14:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:15:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:15:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:16:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:16:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:17:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:17:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:18:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:18:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:19:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:19:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 90.0 0-05:20:00 /usr/libexec/diagnosticd\n  413     1 90.0 0-05:20:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 1.0 0-05:21:00 /usr/libexec/diagnosticd\n  413     1 1.0 0-05:21:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 1.0 0-05:22:00 /usr/libexec/diagnosticd\n  413     1 1.0 0-05:22:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 1.0 0-05:23:00 /usr/libexec/diagnosticd\n  413     1 1.0 0-05:23:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "sustained",
+      "ms": 60000,
+      "etime": "    1     0  0.0 9-00:00:00 /sbin/launchd\n  412     1 1.0 0-05:24:00 /usr/libexec/diagnosticd\n  413     1 1.0 0-05:24:00 /usr/libexec/OSLogService\n  500     1 99.0 01:00:00 /usr/bin/backupd\n"
+    },
+    {
+      "op": "request",
+      "method": "alerts.list",
+      "params": {
+        "state": "all"
+      }
+    }
+  ]
+}

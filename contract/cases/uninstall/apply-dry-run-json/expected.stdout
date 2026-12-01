@@ -1,0 +1,154 @@
+{
+  "dry_run": true,
+  "app": "/Applications/Foo.app",
+  "bundle_id": "com.foo.app",
+  "trash_dir": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000",
+  "moved": [
+    {
+      "path": "/Applications/Foo.app",
+      "kind": "bundle",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app"
+    },
+    {
+      "path": "/Users/user/Library/Application Support/com.foo.app",
+      "kind": "support",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app"
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.foo.app",
+      "kind": "cache",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 2.app"
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.foo.app.helper",
+      "kind": "cache",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.helper"
+    },
+    {
+      "path": "/Users/user/Library/Containers/com.foo.app",
+      "kind": "container",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 3.app"
+    },
+    {
+      "path": "/Users/user/Library/Group Containers/ABCDE12345.com.foo.app",
+      "kind": "group_container",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/ABCDE12345.com.foo.app"
+    },
+    {
+      "path": "/Users/user/Library/Group Containers/group.com.foo.app",
+      "kind": "group_container",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/group.com.foo.app"
+    },
+    {
+      "path": "/Users/user/Library/HTTPStorages/com.foo.app.binarycookies",
+      "kind": "http_storage",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.binarycookies"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.foo.app.agent.plist",
+      "kind": "launch_agent",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.agent.plist"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/whatever.plist",
+      "kind": "launch_agent",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/whatever.plist"
+    },
+    {
+      "path": "/Users/user/Library/Logs/com.foo.app",
+      "kind": "logs",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 4.app"
+    },
+    {
+      "path": "/Users/user/Library/Preferences/ByHost/com.foo.app.0123456789AB-CDEF.plist",
+      "kind": "preferences",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.0123456789AB-CDEF.plist"
+    },
+    {
+      "path": "/Users/user/Library/Preferences/com.foo.app.plist",
+      "kind": "preferences",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.plist"
+    },
+    {
+      "path": "/Users/user/Library/Saved Application State/com.foo.app.savedState",
+      "kind": "saved_state",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo.app.savedState"
+    },
+    {
+      "path": "/Users/user/Library/WebKit/com.foo.app",
+      "kind": "webkit",
+      "to": "/Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/com.foo 5.app"
+    }
+  ],
+  "skipped": [
+    {
+      "path": "/Library/Foo/tool",
+      "kind": "receipt_file",
+      "reason": "installed by a receipt; never moved (check with pkgutil --file-info '/Library/Foo/tool')"
+    },
+    {
+      "path": "/Library/Shared/lib.dylib",
+      "kind": "receipt_file",
+      "reason": "installed by a receipt; never moved (check with pkgutil --file-info '/Library/Shared/lib.dylib')"
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Foo",
+      "kind": "support",
+      "reason": "low confidence (pass --include-low-confidence)"
+    },
+    {
+      "path": "/Users/user/Library/Group Containers/ABCDE12345.suite",
+      "kind": "group_container",
+      "reason": "shared"
+    },
+    {
+      "path": "/Users/user/Library/Group Containers/ABCDE12345.unlisted",
+      "kind": "group_container",
+      "reason": "shared"
+    },
+    {
+      "path": "/Users/user/Library/Group Containers/group.com.foo",
+      "kind": "group_container",
+      "reason": "shared"
+    }
+  ],
+  "needs_root": [
+    {
+      "path": "/Library/Application Support/com.foo.app",
+      "kind": "support",
+      "command": "sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'"
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.foo.app.daemon.plist",
+      "kind": "launch_daemon",
+      "command": "sudo launchctl bootout system/'com.foo.app.daemon' ; sudo mv -n -- '/Library/LaunchDaemons/com.foo.app.daemon.plist' '/Users/user/.Trash/'"
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.foo.app.privhelper.plist",
+      "kind": "launch_daemon",
+      "command": "sudo launchctl bootout system/'com.foo.app.privhelper' ; sudo mv -n -- '/Library/LaunchDaemons/com.foo.app.privhelper.plist' '/Users/user/.Trash/'"
+    },
+    {
+      "path": "/Library/PrivilegedHelperTools/com.foo.app.privhelper",
+      "kind": "privileged_helper",
+      "command": "sudo mv -n -- '/Library/PrivilegedHelperTools/com.foo.app.privhelper' '/Users/user/.Trash/'"
+    },
+    {
+      "path": "/var/db/receipts/com.foo.pkg.bom",
+      "kind": "receipt",
+      "command": "sudo pkgutil --forget 'com.foo.pkg'"
+    },
+    {
+      "path": "/var/db/receipts/com.foo.pkg.plist",
+      "kind": "receipt",
+      "command": ""
+    }
+  ],
+  "running": [],
+  "terminated": [],
+  "bootouts": [
+    {
+      "target": "gui/501/com.foo.app.agent"
+    }
+  ]
+}

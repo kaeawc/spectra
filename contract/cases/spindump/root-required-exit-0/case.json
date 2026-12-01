@@ -1,0 +1,16 @@
+{
+  "args": [
+    "spindump",
+    "--json",
+    "4012"
+  ],
+  "create_error": "",
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "temp": "/var/folders/ct/T/spectra-1234567890.sample.txt",
+  "tz_offset": -21600,
+  "write_errors": null
+}

@@ -1,0 +1,17 @@
+{
+  "pid": 790,
+  "command": "App",
+  "executable_path": "/opt/app/App",
+  "runtime": "dotnet",
+  "evidence": "a .NET diagnostic socket exists for this pid",
+  "capabilities": [
+    {
+      "name": "traces, dumps, GC heap",
+      "how": "dotnet-trace / dotnet-dump / dotnet-gcdump against pid 790 via its diagnostic socket"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 790"
+    }
+  ]
+}

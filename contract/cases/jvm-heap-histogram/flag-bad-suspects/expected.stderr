@@ -1,0 +1,6 @@
+invalid value "many" for flag -suspects: parse error
+Usage of spectra jvm heap-histogram:
+  -json
+    	Emit the parsed histogram and ranked suspects as JSON
+  -suspects int
+    	Print the top-N largest classes (leak suspects); 0 disables

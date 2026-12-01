@@ -25,6 +25,13 @@ type statBuf = syscall.Stat_t
 // whether it is a regular file with its actual and apparent sizes. ok is
 // false when the lstat failed.
 func lstatRegular(path string, st *statBuf) (regular bool, actual, apparent int64, ok bool) {
+	if !realFS() {
+		fi, err := fsys.Lstat(path)
+		if err != nil {
+			return false, 0, 0, false
+		}
+		return fi.Mode().IsRegular(), diskBytes(fi), fi.Size(), true
+	}
 	if err := syscall.Lstat(path, st); err != nil {
 		return false, 0, 0, false
 	}

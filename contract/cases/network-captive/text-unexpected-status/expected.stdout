@@ -1,0 +1,4 @@
+captive-portal probe: CAPTIVE PORTAL
+  url:     http://captive.apple.com/hotspot-detect.html
+  status:  403 (11ms)
+  unexpected status; treat the link as captive until it returns the success page

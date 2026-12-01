@@ -25,8 +25,12 @@ const originNoDaemon = orphans.OriginNoDaemon
 
 func originLookupError(err error) string { return orphans.OriginLookupError(err) }
 
+// newOrphansDeps is what runOrphans scans with; the contract tests replace it
+// to inject the host.
+var newOrphansDeps = defaultOrphansDeps
+
 func runOrphans(args []string) int {
-	return runOrphansWithIO(args, os.Stdout, os.Stderr, defaultOrphansDeps())
+	return runOrphansWithIO(args, os.Stdout, os.Stderr, newOrphansDeps())
 }
 
 func runOrphansWithIO(args []string, stdout, stderr io.Writer, deps orphansDeps) int {

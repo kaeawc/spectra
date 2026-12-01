@@ -1,17 +1,29 @@
-//! The process feed: `spectra process -json --classify`, every process on the machine with what
-//! Spectra could tell about it (its role, runtime, owning app and signature).
+//! The process feed: every process on the machine with what Spectra could tell about it (its
+//! role, runtime, owning app and signature), as the command layer's typed rows
+//! ([`spectra_host::process::Info`]). A reading comes from Spectra's daemon when it answers
+//! `process.list`, else in-process from [`spectra_cli::api::process_with`] with one classifier
+//! kept warm for the app's lifetime. A daemon's or remote host's JSON reads into the same rows.
 
 use std::borrow::Cow;
 use std::process::Command;
-use std::time::Duration;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
 
-use serde::Deserialize;
+use spectra_cli::Ctx;
+use spectra_cli::api;
+use spectra_cli::process::{Options, View};
+use spectra_host::classify::{self, Classifier};
 
-use crate::run::{self, RunError};
+pub use spectra_host::classify::{App, Signing};
+pub use spectra_host::process::Info;
 
-/// What a process is for, as Spectra classifies it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
-#[serde(from = "String")]
+use crate::direct;
+use crate::run::{self, Ended, Output, RunError};
+
+/// What a process is for, as the list groups and labels it: [`classify::Role`] with the
+/// unclassified as `Other`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Role {
     App,
     AppHelper,
@@ -24,17 +36,32 @@ pub enum Role {
     Other,
 }
 
-impl From<String> for Role {
-    fn from(s: String) -> Role {
-        match s.as_str() {
-            "app" => Role::App,
-            "app_helper" => Role::AppHelper,
-            "ai_agent" => Role::AiAgent,
-            "terminal" => Role::Terminal,
-            "shell" => Role::Shell,
-            "cli" => Role::Cli,
-            "system" => Role::System,
-            _ => Role::Other,
+impl From<classify::Role> for Role {
+    fn from(r: classify::Role) -> Role {
+        match r {
+            classify::Role::App => Role::App,
+            classify::Role::AppHelper => Role::AppHelper,
+            classify::Role::AiAgent => Role::AiAgent,
+            classify::Role::Terminal => Role::Terminal,
+            classify::Role::Shell => Role::Shell,
+            classify::Role::Cli => Role::Cli,
+            classify::Role::System => Role::System,
+            classify::Role::Unset => Role::Other,
+        }
+    }
+}
+
+impl From<Role> for classify::Role {
+    fn from(r: Role) -> classify::Role {
+        match r {
+            Role::App => classify::Role::App,
+            Role::AppHelper => classify::Role::AppHelper,
+            Role::AiAgent => classify::Role::AiAgent,
+            Role::Terminal => classify::Role::Terminal,
+            Role::Shell => classify::Role::Shell,
+            Role::Cli => classify::Role::Cli,
+            Role::System => classify::Role::System,
+            Role::Other => classify::Role::Unset,
         }
     }
 }
@@ -54,9 +81,9 @@ impl Role {
     }
 }
 
-/// What a process is built with or runs on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
-#[serde(from = "String")]
+/// What a process is built with or runs on, as the sidebar lists it: [`classify::Runtime`] with
+/// the unclassified as `Unknown`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Runtime {
     Electron,
     Jvm,
@@ -73,21 +100,40 @@ pub enum Runtime {
     Unknown,
 }
 
-impl From<String> for Runtime {
-    fn from(s: String) -> Runtime {
-        match s.as_str() {
-            "electron" => Runtime::Electron,
-            "jvm" => Runtime::Jvm,
-            "node" => Runtime::Node,
-            "bun" => Runtime::Bun,
-            "deno" => Runtime::Deno,
-            "go" => Runtime::Go,
-            "rust" => Runtime::Rust,
-            "python" => Runtime::Python,
-            "ruby" => Runtime::Ruby,
-            "shell" => Runtime::Shell,
-            "native" => Runtime::Native,
-            _ => Runtime::Unknown,
+impl From<classify::Runtime> for Runtime {
+    fn from(r: classify::Runtime) -> Runtime {
+        match r {
+            classify::Runtime::Electron => Runtime::Electron,
+            classify::Runtime::Jvm => Runtime::Jvm,
+            classify::Runtime::Node => Runtime::Node,
+            classify::Runtime::Bun => Runtime::Bun,
+            classify::Runtime::Deno => Runtime::Deno,
+            classify::Runtime::Go => Runtime::Go,
+            classify::Runtime::Rust => Runtime::Rust,
+            classify::Runtime::Python => Runtime::Python,
+            classify::Runtime::Ruby => Runtime::Ruby,
+            classify::Runtime::Shell => Runtime::Shell,
+            classify::Runtime::Native => Runtime::Native,
+            classify::Runtime::Unknown | classify::Runtime::Unset => Runtime::Unknown,
+        }
+    }
+}
+
+impl From<Runtime> for classify::Runtime {
+    fn from(r: Runtime) -> classify::Runtime {
+        match r {
+            Runtime::Electron => classify::Runtime::Electron,
+            Runtime::Jvm => classify::Runtime::Jvm,
+            Runtime::Node => classify::Runtime::Node,
+            Runtime::Bun => classify::Runtime::Bun,
+            Runtime::Deno => classify::Runtime::Deno,
+            Runtime::Go => classify::Runtime::Go,
+            Runtime::Rust => classify::Runtime::Rust,
+            Runtime::Python => classify::Runtime::Python,
+            Runtime::Ruby => classify::Runtime::Ruby,
+            Runtime::Shell => classify::Runtime::Shell,
+            Runtime::Native => classify::Runtime::Native,
+            Runtime::Unknown => classify::Runtime::Unknown,
         }
     }
 }
@@ -145,10 +191,9 @@ impl Runtime {
     }
 }
 
-/// How a process's executable is signed. Ordered worst first, so the worst of a group sorts
-/// lowest.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
-#[serde(from = "String")]
+/// How a process's executable is signed ([`classify::SigningStatus`]). Ordered worst first, so
+/// the worst of a group sorts lowest.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SignStatus {
     Invalid,
     Unsigned,
@@ -159,15 +204,30 @@ pub enum SignStatus {
     Apple,
 }
 
-impl From<String> for SignStatus {
-    fn from(s: String) -> SignStatus {
-        match s.as_str() {
-            "apple" => SignStatus::Apple,
-            "developer_id" => SignStatus::DeveloperId,
-            "adhoc" => SignStatus::Adhoc,
-            "unsigned" => SignStatus::Unsigned,
-            "invalid" => SignStatus::Invalid,
-            _ => SignStatus::Unknown,
+impl From<classify::SigningStatus> for SignStatus {
+    fn from(s: classify::SigningStatus) -> SignStatus {
+        match s {
+            classify::SigningStatus::Apple => SignStatus::Apple,
+            classify::SigningStatus::DeveloperId => SignStatus::DeveloperId,
+            classify::SigningStatus::Adhoc => SignStatus::Adhoc,
+            classify::SigningStatus::Unsigned => SignStatus::Unsigned,
+            classify::SigningStatus::Invalid => SignStatus::Invalid,
+            classify::SigningStatus::Unknown | classify::SigningStatus::Unset => {
+                SignStatus::Unknown
+            }
+        }
+    }
+}
+
+impl From<SignStatus> for classify::SigningStatus {
+    fn from(s: SignStatus) -> classify::SigningStatus {
+        match s {
+            SignStatus::Apple => classify::SigningStatus::Apple,
+            SignStatus::DeveloperId => classify::SigningStatus::DeveloperId,
+            SignStatus::Adhoc => classify::SigningStatus::Adhoc,
+            SignStatus::Unsigned => classify::SigningStatus::Unsigned,
+            SignStatus::Invalid => classify::SigningStatus::Invalid,
+            SignStatus::Unknown => classify::SigningStatus::Unknown,
         }
     }
 }
@@ -188,25 +248,6 @@ impl SignStatus {
     pub fn is_unidentified(self) -> bool {
         matches!(self, SignStatus::Unsigned | SignStatus::Adhoc)
     }
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct AppInfo {
-    pub name: String,
-    pub bundle_path: String,
-    pub bundle_id: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Signing {
-    pub status: SignStatus,
-    pub team_id: String,
-    pub hardened_runtime: bool,
-    /// Whether Spectra checked the signature against its anchor rather than only reading what
-    /// `codesign -dv` displays. Older Spectras leave it out; the evidence says it then.
-    pub validated: Option<bool>,
 }
 
 /// A signature as the list shows it: what it claims and whether that was checked. Orders least
@@ -237,32 +278,6 @@ impl Trust {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
-pub struct Process {
-    pub pid: u32,
-    pub ppid: u32,
-    /// macOS's `nobody` is -2.
-    pub uid: i64,
-    pub user: String,
-    pub command: String,
-    pub executable_path: String,
-    pub full_command_line: String,
-    pub rss_kib: f64,
-    pub vsize_kib: f64,
-    pub thread_count: u64,
-    pub cpu_pct: f64,
-    pub mem_percent: f64,
-    pub started_at: String,
-    pub role: Role,
-    pub runtime: Runtime,
-    pub app: Option<AppInfo>,
-    pub signing: Option<Signing>,
-    pub evidence: Vec<String>,
-    /// Nanoseconds it had been running at the reading.
-    pub elapsed: Option<i64>,
-}
-
 /// Whether the `signing:` evidence line says the signature was checked. Spectra writes
 /// "validated by codesign --verify" for a checked one and "not validated" otherwise.
 fn evidence_validated(evidence: &[String]) -> bool {
@@ -272,9 +287,47 @@ fn evidence_validated(evidence: &[String]) -> bool {
         .is_some_and(|l| l.contains(" validated by ") && !l.contains("not validated"))
 }
 
-impl Process {
+/// What the list and pages read off a process row: its app-side pid, the classes the list
+/// groups by, and its figures in the units they're shown in.
+pub trait ProcRow {
+    /// Its pid as the app's ([`pid32`]).
+    fn pid32(&self) -> u32;
+    fn ppid32(&self) -> u32;
     /// The short name: its command, else its executable's file name.
-    pub fn name(&self) -> Cow<'_, str> {
+    fn name(&self) -> Cow<'_, str>;
+    fn role(&self) -> Role;
+    fn runtime(&self) -> Runtime;
+    fn sign_status(&self) -> SignStatus;
+    /// Whether its signature was checked against its anchor.
+    fn validated(&self) -> bool;
+    fn trust(&self) -> Trust;
+    /// The `signing:` line of its evidence, if Spectra gave one.
+    fn signing_evidence(&self) -> Option<&str>;
+    /// When it started as Unix seconds; `None` for a row without a start time.
+    fn start_secs(&self) -> Option<i64>;
+    /// Seconds it had been running at `now` (Unix seconds), from its start time, else from the
+    /// reading's `elapsed`. `None` when neither says.
+    fn age_secs(&self, now: i64) -> Option<i64>;
+    fn bundle_path(&self) -> Option<&str>;
+    /// When it started, as `2026-11-19 19:28` in the time zone Spectra reported; empty without
+    /// a start time.
+    fn started(&self) -> String;
+    /// Resident memory, KiB.
+    fn rss(&self) -> f64;
+    fn threads(&self) -> u64;
+    fn sample(&self) -> ProcSample;
+}
+
+impl ProcRow for Info {
+    fn pid32(&self) -> u32 {
+        pid32(self.pid)
+    }
+
+    fn ppid32(&self) -> u32 {
+        pid32(self.ppid)
+    }
+
+    fn name(&self) -> Cow<'_, str> {
         if !self.command.is_empty() {
             return Cow::Borrowed(&self.command);
         }
@@ -284,30 +337,25 @@ impl Process {
         }
     }
 
-    pub fn sign_status(&self) -> SignStatus {
+    fn role(&self) -> Role {
+        self.role.into()
+    }
+
+    fn runtime(&self) -> Runtime {
+        self.runtime.into()
+    }
+
+    fn sign_status(&self) -> SignStatus {
         self.signing
             .as_ref()
-            .map_or(SignStatus::Unknown, |s| s.status)
+            .map_or(SignStatus::Unknown, |s| s.status.into())
     }
 
-    /// Whether its signature was checked: Spectra's `validated` when it sends one, else what
-    /// the evidence says, else not.
-    pub fn validated(&self) -> bool {
-        self.signing.as_ref().is_some_and(|s| {
-            s.validated
-                .unwrap_or_else(|| evidence_validated(&self.evidence))
-        })
+    fn validated(&self) -> bool {
+        self.signing.as_ref().is_some_and(|s| s.validated)
     }
 
-    /// Settles what can be worked out once per reading, so the list doesn't redo it per row.
-    pub fn settle(&mut self) {
-        let validated = evidence_validated(&self.evidence);
-        if let Some(s) = &mut self.signing {
-            s.validated.get_or_insert(validated);
-        }
-    }
-
-    pub fn trust(&self) -> Trust {
+    fn trust(&self) -> Trust {
         match self.sign_status() {
             SignStatus::Invalid => Trust::Invalid,
             SignStatus::Unsigned => Trust::Unsigned,
@@ -318,41 +366,74 @@ impl Process {
         }
     }
 
-    /// The `signing:` line of its evidence, if Spectra gave one.
-    pub fn signing_evidence(&self) -> Option<&str> {
+    fn signing_evidence(&self) -> Option<&str> {
         self.evidence
             .iter()
             .find(|l| l.starts_with("signing:"))
             .map(String::as_str)
     }
 
-    /// Seconds it had been running at `now` (Unix seconds), from `started_at`, else from the
-    /// reading's `elapsed`. `None` when neither says.
-    pub fn age_secs(&self, now: i64) -> Option<i64> {
-        parse_rfc3339(&self.started_at)
-            .map(|t| now - t)
-            .or_else(|| self.elapsed.filter(|e| *e > 0).map(|e| e / 1_000_000_000))
+    fn start_secs(&self) -> Option<i64> {
+        unix_secs(&self.started_at)
     }
 
-    pub fn bundle_path(&self) -> Option<&str> {
+    fn age_secs(&self, now: i64) -> Option<i64> {
+        self.start_secs()
+            .map(|t| now - t)
+            .or_else(|| (self.elapsed.0 > 0).then_some(self.elapsed.0 / 1_000_000_000))
+    }
+
+    fn bundle_path(&self) -> Option<&str> {
         self.app
             .as_ref()
             .map(|a| a.bundle_path.as_str())
             .filter(|p| !p.is_empty())
     }
 
-    /// When it started, as `2026-11-19 19:28` in the time zone Spectra reported.
-    pub fn started(&self) -> String {
-        fmt_start(&self.started_at)
-    }
-
-    pub fn sample(&self) -> ProcSample {
-        ProcSample {
-            cpu: self.cpu_pct,
-            rss_kib: self.rss_kib,
-            threads: self.thread_count,
+    fn started(&self) -> String {
+        if self.started_at.is_zero() {
+            String::new()
+        } else {
+            fmt_time(&self.started_at)
         }
     }
+
+    fn rss(&self) -> f64 {
+        self.rss_kib as f64
+    }
+
+    fn threads(&self) -> u64 {
+        u64::try_from(self.thread_count).unwrap_or(0)
+    }
+
+    fn sample(&self) -> ProcSample {
+        ProcSample {
+            cpu: self.cpu_pct,
+            rss_kib: self.rss(),
+            threads: self.threads(),
+        }
+    }
+}
+
+/// `t` as Unix seconds; `None` for Go's zero time (no time at all).
+pub fn unix_secs(t: &spectra_base::gojson::GoTime) -> Option<i64> {
+    (!t.is_zero()).then(|| t.instant.as_second())
+}
+
+/// `2026-11-19T19:28:38-05:00` as a row's start time, kept in the offset it was written in; a
+/// text that isn't RFC 3339 is no start time.
+pub fn start_time(s: &str) -> spectra_base::gojson::GoTime {
+    spectra_base::gojson::GoTime::parse_rfc3339(s).unwrap_or_default()
+}
+
+/// A command-layer pid as the app's; one out of range (never a real process) is 0.
+pub fn pid32(pid: i64) -> u32 {
+    u32::try_from(pid).unwrap_or(0)
+}
+
+/// `t` as `2026-11-19 19:28`, in the time zone it was given in ([`fmt_start`] of its RFC 3339).
+pub fn fmt_time(t: &spectra_base::gojson::GoTime) -> String {
+    fmt_start(&t.to_string())
 }
 
 /// `2026-11-19T19:28:38-05:00` as `2026-11-19 19:28`, in the time zone it was given in.
@@ -424,46 +505,55 @@ pub enum ProcError {
     Failed(String),
 }
 
-pub type ProcFeed = Result<Vec<Process>, ProcError>;
+pub type ProcFeed = Result<Vec<Info>, ProcError>;
 
-/// Reads the feed. Entries that don't parse are skipped rather than failing the whole list.
+/// Reads a daemon's or remote host's rows (what `spectra process --json --classify` prints).
+/// Entries that don't parse are skipped rather than failing the whole list.
 pub fn parse(json: &str) -> ProcFeed {
-    // Straight into processes when every entry reads, without a tree of values per entry first:
-    // a busy machine's list is a few MB every couple of seconds.
-    if let Ok(procs) = serde_json::from_str::<Vec<Process>>(json) {
+    // Straight into rows when every entry reads, without a tree of values per entry first: a
+    // busy machine's list is a few MB every couple of seconds.
+    let mut procs = match serde_json::from_str::<Vec<Info>>(json) {
         // No entry has a role (an escaped quote inside a command can't spell `"role"`).
-        if !procs.is_empty() && !json.contains("\"role\"") {
+        Ok(procs) if !procs.is_empty() && !json.contains("\"role\"") => {
             return Err(ProcError::TooOld(
                 "Spectra listed processes without classifying them.".into(),
             ));
         }
-        return settled(procs);
+        Ok(procs) => procs,
+        Err(_) => {
+            let raw: Vec<serde_json::Value> = serde_json::from_str(json)
+                .map_err(|e| ProcError::Failed(format!("Couldn't read Spectra's output: {e}")))?;
+            // Without --classify every entry lacks a role; a Spectra that ignored the flag is
+            // too old.
+            if !raw.is_empty() && raw.iter().all(|v| v.get("role").is_none()) {
+                return Err(ProcError::TooOld(
+                    "Spectra listed processes without classifying them.".into(),
+                ));
+            }
+            raw.into_iter()
+                .filter_map(|v| serde_json::from_value(v).ok())
+                .collect()
+        }
+    };
+    // A Spectra from before `validated` leaves it out of every signature; its evidence says
+    // whether the signature was checked instead.
+    if !json.contains("\"validated\"") {
+        for p in &mut procs {
+            if let Some(s) = &mut p.signing {
+                s.validated = evidence_validated(&p.evidence);
+            }
+        }
     }
-    let raw: Vec<serde_json::Value> = serde_json::from_str(json)
-        .map_err(|e| ProcError::Failed(format!("Couldn't read Spectra's output: {e}")))?;
-    // Without --classify every entry lacks a role; a Spectra that ignored the flag is too old.
-    if !raw.is_empty() && raw.iter().all(|v| v.get("role").is_none()) {
-        return Err(ProcError::TooOld(
-            "Spectra listed processes without classifying them.".into(),
-        ));
-    }
-    settled(
-        raw.into_iter()
-            .filter_map(|v| serde_json::from_value(v).ok())
-            .collect(),
-    )
+    settled(procs)
 }
 
-/// The list sorted by pid with what's worked out once per reading settled; an empty one failed.
-fn settled(mut procs: Vec<Process>) -> ProcFeed {
+/// The list sorted by pid; an empty one failed.
+fn settled(mut procs: Vec<Info>) -> ProcFeed {
     // Every machine runs something; an empty list means the reading went wrong.
     if procs.is_empty() {
         return Err(ProcError::Failed("Spectra listed no processes.".into()));
     }
     procs.sort_by_key(|p| p.pid);
-    for p in &mut procs {
-        p.settle();
-    }
     Ok(procs)
 }
 
@@ -502,18 +592,95 @@ pub fn run_failure(bin: &str, e: RunError) -> String {
     }
 }
 
-/// Runs `spectra process -json --classify`. Call it off the UI thread.
-pub fn fetch() -> ProcFeed {
-    let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
-    fetch_from(&bin, DEADLINE)
+/// The CLI call a reading stands for, which the daemon routes by.
+const ARGS: [&str; 3] = ["process", "-json", "--classify"];
+
+/// Set when the app quits: a reading in flight is stopped.
+pub static CANCEL: AtomicBool = AtomicBool::new(false);
+
+/// What the feed asks the command layer for: every process, classified.
+fn options() -> Options {
+    Options {
+        sort: "pid".into(),
+        classify: true,
+        ..Options::default()
+    }
 }
 
-/// [`fetch`] from `bin`, stopping it after `deadline`.
-pub fn fetch_from(bin: &str, deadline: Duration) -> ProcFeed {
-    let mut cmd = Command::new(bin);
-    cmd.args(["process", "-json", "--classify"]);
-    let out =
-        run::run(cmd, deadline, MAX_OUTPUT).map_err(|e| ProcError::Failed(run_failure(bin, e)))?;
+/// Where readings come from in-process: the command layer's seams and one classifier made the
+/// first time it's needed and kept, so only the first reading classifies every executable cold
+/// (about 20 s of `codesign` on a busy Mac) and later ones only the new ones.
+pub struct Feed {
+    ctx: Arc<Ctx>,
+    classifier: OnceLock<Classifier>,
+}
+
+impl Feed {
+    pub fn new(ctx: Arc<Ctx>) -> Feed {
+        Feed {
+            ctx,
+            classifier: OnceLock::new(),
+        }
+    }
+
+    /// This machine's feed, shared by every reading the app takes.
+    pub fn host() -> &'static Feed {
+        static HOST: OnceLock<Feed> = OnceLock::new();
+        HOST.get_or_init(|| Feed::new(direct::host()))
+    }
+
+    fn classifier(&self) -> &Classifier {
+        self.classifier
+            .get_or_init(|| api::process_classifier(&self.ctx))
+    }
+
+    /// One reading: the daemon's when it answers the feed, else in-process on this thread.
+    /// `bin` is never run: the daemon routes by it, and a failed reading names it.
+    pub fn read(&self, bin: &str, deadline: Duration, cancel: &AtomicBool) -> ProcFeed {
+        let start = Instant::now();
+        let mut cmd = Command::new(bin);
+        cmd.args(ARGS);
+        if let Some(out) = run::ask_daemon(&cmd, deadline, MAX_OUTPUT, cancel) {
+            return printed(bin, out);
+        }
+        // Time spent waiting for a daemon that was connecting counts against the same deadline.
+        let left = deadline.saturating_sub(start.elapsed());
+        if left.is_zero() {
+            return Err(ProcError::Failed(run_failure(
+                bin,
+                RunError::Timeout(deadline),
+            )));
+        }
+        self.in_process(left, cancel)
+    }
+
+    /// A reading from [`api::process_with`] with the kept classifier, stopped at `deadline` or
+    /// once `cancel` is set (the classifier's own `codesign` runs too, through the call's token).
+    pub fn in_process(&self, deadline: Duration, cancel: &AtomicBool) -> ProcFeed {
+        let c = self.classifier();
+        let call = direct::call_with_token(&self.ctx, deadline, cancel, |ctx, token| {
+            api::process_with(ctx, options(), c, token)
+        });
+        match call {
+            Err(e) => Err(ProcError::Failed(direct::ended(e))),
+            Ok(Err(e)) => Err(ProcError::Failed(format!("spectra process failed: {e}"))),
+            // A classification stopped early leaves the rest unknown, as the CLI's list did.
+            Ok(Ok(r)) => match r.view {
+                View::Rows(rows) => settled(rows),
+                _ => settled(Vec::new()),
+            },
+        }
+    }
+}
+
+/// What the daemon answered for the feed, read as the CLI's output was.
+fn printed(bin: &str, out: Result<Output, Ended>) -> ProcFeed {
+    let out = out.map_err(|e| {
+        ProcError::Failed(match e {
+            Ended::Cancelled => format!("{bin} process was stopped"),
+            Ended::Failed(e) => run_failure(bin, e),
+        })
+    })?;
     if !out.status.success() {
         return Err(classify_failure(bin, &String::from_utf8_lossy(&out.stderr)));
     }
@@ -523,6 +690,12 @@ pub fn fetch_from(bin: &str, deadline: Duration) -> ProcFeed {
         return Err(classify_failure(bin, &String::from_utf8_lossy(&out.stderr)));
     }
     parse(&stdout)
+}
+
+/// Takes one reading of the feed. Call it off the UI thread.
+pub fn fetch() -> ProcFeed {
+    let bin = std::env::var("SPECTRA_BIN").unwrap_or_else(|_| "spectra".into());
+    Feed::host().read(&bin, DEADLINE, &CANCEL)
 }
 
 /// Memory, from KiB: one decimal under 10 MB, whole MB below a GB, then GB. The thresholds are
@@ -558,8 +731,14 @@ pub fn fmt_count(n: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use spectra_base::gojson::GoDuration;
+    use spectra_base::proc::{
+        self, Cmd, FakeRunner, Output as RunOutput, match_exact, match_prefix,
+    };
+    use spectra_host::process::{Details, FixedProcesses, PS_COLUMNS};
 
-    /// One entry as the real feed prints it, extra fields and all.
+    /// One entry as the real feed prints it, extra fields and all, from a Spectra that doesn't
+    /// say `validated`.
     const REAL: &str = r#"[{"pid":1836,"ppid":97562,"uid":501,"user":"user","command":"qemu-system-aarch64-headless",
         "bsd_name":"qemu-system-aarch64-headless","executable_path":"/Users/x/qemu-system-aarch64-headless",
         "full_command_line":"/Users/x/qemu-system-aarch64-headless -avd fold -no-window","rss_kib":8622592,
@@ -578,17 +757,19 @@ mod tests {
         assert_eq!(p.len(), 2);
         let q = &p[0];
         assert_eq!(
-            (q.pid, q.role, q.runtime),
+            (q.pid32(), q.role(), q.runtime()),
             (1836, Role::Cli, Runtime::Native)
         );
         assert_eq!(q.sign_status(), SignStatus::DeveloperId);
         assert!(q.signing.as_ref().unwrap().hardened_runtime);
-        assert_eq!(q.rss_kib, 8_622_592.0);
+        assert_eq!(q.rss(), 8_622_592.0);
+        assert_eq!(q.threads(), 162);
         assert_eq!(q.started(), "2026-11-19 19:28");
+        assert_eq!(q.elapsed, GoDuration(201_000_000_000));
         let c = &p[1];
         assert_eq!(c.uid, -2);
         assert_eq!(c.bundle_path(), Some("/Applications/Claude.app"));
-        assert_eq!(c.runtime, Runtime::Electron);
+        assert_eq!(c.runtime(), Runtime::Electron);
     }
 
     #[test]
@@ -596,12 +777,13 @@ mod tests {
         let p = parse(r#"[{"pid":5,"role":"martian","runtime":"cobol","signing":{"status":"weird"}},{"pid":4,"role":"shell"}]"#)
             .unwrap();
         assert_eq!(p[0].pid, 4, "sorted by pid");
-        assert_eq!(p[1].role, Role::Other);
-        assert_eq!(p[1].runtime, Runtime::Unknown);
+        assert_eq!(p[1].role(), Role::Other);
+        assert_eq!(p[1].runtime(), Runtime::Unknown);
         assert_eq!(p[1].sign_status(), SignStatus::Unknown);
         assert_eq!(p[0].sign_status(), SignStatus::Unknown, "no signing at all");
         assert_eq!(p[0].name(), "pid 4");
         assert_eq!(p[0].started(), "");
+        assert_eq!(p[0].age_secs(100), None);
     }
 
     #[test]
@@ -616,7 +798,7 @@ mod tests {
         // One broken entry sends the whole list down the entry-by-entry path.
         let broken = format!("[{{\"pid\":\"x\",\"role\":\"cli\"}},{}", &REAL.trim()[1..]);
         let slow = parse(&broken).unwrap();
-        assert_eq!(format!("{quick:?}"), format!("{slow:?}"));
+        assert_eq!(quick, slow);
         // A role only inside a command line doesn't count as classified.
         let unclassified = r#"[{"pid":1,"command":"x \"role\" y"}]"#;
         assert!(matches!(parse(unclassified), Err(ProcError::TooOld(_))));
@@ -633,7 +815,7 @@ mod tests {
         let slow = |j: &str| -> usize {
             let raw: Vec<serde_json::Value> = serde_json::from_str(j).unwrap();
             raw.into_iter()
-                .filter_map(|v| serde_json::from_value::<Process>(v).ok())
+                .filter_map(|v| serde_json::from_value::<Info>(v).ok())
                 .count()
         };
         let t = std::time::Instant::now();
@@ -687,31 +869,41 @@ mod tests {
 
     #[test]
     fn a_signature_is_verified_only_when_spectra_checked_it() {
-        let feed = format!(
+        // A Spectra from before `validated`: the evidence decides, and no word is not verified.
+        let old = format!(
             r#"[{{"pid":1,"role":"system","signing":{{"status":"apple"}},"evidence":[{APPLE:?}]}},
                {{"pid":2,"role":"app","signing":{{"status":"developer_id","team_id":"ABCDE12345"}},"evidence":[{DEV_ID:?}]}},
-               {{"pid":3,"role":"cli","signing":{{"status":"developer_id"}}}},
-               {{"pid":4,"role":"cli","signing":{{"status":"developer_id","validated":true}},"evidence":[{DEV_ID:?}]}},
-               {{"pid":5,"role":"cli","signing":{{"status":"apple","validated":false}},"evidence":[{APPLE:?}]}}]"#
+               {{"pid":3,"role":"cli","signing":{{"status":"developer_id"}}}}]"#
         );
-        let p = parse(&feed).unwrap();
-        let trust: Vec<Trust> = p.iter().map(Process::trust).collect();
+        let p = parse(&old).unwrap();
+        let trust: Vec<Trust> = p.iter().map(ProcRow::trust).collect();
         assert_eq!(
             trust,
             [
                 Trust::Verified(SignStatus::Apple),
                 Trust::Unverified(SignStatus::DeveloperId),
                 Trust::Unverified(SignStatus::DeveloperId),
-                Trust::Verified(SignStatus::DeveloperId),
-                Trust::Unverified(SignStatus::Apple),
-            ],
-            "evidence decides unless Spectra says; no word is not verified"
+            ]
         );
         assert_eq!(trust[1].label(), "Developer ID · not verified");
         assert_eq!(trust[0].label(), "Apple");
         assert_eq!(p[1].signing_evidence(), Some(DEV_ID));
+        // One that says it: Spectra's word decides, whatever the evidence reads.
+        let now = format!(
+            r#"[{{"pid":4,"role":"cli","signing":{{"status":"developer_id","validated":true}},"evidence":[{DEV_ID:?}]}},
+               {{"pid":5,"role":"cli","signing":{{"status":"apple","validated":false}},"evidence":[{APPLE:?}]}}]"#
+        );
+        let said: Vec<Trust> = parse(&now).unwrap().iter().map(ProcRow::trust).collect();
+        assert_eq!(
+            said,
+            [
+                Trust::Verified(SignStatus::DeveloperId),
+                Trust::Unverified(SignStatus::Apple),
+            ]
+        );
         // Least trusted first: an unverified Developer ID sits below every verified one.
         let mut all = trust.clone();
+        all.extend(said);
         all.extend([Trust::Adhoc, Trust::Invalid, Trust::Unknown]);
         all.sort();
         assert_eq!(
@@ -738,26 +930,175 @@ mod tests {
             Some(1_795_134_518)
         );
         assert_eq!(parse_rfc3339("yesterday"), None);
-        let mut p = Process {
-            started_at: "2026-11-19T19:28:38-05:00".into(),
-            ..Process::default()
+        let mut p = Info {
+            started_at: start_time("2026-11-19T19:28:38-05:00"),
+            ..Info::default()
         };
+        assert_eq!(p.start_secs(), Some(1_795_134_518));
         assert_eq!(p.age_secs(1_795_134_518 + 90), Some(90));
-        p.started_at.clear();
-        p.elapsed = Some(201_000_000_000);
+        assert_eq!(p.started(), "2026-11-19 19:28");
+        p.started_at = start_time("yesterday");
+        assert!(p.started_at.is_zero(), "not a time is no start time");
+        p.elapsed = GoDuration(201_000_000_000);
         assert_eq!(
             p.age_secs(0),
             Some(201),
             "the reading's elapsed when there's no start time"
         );
-        p.elapsed = None;
+        p.elapsed = GoDuration(0);
         assert_eq!(p.age_secs(0), None);
     }
 
     #[test]
-    fn a_hung_spectra_is_stopped_and_reported() {
-        let bin = crate::run::tests::script("hung-process", "exec sleep 60");
-        let err = fetch_from(bin.to_str().unwrap(), Duration::from_millis(200)).unwrap_err();
+    fn the_ui_classes_follow_the_typed_ones() {
+        for r in [
+            Role::App,
+            Role::AppHelper,
+            Role::AiAgent,
+            Role::Terminal,
+            Role::Shell,
+            Role::Cli,
+            Role::System,
+            Role::Other,
+        ] {
+            assert_eq!(Role::from(classify::Role::from(r)), r);
+        }
+        for r in Runtime::ALL {
+            assert_eq!(Runtime::from(classify::Runtime::from(r)), r);
+        }
+        assert_eq!(Runtime::from(classify::Runtime::Unset), Runtime::Unknown);
+        for s in [
+            SignStatus::Invalid,
+            SignStatus::Unsigned,
+            SignStatus::Adhoc,
+            SignStatus::Unknown,
+            SignStatus::DeveloperId,
+            SignStatus::Apple,
+        ] {
+            assert_eq!(SignStatus::from(classify::SigningStatus::from(s)), s);
+        }
+        assert_eq!(
+            SignStatus::from(classify::SigningStatus::Unset),
+            SignStatus::Unknown
+        );
+    }
+
+    /// The command layer on a fixed Mac: `ps` lists launchd, a shell and a tool whose
+    /// executable is this crate's manifest (a regular file the classifier can read), and
+    /// `codesign` calls it ad hoc. Every command goes to the one fake runner.
+    fn fixed(runner: Arc<FakeRunner>) -> Ctx {
+        let exe = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+        runner.on_stdout(
+            match_exact("ps", &["-axwwo", PS_COLUMNS]),
+            format!(
+                "20 10 5.0 2048 4096 501 me Sat May 2 22:37:01 2026 {exe} --fast\n\
+                 1 0 0.0 0 100 0 root Sat May 2 22:30:00 2026 /sbin/launchd\n\
+                 10 1 0.0 100 100 501 me Sat May 2 22:37:01 2026 -zsh\n"
+            ),
+        );
+        runner.on(
+            match_prefix("codesign", &["-dv"]),
+            RunOutput {
+                stderr: b"Signature=adhoc\nTeamIdentifier=not set\n".to_vec(),
+                ..RunOutput::default()
+            },
+        );
+        let details = Details {
+            thread_count: 3,
+            bsd_name: "Cargo.toml".into(),
+            executable_path: exe.into(),
+        };
+        Ctx {
+            os: spectra_base::hostos::Kind::Darwin,
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            runner,
+            processes: Arc::new(FixedProcesses {
+                details: [(20, details)].into(),
+                ..FixedProcesses::default()
+            }),
+            ..Ctx::system("test")
+        }
+    }
+
+    fn codesigns(runner: &FakeRunner) -> usize {
+        runner
+            .calls()
+            .iter()
+            .filter(|c| c.name == "codesign")
+            .count()
+    }
+
+    #[test]
+    fn a_reading_in_process_lists_every_process_classified() {
+        let runner = Arc::new(FakeRunner::new());
+        let feed = Feed::new(Arc::new(fixed(runner)));
+        let p = feed.in_process(DEADLINE, &AtomicBool::new(false)).unwrap();
+        assert_eq!(
+            p.iter().map(|p| p.pid32()).collect::<Vec<_>>(),
+            [1, 10, 20],
+            "sorted by pid"
+        );
+        let tool = &p[2];
+        assert_eq!(tool.ppid32(), 10);
+        assert_eq!(tool.threads(), 3);
+        assert_eq!(tool.rss(), 2048.0);
+        assert_eq!(tool.cpu_pct, 5.0);
+        assert_eq!(tool.sign_status(), SignStatus::Adhoc);
+        assert_eq!(tool.trust(), Trust::Adhoc);
+        assert!(tool.signing_evidence().is_some());
+        assert!(tool.start_secs().is_some());
+        assert_eq!(p[1].role(), Role::Shell, "a login shell");
+        assert!(
+            p.iter().all(|p| !p.evidence.is_empty()),
+            "every row classified"
+        );
+    }
+
+    #[test]
+    fn the_next_reading_reuses_the_classifier() {
+        let runner = Arc::new(FakeRunner::new());
+        let feed = Feed::new(Arc::new(fixed(runner.clone())));
+        let read = || feed.in_process(DEADLINE, &AtomicBool::new(false)).unwrap();
+        let first = read();
+        let cold = codesigns(&runner);
+        assert!(cold > 0, "the first reading signs the tool");
+        let second = read();
+        assert_eq!(second, first, "the same rows");
+        assert_eq!(
+            codesigns(&runner),
+            cold,
+            "no second cold classification: codesign ran only for the first reading"
+        );
+        // A feed of its own starts cold again.
+        Feed::new(Arc::new(fixed(runner.clone())))
+            .in_process(DEADLINE, &AtomicBool::new(false))
+            .unwrap();
+        assert_eq!(codesigns(&runner), 2 * cold);
+    }
+
+    /// `ps` never answers until the reading's token stops it.
+    struct HungPs;
+
+    impl proc::Runner for HungPs {
+        fn run(&self, cmd: &Cmd) -> Result<RunOutput, proc::RunError> {
+            while !cmd.cancel.as_ref().is_some_and(|t| t.is_cancelled()) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(proc::RunError::Cancelled { cmd: cmd.display() })
+        }
+    }
+
+    #[test]
+    fn a_hung_reading_is_stopped_and_reported() {
+        let ctx = Ctx {
+            os: spectra_base::hostos::Kind::Darwin,
+            runner: Arc::new(HungPs),
+            ..Ctx::system("test")
+        };
+        let start = Instant::now();
+        let err = Feed::new(Arc::new(ctx))
+            .in_process(Duration::from_millis(200), &AtomicBool::new(false))
+            .unwrap_err();
         let ProcError::Failed(why) = err else {
             panic!("{err:?}")
         };
@@ -765,13 +1106,30 @@ mod tests {
             why.contains("took longer than") && why.contains("was stopped"),
             "{why}"
         );
+        assert!(start.elapsed() < Duration::from_secs(5));
+        let stopped = Feed::new(Arc::new(Ctx {
+            runner: Arc::new(HungPs),
+            ..Ctx::system("test")
+        }))
+        .in_process(DEADLINE, &AtomicBool::new(true));
+        assert_eq!(
+            stopped,
+            Err(ProcError::Failed("spectra was stopped".into()))
+        );
     }
 
     #[test]
-    fn a_spectra_that_lists_nothing_has_failed() {
-        let bin = crate::run::tests::script("empty-process", "echo '[]'");
+    fn a_reading_that_lists_nothing_has_failed() {
+        let runner = Arc::new(FakeRunner::new());
+        runner.on_stdout(match_exact("ps", &["-axwwo", PS_COLUMNS]), "");
+        let ctx = Ctx {
+            os: spectra_base::hostos::Kind::Darwin,
+            runner,
+            processes: Arc::new(FixedProcesses::default()),
+            ..Ctx::system("test")
+        };
         assert!(matches!(
-            fetch_from(bin.to_str().unwrap(), DEADLINE),
+            Feed::new(Arc::new(ctx)).in_process(DEADLINE, &AtomicBool::new(false)),
             Err(ProcError::Failed(_))
         ));
     }
@@ -807,13 +1165,23 @@ mod tests {
         assert_eq!(s[3], SignStatus::Apple);
     }
 
-    /// Needs a Spectra with `process --classify`: `SPECTRA_BIN=… cargo test -- --ignored`.
+    /// Reads this Mac's processes in-process, cold then warm:
+    /// `cargo test -- --ignored fetches_the_live_process_feed --nocapture`.
     #[test]
     #[ignore]
     fn fetches_the_live_process_feed() {
-        let procs = fetch().unwrap();
-        let count = |f: &dyn Fn(&Process) -> bool| procs.iter().filter(|p| f(p)).count();
-        println!("{} processes", procs.len());
+        let feed = Feed::new(direct::host());
+        let t = Instant::now();
+        let procs = feed.in_process(DEADLINE, &AtomicBool::new(false)).unwrap();
+        let cold = t.elapsed();
+        let t = Instant::now();
+        feed.in_process(DEADLINE, &AtomicBool::new(false)).unwrap();
+        println!(
+            "{} processes: cold {cold:?}, warm {:?}",
+            procs.len(),
+            t.elapsed()
+        );
+        let count = |f: &dyn Fn(&Info) -> bool| procs.iter().filter(|p| f(p)).count();
         for r in [
             Role::App,
             Role::AppHelper,
@@ -824,13 +1192,13 @@ mod tests {
             Role::System,
             Role::Other,
         ] {
-            println!("  role {:<11} {}", r.label(), count(&|p| p.role == r));
+            println!("  role {:<11} {}", r.label(), count(&|p| p.role() == r));
         }
         for rt in Runtime::ALL {
             println!(
                 "  runtime {:<12} {}",
                 rt.label(),
-                count(&|p| p.runtime == rt)
+                count(&|p| p.runtime() == rt)
             );
         }
         for st in [
@@ -864,14 +1232,6 @@ mod tests {
                 .filter(|g| g.kind == crate::groups::GroupKind::App)
                 .count()
         );
-        for g in groups.iter().filter(|g| g.hint.is_some()).take(8) {
-            println!(
-                "  same name, told apart: {} [{}] ({} processes)",
-                g.name,
-                g.hint.as_deref().unwrap_or(""),
-                g.pids.len()
-            );
-        }
         assert!(!procs.is_empty());
     }
 }

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "atos",
+    "args": [
+      "-o",
+      "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "-l",
+      "0x100000000",
+      "-arch",
+      "arm64",
+      "0x100004000",
+      "0x100029f50"
+    ],
+    "stdout": "main (in Chatter) (main.swift:42)\n",
+    "exit_code": 0
+  }
+]

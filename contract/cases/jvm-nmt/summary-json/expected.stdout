@@ -1,0 +1,22 @@
+{
+  "enabled": true,
+  "total_reserved_kib": 1900,
+  "total_committed_kib": 1400,
+  "categories": [
+    {
+      "name": "Other",
+      "reserved_kib": 900,
+      "committed_kib": 900
+    },
+    {
+      "name": "Java Heap",
+      "reserved_kib": 600,
+      "committed_kib": 300
+    },
+    {
+      "name": "Thread",
+      "reserved_kib": 400,
+      "committed_kib": 200
+    }
+  ]
+}

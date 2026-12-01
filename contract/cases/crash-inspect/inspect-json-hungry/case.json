@@ -1,0 +1,19 @@
+{
+  "args": [
+    "crash",
+    "inspect",
+    "--json",
+    "/Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips"
+  ],
+  "core_limit": {
+    "soft": 0,
+    "hard": 0,
+    "error": ""
+  },
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

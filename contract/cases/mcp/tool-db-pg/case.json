@@ -1,0 +1,36 @@
+{
+  "requests": [
+    "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"overview\",\"dsn\":\"postgres://app:pw@db/orders\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"schema\",\"dsn\":\"postgres://app:pw@db/orders\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"schema\",\"dsn\":\"postgres://app:pw@db/orders\",\"schema\":\"billing\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"relations\",\"dsn\":\"postgres://app:pw@db/orders\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"stats\",\"dsn\":\"postgres://app:pw@db/orders\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"postgres://app:pw@db/orders\",\"table\":\"public.weird\\\"name\",\"confirm_sensitive\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"postgres://app:pw@db/orders\",\"table\":\"orders\",\"confirm_sensitive\":true,\"limit\":500}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"postgres://app:pw@db/orders\",\"table\":\"orders\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\",\"dsn\":\"postgres://app:pw@db/orders\",\"confirm_sensitive\":true}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"sample\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"bogus\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"\u003ca\u0026b\u003e\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":\"overview\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"operation\":5}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":{\"limit\":\"x\"}}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":[1]}}",
+    "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"tools/call\",\"params\":{\"name\":\"db\",\"arguments\":null}}"
+  ],
+  "host": {
+    "env": {
+      "DATABASE_URL": "postgres://app:s3cret@db.internal:5432/orders?sslmode=require",
+      "MONGODB_URI": "mongodb+srv://ops:pw@cluster0.example.net/admin",
+      "MYSQL_HOST": "mysql.internal",
+      "MYSQL_PWD": "hunter2",
+      "PGHOST": "db.internal",
+      "PGPASSWORD": "s3cret",
+      "POSTGRES_DSN": "host=db user=app password='p w' dbname=orders",
+      "POSTGRES_URL": "host=/var/run/postgresql password=x application_name=svc://x",
+      "REDIS_URL": "redis://:p%40ss@cache:6379/0"
+    }
+  }
+}

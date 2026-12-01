@@ -1,0 +1,70 @@
+{
+  "os": "darwin",
+  "requests": [
+    {
+      "method": "profile.status"
+    },
+    {
+      "method": "profile.status",
+      "params": {}
+    },
+    {
+      "method": "profile.status",
+      "params": {
+        "id": ""
+      }
+    },
+    {
+      "method": "profile.status",
+      "params": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "profile.status",
+      "params": {
+        "id": 7
+      }
+    },
+    {
+      "method": "profile.status",
+      "params": "x"
+    },
+    {
+      "method": "profile.status",
+      "params": [
+        1
+      ]
+    },
+    {
+      "method": "profile.result"
+    },
+    {
+      "method": "profile.result",
+      "params": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "profile.result",
+      "params": {
+        "id": 7
+      }
+    },
+    {
+      "method": "profile.cancel"
+    },
+    {
+      "method": "profile.cancel",
+      "params": {
+        "id": "nope"
+      }
+    },
+    {
+      "method": "profile.cancel",
+      "params": {
+        "id": 7
+      }
+    }
+  ]
+}

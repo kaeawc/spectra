@@ -1,0 +1,2 @@
+usage: spectra core inspect [--json] [--exe <path>] <core-file>
+       spectra core run [--exe <path>] <jstack|jmap-histo> <core-file>

@@ -1,0 +1,14 @@
+/Users/user/wts/lane1  (root /Users/user/wts)  2 processes  205 MB incl. descendants
+     810  user          3h0m0s      117 MB    2.5% cpu  /opt/homebrew/bin/node server.js  /Users/user/wts/lane1/pkg  +2 descendants, 195 MB
+          origin: /bin/zsh -c npm start (pid 200, shell, exited by 2026-11-23 02:20:00) in /Users/user/wts/lane1; agent: claude --resume (pid 100, ai_agent, alive) in /Users/user/wts/lane1
+     890  user          2h0m0s       10 MB    0.0% cpu  /usr/local/bin/long-running --config /Users/user/wts/lane1/config/production.yaml --flag=value --flag=value --flag=valu…  /Users/user/wts/lane1  +0 descendants, 10 MB
+/Users/user/wts/lane2  (root /Users/user/wts)  1 processes  7 MB incl. descendants
+     870  user          2h0m0s        7 MB    0.0% cpu  /usr/bin/ruby cron.rb  /Users/user/wts/lane2/deleted  +0 descendants, 7 MB  [cwd missing]
+Probably intentional (daemonize by design):
+     830  user         30h0m0s        9 MB    0.0% cpu  /opt/homebrew/bin/tmux new -s work  /Users/user/wts/lane1  +0 descendants, 9 MB
+     831  user         20h0m0s      684 MB    0.1% cpu  /usr/bin/java -cp gradle-launcher.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10  /Users/user/wts/lane2  +0 descendants, 684 MB
+3 candidate processes, 2 probably intentional, 1 skipped (cwd unreadable)
+note: PPID 1 is a heuristic: per-user launchd/systemd services, tools that daemonize on purpose, and anything started with nohup/disown also have PPID 1.
+note: This list is evidence, not a kill list: a candidate with descendants may be the parent of live work.
+note: Processes whose working directory cannot be read (other users) are skipped and counted.
+note: Origins come from the running daemon's spawn probe (every 5s by default, held in memory only): a process whose parent exited within one probe, or that started before the daemon, has an unknown origin.

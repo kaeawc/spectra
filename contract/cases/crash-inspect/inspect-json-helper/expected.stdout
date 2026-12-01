@@ -1,0 +1,46 @@
+{
+  "process": "Helper",
+  "bundle_id": "com.example.helper",
+  "os_version": "macOS 15.6.1 (24G90)",
+  "time": "2026-11-18 12:00:00.00 +0000",
+  "incident_id": "INC-HELPER",
+  "pid": 42,
+  "kind": "crash",
+  "bug_type": "309",
+  "exception": "EXC_RESOURCE",
+  "exception_detail": "resource limit exceeded (CPU time, memory, or wakeups)",
+  "codes": "0x0",
+  "termination": "CPU",
+  "resource": {
+    "flavor": "CPU",
+    "explanation": "sustained CPU use tripped the OS CPU-time watchdog over a rolling window (a busy loop or runaway thread), not a fault",
+    "limit": "80%",
+    "observed": "95%",
+    "window": "180s",
+    "detail": "CPU (Limit 80% Was 95% over 180s)"
+  },
+  "faulting_thread": 0,
+  "threads": [
+    {
+      "index": 0,
+      "queue": "work",
+      "triggered": true,
+      "frames": [
+        "Helper`busyLoop + 3"
+      ],
+      "frame_details": [
+        {
+          "image": "Helper",
+          "image_offset": "0xa",
+          "symbol": "busyLoop",
+          "symbol_offset": 3
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "name": "Helper"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+Thread dump for PID 4012
+  Total:    6 threads (1 daemon, 1 virtual)
+  By state:
+    BLOCKED        2
+    RUNNABLE       2
+    TIMED_WAITING  1
+    WAITING        1
+  By category:
+    monitor        2
+    park           1
+    running        2
+    sleeping       1
+  DEADLOCKS: 1 cycle(s) detected
+    cycle 1: worker-a -> worker-b
+      locks: <0x00000007ffe00001> (a java.lang.Object), <0x00000007ffe00002> (a java.lang.Object)

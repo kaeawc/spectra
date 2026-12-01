@@ -1,0 +1,18 @@
+[
+  {
+    "op": "mkdir_all",
+    "path": "/home/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "mkdir_all",
+    "path": "/home/user/.spectra",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/home/user/.spectra/artifacts.json",
+    "mode": "0600",
+    "data": "[\n  {\n    \"id\": \"art-1f5f8d3a58ab4fbe\",\n    \"kind\": \"flamegraph\",\n    \"sensitivity\": \"medium-high\",\n    \"source\": \"cli\",\n    \"command\": \"spectra jvm flamegraph\",\n    \"path\": \"/home/user/.spectra/4012-20261123T100000Z-cpu.html\",\n    \"pid\": 4012,\n    \"created_at\": \"2026-11-23T10:00:00Z\",\n    \"metadata\": {\n      \"event\": \"cpu\"\n    }\n  }\n]\n"
+  }
+]

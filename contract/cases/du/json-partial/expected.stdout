@@ -1,0 +1,12 @@
+{
+  "root": "/work/proj",
+  "skipped": [],
+  "total_bytes": 4096,
+  "file_count": 0,
+  "dir_count": 1,
+  "top_dirs": [],
+  "top_files": [],
+  "unreadable": [],
+  "partial": true,
+  "elapsed_ms": 1234
+}

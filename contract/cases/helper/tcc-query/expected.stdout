@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"result":{"bundle_id":"com.example.App-1","raw_rows":"kTCCServiceCamera|2\nkTCCServiceMicrophone|0\n"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.tcc.system.query","ok":true,"duration_ms":0}

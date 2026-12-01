@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "name": "kern.coredump",
+      "status": "ok",
+      "detail": "full core dumps are enabled; core file pattern /cores/core.%P"
+    },
+    {
+      "name": "core size limit",
+      "status": "ok",
+      "detail": "RLIMIT_CORE soft=unlimited hard=unlimited"
+    },
+    {
+      "name": "/cores",
+      "status": "ok",
+      "detail": "/cores exists — the kernel writes core files here as root"
+    },
+    {
+      "name": "CrashReporter",
+      "status": "ok",
+      "detail": "DialogType=crashreport — crash reports are written to ~/Library/Logs/DiagnosticReports regardless."
+    }
+  ]
+}

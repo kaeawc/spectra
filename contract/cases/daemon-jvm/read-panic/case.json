@@ -1,0 +1,48 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "tool": "panic",
+  "steps": [
+    {
+      "op": "request",
+      "method": "jvm.explain",
+      "params": {
+        "pid": 12
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.gc_stats",
+      "params": {
+        "pid": 12
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.heap_histogram",
+      "params": {
+        "pid": 12
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.thread_dump",
+      "params": {
+        "pid": 12
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.vm_memory",
+      "params": {
+        "pid": 12
+      }
+    },
+    {
+      "op": "request",
+      "method": "jvm.nmt",
+      "params": {
+        "pid": 12
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+usage: spectra devices [--json] [--root <dir>]... [--start-adb] [--all-simulators]
+
+Lists the mobile devices work on this host may be using: Android devices and
+emulators adb can reach (local, USB, or remote via adb connect), with each
+emulator's AVD name, booted iOS simulators (macOS, xcrun simctl; every
+simulator in any state with --all-simulators), and emulator and simulator
+processes on this host, attributed to the --root they run under. adb is asked
+only when an adb server is already running, unless --start-adb is given,
+because asking starts a server that keeps running afterwards.

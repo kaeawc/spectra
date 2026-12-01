@@ -13,8 +13,11 @@ use super::detail::section;
 use super::home::{callout, tile};
 use crate::app::App;
 use crate::findings::Severity;
-use crate::procs::{Process, fmt_count, fmt_cpu, fmt_mem};
-use crate::system::{Fail, Pressure, Section, ThermalState, counter_deltas, fmt_size};
+use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
+use crate::system::{
+    Fail, MemoryFigures, NetworkFigures, PowerFigures, Pressure, Section, ThermalFigures,
+    ThermalState, VolumeFigures, counter_deltas, fmt_size,
+};
 
 /// Processes in each top-consumer list.
 const TOP: usize = 5;
@@ -221,15 +224,17 @@ fn memory(s: &App, k: &Kit) -> El {
     let Some(m) = &sys.memory.last else {
         return body;
     };
-    let ink = pressure_ink(m.pressure, k);
-    let in_use = match m.free_pct {
+    let (pressure, free_pct) = (m.pressure(), m.free_pct());
+    let physical = m.physical_bytes as f64;
+    let ink = pressure_ink(pressure, k);
+    let in_use = match free_pct {
         Some(free) => 1.0 - free / 100.0,
-        None if m.physical > 0.0 => m.used() / m.physical,
+        None if physical > 0.0 => m.used() / physical,
         None => 0.0,
     };
-    let headline = match m.free_pct {
-        Some(free) => format!("{} · {free:.0}% free for new work", m.pressure.label()),
-        None => m.pressure.label().to_owned(),
+    let headline = match free_pct {
+        Some(free) => format!("{} · {free:.0}% free for new work", pressure.label()),
+        None => pressure.label().to_owned(),
     };
     let gauge_row = col()
         .w_full()
@@ -249,33 +254,44 @@ fn memory(s: &App, k: &Kit) -> El {
                 ),
         )
         .child(gauge("sys-pressure-gauge", in_use, ink, k));
-    let of = |part: f64| format!("{} of {}", fmt_size(part), fmt_size(m.physical));
+    let of = |part: f64| format!("{} of {}", fmt_size(part), fmt_size(physical));
     let mut facts = panel("sys-mem-facts", k)
         .child(gauge_row)
         .child(fact("used", "Used", value(of(m.used()), k), k))
-        .child(fact("app", "App memory", value(fmt_size(m.app), k), k))
-        .child(fact("wired", "Wired", value(fmt_size(m.wired), k), k))
+        .child(fact(
+            "app",
+            "App memory",
+            value(fmt_size(m.anonymous as f64), k),
+            k,
+        ))
+        .child(fact(
+            "wired",
+            "Wired",
+            value(fmt_size(m.wired as f64), k),
+            k,
+        ))
         .child(fact(
             "file",
             "File-backed (cached files)",
-            value(fmt_size(m.file_backed), k),
+            value(fmt_size(m.file_backed as f64), k),
             k,
         ));
-    let compressed = if m.compressed_from > 0.0 && m.ratio > 0.0 {
+    let compressed = if m.compressor_stored > 0 && m.compressor_ratio > 0.0 {
         format!(
             "{} holding {} ({:.1}× smaller)",
-            fmt_size(m.compressed),
-            fmt_size(m.compressed_from),
-            m.ratio
+            fmt_size(m.compressor_occupied as f64),
+            fmt_size(m.compressor_stored as f64),
+            m.compressor_ratio
         )
     } else {
-        fmt_size(m.compressed)
+        fmt_size(m.compressor_occupied as f64)
     };
     facts = facts.child(fact("compressed", "Compressed", value(compressed, k), k));
-    let swap = if m.swap_total > 0.0 {
-        format!("{} of {}", fmt_size(m.swap_used), fmt_size(m.swap_total))
-    } else if m.swap_used > 0.0 {
-        fmt_size(m.swap_used)
+    let (swap_used, swap_total) = (m.swap.used_bytes as f64, m.swap.total_bytes as f64);
+    let swap = if swap_total > 0.0 {
+        format!("{} of {}", fmt_size(swap_used), fmt_size(swap_total))
+    } else if swap_used > 0.0 {
+        fmt_size(swap_used)
     } else {
         "None".to_owned()
     };
@@ -298,7 +314,7 @@ fn memory(s: &App, k: &Kit) -> El {
     let h = &sys.mem_history;
     let compressions: Vec<f64> = h.iter().map(|p| p.compressions).collect();
     let mut all = Vec::new();
-    if m.free_pct.is_some() {
+    if free_pct.is_some() {
         all.push(Lane {
             key: "sys-lane-free",
             label: "Free for new work",
@@ -336,7 +352,6 @@ fn thermal_ink(t: ThermalState) -> Severity {
         ThermalState::Nominal => Severity::Healthy,
         ThermalState::Warm => Severity::Info,
         ThermalState::Throttled => Severity::Warning,
-        ThermalState::Unknown => Severity::Info,
     }
 }
 
@@ -369,7 +384,7 @@ fn thermal_power(s: &App, k: &Kit) -> Option<El> {
             .thermal
             .last
             .as_ref()
-            .map(|t| t.evidence.clone())
+            .map(|t| t.evidence().to_owned())
             .filter(|e| !e.is_empty())
         {
             v = v.child(
@@ -393,13 +408,13 @@ fn thermal_power(s: &App, k: &Kit) -> Option<El> {
         ));
         rows += 1;
     }
-    if let Some(b) = sys.power.last.as_ref().and_then(|p| p.battery.as_ref()) {
-        let source = if b.on_battery {
+    if let Some(p) = sys.power.last.as_ref().filter(|p| p.battery.is_some()) {
+        let source = if p.on_battery() {
             "on battery"
         } else {
             "on power adapter"
         };
-        let line = match b.pct {
+        let line = match p.charge() {
             Some(p) => format!("{p:.0}% · {source}"),
             None => source[..1].to_uppercase() + &source[1..],
         };
@@ -447,16 +462,16 @@ fn disks(s: &App, k: &Kit) -> El {
         } else {
             c.text_accent
         };
-        let key = format!("sys-vol-{}", v.mount.replace('/', ":"));
+        let key = format!("sys-vol-{}", v.mount_point.replace('/', ":"));
         let label = v.label();
         let mut name = row().gap(8.0).center_y().min_w(0.0).shrink().child(
             text(label.clone())
                 .font(k.ty.small_medium)
                 .color(c.text_base),
         );
-        if label != v.mount {
+        if label != v.mount_point {
             name = name.child(
-                text(v.mount.clone())
+                text(v.mount_point.clone())
                     .font(k.ty.text_xsmall)
                     .color(c.text_faint)
                     .truncate()
@@ -466,9 +481,9 @@ fn disks(s: &App, k: &Kit) -> El {
         }
         let figures = format!(
             "{} used · {} free of {} · {used:.0}%",
-            fmt_size(v.used),
-            fmt_size(v.avail),
-            fmt_size(v.used + v.avail)
+            fmt_size(v.used()),
+            fmt_size(v.avail()),
+            fmt_size(v.used() + v.avail())
         );
         list = list.child(
             col()
@@ -505,19 +520,21 @@ fn network(s: &App, k: &Kit) -> El {
         return body;
     };
     let mut facts = panel("sys-net-facts", k);
-    if !n.iface.is_empty() {
-        let route = if n.gateway.is_empty() {
-            n.iface.clone()
+    let (iface, gateway) = (&n.default_route_iface, &n.default_route_gw);
+    if !iface.is_empty() {
+        let route = if gateway.is_empty() {
+            iface.clone()
         } else {
-            format!("{} via {}", n.iface, n.gateway)
+            format!("{iface} via {gateway}")
         };
         facts = facts.child(fact("route", "Default route", value(route, k), k));
     }
-    if !n.dns.is_empty() {
-        facts = facts.child(fact("dns", "DNS servers", value(n.dns.join(", "), k), k));
+    if !n.dns_servers.is_empty() {
+        let dns = n.dns_servers.join(", ");
+        facts = facts.child(fact("dns", "DNS servers", value(dns, k), k));
     }
-    let vpn = match (n.vpn, n.vpn_ifaces.is_empty()) {
-        (true, false) => format!("On ({})", n.vpn_ifaces.join(", ")),
+    let vpn = match (n.vpn_active, n.vpn_interfaces.is_empty()) {
+        (true, false) => format!("On ({})", n.vpn_interfaces.join(", ")),
         (true, true) => "On".to_owned(),
         (false, _) => "Off".to_owned(),
     };
@@ -526,13 +543,19 @@ fn network(s: &App, k: &Kit) -> El {
         .child(fact(
             "connections",
             "Connections",
-            value(format!("{} established", fmt_count(n.established)), k),
+            value(
+                format!(
+                    "{} established",
+                    fmt_count(n.established_connections_count.max(0) as u64)
+                ),
+                k,
+            ),
             k,
         ))
         .child(fact(
             "listening",
             "Listening",
-            value(format!("{} ports", fmt_count(n.ports.len() as u64)), k)
+            value(format!("{} ports", fmt_count(n.ports().len() as u64)), k)
                 .key("sys-listening-count"),
             k,
         ));
@@ -551,10 +574,10 @@ fn network(s: &App, k: &Kit) -> El {
 
 /// The busiest processes by CPU and the largest by memory, each opening its page.
 fn top(s: &App, k: &Kit) -> El {
-    let mut by_cpu: Vec<&Process> = s.procs.iter().collect();
+    let mut by_cpu: Vec<&Info> = s.procs.iter().collect();
     by_cpu.sort_by(|a, b| b.cpu_pct.total_cmp(&a.cpu_pct).then(a.pid.cmp(&b.pid)));
-    let mut by_mem: Vec<&Process> = s.procs.iter().collect();
-    by_mem.sort_by(|a, b| b.rss_kib.total_cmp(&a.rss_kib).then(a.pid.cmp(&b.pid)));
+    let mut by_mem: Vec<&Info> = s.procs.iter().collect();
+    by_mem.sort_by(|a, b| b.rss().total_cmp(&a.rss()).then(a.pid.cmp(&b.pid)));
     row()
         .key("sys-top")
         .w_full()
@@ -572,18 +595,12 @@ fn top(s: &App, k: &Kit) -> El {
             "mem",
             "By memory",
             &by_mem[..by_mem.len().min(TOP)],
-            |p| fmt_mem(p.rss_kib),
+            |p| fmt_mem(p.rss()),
             k,
         ))
 }
 
-fn top_list(
-    id: &str,
-    title: &str,
-    procs: &[&Process],
-    figure: fn(&Process) -> String,
-    k: &Kit,
-) -> El {
+fn top_list(id: &str, title: &str, procs: &[&Info], figure: fn(&Info) -> String, k: &Kit) -> El {
     let c = &k.c;
     let figures = k.ty.small.features("'tnum' 1");
     let mut list = col()
@@ -602,7 +619,7 @@ fn top_list(
                 .color(c.text_faint),
         );
     for p in procs {
-        let pid = p.pid;
+        let pid = p.pid32();
         let r = row()
             .key(format!("sys-top-{id}-{pid}"))
             .role("link")

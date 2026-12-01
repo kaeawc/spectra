@@ -1,0 +1,425 @@
+{
+  "uid": 501,
+  "items": [
+    {
+      "label": "com.apple.user.thing",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.apple.user.thing.plist",
+      "plist_owner": "root",
+      "program": "/opt/x",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "apple": true,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.agent",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.agent.plist",
+      "plist_owner": "root",
+      "program": "/Applications/Widget.app/Contents/MacOS/Widget",
+      "trigger": "login",
+      "triggers": [
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 55,
+      "owner": {
+        "app": "Widget",
+        "bundle_path": "/Applications/Widget.app",
+        "bundle_id": "com.example.widget",
+        "team_id": "TEAM123456",
+        "via": "program_in_bundle"
+      },
+      "sources": [
+        "launchd_plist",
+        "launchctl_print",
+        "owner"
+      ]
+    },
+    {
+      "label": "com.example.args",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.args.plist",
+      "plist_owner": "root",
+      "program": "/opt/bin/tool",
+      "program_arguments": [
+        "/opt/bin/tool",
+        "--serve"
+      ],
+      "trigger": "login",
+      "triggers": [
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 77,
+      "sources": [
+        "launchd_plist",
+        "launchctl_print"
+      ]
+    },
+    {
+      "label": "com.example.cal",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.cal.plist",
+      "plist_owner": "root",
+      "program": "/opt/bin/c",
+      "trigger": "calendar",
+      "triggers": [
+        "calendar"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.demand",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.demand.plist",
+      "plist_owner": "root",
+      "program": "/opt/bin/d",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "disabled_by": "launchctl override",
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.dup",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.dup.plist",
+      "plist_owner": "root",
+      "program": "/opt/mine",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ],
+      "duplicate_of": [
+        "/Library/LaunchAgents/com.example.dup.plist"
+      ]
+    },
+    {
+      "label": "com.example.interval",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.interval.plist",
+      "plist_owner": "root",
+      "program": "/opt/bin/i",
+      "trigger": "interval",
+      "triggers": [
+        "interval"
+      ],
+      "disabled": true,
+      "disabled_by": "launchctl override",
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.keep",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.keep.plist",
+      "plist_owner": "root",
+      "program": "/opt/bin/keep",
+      "trigger": "keep_alive",
+      "triggers": [
+        "keep_alive",
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": false,
+      "last_exit": "1",
+      "sources": [
+        "launchd_plist",
+        "launchctl_print"
+      ]
+    },
+    {
+      "label": "com.example.ondemand",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.ondemand.plist",
+      "plist_owner": "root",
+      "program": "/opt/o",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.toolbox",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.toolbox.plist",
+      "plist_owner": "root",
+      "program": "/Applications/Example Toolbox.app/Contents/MacOS/example-toolbox",
+      "trigger": "login",
+      "triggers": [
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": false,
+      "last_exit": "0",
+      "owner": {
+        "app": "Example Toolbox",
+        "bundle_path": "/Applications/Example Toolbox.app",
+        "via": "program_in_bundle"
+      },
+      "sources": [
+        "launchd_plist",
+        "launchctl_print",
+        "owner"
+      ]
+    },
+    {
+      "label": "com.example.widget.pro.helper",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/com.example.widget.pro.helper.plist",
+      "plist_owner": "root",
+      "program": "/opt/helper",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "owner": {
+        "app": "WidgetPro",
+        "bundle_path": "/Applications/WidgetPro.app",
+        "bundle_id": "com.example.widget.pro",
+        "team_id": "TEAM123456",
+        "via": "bundle_id_prefix"
+      },
+      "sources": [
+        "launchd_plist",
+        "owner"
+      ]
+    },
+    {
+      "label": "net.assoc.job",
+      "kind": "launch_agent",
+      "scope": "user",
+      "domain": "gui/501",
+      "plist_path": "/Users/user/Library/LaunchAgents/net.assoc.job.plist",
+      "plist_owner": "root",
+      "program": "/opt/a",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "owner": {
+        "app": "Other",
+        "bundle_path": "/Applications/Vendor/Other.app",
+        "bundle_id": "com.other.app",
+        "team_id": "TEAM123456",
+        "via": "associated_bundle_identifier"
+      },
+      "sources": [
+        "launchd_plist",
+        "owner"
+      ]
+    },
+    {
+      "label": "com.example.daemon",
+      "kind": "launch_daemon",
+      "scope": "system",
+      "domain": "system",
+      "plist_path": "/Library/LaunchDaemons/com.example.daemon.plist",
+      "plist_owner": "root",
+      "program": "/opt/bin/daemon",
+      "trigger": "boot",
+      "triggers": [
+        "boot"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 9,
+      "sources": [
+        "launchd_plist",
+        "launchctl_print"
+      ]
+    },
+    {
+      "label": "com.example.dup",
+      "kind": "launch_agent",
+      "scope": "system",
+      "domain": "gui/501",
+      "plist_path": "/Library/LaunchAgents/com.example.dup.plist",
+      "plist_owner": "root",
+      "program": "/opt/global",
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ],
+      "duplicate_of": [
+        "/Users/user/Library/LaunchAgents/com.example.dup.plist"
+      ]
+    },
+    {
+      "label": "com.example.global",
+      "kind": "launch_agent",
+      "scope": "system",
+      "domain": "gui/501",
+      "plist_path": "/Library/LaunchAgents/com.example.global.plist",
+      "plist_owner": "root",
+      "program": "/opt/g",
+      "trigger": "login",
+      "triggers": [
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.meet.updater",
+      "kind": "launch_agent",
+      "scope": "system",
+      "domain": "gui/501",
+      "plist_path": "/Library/LaunchAgents/com.example.meet.updater.plist",
+      "plist_owner": "root",
+      "program": "/opt/meet",
+      "trigger": "interval",
+      "triggers": [
+        "interval"
+      ],
+      "disabled": false,
+      "loaded": false,
+      "running": false,
+      "sources": [
+        "launchd_plist"
+      ]
+    },
+    {
+      "label": "com.example.vpnd",
+      "kind": "launch_daemon",
+      "scope": "system",
+      "domain": "system",
+      "plist_path": "/Library/LaunchDaemons/com.example.vpnd.plist",
+      "plist_owner": "root",
+      "program": "/Library/PrivilegedHelperTools/com.example.vpnd",
+      "trigger": "keep_alive",
+      "triggers": [
+        "keep_alive"
+      ],
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 120,
+      "sources": [
+        "launchd_plist",
+        "launchctl_print"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "launchd_plist",
+      "status": "ok",
+      "detail": "17 plists read, 2 unreadable"
+    },
+    {
+      "name": "launchctl_print_disabled",
+      "status": "ok"
+    },
+    {
+      "name": "launchctl_print",
+      "status": "ok"
+    },
+    {
+      "name": "btm",
+      "status": "error",
+      "detail": "/usr/bin/sfltool dumpbtm exited 1: sfltool: not authorized"
+    },
+    {
+      "name": "owner",
+      "status": "ok"
+    }
+  ],
+  "errors": [
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "error": "plist has no Label"
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "error": "plist has no Label"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
+}

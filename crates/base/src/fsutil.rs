@@ -2,6 +2,8 @@
 //! directory, fsync it, then rename it over the target, so readers see the old file or the new
 //! one, never half of either.
 
+pub mod identity;
+
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufWriter, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -59,7 +61,44 @@ fn create_temp(path: &Path, mode: u32) -> io::Result<(PathBuf, File)> {
 }
 
 fn context(what: &str, e: io::Error) -> io::Error {
-    io::Error::new(e.kind(), format!("{what}: {e}"))
+    io::Error::new(e.kind(), Contexted { what: what.to_string(), source: e })
+}
+
+/// An error with the step that failed in front of it; [`cause`] gets the original back.
+#[derive(Debug)]
+struct Contexted {
+    what: String,
+    source: io::Error,
+}
+
+impl std::fmt::Display for Contexted {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.what, self.source)
+    }
+}
+
+impl std::error::Error for Contexted {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.source)
+    }
+}
+
+/// The error behind the steps [`write_file_atomic`] adds, with its OS error code, so a caller can
+/// word the failure its own way (Go's `open X: permission denied`).
+pub fn cause(e: &io::Error) -> &io::Error {
+    match e.get_ref().and_then(|inner| inner.downcast_ref::<Contexted>()) {
+        Some(c) => cause(&c.source),
+        None => e,
+    }
+}
+
+/// The errno text Go prints for `err` (`permission denied`), not Rust's `Permission denied (os
+/// error 13)`.
+pub fn go_errno_text(err: &io::Error) -> String {
+    let text = err.to_string();
+    let text = text.split(" (os error").next().unwrap_or(&text);
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |c| c.to_lowercase().chain(chars).collect())
 }
 
 /// A fresh, empty directory under the system temp dir for a test.
@@ -107,5 +146,15 @@ mod tests {
         assert!(err.to_string().contains("write tempfile: boom"));
         assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 0);
         std::fs::remove_dir_all(dir).expect("cleanup");
+    }
+
+    #[test]
+    fn a_failed_write_keeps_its_os_error_for_the_caller() {
+        let dir = test_dir("cause");
+        let e = write_file_atomic(&dir.join("missing").join("f"), b"x", 0o644).expect_err("no directory");
+        assert!(e.to_string().starts_with("write tempfile: "), "{e}");
+        assert_eq!(cause(&e).raw_os_error(), Some(2), "{e}");
+        let plain = io::Error::other("boom");
+        assert_eq!(cause(&plain).to_string(), "boom");
     }
 }

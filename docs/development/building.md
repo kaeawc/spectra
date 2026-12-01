@@ -2,7 +2,9 @@
 
 ## Prerequisites
 
-- Go 1.26+
+- Rust, at the toolchain pinned in `rust-toolchain.toml` (rustup installs it)
+- Go 1.26+, for the Go build under the `go-*` targets until the cutover
+  removes it ([#818](https://github.com/kaeawc/spectra/issues/818))
 - macOS (the detection internals shell out to `plutil`, `otool`,
   `codesign`, `file`, and `sqlite3` — all macOS preinstalled)
 
@@ -15,27 +17,37 @@ make build
 ./spectra /Applications/Slack.app
 ```
 
-To build the optional privileged helper next to the CLI:
-
-```bash
-make build-all
-```
+`make build` builds the release `spectra`, `spectra-helper` and
+`spectra-mcp` binaries from the Rust workspace and copies them to the
+repository root. `make build-all` is the same target.
 
 ## Make targets
 
 | Target | What it does |
 |---|---|
-| `make build` | Build the `spectra` binary |
-| `make build-helper` | Build the `spectra-helper` binary |
-| `make build-all` | Build both binaries |
-| `make test` | Run the test suite (`go test ./... -count=1`) |
+| `make build` | Build `spectra`, `spectra-helper` and `spectra-mcp` with cargo (`build-all`, `build-helper` and `build-mcp` are aliases) |
+| `make test` | Run the Rust tests (`cargo nextest run`, else `cargo test`) |
+| `make ci` | `rust-ci` (clippy + cargo-deny + tests + `cargo fmt --check`) + `core-boundary` + docs |
+| `make all` | build + clippy + test + docs |
+| `make core-boundary` | `scripts/check_no_remote_rust.sh`: no Tailscale, Nebula or spectra-proxy crate in the shipped binaries |
+| `make clean` | Remove build artifacts |
+
+The Go build stays available until the cutover deletes it:
+
+| Target | What it does |
+|---|---|
+| `make go-build` | Build the Go `spectra` binary |
+| `make go-build-helper` / `make go-build-mcp` | Build the Go `spectra-helper` / `spectra-mcp` binary |
+| `make go-build-all` | Build all three Go binaries |
+| `make go-test` | `go test ./... -count=1` |
 | `make vet` | `go vet ./...` |
 | `make fmt` | `gofmt -s -w .` |
 | `make lint` | `golangci-lint run` |
 | `make complexity` | `gocyclo -over 15` |
 | `make tidy` | `go mod tidy` |
-| `make ci` | vet + test + complexity + lint + security + licenses + docs |
-| `make clean` | Remove build artifacts |
+| `make go-core-boundary` | `scripts/check_no_remote.sh` (Go modules and imports) |
+| `make go-ci` | vet + go-test + complexity + lint + security + licenses + docs + go-core-boundary |
+| `make go-all` | go-build + vet + go-test + docs |
 
 ## Cross-compiling and Linux
 
@@ -60,8 +72,9 @@ every collector consults.
 
 ## Build version stamping
 
-The Makefile sets `main.version` via `-ldflags` from
-`git describe --tags --always --dirty`:
+The Makefile stamps the version from `git describe --tags --always --dirty`:
+`make build` passes it as `SPECTRA_VERSION` to cargo, and `make go-build`
+sets `main.version` via `-ldflags`:
 
 ```
 $ spectra --version

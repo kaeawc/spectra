@@ -1,0 +1,17 @@
+=== LevelDB health (5 scanned, 4 with problems) ===
+  /Users/user/Library/Application Support/Chatter/IndexedDB/https_app.chat.example_0.indexeddb.leveldb
+    tables=2 (12 KB) logs=1 (1 KB) manifest=MANIFEST-000001 (ok) total=14 KB
+  /Users/user/Library/Application Support/Chatter/Local Storage/leveldb
+    tables=1 (10 B) logs=2 (210 MB) manifest=MANIFEST-000009 (MISSING) total=210 MB
+      - CURRENT points to missing manifest MANIFEST-000009
+      - write-ahead log bloat: a log file is 157286400 bytes (220200960 total across 2 log(s))
+  /Users/user/Library/Application Support/Chatter/Service Worker/Database
+    tables=501 (49 KB) logs=0 (0 B) manifest=000003.ldb (MISSING) total=49 KB
+      - CURRENT does not name a manifest: 000003.ldb
+      - compaction backlog: 501 table files
+  /Users/user/Library/Application Support/Chatter/Session Storage
+    tables=0 (0 B) logs=2 (120 MB) manifest=none total=120 MB
+      - empty CURRENT file
+  /Users/user/Library/Application Support/Chatter/Shared
+    tables=0 (0 B) logs=0 (0 B) manifest=none total=16 B
+      - unreadable CURRENT file

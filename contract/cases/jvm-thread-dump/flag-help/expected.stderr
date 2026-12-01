@@ -1,0 +1,5 @@
+Usage of spectra jvm thread-dump:
+  -json
+    	Emit the parsed dump and triage summary as JSON
+  -summary
+    	Print a triage summary (states, categories, deadlocks) instead of the raw dump

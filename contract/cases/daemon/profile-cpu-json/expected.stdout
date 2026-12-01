@@ -1,0 +1,1 @@
+{"kind":"cpu","path":"/p/cpu.pprof","seconds":5,"heap_alloc_bytes":1,"heap_inuse_bytes":0,"heap_objects":2,"sys_bytes":3,"num_gc":0,"num_goroutine":1}

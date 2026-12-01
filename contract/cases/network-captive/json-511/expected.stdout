@@ -1,0 +1,8 @@
+{
+  "url": "http://captive.apple.com/hotspot-detect.html",
+  "status_code": 511,
+  "portal": true,
+  "reason": "511 Network Authentication Required — captive portal",
+  "server": "nginx",
+  "elapsed_ms": 3
+}

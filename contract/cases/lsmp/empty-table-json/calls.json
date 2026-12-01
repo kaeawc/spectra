@@ -1,0 +1,10 @@
+[
+  {
+    "name": "/usr/bin/lsmp",
+    "args": [
+      "-p",
+      "4012"
+    ],
+    "exit_code": 0
+  }
+]

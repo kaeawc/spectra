@@ -1,0 +1,93 @@
+[
+  {
+    "install_id": "system-Temurin-8.8.0",
+    "path": "/Library/Java/JavaVirtualMachines/temurin-8.jdk/Contents/Home",
+    "source": "system",
+    "version_major": 8,
+    "version_minor": 8,
+    "version_patch": 0,
+    "vendor": "Temurin",
+    "release_string": "1.8.0_392-b08"
+  },
+  {
+    "install_id": "system-Azul-Systems--Inc--17.0.10",
+    "path": "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home",
+    "source": "system",
+    "version_major": 17,
+    "version_minor": 0,
+    "version_patch": 10,
+    "vendor": "Azul Systems, Inc.",
+    "release_string": "17.0.10+7-LTS",
+    "is_active_java_home": true
+  },
+  {
+    "install_id": "manual-Amazon-com-Inc--11.0.22",
+    "path": "/Users/user/Library/Java/JavaVirtualMachines/corretto-11.0.22/Contents/Home",
+    "source": "manual",
+    "version_major": 11,
+    "version_minor": 0,
+    "version_patch": 22,
+    "vendor": "Amazon.com Inc.",
+    "release_string": "11.0.22+7-LTS"
+  },
+  {
+    "install_id": "sdkman-Eclipse-Adoptium-21.0.6",
+    "path": "/Users/user/.sdkman/candidates/java/21.0.6-tem",
+    "source": "sdkman",
+    "version_major": 21,
+    "version_minor": 0,
+    "version_patch": 6,
+    "vendor": "Eclipse Adoptium",
+    "release_string": "21.0.6+7-LTS"
+  },
+  {
+    "install_id": "asdf-Eclipse-Adoptium-22.0.1",
+    "path": "/Users/user/.asdf/installs/java/temurin-22.0.1+8",
+    "source": "asdf",
+    "version_major": 22,
+    "version_minor": 0,
+    "version_patch": 1,
+    "vendor": "Eclipse Adoptium",
+    "release_string": "22.0.1+8"
+  },
+  {
+    "install_id": "mise-Oracle-Corporation-23.0.1",
+    "path": "/Users/user/.local/share/mise/installs/java/23.0.1",
+    "source": "mise",
+    "version_major": 23,
+    "version_minor": 0,
+    "version_patch": 1,
+    "vendor": "Oracle Corporation",
+    "release_string": "23.0.1+11"
+  },
+  {
+    "install_id": "coursier-AdoptOpenJDK-11.0.11",
+    "path": "/Users/user/Library/Caches/Coursier/jvm/adopt@1.11.0-11",
+    "source": "coursier",
+    "version_major": 11,
+    "version_minor": 0,
+    "version_patch": 11,
+    "vendor": "AdoptOpenJDK",
+    "release_string": "11.0.11+9"
+  },
+  {
+    "install_id": "brew-Homebrew-21.0.6",
+    "path": "/opt/homebrew/opt/openjdk@21",
+    "source": "brew",
+    "version_major": 21,
+    "version_minor": 0,
+    "version_patch": 6,
+    "vendor": "Homebrew",
+    "release_string": "21.0.6"
+  },
+  {
+    "install_id": "jbr-toolbox-JetBrains-s-r-o--21.0.5",
+    "path": "/Users/user/Library/Application Support/JetBrains/Toolbox/apps/IDEA-U/jbr/Contents/Home",
+    "source": "jbr-toolbox",
+    "version_major": 21,
+    "version_minor": 0,
+    "version_patch": 5,
+    "vendor": "JetBrains s.r.o.",
+    "release_string": "21.0.5+8-b631.28"
+  }
+]

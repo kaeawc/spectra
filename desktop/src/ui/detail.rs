@@ -7,14 +7,14 @@ use rune_kit::{Collapsible, Kit};
 use super::card::{card, delta, dot, ink};
 use super::chart::{fmt_secs, timeline};
 use crate::app::App;
-use crate::data::{Jvm, Sample, fmt_kib};
+use crate::data::{Jvm, JvmFigures, Sample, fmt_kib};
 use crate::findings::{Finding, Severity};
 
 const TILE_W: f32 = 160.0;
 
 pub fn detail(s: &App, j: &Jvm, k: &Kit) -> El {
-    let history = s.history(j.pid);
-    let findings = s.findings_for(j.pid);
+    let history = s.history(j.pid32());
+    let findings = s.findings_for(j.pid32());
     let mut list = col().key("jd-findings").w_full().gap(10.0);
     list = findings
         .iter()
@@ -28,7 +28,7 @@ pub fn detail(s: &App, j: &Jvm, k: &Kit) -> El {
         .child(tiles(s, j, k))
         .child(section(
             "Timeline",
-            timeline(&history, s.baseline_index(j.pid), k.c.text_accent, k),
+            timeline(&history, s.baseline_index(j.pid32()), k.c.text_accent, k),
             k,
         ))
         .child(section("Findings", list, k))
@@ -38,7 +38,7 @@ pub fn detail(s: &App, j: &Jvm, k: &Kit) -> El {
 /// The JVM's part of a process page: what runs in it, its numbers, how they moved and its
 /// arguments. The page above shows the findings.
 pub fn jvm_part(s: &App, j: &Jvm, k: &Kit) -> El {
-    let history = s.history(j.pid);
+    let history = s.history(j.pid32());
     col()
         .key("jd-detail")
         .w_full()
@@ -58,7 +58,7 @@ pub fn jvm_part(s: &App, j: &Jvm, k: &Kit) -> El {
         .child(tiles(s, j, k))
         .child(section(
             "JVM timeline",
-            timeline(&history, s.baseline_index(j.pid), k.c.text_accent, k),
+            timeline(&history, s.baseline_index(j.pid32()), k.c.text_accent, k),
             k,
         ))
         .child(args(s, j, k))
@@ -136,7 +136,7 @@ struct Tile {
 
 fn tiles(s: &App, j: &Jvm, k: &Kit) -> El {
     let now = j.sample();
-    let base = s.baseline.get(&j.pid).map(|b| b.sample);
+    let base = s.baseline.get(&j.pid32()).map(|b| b.sample);
     let since = |f: fn(&Sample) -> f64, unit: fn(f64) -> String| {
         base.map(|b| format!("{} since baseline", delta(f(&now), f(&b), unit)))
     };

@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "path": "/Users/user/Downloads/tool.pkg",
+      "attrs": [
+        {
+          "name": "com.apple.quarantine",
+          "class": "quarantine"
+        },
+        {
+          "name": "com.apple.metadata:kMDItemWhereFroms",
+          "class": "where-froms"
+        },
+        {
+          "name": "com.apple.provenance",
+          "class": "provenance"
+        },
+        {
+          "name": "com.apple.macl",
+          "class": "security"
+        },
+        {
+          "name": "com.apple.FinderInfo",
+          "class": "other"
+        }
+      ],
+      "quarantine": {
+        "agent": "Safari",
+        "timestamp": "2024-08-30T10:50:40Z",
+        "flags": "0083"
+      },
+      "where_froms": [
+        "https://dl.example.com/tool.pkg_",
+        "https://example.com/"
+      ],
+      "apple_double": true
+    }
+  ],
+  "scanned": 1,
+  "quarantined": 1,
+  "provenanced": 1,
+  "with_where_froms": 1,
+  "with_apple_double": 1
+}

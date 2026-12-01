@@ -1,0 +1,3 @@
+{"jsonrpc":"2.0","id":1,"result":{"raw_ps":"    1     0  1000  2000     0 root             /sbin/launchd\n  412     1  3000  4000     0 root             /usr/libexec/agentd --flag\n"}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.process.tree","ok":true,"duration_ms":0}

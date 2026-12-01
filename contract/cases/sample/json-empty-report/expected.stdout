@@ -1,0 +1,14 @@
+{
+  "pid": 4012,
+  "taken_at": "2026-11-23T10:00:00Z",
+  "duration_ms": 1000,
+  "interval_ms": 10,
+  "total_samples": 0,
+  "stack_count": 0,
+  "stacks": [],
+  "main_thread": {
+    "found": false,
+    "verdict": "unknown",
+    "reason": "no main thread (com.apple.main-thread) found in the sample"
+  }
+}

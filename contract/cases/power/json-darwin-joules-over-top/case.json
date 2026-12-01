@@ -1,0 +1,24 @@
+{
+  "args": [
+    "--json",
+    "--top",
+    "3",
+    "--joules",
+    "--interval",
+    "500ms"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "soc": {
+    "power": {
+      "interval_ns": 1004410000,
+      "cpu_p_joules": 32.6843,
+      "cpu_e_joules": 1.2349,
+      "gpu_joules": 0.0612,
+      "ane_joules": 0,
+      "dram_joules": 4.2287,
+      "package_joules": 38.2091
+    }
+  },
+  "tz_offset": -21600
+}

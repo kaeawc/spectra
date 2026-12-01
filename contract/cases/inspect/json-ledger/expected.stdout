@@ -1,0 +1,88 @@
+[
+  {
+    "Path": "/Applications/Ledger.app",
+    "UI": "AppKit",
+    "Runtime": "ObjC",
+    "Language": "Obj-C/Swift",
+    "Packaging": "",
+    "Confidence": "medium",
+    "Signals": [
+      "links AppKit/Cocoa, no Swift dylibs"
+    ],
+    "NativeModules": null,
+    "ObjC": {
+      "LinkedFrameworks": [
+        "AppKit",
+        "Cocoa",
+        "Foundation"
+      ],
+      "PrincipalClass": "NSApplication",
+      "MainNibFile": "MainMenu",
+      "MainStoryboardFile": "",
+      "DocumentTypes": [
+        {
+          "Name": "Ledger Book",
+          "Role": "Editor",
+          "Extensions": [
+            "ldg",
+            "ledger"
+          ]
+        },
+        {
+          "Name": "CSV \u0026 Text",
+          "Role": "Viewer",
+          "Extensions": []
+        }
+      ],
+      "URLSchemes": [
+        "ledger",
+        "ledger-sync"
+      ],
+      "Services": [
+        "Ledger",
+        "quickEntry"
+      ],
+      "AutomationEntitlements": [
+        "com.apple.security.automation.apple-events"
+      ],
+      "UpdateMechanism": "MAS"
+    },
+    "Rust": null,
+    "BundleID": "com.ledger.books",
+    "AppVersion": "5.1",
+    "BuildNumber": "510",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "BundleSizeBytes": 12288,
+    "ApparentSizeBytes": 157,
+    "TeamID": "ABCDE12345",
+    "SparkleFeedURL": "",
+    "MASReceipt": true,
+    "HardenedRuntime": false,
+    "Sandboxed": true,
+    "Entitlements": [
+      "app-sandbox",
+      "automation.apple-events"
+    ],
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": null,
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": "",
+    "GatekeeperLikely": "accepted",
+    "GatekeeperLikelySource": "Mac App Store",
+    "GatekeeperMethod": "signature",
+    "CDHash": "0123456789abcdef0123456789abcdef01234567"
+  }
+]

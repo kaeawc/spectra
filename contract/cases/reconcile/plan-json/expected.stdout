@@ -1,0 +1,51 @@
+{
+  "from": "build-mac",
+  "to": "ci-runner",
+  "steps": [
+    {
+      "category": "jdk",
+      "action": "install",
+      "detail": "install a JDK 21 to match target (target has 21.0.6, vendor Temurin, via system)"
+    },
+    {
+      "category": "jdk",
+      "action": "note",
+      "detail": "you have JDK 11 that the target does not"
+    },
+    {
+      "category": "brew",
+      "action": "upgrade",
+      "detail": "align Homebrew formula git: target 2.47.0, you have 2.46.0"
+    },
+    {
+      "category": "brew",
+      "action": "install",
+      "detail": "install Homebrew formula ripgrep (target 14.1.1)"
+    },
+    {
+      "category": "brew",
+      "action": "install",
+      "detail": "install Homebrew formula unversioned (target n/a)"
+    },
+    {
+      "category": "node",
+      "action": "note",
+      "detail": "target uses node 22.1.0; you have 18.19.0"
+    },
+    {
+      "category": "python",
+      "action": "note",
+      "detail": "target uses python 3.12.1; you have n/a"
+    },
+    {
+      "category": "env",
+      "action": "note",
+      "detail": "target JAVA_HOME points at /usr/lib/jvm/temurin-21; yours is /Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home"
+    },
+    {
+      "category": "env",
+      "action": "note",
+      "detail": "target's active JVM manager is sdkman; yours is n/a"
+    }
+  ]
+}

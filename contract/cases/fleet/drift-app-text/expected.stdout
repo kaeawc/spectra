@@ -1,0 +1,7 @@
+com.tinyspeck.slackmacgap drift across 6 host(s):
+  bad-blob                 unknown
+  build-mac                4.41.105
+  ci-runner                absent
+  dev-mac (AAAAAAAA)       installed
+  dev-mac (BBBBBBBB)       4.41.105
+  offline-mac              unknown

@@ -1,0 +1,397 @@
+{
+  "start": "2026-11-28T10:00:00Z",
+  "steps": [
+    {
+      "op": "request",
+      "method": "load.report"
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": null
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": []
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": "5"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": "x"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": true,
+        "min_free_gb": [
+          1
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "roots": "x"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "roots": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "sample_ms": "1s",
+        "boot_window_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "caller_pid": "me"
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": 1.5,
+        "min_free_gb": 8,
+        "backoff_free_gb": 4,
+        "boot_window_ms": 60000,
+        "roots": [
+          "work"
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": 1.5,
+        "min_free_gb": 8,
+        "backoff_free_gb": 4,
+        "boot_window_ms": 60000,
+        "roots": [
+          "/ok",
+          "a b\"c"
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 0,
+        "max_load_per_cpu": 1.5,
+        "min_free_gb": 8,
+        "backoff_free_gb": 4,
+        "boot_window_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": 0,
+        "min_free_gb": 8,
+        "backoff_free_gb": 4,
+        "boot_window_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": 1.5,
+        "min_free_gb": -1,
+        "backoff_free_gb": 4,
+        "boot_window_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": 1.5,
+        "min_free_gb": 8,
+        "backoff_free_gb": 4,
+        "sample_ms": -1,
+        "boot_window_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "load.report",
+      "params": {
+        "top": 5,
+        "max_load_per_cpu": 1.5,
+        "min_free_gb": 8,
+        "backoff_free_gb": 4,
+        "boot_window_ms": 0
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report"
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": "x"
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": "x"
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "roots": 5
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "window_ms": true
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "max_cpu": [
+          1
+        ]
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "max_cpu": "1",
+        "timeout_ms": 1.5
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "roots": [
+          "lane"
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 3600000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 300001
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 10,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": -1,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 0,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 5000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20,
+          0
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20,
+          -4
+        ],
+        "min_age_ms": -1,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 10000000000000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 10000000000000,
+        "max_cpu": 1,
+        "window_ms": 5000,
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "op": "request",
+      "method": "idle.report",
+      "params": {
+        "pids": [
+          20
+        ],
+        "min_age_ms": 600000,
+        "max_cpu": 1,
+        "window_ms": 10000000000000,
+        "timeout_ms": 60000
+      }
+    }
+  ]
+}

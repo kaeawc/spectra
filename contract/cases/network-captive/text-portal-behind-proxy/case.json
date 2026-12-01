@@ -1,0 +1,12 @@
+{
+  "args": null,
+  "os": "darwin",
+  "response": {
+    "body": "",
+    "elapsed_ms": 5,
+    "location": "http://login.example/",
+    "server": "",
+    "status_code": 302,
+    "via": "1.1 gw"
+  }
+}

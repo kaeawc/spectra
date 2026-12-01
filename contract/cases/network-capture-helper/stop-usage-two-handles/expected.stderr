@@ -1,0 +1,1 @@
+usage: spectra network capture stop [--json] [--summarize] [--limit N] <handle>

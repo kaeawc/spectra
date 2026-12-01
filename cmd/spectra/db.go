@@ -13,6 +13,14 @@ import (
 	"github.com/kaeawc/spectra/internal/netstate"
 )
 
+// Seams for the contract recorder: the discovery runners and the inspection
+// options (a fake connector replays a canned catalog).
+var (
+	dbNetRunner      netstate.CmdRunner  = netstate.DefaultRunner
+	dbFileRunner     dbinspect.CmdRunner = dbinspect.DefaultRunner
+	dbInspectOptions                     = func() dbinspect.Options { return dbinspect.Options{} }
+)
+
 func runDB(args []string) int {
 	if handler, ok := resolveDBSubcommand(args); ok {
 		return handler(args[1:])
@@ -65,9 +73,9 @@ func runDBDiscover(args []string) int {
 	}
 
 	discovery := dbinspect.Discovery{
-		Connections: dbinspect.DiscoverConnections(netstate.CollectConnections(netstate.DefaultRunner)),
+		Connections: dbinspect.DiscoverConnections(netstate.CollectConnections(dbNetRunner)),
 		Env:         dbinspect.DiscoverEnv(os.Getenv),
-		SQLiteFiles: dbinspect.DiscoverSQLiteFiles(dbinspect.DefaultRunner),
+		SQLiteFiles: dbinspect.DiscoverSQLiteFiles(dbFileRunner),
 	}
 
 	if *asJSON {
@@ -89,7 +97,7 @@ func runDBOverview(args []string) int {
 		return 2
 	}
 
-	overview, err := dbinspect.CollectOverview(context.Background(), resolveDBDSN(*dsn), dbinspect.Options{})
+	overview, err := dbinspect.CollectOverview(context.Background(), resolveDBDSN(*dsn), dbInspectOptions())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -114,7 +122,7 @@ func runDBSchema(args []string) int {
 		return 2
 	}
 
-	report, err := dbinspect.CollectSchema(context.Background(), resolveDBDSN(*dsn), *schema, dbinspect.Options{})
+	report, err := dbinspect.CollectSchema(context.Background(), resolveDBDSN(*dsn), *schema, dbInspectOptions())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -139,7 +147,7 @@ func runDBRelations(args []string) int {
 		return 2
 	}
 
-	report, err := dbinspect.CollectRelations(context.Background(), resolveDBDSN(*dsn), *schema, dbinspect.Options{})
+	report, err := dbinspect.CollectRelations(context.Background(), resolveDBDSN(*dsn), *schema, dbInspectOptions())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -164,7 +172,7 @@ func runDBStats(args []string) int {
 		return 2
 	}
 
-	report, err := dbinspect.CollectStats(context.Background(), resolveDBDSN(*dsn), *schema, dbinspect.Options{})
+	report, err := dbinspect.CollectStats(context.Background(), resolveDBDSN(*dsn), *schema, dbInspectOptions())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -193,7 +201,7 @@ func runDBSample(args []string) int {
 		return 2
 	}
 
-	report, err := dbinspect.SampleTable(context.Background(), resolveDBDSN(*dsn), fs.Arg(0), *limit, dbinspect.Options{})
+	report, err := dbinspect.SampleTable(context.Background(), resolveDBDSN(*dsn), fs.Arg(0), *limit, dbInspectOptions())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "999",
+      "VM.native_memory",
+      "baseline"
+    ],
+    "stdout": "999:\nNo such process\n",
+    "exit_code": 1
+  }
+]

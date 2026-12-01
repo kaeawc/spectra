@@ -1,0 +1,46 @@
+{
+  "os": "linux",
+  "ncpu": 4,
+  "nproc_limit": 500,
+  "start": "2026-11-28T10:00:00Z",
+  "interval_ms": 15000,
+  "uid": 501,
+  "config_yaml": "load:\n  warn_multiple: 0\n  sustain: -3\ndisk:\n  warn_gb: -1\nunknown_key: true\n",
+  "steps": [
+    {
+      "op": "tick",
+      "ps": "    1     0   2048  0.1 /sbin/init\n  210     1  51200 12.5 /usr/bin/node\n  211   210  25600  3.0 /usr/lib/node_modules/.bin/tsc\n  300     1 409600 80.5 /usr/lib/jvm/java-21/bin/java\n  301     1 102400  2.5 /usr/bin/claude\n  302     1  81920  1.5 /usr/bin/codex\n  303     1   4096  0.2 git\n  304     1   8192  0.1 clang++\n",
+      "proc": {
+        "/proc/loadavg": "7.00 1.00 1.00 1/200 999\n",
+        "/proc/meminfo": "MemTotal:       8000000 kB\nMemFree:        1 kB\nMemAvailable:   4000000 kB\nSwapTotal:      4194304 kB\nSwapFree:       3145728 kB\n",
+        "/proc/sys/fs/file-max": "100000\n",
+        "/proc/sys/fs/file-nr": "2000\t0\t9000\n",
+        "/proc/sys/kernel/pid_max": "32768\n",
+        "/proc/sys/kernel/pty/max": "4096\n",
+        "/proc/sys/kernel/pty/nr": "5\n"
+      },
+      "disk": 25,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "tick",
+      "ms": 15000,
+      "ps": "    1     0   2048  0.1 /sbin/init\n  210     1  51200 12.5 /usr/bin/node\n  211   210  25600  3.0 /usr/lib/node_modules/.bin/tsc\n  300     1 409600 80.5 /usr/lib/jvm/java-21/bin/java\n  301     1 102400  2.5 /usr/bin/claude\n  302     1  81920  1.5 /usr/bin/codex\n  303     1   4096  0.2 git\n  304     1   8192  0.1 clang++\n",
+      "proc": {
+        "/proc/loadavg": "7.00 1.00 1.00 1/200 999\n",
+        "/proc/meminfo": "MemTotal:       8000000 kB\nMemFree:        1 kB\nMemAvailable:   4000000 kB\nSwapTotal:      4194304 kB\nSwapFree:       3145728 kB\n",
+        "/proc/sys/fs/file-max": "100000\n",
+        "/proc/sys/fs/file-nr": "2000\t0\t9000\n",
+        "/proc/sys/kernel/pid_max": "32768\n",
+        "/proc/sys/kernel/pty/max": "4096\n",
+        "/proc/sys/kernel/pty/nr": "5\n"
+      },
+      "disk": 25,
+      "cpu_nanos": 0
+    },
+    {
+      "op": "request",
+      "method": "alerts.list"
+    }
+  ]
+}

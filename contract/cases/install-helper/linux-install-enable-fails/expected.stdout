@@ -1,0 +1,8 @@
+  • Create spectra group… done
+  • Add current user to spectra group… done
+  • Create /usr/local/lib/spectra/… done
+  • Copy spectra-helper binary… done
+  • Set ownership and permissions… done
+  • Install systemd unit… done
+  • Reload systemd… done
+  • Enable and start helper… FAILED

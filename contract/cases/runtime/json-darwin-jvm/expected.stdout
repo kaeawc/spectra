@@ -1,0 +1,17 @@
+{
+  "pid": 710,
+  "command": "java",
+  "executable_path": "/usr/bin/java",
+  "runtime": "jvm",
+  "evidence": "java executable or JVM launch flags",
+  "capabilities": [
+    {
+      "name": "thread dump, JFR, native memory",
+      "how": "spectra jvm 710  (jcmd Thread.print, JFR.start, VM.native_memory)"
+    },
+    {
+      "name": "user-space CPU sample",
+      "how": "spectra sample 710"
+    }
+  ]
+}

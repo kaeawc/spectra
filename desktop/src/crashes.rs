@@ -1,9 +1,9 @@
-//! What has been crashing on this Mac, and why: `spectra crash signatures` (repeated crashes
-//! grouped by process, exception and top frame), `spectra crash list` (recent crash and hang
-//! reports) and `spectra crash oom` (memory-limit and low-memory kills), read from the reports
-//! folder. Read when the Crashes page opens with nothing read yet or a reading older than
-//! [`STALE`], and on Refresh; never on a timer. One report is decoded with
-//! `spectra crash inspect` only when "Open report" is pressed.
+//! What has been crashing on this Mac, and why: the command layer's crash signatures (repeated
+//! crashes grouped by process, exception and top frame), crash list (recent crash and hang
+//! reports) and memory kills (memory-limit and low-memory kills), read in-process from the
+//! reports folder ([`Source`]). Read when the Crashes page opens with nothing read yet or a
+//! reading older than [`STALE`], and on Refresh; never on a timer. One report is decoded only
+//! when "Open report" is pressed.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -11,21 +11,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
-use serde::Deserialize;
+use spectra_cli::{Ctx, api};
+use spectra_macos::{crashquery, crashreport};
 
 use crate::app::App;
 use crate::groups::Nav;
-use crate::inspect::{Failure, Spectra};
+use crate::inspect::{Failure, called};
 use crate::procs::parse_rfc3339;
 
 /// How long each of the three listings may take: each one reads every report in the folder.
 pub const DEADLINE: Duration = Duration::from_secs(45);
 /// How long decoding one report may take.
 pub const INSPECT_DEADLINE: Duration = Duration::from_secs(30);
-/// The most a listing may print; Spectra stops at 25 rows, a few kilobytes.
-const MAX_OUTPUT: usize = 4 << 20;
-/// The most one decoded report may print: every thread's frames.
-const INSPECT_OUTPUT: usize = 16 << 20;
 /// Opening the page reads again only once its last reading is this old, in seconds; Refresh
 /// always reads.
 pub const STALE: i64 = 10 * 60;
@@ -191,86 +188,9 @@ pub fn what(exception: &str, kind: &str) -> String {
     }
 }
 
-/// `null` and a missing field read as nothing.
-fn text(v: Option<String>) -> String {
-    v.unwrap_or_default().trim().to_owned()
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawSignature {
-    process: Option<String>,
-    exception: Option<String>,
-    top_frame: Option<String>,
-    count: Option<u64>,
-    first_seen: Option<String>,
-    last_seen: Option<String>,
-    sample_file: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawReport {
-    time: Option<String>,
-    process: Option<String>,
-    kind: Option<String>,
-    exception: Option<String>,
-    file: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawKill {
-    time: Option<String>,
-    process: Option<String>,
-    reason: Option<String>,
-    limit: Option<String>,
-    observed: Option<String>,
-    file: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawThread {
-    index: Option<i64>,
-    name: Option<String>,
-    queue: Option<String>,
-    triggered: Option<bool>,
-    frames: Option<Vec<Option<String>>>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawResource {
-    flavor: Option<String>,
-    explanation: Option<String>,
-    limit: Option<String>,
-    observed: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawInspected {
-    process: Option<String>,
-    path: Option<String>,
-    version: Option<String>,
-    pid: Option<i64>,
-    time: Option<String>,
-    kind: Option<String>,
-    os_version: Option<String>,
-    exception: Option<String>,
-    exception_detail: Option<String>,
-    termination: Option<String>,
-    resource: Option<RawResource>,
-    faulting_thread: Option<i64>,
-    threads: Option<Vec<RawThread>>,
-}
-
-/// A JSON list, `null` read as empty.
-fn list<T: for<'de> Deserialize<'de>>(json: &str, what: &str) -> Result<Vec<T>, String> {
-    let raw: Option<Vec<T>> = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's {what} couldn't be read: {e}"))?;
-    Ok(raw.unwrap_or_default())
+/// A field as the page shows it.
+fn text(v: &str) -> String {
+    v.trim().to_owned()
 }
 
 /// Most often first, then the most recent, then by name.
@@ -283,153 +203,210 @@ pub fn sort_signatures(sigs: &mut [Signature]) {
     });
 }
 
-/// `spectra crash signatures --json`, sorted. One without a process is left out.
-pub fn parse_signatures(json: &str) -> Result<Vec<Signature>, String> {
-    let mut out: Vec<Signature> = list::<RawSignature>(json, "crash signatures")?
+/// The command layer's signatures as the page lists them, sorted. One without a process is
+/// left out.
+pub fn signatures(rows: Vec<crashquery::Signature>) -> Vec<Signature> {
+    let mut out: Vec<Signature> = rows
         .into_iter()
         .map(|r| Signature {
-            process: text(r.process),
-            exception: text(r.exception),
-            top_frame: text(r.top_frame),
-            count: r.count.unwrap_or(1).max(1),
-            first: r.first_seen.as_deref().and_then(parse_time),
-            last: r.last_seen.as_deref().and_then(parse_time),
-            file: text(r.sample_file),
+            process: text(&r.process),
+            exception: text(&r.exception),
+            top_frame: text(&r.top_frame),
+            count: u64::try_from(r.count).unwrap_or(0).max(1),
+            first: parse_time(&r.first),
+            last: parse_time(&r.last),
+            file: text(&r.sample),
         })
         .filter(|s| !s.process.is_empty())
         .collect();
     sort_signatures(&mut out);
-    Ok(out)
+    out
 }
 
-/// `spectra crash list --json`, newest first (a report without a time last).
-pub fn parse_reports(json: &str) -> Result<Vec<Report>, String> {
-    let mut out: Vec<Report> = list::<RawReport>(json, "crash reports")?
+/// The command layer's recent reports, newest first (a report without a time last).
+pub fn reports(rows: Vec<crashquery::Summary>) -> Vec<Report> {
+    let mut out: Vec<Report> = rows
         .into_iter()
         .map(|r| Report {
-            at: r.time.as_deref().and_then(parse_time),
-            process: text(r.process),
-            kind: text(r.kind),
-            exception: text(r.exception),
-            file: text(r.file),
+            at: parse_time(&r.time),
+            process: text(&r.process),
+            kind: text(&r.kind),
+            exception: text(&r.exception),
+            file: text(&r.file),
         })
         .filter(|r| !r.process.is_empty())
         .collect();
     out.sort_by_key(|a| std::cmp::Reverse(a.at));
-    Ok(out)
+    out
 }
 
-/// `spectra crash oom --json`, newest first.
-pub fn parse_kills(json: &str) -> Result<Vec<MemoryKill>, String> {
-    let mut out: Vec<MemoryKill> = list::<RawKill>(json, "memory kills")?
+/// The command layer's memory kills, newest first.
+pub fn kills(rows: Vec<crashquery::OomKill>) -> Vec<MemoryKill> {
+    let mut out: Vec<MemoryKill> = rows
         .into_iter()
         .map(|r| MemoryKill {
-            at: r.time.as_deref().and_then(parse_time),
-            process: text(r.process),
-            reason: text(r.reason),
-            limit: text(r.limit),
-            observed: text(r.observed),
-            file: text(r.file),
+            at: parse_time(&r.time),
+            process: text(&r.process),
+            reason: text(&r.reason),
+            limit: text(&r.limit),
+            observed: text(&r.observed),
+            file: text(&r.file),
         })
         .filter(|k| !k.process.is_empty())
         .collect();
     out.sort_by_key(|a| std::cmp::Reverse(a.at));
-    Ok(out)
+    out
 }
 
-/// `spectra crash inspect --json <file>`.
-pub fn parse_inspect(json: &str) -> Result<Inspected, String> {
-    let r: RawInspected = serde_json::from_str(json)
-        .map_err(|e| format!("Spectra's decoded report couldn't be read: {e}"))?;
+/// One decoded report as the page shows it.
+pub fn inspected(r: crashreport::Report) -> Inspected {
     let threads: Vec<Thread> = r
         .threads
-        .unwrap_or_default()
         .into_iter()
-        .enumerate()
-        .map(|(i, t)| Thread {
-            index: t.index.unwrap_or(i as i64),
-            name: text(t.name),
-            queue: text(t.queue),
-            crashed: t.triggered.unwrap_or(false),
+        .map(|t| Thread {
+            index: t.index,
+            name: text(&t.name),
+            queue: text(&t.queue),
+            crashed: t.triggered,
             frames: t
                 .frames
-                .unwrap_or_default()
-                .into_iter()
-                .map(text)
+                .iter()
+                .map(|f| text(f))
                 .filter(|f| !f.is_empty())
                 .collect(),
         })
         .collect();
-    let crashed = r
-        .faulting_thread
-        .and_then(|i| threads.iter().find(|t| t.index == i))
-        .or_else(|| threads.iter().find(|t| t.crashed))
+    let crashed = threads
+        .iter()
+        .find(|t| t.crashed)
+        .or_else(|| threads.iter().find(|t| t.index == r.faulting_thread))
         .cloned();
-    Ok(Inspected {
-        process: text(r.process),
-        path: text(r.path),
-        version: text(r.version),
-        pid: r.pid.filter(|p| *p > 0),
-        at: r.time.as_deref().and_then(parse_time),
-        kind: text(r.kind),
-        os_version: text(r.os_version),
-        exception: text(r.exception),
-        detail: text(r.exception_detail),
-        termination: text(r.termination),
+    Inspected {
+        process: text(&r.process),
+        path: text(&r.path),
+        version: text(&r.version),
+        pid: Some(r.pid).filter(|p| *p > 0),
+        at: parse_time(&r.time),
+        kind: text(&r.kind),
+        os_version: text(&r.os_version),
+        exception: text(&r.exception),
+        detail: text(&r.exception_detail),
+        termination: text(&r.termination),
         resource: r.resource.map(|x| Resource {
-            flavor: text(x.flavor),
-            explanation: text(x.explanation),
-            limit: text(x.limit),
-            observed: text(x.observed),
+            flavor: text(&x.flavor),
+            explanation: text(&x.explanation),
+            limit: text(&x.limit),
+            observed: text(&x.observed),
         }),
         crashed,
         threads: threads.len(),
-    })
+    }
 }
 
-/// The three listings, as the page runs them.
-pub fn signatures_args() -> Vec<String> {
-    ["crash", "signatures", "--json"].map(String::from).to_vec()
+/// `json` as what `spectra <what> --json` printed: the sample scenes' fixtures.
+fn fixture<T: serde::de::DeserializeOwned>(json: &str, what: &str) -> Result<T, String> {
+    crate::jvm_tools::read(json).map_err(|e| format!("Spectra's {what} couldn't be read: {e}"))
 }
 
-pub fn list_args() -> Vec<String> {
-    ["crash", "list", "--json"].map(String::from).to_vec()
+/// `spectra crash signatures --json`'s fixture, as the page lists it.
+pub fn parse_signatures(json: &str) -> Result<Vec<Signature>, String> {
+    fixture(json, "crash signatures").map(signatures)
 }
 
-pub fn oom_args() -> Vec<String> {
-    ["crash", "oom", "--json"].map(String::from).to_vec()
+/// `spectra crash list --json`'s fixture, as the page lists it.
+pub fn parse_reports(json: &str) -> Result<Vec<Report>, String> {
+    fixture(json, "crash reports").map(reports)
 }
 
-pub fn inspect_args(file: &str) -> Vec<String> {
-    vec![
-        "crash".into(),
-        "inspect".into(),
-        "--json".into(),
-        file.to_owned(),
-    ]
+/// `spectra crash oom --json`'s fixture, as the page lists it.
+pub fn parse_kills(json: &str) -> Result<Vec<MemoryKill>, String> {
+    fixture(json, "memory kills").map(kills)
+}
+
+/// `spectra crash inspect --json <file>`'s fixture, as the page shows it.
+pub fn parse_inspect(json: &str) -> Result<Inspected, String> {
+    fixture(json, "decoded report").map(inspected)
+}
+
+/// Where the page's listings and decoded reports come from. Tests swap in a fake.
+pub trait Source: Send + Sync {
+    fn signatures(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Signature>, Failure>;
+    fn list(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Summary>, Failure>;
+    fn oom(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::OomKill>, Failure>;
+    /// One report, decoded.
+    fn inspect(&self, file: &str, cancel: &AtomicBool) -> Result<crashreport::Report, Failure>;
+}
+
+/// The command layer, in-process: the person's DiagnosticReports folder, the 25 rows
+/// `spectra crash` lists by default.
+pub struct Direct(pub Arc<Ctx>);
+
+impl Direct {
+    fn sweep(&self) -> spectra_cli::crash::SweepOptions {
+        spectra_cli::crash::SweepOptions {
+            dir: spectra_cli::crash::default_dir(&self.0, self.0.os.resolve()),
+            limit: crashquery::DEFAULT_LIMIT,
+        }
+    }
+}
+
+/// What the CLI printed first for a failed listing.
+fn first_line(e: String) -> String {
+    match e.lines().map(str::trim).find(|l| !l.is_empty()) {
+        Some(l) => l.to_owned(),
+        None => e,
+    }
+}
+
+impl Source for Direct {
+    fn signatures(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Signature>, Failure> {
+        let opts = self.sweep();
+        called(&self.0, "", DEADLINE, cancel, |ctx| {
+            api::crash_signatures(ctx, opts).map_err(first_line)
+        })
+        .map(|r| r.signatures)
+    }
+
+    fn list(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Summary>, Failure> {
+        let opts = self.sweep();
+        called(&self.0, "", DEADLINE, cancel, |ctx| {
+            api::crash_list(ctx, opts).map_err(first_line)
+        })
+        .map(|r| r.summaries)
+    }
+
+    fn oom(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::OomKill>, Failure> {
+        let opts = self.sweep();
+        called(&self.0, "", DEADLINE, cancel, |ctx| {
+            api::crash_oom(ctx, opts).map_err(first_line)
+        })
+        .map(|r| r.kills)
+    }
+
+    fn inspect(&self, file: &str, cancel: &AtomicBool) -> Result<crashreport::Report, Failure> {
+        let opts = spectra_cli::crash::InspectOptions {
+            path: file.to_owned(),
+            source_lines: false,
+        };
+        called(&self.0, "", INSPECT_DEADLINE, cancel, |ctx| {
+            api::crash_inspect(ctx, opts).map_err(first_line)
+        })
+    }
 }
 
 /// Reads all three. The signatures must read; the other two failing only note it.
-pub fn read(spectra: &dyn Spectra, cancel: &AtomicBool) -> Result<Crashes, Failure> {
-    let out = spectra.run_capped(&signatures_args(), DEADLINE, MAX_OUTPUT, cancel)?;
-    let signatures = parse_signatures(&out).map_err(Failure::Failed)?;
+pub fn read(source: &dyn Source, cancel: &AtomicBool) -> Result<Crashes, Failure> {
     let mut c = Crashes {
-        signatures,
+        signatures: signatures(source.signatures(cancel)?),
         ..Crashes::default()
     };
-    match spectra
-        .run_capped(&list_args(), DEADLINE, MAX_OUTPUT, cancel)
-        .and_then(|o| parse_reports(&o).map_err(Failure::Failed))
-    {
-        Ok(r) => c.reports = r,
+    match source.list(cancel) {
+        Ok(r) => c.reports = reports(r),
         Err(Failure::Cancelled) => return Err(Failure::Cancelled),
         Err(Failure::Failed(why)) => c.reports_error = Some(why),
     }
-    match spectra
-        .run_capped(&oom_args(), DEADLINE, MAX_OUTPUT, cancel)
-        .and_then(|o| parse_kills(&o).map_err(Failure::Failed))
-    {
-        Ok(k) => c.kills = k,
+    match source.oom(cancel) {
+        Ok(k) => c.kills = kills(k),
         Err(Failure::Cancelled) => return Err(Failure::Cancelled),
         Err(Failure::Failed(why)) => c.kills_error = Some(why),
     }
@@ -437,18 +414,8 @@ pub fn read(spectra: &dyn Spectra, cancel: &AtomicBool) -> Result<Crashes, Failu
 }
 
 /// Decodes one report.
-pub fn inspect(
-    spectra: &dyn Spectra,
-    file: &str,
-    cancel: &AtomicBool,
-) -> Result<Inspected, Failure> {
-    let out = spectra.run_capped(
-        &inspect_args(file),
-        INSPECT_DEADLINE,
-        INSPECT_OUTPUT,
-        cancel,
-    )?;
-    parse_inspect(&out).map_err(Failure::Failed)
+pub fn inspect(source: &dyn Source, file: &str, cancel: &AtomicBool) -> Result<Inspected, Failure> {
+    source.inspect(file, cancel).map(inspected)
 }
 
 /// Which list a picked row is in.
@@ -502,7 +469,7 @@ pub struct CrashesPage {
     pub drag: Option<(usize, usize)>,
     /// The strip's bar under the pointer.
     pub hover: Option<usize>,
-    pub spectra: Arc<dyn Spectra>,
+    pub source: Arc<dyn Source>,
     /// False in tests: a job runs on the calling thread.
     pub threaded: bool,
     reading: Option<Flight>,
@@ -531,7 +498,7 @@ impl CrashesPage {
             range: None,
             drag: None,
             hover: None,
-            spectra: Arc::new(crate::inspect::System),
+            source: Arc::new(Direct(crate::direct::host())),
             threaded: true,
             reading: None,
             opening: None,
@@ -603,7 +570,7 @@ impl CrashesPage {
             });
             return;
         }
-        // Quit waits for this from now until it's done, even before Spectra starts.
+        // Quit waits for this from now until it's done, even before the call starts.
         let hold = crate::run::pending();
         let thread_tx = tx.clone();
         let started = std::thread::Builder::new()
@@ -642,12 +609,12 @@ impl App {
             job,
             cancel: Arc::clone(&cancel),
         });
-        let spectra = Arc::clone(&c.spectra);
+        let source = Arc::clone(&c.source);
         c.spawn(
             job,
             "spectra-crashes",
             wake,
-            move || Answer::Read(read(spectra.as_ref(), &cancel)),
+            move || Answer::Read(read(source.as_ref(), &cancel)),
             Answer::Read(Err(no_thread("read the crash reports"))),
         );
     }
@@ -682,14 +649,14 @@ impl App {
                 cancel: Arc::clone(&cancel),
             },
         ));
-        let spectra = Arc::clone(&c.spectra);
+        let source = Arc::clone(&c.source);
         let failed = Answer::Opened(file.clone(), Err(no_thread("open the report")));
         c.spawn(
             job,
             "spectra-crash-inspect",
             wake,
             move || {
-                let r = inspect(spectra.as_ref(), &file, &cancel).map(Box::new);
+                let r = inspect(source.as_ref(), &file, &cancel).map(Box::new);
                 Answer::Opened(file, r)
             },
             failed,
@@ -766,11 +733,20 @@ pub(crate) mod tests {
     pub const EMPTY: &str = include_str!("../tests/fixtures/crashes/empty.json");
     pub const NULL: &str = include_str!("../tests/fixtures/crashes/null.json");
 
-    /// Spectra standing in with set answers by `crash` subcommand (and, for `inspect`, by file),
-    /// recording what it was asked.
+    /// What the page asked its source for.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub enum Asked {
+        Signatures,
+        List,
+        Oom,
+        Inspect(String),
+    }
+
+    /// The command layer standing in with set answers (`crash <subcommand> --json` fixtures)
+    /// by listing (and, for `inspect`, by file), recording what it was asked. Nothing runs.
     pub struct Fake {
         pub replies: HashMap<String, Result<String, String>>,
-        pub calls: Mutex<Vec<Vec<String>>>,
+        pub calls: Mutex<Vec<Asked>>,
     }
 
     impl Fake {
@@ -794,33 +770,53 @@ pub(crate) mod tests {
             ])
         }
 
-        pub fn calls(&self) -> Vec<Vec<String>> {
+        pub fn calls(&self) -> Vec<Asked> {
             self.calls.lock().unwrap().clone()
         }
-    }
 
-    impl Spectra for Fake {
-        fn run(
+        fn answer<T: serde::de::DeserializeOwned>(
             &self,
-            args: &[String],
-            _: Duration,
+            asked: Asked,
             cancel: &AtomicBool,
-        ) -> Result<String, Failure> {
-            self.calls.lock().unwrap().push(args.to_vec());
+        ) -> Result<T, Failure> {
+            let key = match &asked {
+                Asked::Signatures => "signatures".to_owned(),
+                Asked::List => "list".to_owned(),
+                Asked::Oom => "oom".to_owned(),
+                Asked::Inspect(f) => format!("inspect {f}"),
+            };
+            self.calls.lock().unwrap().push(asked);
             if cancel.load(Ordering::Relaxed) {
                 return Err(Failure::Cancelled);
             }
-            let sub = args.get(1).map_or("", String::as_str);
-            let by_file = args.last().map(|f| format!("inspect {f}"));
-            let reply = by_file
-                .filter(|_| sub == "inspect")
-                .and_then(|k| self.replies.get(&k))
-                .or_else(|| self.replies.get(sub));
+            let reply = self.replies.get(&key).or_else(|| {
+                key.starts_with("inspect ")
+                    .then(|| self.replies.get("inspect"))
+                    .flatten()
+            });
             match reply {
-                Some(Ok(out)) => Ok(out.clone()),
+                Some(Ok(json)) => crate::jvm_tools::read(json).map_err(Failure::Failed),
                 Some(Err(why)) => Err(Failure::Failed(why.clone())),
-                None => Err(Failure::Failed(format!("no fake for {sub}"))),
+                None => Err(Failure::Failed(format!("no fake for {key}"))),
             }
+        }
+    }
+
+    impl Source for Fake {
+        fn signatures(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Signature>, Failure> {
+            self.answer(Asked::Signatures, cancel)
+        }
+
+        fn list(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Summary>, Failure> {
+            self.answer(Asked::List, cancel)
+        }
+
+        fn oom(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::OomKill>, Failure> {
+            self.answer(Asked::Oom, cancel)
+        }
+
+        fn inspect(&self, file: &str, cancel: &AtomicBool) -> Result<crashreport::Report, Failure> {
+            self.answer(Asked::Inspect(file.to_owned()), cancel)
         }
     }
 
@@ -962,7 +958,7 @@ pub(crate) mod tests {
             Some("list reports: permission denied")
         );
         assert!(c.kills.is_empty() && c.kills_error.is_none());
-        assert_eq!(fake.calls(), [signatures_args(), list_args(), oom_args()]);
+        assert_eq!(fake.calls(), [Asked::Signatures, Asked::List, Asked::Oom]);
 
         let broken = Fake::new(&[(
             "signatures",
@@ -979,5 +975,50 @@ pub(crate) mod tests {
             1,
             "nothing more runs after the signatures fail"
         );
+    }
+
+    /// The page's real source, in-process on fixed sources: a report in a DiagnosticReports
+    /// folder of the test's own. Nothing on this Mac is read or run.
+    #[test]
+    fn the_page_reads_and_decodes_reports_in_process() {
+        use crate::direct::fixed;
+
+        let root = fixed::root("crashes");
+        let file = format!(
+            "{}/Library/Logs/DiagnosticReports/Chat-2026-11-20-100000.ips",
+            fixed::HOME
+        );
+        let ips = concat!(
+            r#"{"app_name":"Chat","timestamp":"2026-11-20 10:00:00.00 -0500","bug_type":"309","incident_id":"INC-1","name":"Chat"}"#,
+            "\n",
+            r#"{"procName":"Chat","pid":4821,"exception":{"type":"EXC_BAD_ACCESS","signal":"SIGSEGV"},"faultingThread":0,"threads":[{"triggered":true,"frames":[]}],"usedImages":[]}"#,
+        );
+        fixed::file(&root, &file, ips.as_bytes());
+        let runner = fixed::runner();
+        let source = Direct(fixed::ctx(&root, runner.clone()));
+        let never = AtomicBool::new(false);
+        let c = read(&source, &never).expect("the listings read");
+        assert_eq!(c.signatures.len(), 1);
+        assert_eq!(c.signatures[0].process, "Chat");
+        assert_eq!(c.signatures[0].count, 1);
+        assert_eq!(c.signatures[0].file, file, "the latest report, to open");
+        assert_eq!(c.reports.len(), 1);
+        assert_eq!(c.reports[0].kind, "crash");
+        assert!(c.reports[0].at.is_some());
+        assert!(c.kills.is_empty() && c.kills_error.is_none());
+        let opened = inspect(&source, &file, &never).expect("the report decodes");
+        assert_eq!((opened.process.as_str(), opened.pid), ("Chat", Some(4821)));
+        assert!(opened.exception.starts_with("EXC_BAD_ACCESS"), "{opened:?}");
+        assert_eq!(opened.crashed.map(|t| t.index), Some(0));
+        match inspect(&source, "/Users/me/gone.ips", &never) {
+            Err(Failure::Failed(why)) => assert!(why.contains("gone.ips"), "{why}"),
+            other => panic!("{other:?}"),
+        }
+        assert!(
+            runner.calls().is_empty(),
+            "nothing ran: {:?}",
+            runner.calls()
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

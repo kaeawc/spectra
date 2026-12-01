@@ -1,0 +1,91 @@
+[
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "bootstrap",
+      "gui/501",
+      "/Users/user/Library/LaunchAgents/com.example.interval.plist"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "enable",
+      "gui/501/com.example.interval"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "gui/501"
+    ],
+    "stdout": "gui/501 = {\n\ttype = login\n\tservices = {\n\t\t      55      - \tcom.example.agent\n\t\t      77      - \tcom.example.args\n\t\t       0      1 \tcom.example.keep\n\t\t      31      - \tcom.example.notes.launcher\n\t\t       0      0 \tcom.example.toolbox\n\t}\n\n\tdisabled services = {\n\t}\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "gui/501"
+    ],
+    "stdout": "gui/501 = {\n\ttype = login\n\tservices = {\n\t\t      55      - \tcom.example.agent\n\t\t      77      - \tcom.example.args\n\t\t    4242      - \tcom.example.interval\n\t\t       0      1 \tcom.example.keep\n\t\t      31      - \tcom.example.notes.launcher\n\t\t       0      0 \tcom.example.toolbox\n\t}\n\n\tdisabled services = {\n\t}\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system"
+    ],
+    "stdout": "system = {\n\ttype = login\n\tservices = {\n\t\t       9      - \tcom.example.daemon\n\t\t     120      - \tcom.example.vpnd\n\t}\n\n\tdisabled services = {\n\t}\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print",
+      "system"
+    ],
+    "stdout": "system = {\n\ttype = login\n\tservices = {\n\t\t       9      - \tcom.example.daemon\n\t\t     120      - \tcom.example.vpnd\n\t}\n\n\tdisabled services = {\n\t}\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print-disabled",
+      "gui/501"
+    ],
+    "stdout": "disabled services = {\n\t\t\"com.example.demand\" =\u003e enabled\n\t\t\"com.example.interval\" =\u003e disabled\n\t\t\"com.example.notes.launcher\" =\u003e disabled\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print-disabled",
+      "gui/501"
+    ],
+    "stdout": "disabled services = {\n\t\t\"com.example.demand\" =\u003e enabled\n\t\t\"com.example.interval\" =\u003e enabled\n\t\t\"com.example.notes.launcher\" =\u003e disabled\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print-disabled",
+      "system"
+    ],
+    "stdout": "disabled services = {\n}\n",
+    "exit_code": 0
+  },
+  {
+    "name": "/bin/launchctl",
+    "args": [
+      "print-disabled",
+      "system"
+    ],
+    "stdout": "disabled services = {\n}\n",
+    "exit_code": 0
+  }
+]

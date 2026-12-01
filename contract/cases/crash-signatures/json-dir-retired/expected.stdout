@@ -1,0 +1,12 @@
+[
+  {
+    "process": "Old",
+    "exception": "EXC_BREAKPOINT (SIGTRAP)",
+    "top_frame": "Old`fatalError + 3",
+    "count": 1,
+    "first_seen": "2026-01-02 03:04:05.00 -0600",
+    "last_seen": "2026-01-02 03:04:05.00 -0600",
+    "sample_file": "/Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips",
+    "sample_incident": "INC-OLD"
+  }
+]

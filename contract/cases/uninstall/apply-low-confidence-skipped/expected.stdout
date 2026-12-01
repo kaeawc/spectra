@@ -1,0 +1,4 @@
+dry run: nothing was changed
+trash folder /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000
+would move /Applications/Foo.app -> /Users/user/.Trash/com.foo.app uninstalled 2026-11-20 120000/Foo.app
+skipped   /Users/user/Library/Application Support/Foo (low confidence (pass --include-low-confidence))

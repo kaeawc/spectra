@@ -1,0 +1,12 @@
+{
+  "pauses": 0,
+  "total_pause_ms": 0,
+  "max_pause_ms": 0,
+  "avg_pause_ms": 0,
+  "full_gc_count": 0,
+  "young_gc_count": 0,
+  "system_gc_count": 0,
+  "system_full_gc_count": 0,
+  "evacuation_failures": 0,
+  "causes": {}
+}

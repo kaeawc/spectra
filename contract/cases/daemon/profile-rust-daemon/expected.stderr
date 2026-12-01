@@ -1,0 +1,1 @@
+daemon RPC -32603: daemon.profile: runtime profiles are not available in the Rust build

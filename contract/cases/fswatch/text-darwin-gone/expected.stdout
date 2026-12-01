@@ -1,0 +1,23 @@
+04:00:00.500  modified file           200 B  /w/tree/a.log
+04:00:00.500  created  file             0 B  /w/tree/new.tmp
+04:00:00.500  removed  file            10 B  /w/tree/sub/c.dat
+04:00:00.500  created  file             1 B  /w/tree/sub/d.dat
+
+Summary: 4 events (2 created, 1 modified, 1 removed) under /w/tree over 1000ms (1 polls, interval 500ms, 8 entries tracked)
+WATCH ENDED EARLY: watched path no longer exists: read dir /w/tree: open /w/tree: no such file or directory
+Busiest files (top 4 of 4):
+      1  /w/tree/a.log
+         holders unavailable: owner lookup: no such file or directory: /w/tree/a.log
+      1  /w/tree/new.tmp
+         holders unavailable: owner lookup: no such file or directory: /w/tree/new.tmp
+      1  /w/tree/sub/c.dat
+      1  /w/tree/sub/d.dat
+         holders unavailable: owner lookup: no such file or directory: /w/tree/sub/d.dat
+Holders may be incomplete (not root, lookup timed out or was skipped); an empty list does not mean nobody has the file open
+Busiest directories (top 2 of 2):
+      2  /w/tree
+      2  /w/tree/sub
+Limitations:
+  - polling misses files that appear and vanish between polls
+  - multiple writes within one interval count as one modification
+  - holders are the processes with the file open when the watch ended, not necessarily the writers

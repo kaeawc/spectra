@@ -1,0 +1,8 @@
+{
+  "args": [
+    "snapshot",
+    "create",
+    "-h"
+  ],
+  "os": "darwin"
+}

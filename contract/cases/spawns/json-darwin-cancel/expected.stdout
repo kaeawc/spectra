@@ -1,0 +1,2 @@
+{"event":"start","time":"2026-11-23T04:00:02-06:00","pid":200,"ppid":100,"command":"make","parent_chain":["-zsh","launchd"]}
+{"type":"summary","starts":1,"exits":0,"polls":2,"skipped_ticks":0,"note":"polling misses processes that live for less than the interval","by_parent":[{"name":"-zsh[100]","count":1}],"by_command":[{"name":"make","count":1}],"by_parent_total":1,"by_command_total":1,"respawn_loops":[],"duration_seconds":2,"interval_seconds":1,"effective_interval_seconds":1,"shortest_lived":null}

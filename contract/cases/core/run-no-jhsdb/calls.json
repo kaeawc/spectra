@@ -1,0 +1,14 @@
+[
+  {
+    "name": "jhsdb",
+    "args": [
+      "jstack",
+      "--exe",
+      "/explicit/java",
+      "--core",
+      "/cores/core.103"
+    ],
+    "exit_code": -1,
+    "error": "exec: \"jhsdb\": executable file not found in $PATH"
+  }
+]

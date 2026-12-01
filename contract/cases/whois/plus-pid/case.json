@@ -1,0 +1,8 @@
+{
+  "args": [
+    "whois",
+    "--json",
+    "+0"
+  ],
+  "os": "darwin"
+}

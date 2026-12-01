@@ -1,0 +1,45 @@
+[
+  {
+    "name": "sysctl",
+    "args": [
+      "-n",
+      "vm.loadavg"
+    ],
+    "stdout": "{ 3.25 2.80 2.10 }\n",
+    "exit_code": 0
+  },
+  {
+    "name": "vm_stat",
+    "args": [],
+    "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               786432.\nPages active:                             500000.\nPages inactive:                           393216.\nPages speculative:                        393216.\nPages wired down:                         300000.\nPages stored in compressor:               100000.\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,ppid=,pcpu=,rss=,vsz=,uid=,user=,lstart=,command="
+    ],
+    "stdout": "    1     0   0.6    20480     420000     0 root           Fri Nov 20 10:00:00 2026 /sbin/launchd\n  900     1   2.1     5000  404000000   501 user           Sun Nov 22 04:00:00 2026 /usr/bin/ssh-agent\n  999 short row\n",
+    "exit_code": 0
+  },
+  {
+    "name": "ps",
+    "args": [
+      "-axwwo",
+      "pid=,comm="
+    ],
+    "stdout": "    1 /sbin/launchd\n",
+    "exit_code": 0
+  },
+  {
+    "name": "lsof",
+    "args": [
+      "-a",
+      "-d",
+      "cwd",
+      "-Fpn"
+    ],
+    "exit_code": 1
+  }
+]

@@ -1,0 +1,9 @@
+- id: dup
+  severity: info
+  match: "true"
+  message: one
+
+- id: dup
+  severity: info
+  match: "true"
+  message: two

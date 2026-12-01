@@ -45,7 +45,7 @@ pub fn page(s: &App, k: &Kit) -> El {
     let refresh = Button::new("Refresh")
         .variant(ButtonVariant::Outline)
         .disabled(c.reading())
-        .help("Runs spectra crash signatures, list and oom")
+        .help("Reads the crash signatures, recent reports and memory kills again")
         .on_press(|s: &mut App| s.read_crashes())
         .build(k)
         .key("cr-refresh");
@@ -377,7 +377,7 @@ fn item(
             Button::new(if opening { "Opening…" } else { "Open report" })
                 .variant(ButtonVariant::Outline)
                 .disabled(opening)
-                .help("Runs spectra crash inspect on this report")
+                .help("Decodes this report")
                 .on_press(|s: &mut App| s.open_crash_report())
                 .build(k)
                 .key(format!("{key}-open"))

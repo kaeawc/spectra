@@ -1,0 +1,66 @@
+4012:
+2026-11-26 10:00:00
+Full thread dump OpenJDK 64-Bit Server VM (21.0.6+7-LTS mixed mode, sharing):
+
+Threads class SMR info:
+_java_thread_list=0x0000600000c04000, length=6, elements={
+0x000000012a80e400, 0x000000012a811000
+}
+
+"main" #1 [8195] prio=5 os_prio=31 cpu=812.33ms elapsed=3600.12s tid=0x000000012a80e400 nid=8195 waiting on condition  [0x000000016fdfe000]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+	at java.lang.Thread.sleep0(java.base@21.0.6/Native Method)
+	at java.lang.Thread.sleep(java.base@21.0.6/Thread.java:509)
+	at com.example.Server.main(Server.java:42)
+
+"Reference Handler" #9 [26115] daemon prio=10 os_prio=31 cpu=0.21ms elapsed=3600.10s tid=0x000000012a811000 nid=26115 waiting on condition  [0x0000000170ef6000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.ref.Reference.waitForReferencePendingList(java.base@21.0.6/Native Method)
+
+"pool-1-thread-1" #31 [41987] prio=5 os_prio=31 cpu=15.02ms elapsed=3599.80s tid=0x000000012b008200 nid=41987 waiting on condition  [0x0000000171c1a000]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.6/Native Method)
+	- parking to wait for  <0x00000007ffd00a10> (a java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject)
+	at org.dep.Pool.take(Pool.java:77)
+	at com.example.Worker.run(Worker.java:19)
+
+"worker-a" #32 [42243] prio=5 os_prio=31 cpu=3.10ms elapsed=3599.70s tid=0x000000012b009000 nid=42243 waiting for monitor entry  [0x0000000171e26000]
+   java.lang.Thread.State: BLOCKED (on object monitor)
+	at com.example.Worker.transfer(Worker.java:55)
+	- waiting to lock <0x00000007ffe00001> (a java.lang.Object)
+	- locked <0x00000007ffe00002> (a java.lang.Object)
+	at com.example.Worker$$Lambda/0x0000000801043a00.run(Unknown Source)
+
+"worker-b" #33 [42499] prio=5 os_prio=31 cpu=3.30ms elapsed=3599.70s tid=0x000000012b009800 nid=42499 waiting for monitor entry  [0x0000000172032000]
+   java.lang.Thread.State: BLOCKED (on object monitor)
+	at com.example.Worker.transfer(Worker.java:55)
+	- waiting to lock <0x00000007ffe00002> (a java.lang.Object) owned by "worker-a" Id=32
+	- locked <0x00000007ffe00001> (a java.lang.Object)
+
+"vt-runner" #40 virtual prio=5 os_prio=31 cpu=0.02ms elapsed=12.00s tid=0x000000012b00a000 nid=43011 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+	at java.lang.VirtualThread.run(java.base@21.0.6/VirtualThread.java:309)
+
+"GC Thread#0" os_prio=31 cpu=4.11ms elapsed=3600.12s tid=0x000000012a608a90 nid=12547 runnable
+
+JNI global refs: 15, weak refs: 0
+
+
+Found one Java-level deadlock:
+=============================
+"worker-a":
+  waiting to lock monitor 0x0000600003208000 (object 0x00000007ffe00001, a java.lang.Object),
+  which is held by "worker-b"
+
+"worker-b":
+  waiting to lock monitor 0x0000600003208070 (object 0x00000007ffe00002, a java.lang.Object),
+  which is held by "worker-a"
+
+Java stack information for the threads listed above:
+===================================================
+"worker-a":
+	at com.example.Worker.transfer(Worker.java:55)
+	- waiting to lock <0x00000007ffe00001> (a java.lang.Object)
+
+Found 1 deadlock.
+

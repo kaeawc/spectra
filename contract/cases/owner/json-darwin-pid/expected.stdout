@@ -1,0 +1,26 @@
+{
+  "target": {
+    "kind": "pid",
+    "raw": "700",
+    "pid": 700
+  },
+  "holders": [
+    {
+      "pid": 700,
+      "user": "user",
+      "command": "-zsh",
+      "started": "2026-11-21T05:00:00-06:00",
+      "hold": "process",
+      "chain": [
+        {
+          "pid": 650,
+          "command": "Terminal"
+        },
+        {
+          "pid": 1,
+          "command": "launchd"
+        }
+      ]
+    }
+  ]
+}

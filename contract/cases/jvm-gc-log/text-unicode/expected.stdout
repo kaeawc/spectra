@@ -1,0 +1,5 @@
+GC log logs/unicode.log — 1 pauses, 1.5ms total, 1.5ms max, 1.50ms avg
+  Young/Mixed: 1   Full: 0   System.gc(): 0   evacuation failures: 0
+  Longest: GC(0) Pause Young (G1 Évacuation <Pause> & more) 1.500ms
+  Causes:
+       1  (G1 Évacuation <Pause> & more)

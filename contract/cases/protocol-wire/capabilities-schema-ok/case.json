@@ -1,0 +1,4 @@
+{
+  "input": "{\"schema\":{\"name\":\"spectra.capabilities\",\"version\":1},\"spectra_version\":\"1.2.3\",\"os\":\"darwin\",\"arch\":\"arm64\",\"interfaces\":[{\"name\":\"capabilities\",\"argv\":[\"spectra\",\"capabilities\",\"--json\"],\"output\":\"json\",\"result_schema\":{\"name\":\"spectra.capabilities\",\"version\":1}},{\"name\":\"inspect\",\"argv\":[\"spectra\",\"--json\"],\"output\":\"json\",\"result_schema\":{\"name\":\"spectra.inspect\",\"version\":1}},{\"name\":\"snapshot\",\"argv\":[\"spectra\",\"snapshot\",\"--json\"],\"output\":\"json\",\"result_schema\":{\"name\":\"spectra.snapshot\",\"version\":1}},{\"name\":\"version\",\"argv\":[\"spectra\",\"version\"],\"output\":\"text\"}]}",
+  "kind": "capabilities"
+}

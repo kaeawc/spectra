@@ -1,0 +1,483 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 130,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 129,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 128,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 135,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Engine.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 134,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Engine.framework/Versions",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 133,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Engine.framework/Versions/A",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 132,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Engine.framework/Versions/A/Engine",
+      "type": "file",
+      "size": 8248,
+      "blocks": 24,
+      "dev": 1,
+      "ino": 131,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Locked.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 143,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Locked.framework/Versions",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 142,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Locked.framework/Versions/A",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 141,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Locked.framework/Versions/A/Locked",
+      "type": "file",
+      "size": 56,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 140,
+      "mtime": 1780000000,
+      "denied": true
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Stripped.framework",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 139,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Stripped.framework/Versions",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 138,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Stripped.framework/Versions/A",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 137,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/Frameworks/Stripped.framework/Versions/A/Stripped",
+      "type": "file",
+      "size": 56,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 136,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Chatter.app/Contents/MacOS/Chatter",
+      "type": "file",
+      "size": 128,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Builds",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 149,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Builds/Stripped.framework.dSYM",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 148,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Builds/Stripped.framework.dSYM/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 147,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Builds/Stripped.framework.dSYM/Contents/Resources",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 146,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Builds/Stripped.framework.dSYM/Contents/Resources/DWARF",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 145,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Builds/Stripped.framework.dSYM/Contents/Resources/DWARF/Stripped",
+      "type": "file",
+      "size": 128,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 144,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/.Hidden-2026-11-14-000000.ips",
+      "type": "file",
+      "size": 534,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Broken-2026.ips",
+      "type": "file",
+      "size": 38,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Café-2026-11-13-131313.ips",
+      "type": "file",
+      "size": 785,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-20-093000.ips",
+      "type": "file",
+      "size": 3514,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-21-235959.ips",
+      "type": "file",
+      "size": 3514,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Chatter-2026-11-22-101500.ips",
+      "type": "file",
+      "size": 3516,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Empty.ips",
+      "type": "file",
+      "size": 3,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 154,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Gulp-2026-11-17-010203.ips",
+      "type": "file",
+      "size": 539,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Helper-2026-11-18-120000.ips",
+      "type": "file",
+      "size": 586,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Hungry-2026-11-23-070000.ips",
+      "type": "file",
+      "size": 592,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/JetsamEvent-2026-11-16-111111.ips",
+      "type": "file",
+      "size": 232,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Ledger-2026-11-19-080000.ips",
+      "type": "file",
+      "size": 567,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Legacy-2019.ips",
+      "type": "file",
+      "size": 64,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Linked-2026.ips",
+      "type": "symlink",
+      "size": 19,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000,
+      "target": "/nowhere/Linked.ips"
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Locked",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000,
+      "denied": true
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Mistyped.ips",
+      "type": "file",
+      "size": 50,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 153,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/NoTime-unknown.ips",
+      "type": "file",
+      "size": 549,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Null.ips",
+      "type": "file",
+      "size": 8,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 156,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Old.crash",
+      "type": "file",
+      "size": 17,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/OneLine.ips",
+      "type": "file",
+      "size": 16,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 155,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Retired",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Retired/Old-2026-01-02-030405.ips",
+      "type": "file",
+      "size": 563,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/Spinner-2026-11-15-121212.hang.ips",
+      "type": "file",
+      "size": 538,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/DiagnosticReports/power.diag",
+      "type": "file",
+      "size": 3,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/src",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 152,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/src/Chatter",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 151,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/src/Chatter/main.swift",
+      "type": "file",
+      "size": 8,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 150,
+      "mtime": 1780000000
+    }
+  ]
+}

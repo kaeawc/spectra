@@ -1,0 +1,81 @@
+{
+  "os": "linux",
+  "verdict": "throttled",
+  "evidence": "zone x86_pkg_temp 96°C ≥ passive trip 95°C",
+  "findings": [
+    {
+      "verdict": "throttled",
+      "evidence": "zone x86_pkg_temp 96°C ≥ passive trip 95°C"
+    },
+    {
+      "verdict": "throttled",
+      "evidence": "cooling device cooling_device1 (Processor) cur_state 2/10"
+    },
+    {
+      "verdict": "warm",
+      "evidence": "cooling device cooling_device2 (Fan) cur_state 10/10 (fan at maximum)"
+    },
+    {
+      "verdict": "throttled",
+      "evidence": "cpu0 scaling_max_freq 1200000 kHz \u003c 90% of cpuinfo_max_freq 3600000 kHz while a thermal zone is hot"
+    }
+  ],
+  "zones": [
+    {
+      "name": "thermal_zone0",
+      "type": "x86_pkg_temp",
+      "temp_c": 96,
+      "trips": [
+        {
+          "type": "passive",
+          "temp_c": 95
+        },
+        {
+          "type": "critical",
+          "temp_c": 105
+        }
+      ]
+    },
+    {
+      "name": "thermal_zone1",
+      "type": "acpitz",
+      "temp_c": 45
+    },
+    {
+      "name": "thermal_zone10",
+      "type": "",
+      "temp_c": 50
+    }
+  ],
+  "cooling_devices": [
+    {
+      "name": "cooling_device0",
+      "type": "Fan",
+      "cur_state": 1,
+      "max_state": 10
+    },
+    {
+      "name": "cooling_device1",
+      "type": "Processor",
+      "cur_state": 2,
+      "max_state": 10
+    },
+    {
+      "name": "cooling_device2",
+      "type": "Fan",
+      "cur_state": 10,
+      "max_state": 10
+    }
+  ],
+  "freq_caps": [
+    {
+      "cpu": "cpu0",
+      "scaling_max_khz": 1200000,
+      "cpuinfo_max_khz": 3600000
+    }
+  ],
+  "notes": [
+    "cooling device cooling_device0 (Fan) cur_state 1/10 (active, not a throttling signal)"
+  ],
+  "samples": 1
+}

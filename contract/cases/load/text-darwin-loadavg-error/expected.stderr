@@ -1,0 +1,1 @@
+spectra load: sysctl: sysctl -n vm.loadavg exited 1: sysctl: unknown oid 'vm.loadavg'

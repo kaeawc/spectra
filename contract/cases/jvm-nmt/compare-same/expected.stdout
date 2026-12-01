@@ -1,0 +1,93 @@
+{
+  "summary": {
+    "before_reserved_kib": 5755998,
+    "after_reserved_kib": 5755998,
+    "before_committed_kib": 340142,
+    "after_committed_kib": 340142,
+    "delta_reserved_kib": 0,
+    "delta_committed_kib": 0,
+    "categories": [
+      {
+        "name": "Class",
+        "before_reserved_kib": 1056908,
+        "after_reserved_kib": 1056908,
+        "before_committed_kib": 5004,
+        "after_committed_kib": 5004,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "Code",
+        "before_reserved_kib": 247869,
+        "after_reserved_kib": 247869,
+        "before_committed_kib": 7729,
+        "after_committed_kib": 7729,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "GC",
+        "before_reserved_kib": 206214,
+        "after_reserved_kib": 206214,
+        "before_committed_kib": 59482,
+        "after_committed_kib": 59482,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "Internal",
+        "before_reserved_kib": 543,
+        "after_reserved_kib": 543,
+        "before_committed_kib": 543,
+        "after_committed_kib": 543,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "Java Heap",
+        "before_reserved_kib": 4194304,
+        "after_reserved_kib": 4194304,
+        "before_committed_kib": 262144,
+        "after_committed_kib": 262144,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "Native Memory Tracking",
+        "before_reserved_kib": 1612,
+        "after_reserved_kib": 1612,
+        "before_committed_kib": 1612,
+        "after_committed_kib": 1612,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "Other",
+        "before_reserved_kib": 24608,
+        "after_reserved_kib": 24608,
+        "before_committed_kib": 24608,
+        "after_committed_kib": 24608,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "Symbol",
+        "before_reserved_kib": 6582,
+        "after_reserved_kib": 6582,
+        "before_committed_kib": 6582,
+        "after_committed_kib": 6582,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      },
+      {
+        "name": "Thread",
+        "before_reserved_kib": 25796,
+        "after_reserved_kib": 25796,
+        "before_committed_kib": 1104,
+        "after_committed_kib": 1104,
+        "delta_reserved_kib": 0,
+        "delta_committed_kib": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+Heap histogram for dumps/widget5.hprof — 5 instances, 120 bytes total live
+Top 1 largest classes:
+   1. com.acme.Widget                                             120 bytes           5 instances

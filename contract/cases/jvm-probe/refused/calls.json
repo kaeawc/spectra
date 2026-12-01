@@ -1,0 +1,11 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4017",
+      "VM.system_properties"
+    ],
+    "stdout": "4017:\nspectra.agent.port=41299\nspectra.agent.token=t0ken-fixture\n",
+    "exit_code": 0
+  }
+]

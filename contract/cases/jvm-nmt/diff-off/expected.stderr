@@ -1,0 +1,1 @@
+nmt diff: native memory tracking is not enabled (run `spectra jvm nmt baseline <pid>` first)

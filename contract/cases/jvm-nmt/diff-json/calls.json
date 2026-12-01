@@ -1,0 +1,12 @@
+[
+  {
+    "name": "jcmd",
+    "args": [
+      "4012",
+      "VM.native_memory",
+      "summary.diff"
+    ],
+    "stdout": "48213:\n\nNative Memory Tracking:\n\n(Omitting categories weighting less than 1KB)\n\nTotal: reserved=5790814KB +34816KB, committed=344242KB +4100KB\n\n-                 Java Heap (reserved=4194304KB, committed=262144KB)\n                            (mmap: reserved=4194304KB, committed=262144KB)\n\n-                     Class (reserved=1056922KB +14KB, committed=5018KB +14KB)\n                            (classes #6201)\n                            (malloc=154KB +14KB #9216 +196)\n                            (mmap: reserved=1056768KB, committed=4864KB)\n\n-                    Thread (reserved=58612KB +32816KB, committed=3204KB +2100KB)\n                            (thread #57 +32)\n                            (stack: reserved=58380KB +32704KB, committed=2972KB +1988KB)\n                            (malloc=184KB +112KB #312 +160)\n\n-                     Other (reserved=26608KB +2000KB, committed=26608KB +2000KB)\n                            (malloc=26608KB +2000KB #14 +2)\n\n-                  Internal (reserved=529KB -14KB, committed=529KB -14KB)\n                            (malloc=493KB -14KB #1390 -17)\n\n",
+    "exit_code": 0
+  }
+]

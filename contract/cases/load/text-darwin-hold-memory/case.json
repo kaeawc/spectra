@@ -1,0 +1,19 @@
+{
+  "args": [
+    "load",
+    "--top",
+    "2"
+  ],
+  "cpus": 8,
+  "cwd": "/Users/user/proj",
+  "exists": [
+    "/Users/user/wts/lane1/.git",
+    "/Users/user/wts/lane2/.git",
+    "/Users/user/other/app/.git"
+  ],
+  "memory_bytes": 17179869184,
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "page_size": 4096,
+  "tz_offset": -21600
+}

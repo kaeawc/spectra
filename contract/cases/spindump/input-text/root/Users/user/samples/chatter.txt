@@ -1,0 +1,21 @@
+Date/Time:        2026-11-23 04:00:00 -0600
+Duration:         2.01s
+Steps:            201
+
+Process:          Chatter [4012]
+Path:             /Applications/Chatter.app/Contents/MacOS/Chatter
+Architecture:     arm64
+
+  201  Thread_1001   DispatchQueue_1: com.apple.main-thread  (serial)
+    201  start + 1903 (dyld + 21631) [0x1a2b3c4d]
+      201  main + 128 (Chatter + 4096) [0x104a01000]
+        150  -[Renderer draw:] + 44 (Chatter + 8192) [0x104a02000]
+          150  CGContextFillRects + 12 (CoreGraphics + 100) [0x1b0000000]
+        51  -[Renderer idle] + 8 (Chatter + 9000) [0x104a03000]
+        12  $s7Chatter14RenderPipelineC4draw_2in5scale7optionsySo6CGRectV_So12CGContextRefa12CoreGraphics7CGFloatVtF + 8 (Chatter + 9100) [0x104a03100]
+
+Process:          helperd [55]
+Path:             /usr/libexec/helperd
+
+  40  Thread_2002
+    40  poll + 10 (libsystem_kernel.dylib + 20) [0x1c0000000]

@@ -1,0 +1,161 @@
+//! The admission decision (Go's `verdict.go`): backoff first, then hold, then admit.
+
+use std::fmt;
+
+/// The admission decision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Admit,
+    Hold,
+    Backoff,
+}
+
+impl Verdict {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Verdict::Admit => "admit",
+            Verdict::Hold => "hold",
+            Verdict::Backoff => "backoff",
+        }
+    }
+
+    /// The `spectra load` process exit status.
+    pub fn exit_code(self) -> i32 {
+        match self {
+            Verdict::Hold => 3,
+            Verdict::Backoff => 4,
+            Verdict::Admit => 0,
+        }
+    }
+}
+
+impl fmt::Display for Verdict {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+const GIB: f64 = (1u64 << 30) as f64;
+
+/// One point-in-time host measurement.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Reading {
+    pub load1: f64,
+    pub cpus: i64,
+    pub avail_bytes: u64,
+    /// False when available memory could not be read.
+    pub mem_known: bool,
+}
+
+/// The admission limits.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Thresholds {
+    pub max_load_per_cpu: f64,
+    /// GiB.
+    pub min_free_gb: f64,
+    /// GiB.
+    pub backoff_free_gb: f64,
+}
+
+/// A verdict plus the single number that decided it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Decision {
+    pub verdict: Verdict,
+    pub reason: String,
+    pub load_limit: f64,
+}
+
+/// Go's `Decide`. A reading exactly at a threshold passes it.
+pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
+    let cpus = r.cpus.max(1);
+    // The OS reports load to 2 decimals; round so 1.1 x 3 is 3.30, not 3.3000000000000003.
+    let limit = (t.max_load_per_cpu * cpus as f64 * 100.0).round() / 100.0;
+    let avail_gb = r.avail_bytes as f64 / GIB;
+    let (verdict, reason) = if r.mem_known && avail_gb < t.backoff_free_gb {
+        (
+            Verdict::Backoff,
+            format!("available memory {} GiB is below the backoff threshold {} GiB", fmt_f(avail_gb, 1), fmt_f(t.backoff_free_gb, 1)),
+        )
+    } else if r.load1 >= limit {
+        (
+            Verdict::Hold,
+            format!(
+                "1-minute load {} is at or above the limit {} ({} x {cpus} CPUs)",
+                fmt_f(r.load1, 2),
+                fmt_f(limit, 2),
+                fmt_g(t.max_load_per_cpu, 2)
+            ),
+        )
+    } else if !r.mem_known {
+        // Fail closed: this gates starting more work.
+        (Verdict::Hold, "available memory could not be read".to_string())
+    } else if avail_gb < t.min_free_gb {
+        (Verdict::Hold, format!("available memory {} GiB is below the minimum {} GiB", fmt_f(avail_gb, 1), fmt_f(t.min_free_gb, 1)))
+    } else {
+        (
+            Verdict::Admit,
+            format!(
+                "1-minute load {} is below the limit {} and available memory {} GiB is at least {} GiB",
+                fmt_f(r.load1, 2),
+                fmt_f(limit, 2),
+                fmt_f(avail_gb, 1),
+                fmt_f(t.min_free_gb, 1)
+            ),
+        )
+    };
+    Decision { verdict, reason, load_limit: limit }
+}
+
+/// Go's `%.<prec>f`: like Rust's, except that NaN and the infinities print as Go prints them.
+pub fn fmt_f(v: f64, prec: usize) -> String {
+    if v.is_nan() {
+        "NaN".to_string()
+    } else if v.is_infinite() {
+        if v > 0.0 { "+Inf" } else { "-Inf" }.to_string()
+    } else {
+        format!("{v:.prec$}")
+    }
+}
+
+/// Go's `%.<prec>g` for a finite float (`NaN`, `+Inf` and `-Inf` as Go prints them): `prec`
+/// significant digits with trailing zeros dropped, in exponent form when the decimal exponent is
+/// below -4 or at least `prec`.
+pub fn fmt_g(v: f64, prec: usize) -> String {
+    if v.is_nan() {
+        return "NaN".to_string();
+    }
+    if v.is_infinite() {
+        return if v > 0.0 { "+Inf" } else { "-Inf" }.to_string();
+    }
+    let prec = prec.max(1);
+    let sci = format!("{:.*e}", prec - 1, v);
+    let (mantissa, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
+    let exp: i32 = exp.parse().unwrap_or(0);
+    let neg = mantissa.starts_with('-');
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let digits = digits.trim_end_matches('0');
+    let digits = if digits.is_empty() { "0" } else { digits };
+    let nd = digits.len() as i32;
+    let sign = if neg { "-" } else { "" };
+    let mut eprec = prec as i32;
+    // dp is the decimal point position: the value is 0.<digits> x 10^dp.
+    let dp = exp + 1;
+    if eprec > nd && nd >= dp {
+        eprec = nd;
+    }
+    if digits == "0" {
+        return format!("{sign}0");
+    }
+    if exp < -4 || exp >= eprec {
+        let frac = if nd > 1 { format!(".{}", &digits[1..]) } else { String::new() };
+        let sign_e = if exp < 0 { '-' } else { '+' };
+        return format!("{sign}{}{frac}e{sign_e}{:02}", &digits[..1], exp.abs());
+    }
+    if dp <= 0 {
+        return format!("{sign}0.{}{digits}", "0".repeat((-dp) as usize));
+    }
+    if dp >= nd {
+        return format!("{sign}{digits}{}", "0".repeat((dp - nd) as usize));
+    }
+    format!("{sign}{}.{}", &digits[..dp as usize], &digits[dp as usize..])
+}

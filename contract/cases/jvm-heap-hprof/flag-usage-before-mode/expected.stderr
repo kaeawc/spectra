@@ -1,0 +1,2 @@
+usage: spectra jvm heap-hprof [--json] [--suspects N] [--retained | --leak-suspects [--threshold P] [--file-issues] | --paths <id|class> [--max-paths N]] <file.hprof>
+       spectra jvm heap-hprof compare [--json] [--suspects N] <before.hprof> <after.hprof>

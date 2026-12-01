@@ -1,7 +1,6 @@
 //! An app's bundle as `spectra --json <App.app>` describes it: what it's built with, how it's
 //! signed, what it may do and has been allowed to do, what it installs and what it stores.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use serde::{Deserialize, Deserializer};
@@ -13,38 +12,64 @@ pub(crate) fn nullable<'de, D: Deserializer<'de>, T: Default + Deserialize<'de>>
     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default, rename_all = "PascalCase")]
-pub struct Storage {
-    pub application_support: u64,
-    pub caches: u64,
-    pub containers: u64,
-    pub group_containers: u64,
-    #[serde(rename = "HTTPStorages")]
-    pub http_storages: u64,
-    #[serde(rename = "WebKit")]
-    pub webkit: u64,
-    pub logs: u64,
-    pub preferences: u64,
-    pub total: u64,
-    #[serde(deserialize_with = "nullable")]
-    pub paths: Vec<String>,
+/// An app's bundle, as the command layer's `inspect` reads it.
+pub type Bundle = spectra_macos::detect::Result;
+
+/// What the app keeps in the usual places.
+pub type Storage = spectra_macos::detect::StorageFootprint;
+
+/// The bundles inside it.
+pub type Helpers = spectra_macos::detect::Helpers;
+
+/// A size the page shows: a negative one, which nothing measures, as none.
+fn bytes(n: i64) -> u64 {
+    u64::try_from(n).unwrap_or(0)
 }
 
-impl Storage {
+static NO_STORAGE: Storage = Storage {
+    application_support: 0,
+    caches: 0,
+    containers: 0,
+    group_containers: 0,
+    http_storages: 0,
+    web_kit: 0,
+    logs: 0,
+    preferences: 0,
+    total: 0,
+    paths: Vec::new(),
+};
+
+static NO_HELPERS: Helpers = Helpers {
+    helper_apps: Vec::new(),
+    xpc_services: Vec::new(),
+    plugins: Vec::new(),
+};
+
+/// The figures the page shows from what it keeps on disk.
+pub trait StorageFigures {
+    fn total_bytes(&self) -> u64;
     /// The places it keeps data, largest first, the empty ones left out.
-    pub fn parts(&self) -> Vec<(&'static str, u64)> {
+    fn parts(&self) -> Vec<(&'static str, u64)>;
+}
+
+impl StorageFigures for Storage {
+    fn total_bytes(&self) -> u64 {
+        bytes(self.total)
+    }
+
+    fn parts(&self) -> Vec<(&'static str, u64)> {
         let mut v: Vec<(&'static str, u64)> = [
             ("Containers", self.containers),
             ("Group containers", self.group_containers),
             ("Application Support", self.application_support),
             ("Caches", self.caches),
             ("HTTP storage", self.http_storages),
-            ("WebKit", self.webkit),
+            ("WebKit", self.web_kit),
             ("Logs", self.logs),
             ("Preferences", self.preferences),
         ]
         .into_iter()
+        .map(|(n, b)| (n, bytes(b)))
         .filter(|(_, b)| *b > 0)
         .collect();
         v.sort_by_key(|p| std::cmp::Reverse(p.1));
@@ -52,78 +77,31 @@ impl Storage {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default, rename_all = "PascalCase")]
-pub struct Helpers {
-    #[serde(deserialize_with = "nullable")]
-    pub helper_apps: Vec<String>,
-    #[serde(rename = "XPCServices", deserialize_with = "nullable")]
-    pub xpc_services: Vec<String>,
-    #[serde(deserialize_with = "nullable")]
-    pub plugins: Vec<String>,
+/// Whether it carries any bundles of its own.
+pub trait HelperFigures {
+    fn is_empty(&self) -> bool;
 }
 
-impl Helpers {
-    pub fn is_empty(&self) -> bool {
+impl HelperFigures for Helpers {
+    fn is_empty(&self) -> bool {
         self.helper_apps.is_empty() && self.xpc_services.is_empty() && self.plugins.is_empty()
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default, rename_all = "PascalCase")]
-pub struct LoginItem {
-    pub path: String,
-    pub label: String,
-    /// `user` or `system`.
-    pub scope: String,
-    pub daemon: bool,
-    pub run_at_load: bool,
-    pub keep_alive: bool,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default, rename_all = "PascalCase")]
-pub struct Bundle {
-    pub path: String,
-    #[serde(rename = "UI")]
-    pub ui: String,
-    pub runtime: String,
-    pub language: String,
-    pub confidence: String,
-    #[serde(deserialize_with = "nullable")]
-    pub signals: Vec<String>,
-    #[serde(rename = "BundleID")]
-    pub bundle_id: String,
-    pub app_version: String,
-    pub build_number: String,
-    #[serde(deserialize_with = "nullable")]
-    pub framework_versions: BTreeMap<String, String>,
-    #[serde(deserialize_with = "nullable")]
-    pub architectures: Vec<String>,
-    pub bundle_size_bytes: u64,
-    #[serde(rename = "TeamID")]
-    pub team_id: String,
-    #[serde(rename = "MASReceipt")]
-    pub mas_receipt: bool,
-    pub hardened_runtime: bool,
-    pub sandboxed: bool,
-    #[serde(deserialize_with = "nullable")]
-    pub entitlements: Vec<String>,
-    #[serde(deserialize_with = "nullable")]
-    pub storage: Storage,
-    #[serde(deserialize_with = "nullable")]
-    pub helpers: Helpers,
-    #[serde(deserialize_with = "nullable")]
-    pub login_items: Vec<LoginItem>,
-    #[serde(deserialize_with = "nullable")]
-    pub granted_permissions: Vec<String>,
-    pub gatekeeper_status: String,
-    pub gatekeeper_source: String,
-}
-
-impl Bundle {
+/// The figures the page shows from a [`Bundle`].
+pub trait BundleFigures {
     /// What it's built with: `Electron · Node+Chromium · TypeScript/JS`, repeats left out.
-    pub fn built_with(&self) -> String {
+    fn built_with(&self) -> String;
+    fn version(&self) -> String;
+    fn size_bytes(&self) -> u64;
+    /// What it keeps on disk; nothing when none was found.
+    fn footprint(&self) -> &Storage;
+    /// The bundles it carries; none when it has none.
+    fn sub_bundles(&self) -> &Helpers;
+}
+
+impl BundleFigures for Bundle {
+    fn built_with(&self) -> String {
         let mut parts: Vec<&str> = Vec::new();
         for p in [
             self.ui.as_str(),
@@ -141,13 +119,25 @@ impl Bundle {
         }
     }
 
-    pub fn version(&self) -> String {
+    fn version(&self) -> String {
         match (self.app_version.is_empty(), self.build_number.is_empty()) {
             (true, _) => "Unknown".into(),
             (false, true) => self.app_version.clone(),
             (false, false) if self.build_number == self.app_version => self.app_version.clone(),
             (false, false) => format!("{} (build {})", self.app_version, self.build_number),
         }
+    }
+
+    fn size_bytes(&self) -> u64 {
+        bytes(self.bundle_size_bytes)
+    }
+
+    fn footprint(&self) -> &Storage {
+        self.storage.as_ref().unwrap_or(&NO_STORAGE)
+    }
+
+    fn sub_bundles(&self) -> &Helpers {
+        self.helpers.as_ref().unwrap_or(&NO_HELPERS)
     }
 }
 
@@ -176,66 +166,122 @@ pub fn permission_label(raw: &str) -> String {
     known.to_owned()
 }
 
-pub fn parse(json: &str) -> Result<Bundle, String> {
-    let all: Vec<Bundle> =
-        serde_json::from_str(json).map_err(|e| format!("Couldn't read Spectra's output: {e}"))?;
-    all.into_iter()
-        .next()
-        .ok_or_else(|| "Spectra described no bundle.".to_owned())
-}
-
 /// How long reading a bundle may take; a big one with a lot stored takes a few seconds.
 pub const DEADLINE: Duration = Duration::from_secs(60);
 
-pub fn args(path: &str) -> Vec<String> {
-    vec!["--json".into(), path.into()]
+/// What the command layer is asked for: the one bundle at `path`, signature-based Gatekeeper
+/// only and no network scan, as `spectra --json <path>` reads it.
+pub fn options(path: &str) -> spectra_cli::inspect::Options {
+    spectra_cli::inspect::Options {
+        paths: vec![path.to_owned()],
+        ..spectra_cli::inspect::Options::default()
+    }
+}
+
+/// The bundle an inspection of one path found, or why it found none: the failure as `spectra`
+/// printed it, `<path>: <why>`.
+pub fn found(report: spectra_cli::inspect::Report) -> Result<Bundle, String> {
+    if let Some(f) = report.failures.into_iter().next() {
+        return Err(format!("{}: {}", f.path, f.error));
+    }
+    report
+        .results
+        .into_iter()
+        .next()
+        .ok_or_else(|| "Spectra described no bundle.".to_owned())
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use spectra_macos::detect::LoginItem;
+    use std::collections::BTreeMap;
 
-    /// Shaped like `spectra --json` on an Electron app, with names changed.
-    pub const CHAT: &str = r#"[{"Path":"/Applications/Chat.app","UI":"Electron","Runtime":"Node+Chromium","Language":"TypeScript/JS",
-        "Packaging":"","Confidence":"high","Signals":["Electron Framework.framework present"],"NativeModules":null,"ObjC":null,"Rust":null,
-        "BundleID":"com.example.chat","AppVersion":"4.47.72","BuildNumber":"447000072","ElectronVersion":"39.2.7",
-        "FrameworkVersions":{"Electron":"39.2.7"},"Architectures":["arm64"],"BundleSizeBytes":247373824,"ApparentSizeBytes":520711104,
-        "TeamID":"ABCDE12345","SparkleFeedURL":"","MASReceipt":true,"HardenedRuntime":true,"Sandboxed":true,
-        "Entitlements":["app-sandbox","network.client","device.camera"],
-        "Storage":{"ApplicationSupport":0,"Caches":1024,"Containers":1448222720,"GroupContainers":0,"HTTPStorages":0,"WebKit":0,"Logs":0,
-                   "Preferences":0,"Total":1448223744,"Paths":["/Users/someone/Library/Containers/com.example.chat"]},
-        "NetworkEndpoints":null,"PrivacyDescriptions":{"NSCameraUsageDescription":"For video calls."},"Dependencies":null,
-        "Helpers":{"HelperApps":["Chat Helper","Chat Helper (GPU)"],"XPCServices":null,"Plugins":null},
-        "LoginItems":[{"Path":"/Library/LaunchAgents/com.example.chat.updater.plist","Label":"com.example.chat.updater","Scope":"system",
-                       "Daemon":false,"RunAtLoad":true,"KeepAlive":false}],
-        "RunningProcesses":[{"PID":681,"RSSKiB":440400,"Command":"Contents/MacOS/Chat","StartTime":"2026-11-20T02:59:16-05:00"}],
-        "GrantedPermissions":["Camera","ScreenCapture"],"AppStartedAt":"2026-11-20T02:59:16-05:00","AppUptimeSeconds":10355,
-        "GatekeeperStatus":"accepted","GatekeeperSource":"Mac App Store"}]"#;
+    fn strings(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| (*s).to_owned()).collect()
+    }
 
-    /// Shaped like Calculator's: nulls where there's nothing.
-    const SPARSE: &str = r#"[{"Path":"/System/Applications/Calc.app","UI":"SwiftUI","Runtime":"Swift","Language":"Swift",
-        "Signals":null,"BundleID":"com.example.calc","AppVersion":"12.0","BuildNumber":"225","FrameworkVersions":null,
-        "Architectures":["arm64","x86_64"],"Entitlements":null,"Storage":null,"Helpers":null,"LoginItems":null,
-        "GrantedPermissions":null,"GatekeeperStatus":"accepted","GatekeeperSource":"Apple System"}]"#;
+    /// Shaped like what the command layer reads from an Electron app, with names changed.
+    pub fn chat() -> Bundle {
+        Bundle {
+            path: "/Applications/Chat.app".into(),
+            ui: "Electron".into(),
+            runtime: "Node+Chromium".into(),
+            language: "TypeScript/JS".into(),
+            confidence: "high".into(),
+            signals: strings(&["Electron Framework.framework present"]),
+            bundle_id: "com.example.chat".into(),
+            app_version: "4.47.72".into(),
+            build_number: "447000072".into(),
+            electron_version: "39.2.7".into(),
+            framework_versions: BTreeMap::from([("Electron".to_owned(), "39.2.7".to_owned())]),
+            architectures: strings(&["arm64"]),
+            bundle_size_bytes: 247_373_824,
+            apparent_size_bytes: 520_711_104,
+            team_id: "ABCDE12345".into(),
+            mas_receipt: true,
+            hardened_runtime: true,
+            sandboxed: true,
+            entitlements: strings(&["app-sandbox", "network.client", "device.camera"]),
+            storage: Some(Storage {
+                caches: 1024,
+                containers: 1_448_222_720,
+                total: 1_448_223_744,
+                paths: strings(&["/Users/someone/Library/Containers/com.example.chat"]),
+                ..Storage::default()
+            }),
+            privacy_descriptions: BTreeMap::from([(
+                "NSCameraUsageDescription".to_owned(),
+                "For video calls.".to_owned(),
+            )]),
+            helpers: Some(Helpers {
+                helper_apps: strings(&["Chat Helper", "Chat Helper (GPU)"]),
+                ..Helpers::default()
+            }),
+            login_items: vec![LoginItem {
+                path: "/Library/LaunchAgents/com.example.chat.updater.plist".into(),
+                label: "com.example.chat.updater".into(),
+                scope: "system".into(),
+                run_at_load: true,
+                ..LoginItem::default()
+            }],
+            granted_permissions: strings(&["Camera", "ScreenCapture"]),
+            gatekeeper_status: "accepted".into(),
+            gatekeeper_source: "Mac App Store".into(),
+            ..Bundle::default()
+        }
+    }
+
+    /// Shaped like Calculator's: nothing where there's nothing.
+    fn sparse() -> Bundle {
+        Bundle {
+            path: "/System/Applications/Calc.app".into(),
+            ui: "SwiftUI".into(),
+            runtime: "Swift".into(),
+            language: "Swift".into(),
+            bundle_id: "com.example.calc".into(),
+            app_version: "12.0".into(),
+            build_number: "225".into(),
+            architectures: strings(&["arm64", "x86_64"]),
+            gatekeeper_status: "accepted".into(),
+            gatekeeper_source: "Apple System".into(),
+            ..Bundle::default()
+        }
+    }
 
     #[test]
-    fn parses_an_apps_bundle() {
-        let b = parse(CHAT).unwrap();
-        assert_eq!(b.bundle_id, "com.example.chat");
+    fn shows_an_apps_bundle() {
+        let b = chat();
         assert_eq!(b.built_with(), "Electron · Node+Chromium · TypeScript/JS");
         assert_eq!(b.version(), "4.47.72 (build 447000072)");
+        assert_eq!(b.size_bytes(), 247_373_824);
+        assert_eq!(b.sub_bundles().helper_apps.len(), 2);
+        assert!(!b.sub_bundles().is_empty());
         assert_eq!(
-            b.framework_versions.get("Electron").map(String::as_str),
-            Some("39.2.7")
-        );
-        assert!(b.hardened_runtime && b.sandboxed && b.mas_receipt);
-        assert_eq!(b.helpers.helper_apps.len(), 2);
-        assert_eq!(b.login_items[0].label, "com.example.chat.updater");
-        assert!(b.login_items[0].run_at_load);
-        assert_eq!(
-            b.storage.parts(),
+            b.footprint().parts(),
             [("Containers", 1_448_222_720), ("Caches", 1024)]
         );
+        assert_eq!(b.footprint().total_bytes(), 1_448_223_744);
         let granted: Vec<String> = b
             .granted_permissions
             .iter()
@@ -245,29 +291,113 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn nulls_read_as_empty() {
-        let b = parse(SPARSE).unwrap();
+    fn nothing_found_reads_as_empty() {
+        let b = sparse();
         assert_eq!(
             b.built_with(),
             "SwiftUI · Swift",
             "the language repeats the runtime"
         );
-        assert!(
-            b.entitlements.is_empty()
-                && b.login_items.is_empty()
-                && b.granted_permissions.is_empty()
+        assert!(b.sub_bundles().is_empty());
+        assert_eq!(b.footprint().total_bytes(), 0);
+        assert!(b.footprint().parts().is_empty());
+        let odd = Bundle {
+            bundle_size_bytes: -1,
+            app_version: "3".into(),
+            build_number: "3".into(),
+            ..Bundle::default()
+        };
+        assert_eq!(odd.size_bytes(), 0, "a size below zero reads as none");
+        assert_eq!(
+            odd.version(),
+            "3",
+            "a build number like the version isn't repeated"
         );
-        assert!(b.helpers.is_empty());
-        assert_eq!(b.storage.total, 0);
-        assert!(parse("[]").is_err());
-        assert!(parse("nope").is_err());
+        assert_eq!(Bundle::default().built_with(), "Unknown");
     }
 
     #[test]
-    fn reads_the_bundle_it_is_given() {
+    fn reads_the_one_bundle_it_is_given_with_the_cli_defaults() {
+        let o = options("/Applications/Chat.app");
+        assert_eq!(o.paths, ["/Applications/Chat.app"]);
+        assert!(!o.all && !o.scan_network && !o.assess_gatekeeper);
+    }
+
+    #[test]
+    fn a_failed_inspection_says_which_bundle_and_why() {
+        use spectra_cli::inspect::{Failure, Report};
+        let failed = Report {
+            failures: vec![Failure {
+                path: "/Applications/Gone.app".into(),
+                error: "stat /Applications/Gone.app: no such file or directory".into(),
+            }],
+            ..Report::default()
+        };
         assert_eq!(
-            args("/Applications/Chat.app"),
-            ["--json", "/Applications/Chat.app"]
+            found(failed).unwrap_err(),
+            "/Applications/Gone.app: stat /Applications/Gone.app: no such file or directory"
         );
+        assert!(found(Report::default()).is_err());
+        let one = Report {
+            results: vec![chat()],
+            ..Report::default()
+        };
+        assert_eq!(found(one).unwrap().bundle_id, "com.example.chat");
+    }
+
+    /// The page's real reader, in-process on fixed sources: a bundle in a folder of the test's
+    /// own and a scripted `plutil`. Nothing on this Mac is read or run.
+    #[test]
+    fn the_page_reads_a_bundle_in_process() {
+        use crate::direct::fixed;
+        use crate::inspect::{Direct, Failure, Host};
+        use spectra_base::proc::match_exact;
+        use std::sync::atomic::AtomicBool;
+
+        let root = fixed::root("bundle");
+        fixed::file(
+            &root,
+            "/Applications/Chat.app/Contents/Info.plist",
+            b"<plist/>",
+        );
+        fixed::file(
+            &root,
+            "/Applications/Chat.app/Contents/MacOS/Chat",
+            b"\xcf\xfa\xed\xfe",
+        );
+        let runner = fixed::runner();
+        runner.on_stdout(
+            match_exact(
+                "plutil",
+                &[
+                    "-convert",
+                    "json",
+                    "-o",
+                    "-",
+                    "/Applications/Chat.app/Contents/Info.plist",
+                ],
+            ),
+            r#"{"CFBundleExecutable":"Chat","CFBundleIdentifier":"com.example.chat","CFBundleShortVersionString":"4.47.72","CFBundleVersion":"447000072"}"#,
+        );
+        let host = Direct(fixed::ctx(&root, runner.clone()));
+        let never = AtomicBool::new(false);
+        let b = host
+            .bundle("/Applications/Chat.app", DEADLINE, &never)
+            .expect("the bundle reads");
+        assert_eq!(b.path, "/Applications/Chat.app");
+        assert_eq!(b.bundle_id, "com.example.chat");
+        assert_eq!(b.version(), "4.47.72 (build 447000072)");
+        assert!(
+            runner.calls().iter().all(|c| c.name != "spctl"),
+            "Gatekeeper is predicted from the signature, never assessed"
+        );
+        match host.bundle("/Applications/Gone.app", DEADLINE, &never) {
+            Err(Failure::Failed(why)) => assert!(
+                why.starts_with("/Applications/Gone.app: stat /Applications/Gone.app"),
+                "{why}"
+            ),
+            other => panic!("{other:?}"),
+        }
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

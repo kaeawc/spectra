@@ -1,0 +1,47 @@
+[
+  {
+    "Path": "/Applications/Composer.app",
+    "UI": "ComposeDesktop",
+    "Runtime": "JVM",
+    "Language": "Kotlin",
+    "Packaging": "",
+    "Confidence": "high",
+    "Signals": [
+      "bundled JVM at Contents/runtime",
+      "libskiko-macos-*.dylib"
+    ],
+    "NativeModules": null,
+    "ObjC": null,
+    "Rust": null,
+    "BundleID": "org.example.composer",
+    "AppVersion": "",
+    "BuildNumber": "",
+    "ElectronVersion": "",
+    "FrameworkVersions": null,
+    "Architectures": null,
+    "BundleSizeBytes": 24576,
+    "ApparentSizeBytes": 164,
+    "TeamID": "",
+    "SparkleFeedURL": "",
+    "MASReceipt": false,
+    "HardenedRuntime": false,
+    "Sandboxed": false,
+    "Entitlements": null,
+    "Storage": null,
+    "NetworkEndpoints": null,
+    "PrivacyDescriptions": null,
+    "Dependencies": {
+      "ThirdPartyFrameworks": null,
+      "NPMPackages": null,
+      "JavaJars": 2
+    },
+    "Swift": null,
+    "PythonApp": null,
+    "Helpers": null,
+    "LoginItems": null,
+    "RunningProcesses": null,
+    "GrantedPermissions": null,
+    "GatekeeperStatus": "",
+    "GatekeeperSource": ""
+  }
+]

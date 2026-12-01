@@ -1,0 +1,6 @@
+Idle holders under /Users/user/wts/lane1 (alive >= 600s, tree CPU < 1.00% over 5000ms):
+  20  user  slot  age 43m25s  cpu 0.00% (tree 0.20%)
+      cwd: /Users/user/wts/lane1
+      cmd: /usr/local/bin/slot run --lane 1
+      parents: launchd (1)
+      child 21  slot  cpu 0.20%

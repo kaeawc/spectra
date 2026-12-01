@@ -1,0 +1,12 @@
+{
+  "args": [
+    "--json",
+    "--interval",
+    "500ms",
+    "--duration",
+    "1500ms"
+  ],
+  "now": "2026-11-23T10:00:00Z",
+  "os": "darwin",
+  "tz_offset": -21600
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "/usr/bin/vmmap",
+    "args": [
+      "--summary",
+      "4012"
+    ],
+    "exit_code": -1,
+    "error": "fork/exec /usr/bin/vmmap: no such file or directory"
+  }
+]

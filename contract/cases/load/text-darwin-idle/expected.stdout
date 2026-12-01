@@ -1,0 +1,14 @@
+verdict  ADMIT  1-minute load 3.25 is below the limit 12.00 and available memory 24.0 GiB is at least 8.0 GiB
+load     3.25  8 CPUs, limit 12.00
+memory   24.0 GiB available  min 8.0, backoff 4.0
+cpu      recent average (ps decaying average)
+cause    none  host is idle: leading group uses under 10% CPU
+top-cpu     900    2.1% cpu        5 MB  ssh-agent  unknown
+top-cpu       1    0.6% cpu       20 MB  launchd  unknown
+top-rss       1    0.6% cpu       20 MB  launchd  unknown
+top-rss     900    2.1% cpu        5 MB  ssh-agent  unknown
+family     2.1% cpu        5 MB    1 procs  ssh-agent (other)
+family     0.6% cpu       20 MB    1 procs  launchd (other)
+dir        2.7% cpu       25 MB    2 procs  unknown (cwd unreadable)
+devices  0 booted (0 simulators, 0 emulators), 0 in the last 5m0s
+elapsed  0 ms

@@ -1,0 +1,11 @@
+[
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ],
+    "stderr": "Failed to connect to bus: No medium found\n",
+    "exit_code": 1
+  }
+]

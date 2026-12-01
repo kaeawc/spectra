@@ -44,6 +44,10 @@ or failed to move some.
 // uninstallOptions is the seam tests replace with a fixture tree.
 var uninstallOptions = uninstall.DefaultOptions
 
+// uninstallReadFile reads the plan file; the contract tests serve it from
+// their fixture tree.
+var uninstallReadFile = os.ReadFile
+
 func runUninstall(args []string) int {
 	return runUninstallWithIO(args, os.Stdout, os.Stderr, uninstallOptions)
 }
@@ -174,7 +178,7 @@ func moveFailures(res uninstall.Result) int {
 }
 
 func readUninstallPlan(path string) (uninstall.Plan, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := uninstallReadFile(filepath.Clean(path))
 	if err != nil {
 		return uninstall.Plan{}, fmt.Errorf("read plan: %w", err)
 	}

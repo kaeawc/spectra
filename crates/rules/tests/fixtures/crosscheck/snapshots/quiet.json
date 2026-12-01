@@ -1,0 +1,62 @@
+{
+  "id": "fixture-quiet",
+  "taken_at": "2026-11-01T12:00:00Z",
+  "kind": "baseline",
+  "host": {
+    "hostname": "quiet",
+    "ram_bytes": 0
+  },
+  "toolchains": {
+    "jdks": [
+      {
+        "install_id": "a",
+        "path": "/opt/jdk",
+        "version_major": 21
+      }
+    ],
+    "env": {
+      "java_home": "/opt/jdk/Contents/Home"
+    }
+  },
+  "jvms": [
+    {
+      "pid": 7,
+      "main_class": "Tight",
+      "jdk_version": "21",
+      "vm_args": "-Xmx4g -XX:MaxHeapFreeRatio=10",
+      "gc": {
+        "oc": 100,
+        "ou": 99,
+        "fgc": 10,
+        "fgct": 5
+      }
+    },
+    {
+      "pid": 8,
+      "main_class": "Flat",
+      "jdk_version": "21",
+      "vm_args": "-Xmx4g -XX:+HeapDumpOnOutOfMemoryError",
+      "gc": {
+        "oc": 100,
+        "ou": 95
+      }
+    }
+  ],
+  "jvm_history": [
+    {
+      "pid": 8,
+      "at": "2026-11-01T11:00:00Z",
+      "old_gen_pct": 95
+    },
+    {
+      "pid": 8,
+      "at": "2026-11-01T11:10:00Z",
+      "old_gen_pct": 95
+    },
+    {
+      "pid": 8,
+      "at": "2026-11-01T11:20:00Z",
+      "old_gen_pct": 96
+    }
+  ]
+}

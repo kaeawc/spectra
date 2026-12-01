@@ -11,7 +11,7 @@ product framing.
   Go under `cmd/` and `internal/` stays the shipped build until the cutover
   wave; fixes land there as before. New Rust code goes in the Cargo workspace
   under `crates/` and follows the port's rules (byte-identical JSON, injected
-  seams, `unsafe` only in `kaeawc-spectra-sys`). Standard library first in
+  seams, `unsafe` only in `kae-spectra-sys`). Standard library first in
   both languages; only add dependencies for clear value.
   `github.com/kaeawc/spectra-protocol` is an intentionally minimal,
   standard-library-only dependency used for the capabilities contract.
@@ -41,13 +41,17 @@ product framing.
 ## Build & Validate
 
 ```bash
-make build       # go build -o spectra ./cmd/spectra/
-make test        # go test ./... -count=1
-make ci          # vet + test + complexity + docs-validate
-make all         # build + vet + test + docs-validate
+make build       # cargo build --release: spectra, spectra-helper, spectra-mcp
+make test        # cargo nextest run (cargo test without nextest)
+make ci          # rust-ci + core-boundary + docs-validate
+make all         # build + clippy + test + docs-validate
 ```
 
-After any implementation change, run `go build ./... && go vet ./...`.
+The Go build keeps its recipes under `go-*` until the cutover deletes it:
+`make go-build`, `make go-test`, `make go-ci` (vet + test + complexity + lint +
+security + licenses + docs + go-core-boundary), `make go-all`.
+
+After any Go change, run `go build ./... && go vet ./...`.
 Use focused package tests while iterating: `go test ./internal/detect/ -run TestX -count=1`.
 
 For docs changes: `make docs-validate` (mkdocs nav + lychee link check).

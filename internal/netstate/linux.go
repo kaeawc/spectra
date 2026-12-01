@@ -16,18 +16,18 @@ import (
 // collectLinux gathers network state on Linux from /proc, /sys, and the
 // iproute2 tools. Every source is best-effort; a missing file or absent
 // tool leaves its field empty rather than failing the snapshot.
-func collectLinux(run CmdRunner) State {
+func collectLinux(h Host, run CmdRunner) State {
 	var s State
-	if data, err := os.ReadFile("/proc/net/route"); err == nil {
+	if data, err := os.ReadFile(h.path("/proc/net/route")); err == nil {
 		s.DefaultRouteIface, s.DefaultRouteGW = parseProcNetRoute(data)
 	}
-	if data, err := os.ReadFile("/etc/resolv.conf"); err == nil {
+	if data, err := os.ReadFile(h.path("/etc/resolv.conf")); err == nil {
 		s.DNSServers = parseResolvConf(data)
 	}
-	s.Proxy = proxyFromEnv()
-	s.HostsOverrides = readHostsOverrides("/etc/hosts", hostsDefaultsLinux)
+	s.Proxy = proxyFromEnv(h.getenv)
+	s.HostsOverrides = readHostsOverrides(h.path("/etc/hosts"), hostsDefaultsLinux)
 	s.ListeningPorts = collectLinuxListeners(run)
-	s.VPNInterfaces = linuxVPNInterfaces("/sys/class/net")
+	s.VPNInterfaces = linuxVPNInterfaces(h.path("/sys/class/net"))
 	s.VPNActive = len(s.VPNInterfaces) > 0
 	if out, err := run("ss", "-tan"); err == nil {
 		s.EstablishedConnectionsCount = countSSEstablished(string(out))
@@ -98,10 +98,10 @@ func parseResolvConf(data []byte) []string {
 
 // proxyFromEnv reads the conventional Linux proxy environment variables.
 // Linux has no system-wide proxy store; these are the de-facto standard.
-func proxyFromEnv() ProxyConfig {
+func proxyFromEnv(getenv func(string) string) ProxyConfig {
 	first := func(keys ...string) string {
 		for _, k := range keys {
-			if v := os.Getenv(k); v != "" {
+			if v := getenv(k); v != "" {
 				return v
 			}
 		}

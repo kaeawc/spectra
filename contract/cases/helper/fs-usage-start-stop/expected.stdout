@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"result":{"duration_ms":1000,"handle":"fsu-1","mode":"pathname","pid":42}}
+{"jsonrpc":"2.0","id":1,"result":{"handle":"fsu-1","raw_output":"open /tmp/example\n","stopped":true}}
+{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"helper.fs_usage.stop unknown handle \"fsu-1\""}}
+--- audit
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.start","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.stop","ok":true,"duration_ms":0}
+{"time":"2026-11-20T17:00:00Z","uid":501,"method":"helper.fs_usage.stop","ok":false,"duration_ms":0,"error":"helper.fs_usage.stop unknown handle \"fsu-1\""}

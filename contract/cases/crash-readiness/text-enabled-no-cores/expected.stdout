@@ -1,0 +1,13 @@
+Post-mortem readiness
+---------------------
+[ok  ] kern.coredump
+        full core dumps are enabled
+[ok  ] core size limit
+        RLIMIT_CORE soft=1048576 hard=9223372036854775807
+[warn] /cores
+        /cores is absent while kern.coredump is enabled — confirm kern.corefile points at an existing, writable directory.
+        fix: Create it (`sudo mkdir -m 1777 /cores`) or point kern.corefile at a writable path.
+[ok  ] CrashReporter
+        DialogType unset (default) — crash reports are written to ~/Library/Logs/DiagnosticReports regardless.
+
+ready: a crash here should leave debuggable evidence (1 warning(s), 0 critical)

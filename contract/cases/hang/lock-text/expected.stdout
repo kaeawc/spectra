@@ -1,0 +1,9 @@
+=== hang analysis ===
+  main thread: lock-blocked
+  main thread is blocked acquiring a lock (__psynch_mutexwait) — it should never wait on a lock
+  stack (leaf last):
+    Thread_2
+    main
+    -[Store save]
+    pthread_mutex_lock
+    __psynch_mutexwait

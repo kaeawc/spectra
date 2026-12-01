@@ -1,0 +1,5 @@
+- id: tmpl-unclosed
+  severity: low
+  match: "true"
+  fix: "{{ .x "
+  message: ok

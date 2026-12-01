@@ -1,0 +1,62 @@
+{
+  "args": [
+    "snapshot",
+    "baseline",
+    "list",
+    "--json"
+  ],
+  "env": {
+    "HOME": "/Users/user"
+  },
+  "now": "2026-11-23T10:00:00Z",
+  "seed": {
+    "snapshots": [
+      {
+        "id": "snap-a",
+        "machine_uuid": "m-1",
+        "taken_at": "2026-11-21T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "h",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": ""
+      },
+      {
+        "id": "snap-b",
+        "machine_uuid": "m-1",
+        "taken_at": "2026-11-22T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "h",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": ""
+      },
+      {
+        "id": "snap-c",
+        "machine_uuid": "m-1",
+        "taken_at": "2026-11-23T09:00:00Z",
+        "kind": "live",
+        "tag": "",
+        "name": "",
+        "spectra_ver": "0.9.0",
+        "hostname": "h",
+        "os_name": "macOS",
+        "os_version": "15.6.1",
+        "apps": null,
+        "processes": null,
+        "snapshot_json": ""
+      }
+    ]
+  },
+  "tz_offset": -21600
+}

@@ -1,0 +1,490 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 147,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/File.app",
+      "type": "file",
+      "size": 15,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 158,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/NotABundle",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 156,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 150,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 149,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app/Contents/Frameworks",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 152,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app/Contents/Info.plist",
+      "type": "file",
+      "size": 134,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 153,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 148,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app/Contents/MacOS/main",
+      "type": "file",
+      "size": 4050,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 154,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app/Contents/Resources",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 151,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Raycastish.app/Contents/Resources/tauri.conf.json5",
+      "type": "file",
+      "size": 19,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 155,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Utilities",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 146,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Utilities/Readme.txt",
+      "type": "file",
+      "size": 1,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 157,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Application Support",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Application Support/com.apple.TCC",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/Application Support/com.apple.TCC/TCC.db",
+      "type": "file",
+      "size": 65536,
+      "blocks": 128,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents/com.chatter.updater.plist",
+      "type": "file",
+      "size": 8,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/org.helper.notes.plist",
+      "type": "file",
+      "size": 8,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Chatter",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Chatter/IndexedDB",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Chatter/IndexedDB/data.ldb",
+      "type": "file",
+      "size": 900000,
+      "blocks": 1760,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/Chatter/Preferences",
+      "type": "file",
+      "size": 2000,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/com.apple.TCC",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Application Support/com.apple.TCC/TCC.db",
+      "type": "file",
+      "size": 65536,
+      "blocks": 128,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.chatter.desktop",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.chatter.desktop/Cache_Data",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Caches/com.chatter.desktop/Cache_Data/f_000001",
+      "type": "file",
+      "size": 3500000,
+      "blocks": 6840,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Containers",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 138,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Containers/com.notespro.mac",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 137,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Containers/com.notespro.mac/Data",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 136,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Containers/com.notespro.mac/Data/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 135,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Containers/com.notespro.mac/Data/Library/notes.db",
+      "type": "file",
+      "size": 5000000,
+      "blocks": 9768,
+      "dev": 1,
+      "ino": 134,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Group Containers",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 141,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Group Containers/com.notespro.mac",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 140,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Group Containers/com.notespro.mac/shared.db",
+      "type": "file",
+      "size": 10000,
+      "blocks": 24,
+      "dev": 1,
+      "ino": 139,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/HTTPStorages",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 144,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/HTTPStorages/com.notespro.mac",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 143,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/HTTPStorages/com.notespro.mac/httpstorages.sqlite",
+      "type": "file",
+      "size": 8000,
+      "blocks": 16,
+      "dev": 1,
+      "ino": 142,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.chatter.desktop.ShipIt.plist",
+      "type": "file",
+      "size": 8,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/notes.txt",
+      "type": "file",
+      "size": 11,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/org.other.agent.plist",
+      "type": "file",
+      "size": 8,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 129,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/Chatter",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 128,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Logs/Chatter/main.log",
+      "type": "file",
+      "size": 40000,
+      "blocks": 80,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Preferences",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 133,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Preferences/Notes Pro.plist",
+      "type": "file",
+      "size": 900,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 145,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/Preferences/com.chatter.desktop.plist",
+      "type": "file",
+      "size": 1234,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 132,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/WebKit",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 131,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/WebKit/com.chatter.desktop",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 130,
+      "mtime": 1780000000
+    }
+  ]
+}

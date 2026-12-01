@@ -3,7 +3,9 @@
 
 use crate::findings::{Chart, Finding, Link, Severity};
 use crate::procs::fmt_mem;
-use crate::system::{Pressure, System, ThermalState, swap_growth};
+use crate::system::{
+    MemoryFigures, Pressure, System, ThermalFigures, ThermalState, VolumeFigures, swap_growth,
+};
 
 /// How full a volume may get before it's worth a look, and before it's urgent, in percent.
 pub use crate::system::VOLUME_WARN;
@@ -39,7 +41,7 @@ fn mib(bytes: f64) -> String {
 pub fn diagnose(s: &System, now: f64) -> Vec<Finding> {
     let mut out = Vec::new();
     if let Some(m) = s.memory.last.as_ref().filter(|_| !s.memory.stale(now)) {
-        let free = m.free_pct.map_or_else(String::new, |p| {
+        let free = m.free_pct().map_or_else(String::new, |p| {
             format!(" {p:.0}% of memory is free for new work.")
         });
         let held = s.held_pressure;
@@ -55,7 +57,7 @@ pub fn diagnose(s: &System, now: f64) -> Vec<Finding> {
                 severity,
                 format!(
                     "Memory pressure is {}",
-                    held.unwrap_or(m.pressure).label().to_lowercase()
+                    held.unwrap_or(m.pressure()).label().to_lowercase()
                 ),
                 format!("The system is compressing and swapping to make room.{free}"),
                 "Quit what you aren't using; Top consumers on the Machine page lists who holds the most.",
@@ -67,7 +69,7 @@ pub fn diagnose(s: &System, now: f64) -> Vec<Finding> {
                 "Memory",
                 Severity::Warning,
                 format!("Swap grew {} in the last minute", mib(grown)),
-                format!("{} of swap is in use and still rising, so memory is short.", mib(m.swap_used)),
+                format!("{} of swap is in use and still rising, so memory is short.", mib(m.swap.used_bytes as f64)),
                 "Find the process that keeps growing (By memory on the Machine page) and restart or quit it.",
             ));
         }
@@ -85,7 +87,7 @@ pub fn diagnose(s: &System, now: f64) -> Vec<Finding> {
             .thermal
             .last
             .as_ref()
-            .map(|t| t.evidence.clone())
+            .map(|t| t.evidence().to_owned())
             .unwrap_or_default();
         let detail = if evidence.is_empty() {
             format!("The system is slowing the CPU to cool down.{limit}")
@@ -106,7 +108,7 @@ pub fn diagnose(s: &System, now: f64) -> Vec<Finding> {
     } else {
         s.volumes()
             .into_iter()
-            .filter(|v| s.full_mounts.contains(&v.mount))
+            .filter(|v| s.full_mounts.contains(&v.mount_point))
             .collect()
     };
     if let Some(worst) = full
@@ -128,8 +130,8 @@ pub fn diagnose(s: &System, now: f64) -> Vec<Finding> {
                 format!(
                     "{}: {} free of {}",
                     v.label(),
-                    mib(v.avail),
-                    mib(v.used + v.avail)
+                    mib(v.avail()),
+                    mib(v.used() + v.avail())
                 )
             })
             .collect::<Vec<_>>()
@@ -149,28 +151,55 @@ pub fn diagnose(s: &System, now: f64) -> Vec<Finding> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::system::{Fail, Memory, Reading, SWAP_WINDOW, Thermal, Volume};
+    use crate::system::{Fail, Reading, SWAP_WINDOW, Storage, Thermal, Volume};
+    use spectra_host::memstate::{MemoryState, PressureLevel, SwapUsage};
+    use spectra_host::thermal::{Limits, Verdict};
 
-    fn mem(pressure: Pressure, swap_used: f64) -> Memory {
-        Memory {
-            physical: 8e9,
-            pressure,
-            free_pct: Some(12.0),
-            swap_used,
-            ..Memory::default()
+    fn mem(pressure: Pressure, swap_used: f64) -> MemoryState {
+        MemoryState {
+            physical_bytes: 8_000_000_000,
+            pressure_level: match pressure {
+                Pressure::Normal => PressureLevel::Normal,
+                Pressure::Warning => PressureLevel::Warning,
+                Pressure::Critical => PressureLevel::Critical,
+                Pressure::Unknown => PressureLevel::Unknown,
+            },
+            pressure_free_percent: 12.0,
+            swap: SwapUsage {
+                used_bytes: swap_used as u64,
+                ..SwapUsage::default()
+            },
+            ..MemoryState::default()
         }
     }
 
     fn vol(mount: &str, used: f64, avail: f64) -> Volume {
         Volume {
-            mount: mount.into(),
-            device: String::new(),
+            mount_point: mount.into(),
             fs_type: "apfs".into(),
-            read_only: false,
-            total: 2e12,
-            used,
-            avail,
+            total_bytes: 2_000_000_000_000,
+            used_bytes: used as i64,
+            avail_bytes: avail as i64,
+            ..Volume::default()
         }
+    }
+
+    fn disks(volumes: Vec<Volume>) -> Storage {
+        Storage {
+            volumes,
+            ..Storage::default()
+        }
+    }
+
+    fn thermal(verdict: Verdict, evidence: &str, speed_limit: Option<i64>) -> Thermal {
+        let mut t = Thermal::default();
+        t.report.verdict = verdict;
+        t.report.evidence = evidence.into();
+        t.report.limits = speed_limit.map(|pct| Limits {
+            speed_limit: Some(pct),
+            ..Limits::default()
+        });
+        t
     }
 
     /// The window time of the newest good reading, so nothing is old yet.
@@ -258,11 +287,11 @@ mod tests {
         let tb = 1e12;
         let put = |s: &mut System, pct: f64, now: f64| {
             s.land(
-                Reading::Storage(Ok(vec![vol(
+                Reading::Storage(Ok(disks(vec![vol(
                     "/System/Volumes/Data",
                     pct / 100.0 * tb,
                     (1.0 - pct / 100.0) * tb,
-                )])),
+                )]))),
                 now,
                 0.0,
             )
@@ -283,16 +312,16 @@ mod tests {
         let tb = 1e12;
         s.land(Reading::Memory(Ok(mem(Pressure::Critical, 0.0))), 0.0, 0.0);
         s.land(
-            Reading::Thermal(Ok(Thermal {
-                state: ThermalState::Throttled,
-                evidence: String::new(),
-                speed_limit: None,
-            })),
+            Reading::Thermal(Ok(thermal(Verdict::Throttled, "", None))),
             0.0,
             0.0,
         );
         s.land(
-            Reading::Storage(Ok(vec![vol("/System/Volumes/Data", 0.95 * tb, 0.05 * tb)])),
+            Reading::Storage(Ok(disks(vec![vol(
+                "/System/Volumes/Data",
+                0.95 * tb,
+                0.05 * tb,
+            )]))),
             0.0,
             0.0,
         );
@@ -342,18 +371,14 @@ mod tests {
     #[test]
     fn throttling_counts_and_warm_does_not() {
         let mut s = System::new();
-        let t = |state, speed_limit| Thermal {
-            state,
-            evidence: "CPU speed limit 62%".into(),
-            speed_limit,
-        };
-        s.land(Reading::Thermal(Ok(t(ThermalState::Warm, None))), 0.0, 0.0);
+        let t = |verdict, speed_limit| thermal(verdict, "CPU speed limit 62%", speed_limit);
+        s.land(Reading::Thermal(Ok(t(Verdict::Warm, None))), 0.0, 0.0);
         assert!(
             rules(&s).is_empty(),
             "warm is shown on the page, not a finding"
         );
         s.land(
-            Reading::Thermal(Ok(t(ThermalState::Throttled, Some(62.0)))),
+            Reading::Thermal(Ok(t(Verdict::Throttled, Some(62)))),
             5.0,
             0.0,
         );
@@ -370,13 +395,21 @@ mod tests {
         let mut s = System::new();
         let tb = 1e12;
         s.land(
-            Reading::Storage(Ok(vec![vol("/System/Volumes/Data", 0.89 * tb, 0.11 * tb)])),
+            Reading::Storage(Ok(disks(vec![vol(
+                "/System/Volumes/Data",
+                0.89 * tb,
+                0.11 * tb,
+            )]))),
             0.0,
             0.0,
         );
         assert!(rules(&s).is_empty(), "89% is fine");
         s.land(
-            Reading::Storage(Ok(vec![vol("/System/Volumes/Data", 0.92 * tb, 0.08 * tb)])),
+            Reading::Storage(Ok(disks(vec![vol(
+                "/System/Volumes/Data",
+                0.92 * tb,
+                0.08 * tb,
+            )]))),
             30.0,
             0.0,
         );
@@ -387,7 +420,7 @@ mod tests {
         );
         assert_eq!(f[0].title, "Startup disk is 92% full");
         s.land(
-            Reading::Storage(Ok(vec![
+            Reading::Storage(Ok(disks(vec![
                 vol("/System/Volumes/Data", 0.92 * tb, 0.08 * tb),
                 vol("/Volumes/Backup", 0.98 * tb, 0.02 * tb),
                 // A simulator image is full by design and read-only: never counted.
@@ -395,7 +428,7 @@ mod tests {
                     read_only: true,
                     ..vol("/Library/Developer/CoreSimulator/Volumes/iOS", tb, 0.0)
                 },
-            ])),
+            ]))),
             60.0,
             0.0,
         );

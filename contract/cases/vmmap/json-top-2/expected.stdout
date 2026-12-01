@@ -1,0 +1,24 @@
+{
+  "footprint_bytes": 50541363,
+  "footprint_peak_bytes": 63963136,
+  "regions": [
+    {
+      "type": "MALLOC_SMALL",
+      "virtual_bytes": 77909196,
+      "resident_bytes": 30094131,
+      "dirty_bytes": 28835840,
+      "swapped_bytes": 1258291
+    },
+    {
+      "type": "MALLOC_TINY",
+      "virtual_bytes": 4194304,
+      "resident_bytes": 1572864,
+      "dirty_bytes": 1572864,
+      "swapped_bytes": 0
+    }
+  ],
+  "total_virtual_bytes": 1181116006,
+  "total_resident_bytes": 242116198,
+  "total_dirty_bytes": 33344716,
+  "total_swapped_bytes": 1782579
+}
