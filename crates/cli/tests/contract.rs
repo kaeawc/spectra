@@ -99,6 +99,8 @@ fn ctx(case: &Case, os: Kind, version: &str) -> Ctx {
         fs: Arc::new(case.fs()),
         // Recorded commands measure in-process, as the recordings did.
         reports: Arc::new(spectra_cli::reports::NoDaemon),
+        // The recordings hold `ss` and `df` calls: replay them, not this host's sockets.
+        kernel: Arc::new(spectra_sys::kernel::NoKernel),
         ..Ctx::system(version)
     }
 }
@@ -164,6 +166,10 @@ fn unsupported_json_matches_go_through_dispatch() {
     for case in &cases {
         let input: JsonInput = case.input();
         assert_eq!(input.os, "linux");
+        if let Some(cmd) = ungated(&input.command) {
+            assert!(spectra_cli::api::unsupported(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
+            continue;
+        }
         let ctx = ctx(case, Kind::Linux, "test");
         for args in [vec![input.command.clone(), "--json".to_string()], vec![input.command.clone(), "-json".into(), "1234".into()]] {
             let (code, out, err) = run(&ctx, &args);
@@ -171,6 +177,13 @@ fn unsupported_json_matches_go_through_dispatch() {
             assert!(err.is_empty(), "{}: JSON mode writes nothing on stderr", case.name);
         }
     }
+}
+
+/// Commands Go gated off macOS that now run on Linux: `logs` reads the systemd journal (#1028).
+/// Their recorded unsupported answers stay as the record of the Go build; the replay checks that
+/// the gate lets them through instead (`logs/linux-*` cover what they print now).
+fn ungated(command: &str) -> Option<&str> {
+    (command == "logs").then_some(command)
 }
 
 #[derive(Deserialize)]
@@ -187,6 +200,10 @@ fn unsupported_text_matches_go_through_dispatch() {
         let input: TextInput = case.input();
         assert_eq!(input.os, "linux");
         assert!(case.expected_stderr().is_some_and(|e| !e.is_empty()), "{}: no expected.stderr", case.name);
+        if let Some(cmd) = input.args.first().and_then(|c| ungated(c)) {
+            assert!(spectra_cli::api::unsupported(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
+            continue;
+        }
         let (code, out, err) = run(&ctx(case, Kind::Linux, "test"), &input.args);
         assert_case(case, code, &out, &err);
     }
@@ -1885,11 +1902,33 @@ struct StorageInput {
     #[serde(default)]
     env: std::collections::BTreeMap<String, String>,
     mounts: spectra_host::storagestate::FixedMounts,
+    /// Linux `statvfs` answers by mount point; absent, the case replays its recorded `df`.
+    #[serde(default)]
+    statvfs: Option<std::collections::BTreeMap<String, StatvfsInput>>,
+}
+
+/// One recorded `statvfs`, in fragment-size units.
+#[derive(Deserialize)]
+struct StatvfsInput {
+    blocks: u64,
+    bfree: u64,
+    bavail: u64,
+    frsize: u64,
+}
+
+/// The case's kernel seam: its `statvfs` answers when it has them, else nothing (so `df` runs).
+fn statvfs_kernel(statvfs: Option<&std::collections::BTreeMap<String, StatvfsInput>>) -> Arc<dyn spectra_sys::kernel::Kernel> {
+    use spectra_sys::kernel::{FixedKernel, FsStat};
+    let Some(m) = statvfs else { return Arc::new(spectra_sys::kernel::NoKernel) };
+    let statvfs =
+        m.iter().map(|(k, v)| (k.clone(), FsStat { blocks: v.blocks, bfree: v.bfree, bavail: v.bavail, frsize: v.frsize })).collect();
+    Arc::new(FixedKernel { sockets: None, statvfs: Some(statvfs) })
 }
 
 /// `spectra storage`, JSON and text: a macOS host (getfsstat table, `df`, `mount`, `diskutil`
-/// roles and snapshots, `mdutil`, a `~/Library` and the log directories) and a Linux one (`df`,
-/// `/proc/mounts`, the XDG directories) on `tree.json` fixtures, failing tools, and flag errors.
+/// roles and snapshots, `mdutil`, a `~/Library` and the log directories) and a Linux one
+/// (`/proc/mounts` sized by `statvfs`, or `df` where a case records no `statvfs`, the XDG
+/// directories) on `tree.json` fixtures, failing tools, and flag errors.
 #[test]
 fn storage_matches_go_through_dispatch() {
     let cases = spectra_contract::cases("storage");
@@ -1903,6 +1942,7 @@ fn storage_matches_go_through_dispatch() {
             fs: Arc::new(case.tree_fs()),
             tz: jiff::tz::TimeZone::fixed(offset),
             mounts: Arc::new(input.mounts.clone()),
+            kernel: statvfs_kernel(input.statvfs.as_ref()),
             ..ctx(case, kind_of(&input.os), "test")
         };
         let (code, out, err) = run(&c, &input.args);

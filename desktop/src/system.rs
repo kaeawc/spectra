@@ -1084,7 +1084,10 @@ pub mod tests {
 
     /// The command layer on this machine's seams.
     fn ctx() -> Ctx {
-        Ctx::system("test")
+        Ctx {
+            kernel: Arc::new(spectra_sys::kernel::NoKernel),
+            ..Ctx::system("test")
+        }
     }
 
     /// Trimmed from `spectra memory --json` on a 128 GB Mac.

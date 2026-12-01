@@ -9,9 +9,10 @@ use spectra_base::proc::{Cmd, FakeRunner, Output, match_exact, match_prefix};
 use super::*;
 use crate::process::Info;
 use crate::testfs::MapFs;
+use spectra_sys::kernel::NoKernel;
 
 fn host<'a>(os: Kind, runner: &'a FakeRunner, fs: &'a MapFs, env: &'a MapEnv) -> Host<'a> {
-    Host { os, runner, fs, env }
+    Host { os, runner, fs, env, kernel: &NoKernel }
 }
 
 #[test]
@@ -266,7 +267,40 @@ fn ss_listen() {
     let ports = parse_ss_listen(out, "tcp");
     assert_eq!(ports.len(), 2);
     assert_eq!((ports[0].port, ports[0].command.as_str(), ports[0].pid, ports[0].proto.as_str()), (22, "sshd", 789, "tcp"));
-    assert_eq!((ports[1].port, ports[1].command.as_str(), ports[1].local_addr.as_str()), (443, "nginx", "[::]"));
+    assert_eq!((ports[1].port, ports[1].command.as_str(), ports[1].local_addr.as_str()), (443, "nginx", "::"));
+}
+
+#[test]
+fn ss_listen_strips_scope_ids_and_brackets_for_tcp_and_udp() {
+    let tcp = "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\nLISTEN 0 4096 127.0.0.53%lo:53 0.0.0.0:*\nLISTEN 0 4096 [fe80::1%eth0]:546 [::]:*\n";
+    let udp = "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\nUNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*\n";
+    let t = parse_ss_listen(tcp, "tcp");
+    let u = parse_ss_listen(udp, "udp");
+    assert_eq!(t[0].local_addr, "127.0.0.53");
+    assert_eq!(t[0].local_addr, u[0].local_addr);
+    assert_eq!(t[1].local_addr, "fe80::1");
+}
+
+#[test]
+fn proc_net_route_picks_lowest_metric_up_default() {
+    let data = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\nwlan0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\ndown0\t00000000\t0102A8C0\t0002\t0\t0\t1\t00000000\neth0\t00000000\t0100000A\t0003\t0\t0\t100\t00000000\n";
+    assert_eq!(parse_proc_net_route(data), ("eth0".to_string(), "10.0.0.1".to_string()));
+}
+
+#[test]
+fn resolv_conf_strips_inline_comments() {
+    assert_eq!(parse_resolv_conf("nameserver 1.1.1.1 # cloudflare\nnameserver 8.8.8.8#g\n"), ["1.1.1.1", "8.8.8.8"]);
+}
+
+#[test]
+fn hosts_linux_keeps_extra_names_on_loopback() {
+    let e = hosts("127.0.0.1 localhost ads.example.com\n::1 localhost ip6-localhost\n", HOSTS_DEFAULTS_LINUX);
+    assert_eq!(e, [HostsEntry { ip: "127.0.0.1".into(), names: vec!["localhost".into(), "ads.example.com".into()] }]);
+}
+
+#[test]
+fn hosts_darwin_defaults_unchanged() {
+    assert!(hosts("127.0.0.1 localhost ads.example.com\n", HOSTS_DEFAULTS_DARWIN).is_empty());
 }
 
 #[test]

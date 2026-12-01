@@ -3,11 +3,12 @@
 //! other crates stay `#![forbid(unsafe_code)]`.
 //!
 //! macOS: sysctl by name, swap usage, Mach VM statistics, libproc rusage, path and BSD name.
-//! Linux collectors read `/proc` and `/sys` through `spectra_base::fs::Fs` and need no FFI beyond
-//! [`page_size`].
+//! Linux collectors read `/proc` and `/sys` through `spectra_base::fs::Fs`; socket tables
+//! (netlink `sock_diag`) and filesystem sizes (`statvfs`) go through the [`kernel::Kernel`] seam.
 
 #[cfg(target_os = "macos")]
 pub mod darwin;
+pub mod kernel;
 #[cfg(unix)]
 pub mod passwd;
 #[cfg(unix)]

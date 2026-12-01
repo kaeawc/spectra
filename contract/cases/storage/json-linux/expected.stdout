@@ -18,7 +18,8 @@
     },
     {
       "device": "/dev/sdb1",
-      "mount_point": "/mnt/my",
+      "mount_point": "/mnt/my disk",
+      "fs_type": "xfs",
       "total_bytes": 1024000000,
       "used_bytes": 256000000,
       "avail_bytes": 768000000

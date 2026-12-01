@@ -263,7 +263,7 @@
     "max_files_per_proc": 0,
     "procs": {
       "limit": 0,
-      "current": 0,
+      "current": 9,
       "pct": 0,
       "warn": false,
       "critical": false
@@ -277,8 +277,6 @@
     },
     "collected_at": "2026-11-23T10:00:00Z",
     "partial_failures": [
-      "ps:procs",
-      "ps:procs_per_uid",
       "/proc/sys/kernel/pty/nr",
       "/proc/sys/kernel/pty/max",
       "/proc/sys/fs/file-nr",

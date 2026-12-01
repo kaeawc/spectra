@@ -1,4 +1,4 @@
-usage: spectra spawns [--interval 250ms] [--duration 10s] [--pid N] [--json]
+usage: spectra spawns [--interval 250ms] [--duration 10s] [--pid N] [--json] [--eslogger]
 
 Trace process starts and exits live by polling the process table.
 Note: polling misses processes that live for less than the interval. Lifetimes are approximate (start times have 1s resolution).
@@ -7,6 +7,8 @@ if that process exits mid-trace its tracked descendants are still followed.
 
   -duration duration
     	How long to trace (Ctrl-C stops early) (default 10s)
+  -eslogger
+    	Use the privileged helper's Endpoint Security stream (macOS 13+) instead of polling; your own processes only, --duration up to 60s
   -interval duration
     	Polling interval (processes shorter than this can be missed) (default 250ms)
   -json

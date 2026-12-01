@@ -65,6 +65,37 @@ pub fn peer_pid(_fd: RawFd) -> io::Result<u32> {
     Err(io::Error::new(io::ErrorKind::Unsupported, "peercred: peer pid unsupported"))
 }
 
+/// Whether the peer of the connected stream socket `fd` has hung up, checked without waiting
+/// and without consuming anything: a pending request stays queued for the next read. A reset
+/// connection counts as hung up.
+pub fn peer_closed(fd: RawFd) -> io::Result<bool> {
+    let mut pfd = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
+    // SAFETY: one initialised pollfd and a count of 1; a zero timeout never blocks.
+    let n = unsafe { libc::poll(&mut pfd, 1, 0) };
+    if n < 0 {
+        let e = io::Error::last_os_error();
+        return if e.kind() == io::ErrorKind::Interrupted { Ok(false) } else { Err(e) };
+    }
+    if n == 0 {
+        return Ok(false);
+    }
+    if pfd.revents & libc::POLLNVAL != 0 {
+        return Err(io::Error::from_raw_os_error(libc::EBADF));
+    }
+    let mut b = 0u8;
+    // SAFETY: a one-byte buffer this frame owns; MSG_PEEK leaves the data in the socket.
+    let r = unsafe { libc::recv(fd, (&raw mut b).cast::<libc::c_void>(), 1, libc::MSG_PEEK | libc::MSG_DONTWAIT) };
+    if r >= 0 {
+        return Ok(r == 0);
+    }
+    let e = io::Error::last_os_error();
+    match e.kind() {
+        io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted => Ok(false),
+        io::ErrorKind::ConnectionReset | io::ErrorKind::BrokenPipe | io::ErrorKind::NotConnected => Ok(true),
+        _ => Err(e),
+    }
+}
+
 /// Makes the child `cmd` spawns start a new session (`setsid`) before it execs, so it has no
 /// controlling terminal and outlives the shell that started it (Go's `Setsid: true`).
 pub fn new_session_on_spawn(cmd: &mut std::process::Command) {
@@ -95,6 +126,19 @@ pub fn kill(pid: i64, sig: i32) -> io::Result<()> {
 mod tests {
     use std::os::fd::AsRawFd;
     use std::os::unix::net::UnixStream;
+
+    #[test]
+    fn peer_closed_sees_a_hang_up_but_not_pending_data() {
+        use std::io::{Read, Write};
+        let (mut a, b) = UnixStream::pair().expect("pair");
+        assert!(!super::peer_closed(a.as_raw_fd()).expect("open"), "an idle peer is connected");
+        (&b).write_all(b"x").expect("write");
+        assert!(!super::peer_closed(a.as_raw_fd()).expect("data"), "pending data is not a hang-up");
+        let mut one = [0u8; 1];
+        a.read_exact(&mut one).expect("the peeked byte is still there");
+        drop(b);
+        assert!(super::peer_closed(a.as_raw_fd()).expect("closed"), "a closed peer is hung up");
+    }
 
     // Go: TestPeerUID, over a socket pair instead of a listener in /tmp.
     #[test]

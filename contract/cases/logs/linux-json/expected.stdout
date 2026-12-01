@@ -1,8 +1,35 @@
 {
-  "command": "logs",
-  "error": "unsupported_platform",
-  "feature": "unified log queries",
-  "os": "linux",
-  "message": "unified log queries: unsupported on host OS (linux)",
-  "hint": "on Linux, use journalctl"
+  "entries": [
+    {
+      "timestamp": "2026-11-23T09:15:00.123456Z",
+      "process": "dockerd",
+      "pid": 812,
+      "sender": "dockerd",
+      "sender_image_path": "/usr/bin/dockerd",
+      "subsystem": "docker.service",
+      "log_type": "Info",
+      "message_type": "Info",
+      "event_message": "API listen on /run/docker.sock \u003ctcp \u0026 unix\u003e"
+    },
+    {
+      "timestamp": "2026-11-23T09:20:01.5Z",
+      "process": "systemd",
+      "pid": 1,
+      "sender": "systemd",
+      "sender_image_path": "/usr/lib/systemd/systemd",
+      "subsystem": "init.scope",
+      "log_type": "Error",
+      "message_type": "Error",
+      "event_message": "Failed to start docker.service - Docker Application Container Engine."
+    },
+    {
+      "timestamp": "2026-11-23T09:30:00Z",
+      "process": "kernel",
+      "log_type": "Fault",
+      "message_type": "Fault",
+      "event_message": "Out of memory: Killed process 4242 (java)"
+    }
+  ],
+  "clock": {},
+  "query_duration": 0
 }

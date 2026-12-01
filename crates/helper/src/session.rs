@@ -52,6 +52,11 @@ impl SessionCtx {
         SessionCtx::default()
     }
 
+    /// Whether `other` is this context (a clone of it).
+    pub fn same(&self, other: &SessionCtx) -> bool {
+        Arc::ptr_eq(&self.inner, &other.inner)
+    }
+
     /// Go's `cancel()`.
     pub fn cancel(&self) {
         let (lock, cv) = &*self.inner;

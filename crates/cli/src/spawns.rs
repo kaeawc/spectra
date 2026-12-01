@@ -4,11 +4,16 @@
 //!
 //! The poll loop is driven by the context's clock and sleeper, so a recorded run replays from a
 //! sequence of process-table snapshots.
+//!
+//! `--eslogger` instead asks the privileged helper for a bounded window of Endpoint Security
+//! exec, fork and exit events (`helper.eslogger.sample`, macOS 13+): nothing is missed, but only
+//! the caller's own processes are returned.
 
 use std::cell::RefCell;
 use std::time::Duration;
 
 use spectra_base::gojson::{self, GoDuration};
+use spectra_host::helperclient::{EsEvent, EsSample, HelperError, eslog};
 use spectra_host::process::{self, CollectOptions, Skeleton};
 use spectra_host::spawntrace::{self, Config, Event, KIND_EXIT, LOOP_THRESHOLD, OptionsError, POLLING_NOTE, Summary};
 
@@ -44,7 +49,7 @@ pub fn collect(ctx: &Ctx, opts: &Options, max_events: usize) -> Result<TraceRepo
     spawntrace::trace(opts, &deps, max_events, None)
 }
 
-const USAGE_HEAD: &str = "usage: spectra spawns [--interval 250ms] [--duration 10s] [--pid N] [--json]
+const USAGE_HEAD: &str = "usage: spectra spawns [--interval 250ms] [--duration 10s] [--pid N] [--json] [--eslogger]
 
 Trace process starts and exits live by polling the process table.
 ";
@@ -86,6 +91,11 @@ pub fn run_with(cli: &mut Cli<'_>, args: &[String], hooks: &Hooks<'_>) -> i32 {
     let duration = fs.duration("duration", def.duration, "How long to trace (Ctrl-C stops early)");
     let pid = fs.int("pid", 0, "Only trace this process and its descendants");
     let as_json = fs.bool("json", false, "Emit one JSON object per event line and a final summary object");
+    let eslogger = fs.bool(
+        "eslogger",
+        false,
+        "Use the privileged helper's Endpoint Security stream (macOS 13+) instead of polling; your own processes only, --duration up to 60s",
+    );
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
@@ -105,6 +115,9 @@ pub fn run_with(cli: &mut Cli<'_>, args: &[String], hooks: &Hooks<'_>) -> i32 {
 
     let ctx = hooks.ctx;
     let as_json = as_json.get();
+    if eslogger.get() {
+        return run_eslogger(cli, ctx, &opts, as_json);
+    }
     // Go's `write`: the first write error is kept and later output is skipped.
     let stdout = RefCell::new(&mut *cli.stdout);
     let stderr = RefCell::new(&mut *cli.stderr);
@@ -167,6 +180,126 @@ pub fn run_with(cli: &mut Cli<'_>, args: &[String], hooks: &Hooks<'_>) -> i32 {
         return 1;
     }
     0
+}
+
+/// `spectra spawns --eslogger`: one bounded helper window, printed as it arrives.
+fn run_eslogger(cli: &mut Cli<'_>, ctx: &Ctx, opts: &Options, as_json: bool) -> i32 {
+    let max = eslog::MAX_DURATION_MS * 1_000_000;
+    if opts.pid != 0 || opts.duration.0 > max {
+        let _ = writeln!(cli.stderr, "spawns: --eslogger takes no --pid and a --duration of at most 60s");
+        return 2;
+    }
+    let duration_ms = (opts.duration.0 / 1_000_000).max(1);
+    let sample = match await_sample(ctx, duration_ms) {
+        Ok(s) => s,
+        Err(None) => {
+            let _ = writeln!(cli.stderr, "spawns: interrupted");
+            return 130;
+        }
+        Err(Some(e)) if e.is_unavailable() => {
+            let _ = writeln!(cli.stderr, "spawns: --eslogger needs the privileged helper (sudo spectra install-helper)");
+            return 1;
+        }
+        Err(Some(e)) => {
+            let _ = writeln!(cli.stderr, "spawns: {e}");
+            return 1;
+        }
+    };
+    match write_sample(cli.stdout, &sample, as_json) {
+        Ok(()) => 0,
+        Err(e) => {
+            let _ = writeln!(cli.stderr, "spawns: write output: {}", spectra_host::goerr::errno_text(&e));
+            1
+        }
+    }
+}
+
+/// The helper's answer, or `Err(None)` on Ctrl-C. The call runs on its own thread so Ctrl-C
+/// can end the command at once; exiting closes the connection, which makes the helper stop
+/// eslogger.
+fn await_sample(ctx: &Ctx, duration_ms: i64) -> Result<EsSample, Option<HelperError>> {
+    let helper = std::sync::Arc::clone(&ctx.helper);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(helper.eslogger_sample(duration_ms, 0));
+    });
+    loop {
+        match rx.recv_timeout(Duration::from_millis(100)) {
+            Ok(res) => return res.map_err(Some),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if ctx.interrupt.raised() => return Err(None),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                return Err(Some(HelperError::Other("helper call ended without an answer".into())));
+            }
+        }
+    }
+}
+
+#[derive(serde::Serialize)]
+struct EsSummary<'a> {
+    source: &'static str,
+    events: usize,
+    stop_reason: &'a str,
+    unparsed: u64,
+    oversize: u64,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    schema_versions: &'a [i64],
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    eslogger_error: &'a str,
+}
+
+/// One JSON object per event and a summary object, or one line per event and a summary line.
+pub fn write_sample(out: &mut dyn std::io::Write, s: &EsSample, as_json: bool) -> std::io::Result<()> {
+    for e in &s.events {
+        if as_json {
+            json_line(out, e)?;
+        } else {
+            writeln!(out, "{}", format_es_event(e))?;
+        }
+    }
+    let sum = EsSummary {
+        source: "eslogger",
+        events: s.events.len(),
+        stop_reason: &s.stop_reason,
+        unparsed: s.unparsed,
+        oversize: s.oversize,
+        schema_versions: &s.schema_versions,
+        eslogger_error: &s.eslogger_error,
+    };
+    if as_json {
+        return json_line(out, &sum);
+    }
+    writeln!(
+        out,
+        "\n{} events from eslogger (stopped: {}); {} unparsed, {} oversize lines skipped",
+        sum.events, sum.stop_reason, sum.unparsed, sum.oversize
+    )?;
+    if !s.schema_versions.is_empty() {
+        writeln!(out, "NOTE: eslogger schema_version {:?} differs from the one Spectra parses (1)", s.schema_versions)?;
+    }
+    if !s.eslogger_error.is_empty() {
+        writeln!(out, "NOTE: {}", s.eslogger_error)?;
+    }
+    Ok(())
+}
+
+/// `v` as one JSON line.
+fn json_line<T: serde::Serialize>(out: &mut dyn std::io::Write, v: &T) -> std::io::Result<()> {
+    let mut b = gojson::to_vec(v).map_err(std::io::Error::other)?;
+    b.push(b'\n');
+    out.write_all(&b)
+}
+
+/// `TIME EXEC pid=.. ppid=.. path args`, one line per event.
+pub fn format_es_event(e: &EsEvent) -> String {
+    let what = match e.kind.as_str() {
+        eslog::EVENT_EXEC => {
+            format!("EXEC  pid={} ppid={} {}", e.pid, e.ppid, if e.args.is_empty() { e.path.clone() } else { e.args.join(" ") })
+        }
+        eslog::EVENT_FORK => format!("FORK  pid={} child={} {}", e.pid, e.child_pid, e.path),
+        _ => format!("EXIT  pid={} status={} {}", e.pid, e.status.unwrap_or(0), e.path),
+    };
+    format!("{} {what}", e.time)
 }
 
 /// Go's `Duration.Seconds`.

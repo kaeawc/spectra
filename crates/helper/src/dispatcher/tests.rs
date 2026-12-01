@@ -162,3 +162,79 @@ fn handler_errors_carry_their_code() {
         r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"boom"}}"#
     );
 }
+
+/// A cancellable method that waits for its cancel (or 30 s) and says whether it was cancelled.
+fn waiting_dispatcher() -> (Arc<Dispatcher>, std::sync::mpsc::Receiver<bool>) {
+    let d = Arc::new(Dispatcher::new());
+    let (tx, rx) = std::sync::mpsc::channel();
+    let tx = Mutex::new(tx);
+    d.register_cancellable("test.wait", move |_, _, cancel| {
+        let cancelled = cancel.wait_timeout(Duration::from_secs(30));
+        let _ = tx.lock().expect("lock").send(cancelled);
+        encode(&cancelled)
+    });
+    (d, rx)
+}
+
+#[test]
+fn a_caller_hanging_up_cancels_a_running_method() {
+    let (d, rx) = waiting_dispatcher();
+    let (mut client, server) = UnixStream::pair().expect("pair");
+    let dd = Arc::clone(&d);
+    std::thread::spawn(move || dd.serve(server));
+    write_message(&mut client, br#"{"jsonrpc":"2.0","id":1,"method":"test.wait"}"#).expect("write");
+    // Wait until the method runs, then hang up.
+    while d.running() == 0 {
+        SessionCtxProbe::pause();
+    }
+    drop(client);
+    assert_eq!(rx.recv_timeout(Duration::from_secs(10)), Ok(true), "the method was not cancelled on hang-up");
+}
+
+#[test]
+fn a_pipelined_request_is_not_a_hang_up_and_is_still_served() {
+    let (d, _rx) = waiting_dispatcher();
+    d.register("test.ok", |_, _| encode(&true));
+    let (mut client, server) = UnixStream::pair().expect("pair");
+    let dd = Arc::clone(&d);
+    std::thread::spawn(move || dd.serve(server));
+    write_message(&mut client, br#"{"jsonrpc":"2.0","id":1,"method":"test.wait"}"#).expect("write");
+    while d.running() == 0 {
+        SessionCtxProbe::pause();
+    }
+    write_message(&mut client, br#"{"jsonrpc":"2.0","id":2,"method":"test.ok"}"#).expect("write");
+    // The watcher sees pending data, not a hang-up; shutdown is what ends the wait here.
+    SessionCtxProbe::pause_for(Duration::from_millis(300));
+    assert_eq!(d.running(), 1, "pending data was taken for a hang-up");
+    d.cancel_running(Duration::from_secs(5));
+    let first: serde_json::Value = serde_json::from_slice(&read_message(&mut client).expect("first")).expect("json");
+    let second: serde_json::Value = serde_json::from_slice(&read_message(&mut client).expect("second")).expect("json");
+    assert_eq!(first["result"], true, "cancelled by shutdown");
+    assert_eq!(second["result"], true, "the pipelined request was served");
+}
+
+#[test]
+fn shutdown_cancels_running_methods_and_waits_for_them() {
+    let (d, rx) = waiting_dispatcher();
+    let dd = Arc::clone(&d);
+    std::thread::spawn(move || dd.handle(501, br#"{"jsonrpc":"2.0","id":1,"method":"test.wait"}"#));
+    while d.running() == 0 {
+        SessionCtxProbe::pause();
+    }
+    d.cancel_running(Duration::from_secs(5));
+    assert_eq!(d.running(), 0);
+    assert_eq!(rx.recv_timeout(Duration::from_secs(1)), Ok(true));
+}
+
+/// Short waits without `thread::sleep`.
+struct SessionCtxProbe;
+
+impl SessionCtxProbe {
+    fn pause() {
+        Self::pause_for(Duration::from_millis(5));
+    }
+
+    fn pause_for(d: Duration) {
+        crate::session::SessionCtx::background().wait_timeout(d);
+    }
+}

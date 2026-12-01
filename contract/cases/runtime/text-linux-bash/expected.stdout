@@ -3,6 +3,6 @@ pid 100: bash
   runtime:  native (no managed-runtime signal; treated as a native binary)
   you can ask it:
     - attach a native debugger
-        lldb -p 100  (or spindump for a whole-system stack)
+        gdb -p 100  (or eu-stack -p 100 for a stack snapshot)
     - user-space CPU sample
-        spectra sample 100
+        perf record -g -p 100  (then perf report)

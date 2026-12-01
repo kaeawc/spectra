@@ -1,1 +1,14 @@
-null
+[
+  {
+    "name": "journalctl",
+    "args": [
+      "--output=json",
+      "--no-pager",
+      "--priority=err",
+      "--since=@1795427999",
+      "--until=@1795428000"
+    ],
+    "stdout": "",
+    "exit_code": 0
+  }
+]

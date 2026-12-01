@@ -1,6 +1,7 @@
 //! Go's `runtimeattach_test.go`.
 
 use spectra_base::env::MapEnv;
+use spectra_base::hostos::Kind;
 
 use super::*;
 use crate::testfs::MapFs;
@@ -58,7 +59,7 @@ fn classify_runtimes() {
         ("native", proc("/bin/zsh", "-zsh"), &NONE, RUNTIME_NATIVE),
     ];
     for (name, p, probe, want) in cases {
-        let got = classify(&p, probe);
+        let got = classify(&p, probe, Kind::Darwin);
         assert_eq!(got.runtime, want, "{name}: evidence {:?}", got.evidence);
         assert!(!got.evidence.is_empty(), "{name}: expected evidence");
     }
@@ -66,14 +67,14 @@ fn classify_runtimes() {
 
 #[test]
 fn dotnet_socket_wins_over_go_binary() {
-    let got = classify(&Process { pid: 7, ..proc("/x", "") }, &Probe { go: true, dotnet: true });
+    let got = classify(&Process { pid: 7, ..proc("/x", "") }, &Probe { go: true, dotnet: true }, Kind::Darwin);
     assert_eq!(got.runtime, RUNTIME_DOTNET);
 }
 
 #[test]
 fn capabilities_always_include_sample_last() {
     for r in [RUNTIME_JVM, RUNTIME_NODE, RUNTIME_ELECTRON, RUNTIME_GO, RUNTIME_DOTNET, RUNTIME_PYTHON, RUNTIME_NATIVE] {
-        let caps = capabilities(r, 1234);
+        let caps = capabilities(r, 1234, Kind::Darwin);
         assert!(!caps.is_empty(), "{r}: no capabilities");
         assert_eq!(caps.last().map(|c| c.how.as_str()), Some("spectra sample 1234"), "{r}");
     }
@@ -81,8 +82,8 @@ fn capabilities_always_include_sample_last() {
 
 #[test]
 fn capabilities_route_jvm_and_electron() {
-    assert!(capabilities(RUNTIME_JVM, 5)[0].how.starts_with("spectra jvm "));
-    assert_eq!(capabilities(RUNTIME_ELECTRON, 5)[0].how, "spectra web processes");
+    assert!(capabilities(RUNTIME_JVM, 5, Kind::Darwin)[0].how.starts_with("spectra jvm "));
+    assert_eq!(capabilities(RUNTIME_ELECTRON, 5, Kind::Darwin)[0].how, "spectra web processes");
 }
 
 #[test]
@@ -102,4 +103,50 @@ fn host_probes_find_the_dotnet_socket_in_tmpdir() {
     assert!(!probes.go_binary(""));
     let probes = HostProbes { fs: probes.fs, env: Arc::new(MapEnv::default()) };
     assert!(probes.dotnet_socket(44), "no TMPDIR means /tmp");
+}
+
+// #1018: arguments are not evidence. A shell whose script text mentions a runtime is a shell.
+#[test]
+fn shell_command_line_is_not_a_runtime() {
+    for (exe, cmdline) in [
+        ("/usr/bin/bash", "bash -c sleep 30; sleep 1 # java -jar x.jar"),
+        ("/usr/bin/bash", "bash -c python3 run.py -XX:+Foo --inspect --type=renderer"),
+        ("/bin/zsh", "-zsh"),
+    ] {
+        let got = classify(&proc(exe, cmdline), &NONE, Kind::Linux);
+        assert_eq!(got.runtime, RUNTIME_NATIVE, "{cmdline}: {}", got.evidence);
+    }
+}
+
+#[test]
+fn argv0_names_the_runtime_when_exe_is_unknown() {
+    let got = classify(&proc("", "java -Xmx1g -jar app.jar"), &NONE, Kind::Linux);
+    assert_eq!(got.runtime, RUNTIME_JVM);
+}
+
+#[test]
+fn bun_compiled_executable_is_bun() {
+    struct Bun;
+    impl Probes for Bun {
+        fn go_binary(&self, _: &str) -> bool {
+            true
+        }
+        fn dotnet_socket(&self, _: i64) -> bool {
+            false
+        }
+        fn bun_binary(&self, p: &str) -> bool {
+            p == "/opt/app"
+        }
+    }
+    assert_eq!(classify(&proc("/opt/app", "/opt/app"), &Bun, Kind::Linux).runtime, RUNTIME_BUN);
+}
+
+#[test]
+fn macos_only_advice_is_gated_to_darwin() {
+    let mac = capabilities(RUNTIME_NATIVE, 9, Kind::Darwin);
+    assert_eq!(mac[0].how, "lldb -p 9  (or spindump for a whole-system stack)");
+    assert_eq!(mac[1].how, "spectra sample 9");
+    for c in capabilities(RUNTIME_NATIVE, 9, Kind::Linux) {
+        assert!(!c.how.contains("lldb") && !c.how.contains("spindump") && !c.how.contains("spectra sample"), "{}", c.how);
+    }
 }

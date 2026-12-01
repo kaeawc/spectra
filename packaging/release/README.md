@@ -122,12 +122,16 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    VERSION=vX.Y.Z make dist   # optional dry run of this machine's archive
    ```
 
-   If this release changes the helper (`crates/helper`), note that the
-   helper VM suite was Go and was removed with the Go build; until it is
-   retargeted at the Rust helper
-   ([#1007](https://github.com/kaeawc/spectra/issues/1007)), the owner
-   exercises the helper's mutation methods on a Mac by hand and records the
-   result on the release's tracking issue.
+   If this release changes the helper (`crates/helper`), the owner runs the
+   launchd VM suite on their Mac first and posts `summary.txt` on the
+   release's tracking issue:
+
+   ```bash
+   scripts/helper-vm-test.sh    # Tart VM, self-signed identity made inside it, VM deleted on exit
+   ```
+
+   It needs no certificate and does not run in CI. See
+   [docs/design/helper-vm-test.md](../../docs/design/helper-vm-test.md).
 
 2. Tag and push (the ruleset decides who may):
 

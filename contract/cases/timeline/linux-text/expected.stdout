@@ -3,7 +3,9 @@
 2026-11-21 02:00:00  info   process   kworker/0:1-events [3] started
 2026-11-21 02:00:04  info   process   cron [103] started
 2026-11-21 03:00:00  info   process   bash [100] started
+2026-11-22 05:13:20  error  log       systemd: Failed to start docker.service - Docker Application Container Engine.
 2026-11-22 16:53:20  info   process   python3 [101] started
 2026-11-22 19:40:00  info   process   node [102] started
 2026-11-22 22:26:40  info   process   worker (x) y [105] started
 2026-11-22 23:50:00  info   process   sleep [106] started
+2026-11-23 02:00:00  error  log       kernel: Out of memory: Killed process 4242 (java)

@@ -5,4 +5,4 @@ pid 101: python3
     - native stack sample
         py-spy dump --pid 101
     - user-space CPU sample
-        spectra sample 101
+        perf record -g -p 101  (then perf report)

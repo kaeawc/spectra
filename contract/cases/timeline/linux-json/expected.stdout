@@ -31,6 +31,12 @@
       "summary": "bash [100] started"
     },
     {
+      "time": "2026-11-22T11:13:20Z",
+      "source": "log",
+      "severity": "error",
+      "summary": "systemd: Failed to start docker.service - Docker Application Container Engine."
+    },
+    {
       "time": "2026-11-22T16:53:20-06:00",
       "source": "process",
       "severity": "info",
@@ -53,6 +59,12 @@
       "source": "process",
       "severity": "info",
       "summary": "sleep [106] started"
+    },
+    {
+      "time": "2026-11-23T08:00:00Z",
+      "source": "log",
+      "severity": "error",
+      "summary": "kernel: Out of memory: Killed process 4242 (java)"
     }
   ]
 }

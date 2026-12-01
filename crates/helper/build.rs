@@ -16,7 +16,19 @@ fn git(args: &[&str]) -> Option<String> {
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim_end().to_string())
 }
 
+/// `spectra_vm_test` compiles the VM suite's signer allowance (`src/launchd/vmtest.rs`). Only
+/// scripts/helper-vm-test.sh sets it, in a debug build inside the throwaway VM. A release build
+/// carrying it would trust a self-signed identity, so it refuses to build.
+fn guard_vm_test_cfg() {
+    println!("cargo:rustc-check-cfg=cfg(spectra_vm_test)");
+    println!("cargo:rerun-if-env-changed=CARGO_ENCODED_RUSTFLAGS");
+    let flags = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
+    let on = flags.split('\x1f').any(|f| f.contains("spectra_vm_test"));
+    assert!(!(on && std::env::var("PROFILE").is_ok_and(|p| p == "release")), "cfg(spectra_vm_test) must never be set in a release build");
+}
+
 fn main() {
+    guard_vm_test_cfg();
     println!("cargo:rerun-if-env-changed=SPECTRA_VERSION");
     // Only Spectra's own checkout: a crate vendored into another repository is not its revision.
     if git(&["rev-parse", "--show-prefix"]).as_deref() != Some("crates/helper/") {
