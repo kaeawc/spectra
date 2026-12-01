@@ -85,6 +85,43 @@ normally starts it at once if it runs at load. If its bootstrap fails, it stays 
 stopped until boot or a manual bootstrap. This is a deliberate, narrow
 privilege step, and the audit log records every prepare and execution.
 
+## Helper eslogger stream
+
+Status: implemented ([#751](https://github.com/kaeawc/spectra/issues/751)).
+Observe-only: it changes no system state. See
+`helper.eslogger.sample` in [privileged helper](privileged-helper.md).
+
+New assets:
+
+- Every user's exec argv, working directories, executable paths and code
+  signing identities, which eslogger running as root sees system-wide.
+  Command lines can hold secrets (tokens passed as arguments).
+- The helper's CPU, memory and threads while a window runs, and the root
+  `eslogger` child processes it starts.
+
+| Threat | Mitigation |
+|---|---|
+| A caller reads another user's (or root's) process activity | The uid is the kernel's peer credential for the socket, never a request field. An event is kept only when every process it names (instigator, exec target, fork child) has the caller's uid as real and effective uid. Setuid execs and cross-uid forks are dropped. Events whose uids cannot all be read are dropped (fail closed). The count of dropped other-uid events is not reported |
+| Peer spoofing: claiming another uid | No request field carries a uid; an unknown `uid` field is refused. The dispatcher closes a connection whose peer the kernel cannot name before reading it. The socket is `root:_spectra` `0660` |
+| Argument or path injection into eslogger | `/usr/bin/eslogger exec fork exit` is a constant, spawned by absolute path with no shell, an empty environment and `/` as working directory. The spawn seam takes no arguments. Requests with any field besides `duration_ms` and `max_events` are refused before anything runs |
+| Secrets in exec environments | The environment is never copied out of eslogger's record. Argv is returned to the user who ran the process, who could read it with `ps` anyway |
+| Resource exhaustion (long windows, event floods, huge lines, many callers) | `duration_ms` at most 60 s; `max_events` at most 10000; 3 MiB response cap below the 4 MiB frame cap; lines over 256 KiB skipped unread; parsed lines buffered in a bounded channel of 1024; stderr capped at 4 KiB; one window per uid and two in total; the per-uid request rate limit still applies |
+| eslogger left running as root | It is killed and reaped when the window, event cap or size cap ends; when its output ends; when the caller hangs up (the dispatcher polls the connection with `poll` and `recv(MSG_PEEK)` while the method runs); and when the helper gets SIGTERM or SIGINT (running windows are cancelled and awaited up to 3 s). If the helper is killed outright, eslogger's next write to the closed pipe ends it |
+| Schema drift turns a parse into a leak | Only named fields are read; unknown event shapes and unreadable uids are dropped and counted (`unparsed`); a `schema_version` other than 1 is reported to the caller |
+| Event data in the audit log | The window's audit line holds uid, stop reason and counts only |
+
+Remaining risk: argv is returned unredacted to the user who ran the
+process, so secrets passed on a command line reach the CLI's output and any
+file the user redirects it to. A process that drops its own uid to the
+caller's (a root daemon spawning a worker as that user) produces events with
+the caller's uid, and the method returns them, as `ps` would show them. If
+the helper is killed with SIGKILL while a window runs, eslogger lingers until
+its next write, which on a running system is within moments. Whether a
+launchd-started helper's Full Disk Access grant covers its eslogger child,
+and the event volume during a build on a developer machine, still need to be
+checked on a real Mac; without FDA the method fails with a clear error and no
+events.
+
 ## Helper root process terminate (proposed)
 
 Status: **Proposed — awaiting owner go-ahead** (step 2 of issue #600). No

@@ -86,6 +86,7 @@ The helper's RPC surface is intentionally narrow. It listens on
 | `helper.net_capture.start(interface, duration, filters)` | Start a bounded root `tcpdump` capture with validated filters |
 | `helper.net_capture.stop(handle)` | Stop a capture and return capture path + size metadata |
 | `helper.process.tree()` | Process tree including processes the user can't see (e.g. system daemons) |
+| `helper.eslogger.sample(duration_ms?, max_events?)` | Observe-only: a bounded window of Endpoint Security exec, fork and exit events from `/usr/bin/eslogger exec fork exit` (macOS 13+), limited to the caller's own processes; `duration_ms` defaults to 5000 and is capped at 60000, `max_events` defaults to 1000 and is capped at 10000 |
 | `helper.health()` | Liveness + version |
 | `helper.launchd.system.prepare(label, action)` | Verify a third-party system launch daemon and return the plan and a single-use token; admins only |
 | `helper.launchd.system.disable(token)` | `launchctl disable`, then `bootout` when loaded, for the prepared daemon |
@@ -114,6 +115,65 @@ It never accepts a caller-supplied output path. This keeps the
 method from becoming a root arbitrary-file writer.
 Captures are capped at 60 seconds. `helper.net_capture.stop` returns the
 generated path and file size, not packet contents.
+
+### `helper.eslogger.sample`
+
+Implemented for [#751](https://github.com/kaeawc/spectra/issues/751). It is
+the helper's only system-wide event source, so it is built to give each
+caller its own processes and nothing else.
+
+- **Fixed argv.** The helper runs `/usr/bin/eslogger exec fork exit` by
+  absolute path, with an empty environment, stdin closed and `/` as the
+  working directory. The spawn seam takes no arguments at all. The request
+  accepts only `duration_ms` and `max_events`, and any other field (an
+  argument, a path, a filter, a uid) is refused before anything runs.
+- **Caller's uid only.** The uid is the one the kernel reports for the
+  socket peer (`getpeereid`, `SO_PEERCRED`); nothing in the request names
+  it. An event is returned only when every process it names has that uid
+  as both its real and its effective uid: the instigating process, and an
+  exec's new image or a fork's child. A setuid exec, root forking a user
+  process, and a user process forking someone else's are all dropped.
+  The uids come from Endpoint Security's audit tokens, which the kernel
+  fills in. An event whose uids cannot all be read, or whose shape the
+  parser does not know, is dropped and only counted (`unparsed`), so a
+  schema change fails closed.
+- **Data minimization.** Each event is projected onto a compact record:
+  type, time, sequence number, pid, ppid, uid, executable path, an exec's
+  argv and working directory, signing id, team id, CDHash, platform-binary
+  flag, a fork's child pid and an exit's status. An exec's environment is
+  never copied. Nothing else from the caller's own events is redacted. The
+  number of other users' events is not reported.
+- **Bounds.** One window per uid, at most two windows at once across all
+  callers, `duration_ms` up to 60 s and `max_events` up to 10000. The
+  response stops at 3 MiB, below the 4 MiB framing cap (`stop_reason`
+  `max_bytes`). A line over 256 KiB is skipped unread and counted
+  (`oversize`). The reader runs ahead of the collector through a channel
+  that holds at most 1024 parsed lines, and only the first 4 KiB of
+  eslogger's stderr is kept.
+- **The child never outlives the window.** eslogger is killed and reaped
+  when the window ends, when a cap is reached, when eslogger's output
+  ends, when the caller hangs up, and when the helper shuts down. While
+  the method runs, the dispatcher polls the connection for a hang-up
+  without reading from it (`poll` plus `recv(MSG_PEEK)`), so a request the
+  client pipelined is still served afterwards. On SIGTERM or SIGINT the
+  helper cancels every running window and waits up to 3 s before it exits.
+  If the helper is killed outright, eslogger's next write to the closed
+  pipe ends it.
+- **Failure modes.** Off macOS the method reports `unsupported on host OS`.
+  A missing `/usr/bin/eslogger` (macOS 12 and earlier) is reported as such.
+  If eslogger exits before it produced an event, for instance because the
+  helper lacks Full Disk Access (`ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED`),
+  the call fails with eslogger's exit status, the start of its stderr, and
+  a Full Disk Access hint. If it exits later, the events so far are
+  returned with `stop_reason` `eslogger_exited` and `eslogger_error`.
+- **Schema instability.** Apple documents eslogger's JSON schema as not
+  stable. The parser reads only the fields listed above, reports any
+  `schema_version` other than 1 in `schema_versions`, and drops what it
+  cannot read.
+
+`spectra spawns --eslogger [--duration 10s] [--json]` is the consumer. It
+calls the helper directly with the user's own connection, prints the window,
+and on Ctrl-C exits at once, which closes the connection and stops eslogger.
 
 Notably absent:
 
@@ -248,10 +308,14 @@ The LaunchDaemon plist sends stderr to `/var/log/spectra-helper.log`.
 The helper writes one JSON object per handled request to stderr, so the
 LaunchDaemon log captures caller UID, method, status, duration, and error
 summary without recording request parameters.
+`helper.eslogger.sample` adds one line per window with the caller UID, stop
+reason and the event, unparsed and oversize counts. It never records an
+event, a path or an argument.
 
 ```
 {"time":"2026-05-05T17:33:21Z","uid":501,"method":"helper.tcc.system.query","ok":true,"duration_ms":4}
 {"time":"2026-05-05T17:33:24Z","uid":501,"method":"helper.unknown","ok":false,"duration_ms":0,"error":"method not found"}
+{"time":"2026-05-05T17:33:30Z","uid":501,"method":"helper.eslogger.sample","stop_reason":"duration","events":42,"unparsed":0,"oversize":0}
 ```
 
 Users running with the helper installed can audit what got asked of
