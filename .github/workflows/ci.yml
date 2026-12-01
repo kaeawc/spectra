@@ -289,17 +289,10 @@ jobs:
         run: |
           cargo build --locked --profile ci --bin spectra --bin spectra-mcp
           echo "$PWD/target/ci" >> "$GITHUB_PATH"
-      - name: stdio MCP end-to-end (initialize, tools/list, tools/call, unknown tool, EOF)
+      # stdio_e2e also holds the live tools/list to mcpcheck's error-severity rules (tool-name
+      # collision, destructive tool without a confirmation field, required name not a property).
+      - name: stdio MCP end-to-end (initialize, tools/list schema rules, tools/call, unknown tool, EOF)
         run: cargo nextest run --locked --cargo-profile ci --profile ci -p kae-spectra-mcp --test stdio_e2e
-      # mcpcheck is an external Go tool; this needs only a Go toolchain, not Go in this repo.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: stable
-          cache: false
-      - name: mcpcheck tool schemas (live)
-        run: |
-          ./scripts/retry.sh go run github.com/kaeawc/mcpcheck/cmd/mcpcheck@71ff641145e02636996a75890ed0691cffa05462 \
-            --live "$PWD/target/ci/spectra-mcp"
       - name: Agent CLI contract
         run: |
           set -euxo pipefail

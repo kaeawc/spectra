@@ -203,6 +203,7 @@ fn check_tools_list(c: &mut Client) {
         check_tool_definition(&name, tool);
         names.push(name);
     }
+    check_mcpcheck_error_rules(tools);
     // The host tools agent harnesses (waaagh) route their checks through.
     for want in [
         "load",
@@ -224,6 +225,75 @@ fn check_tools_list(c: &mut Client) {
         "devices",
     ] {
         assert!(names.iter().any(|n| n == want), "tools/list is missing {want:?}");
+    }
+}
+
+/// The error-severity rules of mcpcheck (github.com/kaeawc/mcpcheck at 71ff641, `internal/rules`),
+/// which CI ran against this live `tools/list` before it needed no Go toolchain:
+/// `tool-name-collision`, `destructive-tool-not-gated` and
+/// `tool-schema-required-references-undefined-property` ([`check_tool_definition`] holds the last).
+/// Its other rules are warnings and never failed the job.
+fn check_mcpcheck_error_rules(tools: &[Value]) {
+    let mut seen = std::collections::BTreeSet::new();
+    for tool in tools {
+        let name = tool["name"].as_str().unwrap_or_default();
+        assert!(name.is_empty() || seen.insert(name), "tool-name-collision: duplicate tool name {name:?}");
+        if let Some(prefix) = destructive_prefix(name) {
+            let props = tool["inputSchema"]["properties"].as_object();
+            assert!(
+                props.is_some_and(|p| p.keys().any(|k| is_confirmation_name(k))),
+                "destructive-tool-not-gated: {name:?} starts with {prefix:?} but its schema has no confirmation field"
+            );
+        }
+    }
+}
+
+/// mcpcheck's `destructivePrefix`: a name that is, or starts with `<prefix>_`, a mutating verb.
+fn destructive_prefix(name: &str) -> Option<&'static str> {
+    const PREFIXES: [&str; 19] = [
+        "delete", "remove", "drop", "purge", "destroy", "clear", "reset", "send", "post", "publish", "transfer", "pay", "charge", "submit",
+        "merge", "deploy", "close", "archive", "revoke",
+    ];
+    let lower = name.to_lowercase();
+    PREFIXES.into_iter().find(|p| lower == *p || lower.starts_with(&format!("{p}_")))
+}
+
+/// mcpcheck's `isConfirmationName`: case-insensitive, with or without `_` and `-`.
+fn is_confirmation_name(key: &str) -> bool {
+    const NAMES: [&str; 12] = [
+        "confirm",
+        "confirmed",
+        "confirmation",
+        "requires_confirmation",
+        "requiresconfirmation",
+        "acknowledged",
+        "acknowledge",
+        "i_understand",
+        "iunderstand",
+        "force",
+        "dry_run",
+        "dryrun",
+    ];
+    let lower = key.to_lowercase();
+    let stripped = lower.replace(['_', '-'], "");
+    NAMES.contains(&lower.as_str()) || NAMES.contains(&stripped.as_str())
+}
+
+#[test]
+fn mcpcheck_error_rules_catch_what_they_should() {
+    assert_eq!(destructive_prefix("delete"), Some("delete"));
+    assert_eq!(destructive_prefix("Clear_Cache"), Some("clear"));
+    assert_eq!(destructive_prefix("cleared"), None);
+    assert_eq!(destructive_prefix("process"), None);
+    assert!(is_confirmation_name("Dry-Run") && is_confirmation_name("requiresConfirmation") && !is_confirmation_name("yes"));
+    let gated = json!([{"name": "reset_baseline", "inputSchema": {"type": "object", "properties": {"confirm": {"type": "boolean"}}}}]);
+    check_mcpcheck_error_rules(gated.as_array().expect("array"));
+    for bad in [
+        json!([{"name": "reset_baseline", "inputSchema": {"type": "object", "properties": {}}}]),
+        json!([{"name": "load"}, {"name": "load"}]),
+    ] {
+        let tools = bad.as_array().expect("array").clone();
+        assert!(std::panic::catch_unwind(|| check_mcpcheck_error_rules(&tools)).is_err(), "{bad}");
     }
 }
 
