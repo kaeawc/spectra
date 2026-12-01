@@ -1,0 +1,13 @@
+{
+  "args": [
+    "db",
+    "discover"
+  ],
+  "env": {
+    "DATABASE_URL": "scott/s3cret@h:1521/svc",
+    "MONGO_URL": "token-db.internal",
+    "POSTGRES_URL": "scott/s3cret＠h:1521/svc",
+    "REDIS_URL": "cache.internal"
+  },
+  "root": false
+}

@@ -3,7 +3,7 @@
 connection env vars (6):
   DATABASE_URL     app:[redacted]@/db password=[redacted]
   POSTGRES_URL     a=b:[redacted]@/db (postgres)
-  POSTGRES_DSN     postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=[redacted]
+  POSTGRES_DSN     [redacted]
   MONGODB_URI      jdbc:[redacted] (mongodb)
   MONGO_URL        foo:[redacted]@tcp(b)/&password=[redacted]
-  REDIS_URL        jdbc:mysql://db/app?password=[redacted];sslpassword=[redacted] (redis)
+  REDIS_URL        jdbc:[redacted] (redis)

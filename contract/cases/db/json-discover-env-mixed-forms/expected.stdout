@@ -11,7 +11,7 @@
     },
     {
       "name": "POSTGRES_DSN",
-      "value": "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/\u0026password=[redacted]"
+      "value": "[redacted]"
     },
     {
       "name": "MONGODB_URI",
@@ -24,7 +24,7 @@
     },
     {
       "name": "REDIS_URL",
-      "value": "jdbc:mysql://db/app?password=[redacted];sslpassword=[redacted]",
+      "value": "jdbc:[redacted]",
       "engine": "redis"
     }
   ]

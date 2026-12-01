@@ -105,11 +105,15 @@ impl Connector for FixtureConnector {
         }
     }
 
-    fn connect_mongo(&self, _dsn: &str, _timeout: Duration) -> Result<Box<dyn MongoRunner>, Error> {
+    fn connect_mongo(&self, dsn: &str, _timeout: Duration) -> Result<Box<dyn MongoRunner>, Error> {
         match &self.mongo {
             Some(m) if !m.connect_error.is_empty() => Err(Error::Msg(m.connect_error.clone())),
             Some(m) => Ok(Box::new(FakeMongo(m.clone()))),
-            None => Err(Error::Msg("no fixture server for mongodb".into())),
+            // The real connector parses the URI before it dials.
+            None => match spectra_store::dbwire::mongo::parse_uri(dsn) {
+                Err(e) => Err(Error::Msg(format!("dbinspect: connect {}: error parsing uri: {e}", redact_dsn(dsn)))),
+                Ok(_) => Err(Error::Msg("no fixture server for mongodb".into())),
+            },
         }
     }
 }
@@ -428,7 +432,7 @@ fn replay(kind: &str, want: usize) {
 
 #[test]
 fn db_matches_go_through_dispatch() {
-    replay("db", 192);
+    replay("db", 197);
 }
 
 #[test]

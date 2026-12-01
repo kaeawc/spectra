@@ -21,7 +21,7 @@
     },
     {
       "name": "REDIS_URL",
-      "value": "app@tcp(db)/o",
+      "value": "[redacted]",
       "engine": "redis"
     }
   ]

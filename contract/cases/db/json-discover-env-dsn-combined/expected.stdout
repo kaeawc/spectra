@@ -2,7 +2,7 @@
   "env": [
     {
       "name": "DATABASE_URL",
-      "value": "postgres://u@h/db?password=[redacted]\u0026application_name=a@tcp(b)",
+      "value": "[redacted]",
       "engine": "postgres"
     },
     {
@@ -17,7 +17,7 @@
     },
     {
       "name": "MONGODB_URI",
-      "value": "mongodb://u@h/db?tlsCertificateKeyFilePassword=[redacted]\u0026appname=a@unix(b)",
+      "value": "[redacted]",
       "engine": "mongodb"
     },
     {

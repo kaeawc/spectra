@@ -1,0 +1,9 @@
+=== Database discovery ===
+
+connection env vars (6):
+  DATABASE_URL     [redacted]
+  POSTGRES_URL     [redacted] (postgres)
+  POSTGRES_DSN     [redacted] (postgres)
+  MONGODB_URI      [redacted] (mongodb)
+  MONGO_URL        [redacted] (mongodb)
+  REDIS_URL        jdbc:[redacted] (redis)

@@ -132,6 +132,10 @@ func DiscoverEnv(getenv func(string) string) []EnvHint {
 			// libpq keyword form ("host=x password=y"), go-sql-driver's native DSN
 			// or a JDBC URL.
 			hint.Value = RedactDSN(value)
+		case holdsCredential(value):
+			// Anything else ("scott/s3cret@h:1521/svc", an Oracle user/password
+			// with no key) goes through the same net RedactDSN ends with.
+			hint.Value = redacted
 		default:
 			hint.Value = value
 		}

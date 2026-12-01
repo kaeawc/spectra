@@ -1,9 +1,9 @@
 === Database discovery ===
 
 connection env vars (6):
-  DATABASE_URL     postgres://u@h/db?password=[redacted]&application_name=a@tcp(b) (postgres)
+  DATABASE_URL     [redacted] (postgres)
   POSTGRES_URL     [redacted] (postgres)
   POSTGRES_DSN     [redacted] (postgres)
-  MONGODB_URI      mongodb://u@h/db?tlsCertificateKeyFilePassword=[redacted]&appname=a@unix(b) (mongodb)
+  MONGODB_URI      [redacted] (mongodb)
   MONGO_URL        [redacted]
   REDIS_URL        app:[redacted]@tcp(db)/o
