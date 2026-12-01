@@ -109,6 +109,13 @@ pub struct Info {
     pub signing: Option<Signing>,
     #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub evidence: Vec<String>,
+
+    /// The frontmost app's process (macOS; see [`crate::focus`]).
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub focused: bool,
+    /// When this process was last focused: now for the focused app, else the daemon's record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_focused_at: Option<GoTime>,
 }
 
 /// Open descriptors grouped by `lsof` TYPE and path (Go's `FDBreakdown`).

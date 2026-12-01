@@ -55,6 +55,12 @@ pub struct Family {
     pub age_seconds: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub heaviest: Vec<Member>,
+    /// A member is the frontmost app's process.
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub focused: bool,
+    /// The newest member `last_focused_at`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_focused_at: Option<GoTime>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -143,6 +149,12 @@ pub fn group_families(procs: &[Info], now: Timestamp, top_members: usize) -> Vec
         }
         if age > f.age {
             f.age = age;
+        }
+        f.focused |= p.focused;
+        if let Some(t) = p.last_focused_at
+            && f.last_focused_at.is_none_or(|l| t.instant > l.instant)
+        {
+            f.last_focused_at = Some(t);
         }
         members.entry(id.key).or_default().push(Member {
             pid: p.pid,

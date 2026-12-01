@@ -33,6 +33,7 @@
 //! - [`orphans`]: leftover processes under worktree roots, with their recorded origins (Go's
 //!   `internal/orphans`).
 //! - [`idle`]: long-idle holders over a measured CPU window (Go's `internal/idle`).
+//! - [`focus`]: the focused app and when each process was last focused (#864, macOS).
 //! - [`spawnorigin`]: the daemon's record of where processes came from (Go's
 //!   `internal/spawnorigin`).
 //! - [`spawntrace`]: live process starts and exits by polling (Go's `internal/spawntrace`).
@@ -54,6 +55,7 @@ pub mod classify;
 pub(crate) mod cmdrun;
 pub mod devices;
 pub mod diskusage;
+pub mod focus;
 pub mod fswatch;
 pub mod goerr;
 pub mod gosort;
