@@ -167,7 +167,9 @@ smoke() {
 	check_json storage
 	check_json network
 	check_json system limits
-	if "$SPECTRA" inspect /nonexistent.app 2>&1 | grep -qi 'unsupported'; then
+	# Captured first: under pipefail, grep -q closing the pipe early would fail the pipeline.
+	"$SPECTRA" inspect /nonexistent.app >"$SCRATCH/inspect" 2>&1 || true
+	if grep -qi 'unsupported' "$SCRATCH/inspect"; then
 		echo "app inspection correctly refused on Linux"
 	else
 		fail "inspect did not report unsupported on Linux"
