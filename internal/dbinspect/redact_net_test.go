@@ -89,3 +89,25 @@ func TestConnectMongoParseErrorHidesQuery(t *testing.T) {
 		t.Errorf("err = %q, want %q", err, want)
 	}
 }
+
+// In JDBC ";" properties (SQL Server, DB2) an "&" is part of the value: a
+// secret is masked to its ";" and a non-secret value keeps its "&" as written.
+func TestRedactDSNJDBCPropsAmpersand(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"jdbc:sqlserver://h;password=s3&cret;databaseName=d", "jdbc:sqlserver://h;password=[redacted];databaseName=d"},
+		{"jdbc:db2://h:50000/db:user=u;password=s3&cret;", "jdbc:db2://h:50000/db:user=u;password=[redacted];"},
+		{"jdbc:sqlserver://h;applicationName=a&b;password=s3cret;databaseName=d",
+			"jdbc:sqlserver://h;applicationName=a&b;password=[redacted];databaseName=d"},
+	}
+	for _, tt := range tests {
+		got := RedactDSN(tt.in)
+		if got != tt.want {
+			t.Errorf("RedactDSN(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+		for _, s := range []string{"s3", "cret"} {
+			if strings.Contains(got, s) {
+				t.Errorf("RedactDSN(%q) = %q shows %q", tt.in, got, s)
+			}
+		}
+	}
+}

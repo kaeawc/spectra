@@ -1,0 +1,6 @@
+=== Database discovery ===
+
+connection env vars (3):
+  DATABASE_URL     jdbc:sqlserver://h;password=[redacted];databaseName=d
+  POSTGRES_URL     jdbc:db2://h:50000/db:user=u;password=[redacted]; (postgres)
+  POSTGRES_DSN     jdbc:sqlserver://h;applicationName=a&b;password=[redacted];databaseName=d (postgres)

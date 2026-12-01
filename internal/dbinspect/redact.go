@@ -404,10 +404,12 @@ var secretQueryKeys = []string{"password", "sslpassword", "tlscertificatekeyfile
 
 // redactQuery masks the value of each secret parameter in a raw URL query,
 // keeping every other parameter, the order and the separators as written.
-// Parameters are separated by "&" or ";" (the MongoDB driver splits on both),
-// and keys are percent-decoded and compared with Unicode case folding, which
-// covers the lower-casing the MongoDB driver applies (the Kelvin sign U+212A
-// reads as "k"). A "#" is not a separator: a secret value runs to the next
+// In a URL query parameters are separated by "&" or ";" (the MongoDB driver
+// splits on both); in JDBC ";" properties only ";" separates them and an "&" is
+// part of the value, as the SQL Server and DB2 drivers read it. Keys are
+// percent-decoded and compared with Unicode case folding, which covers the
+// lower-casing the MongoDB driver applies (the Kelvin sign U+212A reads as
+// "k"). A "#" is not a separator: a secret value runs to the next
 // separator or the end, "#" included, and a key after "#" is still checked.
 // It reports false when a key is not valid percent-encoding, so the caller
 // redacts the whole DSN.
@@ -422,8 +424,12 @@ func redactQuery(query string, props bool) (string, bool) {
 	var b strings.Builder
 	// afterSecret: the previous parameter was a secret and ended at ";".
 	afterSecret := false
+	seps := "&;"
+	if props {
+		seps = ";"
+	}
 	for query != "" {
-		end := strings.IndexAny(query, "&;")
+		end := strings.IndexAny(query, seps)
 		if end < 0 {
 			end = len(query)
 		}

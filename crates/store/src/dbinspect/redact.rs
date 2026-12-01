@@ -451,8 +451,9 @@ fn redact_tail(tail: &str) -> Option<String> {
 }
 
 /// Go's `redactQuery`: the value of each secret parameter masked, every other parameter, the
-/// order and the separators kept as written. Parameters end at `&` or `;` only, so a secret value
-/// runs through any `#`; keys are percent-decoded and compared with Unicode case folding.
+/// order and the separators kept as written. In a URL query parameters end at `&` or `;` only, so a
+/// secret value runs through any `#`; in JDBC `;` properties only `;` ends one and an `&` is part of
+/// the value, as the SQL Server and DB2 drivers read it. Keys are percent-decoded and compared with Unicode case folding.
 ///
 /// In a URL query (`props` false) pgx and libpq split at `&` only, so any parameter after a `;` that ends a
 /// secret value may be the rest of it (`password=s3;cret=x`) and the list fails closed. In JDBC `;`
@@ -465,7 +466,7 @@ fn redact_query(query: &str, props: bool) -> Option<String> {
     // The previous parameter was a secret and ended at `;`.
     let mut after_secret = false;
     while !rest.is_empty() {
-        let end = rest.find(['&', ';']).unwrap_or(rest.len());
+        let end = if props { rest.find(';') } else { rest.find(['&', ';']) }.unwrap_or(rest.len());
         let (param, after) = rest.split_at(end);
         if after_secret && !param.is_empty() && (!props || !param.contains('=')) {
             return None;

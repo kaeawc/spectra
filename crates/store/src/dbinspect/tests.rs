@@ -980,6 +980,27 @@ fn redact_dsn_unconditional_net() {
     }
 }
 
+/// Go's `TestRedactDSNJDBCPropsAmpersand`: in JDBC `;` properties (SQL Server, DB2) an `&` is part
+/// of the value: a secret is masked to its `;` and a non-secret value keeps its `&` as written.
+#[test]
+fn redact_dsn_jdbc_props_ampersand() {
+    let cases = [
+        ("jdbc:sqlserver://h;password=s3&cret;databaseName=d", "jdbc:sqlserver://h;password=[redacted];databaseName=d"),
+        ("jdbc:db2://h:50000/db:user=u;password=s3&cret;", "jdbc:db2://h:50000/db:user=u;password=[redacted];"),
+        (
+            "jdbc:sqlserver://h;applicationName=a&b;password=s3cret;databaseName=d",
+            "jdbc:sqlserver://h;applicationName=a&b;password=[redacted];databaseName=d",
+        ),
+    ];
+    for (input, want) in cases {
+        let got = redact_dsn(input);
+        assert_eq!(got, want, "{input}");
+        for s in ["s3", "cret"] {
+            assert!(!got.contains(s), "{input} -> {got} shows {s}");
+        }
+    }
+}
+
 /// Go's `TestRedactDSNEarlierReviewInputs`: every input from the earlier reviews of #971 and #991.
 #[test]
 fn redact_dsn_earlier_review_inputs() {
