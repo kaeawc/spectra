@@ -1,0 +1,9 @@
+=== Database discovery ===
+
+connection env vars (6):
+  DATABASE_URL     jdbc:postgresql://db:5432/app?user=u&password=[redacted]
+  POSTGRES_URL     jdbc:postgresql://u:[redacted]@db/app (postgres)
+  POSTGRES_DSN     postgres://u:[redacted]@db/app (postgres)
+  MONGODB_URI      postgres://u:[redacted]@db/app (postgres)
+  MONGO_URL        [redacted] (mysql)
+  REDIS_URL        jdbc:sqlserver://h;user=a;password=[redacted] (redis)

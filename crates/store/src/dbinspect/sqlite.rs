@@ -40,8 +40,7 @@ pub fn sqlite_path(dsn: &str) -> Result<String, Error> {
             Some(i) => (&rest[..i], &rest[i..]),
             None => (rest, ""),
         };
-        let path =
-            percent_decode(path).ok_or_else(|| Error::Msg(format!("dbinspect: parse dsn {}: invalid URL escape", redact_dsn(dsn))))?;
+        let path = percent_decode(path).ok_or_else(|| Error::Msg(format!("dbinspect: parse dsn {}: invalid URL", redact_dsn(dsn))))?;
         if path.is_empty() { host.to_string() } else { format!("{host}{path}") }
     } else if let Some(rest) = dsn.strip_prefix("file:") {
         rest.split('?').next().unwrap_or_default().to_string()

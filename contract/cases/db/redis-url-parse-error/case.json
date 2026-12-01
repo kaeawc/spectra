@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "redis://:s3cret@cache:port/0"
+  ],
+  "root": false
+}

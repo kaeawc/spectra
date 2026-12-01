@@ -1,0 +1,15 @@
+{
+  "args": [
+    "db",
+    "discover"
+  ],
+  "env": {
+    "DATABASE_URL": "app:s3cret@/db password=x",
+    "MONGODB_URI": "jdbc:oracle:thin:u/s3cret@host:1521:sid",
+    "MONGO_URL": "foo://u@h/db?application_name=a@tcp(b)/\u0026password=s3cret",
+    "POSTGRES_DSN": "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/\u0026password=s3cret",
+    "POSTGRES_URL": "a=b:s3cret@/db",
+    "REDIS_URL": "jdbc:mysql://db/app?password=s3cret;sslpassword=k3y"
+  },
+  "root": false
+}

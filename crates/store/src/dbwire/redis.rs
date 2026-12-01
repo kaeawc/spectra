@@ -85,9 +85,14 @@ pub fn parse_url(dsn: &str) -> Result<Config, String> {
     Ok(cfg)
 }
 
+/// The reason Go's `ConnectRedis` prints for any parse error: `url.Parse`'s error quotes the whole
+/// URL, and go-redis's own errors echo the path or a query value, where an unencoded password can
+/// end up.
+const PARSE_REASON: &str = "redis: invalid URL";
+
 /// Go's `ConnectRedis`: parse, dial, HELLO (or AUTH/SELECT), then PING.
 pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn RedisRunner>, Error> {
-    let cfg = parse_url(dsn).map_err(|e| format!("dbinspect: parse dsn {}: {e}", redact_dsn(dsn)))?;
+    let cfg = parse_url(dsn).map_err(|_| format!("dbinspect: parse dsn {}: {PARSE_REASON}", redact_dsn(dsn)))?;
     let client = Client::connect(&cfg, timeout.min(IO_TIMEOUT)).map_err(|e| format!("dbinspect: ping {}: {e}", redact_dsn(dsn)))?;
     Ok(Box::new(client))
 }

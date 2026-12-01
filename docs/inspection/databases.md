@@ -104,10 +104,23 @@ the SQL engines) resolves the name through the catalog first
   (`user:password@tcp(host:3306)/db`, split the way the driver does, so the
   password may hold `@`, `:` or `/`). A DSN is not classified as one form:
   the URL userinfo and secret query keys, every `password=` pair, and the
-  native split each run when their pattern appears. A DSN that names a driver
-  network (`@tcp(`, `@unix(`) whose credentials cannot be bounded is shown as
-  `[redacted]` whole, and MySQL parse errors name the redacted DSN with
-  `invalid DSN` rather than the driver's text, which can echo DSN fragments.
+  native split each run when their pattern appears. A `jdbc:` prefix is
+  peeled and the rest redacted as its own DSN, including the `;key=value`
+  properties some JDBC URLs carry. A URL's userinfo runs to the last `@`
+  before the first `/`, with `#` and `?` as ordinary characters as in libpq
+  (which stops at the first `@`; the last one masks at least as much), so a
+  password holding `#` or `?` is masked. A DSN whose credentials cannot be bounded (a native DSN that
+  names a driver network with `@tcp(`/`@unix(`, a user name holding `#` or
+  `?`, a `mysql://a?x=b@tcp(db)/o` whose password starts with `//`, a
+  `;` property list holding `@`) is shown as `[redacted]` whole. A final
+  safety net redacts the whole DSN when the result still has an `@` after a
+  `:` that is not right behind `[redacted]`, or a key named like
+  `password`, `passwd`, `pwd`, `secret` or `token` whose value is not
+  `[redacted]`; it favours safety over diagnostics, so `host=db:5432
+  user=a@b.c` is hidden whole. Parse
+  errors name the redacted DSN with a fixed reason (`invalid DSN`,
+  `invalid URL`) rather than the driver's text, which can quote the whole
+  DSN or leave part of a password unmasked.
 - **Open SQLite files** — regular-file handles whose path ends in a
   database suffix (`.db`, `.sqlite`, `.sqlite3`), from one host-wide
   `lsof` pass, with WAL/SHM/journal sidecars folded into their database

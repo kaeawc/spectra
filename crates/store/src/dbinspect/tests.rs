@@ -87,10 +87,9 @@ fn redact_dsn_masks_passwords() {
         ),
         ("mysql://app@db:3306/orders?password=s3cret&tls=true", "mysql://app@db:3306/orders?password=[redacted]&tls=true"),
         ("redis://cache:6379/0?password=s3cret&dial_timeout=3", "redis://cache:6379/0?password=[redacted]&dial_timeout=3"),
-        (
-            "postgres://user@db/app?passfile=/x/.pgpass&password_encryption=scram",
-            "postgres://user@db/app?passfile=/x/.pgpass&password_encryption=scram",
-        ),
+        ("postgres://user@db/app?passfile=/x/.pgpass&sslmode=require", "postgres://user@db/app?passfile=/x/.pgpass&sslmode=require"),
+        // The safety net: a key with "password" in its name and a value nobody masked redacts the whole DSN.
+        ("postgres://user@db/app?password_encryption=scram", "[redacted]"),
         ("postgres://user@db/app?pass%zzword=s3cret", "[redacted]"),
         ("postgres://user@db/app?pass%+1word=s3cret", "[redacted]"),
         ("postgres://user@db/app?password=%zz", "postgres://user@db/app?password=[redacted]"),
@@ -123,10 +122,10 @@ fn redact_dsn_masks_passwords() {
         ("app:a=b@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
         ("app:@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
         ("app:s3cret@tcp(db)/o?loc=Europe/Berlin", "app:[redacted]@tcp(db)/o?loc=Europe/Berlin"),
-        ("app:s3cret@tcp(db)/o?connectionAttributes=a@b:c", "app:[redacted]@tcp(db)/o?connectionAttributes=a@b:c"),
+        ("app:s3cret@tcp(db)/o?connectionAttributes=a@b:c", "[redacted]"),
         ("app@tcp(db)/o?parseTime=true", "app@tcp(db)/o?parseTime=true"),
         // The driver has no password parameter: an unknown one is a session variable.
-        ("app@tcp(db)/o?password=x", "app@tcp(db)/o?password=x"),
+        ("app@tcp(db)/o?password=x", "[redacted]"),
         // Without a `/` the driver errors with "missing the slash", still naming the DSN.
         ("app:s3cret@tcp(db)?parseTime=true", "app:[redacted]@tcp(db)?parseTime=true"),
         ("app:s3cret@tcp(db)", "app:[redacted]@tcp(db)"),
@@ -139,7 +138,8 @@ fn redact_dsn_masks_passwords() {
         ("a=b:pw@tcp(db)/o", "a=b:[redacted]@tcp(db)/o"),
         ("host=db:5432 password=a@tcp(b/c", "host=db:5432 password=[redacted]"),
         // The same punctuation in a keyword DSN stays keyword form.
-        ("host=db:5432 user=a@b.c password=s3cret dbname=x/y", "host=db:5432 user=a@b.c password=[redacted] dbname=x/y"),
+        ("host=db:5432 user=a@b.c password=s3cret dbname=x/y", "[redacted]"),
+        ("host=db user=a@b.c password=s3cret dbname=x/y", "host=db user=a@b.c password=[redacted] dbname=x/y"),
         ("password=a:b@c/d host=db", "password=[redacted] host=db"),
         // `://` inside a value does not make the DSN a URL.
         (
@@ -157,10 +157,11 @@ fn redact_dsn_masks_passwords() {
         ("postgres://u:p@tcp(x@h/db", "postgres://u:[redacted]@h/db"),
         ("postgres://u:pw@h/db?x=1 password=s", "postgres://u:[redacted]@h/db?x=1 password=[redacted]"),
         // Keyword secrets are found whatever the first key is.
-        ("app.tenant=7 password=s3cret host=db:5432 user=ops@corp", "app.tenant=7 password=[redacted] host=db:5432 user=ops@corp"),
+        ("app.tenant=7 password=s3cret host=db:5432 user=ops@corp", "[redacted]"),
+        ("app.tenant=7 password=s3cret host=db:5432", "app.tenant=7 password=[redacted] host=db:5432"),
         (
-            "app.tenant=7  password='s 3' sslpassword=k host=db:5432 user=ops@corp",
-            "app.tenant=7 password=[redacted] sslpassword=[redacted] host=db:5432 user=ops@corp",
+            "app.tenant=7  password='s 3' sslpassword=k host=db:5432 user=ops",
+            "app.tenant=7 password=[redacted] sslpassword=[redacted] host=db:5432 user=ops",
         ),
         // A native DSN behind a scheme or with a "/" in the password.
         ("app://s/cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
@@ -206,6 +207,180 @@ fn redact_dsn_never_echoes_a_secret() {
         let got = redact_dsn(input);
         assert!(!got.contains(secret), "{input} -> {got}");
     }
+}
+
+/// The inputs of #990 and of the three reviews of the MySQL DSN redaction (Go's
+/// `TestRedactDSNLeakRegressions`): each is masked or redacted whole, and a redacted DSN redacts to
+/// itself.
+#[test]
+fn redact_dsn_leak_regressions() {
+    let cases = [
+        // JDBC URLs: the prefix is peeled and the rest redacted as its own DSN.
+        ("jdbc:postgresql://db:5432/app?user=u&password=s3cret", "jdbc:postgresql://db:5432/app?user=u&password=[redacted]"),
+        ("jdbc:mysql://db/app?password=s3cret", "jdbc:mysql://db/app?password=[redacted]"),
+        ("jdbc:mysql://db/app?user=u&sslpassword=s3cret", "jdbc:mysql://db/app?user=u&sslpassword=[redacted]"),
+        ("jdbc:postgresql://u:s3cret@db/app", "jdbc:postgresql://u:[redacted]@db/app"),
+        ("JDBC:postgresql://u:s3cret@db/app", "JDBC:postgresql://u:[redacted]@db/app"),
+        ("jdbc:postgresql://db/app", "jdbc:postgresql://db/app"),
+        ("jdbc:sqlserver://h;user=a;password=s3cret", "jdbc:sqlserver://h;user=a;password=[redacted]"),
+        ("jdbc:sqlserver://h;databaseName=x", "jdbc:sqlserver://h;databaseName=x"),
+        ("jdbc:sqlserver://h:1433;databaseName=x;password=s3cret", "jdbc:sqlserver://h:1433;databaseName=x;password=[redacted]"),
+        ("jdbc:mysql://db/app?password=s3cret;sslpassword=k3y", "jdbc:mysql://db/app?password=[redacted];sslpassword=[redacted]"),
+        ("jdbc:sqlserver://h;user=a@b;password=s3cret", "jdbc:[redacted]"),
+        ("jdbc:postgresql://u:pa;ss@db/app", "jdbc:[redacted]"),
+        ("jdbc:sqlserver://h;pass%zzword=s", "jdbc:[redacted]"),
+        ("jdbc:mysql://db/app?pass%zzword=s3cret", "jdbc:[redacted]"),
+        ("jdbc:oracle:thin:u/s3cret@//host:1521/svc", "jdbc:oracle:[redacted]@//host:1521/svc"),
+        ("jdbc:oracle:thin:u/s3cret@host:1521:sid", "jdbc:[redacted]"),
+        ("jdbc:jdbc:postgresql://db/app?password=s3cret", "jdbc:jdbc:postgresql://db/app?password=[redacted]"),
+        ("jdbc:", "jdbc:"),
+        // A URL password holding "#" or "?" before the "@": libpq reads the userinfo to the "@".
+        ("postgres://u:2024#s3cret@db/app", "postgres://u:[redacted]@db/app"),
+        ("postgres://u:?s3cret@db/app", "postgres://u:[redacted]@db/app"),
+        ("postgres://u:pa#ss@db/app?password=x", "postgres://u:[redacted]@db/app?password=[redacted]"),
+        ("postgres://u:p?x@db/app#frag@x", "[redacted]"),
+        ("postgres://:#s3cret@h/db", "postgres://:[redacted]@h/db"),
+        ("redis://:2024#s3cret@cache/0", "redis://:[redacted]@cache/0"),
+        ("postgres://u:pw@h#a@b", "postgres://u:[redacted]@b"),
+        ("postgres://u:p@db?application_name=a@b", "postgres://u:[redacted]@b"),
+        ("postgres://u#x@db/app", "[redacted]"),
+        ("postgres://u:p@h/db?x=a#b@c", "[redacted]"),
+        // A scheme-named user whose password starts with "//" and holds "?k=v".
+        ("mysql://a?x=b@tcp(db)/o", "[redacted]"),
+        // Mixed forms: every redactor runs and an unbounded credential fails closed.
+        ("app:s3cret@/db password=x", "app:[redacted]@/db password=[redacted]"),
+        ("app:s3cret@/db password=x sslpassword=y", "app:[redacted]@/db password=[redacted] sslpassword=[redacted]"),
+        ("app:s3 cret@/db password=x", "app:[redacted]@/db password=[redacted]"),
+        ("a=b:s3cret@/db", "a=b:[redacted]@/db"),
+        ("a=b:s3cret@/db password=x", "a=b:[redacted]@/db password=[redacted]"),
+        ("a=b:s3 cret@/db", "a=b:[redacted]@/db"),
+        (
+            "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=s3cret",
+            "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=[redacted]",
+        ),
+        ("mysql+pymysql://u:p@h/db?password=x", "mysql+pymysql://u:[redacted]@h/db?password=[redacted]"),
+        ("foo://u@h/db?application_name=a@tcp(b)/&password=s3cret", "foo:[redacted]@tcp(b)/&password=[redacted]"),
+        ("foo://u@h/db?pass%zzword=s3cret&a=b@tcp(c)/", "[redacted]"),
+        ("host=db:5432 user=a@b.c dbname=a/b", "[redacted]"),
+        ("host=db user=a:b@c.com", "host=db user=a:[redacted]@c.com"),
+        ("host=db user=a@b.c dbname=a/b", "host=db user=a@b.c dbname=a/b"),
+        // Review of #991: a path-less URL with an "@" in a query value keeps its query masking.
+        ("postgres://h:5432?application_name=a@b&password=s3cret", "[redacted]"),
+        ("postgres://u:p@h?application_name=a@b&password=s3cret", "[redacted]"),
+        ("postgres://h:5432?application_name=a@b&sslrootcert=/x&password=s3cret", "[redacted]"),
+        ("mongodb://h:27017?a=b@c&tlsCertificateKeyFilePassword=s3cret", "[redacted]"),
+        ("postgres://u:p@h?application_name=app", "postgres://u:[redacted]@h?application_name=app"),
+        // Oracle "user/password@" with no "/" after the "@", and Connector/J host properties.
+        (
+            "jdbc:oracle:thin:scott/s3cret@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=h)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=s)))",
+            "[redacted]",
+        ),
+        ("jdbc:oracle:thin:scott/s3cret@mydb_high?TNS_ADMIN=C:\\wallet", "[redacted]"),
+        ("jdbc:oracle:thin:scott/s3cret@mydb_high?oracle.net.ssl_server_dn_match=true", "[redacted]"),
+        ("jdbc:mysql://(host=h,port=3306,user=u,password=s3cret)/db", "[redacted]"),
+        ("jdbc:mysql://address=(host=h)(port=3306)(user=u)(password=s3cret)/db", "[redacted]"),
+        ("jdbc:mysql://(host=h,port=3306)/db", "jdbc:mysql://(host=h,port=3306)/db"),
+        // A ";" inside a secret value.
+        ("jdbc:sqlserver://h;password={s3;cret}", "jdbc:[redacted]"),
+        ("jdbc:postgresql://h/db?password=a;b", "jdbc:[redacted]"),
+        ("postgres://h/db?password=a;b", "[redacted]"),
+        (
+            "mongodb://h/db?tlsCertificateKeyFilePassword=k;authSource=admin",
+            "mongodb://h/db?tlsCertificateKeyFilePassword=[redacted];authSource=admin",
+        ),
+        // An unencoded "/" in a URL password.
+        ("mongodb://u:/s3cret@h/db", "[redacted]"),
+        ("redis://:12/s3cret@h", "[redacted]"),
+        // The safety net: an "@" after a ":" that no redactor masked, or a secret-looking key with an unmasked value.
+        ("a=b:s3 c=d@/db", "[redacted]"),
+        ("https://x.example/api?token=abc", "[redacted]"),
+        ("host=db secret=abc", "[redacted]"),
+        ("host=db pwd=abc", "[redacted]"),
+        ("host=db password:abc", "[redacted]"),
+        ("postgres://app@db.internal/orders", "postgres://app@db.internal/orders"),
+        ("postgres://u@secret-db.internal:5432/x", "postgres://u@secret-db.internal:5432/x"),
+        // Earlier reviews of the native DSN redaction.
+        ("u:p@tcp(x)@tcp(h)/db", "u:[redacted]@tcp(h)/db"),
+        ("host=db password=s3 application_name=x@tcp(y)", "host=db password=[redacted] application_name=x@tcp(y)"),
+        (r"host=db password='s3\'cr et'", "host=db password=[redacted]"),
+        ("postgres://u%40x:p%40ss@h/db", "postgres://u%40x:[redacted]@h/db"),
+        ("postgres://u:p@[::1]:5432/db", "postgres://u:[redacted]@[::1]:5432/db"),
+        ("app:p@[::1]:3306", "app:[redacted]@[::1]:3306"),
+        ("postgres://u@h/db?PASSWORD=s3cret", "postgres://u@h/db?PASSWORD=[redacted]"),
+        ("HOST=db PASSWORD=s3cret", "HOST=db PASSWORD=[redacted]"),
+        ("postgres://u:p@h/db\n", "[redacted]"),
+        ("app:s3\ncret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        (":pw@tcp(db)/o", ":[redacted]@tcp(db)/o"),
+        ("app:@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("app:s3cret@db", "app:[redacted]@db"),
+        ("app://s3cret@tcp(db)/o?password=k", "app:[redacted]@tcp(db)/o?password=[redacted]"),
+        ("postgres://u:s3cret@h/x%zz", "[redacted]"),
+        ("postgres://u:s3cret@h/x#%zz", "[redacted]"),
+        ("postgres://u:[redacted]@h/db", "postgres://u:[redacted]@h/db"),
+    ];
+    for (input, want) in cases {
+        assert_eq!(redact_dsn(input), want, "{input}");
+        if want.contains("[redacted]") {
+            assert_eq!(redact_dsn(want), want, "not idempotent: {want}");
+        }
+    }
+}
+
+#[test]
+fn redact_dsn_leak_regressions_never_echo_a_secret() {
+    let cases = [
+        ("jdbc:postgresql://db:5432/app?user=u&password=s3cret", "s3cret"),
+        ("jdbc:sqlserver://h;password=s3cret", "s3cret"),
+        ("jdbc:sqlserver://h:1433;password=s3cret", "s3cret"),
+        ("jdbc:oracle:thin:u/s3cret@host:1521:sid", "s3cret"),
+        ("postgres://u:2024#s3cret@db/app", "s3cret"),
+        ("postgres://u:?s3cret@db/app", "s3cret"),
+        ("postgres://u:2024#s3cret@db/app", "2024"),
+        ("postgres://h:5432?application_name=a@b&password=s3cret", "s3cret"),
+        ("jdbc:oracle:thin:scott/s3cret@mydb_high?TNS_ADMIN=C:/wallet", "s3cret"),
+        ("jdbc:mysql://(host=h,password=s3cret)/db", "s3cret"),
+        ("jdbc:sqlserver://h;password={s3;cret}", "cret"),
+        ("jdbc:postgresql://h/db?password=a1;b2", "b2"),
+        ("mongodb://u:/s3cret@h/db", "s3cret"),
+        ("redis://:12/s3cret@h", "s3cret"),
+        ("a=b:s3 c=d@/db", "c=d"),
+        ("mysql://a?x=b@tcp(db)/o", "x=b"),
+        ("app:s3cret@/db password=x", "s3cret"),
+        ("app:s3cret@/db password=x", "password=x"),
+        ("a=b:s3cret@/db", "s3cret"),
+        ("postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=s3cret", "s3cret"),
+        ("foo://u@h/db?application_name=a@tcp(b)/&password=s3cret", "s3cret"),
+    ];
+    for (input, secret) in cases {
+        let got = redact_dsn(input);
+        assert!(!got.contains(secret), "{input} -> {got}");
+    }
+}
+
+#[test]
+fn discover_env_redacts_jdbc_and_hash_passwords() {
+    let env: BTreeMapEnv = [
+        ("DATABASE_URL", "jdbc:postgresql://db:5432/app?user=u&password=s3cret"),
+        ("POSTGRES_URL", "jdbc:postgresql://u:s3cret@db/app"),
+        ("POSTGRES_DSN", "postgres://u:2024#s3cret@db/app"),
+        ("MONGO_URL", "app:s3cret@/db password=x"),
+        ("MONGODB_URI", "a=b:s3cret@/db"),
+        ("REDIS_URL", "jdbc:sqlserver://h;password=s3cret"),
+    ]
+    .into_iter()
+    .collect();
+    let got = discover_env(|k| env.get(k).map(|v| (*v).to_string()).unwrap_or_default());
+    let by = |n: &str| got.iter().find(|h| h.name == n).expect(n).clone();
+    assert_eq!(got.len(), 6, "{got:?}");
+    assert_eq!(
+        (by("DATABASE_URL").value.as_str(), by("DATABASE_URL").engine),
+        ("jdbc:postgresql://db:5432/app?user=u&password=[redacted]", Engine::None)
+    );
+    assert_eq!((by("POSTGRES_URL").value.as_str(), by("POSTGRES_URL").engine), ("jdbc:postgresql://u:[redacted]@db/app", Engine::Postgres));
+    assert_eq!((by("POSTGRES_DSN").value.as_str(), by("POSTGRES_DSN").engine), ("postgres://u:[redacted]@db/app", Engine::Postgres));
+    assert_eq!((by("MONGO_URL").value.as_str(), by("MONGO_URL").engine), ("app:[redacted]@/db password=[redacted]", Engine::Mongo));
+    assert_eq!((by("MONGODB_URI").value.as_str(), by("MONGODB_URI").engine), ("a=b:[redacted]@/db", Engine::Mongo));
+    assert_eq!((by("REDIS_URL").value.as_str(), by("REDIS_URL").engine), ("jdbc:sqlserver://h;password=[redacted]", Engine::Redis));
 }
 
 #[test]
@@ -578,6 +753,8 @@ fn sqlite_paths_from_dsns() {
         ("/var/db/app.sqlite3", Ok("/var/db/app.sqlite3")),
         ("", Err("dbinspect: sqlite dsn  has no file path")),
         ("sqlite://", Err("dbinspect: sqlite dsn sqlite: has no file path")),
+        // url.Parse's error quotes the whole URL in Go, so the reason is fixed.
+        ("sqlite://:s3cret@h/x%zz.db", Err("dbinspect: parse dsn [redacted]: invalid URL")),
     ];
     for (dsn, want) in cases {
         assert_eq!(sqlite_path(dsn).map_err(|e| e.to_string()), want.map(String::from).map_err(String::from), "{dsn}");

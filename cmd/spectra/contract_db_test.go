@@ -515,6 +515,34 @@ func TestContractDbCases(t *testing.T) {
 			"MONGO_URL":    "app://s3cret@tcp(db)?parseTime=true",
 			"REDIS_URL":    "app://s/cret@tcp(db)/o",
 		}, cmds: failing})
+		// #990: JDBC URLs, "#" and "?" in a URL password, a scheme-named MySQL user, and
+		// mixed forms.
+		ctDbRun(t, "db", mode+"-discover-env-jdbc-and-userinfo", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "jdbc:postgresql://db:5432/app?user=u&password=s3cret",
+			"POSTGRES_URL": "jdbc:postgresql://u:s3cret@db/app",
+			"POSTGRES_DSN": "postgres://u:2024#s3cret@db/app",
+			"MONGODB_URI":  "postgres://u:?s3cret@db/app",
+			"MONGO_URL":    "mysql://a?x=b@tcp(db)/o",
+			"REDIS_URL":    "jdbc:sqlserver://h;user=a;password=s3cret",
+		}, cmds: failing})
+		ctDbRun(t, "db", mode+"-discover-env-mixed-forms", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "app:s3cret@/db password=x",
+			"POSTGRES_URL": "a=b:s3cret@/db",
+			"POSTGRES_DSN": "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=s3cret",
+			"MONGODB_URI":  "jdbc:oracle:thin:u/s3cret@host:1521:sid",
+			"MONGO_URL":    "foo://u@h/db?application_name=a@tcp(b)/&password=s3cret",
+			"REDIS_URL":    "jdbc:mysql://db/app?password=s3cret;sslpassword=k3y",
+		}, cmds: failing})
+		// Review of #991: query-borne "@", Oracle and Connector/J forms, ";" and "/" inside
+		// secrets, and the safety net.
+		ctDbRun(t, "db", mode+"-discover-env-safety-net", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "postgres://h:5432?application_name=a@b&password=s3cret",
+			"POSTGRES_URL": "jdbc:oracle:thin:scott/s3cret@mydb_high?TNS_ADMIN=C:/wallet",
+			"POSTGRES_DSN": "jdbc:mysql://(host=h,port=3306,user=u,password=s3cret)/db",
+			"MONGODB_URI":  "jdbc:sqlserver://h;password={s3;cret}",
+			"MONGO_URL":    "mongodb://u:/s3cret@h/db",
+			"REDIS_URL":    "a=b:s3 c=d@/db",
+		}, cmds: failing})
 		ctDbRun(t, "db", mode+"-discover-env-only", ctDbCase{args: with("db", "discover"), env: map[string]string{"PGHOST": "localhost", "PGPORT": "5433"}, cmds: failing})
 		for _, sub := range []string{"overview", "schema", "relations", "stats"} {
 			ctDbRun(t, "db", mode+"-pg-"+sub, ctDbCase{args: with("db", sub, "--dsn", "postgres://app:pw@db/orders"), conn: ctDbCatalog()})
@@ -557,6 +585,13 @@ func TestContractDbCases(t *testing.T) {
 		"mysql-dsn-no-slash-error":          {args: []string{"db", "overview", "--dsn", "app:s3cret@tcp(db)?parseTime=true"}},
 		"mysql-dsn-slash-in-password-error": {args: []string{"db", "overview", "--dsn", "app:s3/cret@tcp(db)?parseTime=true"}},
 		"mysql-url-parse-error":             {args: []string{"db", "overview", "--dsn", "mysql://app:s3cret@db:bad/o"}},
+		"pg-dsn-parse-error":                {args: []string{"db", "overview", "--dsn", "host=db port=x password = s3cret"}},
+		"pg-dsn-parse-error-quoted":         {args: []string{"db", "overview", "--dsn", `host=db port=x password='a\' s3cret'`}},
+		"pg-url-parse-error":                {args: []string{"db", "overview", "--dsn", "postgres://u:s3cret@db:port/app"}},
+		"redis-url-parse-error":             {args: []string{"db", "overview", "--dsn", "redis://:s3cret@cache:port/0"}},
+		"redis-url-slash-password-error":    {args: []string{"db", "overview", "--dsn", "redis://:12/s3cret@h"}},
+		"redis-url-database-error":          {args: []string{"db", "overview", "--dsn", "redis://:s3cret@cache:6379/x"}},
+		"sqlite-url-parse-error":            {args: []string{"db", "overview", "--dsn", "sqlite://:s3cret@h/x%zz.db"}},
 		"sqlite-sample-missing":             {args: []string{"db", "sample", "--dsn", "data/app.db", "nope"}, root: true},
 		"sqlite-dsn-no-path":                {args: []string{"db", "schema", "--dsn", "sqlite://"}, root: true},
 		"sqlite-open-missing":               {args: []string{"db", "schema", "--dsn", "data/missing.db"}, root: true},

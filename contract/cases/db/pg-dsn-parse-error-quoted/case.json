@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "host=db port=x password='a\\' s3cret'"
+  ],
+  "root": false
+}

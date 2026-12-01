@@ -49,7 +49,8 @@ func sqliteDriverDSN(dsn string) (string, error) {
 	case strings.HasPrefix(dsn, "sqlite://"):
 		u, err := url.Parse(dsn)
 		if err != nil {
-			return "", fmt.Errorf("dbinspect: parse dsn %s: %w", RedactDSN(dsn), err)
+			// url.Parse's error quotes the whole URL.
+			return "", fmt.Errorf("dbinspect: parse dsn %s: invalid URL", RedactDSN(dsn))
 		}
 		// sqlite:///abs/path parses as empty host + /abs/path; a relative
 		// sqlite://some.db parses as host "some.db".

@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Deserialize;
+use spectra_base::env::MapEnv;
 use spectra_base::fs::{Fs, OsFs, RootedFs};
 use spectra_base::hostos::Kind;
 use spectra_cli::Ctx;
@@ -83,15 +84,24 @@ impl Connector for FixtureConnector {
                 });
                 Err(Error::Msg(parsed.err().unwrap_or_else(|| "no fixture server for mysql".into())))
             }
+            // The same for postgres: pgx parses the DSN before it dials.
+            (None, Engine::Postgres | Engine::None) => {
+                dbinspect::check_postgres_dsn(dsn, &MapEnv::default())?;
+                Err(Error::Msg("no fixture server for postgres".into()))
+            }
             (None, e) => Err(Error::Msg(format!("no fixture server for {e}"))),
         }
     }
 
-    fn connect_redis(&self, _dsn: &str, _timeout: Duration) -> Result<Box<dyn RedisRunner>, Error> {
+    fn connect_redis(&self, dsn: &str, _timeout: Duration) -> Result<Box<dyn RedisRunner>, Error> {
         match &self.redis {
             Some(r) if !r.connect_error.is_empty() => Err(Error::Msg(r.connect_error.clone())),
             Some(r) => Ok(Box::new(FakeRedis(r.clone()))),
-            None => Err(Error::Msg("no fixture server for redis".into())),
+            // The real connector parses the URL before it dials.
+            None => match spectra_store::dbwire::redis::parse_url(dsn) {
+                Err(_) => Err(Error::Msg(format!("dbinspect: parse dsn {}: redis: invalid URL", redact_dsn(dsn)))),
+                Ok(_) => Err(Error::Msg("no fixture server for redis".into())),
+            },
         }
     }
 
@@ -418,7 +428,7 @@ fn replay(kind: &str, want: usize) {
 
 #[test]
 fn db_matches_go_through_dispatch() {
-    replay("db", 179);
+    replay("db", 192);
 }
 
 #[test]

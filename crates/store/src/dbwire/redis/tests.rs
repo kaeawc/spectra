@@ -213,7 +213,13 @@ fn connect_errors_are_redacted() {
         format!("dbinspect: ping redis://:[redacted]@127.0.0.1:{port}: WRONGPASS invalid username-password pair or user is disabled.")
     );
     let e = connect("redis://:hunter2@h/x", Duration::from_secs(1)).err().expect("a value").to_string();
-    assert_eq!(e, "dbinspect: parse dsn redis://:[redacted]@h/x: redis: invalid database number: \"x\"");
+    assert_eq!(e, "dbinspect: parse dsn redis://:[redacted]@h/x: redis: invalid URL");
+    // url.Parse's error quotes the whole URL in Go, so the reason is fixed.
+    let e = connect("redis://:s3cret@cache:port/0", Duration::from_secs(1)).err().expect("a value").to_string();
+    assert_eq!(e, "dbinspect: parse dsn [redacted]: redis: invalid URL");
+    // An unencoded "/" puts the rest of the password in the path, which go-redis would echo.
+    let e = connect("redis://:12/s3cret@h", Duration::from_secs(1)).err().expect("a value").to_string();
+    assert_eq!(e, "dbinspect: parse dsn [redacted]: redis: invalid URL");
 }
 
 #[test]

@@ -1,0 +1,9 @@
+=== Database discovery ===
+
+connection env vars (6):
+  DATABASE_URL     [redacted] (postgres)
+  POSTGRES_URL     jdbc:oracle:[redacted]@mydb_high?TNS_ADMIN=C:/wallet (postgres)
+  POSTGRES_DSN     [redacted] (postgres)
+  MONGODB_URI      jdbc:[redacted] (mongodb)
+  MONGO_URL        [redacted] (mongodb)
+  REDIS_URL        [redacted] (redis)
