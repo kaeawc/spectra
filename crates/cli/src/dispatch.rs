@@ -153,7 +153,25 @@ pub fn strip_verbose_flags(args: &[String], env: &dyn Env) -> (Vec<String>, bool
     (rest, verbose)
 }
 
-/// Go's `dispatch` after the verbose flags are stripped: the first argument picks a subcommand
+/// Strips the global `--no-daemon` (one or two dashes, before or after the subcommand) and
+/// reports whether it was given. Only the bare flag, as with the verbose flags: a command that
+/// defines its own `-no-daemon` still parses `--no-daemon=false`. The result reaches the
+/// daemon-routing commands through [`Cli::no_daemon`].
+pub fn strip_no_daemon_flag(args: &[String]) -> (Vec<String>, bool) {
+    let mut no_daemon = false;
+    let rest = args
+        .iter()
+        .filter(|a| {
+            let hit = matches!(a.as_str(), "--no-daemon" | "-no-daemon");
+            no_daemon |= hit;
+            !hit
+        })
+        .cloned()
+        .collect();
+    (rest, no_daemon)
+}
+
+/// Go's `dispatch` after the global flags are stripped: the first argument picks a subcommand
 /// when it names one and is not a flag; otherwise every argument goes to `inspect`. No
 /// arguments print the help on stderr and exit 2. `--version` (also `-version` and `-V`) first
 /// runs `version`; Go's build sends it to `inspect`, which rejects it (Rust-only, #1001).
@@ -291,6 +309,60 @@ mod tests {
         let (code, _, err) = run_on(Kind::Darwin, &["-rules"]);
         assert_eq!(code, 2);
         assert!(err.starts_with("flag provided but not defined: -rules\nUsage of spectra inspect:\n"), "{err}");
+    }
+
+    #[test]
+    fn strip_no_daemon_flag_table() {
+        let cases: &[(&[&str], &[&str], bool)] = &[
+            (&["snapshot", "--json"], &["snapshot", "--json"], false),
+            (&["--no-daemon", "snapshot"], &["snapshot"], true),
+            (&["memory", "-no-daemon"], &["memory"], true),
+            (&["load", "--no-daemon=false"], &["load", "--no-daemon=false"], false),
+        ];
+        for &(input, want_rest, want) in cases {
+            assert_eq!(strip_no_daemon_flag(&strs(input)), (strs(want_rest), want), "{input:?}");
+        }
+    }
+
+    // #1014: `--no-daemon` is global, before or after the subcommand, and the daemon-routing
+    // commands see it.
+    #[test]
+    fn no_daemon_is_a_global_flag() {
+        let plain = run_on(Kind::Linux, &["version"]);
+        assert_eq!(run_on(Kind::Linux, &["--no-daemon", "version"]), plain);
+        assert_eq!(run_on(Kind::Linux, &["version", "--no-daemon"]), plain);
+        assert_eq!(run_on(Kind::Linux, &["--no-daemon", "--version"]), plain);
+        // Before the fix this went to inspect (unsupported off macOS); now it is help's.
+        let (code, out, _) = run_on(Kind::Linux, &["--no-daemon", "help"]);
+        assert_eq!(code, 0);
+        assert!(out.starts_with("Spectra"), "{out}");
+        assert_eq!(run_on(Kind::Linux, &["--no-daemon"]).0, 2, "only global flags is no arguments");
+        // A command without its own -no-daemon no longer rejects it.
+        let (_, _, err) = run_on(Kind::Linux, &["capabilities", "--no-daemon"]);
+        assert!(!err.contains("flag provided but not defined"), "{err}");
+    }
+
+    #[test]
+    fn global_no_daemon_reaches_the_daemon_routing_commands() {
+        use crate::reports::{Answer, FixedReports};
+        let asked = |args: &[&str]| -> usize {
+            let reports = std::sync::Arc::new(FixedReports::new(Answer { error: "asked".into(), ..Answer::default() }, None));
+            let ctx =
+                Ctx { os: Kind::Linux, env: std::sync::Arc::new(MapEnv::default()), reports: reports.clone(), ..Ctx::system("v-test") };
+            let (mut out, mut err) = (Vec::new(), Vec::new());
+            let _ = crate::run(&strs(args), &ctx, &mut out, &mut err);
+            reports.calls().len()
+        };
+        for cmd in [&["load", "--json", "--sample", "0"][..], &["idle", "--json", "--window", "100ms", "--timeout", "1s", "--pids", "1"]] {
+            assert_eq!(asked(cmd), 1, "{cmd:?}: without --no-daemon the daemon is asked");
+            let before: Vec<&str> = [&["--no-daemon"][..], cmd].concat();
+            let after: Vec<&str> = [cmd, &["--no-daemon"][..]].concat();
+            assert_eq!((asked(&before), asked(&after)), (0, 0), "{cmd:?}");
+        }
+        // alerts requires the daemon: the global flag gives its "disabled" answer.
+        let (code, _, err) = run_on(Kind::Linux, &["--no-daemon", "alerts"]);
+        assert_eq!(code, 1, "{err}");
+        assert!(err.contains("daemon access is disabled"), "{err}");
     }
 
     #[test]

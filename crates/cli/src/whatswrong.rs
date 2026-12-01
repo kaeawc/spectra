@@ -329,7 +329,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let report = crate::api::whatswrong(cli.ctx, Options { no_daemon: no_daemon.get() });
+    let report = crate::api::whatswrong(cli.ctx, Options { no_daemon: no_daemon.get() || cli.no_daemon });
     if as_json.get() {
         return crate::web::encode_json(cli, &report);
     }

@@ -187,7 +187,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "spectra load: invalid arguments (see --help)");
         return 2;
     }
-    let from_daemon = if no_daemon.get() { None } else { crate::reports::load_via_daemon(cli.ctx, &opts, cli.stderr) };
+    let from_daemon = if no_daemon.get() || cli.no_daemon { None } else { crate::reports::load_via_daemon(cli.ctx, &opts, cli.stderr) };
     let rep = match from_daemon {
         Some(r) => r,
         None => match crate::api::load(cli.ctx, opts) {
