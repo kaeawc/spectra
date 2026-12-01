@@ -115,6 +115,7 @@ struct Thr {
     syscall: &'static str,
     vol: i64,
     nonvol: i64,
+    kthread: bool,
 }
 
 #[derive(Clone, Default)]
@@ -136,7 +137,11 @@ fn thr(tid: i64, comm: &'static str, state: &'static str) -> Thr {
 
 /// A stat line; utime and stime are fields 14 and 15.
 fn stat_line(id: i64, comm: &str, state: &str, ut: i64, st: i64) -> String {
-    format!("{id} ({comm}) {state} 1 1 1 0 -1 0 0 0 0 0 {ut} {st} 0 0 20 0 1 0 100 0 0 0\n")
+    stat_line_flags(id, comm, state, 0, ut, st)
+}
+
+fn stat_line_flags(id: i64, comm: &str, state: &str, flags: u64, ut: i64, st: i64) -> String {
+    format!("{id} ({comm}) {state} 1 1 1 0 -1 {flags} 0 0 0 0 {ut} {st} 0 0 20 0 1 0 100 0 0 0\n")
 }
 
 const ROOT: &str = "/fixture";
@@ -154,7 +159,7 @@ fn proc_files(p: &Proc) -> BTreeMap<String, Vec<u8>> {
     put(&mut m, format!("{base}/cmdline"), "/usr/bin/app\0--serve\0");
     for t in &p.threads {
         let d = format!("{base}/task/{}", t.tid);
-        put(&mut m, format!("{d}/stat"), stat_line(t.tid, t.comm, t.state, t.utime, t.stime));
+        put(&mut m, format!("{d}/stat"), stat_line_flags(t.tid, t.comm, t.state, if t.kthread { 0x20_0000 } else { 0 }, t.utime, t.stime));
         put(&mut m, format!("{d}/wchan"), if t.wchan.is_empty() { "0\n".to_string() } else { format!("{}\n", t.wchan) });
         if !t.syscall.is_empty() {
             put(&mut m, format!("{d}/syscall"), format!("{}\n", t.syscall));
@@ -319,6 +324,31 @@ fn blocked_read_is_only_info() {
 }
 
 #[test]
+fn kernel_thread_has_no_syscall_finding() {
+    let zeros = "0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0";
+    let mk = Proc {
+        pid: 2,
+        threads: vec![Thr { syscall: zeros, wchan: "kthreadd", kthread: true, ..thr(2, "kthreadd", "S") }],
+        ..Proc::default()
+    };
+    let r = run(&mk, &mk);
+    assert!(find(&r, KIND_BLOCKED_SYS).is_none(), "{:?}", r.findings);
+    assert!(r.threads[0].syscall.is_empty(), "{:?}", r.threads);
+}
+
+#[test]
+fn all_zero_syscall_file_is_not_read() {
+    let mk = Proc { pid: 3, threads: vec![Thr { syscall: "0 0x0 0x0 0x0", ..thr(3, "x", "S") }], ..Proc::default() };
+    assert!(find(&run(&mk, &mk), KIND_BLOCKED_SYS).is_none());
+}
+
+#[test]
+fn parse_stat_reads_kthread_flag() {
+    let st = parse_stat(stat_line_flags(2, "kthreadd", "S", 0x20_0040, 0, 0).as_bytes()).expect("parse");
+    assert_eq!(st.flags & PF_KTHREAD, PF_KTHREAD);
+}
+
+#[test]
 fn zombie_and_stopped() {
     let z = Proc { pid: 70, state: "Z", threads: vec![thr(70, "defunct", "Z")], ..Proc::default() };
     let r = run(&z, &z);
@@ -395,7 +425,7 @@ fn read_stat_errors_other_than_missing_are_not_no_process() {
 #[test]
 fn parse_stat_comm_with_parens() {
     let st = parse_stat(stat_line(1, "a) (b c", "R", 7, 9).as_bytes()).expect("parse");
-    assert_eq!(st, StatFields { comm: "a) (b c".into(), state: "R".into(), utime: 7, stime: 9 });
+    assert_eq!(st, StatFields { comm: "a) (b c".into(), state: "R".into(), flags: 0, utime: 7, stime: 9 });
     assert!(parse_stat(b"garbage").is_none());
 }
 
