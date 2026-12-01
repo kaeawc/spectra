@@ -3,6 +3,10 @@
 
 use std::path::Path;
 
+use spectra_base::fs::FileType;
+use spectra_base::hostos::Kind;
+
+use super::runtime::{resolve_links, under};
 use super::{JdkInstall, Resolved};
 use crate::goerr;
 use crate::pressure::gopath;
@@ -44,20 +48,64 @@ pub(super) fn discover(r: &Resolved<'_>) -> Vec<JdkInstall> {
             }
             let candidate = gopath::join(&[&root.dir, &e.name]);
             let jdk_home = if root.sub.is_empty() { candidate } else { gopath::join(&[&candidate, root.sub]) };
-            if seen.contains(&jdk_home) {
+            // Darwin keeps Go's literal-home dedupe; only Linux resolves symlinks.
+            let identity = if r.os == Kind::Linux { resolve_links(r.fs, &jdk_home) } else { jdk_home.clone() };
+            if seen.contains(&identity) {
                 continue;
             }
             let Ok(data) = r.fs.read(Path::new(&gopath::join(&[&jdk_home, "release"]))) else { continue };
             let Some(mut jdk) = parse_jdk_release(&data, root.source) else { continue };
-            jdk.is_active_java_home = !java_home.is_empty() && jdk_home.starts_with(&java_home);
+            jdk.is_active_java_home = is_active(r, &java_home, &identity);
             jdk.install_id =
                 format!("{}-{}-{}.{}.{}", jdk.source, sanitize(&jdk.vendor), jdk.version_major, jdk.version_minor, jdk.version_patch);
             jdk.path = jdk_home.clone();
-            seen.insert(jdk_home);
+            seen.insert(identity);
             out.push(jdk);
         }
     }
+    path_java(r, &mut seen, &mut out);
     out
+}
+
+/// Linux only: a `java` on `PATH` whose JDK home (the symlinks resolved, two levels above the
+/// binary) holds a `release` file that no search root already listed.
+fn path_java(r: &Resolved<'_>, seen: &mut std::collections::HashSet<String>, out: &mut Vec<JdkInstall>) {
+    if r.os != Kind::Linux {
+        return;
+    }
+    let java_home = r.getenv("JAVA_HOME");
+    for dir in r.getenv("PATH").split(':').filter(|d| d.starts_with('/')) {
+        let bin = resolve_links(r.fs, &gopath::join(&[dir, "java"]));
+        let executable = matches!(r.fs.metadata(Path::new(&bin)), Ok(i) if i.file_type != FileType::Dir && i.mode & 0o111 != 0);
+        if !executable {
+            continue;
+        }
+        let jdk_home = resolve_links(r.fs, &gopath::dir(&gopath::dir(&bin)));
+        if seen.contains(&jdk_home) {
+            continue;
+        }
+        let Ok(data) = r.fs.read(Path::new(&gopath::join(&[&jdk_home, "release"]))) else { continue };
+        let Some(mut jdk) = parse_jdk_release(&data, "system") else { continue };
+        jdk.is_active_java_home = is_active(r, &java_home, &jdk_home);
+        jdk.install_id =
+            format!("{}-{}-{}.{}.{}", jdk.source, sanitize(&jdk.vendor), jdk.version_major, jdk.version_minor, jdk.version_patch);
+        jdk.path = jdk_home.clone();
+        seen.insert(jdk_home);
+        out.push(jdk);
+    }
+}
+
+/// `JAVA_HOME` names this JDK home, or a directory holding it. Linux compares whole path
+/// components after links resolve (`/opt/jdk` does not cover `/opt/jdk-extra`).
+fn is_active(r: &Resolved<'_>, java_home: &str, identity: &str) -> bool {
+    if java_home.is_empty() {
+        return false;
+    }
+    if r.os != Kind::Linux {
+        // Go's string-prefix match, kept as recorded for Darwin.
+        return identity.starts_with(java_home);
+    }
+    under(identity, &resolve_links(r.fs, java_home))
 }
 
 /// Go's `strconv.Atoi` with its error ignored: 0 for bad syntax, the clamped limit when out of

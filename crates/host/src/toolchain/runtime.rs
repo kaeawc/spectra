@@ -122,14 +122,20 @@ pub(super) fn discover_node(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
         }
         out.push(install);
     }
+    path_installs(r, "node", &active, parse_raw, &mut out);
     out
 }
 
-/// A system install at `path`, active when the `which` path starts with `prefix`.
-fn system_install(r: &Resolved<'_>, path: &str, prefix: &str, active: &str, out: &mut Vec<RuntimeInstall>) {
+/// A system install at `path`, active when the `which` path starts with `prefix`. On Linux the
+/// version is what `<path> --version` prints, parsed by `parse`; macOS keeps "system" because
+/// `/usr/bin/python3` there is an Xcode shim that can prompt for the command line tools.
+fn system_install(r: &Resolved<'_>, path: &str, prefix: &str, active: &str, parse: fn(&str) -> String, out: &mut Vec<RuntimeInstall>) {
     if exists(r.fs, path) {
+        // `go` takes `version`, not `--version`.
+        let args: &[&str] = if gopath::base(path) == "go" { &["version"] } else { &["--version"] };
+        let probed = if r.os == Kind::Linux { parse(&version_from_executable(r, path, args)) } else { String::new() };
         out.push(RuntimeInstall {
-            version: "system".to_string(),
+            version: if probed.is_empty() { "system".to_string() } else { probed },
             source: "system".to_string(),
             path: path.to_string(),
             active: active.starts_with(prefix),
@@ -137,11 +143,130 @@ fn system_install(r: &Resolved<'_>, path: &str, prefix: &str, active: &str, out:
     }
 }
 
+/// The first dotted version in `--version` output ("Python 3.10.12" is "3.10.12").
+fn parse_dotted(out: &str) -> String {
+    version_from_output(out.as_bytes())
+}
+
+/// The trimmed output as is, as the version managers' node installs report ("v22.1.0").
+fn parse_raw(out: &str) -> String {
+    out.lines().next().unwrap_or_default().trim().to_string()
+}
+
+/// `path` with every symlink resolved, component by component, so `/bin/node` and
+/// `/usr/bin/node` agree on a merged-/usr host. An unresolvable link keeps the path as far as it got.
+pub(super) fn resolve_links(fs: &dyn Fs, path: &str) -> String {
+    let mut pending: Vec<String> = path.split('/').filter(|c| !c.is_empty()).rev().map(str::to_string).collect();
+    let mut resolved: Vec<String> = Vec::new();
+    let mut links = 0;
+    while let Some(c) = pending.pop() {
+        match c.as_str() {
+            "." => continue,
+            ".." => {
+                resolved.pop();
+                continue;
+            }
+            _ => {}
+        }
+        resolved.push(c);
+        let cur = format!("/{}", resolved.join("/"));
+        let is_link = matches!(fs.symlink_metadata(Path::new(&cur)), Ok(i) if i.file_type == FileType::Symlink);
+        if !is_link {
+            continue;
+        }
+        links += 1;
+        let Ok(target) = fs.read_link(Path::new(&cur)) else { break };
+        if links > 16 {
+            break;
+        }
+        let target = target.to_string_lossy().into_owned();
+        resolved.pop();
+        if target.starts_with('/') {
+            resolved.clear();
+        }
+        pending.extend(target.split('/').filter(|c| !c.is_empty()).rev().map(str::to_string));
+    }
+    format!("/{}", resolved.join("/"))
+}
+
+/// Directories (under home) whose binaries are shims or installs of a version manager. A manager
+/// scan already lists the real installs, so a `PATH` entry here is not a system install.
+fn manager_roots(home: &str) -> Vec<String> {
+    [
+        &[".nvm"][..],
+        &[".fnm"],
+        &[".volta"],
+        &[".asdf"],
+        &[".rbenv"],
+        &[".pyenv"],
+        &[".goenv"],
+        &[".sdkman"],
+        &[".jenv"],
+        &[".local", "share", "fnm"],
+        &[".local", "share", "mise"],
+        &[".local", "share", "uv"],
+        &[".local", "state", "fnm_multishells"],
+    ]
+    .iter()
+    .map(|rel| {
+        let mut p = vec![home];
+        p.extend_from_slice(rel);
+        join(&p)
+    })
+    .collect()
+}
+
+pub(super) fn under(path: &str, root: &str) -> bool {
+    path == root || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Every executable `bin` in a `PATH` directory, in `PATH` order, each real file once. Directories
+/// a version manager owns are left to its scan.
+fn path_binaries(r: &Resolved<'_>, bin: &str) -> Vec<String> {
+    let roots = manager_roots(&r.home);
+    let mut found: Vec<String> = Vec::new();
+    let mut real: Vec<String> = Vec::new();
+    for dir in r.getenv("PATH").split(':').filter(|d| d.starts_with('/')) {
+        if roots.iter().any(|root| under(dir, root)) || dir.contains("/fnm_multishells/") {
+            continue;
+        }
+        let path = join(&[dir, bin]);
+        let executable = matches!(r.fs.metadata(Path::new(&path)), Ok(i) if i.file_type != FileType::Dir && i.mode & 0o111 != 0);
+        let canonical = resolve_links(r.fs, &path);
+        if executable && !real.contains(&canonical) {
+            real.push(canonical);
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// Linux only: `bin` on `PATH` that no manager install already covers, as a system install with
+/// the version it prints. macOS finds these through brew and the managers, and keeps its output.
+fn path_installs(r: &Resolved<'_>, bin: &str, active: &str, parse: fn(&str) -> String, out: &mut Vec<RuntimeInstall>) {
+    if r.os != Kind::Linux {
+        return;
+    }
+    let known: Vec<String> = out.iter().map(|i| resolve_links(r.fs, &i.path)).collect();
+    for path in path_binaries(r, bin) {
+        if known.contains(&resolve_links(r.fs, &path)) {
+            continue;
+        }
+        let prefix = gopath::dir(&path);
+        let before = out.len();
+        system_install(r, &path, &prefix, active, parse, out);
+        // The selected executable, not its directory: a sibling directory sharing the prefix is not active.
+        if out.len() > before {
+            out[before].active = !active.is_empty() && resolve_links(r.fs, active) == resolve_links(r.fs, &path);
+        }
+    }
+}
+
 /// Go's `discoverPython`.
 pub(super) fn discover_python(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     let active = active_version(r, "python3");
     let mut out = Vec::new();
-    system_install(r, "/usr/bin/python3", "/usr/bin", &active, &mut out);
+    system_install(r, "/usr/bin/python3", "/usr/bin", &active, parse_dotted, &mut out);
     let bin = &["bin", "python3"][..];
     manager_installs(r, "pyenv", &[".pyenv", "versions"], bin, &active, &mut out);
     manager_installs(r, "uv", &[".local", "share", "uv", "python"], bin, &active, &mut out);
@@ -155,7 +280,7 @@ pub(super) fn discover_python(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
 pub(super) fn discover_go(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     let active = active_version(r, "go");
     let mut out = Vec::new();
-    system_install(r, "/usr/local/go/bin/go", "/usr/local/go", &active, &mut out);
+    system_install(r, "/usr/local/go/bin/go", "/usr/local/go", &active, parse_dotted, &mut out);
     let bin = &["bin", "go"][..];
     manager_installs(r, "goenv", &[".goenv", "versions"], bin, &active, &mut out);
     manager_installs(r, "mise", &[".local", "share", "mise", "installs", "go"], bin, &active, &mut out);
@@ -174,6 +299,7 @@ pub(super) fn discover_ruby(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     manager_installs(r, "mise", &[".local", "share", "mise", "installs", "ruby"], bin, &active, &mut out);
     manager_installs(r, "asdf", &[".asdf", "installs", "ruby"], bin, &active, &mut out);
     brew_installs(r, &|p| p == "ruby" || p.starts_with("ruby@"), "ruby", &active, &mut out);
+    path_installs(r, "ruby", &active, parse_dotted, &mut out);
     out
 }
 
@@ -279,6 +405,16 @@ pub(super) fn discover_build_tools(r: &Resolved<'_>) -> Vec<BuildTool> {
     add("make", v, s);
     let (v, s) = from_brew_or_cmd(&["cmake"], "cmake", &["--version"]);
     add("cmake", v, s);
+    // Linux only: on macOS /usr/bin/gcc and /usr/bin/git are command line tools shims that can
+    // raise the install dialog, and the rows were never part of macOS output.
+    if r.os == Kind::Linux {
+        let (v, s) = from_brew_or_cmd(&["gcc"], "gcc", &["--version"]);
+        add("gcc", v, s);
+        let (v, s) = from_brew_or_cmd(&["git"], "git", &["--version"]);
+        add("git", v, s);
+        let (v, s) = from_brew_or_cmd(&[], "npm", &["--version"]);
+        add("npm", v, s);
+    }
     tools
 }
 
