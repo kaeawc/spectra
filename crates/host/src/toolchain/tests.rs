@@ -507,6 +507,34 @@ fn java_home_matches_whole_components() {
     assert_eq!(active, [("/opt/jdk", true), ("/opt/jdk-extra", false)]);
 }
 
+// Darwin keeps the literal-home dedupe and string-prefix JAVA_HOME match.
+#[test]
+fn darwin_jdk_scan_keeps_literal_identity() {
+    let home = tmp("darwin-sdkman-current");
+    let base = gopath::join(&[&home, ".sdkman", "candidates", "java"]);
+    let real = make_jdk(&base, "17.0.10-zulu", "17.0.10", "17.0.10+7", "Azul Systems");
+    std::os::unix::fs::symlink(&real, gopath::join(&[&base, "current"])).expect("symlink");
+    let run = |java_home: &str| {
+        let env = MapEnv::new([("JAVA_HOME", java_home)]);
+        with(&home, &FakeRunner::new(), &env, vec![], |r| {
+            jdk::discover(r).iter().map(|j| (j.path.clone(), j.is_active_java_home)).collect::<Vec<_>>()
+        })
+    };
+    let current = gopath::join(&[&base, "current"]);
+    // Both the real dir and the `current` link are listed; each is judged by its own string.
+    let sorted = |mut v: Vec<(String, bool)>| {
+        v.sort();
+        v
+    };
+    let mut want = vec![(current.clone(), false), (real.clone(), false)];
+    want.sort();
+    // A trailing slash is no string prefix of the home, so nothing is active.
+    assert_eq!(sorted(run(&format!("{current}/"))), want);
+    let mut want = vec![(current.clone(), true), (real.clone(), false)];
+    want.sort();
+    assert_eq!(sorted(run(&current)), want);
+}
+
 #[test]
 fn path_active_is_the_selected_executable() {
     let root = tmp("linux-node-active");

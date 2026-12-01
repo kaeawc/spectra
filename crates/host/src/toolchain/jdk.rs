@@ -48,7 +48,8 @@ pub(super) fn discover(r: &Resolved<'_>) -> Vec<JdkInstall> {
             }
             let candidate = gopath::join(&[&root.dir, &e.name]);
             let jdk_home = if root.sub.is_empty() { candidate } else { gopath::join(&[&candidate, root.sub]) };
-            let identity = resolve_links(r.fs, &jdk_home);
+            // Darwin keeps Go's literal-home dedupe; only Linux resolves symlinks.
+            let identity = if r.os == Kind::Linux { resolve_links(r.fs, &jdk_home) } else { jdk_home.clone() };
             if seen.contains(&identity) {
                 continue;
             }
@@ -94,10 +95,17 @@ fn path_java(r: &Resolved<'_>, seen: &mut std::collections::HashSet<String>, out
     }
 }
 
-/// `JAVA_HOME` names this JDK home, or a directory holding it, compared by whole path
+/// `JAVA_HOME` names this JDK home, or a directory holding it. Linux compares whole path
 /// components after links resolve (`/opt/jdk` does not cover `/opt/jdk-extra`).
 fn is_active(r: &Resolved<'_>, java_home: &str, identity: &str) -> bool {
-    !java_home.is_empty() && under(identity, &resolve_links(r.fs, java_home))
+    if java_home.is_empty() {
+        return false;
+    }
+    if r.os != Kind::Linux {
+        // Go's string-prefix match, kept as recorded for Darwin.
+        return identity.starts_with(java_home);
+    }
+    under(identity, &resolve_links(r.fs, java_home))
 }
 
 /// Go's `strconv.Atoi` with its error ignored: 0 for bad syntax, the clamped limit when out of
