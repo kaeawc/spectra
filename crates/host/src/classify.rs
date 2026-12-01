@@ -14,6 +14,7 @@ mod files;
 mod gopath;
 // Public for `spectra_macos::crashreport` and `corefile`, which read Mach-O UUIDs and headers.
 pub mod macho;
+mod procfs;
 pub mod reader;
 mod role;
 mod runtime;

@@ -119,6 +119,8 @@ pub struct RoleInput {
     pub go_module: String,
     /// The interpreter's script with symlinks resolved.
     pub script: String,
+    /// Linux: a non-root system account with no controlling terminal under the service manager.
+    pub system_daemon: bool,
 }
 
 impl RoleInput {
@@ -382,8 +384,10 @@ fn system_match(r: &RoleInput) -> Option<String> {
         return None;
     }
     if r.os == Kind::Linux {
-        return (r.uid == 0 && has_any_prefix(exe, &["/usr/lib/systemd/", "/lib/systemd/", "/usr/sbin/", "/sbin/"]))
-            .then(|| "root daemon under a system directory".into());
+        if r.uid == 0 && has_any_prefix(exe, &["/usr/lib/systemd/", "/lib/systemd/", "/usr/sbin/", "/sbin/"]) {
+            return Some("root daemon under a system directory".into());
+        }
+        return r.system_daemon.then(|| format!("system account daemon (uid {}) under the service manager with no terminal", r.uid));
     }
     if has_any_prefix(exe, &["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"]) {
         return Some("executable under a system directory".into());
