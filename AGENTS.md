@@ -49,8 +49,9 @@ same PR, and the PR body lists every changed case and why.
   committed; when a `crates/*/Cargo.toml` dependency changes, refresh `desktop/Cargo.lock` too
   (`cargo metadata --format-version 1 >/dev/null` in `desktop/`).
 - `github.com/kaeawc/spectra-protocol` defines the capabilities contract that
-  `kae-spectra-protocol` implements; its Go `spectra-release` tool still signs release
-  manifests (`scripts/spectra-release.sh`).
+  `kae-spectra-protocol` implements, and the release manifest format (`release/v1`) that
+  `kae-spectra-protocol::release` and the `spectra-release` tool (`crates/release`, run by
+  `scripts/spectra-release.sh`) implement. No CI or release step needs a Go toolchain.
 - Nothing publishes to crates.io without the owner's explicit yes on names and version; the
   workspace is `publish = false`.
 
@@ -91,7 +92,7 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 
 | Path | Package | Holds |
 | --- | --- | --- |
-| `crates/protocol/` | `kae-spectra-protocol` | Wire contract: envelopes, framing, error codes, capabilities |
+| `crates/protocol/` | `kae-spectra-protocol` | Wire contract: envelopes, framing, error codes, capabilities, release manifest |
 | `crates/sys/` | `kae-spectra-sys` | All `unsafe` FFI |
 | `crates/base/` | `kae-spectra-base` | Seams (`hostos`, `proc`, `clock`, `env`, `fs`), `fsutil`, `gojson`, plist |
 | `crates/host/` | `kae-spectra-host` | Cross-platform collectors: memory, processes, network, storage, toolchain, load |
@@ -101,6 +102,7 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 | `crates/rules/` | `kae-spectra-rules` | Recommendation rules (CEL, YAML), issues, playbooks, fleet |
 | `crates/daemon/` | `kae-spectra-daemon` | Per-user Unix-socket JSON-RPC daemon, typed client, hostwatch, peer UID checks |
 | `crates/helper/` | `kae-spectra-helper` | Privileged helper (`spectra-helper`), kept small |
+| `crates/release/` | `kae-spectra-release` | `spectra-release`: writes, signs and verifies the release manifest (release tooling, not shipped) |
 | `crates/cli/` | `kae-spectra` | Command layer (library) and the `spectra` binary |
 | `crates/mcp/` | `kae-spectra-mcp` | MCP server (`spectra-mcp`) and its tools |
 | `crates/contract/` | `spectra-contract` | Test-only: replays `contract/cases` (never published) |
@@ -136,7 +138,8 @@ Living docs in `docs/`. mkdocs nav at `mkdocs.yml`. Validation:
   (built once by `linux-distros-build`) run inside Ubuntu, Debian, Fedora and Alpine
   (`scripts/linux-distro-ci.sh`).
 - `linux-systemd` — the daemon as a systemd `--user` unit and the helper as a system unit.
-- `mcp-stdio-linux` — `spectra-mcp` over stdio on amd64 and arm64, mcpcheck, agent CLI contract.
+- `mcp-stdio-linux` — `spectra-mcp` over stdio on amd64 and arm64 (with mcpcheck's error rules
+  on the live `tools/list`), agent CLI contract.
 - `complexity` — clippy `cognitive_complexity` (threshold 15 in `clippy.toml`).
 - `static-analysis` — `cargo clippy --all-targets --all-features -D warnings`.
 - `check-licenses` / `security` — `cargo deny check licenses` / `advisories bans sources`.

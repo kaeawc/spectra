@@ -109,7 +109,7 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
 | `test-linux` | Linux: `cargo nextest run`, then the OS-aware commands against the runner's host |
 | `linux-distros (<image>)` | Static musl `spectra` and the Linux-backend crates' test binaries (built once by `linux-distros-build`) run inside each distro as an unprivileged user (`scripts/linux-distro-ci.sh`) |
 | `linux-systemd` | The per-user daemon as a systemd `--user` unit and the privileged helper as a system unit |
-| `mcp-stdio-linux` | `spectra-mcp` over stdio on amd64 and arm64, mcpcheck's live schema check and the agent CLI contract |
+| `mcp-stdio-linux` | `spectra-mcp` over stdio on amd64 and arm64 (with mcpcheck's error-severity schema rules on the live `tools/list`, in `stdio_e2e`) and the agent CLI contract |
 | `complexity` | clippy's `cognitive_complexity` only (threshold 15 in `clippy.toml`) |
 | `static-analysis` | `cargo clippy --all-targets --all-features -D warnings` |
 | `check-licenses` / `security` | `cargo deny check licenses` / `cargo deny check advisories bans sources` |
