@@ -7,6 +7,7 @@ use spectra_base::clock::FakeClock;
 use spectra_base::env::MapEnv;
 use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
+use spectra_base::proc::{FakeRunner, Output};
 use spectra_host::process::Info;
 use spectra_macos::logquery::LogEntry;
 use spectra_macos::updates::InstallEntry;
@@ -61,8 +62,8 @@ fn sources_per_os() {
     let names = |kind| host_sources(&ctx(kind), kind).0.iter().map(|s| s.name().to_string()).collect::<Vec<_>>();
     let c = ctx(Kind::Linux);
     let (linux, note) = host_sources(&c, Kind::Linux);
-    assert_eq!(linux.iter().map(|s| s.name()).collect::<Vec<_>>(), ["process"]);
-    assert!(note.contains("macOS-only") && note.contains("linux"), "{note}");
+    assert_eq!(linux.iter().map(|s| s.name()).collect::<Vec<_>>(), ["process", "log"]);
+    assert!(note.contains("install history is macOS-only") && note.contains("linux"), "{note}");
     assert_eq!(names(Kind::Darwin).join(","), "process,log,update");
     assert_eq!(host_sources(&ctx(Kind::Darwin), Kind::Darwin).1, "");
 }
@@ -178,7 +179,26 @@ fn best_effort_on_a_failing_source() {
 
 #[test]
 fn collect_reports_the_note_off_macos() {
-    let c = ctx(Kind::Linux);
+    let runner = Arc::new(FakeRunner::new());
+    runner.on(Box::new(|c| c.name == "journalctl"), Output::default());
+    let c = Ctx { runner, ..ctx(Kind::Linux) };
     let r = collect(&c, &Options::default());
-    assert!(r.note.starts_with("unified-log errors and install history are macOS-only"), "{}", r.note);
+    assert!(r.note.starts_with("install history is macOS-only"), "{}", r.note);
+}
+
+#[test]
+fn linux_log_errors_come_from_the_journal() {
+    let runner = Arc::new(FakeRunner::new());
+    let line = r#"{"__REALTIME_TIMESTAMP":"1767268800000000","PRIORITY":"3","SYSLOG_IDENTIFIER":"dockerd","_PID":"812","MESSAGE":"failed to start daemon"}"#;
+    runner.on(Box::new(|c| c.name == "journalctl"), Output { stdout: format!("{line}\n").into_bytes(), ..Output::default() });
+    let c = Ctx { runner: runner.clone(), ..ctx(Kind::Linux) };
+    let (sources, _) = host_sources(&c, Kind::Linux);
+    let evs = sources[1].events(at("2026-01-01T11:00:00Z")).expect("events");
+    assert_eq!(evs.len(), 1);
+    assert_eq!(
+        (evs[0].summary.as_str(), evs[0].severity, evs[0].source.as_str()),
+        ("dockerd: failed to start daemon", Severity::Error, "log")
+    );
+    let args = runner.calls()[0].args.clone();
+    assert_eq!(args, ["--output=json", "--no-pager", "--priority=err", "--since=@1767265200", "--until=@1767268800"]);
 }
