@@ -99,6 +99,8 @@ fn ctx(case: &Case, os: Kind, version: &str) -> Ctx {
         fs: Arc::new(case.fs()),
         // Recorded commands measure in-process, as the recordings did.
         reports: Arc::new(spectra_cli::reports::NoDaemon),
+        // The recordings hold `ss` and `df` calls: replay them, not this host's sockets.
+        kernel: Arc::new(spectra_sys::kernel::NoKernel),
         ..Ctx::system(version)
     }
 }
