@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use spectra_base::fs::Fs;
-use spectra_base::gojson::{self, GoEmpty};
+use spectra_base::gojson::{self, GoEmpty, GoTime};
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{CancelToken, Runner};
 
@@ -175,6 +175,8 @@ pub struct Input {
     /// through the loader passed to [`Classifier::classify`] (at most once, and only for an
     /// interpreter).
     pub load_argv: bool,
+    /// When the process started; zero when unknown. Ties procfs reads to the listed process.
+    pub start_time: GoTime,
 }
 
 /// One process's classification (Go's `Result`).

@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
 use spectra_base::proc::FakeRunner;
 
@@ -55,6 +56,36 @@ fn non_root_system_daemons_are_system() {
         if want == Role::System {
             assert!(evidence(&r).contains("system account daemon"), "{name}: {:?}", r.evidence);
         }
+    }
+}
+
+// The daemon rule reads the parent from the stat it read, and a stat that no longer describes
+// the listed process (pid reused: another comm or start time) changes nothing.
+#[test]
+fn daemon_rule_checks_the_stat_is_the_listed_process() {
+    let fs = daemon_fs();
+    fs.add("/proc/stat", "cpu  1 2 3\nbtime 1600000000\n");
+    // Field 22 starttime 500 ticks: btime + 5s.
+    let long =
+        |pid: i64, comm: &str, ppid: i64| format!("{pid} ({comm}) S {ppid} {pid} {pid} 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 500 0 0");
+    fs.add("/proc/610/stat", long(610, "dbus-daemon", 1));
+    fs.add("/proc/610/exe", build_elf(&[(".rodata", b"x")]));
+    fs.add("/proc/611/stat", long(611, "dbus-daemon", 700));
+    fs.add("/proc/611/exe", build_elf(&[(".rodata", b"x")]));
+    let c = Classifier::new(opts(Kind::Linux, fs, Arc::new(FakeRunner::new())));
+    let at = |secs: i64| GoTime::utc(jiff::Timestamp::from_second(secs).expect("ts"));
+    let cases = [
+        ("start time matches", Input { start_time: at(1_600_000_005), ..mk(610, 1, 101, "/usr/bin/dbus-daemon") }, Role::System),
+        ("start time differs", Input { start_time: at(1_600_000_900), ..mk(610, 1, 101, "/usr/bin/dbus-daemon") }, Role::Cli),
+        ("comm differs", mk(610, 1, 101, "/usr/bin/polkitd"), Role::Cli),
+        // The listing said init, but the process now under that pid has a shell parent.
+        ("parent from the stat", mk(611, 1, 101, "/usr/bin/dbus-daemon"), Role::Cli),
+        // The listing's ppid is stale; the stat says the service manager.
+        ("stale listed parent", mk(605, 700, 998, "/usr/libexec/helper"), Role::System),
+    ];
+    for (name, input, want) in cases {
+        let r = classify_one(&c, input);
+        assert_eq!(r.role, want, "{name}: {:?}", r.evidence);
     }
 }
 

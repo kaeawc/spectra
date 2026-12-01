@@ -502,6 +502,7 @@ impl Engine {
             return false;
         }
         let min = *uid_min.get_or_init(|| procfs::uid_min(self.fs.as_ref()));
-        procfs::system_daemon(self.fs.as_ref(), &self.procfs, input.pid, input.ppid, input.uid, min)
+        let listed = procfs::Listed { pid: input.pid, uid: input.uid, command: &input.command, start_time: &input.start_time };
+        procfs::system_daemon(self.fs.as_ref(), &self.procfs, listed, min)
     }
 }

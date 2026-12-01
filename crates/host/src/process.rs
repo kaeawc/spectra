@@ -748,6 +748,7 @@ pub fn classify(procs: &mut [Info], c: &Classifier, argv: &dyn Fn(i64, &str) -> 
             command_line: p.full_command_line.clone(),
             argv: p.argv.clone(),
             load_argv: p.argv.is_empty() && p.pid > 0,
+            start_time: p.start_time,
         })
         .collect();
     let load = |i: usize| argv(inputs[i].pid, &inputs[i].command_line);
