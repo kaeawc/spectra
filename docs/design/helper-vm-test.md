@@ -1,5 +1,10 @@
 # Helper VM integration test
 
+!!! warning "Removed with the Go build"
+    This suite tested the Go helper and was deleted with the Go implementation in [#818](https://github.com/kaeawc/spectra/issues/818).
+    Retargeting it at the Rust helper is
+    [#1007](https://github.com/kaeawc/spectra/issues/1007). The page records the design.
+
 !!! note "Status: scripted, awaiting its first run"
     Decided by the owner (2026-11-21, issue #650): the VM-only integration
     test for the [helper launchd mutation](helper-launchd-mutation.md)
