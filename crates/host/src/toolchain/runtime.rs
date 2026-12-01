@@ -155,7 +155,7 @@ fn parse_raw(out: &str) -> String {
 
 /// `path` with every symlink resolved, component by component, so `/bin/node` and
 /// `/usr/bin/node` agree on a merged-/usr host. An unresolvable link keeps the path as far as it got.
-fn resolve_links(fs: &dyn Fs, path: &str) -> String {
+pub(super) fn resolve_links(fs: &dyn Fs, path: &str) -> String {
     let mut pending: Vec<String> = path.split('/').filter(|c| !c.is_empty()).rev().map(str::to_string).collect();
     let mut resolved: Vec<String> = Vec::new();
     let mut links = 0;
@@ -216,7 +216,7 @@ fn manager_roots(home: &str) -> Vec<String> {
     .collect()
 }
 
-fn under(path: &str, root: &str) -> bool {
+pub(super) fn under(path: &str, root: &str) -> bool {
     path == root || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/'))
 }
 
@@ -253,7 +253,12 @@ fn path_installs(r: &Resolved<'_>, bin: &str, active: &str, parse: fn(&str) -> S
             continue;
         }
         let prefix = gopath::dir(&path);
+        let before = out.len();
         system_install(r, &path, &prefix, active, parse, out);
+        // The selected executable, not its directory: a sibling directory sharing the prefix is not active.
+        if out.len() > before {
+            out[before].active = !active.is_empty() && resolve_links(r.fs, active) == resolve_links(r.fs, &path);
+        }
     }
 }
 

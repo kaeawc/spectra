@@ -470,6 +470,57 @@ fn path_fallback_java() {
     assert!(linux(&root, Kind::Darwin, &FakeRunner::new(), "/usr/bin", jdk::discover).is_empty());
 }
 
+// Review threads on #1030: PATH java edge cases.
+#[test]
+fn path_java_requires_executable() {
+    let root = tmp("linux-java-missing");
+    write(&gopath::join(&[&root, "opt/custom/release"]), "JAVA_VERSION=\"17.0.9\"\n", 0o644);
+    mkdir(&gopath::join(&[&root, "opt/custom/bin"]));
+    assert!(linux(&root, Kind::Linux, &FakeRunner::new(), "/opt/custom/bin", jdk::discover).is_empty());
+}
+
+#[test]
+fn path_java_dedupes_resolved_manager_home() {
+    let root = tmp("linux-java-asdf");
+    write(&gopath::join(&[&root, "opt/jdk17/release"]), "JAVA_VERSION=\"17.0.9\"\n", 0o644);
+    bin(&root, "opt/jdk17/bin/java");
+    mkdir(&gopath::join(&[&root, "home/u/.asdf/installs/java"]));
+    std::os::unix::fs::symlink("../../../../../opt/jdk17", gopath::join(&[&root, "home/u/.asdf/installs/java/17"])).expect("symlink");
+    let jdks = linux(&root, Kind::Linux, &FakeRunner::new(), "/opt/jdk17/bin", jdk::discover);
+    assert_eq!((jdks.len(), jdks[0].source.as_str()), (1, "asdf"));
+}
+
+#[test]
+fn java_home_matches_whole_components() {
+    let root = tmp("linux-java-home");
+    for d in ["jdk", "jdk-extra"] {
+        write(&gopath::join(&[&root, "opt", d, "release"]), "JAVA_VERSION=\"17.0.9\"\n", 0o644);
+        bin(&root, &format!("opt/{d}/bin/java"));
+    }
+    let env = MapEnv::new([("PATH", "/opt/jdk/bin:/opt/jdk-extra/bin"), ("HOME", "/home/u"), ("JAVA_HOME", "/opt/jdk")]);
+    let fs = RootedFs::new(&root);
+    let runner = FakeRunner::new();
+    let s = Seams { os: Kind::Linux, arch: "amd64", runner: &runner, env: &env, fs: &fs };
+    let opts = CollectOptions { home: "/home/u".into(), brew_cellars: vec!["/nope/Cellar".into()], ..CollectOptions::default() };
+    let jdks = jdk::discover(&resolve(&s, &opts));
+    let active: Vec<_> = jdks.iter().map(|j| (j.path.as_str(), j.is_active_java_home)).collect();
+    assert_eq!(active, [("/opt/jdk", true), ("/opt/jdk-extra", false)]);
+}
+
+#[test]
+fn path_active_is_the_selected_executable() {
+    let root = tmp("linux-node-active");
+    bin(&root, "opt/bin-extra/node");
+    bin(&root, "opt/bin/node");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("which", &["node"]), "/opt/bin-extra/node\n");
+    runner.on_stdout(match_exact("/opt/bin-extra/node", &["--version"]), "v22.1.0\n");
+    runner.on_stdout(match_exact("/opt/bin/node", &["--version"]), "v20.1.0\n");
+    let node = linux(&root, Kind::Linux, &runner, "/opt/bin-extra:/opt/bin", runtime::discover_node);
+    let active: Vec<_> = node.iter().map(|i| (i.path.as_str(), i.active)).collect();
+    assert_eq!(active, [("/opt/bin-extra/node", true), ("/opt/bin/node", false)]);
+}
+
 // F4: gcc, git and npm join the build tools.
 #[test]
 fn build_tools_gcc_git_npm() {
