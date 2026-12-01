@@ -169,7 +169,7 @@ run_tests() {
   sudo -n /usr/sbin/chown -R "$uid" "$RESULTS"
   printf '%s\n' "$rc" >"$RESULTS/exit_code"
   cat "$RESULTS/test.log"
-  return 0
+  return "$rc"
 }
 
 [ "$#" -ge 1 ] || die "usage: guest.sh make-identity|build-fixture|sign-helper|run-tests"

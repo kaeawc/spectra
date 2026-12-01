@@ -286,8 +286,8 @@ summarize() {
   step "Write $RESULTS/summary.txt"
   [ "$DRY_RUN" = 1 ] && return 0
   local pass fail verdict commit dirty guest signer
-  pass="$(count_lines '^VM-SCENARIO PASS ')"
-  fail="$(count_lines '^VM-SCENARIO FAIL ')"
+  pass="$(count_lines 'VM-SCENARIO PASS ')"
+  fail="$(count_lines 'VM-SCENARIO FAIL ')"
   verdict=FAIL
   if [ "$SUITE_RC" = 0 ] && [ "$pass" = "$EXPECTED_SCENARIOS" ] && [ "$fail" = 0 ]; then
     verdict=PASS

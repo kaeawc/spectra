@@ -121,7 +121,6 @@ impl Cleanup {
         remove_daemon(LABEL);
         remove_daemon(SYMLINK_LABEL);
         let _ = fs::remove_dir_all(APP);
-        let _ = fs::remove_file(MANAGED_PLIST);
     }
 }
 
@@ -375,10 +374,10 @@ fn refuses_service_management_rule() -> Res {
     if made_dir {
         fs::create_dir(MANAGED_DIR).map_err(|e| format!("mkdir {MANAGED_DIR}: {e}"))?;
     }
+    // A payload the image already carries is never ours to delete.
+    let preexisting = fs::symlink_metadata(MANAGED_PLIST).is_ok();
     let res = (|| {
-        ensure(fs::symlink_metadata(MANAGED_PLIST).is_err(), || {
-            format!("{MANAGED_PLIST} already exists; the image must not carry a service-management payload")
-        })?;
+        ensure(!preexisting, || format!("{MANAGED_PLIST} already exists; the image must not carry a service-management payload"))?;
         write_root_file(
             MANAGED_PLIST,
             &format!(
@@ -391,7 +390,9 @@ fn refuses_service_management_rule() -> Res {
         want_refused(r.refused, "managed", &r.reason, &r.message)?;
         ensure(loaded(LABEL) && !disabled(LABEL)?, || "a refused prepare touched the daemon".to_string())
     })();
-    let _ = fs::remove_file(MANAGED_PLIST);
+    if !preexisting {
+        let _ = fs::remove_file(MANAGED_PLIST);
+    }
     if made_dir {
         let _ = fs::remove_dir(MANAGED_DIR);
     }
