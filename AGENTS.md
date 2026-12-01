@@ -5,71 +5,78 @@ apps with live process state and JVM toolchain awareness. Cross-machine access
 belongs to Spectra Remote. See [docs/index.md](docs/index.md) for the
 product framing.
 
+Spectra is written in Rust. It was ported from Go ([docs/design/rust-port.md](docs/design/rust-port.md));
+the Go implementation was removed in #818. The recorded Go output under `contract/` is the
+frozen parity record: never edit `contract/cases` or `contract/known-divergences.json` to make a
+test pass.
+
 ## Working Rules
 
-- Spectra is being ported to Rust ([docs/design/rust-port.md](docs/design/rust-port.md)).
-  Go under `cmd/` and `internal/` stays the shipped build until the cutover
-  wave; fixes land there as before. New Rust code goes in the Cargo workspace
-  under `crates/` and follows the port's rules (byte-identical JSON, injected
-  seams, `unsafe` only in `kae-spectra-sys`). Standard library first in
-  both languages; only add dependencies for clear value.
-  `github.com/kaeawc/spectra-protocol` is an intentionally minimal,
-  standard-library-only dependency used for the capabilities contract.
-- Detection logic lives in `internal/detect/`. Per-collector functions are
-  short and single-purpose; new sub-detections add their own functions
-  rather than overloading existing ones.
-- New entry points go under `cmd/<name>/`. `cmd/spectra/` owns the CLI and
-  local per-user daemon management commands; the helper has its own entry point.
-- Internal packages (not part of any public API) live under `internal/`.
-- Filesystem writes that must survive crashes go through
-  `internal/fsutil.WriteFileAtomic`.
-- Spectra runs on macOS and Linux and is **host-OS-aware**: anything that
-  invokes or shells out to another tool must select the right binary, path,
-  and parser per OS through `internal/hostos` (the OS-selection layer), while
-  `internal/proc.Runner` stays the execution seam. Collectors take an
-  `OS hostos.Kind` option whose zero value resolves to the host; prefer a
-  runtime `Kind` switch in shared files over new `_linux.go` build-tag files
-  wherever the code is pure Go (so Linux paths are testable on a macOS box).
-- macOS-only concepts — `.app`/Mach-O inspection (`plutil`, `otool`,
-  `codesign`, `spctl`, `file`), the TCC privacy DB, and launchd — have no
-  Linux equivalent: gate them with `hostos.Unsupported(...)` off Darwin
-  rather than shelling out to tools that do not exist. Cross-platform
-  subsystems (host facts, processes, network, storage, sysinfo, toolchain)
-  have real Linux backends reading `/proc`, `/sys`, `/etc/os-release`, and
-  `ip`/`ss`/`df`; the daemon and privileged helper install via systemd.
+- Code lives in the Cargo workspace under `crates/`; the desktop app is its own workspace under
+  `desktop/` (it pulls Rune, a large git dependency). Standard library first; only add
+  dependencies for clear value.
+- **Byte-identical output.** JSON and text output keep the shape the contract cases record:
+  field names and order, `omitempty`, `null` versus `[]`, float and time formats. Serialize
+  through `spectra_base::gojson` (`gojson::is_empty` / `nil_or_empty` for `omitempty`,
+  `GoTime`, `GoDuration`, `BTreeMap` for maps, `Encoder` for the CLI's indent and HTML-escape
+  choices), not ad-hoc `serde_json` formatting.
+- **Injected seams.** Time, environment, subprocesses and the filesystem go through
+  `spectra_base::{clock::Clock, env::Env, proc::Runner, fs::Fs}`, carried by the command's
+  `Ctx`. `clippy.toml` denies the direct std calls (`SystemTime::now`, `std::env::var`,
+  `Command::new`, `std::fs::*`, `thread::sleep`, ...); only the real implementations in
+  `spectra-base` allow them locally.
+- **`unsafe` only in `kae-spectra-sys`** (`crates/sys`: Mach, sysctl, libproc, IOReport FFI).
+  Every other crate forbids unsafe code.
+- **Host-OS aware.** Anything that invokes or shells out to another tool selects the binary,
+  path and parser per OS through `spectra_base::hostos::Kind`, while `proc::Runner` stays the
+  execution seam. Collectors take a `Kind` whose default resolves to the host; prefer a runtime
+  `match` on `Kind` over `#[cfg]` wherever the code is pure Rust, so Linux paths stay testable
+  on macOS.
+- macOS-only concepts (`.app`/Mach-O inspection through `plutil`, `otool`, `codesign`, `spctl`,
+  `file`; the TCC privacy DB; launchd) have no Linux equivalent: return `hostos::Unsupported`
+  off Darwin rather than shelling out to tools that do not exist. Cross-platform subsystems
+  (host facts, processes, network, storage, sysinfo, toolchain) have real Linux backends
+  reading `/proc`, `/sys`, `/etc/os-release`, and `ip`/`ss`/`df`; the daemon and privileged
+  helper install via systemd.
+- App-inspection logic lives in `crates/macos/src/detect.rs` and `detect/`. Per-collector
+  functions are short and single-purpose; new sub-detections add their own functions rather
+  than overloading existing ones.
+- Filesystem writes that must survive crashes go through `spectra_base::fsutil`'s atomic write.
+- New dependencies go in root `[workspace.dependencies]` with `default-features = false` and
+  only the features used; crates reference them with `{ workspace = true }`. `cargo deny check`
+  must pass (one version per crate, no aws-lc/OpenSSL, advisories, licenses). Keep `Cargo.lock`
+  committed; when a `crates/*/Cargo.toml` dependency changes, refresh `desktop/Cargo.lock` too
+  (`cargo metadata --format-version 1 >/dev/null` in `desktop/`).
+- `github.com/kaeawc/spectra-protocol` defines the capabilities contract that
+  `kae-spectra-protocol` implements; its Go `spectra-release` tool still signs release
+  manifests (`scripts/spectra-release.sh`).
+- Nothing publishes to crates.io without the owner's explicit yes on names and version; the
+  workspace is `publish = false`.
 
 ## Build & Validate
+
+Toolchain pinned in `rust-toolchain.toml`.
 
 ```bash
 make build       # cargo build --release: spectra, spectra-helper, spectra-mcp
 make test        # cargo nextest run (cargo test without nextest)
 make ci          # rust-ci + core-boundary + docs-validate
 make all         # build + clippy + test + docs-validate
-```
 
-The Go build keeps its recipes under `go-*` until the cutover deletes it:
-`make go-build`, `make go-test`, `make go-ci` (vet + test + complexity + lint +
-security + licenses + docs + go-core-boundary), `make go-all`.
-
-After any Go change, run `go build ./... && go vet ./...`.
-Use focused package tests while iterating: `go test ./internal/detect/ -run TestX -count=1`.
-
-For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
-
-Rust (toolchain pinned in `rust-toolchain.toml`):
-
-```bash
 cargo c          # check --all-targets (the inner loop)
 cargo t          # nextest run; `make rust-test` falls back to cargo test
-cargo lint       # clippy --all-targets -D warnings
+cargo t -p kae-spectra-macos detect   # one crate, tests matching a filter
+cargo lint       # clippy --all-targets -D warnings (cognitive complexity <= 15)
 cargo fmt --all
 cargo deny check # one version per crate, no aws-lc/OpenSSL, advisories, licenses
-make rust-ci     # what the Rust CI workflow runs
+make rust-ci     # lint + deny + test + fmt --check
+make core-boundary  # no Tailscale/Nebula/spectra-proxy crate in the shipped binaries
 ```
 
-New Rust dependencies go in root `[workspace.dependencies]` with
-`default-features = false` and only the features used; crates reference them
-with `{ workspace = true }`. Keep `Cargo.lock` committed.
+The desktop workspace: `cd desktop && cargo clippy --locked --all-targets -- -D warnings &&
+cargo test --locked`.
+
+For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 
 ## Git
 
@@ -81,27 +88,33 @@ with `{ workspace = true }`. Keep `Cargo.lock` committed.
 
 ### Code
 
-- `cmd/spectra/` — CLI entry point. Flag parsing, parallel scan worker pool,
-  table + JSON output.
-- `internal/capabilities/` — builds the capabilities manifest using the shared
-  protocol types.
-- `internal/daemon/` — local Unix-socket JSON-RPC server and lifecycle.
-- `internal/daemonclient/` — persistent local client and detached startup.
-- `internal/peercred/` — kernel-authenticated Unix peer UID checks.
-- `cmd/spectra-helper/` — privileged helper entry point.
-- `internal/cache/` — sharded blob store and async writer.
-- `internal/snapshot/` — system-inventory collectors and SQLite persistence.
-- `internal/detect/` — the entire static-inspection engine: framework
-  classifier, sub-detections, metadata collectors, security/storage/network
-  inspections, helpers, login items, processes, TCC reads.
-  - `detect.go` — main `Detect()` entry, per-layer classifiers.
-  - `syscall_darwin.go` / `syscall_other.go` — sparse-file-correct
-    `Stat_t.Blocks` size on Darwin, fallback elsewhere.
+| Path | Package | Holds |
+| --- | --- | --- |
+| `crates/protocol/` | `kae-spectra-protocol` | Wire contract: envelopes, framing, error codes, capabilities |
+| `crates/sys/` | `kae-spectra-sys` | All `unsafe` FFI |
+| `crates/base/` | `kae-spectra-base` | Seams (`hostos`, `proc`, `clock`, `env`, `fs`), `fsutil`, `gojson`, plist |
+| `crates/host/` | `kae-spectra-host` | Cross-platform collectors: memory, processes, network, storage, toolchain, load |
+| `crates/macos/` | `kae-spectra-macos` | `.app` inspection (`detect`), launchd, TCC, crash reports, macOS tool wrappers |
+| `crates/jvm/` | `kae-spectra-jvm` | JVM discovery, thread dumps, heap, GC, attach; embeds the agent jar |
+| `crates/store/` | `kae-spectra-store` | SQLite store, snapshots, blob cache, diffs, database inspection |
+| `crates/rules/` | `kae-spectra-rules` | Recommendation rules (CEL, YAML), issues, playbooks, fleet |
+| `crates/daemon/` | `kae-spectra-daemon` | Per-user Unix-socket JSON-RPC daemon, typed client, hostwatch, peer UID checks |
+| `crates/helper/` | `kae-spectra-helper` | Privileged helper (`spectra-helper`), kept small |
+| `crates/cli/` | `kae-spectra` | Command layer (library) and the `spectra` binary |
+| `crates/mcp/` | `kae-spectra-mcp` | MCP server (`spectra-mcp`) and its tools |
+| `crates/contract/` | `spectra-contract` | Test-only: replays `contract/cases` (never published) |
+| `desktop/` | `spectra-desktop` | Rune desktop app; calls the command layer and the daemon's typed client directly |
 
-Planned (per [docs/design/](docs/design/)):
-
-- `internal/tui/` — Bubble Tea TUI (Phase pattern lifted from golang-build
-  when the daemon RPC stabilizes).
+- `contract/cases/<kind>/<name>/`: frozen recordings of the Go build's output (inputs, recorded
+  subprocess calls, file trees, expected stdout/stderr/exit). Replayed with
+  `spectra_contract::cases(kind)` and `Case::assert_stdout`. Case-count assertions in the
+  replays must not change. `contract/known-divergences.json` lists the few accepted
+  differences (`crates/contract/tests/known_divergences.rs` caps it). New Rust-only behaviour
+  gets a hand-written case in a separate directory or a divergence entry, never an edit to a
+  recorded case.
+- `agent/`: the Java agent's source and `spectra-agent.jar` (`make build-agent`);
+  `crates/jvm/agent/spectra-agent.jar` is an identical copy the crate embeds.
+- `packaging/`, `scripts/dist.sh`, `scripts/release-*.sh`: release archives, signing, Homebrew.
 
 ### Docs
 
@@ -113,24 +126,29 @@ Living docs in `docs/`. mkdocs nav at `mkdocs.yml`. Validation:
 
 ### CI
 
-`.github/workflows/ci.yml` jobs:
+`.github/workflows/ci.yml` reports the required checks on `main`:
 
-- `test` — macOS runner; `go vet`, `go build`, `gotestsum -race`, smoke
-  tests against `/System/Applications/Calculator.app` etc.
-- `darling-smoke` — always skipped (`if: false`); kept wired for when
-  Darling can present macOS 12. Runs the darwin/amd64 cross-compile and
-  test suite under Darling on a Linux runner via `scripts/darling-ci.sh`
-  with the CI-only shims in `ci/` (plutil, sqlite3, Security stub — never
-  part of macOS builds).
-- `complexity` — `gocyclo -over 15`.
-- `static-analysis` — `golangci-lint v2`.
-- `check-licenses` — `go-licenses report`.
-- `security` — `gosec` with documented exclusions, JUnit-formatted report.
-- `codeql-analysis` — GitHub CodeQL on Go.
-- `validate-workflows` — `shellcheck` + YAML parse on `.github/`.
+- `test` — macOS: clippy, `cargo nextest run` with its JUnit report published as
+  `JUnit Test Report`, smoke tests against `/System/Applications/Calculator.app` etc.
+- `test-linux` — Linux: `cargo nextest run` and OS-aware smoke commands.
+- `linux-distros (<image>)` — static musl binaries and the Linux-backend crates' test binaries
+  (built once by `linux-distros-build`) run inside Ubuntu, Debian, Fedora and Alpine
+  (`scripts/linux-distro-ci.sh`).
+- `linux-systemd` — the daemon as a systemd `--user` unit and the helper as a system unit.
+- `mcp-stdio-linux` — `spectra-mcp` over stdio on amd64 and arm64, mcpcheck, agent CLI contract.
+- `complexity` — clippy `cognitive_complexity` (threshold 15 in `clippy.toml`).
+- `static-analysis` — `cargo clippy --all-targets --all-features -D warnings`.
+- `check-licenses` / `security` — `cargo deny check licenses` / `advisories bans sources`.
+- `codeql-analysis` — CodeQL for Rust and the workflows.
+- `core-boundary` — `scripts/check_no_remote_rust.sh`.
+- `validate-workflows` — `shellcheck` + YAML parse on `.github/`, script tests.
 - `docs` — mkdocs nav + lychee + `mkdocs build --strict`.
 
-Go version comes from `go.mod`.
+Renaming a required job (or a `linux-distros` image) renames its check: update the green-main
+ruleset in the same change ([docs/development/testing.md](docs/development/testing.md)).
+
+`.github/workflows/rust.yml` runs the scoped extras (`scripts/rust-ci-scope.sh`): `cargo fmt
+--check`, the desktop workspace on macOS and Linux, `cargo package`, and the `rust-ok` summary.
 
 `docs` can also run on Buildkite's hosted Linux agents (`.buildkite/pipeline.yml`, a trial).
 While the repository variable `CI_ON_BUILDKITE` is `true`, the `buildkite` job starts a Buildkite
@@ -144,18 +162,15 @@ Docker. The trigger needs the `BUILDKITE_API_TOKEN` secret and the `BUILDKITE_OR
 
 ## Conventions
 
-- **Errors:** wrap with `fmt.Errorf("context: %w", err)` so callers can
-  `errors.Is/As`.
-- **Comments:** only when the *why* is non-obvious. Don't restate what the
-  code does.
-- **Tests:** live next to the code as `_test.go`. Use `t.TempDir()` for
-  filesystem fixtures. Synthetic `.app` bundles are built via
-  `makeBundle(t, name)` in `detect_test.go` — see
+- **Errors:** return `Result` with context in the message (`format!("context: {e}")` or a
+  typed error); match the recorded stderr text where a contract case pins it.
+- **Comments:** only when the *why* is non-obvious. Don't restate what the code does.
+- **Tests:** unit tests live next to the code in a `tests.rs` module; integration tests and
+  contract replays in each crate's `tests/`. Use the in-memory `Fs`, scripted `Runner` and fake
+  `Clock` rather than the real host. Synthetic `.app` bundles are built with `make_bundle` in
+  `crates/macos/src/detect/tests.rs` — see
   [docs/development/testing.md](docs/development/testing.md).
-- **Time, randomness, env, subprocess, filesystem:** when introducing testable
-  code, inject via interfaces (per the krit / golang-build pattern). Never
-  call `time.Now()`, `os.Getenv`, `os/exec`, or raw `os.ReadFile` from code
-  paths that need to be testable.
+
 ## Reference docs
 
 - [Architecture](docs/design/architecture.md) — daemon-with-clients model.

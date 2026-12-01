@@ -10,15 +10,16 @@ One pass: your PR and at most one issue comment are your only output.
 2. If an open PR already references #N, stop without changes.
 3. Create BRANCH from `origin/work/rust-port` (NOT main). Never merge `main` into it.
 4. Read `AGENTS.md`, `docs/design/rust-port.md` and the crates the issue targets before writing code.
-   Follow the port's rules: byte-identical JSON/text to the Go build, injected seams (`Runner`,
+   Follow the port's rules: byte-identical JSON/text to the frozen Go recordings, injected seams (`Runner`,
    `Clock`, `Env`, `Fs`, `hostos::Kind`) carried by `Ctx`, `unsafe` only in `crates/sys`
    (`kaeawc-spectra-sys`), standard library first.
-5. Go stays in place as the parity oracle. Record contract cases from the Go build
-   (`internal/contracttest`, `cmd/spectra/contract_*_test.go`) and replay them in Rust
-   (`spectra_contract`). Prefix new Go recorder helpers with the command name (ctDb..., ctFleet...).
-   Cases must record the same bytes on Linux and macOS and in any time zone: pin `time.Local` as
-   existing recorders do, replay through `OverlayFs`/fixture roots, never record host-specific
-   paths, users or `.git` paths. Placeholders, never real usernames.
+5. Go was removed in the cutover (#818): there is no Go oracle. The recorded cases under
+   `contract/cases` and `contract/known-divergences.json` are the frozen parity record; replay
+   them with `spectra_contract` and never edit them. New Rust-only behaviour gets a hand-written
+   case in a separate directory or a divergence entry (`docs/design/cutover-gate.md`, section 4).
+   Cases must replay the same on Linux and macOS and in any time zone: replay through
+   `OverlayFs`/fixture roots, never host-specific paths, users or `.git` paths. Placeholders,
+   never real usernames.
 6. New dependencies go in root `[workspace.dependencies]` with `default-features = false` and only
    the features used; crates use `{ workspace = true }`. `cargo deny check` must pass with no new
    `bans.skip`; if a dependency brings a duplicate crate version, stop and comment on #N naming the
@@ -31,9 +32,8 @@ One pass: your PR and at most one issue comment are your only output.
 
 ## Gates (before you push)
 
-Cheap first: `cargo fmt --all --check`, `cargo c`, `gofmt -l .` (empty), `go vet ./...` for
-touched Go packages. Then targeted tests: `cargo t -p <touched crates>` (or `cargo test -p ...`)
-and `go test -count=1` for the touched Go packages, then `cargo lint` and `cargo deny check`.
+Cheap first: `cargo fmt --all --check`, `cargo c`. Then targeted tests: `cargo t -p <touched
+crates>` (or `cargo test -p ...`), then `cargo lint` and `cargo deny check`.
 Give the local test run a 15-minute budget in total: when it runs out, stop and push anyway; CI
 on the PR is the verifier. Say in the PR body which gates did not finish and why.
 

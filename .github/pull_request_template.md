@@ -15,13 +15,11 @@
 
 - [ ] Added unit tests
 - [ ] `make ci` passes locally
-- [ ] `make go-ci` passes locally (Go changes)
 - [ ] Manually exercised the change
 
 ## Checklist
 
-- [ ] No new `go vet` warnings
-- [ ] `gofmt -s` clean
-- [ ] No new `gocyclo` violations (functions ≤ 10)
-- [ ] No new `gosec` findings
-- [ ] `go mod tidy` is clean
+- [ ] `cargo fmt --all --check` clean
+- [ ] No new `cargo clippy --all-targets -D warnings` findings (including cognitive complexity ≤ 15)
+- [ ] `cargo deny check` passes
+- [ ] `Cargo.lock` committed with any dependency change
