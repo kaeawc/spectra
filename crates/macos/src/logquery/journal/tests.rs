@@ -93,6 +93,14 @@ fn args_map_the_filters_and_the_window() {
 }
 
 #[test]
+fn a_window_reaching_before_the_epoch_starts_at_it() {
+    let q = Query { last: GoDuration(500_000 * 3_600_000_000_000), ..Query::default() };
+    assert_eq!(build_args(&q, now()).last().map(String::as_str), Some("--since=@0"));
+    let q = Query { start: Some(jiff::Timestamp::MIN), end: Some(now()), ..Query::default() };
+    assert_eq!(build_args(&q, now())[3..], ["--since=@0", "--until=@1795428000"]);
+}
+
+#[test]
 fn run_reads_the_journal_through_the_runner() {
     let r = FakeRunner::new();
     journalctl(&r, Output { stdout: ENTRIES.into(), ..Output::default() });

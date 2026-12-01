@@ -47,6 +47,12 @@ fn priority_arg(level: &str) -> &'static str {
     }
 }
 
+/// Unix seconds, no earlier than the epoch: journalctl rejects `@-N`, and the journal holds
+/// nothing older.
+fn epoch_seconds(t: jiff::Timestamp) -> i64 {
+    t.as_second().max(0)
+}
+
 /// The `journalctl` arguments for `q` at `now`, after the defaults are applied.
 pub fn build_args(q: &Query, now: jiff::Timestamp) -> Vec<String> {
     let mut args = base_args();
@@ -56,9 +62,9 @@ pub fn build_args(q: &Query, now: jiff::Timestamp) -> Vec<String> {
     } else {
         (q.start.unwrap_or(jiff::Timestamp::UNIX_EPOCH), q.end)
     };
-    args.push(format!("--since=@{}", since.as_second()));
+    args.push(format!("--since=@{}", epoch_seconds(since)));
     if let Some(until) = until {
-        args.push(format!("--until=@{}", until.as_second()));
+        args.push(format!("--until=@{}", epoch_seconds(until)));
     }
     args
 }
