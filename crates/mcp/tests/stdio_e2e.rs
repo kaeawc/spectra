@@ -361,3 +361,18 @@ fn a_failed_session_exits_1_with_a_dated_line_on_stderr() {
     );
     assert!(rest.starts_with("spectra-mcp: mcp session: "), "stderr: {line:?}");
 }
+
+#[test]
+fn version_flags_print_the_version_and_exit_0() {
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_spectra-mcp")).args(args).stdin(Stdio::null()).output().expect("run spectra-mcp");
+        (out.status.code(), String::from_utf8(out.stdout).expect("utf8"), String::from_utf8(out.stderr).expect("utf8"))
+    };
+    let want = run(&["--version"]);
+    assert_eq!(want.0, Some(0));
+    assert!(want.1.starts_with("spectra-mcp ") && want.1.ends_with('\n'), "{:?}", want.1);
+    assert_eq!(want.2, "");
+    for flag in ["-version", "-V", "--V"] {
+        assert_eq!(run(&[flag]), want, "{flag}");
+    }
+}

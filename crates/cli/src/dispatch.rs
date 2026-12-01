@@ -155,12 +155,16 @@ pub fn strip_verbose_flags(args: &[String], env: &dyn Env) -> (Vec<String>, bool
 
 /// Go's `dispatch` after the verbose flags are stripped: the first argument picks a subcommand
 /// when it names one and is not a flag; otherwise every argument goes to `inspect`. No
-/// arguments print the help on stderr and exit 2.
+/// arguments print the help on stderr and exit 2. `--version` (also `-version` and `-V`) first
+/// runs `version`; Go's build sends it to `inspect`, which rejects it (Rust-only, #1001).
 pub fn dispatch(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(first) = args.first() else {
         help::write(cli.stderr);
         return 2;
     };
+    if VERSION_FLAGS.contains(&first.as_str()) {
+        return run_named(cli, "version", &args[1..]);
+    }
     if !first.starts_with('-')
         && let Some(sc) = find(first)
     {
@@ -195,6 +199,9 @@ pub fn not_yet_ported(cli: &mut Cli<'_>, name: &str) -> i32 {
     let _ = writeln!(cli.stderr, "spectra {name}: not yet ported to the Rust build; use the Go build of spectra for this command");
     EXIT_NOT_PORTED
 }
+
+/// The flags that, as the first argument, mean `spectra version`.
+const VERSION_FLAGS: [&str; 3] = ["--version", "-version", "-V"];
 
 fn run_version(cli: &mut Cli<'_>, _args: &[String]) -> i32 {
     let _ = writeln!(cli.stdout, "{}", crate::api::version(cli.ctx));
@@ -281,9 +288,23 @@ mod tests {
         assert_eq!(code, 1);
         assert!(out.contains("\"command\": \"inspect\""), "{out}");
         // A flag first never names a subcommand, even when it looks like one: inspect parses it.
-        let (code, _, err) = run_on(Kind::Darwin, &["-version"]);
+        let (code, _, err) = run_on(Kind::Darwin, &["-rules"]);
         assert_eq!(code, 2);
-        assert!(err.starts_with("flag provided but not defined: -version\nUsage of spectra inspect:\n"), "{err}");
+        assert!(err.starts_with("flag provided but not defined: -rules\nUsage of spectra inspect:\n"), "{err}");
+    }
+
+    #[test]
+    fn version_flags_print_what_the_version_subcommand_prints() {
+        let want = run_on(Kind::Linux, &["version"]);
+        assert_eq!(want, (0, "v-test\n".into(), String::new()));
+        for os in [Kind::Linux, Kind::Darwin] {
+            for flag in VERSION_FLAGS {
+                assert_eq!(run_on(os, &[flag]), want, "{os:?} {flag}");
+                assert_eq!(run_on(os, &["--verbose", flag]), want, "{os:?} --verbose {flag}");
+            }
+        }
+        // Only as the first argument: later it is still inspect's.
+        assert_ne!(run_on(Kind::Darwin, &["/App", "--version"]), want);
     }
 
     #[test]
