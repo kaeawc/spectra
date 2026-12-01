@@ -104,6 +104,16 @@ struct Shared {
     on_notification: Mutex<Option<NotifyFn>>,
 }
 
+/// The daemon pid to show: the kernel's view of the socket peer when it has one (Linux), else
+/// what the daemon reported about itself (macOS, or a peer in a namespace this process cannot
+/// see, for which the kernel reports 0).
+fn visible_pid(reported: i64, peer: Option<u32>) -> i64 {
+    match peer {
+        Some(pid) if pid > 0 => i64::from(pid),
+        _ => reported,
+    }
+}
+
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -114,6 +124,9 @@ pub struct Client {
     write: Mutex<UnixStream>,
     next: AtomicU64,
     shared: Arc<Shared>,
+    /// The daemon's pid as the kernel recorded it at `connect`; `None` off Linux and for
+    /// [`Client::from_stream`], whose peer is whatever the caller wired up.
+    peer_pid: Option<u32>,
 }
 
 impl Client {
@@ -121,7 +134,10 @@ impl Client {
     pub fn dial(socket: &str) -> Result<Client, String> {
         let stream = UnixStream::connect(socket)
             .map_err(|e| format!("daemon client dial: dial unix {socket}: connect: {}", spectra_host::goerr::errno_text(&e)))?;
-        Client::from_stream(stream).map_err(|e| format!("daemon client dial: {e}"))
+        let peer_pid = crate::peercred::peer_pid(&stream).ok();
+        let mut c = Client::from_stream(stream).map_err(|e| format!("daemon client dial: {e}"))?;
+        c.peer_pid = peer_pid;
+        Ok(c)
     }
 
     /// A client over an already-connected stream, such as one end of a socket pair.
@@ -140,7 +156,7 @@ impl Client {
         });
         let reader_shared = Arc::clone(&shared);
         std::thread::spawn(move || read_loop(read, &reader_shared, &notify_tx));
-        Ok(Client { stream, write: Mutex::new(write), next: AtomicU64::new(0), shared })
+        Ok(Client { stream, write: Mutex::new(write), next: AtomicU64::new(0), shared, peer_pid: None })
     }
 
     /// A client when a daemon answers on `paths.socket` (Go's `Discover`).
@@ -223,8 +239,15 @@ impl Client {
     }
 
     /// `daemon.status` (Go's `Status`).
+    ///
+    /// `pid` is the daemon's pid as this process sees it. The daemon reports its own `getpid`,
+    /// which inside a pid namespace (a container or sandbox) is namespace-local, such as 2. On
+    /// Linux the kernel translates the socket peer's pid into the caller's namespace, so that
+    /// pid, read at [`Client::dial`], wins when it is known.
     pub fn status(&self, timeout: Duration) -> Result<StatusResult, CallError> {
-        self.call::<(), StatusResult>(protocol::METHOD_STATUS, None, timeout)
+        let mut st = self.call::<(), StatusResult>(protocol::METHOD_STATUS, None, timeout)?;
+        st.pid = visible_pid(st.pid, self.peer_pid);
+        Ok(st)
     }
 
     /// Closes the connection; pending and later calls fail with [`CallError::Closed`].
