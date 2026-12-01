@@ -31,17 +31,34 @@ pub(super) fn collect_linux(h: &Host<'_>) -> State {
     s
 }
 
-/// Go's `parseProcNetRoute`: the interface and gateway of the all-zero destination row.
+/// Go's `parseProcNetRoute`, extended: the interface and gateway of the up (`RTF_UP`) default
+/// route with the lowest metric; the first row wins a tie.
 pub fn parse_proc_net_route(data: &str) -> (String, String) {
+    let mut best: Option<(u64, &str, &str)> = None;
     for line in data.split('\n').skip(1) {
         let fields: Vec<&str> = line.split_whitespace().collect();
         if fields.len() < 3 || fields[1] != "00000000" {
             continue;
         }
-        return (fields[0].to_string(), hex_le_to_ipv4(fields[2]));
+        // Columns: Iface Destination Gateway Flags RefCnt Use Metric Mask.
+        if let Some(flags) = fields.get(3).and_then(|f| u32::from_str_radix(f, 16).ok())
+            && flags & RTF_UP == 0
+        {
+            continue;
+        }
+        if fields.get(7).is_some_and(|m| *m != "00000000") {
+            continue;
+        }
+        let metric = fields.get(6).and_then(|m| m.parse::<u64>().ok()).unwrap_or(0);
+        if best.is_none_or(|(m, _, _)| metric < m) {
+            best = Some((metric, fields[0], fields[2]));
+        }
     }
-    (String::new(), String::new())
+    best.map_or_else(|| (String::new(), String::new()), |(_, iface, gw)| (iface.to_string(), hex_le_to_ipv4(gw)))
 }
+
+/// `RTF_UP` in the `Flags` column of `/proc/net/route`.
+const RTF_UP: u32 = 0x1;
 
 /// Go's `hexLEToIPv4`: an 8-digit little-endian hex IPv4 address, dotted; empty when malformed
 /// or unspecified.
@@ -65,7 +82,7 @@ pub fn parse_resolv_conf(data: &str) -> Vec<String> {
             continue;
         }
         let Some(rest) = line.strip_prefix("nameserver") else { continue };
-        let ip = rest.trim();
+        let ip = rest.split('#').next().unwrap_or_default().trim();
         if !ip.is_empty() && !out.iter().any(|s| s == ip) {
             out.push(ip.to_string());
         }
@@ -243,7 +260,9 @@ fn split_host_port(s: &str) -> Option<(String, i64)> {
         return None;
     }
     let p = crate::goerr::parse_int(&s[idx + 1..]).ok().filter(|&p| p > 0)?;
-    let host = &s[..idx];
+    // ss prints IPv6 as `[::]` and link-local or loopback addresses with a `%iface` scope id.
+    let host = s[..idx].trim_start_matches('[').trim_end_matches(']');
+    let host = host.split('%').next().unwrap_or_default();
     Some((if host.is_empty() || host == "*" { "*".to_string() } else { host.to_string() }, p))
 }
 
