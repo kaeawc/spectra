@@ -94,6 +94,7 @@ impl Fake<'_> {
         };
         let deps = ReportDeps {
             os: spectra_base::hostos::Kind::Darwin,
+            cgroup: None,
             procs: &procs,
             cwds: &cwds,
             stat: &stat,

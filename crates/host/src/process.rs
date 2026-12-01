@@ -649,6 +649,11 @@ pub trait Collector {
     fn os(&self) -> Kind {
         Kind::Unknown
     }
+
+    /// The pid's cgroup path on Linux ([`crate::lineage::read_cgroup`]); `None` when unknown.
+    fn cgroup(&self, _pid: i64) -> Option<String> {
+        None
+    }
 }
 
 impl<F: Fn(&CollectOptions) -> Vec<Info>> Collector for F {
@@ -667,6 +672,10 @@ impl Collector for SystemCollector<'_> {
 
     fn os(&self) -> Kind {
         self.0.os
+    }
+
+    fn cgroup(&self, pid: i64) -> Option<String> {
+        (self.0.os.resolve() == Kind::Linux).then(|| crate::lineage::read_cgroup(self.0.fs, self.0.proc_fs, pid)).flatten()
     }
 }
 

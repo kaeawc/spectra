@@ -143,25 +143,63 @@ fn linux_table() -> Vec<Info> {
         // Named systemd without --user: not a subreaper.
         p(904, 1, "systemd", 1, 0.0),
         p(905, 904, "other", 1, 0.0),
+        p(906, 900, "pipewire", 1, 0.0),
+        p(907, 900, "unknown", 1, 0.0),
+        Info { uid: 0, ..p(908, 1, "sshd", 1, 0.0) },
     ]
 }
 
-// #1025: Linux orphans land on a `systemd --user` subreaper, and root-owned ones count too.
+const USER: &str = "/user.slice/user-1000.slice/user@1000.service";
+
+fn linux_cgroup(pid: i64) -> Option<String> {
+    Some(match pid {
+        900 => format!("{USER}/init.scope"),
+        901 => format!("{USER}/app.slice/vte-spawn-1.scope"),
+        902 => "/user.slice/user-1000.slice/session-3.scope".into(),
+        906 => format!("{USER}/session.slice/pipewire.service"),
+        908 => "/system.slice/ssh.service".into(),
+        _ => return None,
+    })
+}
+
+// #1025: Linux orphans land on init or a `systemd --user` subreaper, root-owned ones too, but
+// a process its manager started as a `.service` is not reparented; a subreaper's child needs a
+// `.scope` cgroup to count.
 #[test]
 fn linux_reparented_by_subreaper_or_init() {
     let procs = linux_table();
-    for (pid, want) in [(901, true), (902, true), (903, false), (905, false), (1, false)] {
-        let got = build_on(Kind::Linux, &procs, pid).expect("build").flags;
+    let cg = linux_cgroup;
+    for (pid, want) in
+        [(901, true), (902, true), (903, false), (905, false), (1, false), (906, false), (907, false), (908, false), (900, false)]
+    {
+        let got = build_on(Kind::Linux, &procs, pid, Some(&cg)).expect("build").flags;
         assert_eq!(got == [FLAG_REPARENTED], want, "pid {pid}: {got:?}");
     }
+    // No cgroup source: init's children still count, a subreaper's do not.
+    for (pid, want) in [(901, false), (902, true), (908, true)] {
+        assert_eq!(build_on(Kind::Linux, &procs, pid, None).expect("build").flags == [FLAG_REPARENTED], want, "pid {pid}");
+    }
+}
+
+#[test]
+fn cgroup_units() {
+    assert_eq!(parse_cgroup("0::/system.slice/ssh.service\n").as_deref(), Some("/system.slice/ssh.service"));
+    let v1 = "12:pids:/user.slice\n1:name=systemd:/user.slice/user-1000.slice/session-2.scope\n";
+    assert_eq!(parse_cgroup(v1).as_deref(), Some("/user.slice/user-1000.slice/session-2.scope"));
+    assert_eq!(parse_cgroup("garbage"), None);
+    assert_eq!(unit_of(Some("/system.slice/docker.service/sub")), Unit::Service);
+    assert_eq!(unit_of(Some(&format!("{USER}/app.slice/app-x.scope"))), Unit::Scope);
+    assert_eq!(unit_of(Some("/")), Unit::Unknown);
+    assert_eq!(unit_of(None), Unit::Unknown);
 }
 
 // The macOS rule is unchanged: pid 1 parent and a non-root owner only.
 #[test]
 fn darwin_reparented_unchanged() {
     let procs = linux_table();
+    let cg = linux_cgroup;
     for (pid, want) in [(901, false), (902, false), (900, true), (904, true)] {
-        assert_eq!(build_on(Kind::Darwin, &procs, pid).expect("build").flags == [FLAG_REPARENTED], want, "pid {pid}");
+        assert_eq!(build_on(Kind::Darwin, &procs, pid, Some(&cg)).expect("build").flags == [FLAG_REPARENTED], want, "pid {pid}");
         assert_eq!(build(&procs, pid).expect("build").flags == [FLAG_REPARENTED], want, "pid {pid}");
         assert_eq!(reparented(procs.iter().find(|x| x.pid == pid).expect("pid")) == [FLAG_REPARENTED], want, "pid {pid}");
     }

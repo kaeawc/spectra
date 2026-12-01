@@ -11,6 +11,7 @@ use spectra_base::hostos::Kind;
 use super::origin::{self, OriginSource, OriginsSource, RoleFunc};
 use super::{FindResult, Group, Options, find, pids};
 use crate::hostload;
+use crate::lineage;
 use crate::process::Info;
 
 /// The `spectra orphans --json` document; the MCP orphans tool returns the same value.
@@ -60,6 +61,8 @@ type PathFn<'a> = &'a dyn Fn(&str) -> Option<String>;
 pub struct ReportDeps<'a> {
     /// The OS `procs` come from; [`Kind::Unknown`] is the host.
     pub os: Kind,
+    /// Looks up a pid's cgroup for the Linux reparent rule; `None` reads none.
+    pub cgroup: Option<lineage::CgroupFn<'a>>,
     pub procs: &'a dyn Fn() -> Vec<Info>,
     /// Must keep the Linux ` (deleted)` suffix so orphans can see removed directories.
     pub cwds: &'a dyn Fn(&[i64]) -> BTreeMap<i64, String>,
@@ -88,7 +91,15 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
     let mut res: FindResult = find(
         &procs,
         &cwds,
-        &Options { os: deps.os, roots: resolved, min_age: opts.min_age, now: (deps.now)(), self_pid: deps.pid, stat: Some(deps.stat) },
+        &Options {
+            os: deps.os,
+            cgroup: deps.cgroup,
+            roots: resolved,
+            min_age: opts.min_age,
+            now: (deps.now)(),
+            self_pid: deps.pid,
+            stat: Some(deps.stat),
+        },
     );
     let mut origins = OriginSource { unavailable: origin::ORIGIN_NO_DAEMON.to_string(), ..OriginSource::default() };
     if opts.no_daemon {
