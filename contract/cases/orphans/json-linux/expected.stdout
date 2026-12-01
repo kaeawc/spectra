@@ -45,9 +45,28 @@
             "known": false,
             "reason": "spectra daemon is not running, so no spawn origins were recorded"
           }
+        },
+        {
+          "pid": 150,
+          "user": "root",
+          "age_seconds": 9000,
+          "rss_kib": 98304,
+          "cpu_pct": 0.0005555555555555556,
+          "cwd": "/Users/user/wts/lane1",
+          "cwd_missing": false,
+          "cwd_unreadable": false,
+          "command": "daemon",
+          "command_line": "/usr/sbin/daemon",
+          "descendants": 0,
+          "subtree_rss_kib": 98304,
+          "daemon_by_design": false,
+          "origin": {
+            "known": false,
+            "reason": "spectra daemon is not running, so no spawn origins were recorded"
+          }
         }
       ],
-      "rss_kib": 294912
+      "rss_kib": 393216
     },
     {
       "root": "/Users/user/wts",
@@ -104,7 +123,7 @@
       "rss_kib": 98304
     }
   ],
-  "total": 4,
+  "total": 5,
   "daemon_by_design_total": 0,
   "skipped_unreadable_cwd": 0,
   "limitations": [
