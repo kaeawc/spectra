@@ -153,13 +153,88 @@ fn parse_raw(out: &str) -> String {
     out.lines().next().unwrap_or_default().trim().to_string()
 }
 
-/// Every executable `bin` in a `PATH` directory, in `PATH` order, each once.
+/// `path` with every symlink resolved, component by component, so `/bin/node` and
+/// `/usr/bin/node` agree on a merged-/usr host. An unresolvable link keeps the path as far as it got.
+fn resolve_links(fs: &dyn Fs, path: &str) -> String {
+    let mut pending: Vec<String> = path.split('/').filter(|c| !c.is_empty()).rev().map(str::to_string).collect();
+    let mut resolved: Vec<String> = Vec::new();
+    let mut links = 0;
+    while let Some(c) = pending.pop() {
+        match c.as_str() {
+            "." => continue,
+            ".." => {
+                resolved.pop();
+                continue;
+            }
+            _ => {}
+        }
+        resolved.push(c);
+        let cur = format!("/{}", resolved.join("/"));
+        let is_link = matches!(fs.symlink_metadata(Path::new(&cur)), Ok(i) if i.file_type == FileType::Symlink);
+        if !is_link {
+            continue;
+        }
+        links += 1;
+        let Ok(target) = fs.read_link(Path::new(&cur)) else { break };
+        if links > 16 {
+            break;
+        }
+        let target = target.to_string_lossy().into_owned();
+        resolved.pop();
+        if target.starts_with('/') {
+            resolved.clear();
+        }
+        pending.extend(target.split('/').filter(|c| !c.is_empty()).rev().map(str::to_string));
+    }
+    format!("/{}", resolved.join("/"))
+}
+
+/// Directories (under home) whose binaries are shims or installs of a version manager. A manager
+/// scan already lists the real installs, so a `PATH` entry here is not a system install.
+fn manager_roots(home: &str) -> Vec<String> {
+    [
+        &[".nvm"][..],
+        &[".fnm"],
+        &[".volta"],
+        &[".asdf"],
+        &[".rbenv"],
+        &[".pyenv"],
+        &[".goenv"],
+        &[".sdkman"],
+        &[".jenv"],
+        &[".local", "share", "fnm"],
+        &[".local", "share", "mise"],
+        &[".local", "share", "uv"],
+        &[".local", "state", "fnm_multishells"],
+    ]
+    .iter()
+    .map(|rel| {
+        let mut p = vec![home];
+        p.extend_from_slice(rel);
+        join(&p)
+    })
+    .collect()
+}
+
+fn under(path: &str, root: &str) -> bool {
+    path == root || path.strip_prefix(root).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Every executable `bin` in a `PATH` directory, in `PATH` order, each real file once. Directories
+/// a version manager owns are left to its scan.
 fn path_binaries(r: &Resolved<'_>, bin: &str) -> Vec<String> {
+    let roots = manager_roots(&r.home);
     let mut found: Vec<String> = Vec::new();
+    let mut real: Vec<String> = Vec::new();
     for dir in r.getenv("PATH").split(':').filter(|d| d.starts_with('/')) {
+        if roots.iter().any(|root| under(dir, root)) || dir.contains("/fnm_multishells/") {
+            continue;
+        }
         let path = join(&[dir, bin]);
         let executable = matches!(r.fs.metadata(Path::new(&path)), Ok(i) if i.file_type != FileType::Dir && i.mode & 0o111 != 0);
-        if executable && !found.contains(&path) {
+        let canonical = resolve_links(r.fs, &path);
+        if executable && !real.contains(&canonical) {
+            real.push(canonical);
             found.push(path);
         }
     }
@@ -172,8 +247,9 @@ fn path_installs(r: &Resolved<'_>, bin: &str, active: &str, parse: fn(&str) -> S
     if r.os != Kind::Linux {
         return;
     }
+    let known: Vec<String> = out.iter().map(|i| resolve_links(r.fs, &i.path)).collect();
     for path in path_binaries(r, bin) {
-        if out.iter().any(|i| i.path == path) {
+        if known.contains(&resolve_links(r.fs, &path)) {
             continue;
         }
         let prefix = gopath::dir(&path);
@@ -324,12 +400,16 @@ pub(super) fn discover_build_tools(r: &Resolved<'_>) -> Vec<BuildTool> {
     add("make", v, s);
     let (v, s) = from_brew_or_cmd(&["cmake"], "cmake", &["--version"]);
     add("cmake", v, s);
-    let (v, s) = from_brew_or_cmd(&["gcc"], "gcc", &["--version"]);
-    add("gcc", v, s);
-    let (v, s) = from_brew_or_cmd(&["git"], "git", &["--version"]);
-    add("git", v, s);
-    let (v, s) = from_brew_or_cmd(&[], "npm", &["--version"]);
-    add("npm", v, s);
+    // Linux only: on macOS /usr/bin/gcc and /usr/bin/git are command line tools shims that can
+    // raise the install dialog, and the rows were never part of macOS output.
+    if r.os == Kind::Linux {
+        let (v, s) = from_brew_or_cmd(&["gcc"], "gcc", &["--version"]);
+        add("gcc", v, s);
+        let (v, s) = from_brew_or_cmd(&["git"], "git", &["--version"]);
+        add("git", v, s);
+        let (v, s) = from_brew_or_cmd(&[], "npm", &["--version"]);
+        add("npm", v, s);
+    }
     tools
 }
 

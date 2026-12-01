@@ -478,11 +478,61 @@ fn build_tools_gcc_git_npm() {
     runner.on_stdout(match_exact("gcc", &["--version"]), "gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0\n");
     runner.on_stdout(match_exact("git", &["--version"]), "git version 2.34.1\n");
     runner.on_stdout(match_exact("npm", &["--version"]), "10.9.0\n");
-    let t = tools(&home, &runner, &MapEnv::default());
+    let linux_tools = |os: Kind| {
+        let env = MapEnv::default();
+        let s = Seams { os, arch: "amd64", runner: &runner, env: &env, fs: &OsFs };
+        let opts = CollectOptions { home: home.clone(), brew_cellars: vec![gopath::join(&[&home, "Cellar"])], ..CollectOptions::default() };
+        runtime::discover_build_tools(&resolve(&s, &opts))
+    };
+    let t = linux_tools(Kind::Linux);
     assert_eq!(
         t.iter().map(|b| (b.name.as_str(), b.version.as_str(), b.source.as_str())).collect::<Vec<_>>(),
         [("gcc", "11.4.0", "system"), ("git", "2.34.1", "system"), ("npm", "10.9.0", "system")]
     );
+    // macOS output is unchanged: no gcc/git/npm rows, and none of them run.
+    assert!(linux_tools(Kind::Darwin).is_empty());
+}
+
+// merged-/usr: /bin is a symlink to usr/bin, so PATH=/usr/bin:/bin lists each binary once.
+#[test]
+fn path_fallback_dedupes_merged_usr() {
+    let root = tmp("linux-merged");
+    bin(&root, "usr/bin/node");
+    bin(&root, "usr/bin/ruby");
+    std::os::unix::fs::symlink("usr/bin", gopath::join(&[&root, "bin"])).expect("symlink");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("/usr/bin/node", &["--version"]), "v22.1.0\n");
+    runner.on_stdout(match_exact("/usr/bin/ruby", &["--version"]), "ruby 3.0.2p107\n");
+    let node = linux(&root, Kind::Linux, &runner, "/usr/bin:/bin", runtime::discover_node);
+    assert_eq!(node.iter().map(|i| i.path.as_str()).collect::<Vec<_>>(), ["/usr/bin/node"]);
+    let ruby = linux(&root, Kind::Linux, &runner, "/usr/bin:/bin", runtime::discover_ruby);
+    assert_eq!(ruby.iter().map(|i| i.path.as_str()).collect::<Vec<_>>(), ["/usr/bin/ruby"]);
+    // A manager install reached through a symlinked PATH dir is also not repeated.
+    bin(&root, "home/u/.nvm/versions/node/v20.0.0/bin/node");
+    std::os::unix::fs::symlink("/home/u/.nvm/versions/node/v20.0.0/bin", gopath::join(&[&root, "opt-node"])).expect("symlink");
+    let node = linux(&root, Kind::Linux, &FakeRunner::new(), "/opt-node", runtime::discover_node);
+    assert_eq!(node.iter().map(|i| i.source.as_str()).collect::<Vec<_>>(), ["nvm"]);
+}
+
+// Version-manager shim directories on PATH are not system installs.
+#[test]
+fn path_fallback_skips_manager_shims() {
+    let root = tmp("linux-shims");
+    for d in [
+        "home/u/.asdf/shims",
+        "home/u/.volta/bin",
+        "home/u/.local/share/mise/shims",
+        "home/u/.local/state/fnm_multishells/123_456/bin",
+        "run/user/1000/fnm_multishells/9_9/bin",
+    ] {
+        bin(&root, &format!("{d}/node"));
+        bin(&root, &format!("{d}/ruby"));
+    }
+    bin(&root, "usr/bin/node");
+    let path = "/home/u/.asdf/shims:/home/u/.volta/bin:/home/u/.local/share/mise/shims:/home/u/.local/state/fnm_multishells/123_456/bin:/run/user/1000/fnm_multishells/9_9/bin:/usr/bin";
+    let node = linux(&root, Kind::Linux, &FakeRunner::new(), path, runtime::discover_node);
+    assert_eq!(node.iter().map(|i| i.path.as_str()).collect::<Vec<_>>(), ["/usr/bin/node"]);
+    assert!(linux(&root, Kind::Linux, &FakeRunner::new(), path, runtime::discover_ruby).is_empty());
 }
 
 // F4: a system Go is probed with `go version`.
