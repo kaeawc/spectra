@@ -122,14 +122,20 @@ pub(super) fn discover_node(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
         }
         out.push(install);
     }
+    path_installs(r, "node", &active, parse_raw, &mut out);
     out
 }
 
-/// A system install at `path`, active when the `which` path starts with `prefix`.
-fn system_install(r: &Resolved<'_>, path: &str, prefix: &str, active: &str, out: &mut Vec<RuntimeInstall>) {
+/// A system install at `path`, active when the `which` path starts with `prefix`. On Linux the
+/// version is what `<path> --version` prints, parsed by `parse`; macOS keeps "system" because
+/// `/usr/bin/python3` there is an Xcode shim that can prompt for the command line tools.
+fn system_install(r: &Resolved<'_>, path: &str, prefix: &str, active: &str, parse: fn(&str) -> String, out: &mut Vec<RuntimeInstall>) {
     if exists(r.fs, path) {
+        // `go` takes `version`, not `--version`.
+        let args: &[&str] = if gopath::base(path) == "go" { &["version"] } else { &["--version"] };
+        let probed = if r.os == Kind::Linux { parse(&version_from_executable(r, path, args)) } else { String::new() };
         out.push(RuntimeInstall {
-            version: "system".to_string(),
+            version: if probed.is_empty() { "system".to_string() } else { probed },
             source: "system".to_string(),
             path: path.to_string(),
             active: active.starts_with(prefix),
@@ -137,11 +143,49 @@ fn system_install(r: &Resolved<'_>, path: &str, prefix: &str, active: &str, out:
     }
 }
 
+/// The first dotted version in `--version` output ("Python 3.10.12" is "3.10.12").
+fn parse_dotted(out: &str) -> String {
+    version_from_output(out.as_bytes())
+}
+
+/// The trimmed output as is, as the version managers' node installs report ("v22.1.0").
+fn parse_raw(out: &str) -> String {
+    out.lines().next().unwrap_or_default().trim().to_string()
+}
+
+/// Every executable `bin` in a `PATH` directory, in `PATH` order, each once.
+fn path_binaries(r: &Resolved<'_>, bin: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for dir in r.getenv("PATH").split(':').filter(|d| d.starts_with('/')) {
+        let path = join(&[dir, bin]);
+        let executable = matches!(r.fs.metadata(Path::new(&path)), Ok(i) if i.file_type != FileType::Dir && i.mode & 0o111 != 0);
+        if executable && !found.contains(&path) {
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// Linux only: `bin` on `PATH` that no manager install already covers, as a system install with
+/// the version it prints. macOS finds these through brew and the managers, and keeps its output.
+fn path_installs(r: &Resolved<'_>, bin: &str, active: &str, parse: fn(&str) -> String, out: &mut Vec<RuntimeInstall>) {
+    if r.os != Kind::Linux {
+        return;
+    }
+    for path in path_binaries(r, bin) {
+        if out.iter().any(|i| i.path == path) {
+            continue;
+        }
+        let prefix = gopath::dir(&path);
+        system_install(r, &path, &prefix, active, parse, out);
+    }
+}
+
 /// Go's `discoverPython`.
 pub(super) fn discover_python(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     let active = active_version(r, "python3");
     let mut out = Vec::new();
-    system_install(r, "/usr/bin/python3", "/usr/bin", &active, &mut out);
+    system_install(r, "/usr/bin/python3", "/usr/bin", &active, parse_dotted, &mut out);
     let bin = &["bin", "python3"][..];
     manager_installs(r, "pyenv", &[".pyenv", "versions"], bin, &active, &mut out);
     manager_installs(r, "uv", &[".local", "share", "uv", "python"], bin, &active, &mut out);
@@ -155,7 +199,7 @@ pub(super) fn discover_python(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
 pub(super) fn discover_go(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     let active = active_version(r, "go");
     let mut out = Vec::new();
-    system_install(r, "/usr/local/go/bin/go", "/usr/local/go", &active, &mut out);
+    system_install(r, "/usr/local/go/bin/go", "/usr/local/go", &active, parse_dotted, &mut out);
     let bin = &["bin", "go"][..];
     manager_installs(r, "goenv", &[".goenv", "versions"], bin, &active, &mut out);
     manager_installs(r, "mise", &[".local", "share", "mise", "installs", "go"], bin, &active, &mut out);
@@ -174,6 +218,7 @@ pub(super) fn discover_ruby(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     manager_installs(r, "mise", &[".local", "share", "mise", "installs", "ruby"], bin, &active, &mut out);
     manager_installs(r, "asdf", &[".asdf", "installs", "ruby"], bin, &active, &mut out);
     brew_installs(r, &|p| p == "ruby" || p.starts_with("ruby@"), "ruby", &active, &mut out);
+    path_installs(r, "ruby", &active, parse_dotted, &mut out);
     out
 }
 
@@ -279,6 +324,12 @@ pub(super) fn discover_build_tools(r: &Resolved<'_>) -> Vec<BuildTool> {
     add("make", v, s);
     let (v, s) = from_brew_or_cmd(&["cmake"], "cmake", &["--version"]);
     add("cmake", v, s);
+    let (v, s) = from_brew_or_cmd(&["gcc"], "gcc", &["--version"]);
+    add("gcc", v, s);
+    let (v, s) = from_brew_or_cmd(&["git"], "git", &["--version"]);
+    add("git", v, s);
+    let (v, s) = from_brew_or_cmd(&[], "npm", &["--version"]);
+    add("npm", v, s);
     tools
 }
 

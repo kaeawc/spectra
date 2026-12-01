@@ -3,6 +3,9 @@
 
 use std::path::Path;
 
+use spectra_base::fs::FileType;
+use spectra_base::hostos::Kind;
+
 use super::{JdkInstall, Resolved};
 use crate::goerr;
 use crate::pressure::gopath;
@@ -57,7 +60,41 @@ pub(super) fn discover(r: &Resolved<'_>) -> Vec<JdkInstall> {
             out.push(jdk);
         }
     }
+    path_java(r, &mut seen, &mut out);
     out
+}
+
+/// Linux only: a `java` on `PATH` whose JDK home (the symlinks resolved, two levels above the
+/// binary) holds a `release` file that no search root already listed.
+fn path_java(r: &Resolved<'_>, seen: &mut std::collections::HashSet<String>, out: &mut Vec<JdkInstall>) {
+    if r.os != Kind::Linux {
+        return;
+    }
+    let java_home = r.getenv("JAVA_HOME");
+    for dir in r.getenv("PATH").split(':').filter(|d| d.starts_with('/')) {
+        let mut bin = gopath::join(&[dir, "java"]);
+        for _ in 0..8 {
+            let Ok(info) = r.fs.symlink_metadata(Path::new(&bin)) else { break };
+            if info.file_type != FileType::Symlink {
+                break;
+            }
+            let Ok(target) = r.fs.read_link(Path::new(&bin)) else { break };
+            let target = target.to_string_lossy().into_owned();
+            bin = if target.starts_with('/') { target } else { gopath::join(&[&gopath::dir(&bin), &target]) };
+        }
+        let jdk_home = gopath::dir(&gopath::dir(&bin));
+        if seen.contains(&jdk_home) {
+            continue;
+        }
+        let Ok(data) = r.fs.read(Path::new(&gopath::join(&[&jdk_home, "release"]))) else { continue };
+        let Some(mut jdk) = parse_jdk_release(&data, "system") else { continue };
+        jdk.is_active_java_home = !java_home.is_empty() && jdk_home.starts_with(&java_home);
+        jdk.install_id =
+            format!("{}-{}-{}.{}.{}", jdk.source, sanitize(&jdk.vendor), jdk.version_major, jdk.version_minor, jdk.version_patch);
+        jdk.path = jdk_home.clone();
+        seen.insert(jdk_home);
+        out.push(jdk);
+    }
 }
 
 /// Go's `strconv.Atoi` with its error ignored: 0 for bad syntax, the clamped limit when out of

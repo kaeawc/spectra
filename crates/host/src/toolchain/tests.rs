@@ -2,7 +2,7 @@
 #![allow(clippy::disallowed_methods)] // fixtures are written with std::fs
 
 use spectra_base::env::MapEnv;
-use spectra_base::fs::OsFs;
+use spectra_base::fs::{OsFs, RootedFs};
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{FakeRunner, match_exact};
 use std::os::unix::fs::PermissionsExt;
@@ -381,4 +381,117 @@ fn version_from_output_matches_go_regexp() {
 fn lines_trims_and_skips_blanks() {
     assert_eq!(lines(b"  a \n\n b\n"), ["a", "b"]);
     assert!(lines(b"").is_empty());
+}
+
+/// Linux seams over a fixture root: absolute paths such as `/usr/bin/node` resolve under `root`.
+fn linux<R>(root: &str, os: Kind, runner: &FakeRunner, path: &str, f: impl FnOnce(&Resolved<'_>) -> R) -> R {
+    let (env, fs) = (MapEnv::new([("PATH", path), ("HOME", "/home/u")]), RootedFs::new(root));
+    let s = Seams { os, arch: "amd64", runner, env: &env, fs: &fs };
+    let opts = CollectOptions { home: "/home/u".into(), brew_cellars: vec!["/nope/Cellar".into()], ..CollectOptions::default() };
+    f(&resolve(&s, &opts))
+}
+
+fn bin(root: &str, path: &str) {
+    write(&gopath::join(&[root, path]), "#!/bin/sh\n", 0o755);
+}
+
+// F4 (#1015): a system python reports its own version, not "system".
+#[test]
+fn system_python_version_on_linux() {
+    let root = tmp("linux-python");
+    bin(&root, "usr/bin/python3");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("which", &["python3"]), "/usr/bin/python3\n");
+    runner.on_stdout(match_exact("/usr/bin/python3", &["--version"]), "Python 3.10.12\n");
+    let py = linux(&root, Kind::Linux, &runner, "/usr/bin", runtime::discover_python);
+    assert_eq!(py, [RuntimeInstall { version: "3.10.12".into(), source: "system".into(), path: "/usr/bin/python3".into(), active: true }]);
+    // A failing probe keeps the old placeholder.
+    let py = linux(&root, Kind::Linux, &FakeRunner::new(), "/usr/bin", runtime::discover_python);
+    assert_eq!(py[0].version, "system");
+}
+
+// macOS output is unchanged: /usr/bin/python3 is a shim there, so it is never run.
+#[test]
+fn system_python_on_darwin_is_unchanged() {
+    let root = tmp("darwin-python");
+    bin(&root, "usr/bin/python3");
+    bin(&root, "usr/bin/node");
+    bin(&root, "usr/bin/ruby");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("/usr/bin/python3", &["--version"]), "Python 3.9.6\n");
+    runner.on_stdout(match_exact("/usr/bin/node", &["--version"]), "v22.1.0\n");
+    let py = linux(&root, Kind::Darwin, &runner, "/usr/bin", runtime::discover_python);
+    assert_eq!(py.iter().map(|i| i.version.as_str()).collect::<Vec<_>>(), ["system"]);
+    assert!(linux(&root, Kind::Darwin, &runner, "/usr/bin", runtime::discover_node).is_empty());
+    assert!(linux(&root, Kind::Darwin, &runner, "/usr/bin", runtime::discover_ruby).is_empty());
+}
+
+// F4: node and ruby installed in a PATH directory are found.
+#[test]
+fn path_fallback_node_and_ruby() {
+    let root = tmp("linux-path");
+    bin(&root, "usr/bin/node");
+    bin(&root, "usr/local/bin/ruby");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("which", &["node"]), "/usr/bin/node\n");
+    runner.on_stdout(match_exact("/usr/bin/node", &["--version"]), "v22.23.2\n");
+    runner.on_stdout(match_exact("/usr/local/bin/ruby", &["--version"]), "ruby 3.0.2p107 (2021-07-07) [x86_64-linux]\n");
+    let path = "/usr/local/bin:/usr/bin:/usr/bin:relative";
+    let node = linux(&root, Kind::Linux, &runner, path, runtime::discover_node);
+    assert_eq!(node, [RuntimeInstall { version: "v22.23.2".into(), source: "system".into(), path: "/usr/bin/node".into(), active: true }]);
+    let ruby = linux(&root, Kind::Linux, &runner, path, runtime::discover_ruby);
+    assert_eq!((ruby.len(), ruby[0].version.as_str(), ruby[0].path.as_str()), (1, "3.0.2", "/usr/local/bin/ruby"));
+    assert!(!ruby[0].active);
+}
+
+// F4: a manager's node is not listed a second time from PATH.
+#[test]
+fn path_fallback_skips_known_installs() {
+    let root = tmp("linux-dedupe");
+    bin(&root, "home/u/.nvm/versions/node/v20.0.0/bin/node");
+    let path = "/home/u/.nvm/versions/node/v20.0.0/bin";
+    let node = linux(&root, Kind::Linux, &FakeRunner::new(), path, runtime::discover_node);
+    assert_eq!(node.len(), 1);
+    assert_eq!(node[0].source, "nvm");
+}
+
+// F4: java on PATH, through the alternatives symlinks, is found when no JDK root lists it.
+#[test]
+fn path_fallback_java() {
+    let root = tmp("linux-java");
+    write(&gopath::join(&[&root, "opt/jdk/release"]), "JAVA_VERSION=\"17.0.9\"\nIMPLEMENTOR=\"Eclipse Adoptium\"\n", 0o644);
+    bin(&root, "opt/jdk/bin/java");
+    mkdir(&gopath::join(&[&root, "usr/bin"]));
+    mkdir(&gopath::join(&[&root, "etc/alternatives"]));
+    std::os::unix::fs::symlink("/opt/jdk/bin/java", gopath::join(&[&root, "etc/alternatives/java"])).expect("symlink");
+    std::os::unix::fs::symlink("/etc/alternatives/java", gopath::join(&[&root, "usr/bin/java"])).expect("symlink");
+    let jdks = linux(&root, Kind::Linux, &FakeRunner::new(), "/usr/bin", jdk::discover);
+    assert_eq!((jdks.len(), jdks[0].version_major, jdks[0].path.as_str(), jdks[0].source.as_str()), (1, 17, "/opt/jdk", "system"));
+    assert!(linux(&root, Kind::Darwin, &FakeRunner::new(), "/usr/bin", jdk::discover).is_empty());
+}
+
+// F4: gcc, git and npm join the build tools.
+#[test]
+fn build_tools_gcc_git_npm() {
+    let home = tmp("tools-gcc");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("gcc", &["--version"]), "gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0\n");
+    runner.on_stdout(match_exact("git", &["--version"]), "git version 2.34.1\n");
+    runner.on_stdout(match_exact("npm", &["--version"]), "10.9.0\n");
+    let t = tools(&home, &runner, &MapEnv::default());
+    assert_eq!(
+        t.iter().map(|b| (b.name.as_str(), b.version.as_str(), b.source.as_str())).collect::<Vec<_>>(),
+        [("gcc", "11.4.0", "system"), ("git", "2.34.1", "system"), ("npm", "10.9.0", "system")]
+    );
+}
+
+// F4: a system Go is probed with `go version`.
+#[test]
+fn system_go_version_on_linux() {
+    let root = tmp("linux-go");
+    bin(&root, "usr/local/go/bin/go");
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("/usr/local/go/bin/go", &["version"]), "go version go1.22.3 linux/amd64\n");
+    let go = linux(&root, Kind::Linux, &runner, "", runtime::discover_go);
+    assert_eq!(go[0].version, "1.22.3");
 }
