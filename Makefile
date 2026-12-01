@@ -1,24 +1,21 @@
-.PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test vet fmt lint complexity security licenses tidy ci clean all core-boundary \
-	go-build go-build-mcp go-build-helper go-build-all go-test go-ci go-all go-core-boundary \
-	release-check validate-workflows test-hive-setup test-helper-vm-script \
+.PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary \
+	release-check validate-workflows test-hive-setup \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
 	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-watch rust-tools
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS = -s -w -X main.version=$(VERSION)
 BIN ?= spectra
 MCP_BIN ?= spectra-mcp
 HELPER_BIN ?= spectra-helper
 AGENT_JAR ?= agent/spectra-agent.jar
 
 # --- Build -------------------------------------------------------------------
-# build/test/ci/all run the Rust workspace (docs/design/rust-port.md). The Go build stays
-# reachable under the go-* targets until the cutover deletes it (#818).
+# build/test/ci/all run the Rust workspace (crates/; docs/design/rust-port.md).
 
 RUST_BINS = spectra spectra-helper spectra-mcp
 
-# The release binaries land where the Go build put them ($(BIN), $(HELPER_BIN), $(MCP_BIN)).
-# SPECTRA_VERSION stamps the version the way -X main.version does for Go.
+# The release binaries are copied to the repo root as $(BIN), $(HELPER_BIN) and $(MCP_BIN).
+# SPECTRA_VERSION stamps the version.
 build:
 	SPECTRA_VERSION=$(VERSION) cargo build --release --locked $(addprefix --bin ,$(RUST_BINS))
 	cp target/release/spectra $(BIN)
@@ -27,15 +24,6 @@ build:
 
 build-mcp build-helper build-all: build
 
-go-build:
-	go build -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/spectra/
-
-go-build-mcp:
-	go build -ldflags "$(LDFLAGS)" -o $(MCP_BIN) ./cmd/spectra-mcp/
-
-go-build-helper:
-	go build -ldflags "$(LDFLAGS)" -o $(HELPER_BIN) ./cmd/spectra-helper/
-
 build-agent:
 	rm -rf agent/build
 	mkdir -p agent/build/classes
@@ -43,8 +31,6 @@ build-agent:
 	jar cfm $(AGENT_JAR) agent/MANIFEST.MF -C agent/build/classes .
 
 agent: build-agent
-
-go-build-all: go-build go-build-mcp go-build-helper
 
 dist:
 	bash scripts/dist.sh
@@ -56,45 +42,30 @@ notarize:
 
 test: rust-test
 
-go-test:
-	go test ./... -count=1
-
-# End-to-end: spawn the Go-built spectra-mcp over stdio (initialize, tools/list,
+# End-to-end: spawn the built spectra-mcp over stdio (initialize, tools/list,
 # tools/call, EOF shutdown).
-mcp-smoke: go-build-mcp
-	SPECTRA_MCP_BIN=$(CURDIR)/$(MCP_BIN) go test ./cmd/spectra-mcp/ -run TestStdioEndToEnd -count=1 -v
+mcp-smoke:
+	cargo test --locked -p kae-spectra-mcp --test stdio_e2e
 
-vet:
-	go vet ./...
+fmt: rust-fmt
 
-fmt:
-	gofmt -s -w .
+lint: rust-lint
 
-lint:
-	golangci-lint run
-
+# Cognitive complexity over 15 (clippy.toml), as CI's complexity job runs it.
 complexity:
-	gocyclo -over 15 -ignore '_test\.go$$' .
+	cargo clippy --locked --all-targets --all-features -- -A clippy::all -D clippy::cognitive_complexity
 
 security:
-	gosec -exclude-generated -exclude=G104,G204,G304,G602,G703,G704 ./...
+	cargo deny --locked check advisories bans sources
 
 licenses:
-	go-licenses report ./...
-
-tidy:
-	go mod tidy
+	cargo deny --locked check licenses
 
 # No Tailscale, Nebula or spectra-proxy crate in the shipped binaries (cargo tree).
 core-boundary:
 	bash scripts/check_no_remote_rust.sh
 
-go-core-boundary:
-	bash scripts/check_no_remote.sh
-
 ci: rust-ci core-boundary docs-validate
-
-go-ci: vet go-test complexity lint security licenses docs-validate go-core-boundary
 
 release-check:
 	bash scripts/release-check.sh
@@ -110,11 +81,6 @@ validate-workflows:
 
 test-hive-setup:
 	bash scripts/test-hive-setup.sh
-
-# Shimmed test of scripts/helper-vm-test.sh; the VM run itself is manual
-# (docs/design/helper-vm-test.md).
-test-helper-vm-script:
-	bash scripts/test-helper-vm-test.sh
 
 # --- Rust port (docs/design/rust-port.md) ----------------------------------
 # Plain cargo underneath; build/test/ci/all above are built from these.
@@ -171,9 +137,7 @@ docs-validate: docs-nav docs-lychee docs-build
 # --- Cleanup -----------------------------------------------------------------
 
 clean:
-	rm -f $(BIN) $(MCP_BIN) $(HELPER_BIN) junit-report.xml gosec-report.xml
+	rm -f $(BIN) $(MCP_BIN) $(HELPER_BIN) junit-report.xml
 	rm -rf dist/ site/
 
 all: build rust-lint test docs-validate
-
-go-all: go-build vet go-test docs-validate

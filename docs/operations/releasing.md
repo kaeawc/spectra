@@ -2,15 +2,16 @@
 
 ## One-time setup
 
-Generate the signing key pair with the pinned protocol tool:
+Generate the signing key pair with the pinned protocol tool (a Go program in
+`github.com/kaeawc/spectra-protocol`, so this needs a Go toolchain):
 
 ```bash
-go tool spectra-release keygen \
+scripts/spectra-release.sh keygen \
   --private-out ~/spectra-release.key \
   --public-out packaging/release/spectra-release.pub
 ```
 
-The release tool version is pinned by the `tool` directive in `go.mod`.
+The release tool version is pinned in `scripts/spectra-release.sh`.
 
 Review and commit `packaging/release/spectra-release.pub`. Create a GitHub
 environment named `release` with a deployment rule that allows only `v*` tags
@@ -112,7 +113,7 @@ the protocol verifier with the archive directory so it also checks artifact
 hashes:
 
 ```bash
-go tool spectra-release verify \
+scripts/spectra-release.sh verify \
   --manifest dist/spectra-release.json \
   --signature dist/spectra-release.json.sig \
   --trusted-key "$(cat packaging/release/spectra-release.pub)" \
@@ -150,8 +151,8 @@ formula with an older one, and does nothing when the tap is already current.
 
 ## Version strings
 
-Release builds stamp the tag with `-ldflags "-X main.version=<tag>"`, which
-`spectra version`, `spectra-mcp --version`, `spectra-helper --version` and
-`spectra capabilities --json` (`spectra_version`) report. Source builds report
-`dev+<12-character commit>` (with `.dirty` for uncommitted changes) from the
-VCS stamp the Go toolchain embeds, or plain `dev` when there is none.
+Release builds stamp the tag at compile time through `SPECTRA_VERSION=<tag>`
+(`scripts/dist.sh` sets it), which `spectra version`, `spectra-mcp --version`,
+`spectra-helper --version` and `spectra capabilities --json` (`spectra_version`)
+report. Source builds without it report a development version
+(`spectra-helper`'s build script adds the checkout's commit).

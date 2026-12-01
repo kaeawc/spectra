@@ -7,7 +7,7 @@ use spectra_base::proc::{FakeRunner, Output, match_exact};
 use super::*;
 use crate::testfs::MemFs;
 
-const HISTORY: &str = include_str!("../../../../internal/updates/testdata/install_history.xml");
+const HISTORY: &str = include_str!("../../testdata/updates/install_history.xml");
 const PREPARED: &str = "2026-05-01 10:00:00-05 mac softwareupdated[100]: SUOSUBackgroundDownloadEvaluator: <SUOSUMajorProduct: MSU_UPDATE_25F71_patch_26.5_major>(Title:macOS Tahoe 26.5 Version:26.5, Identifier:(null), IconSize:1052006, Size:123456789, Deferred:0) is already prepared";
 const PREVIOUS: &str = "2026-06-01 13:14:29-05 mac softwareupdated[93419]: Previous: SUMacControllerDescriptor(UUID:7B97 SU:macOS Sequoia 15.7.7 24G720 (Customer)(SU) SFR:macOS Sequoia 15.7.7 24G720 (Customer) BRAIN:24G720)";
 const CURRENT: &str = "2026-06-01 13:14:29-05 mac softwareupdated[93419]: Current: SUMacControllerDescriptor(UUID:7B97 SU:macOS Tahoe 26.5 25F71 (Customer)(SU) SFR:macOS Tahoe 26.5 25F71 (Customer) BRAIN:25F71)";
