@@ -543,6 +543,22 @@ func TestContractDbCases(t *testing.T) {
 			"MONGO_URL":    "mongodb://u:/s3cret@h/db",
 			"REDIS_URL":    "a=b:s3 c=d@/db",
 		}, cmds: failing})
+		// Re-review of #991: inputs the conditional net missed, now caught by the
+		// unconditional one (or by redactQuery for ";" inside a secret).
+		ctDbRun(t, "db", mode+"-discover-env-unconditional-net", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "scott/s3cret@mydb_high?TNS_ADMIN=/w",
+			"POSTGRES_URL": "postgres://h/db?password=s3;cret=x",
+			"POSTGRES_DSN": "jdbc:db2://h:50000/db:password=s3cret;",
+			"MONGODB_URI":  "mongodb://h/?authMechanism=MONGODB-AWS&authMechanismProperties=AWS_SESSION_TOKEN:s3cret",
+			"MONGO_URL":    "mongodb://h/db?tlsCert\u0130ficateKeyFilePassword=s3cret",
+			"REDIS_URL":    "jdbc:sqlserver://h;password={s3;cret=x}",
+		}, cmds: failing})
+		ctDbRun(t, "db", mode+"-discover-env-raw-credential", ctDbCase{args: with("db", "discover"), env: map[string]string{
+			"DATABASE_URL": "scott/s3cret@h:1521/svc",
+			"POSTGRES_URL": "scott/s3cret\uff20h:1521/svc",
+			"MONGO_URL":    "token-db.internal",
+			"REDIS_URL":    "cache.internal",
+		}, cmds: failing})
 		ctDbRun(t, "db", mode+"-discover-env-only", ctDbCase{args: with("db", "discover"), env: map[string]string{"PGHOST": "localhost", "PGPORT": "5433"}, cmds: failing})
 		for _, sub := range []string{"overview", "schema", "relations", "stats"} {
 			ctDbRun(t, "db", mode+"-pg-"+sub, ctDbCase{args: with("db", sub, "--dsn", "postgres://app:pw@db/orders"), conn: ctDbCatalog()})

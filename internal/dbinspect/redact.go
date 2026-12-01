@@ -3,6 +3,8 @@ package dbinspect
 import (
 	"net/url"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const redacted = "[redacted]"
@@ -118,7 +120,7 @@ func redactJDBCRest(rest string) string {
 	if strings.Contains(props, "@") {
 		return redacted
 	}
-	masked, ok := redactQuery(props)
+	masked, ok := redactQuery(props, true)
 	if !ok {
 		return redacted
 	}
@@ -133,7 +135,7 @@ func redactTrailingQuery(s string) (string, bool) {
 	if i < 0 {
 		return s, true
 	}
-	query, ok := redactQuery(s[i+1:])
+	query, ok := redactQuery(s[i+1:], false)
 	if !ok {
 		return "", false
 	}
@@ -365,7 +367,7 @@ func redactURLDSN(dsn string) (string, bool) {
 	if strings.IndexFunc(query, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
 		return "", false
 	}
-	q, ok := redactQuery(query)
+	q, ok := redactQuery(query, false)
 	if !ok {
 		return "", false
 	}
@@ -409,7 +411,14 @@ var secretQueryKeys = []string{"password", "sslpassword", "tlscertificatekeyfile
 // separator or the end, "#" included, and a key after "#" is still checked.
 // It reports false when a key is not valid percent-encoding, so the caller
 // redacts the whole DSN.
-func redactQuery(query string) (string, bool) {
+//
+// In a URL query (props false) pgx and libpq split at "&" only, so any
+// parameter after a ";" that ends a secret value may be the rest of it
+// ("password=s3;cret=x") and the list fails closed. In JDBC ";" properties
+// (props true) only a braced SQL Server value can hold ";": a secret value
+// that opens "{" and is not closed before the ";" fails closed, as does a
+// part after a secret's ";" with no "=" of its own.
+func redactQuery(query string, props bool) (string, bool) {
 	var b strings.Builder
 	// afterSecret: the previous parameter was a secret and ended at ";".
 	afterSecret := false
@@ -419,23 +428,15 @@ func redactQuery(query string) (string, bool) {
 			end = len(query)
 		}
 		param := query[:end]
-		// "password=a;b": the part after a ";" with no "=" of its own may be the
-		// rest of the secret ("{s3;cret}" in SQL Server style properties).
-		if afterSecret && param != "" && !strings.Contains(param, "=") {
+		if afterSecret && param != "" && (!props || !strings.Contains(param, "=")) {
 			return "", false
 		}
-		afterSecret = false
-		if rawKey, _, hasValue := strings.Cut(param, "="); hasValue {
-			key, err := url.PathUnescape(rawKey)
-			if err != nil {
-				return "", false
-			}
-			if isSecretQueryKey(key) {
-				param = rawKey + "=" + redacted
-				afterSecret = end < len(query) && query[end] == ';'
-			}
+		masked, armed, ok := maskQueryParam(param, props)
+		if !ok {
+			return "", false
 		}
-		b.WriteString(param)
+		afterSecret = armed && end < len(query) && query[end] == ';'
+		b.WriteString(masked)
 		if end < len(query) {
 			b.WriteByte(query[end])
 			end++
@@ -443,6 +444,44 @@ func redactQuery(query string) (string, bool) {
 		query = query[end:]
 	}
 	return b.String(), true
+}
+
+// maskQueryParam masks one "key=value" parameter when its key is secret.
+// armed reports a secret whose value was not already the mask, so a ";" after
+// it may cut the value short. It reports false for a key that is not valid
+// percent-encoding or an unclosed braced secret in JDBC properties.
+func maskQueryParam(param string, props bool) (masked string, armed, ok bool) {
+	rawKey, value, hasValue := strings.Cut(param, "=")
+	if !hasValue {
+		return param, false, true
+	}
+	key, err := url.PathUnescape(rawKey)
+	if err != nil {
+		return "", false, false
+	}
+	if !isSecretQueryKey(key) {
+		return param, false, true
+	}
+	if props && strings.HasPrefix(value, "{") && !closedBrace(value) {
+		return "", false, false
+	}
+	return rawKey + "=" + redacted, value != redacted, true
+}
+
+// closedBrace reports whether v, which opens "{", is one SQL Server braced
+// value: it ends at its first "}" that is not part of an escaped "}}".
+func closedBrace(v string) bool {
+	for i := 1; i < len(v); i++ {
+		if v[i] != '}' {
+			continue
+		}
+		if i+1 < len(v) && v[i+1] == '}' {
+			i++
+			continue
+		}
+		return i == len(v)-1
+	}
+	return false
 }
 
 func isSecretQueryKey(key string) bool {
@@ -568,85 +607,109 @@ func splitKeywordValue(s string) (value, tail string) {
 	return s, ""
 }
 
-// holdsCredential is the safety net behind RedactDSN: whatever redactors ran,
-// a result that still holds a credential separator or a secret-looking key
-// that was not masked redacts the whole DSN. It trades diagnostics for safety,
-// so a DSN such as "host=db:5432 user=a@b.c" is hidden whole.
+// holdsCredential is the safety net behind RedactDSN. It percent-decodes the
+// redactors' output leniently, lowercases it (see foldRune), and fails closed
+// on any secret word that is not followed in s by "=[redacted]" or
+// ":[redacted]", or on any "@" (or fullwidth "＠") not preceded in s by
+// "[redacted]". There is no delimiter or key-shape condition: drivers split
+// keys and values in too many ways for one to be safe, so a host, user or
+// database name holding one of these words is hidden whole too.
 func holdsCredential(s string) bool {
-	return unmaskedSeparator(s) || unmaskedSecretKey(s)
-}
-
-// unmaskedSeparator reports an "@" with a ":" before it (after any "scheme://")
-// that is not right after "[redacted]": a user with no password has no ":", and
-// a masked password ends in the mask.
-func unmaskedSeparator(s string) bool {
-	_, after, ok := strings.Cut(s, "://")
-	if !ok {
-		after = s
+	norm, start, end := foldDecoded(s)
+	for _, w := range secretKeyWords {
+		for from := 0; ; {
+			i := strings.Index(norm[from:], w)
+			if i < 0 {
+				break
+			}
+			i += from
+			after := s[end[i+len(w)-1]:]
+			if !strings.HasPrefix(after, "="+redacted) && !strings.HasPrefix(after, ":"+redacted) {
+				return true
+			}
+			from = i + 1
+		}
 	}
-	for i := 0; i < len(after); i++ {
-		if after[i] == '@' && !strings.HasSuffix(after[:i], redacted) && strings.IndexByte(after[:i], ':') >= 0 {
-			return true
+	for _, at := range []string{"@", "\uff20"} {
+		for from := 0; ; {
+			i := strings.Index(norm[from:], at)
+			if i < 0 {
+				break
+			}
+			i += from
+			if !strings.HasSuffix(s[:start[i]], redacted) {
+				return true
+			}
+			from = i + 1
 		}
 	}
 	return false
 }
 
-// secretKeyWords mark a key whose value must be masked, whatever the form.
+// secretKeyWords mark text whose value must be masked, whatever the form.
 var secretKeyWords = []string{"password", "passwd", "pwd", "secret", "token"}
 
-// unmaskedSecretKey reports a secret-looking key, at the start of the text or
-// after a delimiter, followed by "=" or ":" and a value that is not "[redacted]".
-func unmaskedSecretKey(s string) bool {
+// foldDecoded percent-decodes s, leaving invalid escapes as written, and
+// lowercases the result rune by rune. start[j] and end[j] are the offsets in s
+// where the text behind byte j of norm begins and ends.
+func foldDecoded(s string) (norm string, start, end []int) {
+	dec := make([]byte, 0, len(s))
+	decStart := make([]int, 0, len(s))
 	for i := 0; i < len(s); {
-		if !isKeyChar(s[i]) || i > 0 && !isKeyDelimiter(s[i-1]) {
-			i++
+		if s[i] == '%' && i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]) {
+			dec = append(dec, unhex(s[i+1])<<4|unhex(s[i+2]))
+			decStart = append(decStart, i)
+			i += 3
 			continue
 		}
-		end := i
-		for end < len(s) && isKeyChar(s[end]) {
-			end++
-		}
-		if hasSecretKeyWord(s[i:end]) {
-			rest := strings.TrimLeft(s[end:], " \t")
-			if rest != "" && (rest[0] == '=' || rest[0] == ':') {
-				value := strings.TrimLeft(rest[1:], " \t")
-				if !maskedValue(value) {
-					return true
-				}
-			}
-		}
-		i = end
+		dec = append(dec, s[i])
+		decStart = append(decStart, i)
+		i++
 	}
-	return false
-}
-
-func maskedValue(value string) bool {
-	rest, ok := strings.CutPrefix(value, redacted)
-	return ok && (rest == "" || isKeyDelimiter(rest[0]))
-}
-
-func isKeyChar(c byte) bool {
-	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '.' || c == '-'
-}
-
-func isKeyDelimiter(c byte) bool {
-	return strings.IndexByte(" \t\r\n?&;,(){}'\"", c) >= 0
-}
-
-func hasSecretKeyWord(key string) bool {
-	lower := make([]byte, len(key))
-	for i := 0; i < len(key); i++ {
-		c := key[i]
-		if c >= 'A' && c <= 'Z' {
-			c += 'a' - 'A'
+	decStart = append(decStart, len(s))
+	var b strings.Builder
+	for j := 0; j < len(dec); {
+		r, n := utf8.DecodeRune(dec[j:])
+		piece := string(foldRune(r))
+		if r == utf8.RuneError && n == 1 {
+			piece = string(dec[j : j+1])
 		}
-		lower[i] = c
-	}
-	for _, w := range secretKeyWords {
-		if strings.Contains(string(lower), w) {
-			return true
+		b.WriteString(piece)
+		for range len(piece) {
+			start = append(start, decStart[j])
+			end = append(end, decStart[j+n])
 		}
+		j += n
 	}
-	return false
+	return b.String(), start, end
+}
+
+// foldRune is the full Unicode lowercase plus the folds that reach ASCII
+// letters: U+0130 (İ) to "i", U+212A (Kelvin) to "k" and U+017F (long s) to
+// "s". Rust's char::to_lowercase maps U+0130 to "i\u0307", so it is pinned
+// here to keep both builds identical.
+func foldRune(r rune) rune {
+	switch r {
+	case '\u0130':
+		return 'i'
+	case '\u212a':
+		return 'k'
+	case '\u017f':
+		return 's'
+	}
+	return unicode.ToLower(r)
+}
+
+func isHex(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
+}
+
+func unhex(c byte) byte {
+	switch {
+	case c >= 'a':
+		return c - 'a' + 10
+	case c >= 'A':
+		return c - 'A' + 10
+	}
+	return c - '0'
 }

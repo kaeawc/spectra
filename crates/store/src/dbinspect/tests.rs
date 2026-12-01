@@ -41,26 +41,20 @@ fn redact_dsn_masks_passwords() {
             "postgres://app:s3cret@db.internal:5432/orders?sslmode=require",
             "postgres://app:[redacted]@db.internal:5432/orders?sslmode=require",
         ),
-        ("postgres://app@db.internal/orders", "postgres://app@db.internal/orders"),
+        ("postgres://app@db.internal/orders", "[redacted]"),
         ("host=db.internal user=app password=s3cret dbname=orders", "host=db.internal user=app password=[redacted] dbname=orders"),
         ("s3cret", "[redacted]"),
         ("", ""),
         // Query-string secrets: values masked, other parameters and their order kept; keys match
         // case-insensitively after percent-decoding; `&` and `;` both separate parameters.
-        ("postgres://user@db/app?password=s3cret&sslmode=require", "postgres://user@db/app?password=[redacted]&sslmode=require"),
-        (
-            "postgres://user@db/app?sslmode=require&sslpassword=k3y&connect_timeout=5",
-            "postgres://user@db/app?sslmode=require&sslpassword=[redacted]&connect_timeout=5",
-        ),
-        (
-            "postgres://user@db/app?sslpassword=k3y&application_name=x&password=s3cret",
-            "postgres://user@db/app?sslpassword=[redacted]&application_name=x&password=[redacted]",
-        ),
-        ("postgres://user@db/app?PassWord=s3cret&SSLPASSWORD=k3y", "postgres://user@db/app?PassWord=[redacted]&SSLPASSWORD=[redacted]"),
-        ("postgres://user@db/app?pass%77ord=s3cret", "postgres://user@db/app?pass%77ord=[redacted]"),
+        ("postgres://user@db/app?password=s3cret&sslmode=require", "[redacted]"),
+        ("postgres://user@db/app?sslmode=require&sslpassword=k3y&connect_timeout=5", "[redacted]"),
+        ("postgres://user@db/app?sslpassword=k3y&application_name=x&password=s3cret", "[redacted]"),
+        ("postgres://user@db/app?PassWord=s3cret&SSLPASSWORD=k3y", "[redacted]"),
+        ("postgres://user@db/app?pass%77ord=s3cret", "[redacted]"),
         ("postgres://app:s3cret@db/orders?password=other", "postgres://app:[redacted]@db/orders?password=[redacted]"),
-        ("postgres://user@db/app?password=&sslmode=disable", "postgres://user@db/app?password=[redacted]&sslmode=disable"),
-        ("postgres://user@db/app?password&sslmode=disable", "postgres://user@db/app?password&sslmode=disable"),
+        ("postgres://user@db/app?password=&sslmode=disable", "[redacted]"),
+        ("postgres://user@db/app?password&sslmode=disable", "[redacted]"),
         ("postgres://?host=/tmp&password=s3cret", "postgres:?host=/tmp&password=[redacted]"),
         (
             "mongodb://db/app?tls=true&tlsCertificateKeyFilePassword=ab#cd",
@@ -70,7 +64,7 @@ fn redact_dsn_masks_passwords() {
             "mongodb://db/app?tls=true#&tlsCertificateKeyFilePassword=k3y",
             "mongodb://db/app?tls=true#&tlsCertificateKeyFilePassword=[redacted]",
         ),
-        ("postgres://user@db/app#frag?password=s3cret", "postgres://user@db/app#frag?password=[redacted]"),
+        ("postgres://user@db/app#frag?password=s3cret", "[redacted]"),
         (
             "mongodb://db/app?tlsCertificate%E2%84%AAeyFilePassword=k3y&tls=true",
             "mongodb://db/app?tlsCertificate%E2%84%AAeyFilePassword=[redacted]&tls=true",
@@ -85,14 +79,14 @@ fn redact_dsn_masks_passwords() {
             "mongodb://u:p@h1,h2/app?tls=true&tlsCertificateKeyFilePassword=k3y&sslClientCertificateKeyPassword=k4y",
             "mongodb://u:[redacted]@h1,h2/app?tls=true&tlsCertificateKeyFilePassword=[redacted]&sslClientCertificateKeyPassword=[redacted]",
         ),
-        ("mysql://app@db:3306/orders?password=s3cret&tls=true", "mysql://app@db:3306/orders?password=[redacted]&tls=true"),
+        ("mysql://app@db:3306/orders?password=s3cret&tls=true", "[redacted]"),
         ("redis://cache:6379/0?password=s3cret&dial_timeout=3", "redis://cache:6379/0?password=[redacted]&dial_timeout=3"),
-        ("postgres://user@db/app?passfile=/x/.pgpass&sslmode=require", "postgres://user@db/app?passfile=/x/.pgpass&sslmode=require"),
+        ("postgres://user@db/app?passfile=/x/.pgpass&sslmode=require", "[redacted]"),
         // The safety net: a key with "password" in its name and a value nobody masked redacts the whole DSN.
         ("postgres://user@db/app?password_encryption=scram", "[redacted]"),
         ("postgres://user@db/app?pass%zzword=s3cret", "[redacted]"),
         ("postgres://user@db/app?pass%+1word=s3cret", "[redacted]"),
-        ("postgres://user@db/app?password=%zz", "postgres://user@db/app?password=[redacted]"),
+        ("postgres://user@db/app?password=%zz", "[redacted]"),
         // Beyond Go's table: what url.Parse and url.String do at the edges.
         ("POSTGRES://u:p@h/x", "postgres://u:[redacted]@h/x"),
         ("redis://:p%40ss@cache:6379/0", "redis://:[redacted]@cache:6379/0"),
@@ -123,7 +117,7 @@ fn redact_dsn_masks_passwords() {
         ("app:@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
         ("app:s3cret@tcp(db)/o?loc=Europe/Berlin", "app:[redacted]@tcp(db)/o?loc=Europe/Berlin"),
         ("app:s3cret@tcp(db)/o?connectionAttributes=a@b:c", "[redacted]"),
-        ("app@tcp(db)/o?parseTime=true", "app@tcp(db)/o?parseTime=true"),
+        ("app@tcp(db)/o?parseTime=true", "[redacted]"),
         // The driver has no password parameter: an unknown one is a session variable.
         ("app@tcp(db)/o?password=x", "[redacted]"),
         // Without a `/` the driver errors with "missing the slash", still naming the DSN.
@@ -131,7 +125,7 @@ fn redact_dsn_masks_passwords() {
         ("app:s3cret@tcp(db)", "app:[redacted]@tcp(db)"),
         ("app:s3cret@db", "app:[redacted]@db"),
         ("app:p@ss@tcp(db:3306)", "app:[redacted]@tcp(db:3306)"),
-        ("app@tcp(db)?parseTime=true", "app@tcp(db)?parseTime=true"),
+        ("app@tcp(db)?parseTime=true", "[redacted]"),
         // A driver network makes it native even when it also looks like a URL or a keyword DSN.
         ("app://s3cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
         ("app://u:s3cret@unix(/var/run/mysqld.sock)/o", "app:[redacted]@unix(/var/run/mysqld.sock)/o"),
@@ -139,7 +133,7 @@ fn redact_dsn_masks_passwords() {
         ("host=db:5432 password=a@tcp(b/c", "host=db:5432 password=[redacted]"),
         // The same punctuation in a keyword DSN stays keyword form.
         ("host=db:5432 user=a@b.c password=s3cret dbname=x/y", "[redacted]"),
-        ("host=db user=a@b.c password=s3cret dbname=x/y", "host=db user=a@b.c password=[redacted] dbname=x/y"),
+        ("host=db user=a@b.c password=s3cret dbname=x/y", "[redacted]"),
         ("password=a:b@c/d host=db", "password=[redacted] host=db"),
         // `://` inside a value does not make the DSN a URL.
         (
@@ -149,11 +143,8 @@ fn redact_dsn_masks_passwords() {
         ("application_name='a://b c' password='s 3'", "application_name='a://b c' password=[redacted]"),
         // Every redactor whose pattern appears runs: a driver network in a URL's query value
         // does not turn off the URL's own secret query keys.
-        ("postgres://u@h/db?password=s3cret&application_name=a@tcp(b)", "postgres://u@h/db?password=[redacted]&application_name=a@tcp(b)"),
-        (
-            "mongodb://u@h/db?tlsCertificateKeyFilePassword=k3y&appname=a@unix(b)",
-            "mongodb://u@h/db?tlsCertificateKeyFilePassword=[redacted]&appname=a@unix(b)",
-        ),
+        ("postgres://u@h/db?password=s3cret&application_name=a@tcp(b)", "[redacted]"),
+        ("mongodb://u@h/db?tlsCertificateKeyFilePassword=k3y&appname=a@unix(b)", "[redacted]"),
         ("postgres://u:p@tcp(x@h/db", "postgres://u:[redacted]@h/db"),
         ("postgres://u:pw@h/db?x=1 password=s", "postgres://u:[redacted]@h/db?x=1 password=[redacted]"),
         // Keyword secrets are found whatever the first key is.
@@ -225,7 +216,7 @@ fn redact_dsn_leak_regressions() {
         ("jdbc:sqlserver://h;user=a;password=s3cret", "jdbc:sqlserver://h;user=a;password=[redacted]"),
         ("jdbc:sqlserver://h;databaseName=x", "jdbc:sqlserver://h;databaseName=x"),
         ("jdbc:sqlserver://h:1433;databaseName=x;password=s3cret", "jdbc:sqlserver://h:1433;databaseName=x;password=[redacted]"),
-        ("jdbc:mysql://db/app?password=s3cret;sslpassword=k3y", "jdbc:mysql://db/app?password=[redacted];sslpassword=[redacted]"),
+        ("jdbc:mysql://db/app?password=s3cret;sslpassword=k3y", "jdbc:[redacted]"),
         ("jdbc:sqlserver://h;user=a@b;password=s3cret", "jdbc:[redacted]"),
         ("jdbc:postgresql://u:pa;ss@db/app", "jdbc:[redacted]"),
         ("jdbc:sqlserver://h;pass%zzword=s", "jdbc:[redacted]"),
@@ -254,16 +245,13 @@ fn redact_dsn_leak_regressions() {
         ("a=b:s3cret@/db", "a=b:[redacted]@/db"),
         ("a=b:s3cret@/db password=x", "a=b:[redacted]@/db password=[redacted]"),
         ("a=b:s3 cret@/db", "a=b:[redacted]@/db"),
-        (
-            "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=s3cret",
-            "postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=[redacted]",
-        ),
+        ("postgresql+psycopg://u@h/db?application_name=a@tcp(b)/&password=s3cret", "[redacted]"),
         ("mysql+pymysql://u:p@h/db?password=x", "mysql+pymysql://u:[redacted]@h/db?password=[redacted]"),
         ("foo://u@h/db?application_name=a@tcp(b)/&password=s3cret", "foo:[redacted]@tcp(b)/&password=[redacted]"),
         ("foo://u@h/db?pass%zzword=s3cret&a=b@tcp(c)/", "[redacted]"),
         ("host=db:5432 user=a@b.c dbname=a/b", "[redacted]"),
         ("host=db user=a:b@c.com", "host=db user=a:[redacted]@c.com"),
-        ("host=db user=a@b.c dbname=a/b", "host=db user=a@b.c dbname=a/b"),
+        ("host=db user=a@b.c dbname=a/b", "[redacted]"),
         // Review of #991: a path-less URL with an "@" in a query value keeps its query masking.
         ("postgres://h:5432?application_name=a@b&password=s3cret", "[redacted]"),
         ("postgres://u:p@h?application_name=a@b&password=s3cret", "[redacted]"),
@@ -284,10 +272,7 @@ fn redact_dsn_leak_regressions() {
         ("jdbc:sqlserver://h;password={s3;cret}", "jdbc:[redacted]"),
         ("jdbc:postgresql://h/db?password=a;b", "jdbc:[redacted]"),
         ("postgres://h/db?password=a;b", "[redacted]"),
-        (
-            "mongodb://h/db?tlsCertificateKeyFilePassword=k;authSource=admin",
-            "mongodb://h/db?tlsCertificateKeyFilePassword=[redacted];authSource=admin",
-        ),
+        ("mongodb://h/db?tlsCertificateKeyFilePassword=k;authSource=admin", "[redacted]"),
         // An unencoded "/" in a URL password.
         ("mongodb://u:/s3cret@h/db", "[redacted]"),
         ("redis://:12/s3cret@h", "[redacted]"),
@@ -297,16 +282,16 @@ fn redact_dsn_leak_regressions() {
         ("host=db secret=abc", "[redacted]"),
         ("host=db pwd=abc", "[redacted]"),
         ("host=db password:abc", "[redacted]"),
-        ("postgres://app@db.internal/orders", "postgres://app@db.internal/orders"),
-        ("postgres://u@secret-db.internal:5432/x", "postgres://u@secret-db.internal:5432/x"),
+        ("postgres://app@db.internal/orders", "[redacted]"),
+        ("postgres://u@secret-db.internal:5432/x", "[redacted]"),
         // Earlier reviews of the native DSN redaction.
         ("u:p@tcp(x)@tcp(h)/db", "u:[redacted]@tcp(h)/db"),
-        ("host=db password=s3 application_name=x@tcp(y)", "host=db password=[redacted] application_name=x@tcp(y)"),
+        ("host=db password=s3 application_name=x@tcp(y)", "[redacted]"),
         (r"host=db password='s3\'cr et'", "host=db password=[redacted]"),
-        ("postgres://u%40x:p%40ss@h/db", "postgres://u%40x:[redacted]@h/db"),
+        ("postgres://u%40x:p%40ss@h/db", "[redacted]"),
         ("postgres://u:p@[::1]:5432/db", "postgres://u:[redacted]@[::1]:5432/db"),
         ("app:p@[::1]:3306", "app:[redacted]@[::1]:3306"),
-        ("postgres://u@h/db?PASSWORD=s3cret", "postgres://u@h/db?PASSWORD=[redacted]"),
+        ("postgres://u@h/db?PASSWORD=s3cret", "[redacted]"),
         ("HOST=db PASSWORD=s3cret", "HOST=db PASSWORD=[redacted]"),
         ("postgres://u:p@h/db\n", "[redacted]"),
         ("app:s3\ncret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
@@ -443,7 +428,7 @@ fn discover_env_redacts_mysql_dsn_edges() {
     assert_eq!(by("DATABASE_URL").value, "app:[redacted]@tcp(db)");
     assert_eq!(by("POSTGRES_URL").value, "[redacted]");
     assert_eq!(by("POSTGRES_DSN").value, "app:[redacted]@tcp(db)/o");
-    assert_eq!(by("MONGO_URL").value, "app.tenant=7 password=[redacted] host=db user=ops@corp");
+    assert_eq!(by("MONGO_URL").value, "[redacted]");
     assert_eq!(by("MONGODB_URI").value, "app:[redacted]@db");
 }
 
@@ -485,7 +470,7 @@ fn discover_env_redacts_mysql_dsns() {
             ("DATABASE_URL", "app:[redacted]@tcp(db)/o?parseTime=maybe", Engine::None),
             ("POSTGRES_URL", "app:[redacted]@unix(/var/run/mysqld.sock)/o", Engine::Postgres),
             ("POSTGRES_DSN", "app:[redacted]@/o", Engine::Postgres),
-            ("MONGO_URL", "app@tcp(db)/o", Engine::Mongo),
+            ("MONGO_URL", "[redacted]", Engine::Mongo),
             ("REDIS_URL", "app:[redacted]@tcp(db)", Engine::Redis),
         ]
     );
@@ -971,4 +956,73 @@ fn json_reports_match_go_shapes() {
     assert_eq!(String::from_utf8(spectra_base::gojson::to_vec(&r).expect("json")).expect("utf8"), r#"{"engine":"postgres","tables":null}"#);
     let d = Discovery::default();
     assert_eq!(String::from_utf8(spectra_base::gojson::to_vec(&d).expect("json")).expect("utf8"), "{}");
+}
+
+/// Go's `TestRedactDSNUnconditionalNet`: each input leaked through an earlier, conditional net.
+#[test]
+fn redact_dsn_unconditional_net() {
+    let cases = [
+        ("secret word right after =", "mongodb://h/?authMechanism=MONGODB-AWS&authMechanismProperties=AWS_SESSION_TOKEN:s3cret"),
+        ("db2 property right after :", "jdbc:db2://h:50000/db:password=s3cret;"),
+        ("dotted capital I in a key", "mongodb://h/db?tlsCert\u{130}ficateKeyFilePassword=s3cret"),
+        ("dotted capital I percent-encoded", "mongodb://h/db?tlsCert%C4%B0ficateKeyFilePassword=s3cret"),
+        ("oracle user/password@ without jdbc", "scott/s3cret@mydb_high?TNS_ADMIN=/w"),
+        ("oracle user/password@host", "scott/s3cret@h:1521/svc?x=y"),
+        ("semicolon and = inside a password value", "postgres://h/db?password=s3;cret=x"),
+        ("semicolon and = inside a braced value", "jdbc:sqlserver://h;password={s3;cret=x}"),
+        ("kelvin sign in a key", "postgres://h/db?api_to\u{212a}en=s3cret"),
+        ("percent-encoded at", "scott:s3cret%40h/db"),
+        ("fullwidth at", "scott/s3cret\u{ff20}h:1521/svc"),
+    ];
+    for (name, input) in cases {
+        let got = redact_dsn(input);
+        assert_eq!(got.strip_prefix("jdbc:").unwrap_or(&got), "[redacted]", "{name}: {input}");
+    }
+}
+
+/// Go's `TestRedactDSNEarlierReviewInputs`: every input from the earlier reviews of #971 and #991.
+#[test]
+fn redact_dsn_earlier_review_inputs() {
+    let cases = [
+        ("postgres://h:5432?application_name=a@b&password=s3cret", "[redacted]"),
+        ("postgres://u:s3cret@h:5432?application_name=a@b", "postgres://u:[redacted]@b"),
+        ("postgres://h:5432?sslrootcert=/x@b&password=s3cret", "[redacted]"),
+        ("postgres://h:5432?application_name=a@b/x&password=s3cret", "[redacted]"),
+        ("jdbc:oracle:thin:scott/s3cret@(DESCRIPTION=(ADDRESS=(HOST=h)))", "[redacted]"),
+        (r"jdbc:oracle:thin:scott/s3cret@mydb_high?TNS_ADMIN=C:\wallet", "[redacted]"),
+        (
+            "jdbc:oracle:thin:scott/s3cret@mydb_high?oracle.net.wallet_location=/w",
+            "jdbc:oracle:[redacted]@mydb_high?oracle.net.wallet_location=/w",
+        ),
+        ("jdbc:oracle:thin:scott/s3cret@mydb_high?TNS_ADMIN=C:/wallet", "jdbc:oracle:[redacted]@mydb_high?TNS_ADMIN=C:/wallet"),
+        ("jdbc:mysql://(host=h,port=3306,password=s3cret)/db", "[redacted]"),
+        ("jdbc:mysql://address=(host=h)(password=s3cret)/db", "[redacted]"),
+        ("jdbc:sqlserver://h;password={s3;cret}", "jdbc:[redacted]"),
+        ("jdbc:postgresql://h/db?password=a;b", "jdbc:[redacted]"),
+        ("postgres://h/db?password=a;b", "[redacted]"),
+        ("mongodb://u:/s3cret@h/db", "[redacted]"),
+        ("redis://:12/s3cret@h", "[redacted]"),
+        ("a=b:s3 c=d@/db", "[redacted]"),
+        ("mongodb://h/?authMechanismProperties=SERVICE_NAME:x,AWS_SESSION_TOKEN:s3cret", "[redacted]"),
+        ("host=db:5432 user=a@b.c password=s3cret", "[redacted]"),
+        ("app.tenant=7 password=s3cret host=db:5432 user=ops@corp", "[redacted]"),
+        ("postgres://u:s3cret@h/db", "postgres://u:[redacted]@h/db"),
+        ("host=h password=s3cret dbname=d", "host=h password=[redacted] dbname=d"),
+        ("app:s3cret@tcp(db)/o", "app:[redacted]@tcp(db)/o"),
+        ("jdbc:sqlserver://h;password=s3cret", "jdbc:sqlserver://h;password=[redacted]"),
+        ("postgres://u:s3cret@h/db?sslpassword=k3y", "postgres://u:[redacted]@h/db?sslpassword=[redacted]"),
+        ("postgres://h/db?pa\u{17f}\u{17f}word=s3cret", "postgres://h/db?pa\u{17f}\u{17f}word=[redacted]"),
+        ("postgres://h/db?x=1&pass%77ord=s3cret", "postgres://h/db?x=1&pass%77ord=[redacted]"),
+        ("host=h password = s3cret", "host=h password=[redacted]"),
+        ("jdbc:sqlserver://h;password={s3;cret}};x=y}", "jdbc:[redacted]"),
+        ("jdbc:sqlserver://h;password={s3cret};databaseName=d", "jdbc:sqlserver://h;password=[redacted];databaseName=d"),
+        ("jdbc:sqlserver://h;password=s3cret;databaseName=d", "jdbc:sqlserver://h;password=[redacted];databaseName=d"),
+    ];
+    for (input, want) in cases {
+        let got = redact_dsn(input);
+        assert_eq!(got, want, "{input}");
+        for secret in ["s3cret", "s3 c", "k3y", "a;b"] {
+            assert!(!got.contains(secret), "{input} shows {secret}: {got}");
+        }
+    }
 }

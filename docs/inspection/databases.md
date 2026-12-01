@@ -113,11 +113,15 @@ the SQL engines) resolves the name through the catalog first
   names a driver network with `@tcp(`/`@unix(`, a user name holding `#` or
   `?`, a `mysql://a?x=b@tcp(db)/o` whose password starts with `//`, a
   `;` property list holding `@`) is shown as `[redacted]` whole. A final
-  safety net redacts the whole DSN when the result still has an `@` after a
-  `:` that is not right behind `[redacted]`, or a key named like
-  `password`, `passwd`, `pwd`, `secret` or `token` whose value is not
-  `[redacted]`; it favours safety over diagnostics, so `host=db:5432
-  user=a@b.c` is hidden whole. Parse
+  safety net percent-decodes and lowercases the result and redacts the whole
+  DSN when it still holds `password`, `passwd`, `pwd`, `secret` or `token`
+  anywhere not followed by `=[redacted]` or `:[redacted]`, or any `@` not
+  right behind `[redacted]`. It favours safety over diagnostics, so a
+  user-only URL (`postgres://app@db/orders`), `host=db user=a@b.c` or a host
+  named `token-db` is hidden whole. The same net covers env values that are
+  not a recognised DSN form (`scott/s3cret@h:1521/svc`). In a URL query a
+  `;` after a secret value fails closed, since pgx and libpq read it as part
+  of the value. Parse
   errors name the redacted DSN with a fixed reason (`invalid DSN`,
   `invalid URL`) rather than the driver's text, which can quote the whole
   DSN or leave part of a password unmasked.

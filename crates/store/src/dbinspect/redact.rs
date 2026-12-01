@@ -93,7 +93,7 @@ fn redact_jdbc_rest(rest: &str) -> String {
     if props.contains('@') {
         return REDACTED.into();
     }
-    match redact_query(props) {
+    match redact_query(props, true) {
         Some(props) => format!("{};{props}", redact_dsn_parts(head)),
         None => REDACTED.into(),
     }
@@ -103,7 +103,7 @@ fn redact_jdbc_rest(rest: &str) -> String {
 /// that is not read as a URL masked. `None` is a key that is not valid percent-encoding.
 fn redact_trailing_query(s: &str) -> Option<String> {
     let Some((head, query)) = s.split_once('?') else { return Some(s.to_string()) };
-    Some(format!("{head}?{}", redact_query(query)?))
+    Some(format!("{head}?{}", redact_query(query, false)?))
 }
 
 /// Go's `bindUserinfo`: the userinfo of a `scheme://` DSN read as libpq does, with `#` and `?` as
@@ -447,13 +447,19 @@ fn redact_tail(tail: &str) -> Option<String> {
     let Some((before, query)) = tail.split_once('?') else {
         return Some(tail.to_string());
     };
-    Some(format!("{before}?{}", redact_query(query)?))
+    Some(format!("{before}?{}", redact_query(query, false)?))
 }
 
 /// Go's `redactQuery`: the value of each secret parameter masked, every other parameter, the
 /// order and the separators kept as written. Parameters end at `&` or `;` only, so a secret value
 /// runs through any `#`; keys are percent-decoded and compared with Unicode case folding.
-fn redact_query(query: &str) -> Option<String> {
+///
+/// In a URL query (`props` false) pgx and libpq split at `&` only, so any parameter after a `;` that ends a
+/// secret value may be the rest of it (`password=s3;cret=x`) and the list fails closed. In JDBC `;`
+/// properties (`props` true) only a braced SQL Server value can hold `;`: a secret value that opens
+/// `{` and is not closed before the `;` fails closed, as does a part after a secret's `;` with no
+/// `=` of its own.
+fn redact_query(query: &str, props: bool) -> Option<String> {
     let mut out = String::with_capacity(query.len());
     let mut rest = query;
     // The previous parameter was a secret and ended at `;`.
@@ -461,20 +467,21 @@ fn redact_query(query: &str) -> Option<String> {
     while !rest.is_empty() {
         let end = rest.find(['&', ';']).unwrap_or(rest.len());
         let (param, after) = rest.split_at(end);
-        // `password=a;b`: the part after a `;` with no `=` of its own may be the rest of the secret
-        // (`{s3;cret}` in SQL Server style properties).
-        if after_secret && !param.is_empty() && !param.contains('=') {
+        if after_secret && !param.is_empty() && (!props || !param.contains('=')) {
             return None;
         }
         after_secret = false;
         match param.split_once('=') {
-            Some((raw_key, _)) => {
+            Some((raw_key, value)) => {
                 let key = unescape(raw_key)?;
                 out.push_str(raw_key);
                 if SECRET_QUERY_KEYS.iter().any(|k| fold_eq(&key, k)) {
+                    if props && value.starts_with('{') && !closed_brace(value) {
+                        return None;
+                    }
                     out.push('=');
                     out.push_str(REDACTED);
-                    after_secret = after.starts_with(';');
+                    after_secret = value != REDACTED && after.starts_with(';');
                 } else {
                     out.push_str(&param[raw_key.len()..]);
                 }
@@ -486,6 +493,24 @@ fn redact_query(query: &str) -> Option<String> {
         rest = &after[sep_len..];
     }
     Some(out)
+}
+
+/// Go's `closedBrace`: `v`, which opens `{`, is one SQL Server braced value, ending at its first `}`
+/// that is not part of an escaped `}}`.
+fn closed_brace(v: &str) -> bool {
+    let b = v.as_bytes();
+    let mut i = 1;
+    while i < b.len() {
+        if b[i] == b'}' {
+            if b.get(i + 1) == Some(&b'}') {
+                i += 2;
+                continue;
+            }
+            return i == b.len() - 1;
+        }
+        i += 1;
+    }
+    false
 }
 
 fn valid_userinfo_char(c: char) -> bool {
@@ -546,54 +571,102 @@ fn escape_userinfo(s: &str) -> String {
     out
 }
 
-/// Go's `holdsCredential`, the safety net behind `redact_dsn`: whatever redactors ran, a result that
-/// still holds a credential separator or a secret-looking key that was not masked redacts the whole
-/// DSN. It trades diagnostics for safety, so a DSN such as `host=db:5432 user=a@b.c` is hidden whole.
-fn holds_credential(s: &str) -> bool {
-    unmasked_separator(s) || unmasked_secret_key(s)
+/// Go's `holdsCredential`, the safety net behind `redact_dsn`. It percent-decodes the redactors'
+/// output leniently, lowercases it (see `fold_char`), and fails closed on any secret word that is not
+/// followed in `s` by `=[redacted]` or `:[redacted]`, or on any `@` (or fullwidth `＠`) not preceded
+/// in `s` by `[redacted]`. There is no delimiter or key-shape condition: drivers split keys and
+/// values in too many ways for one to be safe, so a host, user or database name holding one of
+/// these words is hidden whole too.
+pub(crate) fn holds_credential(s: &str) -> bool {
+    let (norm, start, end) = fold_decoded(s);
+    let unmasked_word = SECRET_KEY_WORDS.iter().any(|w| {
+        find_all(&norm, w.as_bytes()).any(|i| {
+            let after = &s[end[i + w.len() - 1]..];
+            !after.strip_prefix(['=', ':']).is_some_and(|v| v.starts_with(REDACTED))
+        })
+    });
+    unmasked_word || ["@", "\u{ff20}"].iter().any(|at| find_all(&norm, at.as_bytes()).any(|i| !s[..start[i]].ends_with(REDACTED)))
 }
 
-/// Go's `unmaskedSeparator`: an `@` with a `:` before it (after any `scheme://`) that is not right
-/// after `[redacted]`. A user with no password has no `:`, and a masked password ends in the mask.
-fn unmasked_separator(s: &str) -> bool {
-    let after = s.split_once("://").map_or(s, |(_, after)| after);
-    after.bytes().enumerate().any(|(i, b)| b == b'@' && !after[..i].ends_with(REDACTED) && after[..i].contains(':'))
+/// Every offset of `needle` in `hay`, overlaps included.
+fn find_all<'a>(hay: &'a [u8], needle: &'a [u8]) -> impl Iterator<Item = usize> + 'a {
+    hay.windows(needle.len()).enumerate().filter(move |(_, w)| *w == needle).map(|(i, _)| i)
 }
 
-/// Go's `secretKeyWords`: a key holding one of these has a value that must be masked.
+/// Go's `secretKeyWords`: text holding one of these has a value that must be masked.
 const SECRET_KEY_WORDS: [&str; 5] = ["password", "passwd", "pwd", "secret", "token"];
 
-/// Go's `unmaskedSecretKey`: a secret-looking key, at the start of the text or after a delimiter,
-/// followed by `=` or `:` and a value that is not `[redacted]`.
-fn unmasked_secret_key(s: &str) -> bool {
+/// Go's `foldDecoded`: `s` percent-decoded, invalid escapes left as written, and lowercased char by
+/// char, as bytes because an invalid UTF-8 byte stays a lone byte as Go keeps it. `start[j]` and
+/// `end[j]` are the offsets in `s` where the text behind byte `j` of the result begins and ends.
+fn fold_decoded(s: &str) -> (Vec<u8>, Vec<usize>, Vec<usize>) {
     let b = s.as_bytes();
+    let mut dec = Vec::with_capacity(b.len());
+    let mut dec_start = Vec::with_capacity(b.len() + 1);
     let mut i = 0;
     while i < b.len() {
-        if !is_key_char(b[i]) || i > 0 && !is_key_delimiter(b[i - 1]) {
+        if b[i] == b'%' && i + 2 < b.len() && b[i + 1].is_ascii_hexdigit() && b[i + 2].is_ascii_hexdigit() {
+            dec.push(unhex(b[i + 1]) << 4 | unhex(b[i + 2]));
+            dec_start.push(i);
+            i += 3;
+        } else {
+            dec.push(b[i]);
+            dec_start.push(i);
             i += 1;
-            continue;
         }
-        let end = b[i..].iter().position(|&c| !is_key_char(c)).map_or(b.len(), |n| i + n);
-        let key = s[i..end].to_ascii_lowercase();
-        if SECRET_KEY_WORDS.iter().any(|w| key.contains(w)) {
-            let rest = s[end..].trim_start_matches([' ', '\t']);
-            if rest.starts_with(['=', ':']) && !masked_value(rest[1..].trim_start_matches([' ', '\t'])) {
-                return true;
+    }
+    dec_start.push(b.len());
+    let (mut norm, mut start, mut end) = (Vec::with_capacity(dec.len()), Vec::new(), Vec::new());
+    let mut j = 0;
+    while j < dec.len() {
+        let (piece, n) = match decode_char(&dec[j..]) {
+            Some((c, n)) => (fold_char(c).to_string().into_bytes(), n),
+            None => (vec![dec[j]], 1),
+        };
+        start.extend(std::iter::repeat_n(dec_start[j], piece.len()));
+        end.extend(std::iter::repeat_n(dec_start[j + n], piece.len()));
+        norm.extend_from_slice(&piece);
+        j += n;
+    }
+    (norm, start, end)
+}
+
+/// The first char of `b` and its length, or `None` for an invalid UTF-8 sequence (Go's
+/// `utf8.DecodeRune` returning `RuneError` with width 1).
+fn decode_char(b: &[u8]) -> Option<(char, usize)> {
+    let n = match b[0] {
+        0x00..=0x7f => 1,
+        0xc0..=0xdf => 2,
+        0xe0..=0xef => 3,
+        0xf0..=0xf7 => 4,
+        _ => return None,
+    };
+    let c = std::str::from_utf8(b.get(..n)?).ok()?.chars().next()?;
+    Some((c, n))
+}
+
+/// Go's `foldRune`: the Unicode lowercase plus the folds that reach ASCII letters: U+0130 (İ) to
+/// `i`, U+212A (Kelvin) to `k` and U+017F (long s) to `s`. `char::to_lowercase` maps U+0130 to
+/// `i\u{307}`, so it is pinned here to match Go.
+fn fold_char(c: char) -> char {
+    match c {
+        '\u{130}' => 'i',
+        '\u{212a}' => 'k',
+        '\u{17f}' => 's',
+        _ => {
+            let mut lower = c.to_lowercase();
+            match (lower.next(), lower.next()) {
+                (Some(l), None) => l,
+                _ => c,
             }
         }
-        i = end;
     }
-    false
 }
 
-fn masked_value(value: &str) -> bool {
-    value.strip_prefix(REDACTED).is_some_and(|rest| rest.bytes().next().is_none_or(is_key_delimiter))
-}
-
-fn is_key_char(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.' | b'-')
-}
-
-fn is_key_delimiter(c: u8) -> bool {
-    matches!(c, b' ' | b'\t' | b'\r' | b'\n' | b'?' | b'&' | b';' | b',' | b'(' | b')' | b'{' | b'}' | b'\'' | b'"')
+fn unhex(c: u8) -> u8 {
+    match c {
+        b'a'..=b'f' => c - b'a' + 10,
+        b'A'..=b'F' => c - b'A' + 10,
+        _ => c - b'0',
+    }
 }
