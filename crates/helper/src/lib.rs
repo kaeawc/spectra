@@ -8,6 +8,7 @@
 //! docs/design/privileged-helper.md and docs/design/threat-model.md.
 
 pub mod dispatcher;
+pub mod eslogger;
 pub mod fsusage;
 pub mod jsonin;
 pub mod launchd;

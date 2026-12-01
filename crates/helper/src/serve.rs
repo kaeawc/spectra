@@ -195,6 +195,8 @@ pub fn run(version: &str, sock_path: &str, stderr: &mut dyn Write) -> i32 {
         let _ = UnixStream::connect(&path);
     });
     let res = d.serve_listener(&ln, &stop);
+    // Stop long-running methods, and the eslogger children they own, before the helper exits.
+    d.cancel_running(Duration::from_secs(3));
     drop(ln);
     let _ = std::fs::remove_file(sock_path);
     match res {

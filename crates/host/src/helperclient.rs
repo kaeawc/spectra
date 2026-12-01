@@ -6,6 +6,7 @@
 //! shared with the helper itself (`kae-spectra-helper`), which depends on this crate.
 
 mod decode;
+pub mod eslog;
 pub mod recorded;
 pub mod wire;
 
@@ -19,6 +20,7 @@ use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use spectra_base::gojson;
 
+pub use eslog::{EsEvent, EsSample};
 pub use recorded::{Exchange, ExchangeError, RecordedHelper};
 pub use wire::{
     Command, LaunchdChangeResult, LaunchdPrepareResult, LaunchdState, LaunchdTarget, OUTCOME_ERROR, OUTCOME_MISMATCH, OUTCOME_OK,
@@ -118,6 +120,12 @@ pub trait HelperSource: Send + Sync {
     fn launchd_system_change(&self, _action: &str, _token: &str) -> Result<LaunchdChangeResult, HelperError> {
         Err(HelperError::Unavailable)
     }
+
+    /// The caller's own exec, fork and exit events over a bounded window, from the helper's
+    /// `eslogger` (`spectra spawns --eslogger`). Zero asks for the helper's defaults.
+    fn eslogger_sample(&self, _duration_ms: i64, _max_events: i64) -> Result<EsSample, HelperError> {
+        Err(HelperError::Unavailable)
+    }
 }
 
 /// How a request reaches the helper: its socket ([`Client`]) or a recorded exchange log
@@ -164,6 +172,10 @@ impl HelperSource for HostHelper {
 
     fn launchd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
         Client::with_path(&self.sock_path).launchd_system_change(action, token)
+    }
+
+    fn eslogger_sample(&self, duration_ms: i64, max_events: i64) -> Result<EsSample, HelperError> {
+        Client::with_path(&self.sock_path).eslogger_sample(duration_ms, max_events)
     }
 }
 
@@ -278,6 +290,12 @@ impl Client {
     pub fn launchd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
         launchd_system_change_via(self, action, token)
     }
+
+    /// The caller's own exec, fork and exit events over a bounded window. Closing the
+    /// connection (dropping the call) makes the helper stop `eslogger` early.
+    pub fn eslogger_sample(&self, duration_ms: i64, max_events: i64) -> Result<EsSample, HelperError> {
+        eslogger_sample_via(self, duration_ms, max_events)
+    }
 }
 
 impl Call for Client {
@@ -320,6 +338,30 @@ fn launchd_system_change_via(c: &(impl Call + ?Sized), action: &str, token: &str
     };
     let raw = c.call_raw(method, &serde_json::json!({"token": token}), LAUNCHD_TIMEOUT)?;
     go_result(raw, "helperclient: parse change result", decode::change_result)
+}
+
+/// How long past the window the client waits for `eslogger` to stop and the answer to arrive.
+const ESLOGGER_GRACE: Duration = Duration::from_secs(15);
+
+/// `helper.eslogger.sample`'s parameters: a field left at zero is omitted so the helper applies
+/// its default.
+pub fn eslogger_params(duration_ms: i64, max_events: i64) -> Value {
+    let mut p = Map::new();
+    if duration_ms != 0 {
+        p.insert("duration_ms".into(), duration_ms.into());
+    }
+    if max_events != 0 {
+        p.insert("max_events".into(), max_events.into());
+    }
+    Value::Object(p)
+}
+
+fn eslogger_sample_via(c: &(impl Call + ?Sized), duration_ms: i64, max_events: i64) -> Result<EsSample, HelperError> {
+    let window = if duration_ms > 0 { duration_ms } else { eslog::DEFAULT_DURATION_MS };
+    let timeout = Duration::from_millis(u64::try_from(window.min(eslog::MAX_DURATION_MS)).unwrap_or(0)) + ESLOGGER_GRACE;
+    let raw = c.call_raw(eslog::METHOD_ESLOGGER_SAMPLE, &eslogger_params(duration_ms, max_events), timeout)?;
+    let raw = raw.ok_or_else(|| HelperError::Other("helperclient: parse eslogger sample: unexpected end of JSON input".into()))?;
+    serde_json::from_str(raw.get()).map_err(|e| HelperError::Other(format!("helperclient: parse eslogger sample: {e}")))
 }
 
 fn powermetrics_tasks_via(c: &(impl Call + ?Sized), duration_ms: i64) -> Result<Vec<u8>, HelperError> {

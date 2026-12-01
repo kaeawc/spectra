@@ -92,6 +92,7 @@ pub fn build(case: &Case, input: &Input) -> Built {
         run: Some(replay.cmd()),
         fs_usage: Some(Arc::new(FakeStarter { output: input.fs_usage.output.clone(), error: input.fs_usage.error.clone() })),
         net_capture,
+        eslogger: None,
         launchd: launchd::Options {
             os: kind(&input.os),
             host: kind(&input.host),
