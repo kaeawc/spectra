@@ -9,9 +9,10 @@ use spectra_base::proc::{Cmd, FakeRunner, Output, match_exact, match_prefix};
 use super::*;
 use crate::process::Info;
 use crate::testfs::MapFs;
+use spectra_sys::kernel::NoKernel;
 
 fn host<'a>(os: Kind, runner: &'a FakeRunner, fs: &'a MapFs, env: &'a MapEnv) -> Host<'a> {
-    Host { os, runner, fs, env }
+    Host { os, runner, fs, env, kernel: &NoKernel }
 }
 
 #[test]
