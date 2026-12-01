@@ -9,6 +9,12 @@ pub fn peer_uid(conn: &impl AsRawFd) -> io::Result<u32> {
     spectra_sys::peercred::peer_uid(conn.as_raw_fd())
 }
 
+/// The pid of the process at the other end of a connected Unix socket, in this process's pid
+/// namespace (`SO_PEERCRED`, Linux only; elsewhere an `Unsupported` error).
+pub fn peer_pid(conn: &impl AsRawFd) -> io::Result<u32> {
+    spectra_sys::peercred::peer_pid(conn.as_raw_fd())
+}
+
 #[cfg(test)]
 mod tests {
     use std::os::unix::net::{UnixListener, UnixStream};

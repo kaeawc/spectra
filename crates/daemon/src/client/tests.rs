@@ -220,3 +220,54 @@ fn a_silent_server_times_out_and_bad_results_fail_to_decode() {
     assert_eq!(got, StatusResult::default());
     answer.join().expect("server");
 }
+
+/// A daemon in a pid namespace reports its namespace-local pid (2 under `unshare --pid --fork
+/// sh -c 'spectra daemon run'`); `Options.pid` stands in for that `getpid`.
+fn status_of_a_daemon_that_reports_pid(pid: u32) -> StatusResult {
+    let dir = ShortDir::new();
+    let p = Paths::in_dir(&dir.str());
+    let s = Server::new(Options { paths: p.clone(), pid, ..Options::default() });
+    let _run = start(&s);
+    let c = dial(&p);
+    let st = c.status(T).expect("status");
+    c.close();
+    st
+}
+
+// Issue #1004: on Linux, status shows the daemon's pid as the caller's namespace sees it.
+#[cfg(target_os = "linux")]
+#[test]
+fn status_pid_is_the_kernels_view_of_the_daemon_on_linux() {
+    assert_eq!(status_of_a_daemon_that_reports_pid(2).pid, i64::from(std::process::id()));
+}
+
+// macOS has no pid namespaces: status keeps the pid the daemon reports about itself.
+#[cfg(target_os = "macos")]
+#[test]
+fn status_pid_is_what_the_daemon_reports_on_macos() {
+    assert_eq!(status_of_a_daemon_that_reports_pid(2).pid, 2);
+}
+
+// A client over a stream the caller wired up (the CLI's fakes) keeps the reported pid.
+#[test]
+fn status_pid_over_a_socket_pair_is_what_the_peer_reports() {
+    let (a, b) = std::os::unix::net::UnixStream::pair().expect("socketpair");
+    let c = Client::from_stream(a).expect("client");
+    let answer = thread::spawn(move || {
+        let mut r = std::io::BufReader::new(b.try_clone().expect("clone"));
+        let mut line = String::new();
+        r.read_line(&mut line).expect("request");
+        let mut w = b;
+        w.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"pid\":4242}}\n").expect("reply");
+    });
+    assert_eq!(c.status(T).expect("status").pid, 4242);
+    answer.join().expect("answer");
+}
+
+#[test]
+fn visible_pid_prefers_a_known_peer_pid() {
+    assert_eq!(visible_pid(2, Some(2754)), 2754, "Linux, daemon in a child pid namespace");
+    assert_eq!(visible_pid(2754, Some(2754)), 2754, "Linux, same namespace");
+    assert_eq!(visible_pid(19415, None), 19415, "macOS keeps the reported pid");
+    assert_eq!(visible_pid(7, Some(0)), 7, "peer in a namespace the caller cannot see");
+}

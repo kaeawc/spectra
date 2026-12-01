@@ -41,6 +41,30 @@ pub fn peer_uid(_fd: RawFd) -> io::Result<u32> {
     Err(io::Error::new(io::ErrorKind::Unsupported, "peercred: unsupported platform"))
 }
 
+/// The pid of the process at the other end of the connected Unix socket `fd`, as the kernel
+/// recorded it at `connect` (`SO_PEERCRED`) and translated into this process's pid namespace.
+/// Zero means the peer lives in a namespace this process cannot see.
+#[cfg(target_os = "linux")]
+pub fn peer_pid(fd: RawFd) -> io::Result<u32> {
+    // SAFETY: an all-zero ucred is a valid out-parameter.
+    let mut cred: libc::ucred = unsafe { std::mem::zeroed() };
+    let mut len = libc::socklen_t::try_from(std::mem::size_of::<libc::ucred>()).unwrap_or(0);
+    // SAFETY: `cred` is a writable ucred and `len` holds its size, as SO_PEERCRED requires; a bad
+    // fd is reported as an error.
+    let rc = unsafe { libc::getsockopt(fd, libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut cred).cast(), &mut len) };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(u32::try_from(cred.pid).unwrap_or(0))
+}
+
+/// Linux only: elsewhere there are no pid namespaces to translate across, so the daemon's own
+/// `getpid` is already the pid its clients see.
+#[cfg(not(target_os = "linux"))]
+pub fn peer_pid(_fd: RawFd) -> io::Result<u32> {
+    Err(io::Error::new(io::ErrorKind::Unsupported, "peercred: peer pid unsupported"))
+}
+
 /// Makes the child `cmd` spawns start a new session (`setsid`) before it execs, so it has no
 /// controlling terminal and outlives the shell that started it (Go's `Setsid: true`).
 pub fn new_session_on_spawn(cmd: &mut std::process::Command) {
@@ -79,6 +103,21 @@ mod tests {
         let want = u32::try_from(super::super::uid()).expect("uid fits u32");
         assert_eq!(super::peer_uid(a.as_raw_fd()).expect("peer uid"), want);
         assert_eq!(super::peer_uid(b.as_raw_fd()).expect("peer uid"), want);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn peer_pid_is_this_process_pid() {
+        let (a, b) = UnixStream::pair().expect("socketpair");
+        assert_eq!(super::peer_pid(a.as_raw_fd()).expect("peer pid"), std::process::id());
+        assert_eq!(super::peer_pid(b.as_raw_fd()).expect("peer pid"), std::process::id());
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn peer_pid_is_unsupported_off_linux() {
+        let (a, _b) = UnixStream::pair().expect("socketpair");
+        assert_eq!(super::peer_pid(a.as_raw_fd()).expect_err("unsupported").kind(), std::io::ErrorKind::Unsupported);
     }
 
     #[test]
