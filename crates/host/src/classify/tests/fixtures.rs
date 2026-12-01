@@ -308,6 +308,7 @@ fn info(file_type: FileType, f: Option<&FakeFile>) -> FileInfo {
         ino,
         ctime: if ctime == 0 { None } else { split(ctime) },
         nlink: 1,
+        uid: 0,
         blocks: 0,
     }
 }

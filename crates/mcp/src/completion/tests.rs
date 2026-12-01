@@ -82,6 +82,7 @@ impl Fs for Tree {
             ino: 0,
             ctime: None,
             nlink: 1,
+            uid: 0,
             blocks: 0,
         })
     }

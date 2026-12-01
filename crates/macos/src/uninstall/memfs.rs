@@ -275,6 +275,7 @@ impl MemFs {
             dev: n.dev,
             ino: n.ino,
             ctime: None,
+            uid: 0,
             nlink: n.nlink.max(1),
             blocks: n.blocks,
         }

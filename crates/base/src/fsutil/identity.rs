@@ -25,7 +25,7 @@ mod tests {
     use std::path::Path;
 
     fn info(dev: u64, ino: u64, ctime: Option<(i64, u32)>) -> FileInfo {
-        FileInfo { file_type: FileType::File, len: 0, mode: 0o644, modified: None, dev, ino, ctime, nlink: 1, blocks: 0 }
+        FileInfo { file_type: FileType::File, len: 0, mode: 0o644, modified: None, dev, ino, ctime, uid: 0, nlink: 1, blocks: 0 }
     }
 
     #[test]

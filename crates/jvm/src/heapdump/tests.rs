@@ -32,7 +32,7 @@ impl Tree {
 }
 
 fn info(file_type: FileType, len: u64, mtime: i64) -> FileInfo {
-    FileInfo { file_type, len, mode: 0o644, modified: Some((mtime, 0)), dev: 0, ino: 0, ctime: None, nlink: 1, blocks: 0 }
+    FileInfo { file_type, len, mode: 0o644, modified: Some((mtime, 0)), dev: 0, ino: 0, ctime: None, uid: 0, nlink: 1, blocks: 0 }
 }
 
 impl Fs for Tree {

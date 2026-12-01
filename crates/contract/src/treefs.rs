@@ -104,6 +104,7 @@ impl TreeFs {
             ino: n.ino,
             ctime: None,
             nlink: if n.nlink == 0 { 1 } else { n.nlink },
+            uid: 0,
             blocks: n.blocks,
         }
     }
