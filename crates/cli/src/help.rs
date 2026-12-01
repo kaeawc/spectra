@@ -19,16 +19,26 @@ fn write_text(w: &mut dyn Write) -> std::io::Result<()> {
     writeln!(w, "  --verbose, --debug   Log enhancement/collection failures to stderr (or set SPECTRA_DEBUG)")?;
     writeln!(w, "  --no-daemon         Do not use the daemon for alerts, whatswrong, load and idle")?;
     writeln!(w)?;
-    writeln!(w, "Subcommands:")?;
-    for sc in SUBCOMMANDS {
-        let mac_only = if darwin_only(sc.name).is_some() { " [macOS only]" } else { "" };
-        // Go's "%-10s": pad to ten characters, never truncate.
-        writeln!(w, "  {:<10} {}{mac_only}", sc.name, sc.desc)?;
-    }
+    subcommands_text(w)?;
     writeln!(w)?;
     writeln!(w, "Flag-only invocations route to `inspect`:")?;
     writeln!(w, "  spectra /Applications/Slack.app")?;
     writeln!(w, "  spectra --all -v")?;
     writeln!(w, "  spectra list -v")?;
     writeln!(w, "  spectra --json /Applications/Cursor.app")
+}
+
+/// Writes the `Subcommands:` section alone, as the unknown-subcommand error lists it.
+pub fn write_subcommands(w: &mut dyn Write) {
+    let _ = subcommands_text(w);
+}
+
+fn subcommands_text(w: &mut dyn Write) -> std::io::Result<()> {
+    writeln!(w, "Subcommands:")?;
+    for sc in SUBCOMMANDS {
+        let mac_only = if darwin_only(sc.name).is_some() { " [macOS only]" } else { "" };
+        // Go's "%-10s": pad to ten characters, never truncate.
+        writeln!(w, "  {:<10} {}{mac_only}", sc.name, sc.desc)?;
+    }
+    Ok(())
 }

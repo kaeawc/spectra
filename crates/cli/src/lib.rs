@@ -89,7 +89,9 @@ pub use api::Ctx;
 /// `stderr`, and returns the exit code (Go's `dispatch`).
 pub fn run(args: &[String], ctx: &Ctx, stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
     let (args, verbose) = dispatch::strip_verbose_flags(args, ctx.env.as_ref());
+    let (args, no_daemon) = dispatch::strip_no_daemon_flag(&args);
     let mut cli = api::Cli::new(ctx, verbose, stdout, stderr);
+    cli.no_daemon = no_daemon;
     let code = dispatch::dispatch(&mut cli, &args);
     cli.flush_logs();
     code
