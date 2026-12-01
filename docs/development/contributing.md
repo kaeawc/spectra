@@ -13,30 +13,31 @@ After any change, before sending a PR:
 
 ```bash
 make ci      # clippy + cargo-deny + tests + fmt + core-boundary + docs
-make go-ci   # the Go build's checks, while Go changes still land
 ```
 
 ## Code style
 
-- Standard library first. Spectra's CLI ships with **zero
-  third-party dependencies** today. New deps go through review;
-  prefer shelling out to a system tool over adding a Go module.
-- Detection logic lives in `internal/detect/`. Per-collector functions
-  are short and single-purpose; a new sub-detection adds its own
-  function rather than overloading an existing one.
-- Sub-detection results are added to `detect.Result` as new fields,
-  not as overloaded behavior on existing fields. The schema in
-  [../reference/result-schema.md](../reference/result-schema.md)
-  documents the contract.
+The Rust workspace's rules are in [AGENTS.md](https://github.com/kaeawc/spectra/blob/main/AGENTS.md)
+and [the Rust port design](../design/rust-port.md). In short:
+
+- Standard library first; a new dependency goes in the root `[workspace.dependencies]` with
+  `default-features = false` and must pass `cargo deny check`.
+- Time, environment, subprocesses and the filesystem go through the seams in `spectra_base`
+  (`clock`, `env`, `proc`, `fs`); `clippy.toml` denies the direct std calls.
+- `unsafe` only in `kae-spectra-sys` (`crates/sys`).
+- App-inspection logic lives in `crates/macos/src/detect/`. Per-collector functions are short
+  and single-purpose; a new sub-detection adds its own function rather than overloading an
+  existing one, and its result is a new field, not new behavior on an existing one. The schema
+  in [../reference/result-schema.md](../reference/result-schema.md) documents the contract.
 
 ## Adding detection for a new framework
 
 1. Pick the layer it belongs to (see
    [../detection/overview.md](../detection/overview.md)).
-2. Implement the matcher in the appropriate function:
-   - Layer 1 → `classifyByBundleMarkers`
-   - Layer 2 → `classifyByLinkedLibs`
-   - Layer 3 → `classifyByStrings` and/or `scanBinaryMarkers`
+2. Implement the matcher in the matching function in `crates/macos/src/detect.rs`:
+   - Layer 1 → `classify_by_bundle_markers`
+   - Layer 2 → `classify_by_linked_libs`
+   - Layer 3 → `classify_by_strings` and/or `scan_binary_markers`
 3. Add an entry to the framework signal table in
    [../detection/frameworks.md](../detection/frameworks.md).
 4. Write a synthetic-bundle test (see
@@ -44,12 +45,11 @@ make go-ci   # the Go build's checks, while Go changes still land
 
 ## Adding metadata or live-state collectors
 
-1. Add the field(s) to `detect.Result` (or a nested struct).
-2. Implement a `scanX(...)` function returning a partial result.
-3. Wire it into the appropriate place in `Detect` /
-   `populateMetadata`.
-4. Add a verbose-mode printer line in `cmd/spectra/main.go`'s
-   `printMeta`.
+1. Add the field(s) to the inspection result (or a nested struct), with its JSON name and
+   `omitempty` behavior through `spectra_base::gojson`.
+2. Implement the collector as its own function taking the injected seams.
+3. Wire it into the detector.
+4. Add a verbose-mode printer line in `print_meta` in `crates/cli/src/inspect.rs`.
 5. Document it in `docs/inspection/<name>.md` and link it from the
    index.
 6. Update the schema doc in `docs/reference/result-schema.md`.
