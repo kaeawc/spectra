@@ -57,7 +57,7 @@ pub(super) fn explain(deps: &Deps, p: &Params) -> ToolResult {
         return tool_error("jvm explain requires pid");
     }
     let cli = &deps.cli;
-    let seams = Seams { os: cli.os, runner: cli.runner.as_ref(), fs: cli.fs.as_ref() };
+    let seams = Seams { os: cli.os, runner: cli.runner.as_ref(), fs: cli.fs.as_ref(), env: cli.env.as_ref() };
     let opts = ExplainOptions {
         samples: p.samples,
         interval: Duration::from_millis(u64::try_from(p.interval_millis).unwrap_or(0)),

@@ -37,7 +37,7 @@ impl LaunchClassPath {
 }
 
 /// Launcher options whose value is the next argument, so it is not taken for the main class.
-const OPTS_WITH_VALUE: &[&str] = &[
+pub(crate) const OPTS_WITH_VALUE: &[&str] = &[
     "-cp",
     "-classpath",
     "--class-path",

@@ -3,12 +3,14 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use spectra_base::env::Env;
 use spectra_base::fs::Fs;
 use spectra_base::hostos::Kind;
 use spectra_base::proc::Runner;
 use spectra_host::pressure::gopath;
 use spectra_host::toolchain::JdkInstall;
 
+use super::procscan::{self, ToolPaths, ToolRunner};
 use super::static_cache::{DEFAULT_STATIC_CACHE, StaticCache, collect_static, process_start_times};
 use super::{Info, capability, jcmd, jdk_gone, jps, jstat, nmt, pid_arg};
 
@@ -19,8 +21,11 @@ pub struct Seams<'a> {
     pub os: Kind,
     /// Runs `jps`, `jcmd`, `jstat` and `ps`.
     pub runner: &'a dyn Runner,
-    /// Probes `java.home/bin/java` and, on Linux, `/proc/<pid>/exe`.
+    /// Probes `java.home/bin/java` and, on Linux, `/proc/<pid>/exe`; lists `/proc` when jps is
+    /// missing.
     pub fs: &'a dyn Fs,
+    /// `JAVA_HOME`, where a `/proc`-discovered JVM's `jcmd` is looked for.
+    pub env: &'a dyn Env,
 }
 
 /// Go's `CollectOptions` without its seams.
@@ -48,17 +53,21 @@ impl CollectOptions<'_> {
     }
 }
 
-/// Go's `CollectAll`: every running JVM, in pid order; empty when jps is missing. A per-process
-/// failure is absorbed.
+/// Go's `CollectAll`: every running JVM, in pid order; empty when no discovery could run. A
+/// per-process failure is absorbed.
 pub fn collect_all(s: &Seams<'_>, opts: &CollectOptions<'_>) -> Vec<Info> {
     collect_all_status(s, opts).0
 }
 
-/// Go's `CollectAllStatus`: [`collect_all`] plus whether jps ran, so an empty result can be told
-/// apart from discovery that could not run. Each JVM is read on its own thread, as Go's
+/// Go's `CollectAllStatus`: [`collect_all`] plus whether discovery ran, so an empty result can be
+/// told apart from discovery that could not run. Each JVM is read on its own thread, as Go's
 /// goroutines do.
+///
+/// `jps -l` lists the JVMs. On Linux, when jps is missing or fails (a JRE-only install), `/proc`
+/// is scanned instead ([`procscan::discover`]) and each JVM's `jcmd`/`jstat` come from its own
+/// `bin` or `$JAVA_HOME/bin` before `$PATH`. Wherever jps runs, nothing about collection changes.
 pub fn collect_all_status(s: &Seams<'_>, opts: &CollectOptions<'_>) -> (Vec<Info>, bool) {
-    let (pids, available) = jps::discover_pids(s.runner);
+    let (pids, available) = discover(s);
     if pids.is_empty() {
         return (Vec::new(), available);
     }
@@ -73,10 +82,34 @@ pub fn collect_all_status(s: &Seams<'_>, opts: &CollectOptions<'_>) -> (Vec<Info
     }
     let infos = std::thread::scope(|scope| {
         let opts = &opts;
-        let handles: Vec<_> = pids.iter().map(|(pid, main)| scope.spawn(move || collect_one(s, *pid, main, opts))).collect();
+        let handles: Vec<_> = pids
+            .iter()
+            .map(|(pid, (main, tools))| {
+                scope.spawn(move || {
+                    let runner = ToolRunner { inner: s.runner, tools };
+                    collect_one(&Seams { runner: &runner, ..*s }, *pid, main, opts)
+                })
+            })
+            .collect();
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
     });
     (infos, available)
+}
+
+/// pid → (main class, the JDK tools to run for it), and whether discovery ran. jps-discovered
+/// JVMs keep plain `$PATH` tool names.
+fn discover(s: &Seams<'_>) -> (BTreeMap<i64, (String, ToolPaths)>, bool) {
+    let (pids, available) = jps::discover_pids(s.runner);
+    if available || s.os.resolve() != Kind::Linux {
+        return (pids.into_iter().map(|(pid, main)| (pid, (main, ToolPaths::default()))).collect(), available);
+    }
+    match procscan::discover(s.fs) {
+        Some(found) => {
+            let pids = found.into_iter().map(|(pid, j)| (pid, (j.main_class, ToolPaths::resolve(s.fs, s.env, &j.exe_dir)))).collect();
+            (pids, true)
+        }
+        None => (BTreeMap::new(), false),
+    }
 }
 
 /// Go's `InspectPID`: one pid without jps; `None` when `jcmd <pid> VM.version` fails (no jcmd,

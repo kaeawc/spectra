@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
+use spectra_base::env::MapEnv;
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{Cmd, Output, RunError};
 use spectra_host::toolchain::JdkInstall;
@@ -39,8 +40,10 @@ impl<F: Fn(&str, &[String]) -> Result<String, String> + Send + Sync> Runner for 
     }
 }
 
+static NO_ENV: MapEnv = MapEnv(std::collections::BTreeMap::new());
+
 fn seams<'a>(runner: &'a dyn Runner, fs: &'a MapFs) -> Seams<'a> {
-    Seams { os: Kind::Darwin, runner, fs }
+    Seams { os: Kind::Darwin, runner, fs, env: &NO_ENV }
 }
 
 // --- jps ------------------------------------------------------------------------------------
@@ -538,4 +541,154 @@ fn info_json_matches_go_field_order() {
     let info = Info { pid: 5, posture: "unknown".into(), diagnostics: diagnostics_matrix(""), ..Info::default() };
     let got = String::from_utf8(spectra_base::gojson::to_vec(&info).expect("json")).expect("utf8");
     assert!(got.starts_with(r#"{"pid":5,"posture":"unknown","diagnostics":{"architecture":"jvm","runtime":"HotSpot-compatible JVM","capabilities":[{"id":"jvm.jcmd","category":"tooling","status":"unknown","since":"8","command":["jcmd","\u003cpid\u003e","help"]"#), "{got}");
+}
+
+// --- /proc discovery (Linux without jps) ----------------------------------------------------
+
+/// A Linux host with no jps: a JRE-only JVM (pid 4012, `-jar`), a JDK JVM run by class name
+/// (pid 4100), and a shell (pid 5000). Only `/opt/jdk-21` has the JDK tools.
+fn proc_fixture() -> MapFs {
+    MapFs::new([
+        ("/proc/4012/cmdline", b"/usr/lib/jvm/jre-21/bin/java\0-Xmx2g\0-jar\0/opt/app/server.jar\0--port=9090\0".as_slice()),
+        ("/proc/4100/cmdline", b"java\0-cp\0/opt/svc/lib/*\0-Dx=y\0com.example.Worker\0arg\0".as_slice()),
+        ("/proc/5000/cmdline", b"bash\0".as_slice()),
+        ("/proc/uptime", b"1.0 1.0\n".as_slice()),
+        ("/usr/lib/jvm/jre-21/bin/java", b"".as_slice()),
+        ("/opt/jdk-21/bin/java", b"".as_slice()),
+        ("/opt/jdk-21/bin/jcmd", b"".as_slice()),
+        ("/opt/jdk-21/bin/jstat", b"".as_slice()),
+    ])
+    .with_links([
+        ("/proc/4012/exe", "/usr/lib/jvm/jre-21/bin/java"),
+        ("/proc/4100/exe", "/opt/jdk-21/bin/java (deleted)"),
+        ("/proc/5000/exe", "/usr/bin/bash"),
+    ])
+}
+
+/// jps is missing and so is any `jcmd`/`jstat` on `$PATH`; only absolute JDK tool paths answer.
+fn no_jps_runner(name: &str, args: &[String]) -> Result<String, String> {
+    match name.strip_prefix("/opt/jdk-21/bin/") {
+        Some(tool) => server_runner(tool, args),
+        None if name == "ps" => Ok(String::new()),
+        None => Err(format!("exec: {name:?}: executable file not found in $PATH")),
+    }
+}
+
+fn linux<'a>(runner: &'a dyn Runner, fs: &'a MapFs, env: &'a MapEnv) -> Seams<'a> {
+    Seams { os: Kind::Linux, runner, fs, env }
+}
+
+#[test]
+fn collect_all_linux_without_jps_scans_proc() {
+    let fs = proc_fixture();
+    let env = MapEnv::new([("JAVA_HOME", "/opt/jdk-21")]);
+    let r = FnRunner::new(no_jps_runner);
+    let cache = StaticCache::new();
+    let (got, available) =
+        collect_all_status(&linux(&r, &fs, &env), &CollectOptions { static_cache: Some(&cache), ..CollectOptions::default() });
+    assert!(available, "the /proc scan ran");
+    let found: Vec<(i64, &str)> = got.iter().map(|i| (i.pid, i.main_class.as_str())).collect();
+    assert_eq!(found, [(4012, "/opt/app/server.jar"), (4100, "com.example.Worker")]);
+    for info in &got {
+        assert_eq!((info.jdk_version.as_str(), info.thread_count), ("21.0.6", 2), "pid {}", info.pid);
+        assert_eq!(info.gc.map(|g| g.ygc), Some(5), "pid {}", info.pid);
+    }
+    assert!(got[1].executable_deleted, "the deleted-exe probe still runs");
+    let calls = r.calls.lock().expect("calls").clone();
+    assert!(calls.iter().all(|c| c[0] != "jcmd" && c[0] != "jstat"), "no $PATH tool lookups once a JDK is found: {calls:?}");
+}
+
+#[test]
+fn proc_jvm_tools_prefer_the_jvms_own_bin() {
+    let fs = proc_fixture();
+    let env = MapEnv::new([("JAVA_HOME", "/elsewhere/jdk-17")]);
+    assert_eq!(
+        procscan::ToolPaths::resolve(&fs, &env, "/opt/jdk-21/bin"),
+        procscan::ToolPaths { jcmd: Some("/opt/jdk-21/bin/jcmd".into()), jstat: Some("/opt/jdk-21/bin/jstat".into()) }
+    );
+    let env = MapEnv::new([("JAVA_HOME", "/opt/jdk-21")]);
+    assert_eq!(procscan::ToolPaths::resolve(&fs, &env, "/usr/lib/jvm/jre-21/bin").jcmd.as_deref(), Some("/opt/jdk-21/bin/jcmd"));
+    assert_eq!(procscan::ToolPaths::resolve(&fs, &NO_ENV, "/usr/lib/jvm/jre-21/bin"), procscan::ToolPaths::default());
+}
+
+#[test]
+fn collect_all_linux_without_jps_or_jdk_falls_back_to_path() {
+    let fs = proc_fixture();
+    let r = FnRunner::new(|n: &str, a: &[String]| if n == "jps" { Err("not found".into()) } else { server_runner(n, a) });
+    let (got, available) = collect_all_status(
+        &linux(&r, &fs, &NO_ENV),
+        &CollectOptions { static_cache: Some(&StaticCache::new()), ..CollectOptions::default() },
+    );
+    assert!(available);
+    assert_eq!(got.iter().map(|i| i.pid).collect::<Vec<_>>(), [4012, 4100]);
+    // 4100's own bin has jcmd; 4012 (JRE) has none, so it keeps the $PATH name.
+    assert_eq!(r.count("jcmd", "Thread.print"), 1);
+    assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 1);
+}
+
+#[test]
+fn collect_all_linux_with_jps_ignores_proc() {
+    let fs = proc_fixture();
+    let env = MapEnv::new([("JAVA_HOME", "/opt/jdk-21")]);
+    let r = FnRunner::new(server_runner);
+    let got = collect_all(&linux(&r, &fs, &env), &CollectOptions { static_cache: Some(&StaticCache::new()), ..CollectOptions::default() });
+    assert_eq!(got.iter().map(|i| (i.pid, i.main_class.as_str())).collect::<Vec<_>>(), [(4012, "com.example.Server")]);
+    let calls = r.calls.lock().expect("calls").clone();
+    assert!(calls.iter().all(|c| !c[0].starts_with('/')), "jps-discovered JVMs keep $PATH tool names: {calls:?}");
+}
+
+#[test]
+fn collect_all_darwin_without_jps_stays_empty() {
+    let fs = proc_fixture();
+    let env = MapEnv::new([("JAVA_HOME", "/opt/jdk-21")]);
+    let r = FnRunner::new(no_jps_runner);
+    let (got, available) = collect_all_status(&Seams { os: Kind::Darwin, runner: &r, fs: &fs, env: &env }, &CollectOptions::default());
+    assert!(got.is_empty());
+    assert!(!available);
+}
+
+#[test]
+fn collect_all_linux_without_jps_or_proc_is_unavailable() {
+    let r = FnRunner::new(no_jps_runner);
+    let (got, available) = collect_all_status(&linux(&r, &MapFs::default(), &NO_ENV), &CollectOptions::default());
+    assert!(got.is_empty());
+    assert!(!available);
+}
+
+#[test]
+fn proc_main_class_matches_jps_l() {
+    let argv = |s: &str| s.split(' ').map(str::to_string).collect::<Vec<_>>();
+    for (cmd, want) in [
+        ("java -jar app.jar --x", "app.jar"),
+        ("java -cp a:b -Xmx1g com.example.Main x", "com.example.Main"),
+        ("java --class-path a com.example.Main", "com.example.Main"),
+        ("java -p mods -m app/com.example.Main", "app/com.example.Main"),
+        ("java --module=app/com.example.Main", "app/com.example.Main"),
+        ("java @args.txt com.example.Main", "com.example.Main"),
+        ("java -version", ""),
+        ("java", ""),
+    ] {
+        assert_eq!(procscan::main_class(&argv(cmd)), want, "{cmd}");
+    }
+}
+
+#[test]
+fn proc_scan_skips_jdk_tools_and_non_java() {
+    let fs = MapFs::new([
+        ("/proc/10/cmdline", b"java\0-m\0jdk.jcmd/sun.tools.jcmd.JCmd\0".as_slice()),
+        ("/proc/11/cmdline", b"java\0sun.tools.jps.Jps\0".as_slice()),
+        ("/proc/12/cmdline", b"javaw\0Main\0".as_slice()),
+        ("/proc/13/cmdline", b"java\0Main\0".as_slice()),
+    ])
+    .with_links([
+        ("/proc/10/exe", "/opt/jdk/bin/java"),
+        ("/proc/11/exe", "/opt/jdk/bin/java"),
+        ("/proc/12/exe", "/opt/jdk/bin/javaw"),
+        ("/proc/13/exe", "/opt/jdk/bin/java"),
+    ]);
+    let got = procscan::discover(&fs).expect("proc listed");
+    assert_eq!(
+        got.into_iter().collect::<Vec<_>>(),
+        [(13, procscan::ProcJvm { main_class: "Main".into(), exe_dir: "/opt/jdk/bin".into() })]
+    );
 }

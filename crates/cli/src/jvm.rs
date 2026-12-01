@@ -46,7 +46,7 @@ impl std::fmt::Display for NotInspectable {
 impl std::error::Error for NotInspectable {}
 
 fn seams(ctx: &Ctx) -> Seams<'_> {
-    Seams { os: ctx.os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref() }
+    Seams { os: ctx.os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), env: ctx.env.as_ref() }
 }
 
 /// Go's `jvmOptions`: the installed JDKs each JVM is attributed to.
