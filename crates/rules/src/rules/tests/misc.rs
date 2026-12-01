@@ -155,7 +155,7 @@ fn entry(ip: &str, names: &[&str]) -> (String, Vec<String>) {
 
 /// Go's `hostsFileEntries`: an /etc/hosts fixture parsed without netstate's default filtering.
 fn hosts_file_entries(name: &str) -> Vec<(String, Vec<String>)> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/rules/testdata").join(name);
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata").join(name);
     let text = OsFs.read_to_string(&path).expect("hosts fixture");
     text.split('\n')
         .filter_map(|line| {

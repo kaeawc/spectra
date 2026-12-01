@@ -7,12 +7,12 @@ use crate::testfs::MemFs;
 
 fn fixture(name: &str) -> &'static str {
     match name {
-        "one-local" => include_str!("../../../../internal/timemachine/testdata/one-local.plist"),
-        "one-network" => include_str!("../../../../internal/timemachine/testdata/one-network.plist"),
-        "mid-backup-status" => include_str!("../../../../internal/timemachine/testdata/mid-backup-status.plist"),
-        "local-snapshots" => include_str!("../../../../internal/timemachine/testdata/local-snapshots.plist"),
-        "idle-status" => include_str!("../../../../internal/timemachine/testdata/idle-status.plist"),
-        _ => include_str!("../../../../internal/timemachine/testdata/empty-array.plist"),
+        "one-local" => include_str!("../../testdata/timemachine/one-local.plist"),
+        "one-network" => include_str!("../../testdata/timemachine/one-network.plist"),
+        "mid-backup-status" => include_str!("../../testdata/timemachine/mid-backup-status.plist"),
+        "local-snapshots" => include_str!("../../testdata/timemachine/local-snapshots.plist"),
+        "idle-status" => include_str!("../../testdata/timemachine/idle-status.plist"),
+        _ => include_str!("../../testdata/timemachine/empty-array.plist"),
     }
 }
 

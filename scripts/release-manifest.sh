@@ -40,7 +40,7 @@ fi
 
 run_tool() {
 	if [[ -z "$PROTOCOL_TOOL" ]]; then
-		go tool spectra-release "$@"
+		bash "$ROOT/scripts/spectra-release.sh" "$@"
 	elif [[ -d "$PROTOCOL_TOOL" ]]; then
         # Run the local checkout's command package in its module context; this
         # keeps dry runs independent of a published protocol module version.
@@ -51,8 +51,8 @@ run_tool() {
 }
 
 # The archive this machine can run, named as scripts/dist.sh names it. The
-# manifest tool still runs through `go tool` (it lives in the protocol module),
-# but nothing here builds Spectra with Go.
+# manifest tool is a Go program in the protocol module (scripts/spectra-release.sh
+# runs it at its pinned version); Spectra itself has no Go.
 case "$(uname -s)" in
     Darwin) HOST_OS=darwin ;;
     Linux) HOST_OS=linux ;;

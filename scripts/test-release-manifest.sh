@@ -3,8 +3,9 @@ set -euo pipefail
 
 # Tests scripts/release-manifest.sh: writes a signed manifest over the archives
 # in a dist directory and verifies it, with a throwaway Ed25519 key in place of
-# the release key. Needs Go (the manifest tool runs through `go tool`) and
-# network for the module download unless the module cache is warm.
+# the release key. Needs Go (scripts/spectra-release.sh runs the
+# manifest tool from the protocol module) and network for the module download
+# unless the module cache is warm.
 #
 # Usage: scripts/test-release-manifest.sh
 #        scripts/test-release-manifest.sh <tag> <dist_dir>
@@ -78,7 +79,7 @@ STUB
 }
 
 cd "$HERE/.."
-go tool spectra-release keygen --private-out "$WORK/release.key" --public-out "$WORK/release.pub" >/dev/null
+bash scripts/spectra-release.sh keygen --private-out "$WORK/release.key" --public-out "$WORK/release.pub" >/dev/null
 export SPECTRA_RELEASE_PUBLIC_KEY_FILE="$WORK/release.pub"
 SPECTRA_RELEASE_ED25519_KEY="$(tr -d '\r\n' < "$WORK/release.key")"
 export SPECTRA_RELEASE_ED25519_KEY

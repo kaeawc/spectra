@@ -6,7 +6,7 @@ snapshots so operators can track acknowledgement, dismissal, and fix history.
 
 ## Concepts
 
-- **Rule** — a built-in Spectra check from `internal/rules`.
+- **Rule** — a built-in Spectra check from `spectra_rules` (`crates/rules`).
 - **Finding** — one rule firing against one snapshot subject, such as an app,
   process, JDK, or host-level condition.
 - **Issue** — the persisted lifecycle record for a finding identity.
@@ -88,7 +88,7 @@ spectra issues fix-history --json <issue-id>
 
 ## Storage
 
-Issues are stored in SQLite through `internal/store`.
+Issues are stored in SQLite through `spectra_store` (`crates/store`).
 
 The `issues` table stores the canonical issue state:
 
@@ -120,7 +120,7 @@ duplicating snapshot content.
 
 ## Component boundary
 
-Issue orchestration lives in `internal/issues.Service`. The service depends on
+Issue orchestration lives in `spectra_rules::issues::Service` (`crates/rules/src/issues.rs`). The service depends on
 interfaces rather than concrete collectors or SQLite so lifecycle behavior can
 be tested without touching the host machine:
 

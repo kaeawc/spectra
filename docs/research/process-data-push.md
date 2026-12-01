@@ -13,8 +13,9 @@ The measurements are reproducible with
 `scripts/research/measure-collection.sh`
 (command and daemon cost) and
 `scripts/research/procpush`
-(a standalone probe of the macOS primitives, in its own Go module so it never
-ships in a Spectra build).
+(a standalone Go probe of the macOS primitives; it was removed with the Go
+build in [#818](https://github.com/kaeawc/spectra/issues/818) and is in the
+git history).
 
 ## Summary
 
