@@ -140,7 +140,7 @@ pub fn run_with(cli: &mut Cli<'_>, args: &[String], build: &dyn Fn(&Options) -> 
     let opts = Options {
         roots: roots.borrow().clone(),
         min_age: std::time::Duration::from_nanos(u64::try_from(min_age.get().0).unwrap_or(0)),
-        no_daemon: no_daemon.get(),
+        no_daemon: no_daemon.get() || cli.no_daemon,
     };
     let rep = match build(&opts) {
         Ok(r) => r,

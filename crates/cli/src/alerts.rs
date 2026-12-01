@@ -364,7 +364,8 @@ fn valid_options(opt: &Options, rest: &[String]) -> bool {
 
 /// Go's `runAlerts`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
-    let Some(opt) = parse_options(args, cli.stderr) else { return 2 };
+    let Some(mut opt) = parse_options(args, cli.stderr) else { return 2 };
+    opt.no_daemon |= cli.no_daemon;
     let ctx = cli.ctx;
     let mut warnings = Vec::new();
     let result = if opt.mode == Mode::Watch {
