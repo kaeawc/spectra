@@ -40,7 +40,14 @@ const TOP_ROWS: usize = 10;
 /// The limits for `ctx.runner`'s host, and with `opts.top` their top holders.
 pub fn collect(ctx: &Ctx, opts: &Options) -> Report {
     let uid = ctx.system.uid();
-    let limits = syslimits::collect(&syslimits::Options { runner: ctx.runner.as_ref(), clock: ctx.clock.as_ref(), uid });
+    let limits = syslimits::collect(&syslimits::Options {
+        runner: ctx.runner.as_ref(),
+        clock: ctx.clock.as_ref(),
+        uid,
+        os: ctx.os,
+        fs: ctx.fs.as_ref(),
+        nproc_limit: ctx.system.nproc_limit(),
+    });
     let top_holders = if opts.top {
         let seams = ctx.process_seams(ctx.os.resolve());
         let procs = process::collect_all(&seams, &CollectOptions { deep: true, ..CollectOptions::default() });
