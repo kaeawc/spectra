@@ -55,6 +55,7 @@ fn the_method_allowlist_is_exact() {
     assert_eq!(
         d.methods(),
         [
+            "helper.eslogger.sample",
             "helper.firewall.rules",
             "helper.fs_usage.start",
             "helper.fs_usage.stop",
