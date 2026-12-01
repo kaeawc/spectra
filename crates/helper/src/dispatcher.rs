@@ -4,7 +4,8 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::os::unix::net::UnixListener;
+use std::os::fd::AsFd;
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
@@ -16,6 +17,7 @@ use spectra_base::gojson::{self, GoTime};
 use spectra_host::helperclient::{read_message, write_message};
 
 use crate::jsonin;
+use crate::session::SessionCtx;
 
 /// JSON-RPC: the request was not JSON.
 pub const CODE_PARSE_ERROR: i64 = -32700;
@@ -61,6 +63,26 @@ pub type HandlerResult = Result<Vec<u8>, HandlerError>;
 /// One method: the caller's uid and the raw params (`None` when the request had none).
 pub type Handler = dyn Fn(u32, Option<&[u8]>) -> HandlerResult + Send + Sync;
 
+/// A long-running method that stops early when `cancel` is done: the caller hung up, or the
+/// helper is shutting down.
+pub type CancellableHandler = dyn Fn(u32, Option<&[u8]>, &SessionCtx) -> HandlerResult + Send + Sync;
+
+#[derive(Clone)]
+enum Entry {
+    Plain(Arc<Handler>),
+    Cancellable(Arc<CancellableHandler>),
+}
+
+/// How often the peer watcher checks whether the caller is still connected.
+const PEER_POLL: Duration = Duration::from_millis(100);
+
+/// The cancellable calls in flight, so shutdown can stop them (and the processes they own).
+#[derive(Default)]
+struct Running {
+    ctxs: Mutex<Vec<SessionCtx>>,
+    idle: std::sync::Condvar,
+}
+
 /// `value` as Go's `json.Marshal` writes it, for a handler's result.
 pub fn encode<T: Serialize + ?Sized>(value: &T) -> HandlerResult {
     gojson::to_vec(value).map_err(|e| HandlerError::internal(e.to_string()))
@@ -93,7 +115,8 @@ struct RateLimiter {
 
 /// Routes length-framed JSON-RPC 2.0 requests to registered methods.
 pub struct Dispatcher {
-    handlers: RwLock<HashMap<String, Arc<Handler>>>,
+    handlers: RwLock<HashMap<String, Entry>>,
+    running: Running,
     audit: Arc<AuditLog>,
     clock: RwLock<Arc<dyn Clock>>,
     limit: Mutex<Option<RateLimiter>>,
@@ -131,6 +154,7 @@ impl Dispatcher {
     pub fn new() -> Dispatcher {
         Dispatcher {
             handlers: RwLock::new(HashMap::new()),
+            running: Running::default(),
             audit: Arc::new(AuditLog::default()),
             clock: RwLock::new(Arc::new(SystemClock)),
             limit: Mutex::new(None),
@@ -141,7 +165,48 @@ impl Dispatcher {
     pub fn register(&self, method: &str, f: impl Fn(u32, Option<&[u8]>) -> HandlerResult + Send + Sync + 'static) {
         let mut h = self.handlers.write().unwrap_or_else(PoisonError::into_inner);
         assert!(!h.contains_key(method), "helper: duplicate method: {method}");
-        h.insert(method.to_string(), Arc::new(f));
+        h.insert(method.to_string(), Entry::Plain(Arc::new(f)));
+    }
+
+    /// Adds a long-running `method` that is cancelled when its caller disconnects or the helper
+    /// shuts down. Panics when it is already registered.
+    pub fn register_cancellable(&self, method: &str, f: impl Fn(u32, Option<&[u8]>, &SessionCtx) -> HandlerResult + Send + Sync + 'static) {
+        let mut h = self.handlers.write().unwrap_or_else(PoisonError::into_inner);
+        assert!(!h.contains_key(method), "helper: duplicate method: {method}");
+        h.insert(method.to_string(), Entry::Cancellable(Arc::new(f)));
+    }
+
+    /// Cancels every cancellable call in flight and waits up to `wait` for them to return, so the
+    /// processes they started are stopped before the helper exits.
+    pub fn cancel_running(&self, wait: Duration) {
+        let ctxs = self.running.ctxs.lock().unwrap_or_else(PoisonError::into_inner);
+        for c in ctxs.iter() {
+            c.cancel();
+        }
+        let _ = self.running.idle.wait_timeout_while(ctxs, wait, |c| !c.is_empty()).unwrap_or_else(PoisonError::into_inner);
+    }
+
+    /// How many cancellable calls are in flight.
+    pub fn running(&self) -> usize {
+        self.running.ctxs.lock().unwrap_or_else(PoisonError::into_inner).len()
+    }
+
+    fn call_cancellable(&self, h: &CancellableHandler, uid: u32, params: Option<&[u8]>, watch: Option<&UnixStream>) -> HandlerResult {
+        let ctx = SessionCtx::background();
+        self.running.ctxs.lock().unwrap_or_else(PoisonError::into_inner).push(ctx.clone());
+        let watcher = watch.and_then(|s| PeerWatcher::start(s, ctx.clone()));
+        let res = h(uid, params, &ctx);
+        if let Some(w) = watcher {
+            w.stop();
+        }
+        let mut ctxs = self.running.ctxs.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(i) = ctxs.iter().position(|c| c.same(&ctx)) {
+            ctxs.remove(i);
+        }
+        if ctxs.is_empty() {
+            self.running.idle.notify_all();
+        }
+        res
     }
 
     /// The registered method names, sorted.
@@ -164,6 +229,11 @@ impl Dispatcher {
     /// The clock audit records and the rate limit read.
     pub fn set_clock(&self, clock: Arc<dyn Clock>) {
         *self.clock.write().unwrap_or_else(PoisonError::into_inner) = clock;
+    }
+
+    /// The clock audit records read.
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        Arc::clone(&self.clock.read().unwrap_or_else(PoisonError::into_inner))
     }
 
     fn now(&self) -> Timestamp {
@@ -197,6 +267,11 @@ impl Dispatcher {
 
     /// Handles one request from `uid` and returns the encoded response (Go's `handle`).
     pub fn handle(&self, uid: u32, raw: &[u8]) -> Vec<u8> {
+        self.handle_watched(uid, raw, None)
+    }
+
+    /// [`Dispatcher::handle`], cancelling a cancellable method when the peer on `watch` hangs up.
+    fn handle_watched(&self, uid: u32, raw: &[u8], watch: Option<&UnixStream>) -> Vec<u8> {
         let start = self.now();
         let req = match jsonin::parse_request(raw) {
             Ok(req) => req,
@@ -218,7 +293,11 @@ impl Dispatcher {
             self.audit_request(start, uid, &req.method, false, "method not found");
             return error_response(req.id, CODE_METHOD_NOT_FOUND, &format!("method not found: {}", req.method));
         };
-        match handler(uid, req.params) {
+        let res = match handler {
+            Entry::Plain(h) => h(uid, req.params),
+            Entry::Cancellable(h) => self.call_cancellable(h.as_ref(), uid, req.params, watch),
+        };
+        match res {
             Ok(result) => {
                 self.audit_request(start, uid, &req.method, true, "");
                 success_response(req.id, &result)
@@ -231,16 +310,24 @@ impl Dispatcher {
     }
 
     /// Serves one connection until it closes or sends something that is not a message (Go's
-    /// `Serve`). A connection whose peer the kernel cannot name is closed unanswered.
-    pub fn serve<S: Read + Write + std::os::fd::AsRawFd>(&self, conn: S) {
+    /// `Serve`). A connection whose peer the kernel cannot name is closed unanswered. The uid
+    /// comes from the kernel only; nothing in a request can change it.
+    pub fn serve<S: Read + Write + std::os::fd::AsRawFd + AsFd>(&self, conn: S) {
         let Ok(uid) = spectra_sys::peercred::peer_uid(conn.as_raw_fd()) else { return };
-        self.serve_as(uid, conn);
+        let watch = conn.as_fd().try_clone_to_owned().ok().map(UnixStream::from);
+        self.serve_watched(uid, conn, watch.as_ref());
     }
 
     /// [`Dispatcher::serve`] for a caller already identified as `uid`.
-    pub fn serve_as<S: Read + Write>(&self, uid: u32, mut conn: S) {
+    pub fn serve_as<S: Read + Write>(&self, uid: u32, conn: S) {
+        self.serve_watched(uid, conn, None);
+    }
+
+    /// Serves `conn`; `watch` is the same socket, polled for a hang-up while a cancellable method
+    /// runs.
+    pub fn serve_watched<S: Read + Write>(&self, uid: u32, mut conn: S, watch: Option<&UnixStream>) {
         while let Ok(raw) = read_message(&mut conn) {
-            let resp = self.handle(uid, &raw);
+            let resp = self.handle_watched(uid, &raw, watch);
             if write_message(&mut conn, &resp).is_err() {
                 return;
             }
@@ -263,6 +350,39 @@ impl Dispatcher {
             let d = Arc::clone(self);
             std::thread::spawn(move || d.serve(conn));
         }
+    }
+}
+
+/// Watches a connection while a cancellable method runs and cancels it when the peer hangs up.
+/// It peeks (never reads) so a request the client pipelined stays queued for the serve loop.
+struct PeerWatcher {
+    done: SessionCtx,
+    thread: std::thread::JoinHandle<()>,
+}
+
+impl PeerWatcher {
+    fn start(sock: &UnixStream, cancel: SessionCtx) -> Option<PeerWatcher> {
+        let watch = sock.try_clone().ok()?;
+        let done = SessionCtx::background();
+        let stop = done.clone();
+        let thread = std::thread::spawn(move || {
+            use std::os::fd::AsRawFd;
+            while cancel.err().is_none() {
+                if spectra_sys::peercred::peer_closed(watch.as_raw_fd()).unwrap_or(true) {
+                    cancel.cancel();
+                    return;
+                }
+                if stop.wait_timeout(PEER_POLL) {
+                    return;
+                }
+            }
+        });
+        Some(PeerWatcher { done, thread })
+    }
+
+    fn stop(self) {
+        self.done.cancel();
+        let _ = self.thread.join();
     }
 }
 
