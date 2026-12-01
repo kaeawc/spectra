@@ -24,7 +24,7 @@
     },
     "procs_per_uid": {
       "limit": 0,
-      "current": 4,
+      "current": 0,
       "pct": 0,
       "warn": false,
       "critical": false

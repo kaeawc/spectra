@@ -3,7 +3,7 @@ RESOURCE        USED      LIMIT     PCT      STATE
 pty slots       3         4096      0%       
 open files      1184      1000000   0%       
 processes       9         9         100%     CRITICAL
-processes/uid   4         0         -        
+processes/uid   0         0         -        
 files/proc      -         0         -        
 
 RESOURCE: processes (9/9, CRITICAL)

@@ -213,19 +213,23 @@ pub fn collect(opts: &Options<'_>) -> SystemLimits {
     }
 }
 
-/// Linux: limits from `/proc/sys`, process counts from `ps`. A pty or file reading that fails is
+/// Linux: limits from `/proc/sys`, task counts from `/proc/<pid>/status` (`ps` when `/proc` is
+/// unlistable). A pty or file reading that fails is
 /// named by its path in `partial_failures`.
 fn collect_linux(opts: &Options<'_>) -> SystemLimits {
     let mut failures: Vec<String> = Vec::new();
-    let (proc_current, ok) = process_count(opts.runner, &["-A"]);
-    if !ok {
-        failures.push("ps:procs".into());
-    }
-    let uid = opts.uid.to_string();
-    let (proc_uid_current, ok) = process_count(opts.runner, &["-u", &uid]);
-    if !ok {
-        failures.push("ps:procs_per_uid".into());
-    }
+    let (proc_current, proc_uid_current) = linux_task_counts(opts.fs, opts.uid).unwrap_or_else(|| {
+        let (all, ok) = process_count(opts.runner, &["-A"]);
+        if !ok {
+            failures.push("ps:procs".into());
+        }
+        let uid = opts.uid.to_string();
+        let (mine, ok) = process_count(opts.runner, &["-u", &uid]);
+        if !ok {
+            failures.push("ps:procs_per_uid".into());
+        }
+        (all, mine)
+    });
     let mut read = |path: &str, field: usize| {
         let v = proc_sys_int(opts.fs, path, field);
         if v.is_none() {
@@ -246,6 +250,34 @@ fn collect_linux(opts: &Options<'_>) -> SystemLimits {
         collected_at: GoTime::utc(opts.clock.now()),
         partial_failures: failures,
     }
+}
+
+/// Tasks (threads) system-wide and those owned by real uid `uid`: pid_max and `RLIMIT_NPROC` are
+/// charged per task, and `RLIMIT_NPROC` by real uid. `None` when `/proc` lists no pids, so the
+/// caller falls back to `ps`.
+fn linux_task_counts(fs: &dyn Fs, uid: i64) -> Option<(i64, i64)> {
+    let entries = fs.read_dir(std::path::Path::new("/proc")).ok()?;
+    let (mut all, mut mine) = (0i64, 0i64);
+    let mut pids = entries.iter().filter(|e| !e.name.is_empty() && e.name.bytes().all(|b| b.is_ascii_digit())).peekable();
+    pids.peek()?; // a real /proc always lists a pid
+    for e in pids {
+        let Ok(status) = fs.read_to_string(&std::path::Path::new("/proc").join(&e.name).join("status")) else {
+            continue; // exited between the listing and the read
+        };
+        let Some((real_uid, threads)) = parse_status(&status) else { continue };
+        all += threads;
+        if real_uid == uid {
+            mine += threads;
+        }
+    }
+    Some((all, mine))
+}
+
+/// The real uid (first field of `Uid:`) and `Threads:` of a `/proc/<pid>/status`; a missing
+/// `Threads:` line counts as one task.
+fn parse_status(status: &str) -> Option<(i64, i64)> {
+    let field = |key: &str| status.lines().find_map(|l| l.strip_prefix(key)).and_then(|v| v.split_whitespace().next()?.parse::<i64>().ok());
+    Some((field("Uid:")?, field("Threads:").unwrap_or(1)))
 }
 
 /// The `field`th whitespace-separated integer of a `/proc/sys` file.
