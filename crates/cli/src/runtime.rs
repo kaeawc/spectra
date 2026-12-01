@@ -6,8 +6,10 @@ use std::io::{self, Write};
 use std::sync::Arc;
 
 use spectra_base::gojson::Encoder;
+use spectra_base::proc::CancelToken;
+use spectra_host::classify::{Classifier, Input, Runtime};
 use spectra_host::process::CollectOptions;
-use spectra_jvm::attach::{self, Classification, HostProbes, Process};
+use spectra_jvm::attach::{self, Classification, HostProbes, Probes, Process};
 
 use crate::api::{Cli, Ctx};
 use crate::flags::{FlagSet, goconv};
@@ -36,8 +38,38 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Classification, NoProcess> {
     let procs = spectra_host::process::collect_all(&ctx.process_seams(ctx.os.resolve()), &CollectOptions::default());
     let p = procs.into_iter().find(|p| p.pid == opts.pid).ok_or(NoProcess(opts.pid))?;
     let proc = Process { pid: p.pid, command: p.command, executable_path: p.executable_path, command_line: p.full_command_line };
-    let probes = HostProbes { fs: Arc::clone(&ctx.fs), env: Arc::clone(&ctx.env) };
-    Ok(attach::classify(&proc, &probes))
+    let os = ctx.os.resolve();
+    let probes = CliProbes {
+        host: HostProbes { fs: Arc::clone(&ctx.fs), env: Arc::clone(&ctx.env) },
+        classifier: crate::process::classifier(ctx, os),
+    };
+    Ok(attach::classify(&proc, &probes, os))
+}
+
+/// [`HostProbes`] plus the process classifier, so a bun compiled executable is the same verdict
+/// as `process --classify`.
+struct CliProbes {
+    host: HostProbes,
+    classifier: Classifier,
+}
+
+impl Probes for CliProbes {
+    fn go_binary(&self, path: &str) -> bool {
+        self.host.go_binary(path)
+    }
+
+    fn dotnet_socket(&self, pid: i64) -> bool {
+        self.host.dotnet_socket(pid)
+    }
+
+    fn bun_binary(&self, path: &str) -> bool {
+        if path.is_empty() {
+            return false;
+        }
+        let input = Input { executable_path: path.to_string(), ..Input::default() };
+        let (out, _) = self.classifier.classify(&[input], &|_| Vec::new(), &CancelToken::default());
+        out.first().is_some_and(|c| c.runtime == Runtime::Bun)
+    }
 }
 
 /// Go's `runRuntimeWithIO`.
@@ -92,13 +124,14 @@ pub fn write_result(w: &mut dyn Write, r: &Classification) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use spectra_base::hostos::Kind;
     use spectra_jvm::attach::{FixedProbes, classify};
 
     use super::*;
 
     fn text(p: Process) -> String {
         let mut out = Vec::new();
-        write_result(&mut out, &classify(&p, &FixedProbes::default())).expect("write");
+        write_result(&mut out, &classify(&p, &FixedProbes::default(), Kind::Darwin)).expect("write");
         String::from_utf8(out).expect("utf8")
     }
 
@@ -139,8 +172,101 @@ mod tests {
         let r = classify(
             &Process { pid: 5, command: "server".into(), executable_path: "/opt/server".into(), ..Process::default() },
             &FixedProbes::default(),
+            Kind::Darwin,
         );
         let json = String::from_utf8(Encoder { indent: true, escape_html: true }.encode_to_vec(&r).expect("json")).expect("utf8");
         assert!(json.contains("\"runtime\": \"native\"") && json.contains("\"capabilities\""), "{json}");
+    }
+}
+
+#[cfg(test)]
+mod bun_tests {
+    use std::io;
+    use std::path::{Path, PathBuf};
+
+    use spectra_base::fs::{DirEntry, FileInfo, FileType, Fs};
+    use spectra_base::hostos::Kind;
+
+    use super::*;
+
+    /// One regular file.
+    struct OneFile(&'static str, Vec<u8>);
+
+    impl Fs for OneFile {
+        fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+            if path == Path::new(self.0) { Ok(self.1.clone()) } else { Err(io::Error::from_raw_os_error(2)) }
+        }
+        fn read_dir(&self, _: &Path) -> io::Result<Vec<DirEntry>> {
+            Err(io::Error::from_raw_os_error(2))
+        }
+        fn metadata(&self, path: &Path) -> io::Result<FileInfo> {
+            self.symlink_metadata(path)
+        }
+        fn symlink_metadata(&self, path: &Path) -> io::Result<FileInfo> {
+            if path != Path::new(self.0) {
+                return Err(io::Error::from_raw_os_error(2));
+            }
+            Ok(FileInfo {
+                file_type: FileType::File,
+                len: self.1.len() as u64,
+                mode: 0o755,
+                modified: None,
+                dev: 0,
+                ino: 1,
+                ctime: None,
+                nlink: 1,
+                blocks: 0,
+            })
+        }
+        fn read_link(&self, _: &Path) -> io::Result<PathBuf> {
+            Err(io::Error::from_raw_os_error(2))
+        }
+    }
+
+    /// A minimal 64-bit little-endian ELF with one PROGBITS section named `.bun`.
+    fn elf_with_bun_section() -> Vec<u8> {
+        let shstr = b"\0.bun\0.shstrtab\0";
+        let (data_off, shstr_off) = (64usize, 64 + 2);
+        let shoff = (shstr_off + shstr.len()).next_multiple_of(8);
+        let mut out = vec![0x7f, b'E', b'L', b'F', 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        out.extend_from_slice(&[2, 0, 62, 0]);
+        out.extend_from_slice(&1u32.to_le_bytes());
+        for v in [0u64, 0, shoff as u64] {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        out.extend_from_slice(&0u32.to_le_bytes());
+        for v in [64u16, 56, 0, 64, 3, 2] {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        out.extend_from_slice(b"js");
+        out.extend_from_slice(shstr);
+        out.resize(shoff, 0);
+        out.extend_from_slice(&[0u8; 64]);
+        for (name, typ, off, size) in [(1u32, 1u32, data_off, 2usize), (6, 3, shstr_off, shstr.len())] {
+            out.extend_from_slice(&name.to_le_bytes());
+            out.extend_from_slice(&typ.to_le_bytes());
+            for v in [2u64, 0, off as u64, size as u64] {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+            out.extend_from_slice(&[0u8; 8]);
+            out.extend_from_slice(&1u64.to_le_bytes());
+            out.extend_from_slice(&0u64.to_le_bytes());
+        }
+        out
+    }
+
+    // #1018: `runtime` asks the same classifier as `process --classify`, so an ELF with a `.bun`
+    // section is bun, not native.
+    #[test]
+    fn bun_elf_is_bun_like_process_classify() {
+        let ctx = Ctx { os: Kind::Linux, fs: Arc::new(OneFile("/opt/app", elf_with_bun_section())), ..Ctx::system("test") };
+        let probes = CliProbes {
+            host: HostProbes { fs: Arc::clone(&ctx.fs), env: Arc::clone(&ctx.env) },
+            classifier: crate::process::classifier(&ctx, Kind::Linux),
+        };
+        let p = Process { pid: 810, command: "app".into(), executable_path: "/opt/app".into(), command_line: "/opt/app".into() };
+        assert_eq!(attach::classify(&p, &probes, Kind::Linux).runtime, "bun");
+        assert!(!probes.bun_binary(""));
+        assert!(!probes.bun_binary("/nonexistent"));
     }
 }

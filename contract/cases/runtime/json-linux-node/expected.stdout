@@ -11,7 +11,7 @@
     },
     {
       "name": "user-space CPU sample",
-      "how": "spectra sample 102"
+      "how": "perf record -g -p 102  (then perf report)"
     }
   ]
 }
