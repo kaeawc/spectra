@@ -39,7 +39,9 @@ notifications for future subscriptions.
 ## Profiling the daemon
 
 `spectra daemon profile [--kind heap|allocs|goroutine|cpu] [--seconds N] [--json]`
-calls the built-in `daemon.profile` method (`kind`, `seconds`). The daemon writes
+calls the built-in `daemon.profile` method (`kind`, `seconds`). The Rust daemon
+answers it with an error (`runtime profiles are not available in the Rust build`);
+what follows describes the removed Go daemon, which wrote
 one Go runtime profile to `profiles/<kind>-<UTC time>-<random>.pprof` in its socket
 directory (mode 0600) and returns the path with a heap and goroutine summary.
 `heap` runs a garbage collection first so the profile is current; `cpu` records

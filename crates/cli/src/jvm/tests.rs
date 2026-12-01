@@ -61,7 +61,7 @@ fn thread_dump_report_json_byte_identical() {
     let report = ThreadDumpReport { summary: summarize_threads(&dump), dump, code_sources: None };
     let mut got = Vec::new();
     encode(&mut got, &report);
-    let want = include_str!("../../../../cmd/spectra/testdata/thread_dump_report.golden.json");
+    let want = include_str!("../../testdata/jvm/thread_dump_report.golden.json");
     assert_eq!(String::from_utf8(got).expect("utf8"), want);
 }
 

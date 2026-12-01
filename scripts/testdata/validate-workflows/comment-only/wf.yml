@@ -10,4 +10,4 @@ jobs:
         run: |
           # scripts/commented-in-block.sh
           ./skills/orchestrate/scripts/other-repo.sh
-          ./scripts/check_no_remote.sh
+          ./scripts/check_no_remote_rust.sh

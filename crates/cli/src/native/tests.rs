@@ -12,8 +12,8 @@ use super::*;
 use crate::dispatch::EXIT_NOT_PORTED;
 use crate::web::tests::{MemFs, ctx_with, run_on};
 
-/// Go's `cmd/spectra/testdata/sample_report.txt`, shared with the Go tests.
-const SAMPLE_REPORT: &str = include_str!("../../../../cmd/spectra/testdata/sample_report.txt");
+/// Go's `cmd/spectra/testdata/sample_report.txt`, recorded from the Go build (removed).
+const SAMPLE_REPORT: &str = include_str!("../../../macos/testdata/nativeprofile/sample_report.txt");
 const TEMP: &str = "/tmp/spectra-1.sample.txt";
 
 struct Fixture {

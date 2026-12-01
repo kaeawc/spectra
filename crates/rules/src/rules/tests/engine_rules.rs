@@ -399,7 +399,7 @@ fn spotlight_large_resident_indexer_no_fire_when_disabled_or_fresh_boot() {
 
 #[test]
 fn backup_destinationless_scheduler_leak_incident_fixture() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/rules/testdata/incident-2026-05-fseventsd.json");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/incident-2026-05-fseventsd.json");
     let s: Snapshot = serde_json::from_str(&OsFs.read_to_string(&path).expect("incident fixture")).expect("decode");
     let f = run("backup.destinationless_scheduler_leak", &s);
     assert_eq!(f.len(), 1);
