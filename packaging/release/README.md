@@ -70,8 +70,9 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    ```
 
    Like the signing key, it must be a `release` environment secret. Without
-   it the GitHub release still publishes and only the `homebrew-tap` job
-   fails, naming the missing secret; revoke the deploy key on the tap to cut
+   it the `codesign` job's preflight (`scripts/release-secrets-check.sh`)
+   warns before anything is published, the GitHub release still publishes,
+   and the `homebrew-tap` job skips; revoke the deploy key on the tap to cut
    off the workflow.
 
 6. **macOS signing and notarization**: the `codesign` job signs `spectra`,
