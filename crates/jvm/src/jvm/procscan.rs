@@ -91,8 +91,10 @@ impl Trust {
     /// `euid` is this process's effective uid; `target` is the JVM's uid. Unknown is untrusted.
     pub fn of(euid: Option<u32>, target: Option<u32>) -> Trust {
         match (euid, target) {
-            (Some(e), Some(t)) if e == t => Trust::SameUser,
+            // Root never takes the same-user shortcut: a root JVM's JRE dir may be writable by
+            // another account, JAVA_HOME may survive `sudo -E`, and the pid may have been reused.
             (Some(0), _) => Trust::RootOwned,
+            (Some(e), Some(t)) if e == t => Trust::SameUser,
             _ => Trust::PathOnly,
         }
     }

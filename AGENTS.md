@@ -6,9 +6,10 @@ belongs to Spectra Remote. See [docs/index.md](docs/index.md) for the
 product framing.
 
 Spectra is written in Rust. It was ported from Go ([docs/design/rust-port.md](docs/design/rust-port.md));
-the Go implementation was removed in #818. The recorded Go output under `contract/` is the
-frozen parity record: never edit `contract/cases` or `contract/known-divergences.json` to make a
-test pass.
+the Go implementation was removed in #818. `contract/cases` started as the Go build's recorded
+output and is now the record of intended output. Never edit a case to make a test pass. A fix that
+deliberately changes output (a Go bug the port inherited, say) updates the affected cases in the
+same PR, and the PR body lists every changed case and why.
 
 ## Working Rules
 
@@ -105,13 +106,13 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 | `crates/contract/` | `spectra-contract` | Test-only: replays `contract/cases` (never published) |
 | `desktop/` | `spectra-desktop` | Rune desktop app; calls the command layer and the daemon's typed client directly |
 
-- `contract/cases/<kind>/<name>/`: frozen recordings of the Go build's output (inputs, recorded
-  subprocess calls, file trees, expected stdout/stderr/exit). Replayed with
+- `contract/cases/<kind>/<name>/`: recorded cases (inputs, recorded subprocess calls, file trees,
+  expected stdout/stderr/exit), first recorded from the Go build. Replayed with
   `spectra_contract::cases(kind)` and `Case::assert_stdout`. Case-count assertions in the
-  replays must not change. `contract/known-divergences.json` lists the few accepted
-  differences (`crates/contract/tests/known_divergences.rs` caps it). New Rust-only behaviour
-  gets a hand-written case in a separate directory or a divergence entry, never an edit to a
-  recorded case.
+  replays must not change. An intended output change re-records the affected cases' expected
+  files and fixtures in the same PR, listed in the PR body; new behaviour with no case yet gets
+  a new case. `contract/known-divergences.json` lists the few accepted differences from a
+  recording that is still right (`crates/contract/tests/known_divergences.rs` caps it).
 - `agent/`: the Java agent's source and `spectra-agent.jar` (`make build-agent`);
   `crates/jvm/agent/spectra-agent.jar` is an identical copy the crate embeds.
 - `packaging/`, `scripts/dist.sh`, `scripts/release-*.sh`: release archives, signing, Homebrew.

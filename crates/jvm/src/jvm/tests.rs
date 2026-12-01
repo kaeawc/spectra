@@ -627,7 +627,7 @@ fn proc_jvm_tools_prefer_the_jvms_own_bin() {
 fn proc_jvm_trust_follows_uids() {
     use procscan::Trust;
     assert_eq!(Trust::of(Some(1000), Some(1000)), Trust::SameUser);
-    assert_eq!(Trust::of(Some(0), Some(0)), Trust::SameUser);
+    assert_eq!(Trust::of(Some(0), Some(0)), Trust::RootOwned);
     assert_eq!(Trust::of(Some(0), Some(1000)), Trust::RootOwned);
     assert_eq!(Trust::of(Some(0), None), Trust::RootOwned);
     assert_eq!(Trust::of(Some(1000), Some(1001)), Trust::PathOnly);
@@ -651,9 +651,14 @@ const UID_0: &[u8] = b"Name:\tspectra\nUid:\t0\t0\t0\t0\n";
 /// Running as root (`sudo spectra jvm`) with one JVM (pid 4100, uid 1000) started from
 /// `/opt/jdk-21/bin`, which `owners` may hand to the user or loosen.
 fn root_scan(owners: &[(&'static str, u32, u32)], env: &MapEnv) -> FnRunner<ToolFn> {
+    root_scan_as(UID_1000, owners, env)
+}
+
+/// [`root_scan`] with the JVM's `/proc/4100/status` given.
+fn root_scan_as(jvm_status: &'static [u8], owners: &[(&'static str, u32, u32)], env: &MapEnv) -> FnRunner<ToolFn> {
     let fs = MapFs::new([
         ("/proc/self/status", UID_0),
-        ("/proc/4100/status", UID_1000),
+        ("/proc/4100/status", jvm_status),
         ("/proc/4100/cmdline", b"java\0com.example.Worker\0".as_slice()),
         ("/proc/uptime", b"1.0 1.0\n".as_slice()),
         ("/opt/jdk-21/bin/java", b"".as_slice()),
@@ -698,6 +703,21 @@ fn proc_scan_as_root_skips_a_group_or_world_writable_tool_dir() {
         assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 0, "{owners:?}");
         assert_eq!(r.count("jcmd", "Thread.print"), 1, "{owners:?}");
     }
+}
+
+#[test]
+fn proc_scan_as_root_for_a_root_jvm_still_checks_ownership() {
+    let r = root_scan_as(UID_0, &[], &NO_ENV);
+    assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 1);
+    for owners in [[("/opt/jdk-21/bin", 0, 0o775)], [("/opt/jdk-21", 1000, 0o755)]] {
+        let r = root_scan_as(UID_0, &owners, &NO_ENV);
+        assert_eq!(r.count("/opt/jdk-21/bin/jcmd", "Thread.print"), 0, "{owners:?}");
+        assert_eq!(r.count("jcmd", "Thread.print"), 1, "{owners:?}");
+    }
+    let env = MapEnv::new([("JAVA_HOME", "/home/u/jdk")]);
+    let r = root_scan_as(UID_0, &[("/opt/jdk-21/bin", 1000, 0o755)], &env);
+    assert_eq!(r.count("/home/u/jdk/bin/jcmd", "Thread.print"), 0);
+    assert_eq!(r.count("jcmd", "Thread.print"), 1);
 }
 
 #[test]

@@ -284,7 +284,14 @@ impl Collectors for CtxCollectors<'_> {
 
     fn system_limits(&self) -> SystemLimits {
         let ctx = self.ctx;
-        syslimits::collect(&syslimits::Options { runner: ctx.runner.as_ref(), clock: ctx.clock.as_ref(), uid: ctx.system.uid() })
+        syslimits::collect(&syslimits::Options {
+            runner: ctx.runner.as_ref(),
+            clock: ctx.clock.as_ref(),
+            uid: ctx.system.uid(),
+            os: ctx.os,
+            fs: ctx.fs.as_ref(),
+            nproc_limit: ctx.system.nproc_limit(),
+        })
     }
 
     fn sysctls(&self) -> BTreeMap<String, String> {
