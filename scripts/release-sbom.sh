@@ -70,7 +70,9 @@ done
 # no build host.
 python3 -I - "$PRODUCT" "$TAG" "$ROOT" "$OUT" "${files[@]}" <<'PY'
 import json
+import os
 import sys
+import uuid
 
 product, tag, root, out, *paths = sys.argv[1:]
 prefix = "file://" + root
@@ -99,9 +101,14 @@ for bom in boms:
 
 dependencies[root_ref] = set(roots)
 first = boms[0]
+# actions/attest accepts a CycloneDX SBOM only with a serialNumber, which
+# cargo-cyclonedx leaves out. Derive it from the product, tag and archive name
+# so a rebuild of the same archive gets the same one.
+serial = "urn:uuid:" + str(uuid.uuid5(uuid.NAMESPACE_URL, "spectra-sbom:" + root_ref + ":" + os.path.basename(out)))
 doc = {
     "bomFormat": "CycloneDX",
     "specVersion": first["specVersion"],
+    "serialNumber": serial,
     "version": 1,
     "metadata": {
         "timestamp": first["metadata"]["timestamp"],
