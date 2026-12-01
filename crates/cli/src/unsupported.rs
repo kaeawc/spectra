@@ -23,16 +23,15 @@ const fn only(feature: &'static str, hint: &'static str) -> DarwinOnly {
     DarwinOnly { feature, hint }
 }
 
-/// Go's `darwinOnlyCommands`. Features and hints that Go takes from other packages
-/// (`services`, `logquery`, `nativeprofile`, `symbolicate`) are inlined; the contract cases pin
-/// them.
+/// Go's `darwinOnlyCommands`, less `logs`, which reads the journal on Linux. Features and hints
+/// that Go takes from other packages (`services`, `nativeprofile`, `symbolicate`) are inlined;
+/// the contract cases pin them.
 pub const DARWIN_ONLY: &[(&str, DarwinOnly)] = &[
     ("inspect", only("app-bundle inspection", APP_INSPECTION_HINT)),
     ("list", only("app-bundle inspection", APP_INSPECTION_HINT)),
     ("timemachine", only("Time Machine", "")),
     ("services", only("launchd services", "on Linux, use systemctl list-units")),
     ("startup", only("startup items", "")),
-    ("logs", only("unified log queries", "on Linux, use journalctl")),
     ("updates", only("macOS install history", "")),
     ("uninstall", only("app uninstall", "")),
     ("schedule", only("launchd snapshot scheduling", "run `spectra snapshot` from cron or a systemd timer instead")),
@@ -143,7 +142,7 @@ mod tests {
     fn gate_passes_through() {
         let darwin = Ctx { os: Kind::Darwin, ..Ctx::system("test") };
         assert_eq!(gate_on(&darwin, "vmmap", &[]), (None, String::new(), String::new()));
-        for cmd in ["load", "process", "memory", "orphans", "jvm"] {
+        for cmd in ["load", "process", "memory", "orphans", "jvm", "logs"] {
             assert_eq!(gate_on(&linux(), cmd, &["--json"]).0, None, "{cmd} gated on Linux");
         }
         for h in ["-h", "--help", "-help"] {

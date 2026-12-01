@@ -1,6 +1,7 @@
 //! Bounded unified-log queries (Go's `internal/logquery`): `log show --style ndjson` and
 //! `log stream --style ndjson` through [`spectra_base::proc::Runner`], with the predicate built
-//! from the filters and each NDJSON line decoded as Go's `encoding/json` decodes it. macOS only.
+//! from the filters and each NDJSON line decoded as Go's `encoding/json` decodes it. On Linux
+//! the same query reads the systemd journal through `journalctl` ([`journal`]).
 
 use crate::gostrings::go_to_lower;
 use regex::Regex;
@@ -12,6 +13,8 @@ use spectra_base::hostos::{Kind, Unsupported};
 use spectra_base::proc::{CancelToken, Cmd, RunError, Runner};
 
 use crate::detect::gopath;
+
+pub mod journal;
 
 /// What `spectra logs` reports for a feature off macOS (Go's `logquery.Feature`).
 pub const FEATURE: &str = "unified log queries";
@@ -121,11 +124,10 @@ pub const UNSAFE_PREDICATE: &str = "raw predicate requires unsafe opt-in";
 pub const WINDOW_TOO_LARGE: &str = "log query window too large";
 
 fn check_os(q: &Query) -> Result<(), Error> {
-    let os = q.os.resolve();
-    if os != Kind::Darwin {
-        return Err(Error::Unsupported(Unsupported::new(FEATURE, os)));
+    match q.os.resolve() {
+        Kind::Darwin | Kind::Linux => Ok(()),
+        os => Err(Error::Unsupported(Unsupported::new(FEATURE, os))),
     }
-    Ok(())
 }
 
 fn with_defaults(mut q: Query) -> Query {
@@ -245,6 +247,9 @@ pub fn run(runner: &dyn Runner, clock: &dyn Clock, q: &Query) -> Result<LogResul
     check_os(q)?;
     let q = with_defaults(q.clone());
     validate(&q)?;
+    if q.os.resolve() == Kind::Linux {
+        return journal::run(runner, clock, &q);
+    }
     let started = clock.now();
     let (stdout, stderr, err) = match runner.run(&Cmd::new(LOG, build_args(&q))) {
         Ok(o) => {
@@ -326,6 +331,9 @@ pub fn stream(runner: &dyn Runner, q: &Query, cancel: &CancelToken, on_entry: &m
     check_os(q)?;
     if !q.predicate.is_empty() && !q.allow_unsafe_predicate {
         return Err(Error::UnsafePredicate);
+    }
+    if q.os.resolve() == Kind::Linux {
+        return journal::stream(runner, q, cancel, on_entry);
     }
     let mut pending: Vec<u8> = Vec::new();
     let mut failed: Option<String> = None;

@@ -1,1 +1,14 @@
-null
+[
+  {
+    "name": "journalctl",
+    "args": [
+      "--output=json",
+      "--no-pager",
+      "--priority=err",
+      "--since=@1480068000",
+      "--until=@1795428000"
+    ],
+    "stdout": "{\"__CURSOR\":\"s=7d2c;i=0\",\"__REALTIME_TIMESTAMP\":\"1795346000000000\",\"__MONOTONIC_TIMESTAMP\":\"0\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"PRIORITY\":\"3\",\"SYSLOG_IDENTIFIER\":\"systemd\",\"_PID\":\"1\",\"_COMM\":\"systemd\",\"_EXE\":\"/usr/lib/systemd/systemd\",\"_SYSTEMD_UNIT\":\"init.scope\",\"MESSAGE\":\"Failed to start docker.service - Docker Application Container Engine.\"}\n{\"__CURSOR\":\"s=7d2c;i=0\",\"__REALTIME_TIMESTAMP\":\"1795420800000000\",\"__MONOTONIC_TIMESTAMP\":\"800000000\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"PRIORITY\":\"2\",\"SYSLOG_IDENTIFIER\":\"kernel\",\"MESSAGE\":\"Out of memory: Killed process 4242 (java)\"}\n",
+    "exit_code": 0
+  }
+]

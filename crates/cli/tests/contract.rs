@@ -164,6 +164,10 @@ fn unsupported_json_matches_go_through_dispatch() {
     for case in &cases {
         let input: JsonInput = case.input();
         assert_eq!(input.os, "linux");
+        if let Some(cmd) = ungated(&input.command) {
+            assert!(spectra_cli::api::unsupported(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
+            continue;
+        }
         let ctx = ctx(case, Kind::Linux, "test");
         for args in [vec![input.command.clone(), "--json".to_string()], vec![input.command.clone(), "-json".into(), "1234".into()]] {
             let (code, out, err) = run(&ctx, &args);
@@ -171,6 +175,13 @@ fn unsupported_json_matches_go_through_dispatch() {
             assert!(err.is_empty(), "{}: JSON mode writes nothing on stderr", case.name);
         }
     }
+}
+
+/// Commands Go gated off macOS that now run on Linux: `logs` reads the systemd journal (#1028).
+/// Their recorded unsupported answers stay as the record of the Go build; the replay checks that
+/// the gate lets them through instead (`logs/linux-*` cover what they print now).
+fn ungated(command: &str) -> Option<&str> {
+    (command == "logs").then_some(command)
 }
 
 #[derive(Deserialize)]
@@ -187,6 +198,10 @@ fn unsupported_text_matches_go_through_dispatch() {
         let input: TextInput = case.input();
         assert_eq!(input.os, "linux");
         assert!(case.expected_stderr().is_some_and(|e| !e.is_empty()), "{}: no expected.stderr", case.name);
+        if let Some(cmd) = input.args.first().and_then(|c| ungated(c)) {
+            assert!(spectra_cli::api::unsupported(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
+            continue;
+        }
         let (code, out, err) = run(&ctx(case, Kind::Linux, "test"), &input.args);
         assert_case(case, code, &out, &err);
     }

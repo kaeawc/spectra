@@ -1,6 +1,6 @@
 //! `spectra logs` (`cmd/spectra/logs.go`): bounded unified-log queries through `log show`, or
 //! with `--stream` live entries through `log stream` until Ctrl-C, both run through
-//! `ctx.runner`. macOS only; the dispatch gate answers elsewhere.
+//! `ctx.runner`. On Linux the same flags query the systemd journal through `journalctl`.
 
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};

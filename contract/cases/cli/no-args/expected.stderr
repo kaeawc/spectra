@@ -25,7 +25,7 @@ Subcommands:
   timemachine Show Time Machine status, destinations, and local snapshots [macOS only]
   services   Show launchd jobs and plist schedules [macOS only]
   startup    List what launches at login or boot; disable or enable user launch agents [macOS only]
-  logs       Run bounded unified log queries [macOS only]
+  logs       Run bounded unified log queries
   updates    Show macOS install/update log entries [macOS only]
   system     Show system resource limits and saturation
   load       Admit, hold or back off a new job from load and memory, with per-worktree attribution
