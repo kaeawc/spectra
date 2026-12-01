@@ -15,7 +15,7 @@ use crate::hostwatch::{self, DesktopNotifier, NoopNotifier, Notifier, RateLimite
 use crate::metrics;
 use crate::server::{Server, ServiceEnv, Services};
 use crate::stop::Stop;
-use crate::{daemoncrash, daemonhost, daemoninventory, daemonjvm, daemonprocess, daemonprocinfo, daemonprofile};
+use crate::{daemoncrash, daemonfocus, daemonhost, daemoninventory, daemonjvm, daemonprocess, daemonprocinfo, daemonprofile};
 
 /// How long shutdown waits for the host-watch loop to finish its tick and its writes.
 const WATCH_STOP_WAIT: Duration = Duration::from_secs(10);
@@ -120,6 +120,7 @@ impl Services for HostServices {
         .register(server);
         start_profiles(server, env);
         start_gatekeeper(server, env);
+        start_focus(server, env);
         Ok(())
     }
 }
@@ -145,6 +146,24 @@ fn start_profiles(server: &Server, env: &ServiceEnv) {
     }));
     profiles.register(server);
     server.on_shutdown(move || profiles.close(PROFILE_CLOSE_WAIT));
+}
+
+/// Registers `process.focus` and, on macOS with a watcher, starts its activation observer on a
+/// dedicated thread (stopped as shutdown starts).
+fn start_focus(server: &Server, env: &ServiceEnv) {
+    let watcher = env.focus.clone();
+    let focus = daemonfocus::Service::new(daemonfocus::Options {
+        os: if watcher.is_some() { env.host.os } else { Kind::Unknown },
+        sys: Arc::clone(&env.host.sys),
+        clock: Arc::clone(&env.clock),
+        watcher: watcher.unwrap_or_else(|| Arc::new(daemonfocus::AppKitWatcher)),
+        logger: Arc::clone(&env.logger),
+        tick: Duration::ZERO,
+    });
+    focus.register(server);
+    if env.focus.is_some() {
+        focus.start(server);
+    }
 }
 
 /// Runs the background Gatekeeper refresher when asked for (`--assess-gatekeeper`, macOS only) and
@@ -252,6 +271,7 @@ mod tests {
             snapshot_diff: None,
             profile: Default::default(),
             profile_create_perm: 0,
+            focus: None,
         }
     }
 
