@@ -88,6 +88,7 @@ pub fn build(case: &Case, input: &Input) -> Built {
         let euid = u32::try_from(spectra_sys::euid()).expect("euid");
         netcapture::Manager::new(starter, &b.path(), euid, Arc::new(CountingRandom::default()))
     });
+    #[allow(clippy::needless_update)] // the VM-test build adds a field
     let opts = methods::Options {
         run: Some(replay.cmd()),
         fs_usage: Some(Arc::new(FakeStarter { output: input.fs_usage.output.clone(), error: input.fs_usage.error.clone() })),
@@ -100,6 +101,7 @@ pub fn build(case: &Case, input: &Input) -> Built {
             clock: Some(Arc::clone(&clock) as Arc<dyn spectra_base::clock::Clock>),
             random: Some(Arc::new(CountingRandom::default())),
             is_admin: Some(admin_answers(input.admin.clone().unwrap_or_default())),
+            ..launchd::Options::default()
         },
     };
     let svc = methods::register_all_with(&d, opts);
