@@ -46,6 +46,20 @@ pub(super) fn collect(s: &Seams<'_>, root: &str, now: Timestamp) -> Vec<Info> {
     out
 }
 
+/// `MemTotal` from `<root>/meminfo` in bytes, read once per collection.
+pub(super) fn mem_total_bytes(fs: &dyn Fs, root: &str) -> Option<u64> {
+    let data = fs.read(Path::new(&format!("{root}/meminfo"))).ok()?;
+    parse_mem_total(&data)
+}
+
+/// The `MemTotal:  <n> kB` line of `/proc/meminfo`, in bytes.
+pub fn parse_mem_total(data: &[u8]) -> Option<u64> {
+    let text = String::from_utf8_lossy(data);
+    let rest = text.lines().find_map(|l| l.strip_prefix("MemTotal:"))?;
+    let kib: u64 = rest.trim().trim_end_matches("kB").trim().parse().ok()?;
+    kib.checked_mul(1024).filter(|b| *b > 0)
+}
+
 fn read_btime(fs: &dyn Fs, root: &str) -> Option<i64> {
     let data = fs.read(Path::new(&format!("{root}/stat"))).ok()?;
     parse_btime(&data)
