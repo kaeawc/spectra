@@ -1,23 +1,23 @@
 {
   "pty": {
-    "limit": 0,
-    "current": 0,
-    "pct": 0,
+    "limit": 4096,
+    "current": 3,
+    "pct": 0.0732421875,
     "warn": false,
     "critical": false
   },
   "files": {
-    "limit": 0,
-    "current": 0,
-    "pct": 0,
+    "limit": 1000000,
+    "current": 1184,
+    "pct": 0.11839999999999999,
     "warn": false,
     "critical": false
   },
   "max_files_per_proc": 0,
   "procs": {
-    "limit": 0,
+    "limit": 100,
     "current": 9,
-    "pct": 0,
+    "pct": 9,
     "warn": false,
     "critical": false
   },
@@ -28,14 +28,5 @@
     "warn": false,
     "critical": false
   },
-  "collected_at": "2026-11-23T10:00:00Z",
-  "partial_failures": [
-    "lsof:pty",
-    "kern.tty.ptmx_max",
-    "kern.num_files",
-    "kern.maxfiles",
-    "kern.maxfilesperproc",
-    "kern.maxproc",
-    "kern.maxprocperuid"
-  ]
+  "collected_at": "2026-11-23T10:00:00Z"
 }

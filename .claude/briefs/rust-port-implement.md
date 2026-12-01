@@ -10,13 +10,14 @@ One pass: your PR and at most one issue comment are your only output.
 2. If an open PR already references #N, stop without changes.
 3. Create BRANCH from `origin/work/rust-port` (NOT main). Never merge `main` into it.
 4. Read `AGENTS.md`, `docs/design/rust-port.md` and the crates the issue targets before writing code.
-   Follow the port's rules: byte-identical JSON/text to the frozen Go recordings, injected seams (`Runner`,
+   Follow the port's rules: byte-identical JSON/text to the recorded cases, injected seams (`Runner`,
    `Clock`, `Env`, `Fs`, `hostos::Kind`) carried by `Ctx`, `unsafe` only in `crates/sys`
    (`kaeawc-spectra-sys`), standard library first.
 5. Go was removed in the cutover (#818): there is no Go oracle. The recorded cases under
-   `contract/cases` and `contract/known-divergences.json` are the frozen parity record; replay
-   them with `spectra_contract` and never edit them. New Rust-only behaviour gets a hand-written
-   case in a separate directory or a divergence entry (`docs/design/cutover-gate.md`, section 4).
+   `contract/cases` is the record of intended output; replay it with `spectra_contract`. Never
+   edit a case to make a test pass. When the fix deliberately changes output, update the affected
+   cases in the same PR and list every changed case and why in the PR body; new behaviour with no
+   case gets a new case. Never edit `contract/known-divergences.json` without the owner.
    Cases must replay the same on Linux and macOS and in any time zone: replay through
    `OverlayFs`/fixture roots, never host-specific paths, users or `.git` paths. Placeholders,
    never real usernames.

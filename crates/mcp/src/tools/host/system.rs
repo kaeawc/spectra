@@ -26,7 +26,14 @@ pub(super) fn system(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
 
 fn limits(deps: &Deps) -> ToolResult {
     let cli = &deps.cli;
-    let limits = syslimits::collect(&Options { runner: cli.runner.as_ref(), clock: cli.clock.as_ref(), uid: cli.system.uid() });
+    let limits = syslimits::collect(&Options {
+        runner: cli.runner.as_ref(),
+        clock: cli.clock.as_ref(),
+        uid: cli.system.uid(),
+        os: cli.os,
+        fs: cli.fs.as_ref(),
+        nproc_limit: cli.system.nproc_limit(),
+    });
     tool_text(&Envelope {
         summary: "collected system resource limits and saturation".to_string(),
         evidence: Vec::new(),

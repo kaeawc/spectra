@@ -1,9 +1,11 @@
 use std::fmt::Write as _;
 
 use spectra_base::clock::FakeClock;
+use spectra_base::hostos::Kind;
 use spectra_base::proc::{FakeRunner, match_exact};
 
 use super::*;
+use crate::testfs::MapFs;
 
 fn fixed_now() -> jiff::Timestamp {
     "2026-05-26T12:00:00Z".parse().expect("timestamp")
@@ -31,7 +33,7 @@ fn numbered_lines(n: usize) -> String {
 
 fn collect_with(runner: &FakeRunner) -> SystemLimits {
     let clock = FakeClock::new(fixed_now());
-    collect(&Options { runner, clock: &clock, uid: 501 })
+    collect(&Options { runner, clock: &clock, uid: 501, os: Kind::Darwin, fs: &MapFs::default(), nproc_limit: None })
 }
 
 // Go: TestCollectHealthyMachine.
@@ -173,11 +175,47 @@ fn top_holders_rank_by_count_then_pid_and_name_unlisted_parents() {
 #[test]
 fn limits_serialize_like_go() {
     let clock = FakeClock::new(fixed_now());
-    let got = collect(&Options { runner: &FakeRunner::new(), clock: &clock, uid: 501 });
+    let got = collect(&Options {
+        runner: &FakeRunner::new(),
+        clock: &clock,
+        uid: 501,
+        os: Kind::Darwin,
+        fs: &MapFs::default(),
+        nproc_limit: None,
+    });
     let json = String::from_utf8(spectra_base::gojson::to_vec(&got).expect("json")).expect("utf8");
     assert!(json.starts_with(r#"{"pty":{"limit":0,"current":0,"pct":0,"warn":false,"critical":false}"#), "{json}");
     assert!(
         json.contains(r#""max_files_per_proc":0,"#) && json.contains(r#""collected_at":"2026-05-26T12:00:00Z","partial_failures":["#),
         "{json}"
     );
+}
+
+// #1013: Linux reads /proc/sys and RLIMIT_NPROC, never the macOS tools.
+#[test]
+fn collect_linux_reads_proc_sys() {
+    let fs = MapFs::new([
+        ("/proc/sys/kernel/pid_max", "4194304\n"),
+        ("/proc/sys/fs/file-nr", "1184\t0\t9223372036854775807\n"),
+        ("/proc/sys/fs/file-max", "1000000\n"),
+        ("/proc/sys/kernel/pty/max", "4096\n"),
+        ("/proc/sys/kernel/pty/nr", "3\n"),
+    ]);
+    let runner = stub(&[(&["ps", "-A", "-o", "pid="], "1\n2\n3\n"), (&["ps", "-u", "501", "-o", "pid="], "2\n")]);
+    let clock = FakeClock::new(fixed_now());
+    let got = collect(&Options { runner: &runner, clock: &clock, uid: 501, os: Kind::Linux, fs: &fs, nproc_limit: Some(63000) });
+    assert_eq!((got.pty.current, got.pty.limit), (3, 4096));
+    assert_eq!((got.files.current, got.files.limit), (1184, 1_000_000));
+    assert_eq!((got.procs.current, got.procs.limit), (3, 4_194_304));
+    assert_eq!((got.procs_per_uid.current, got.procs_per_uid.limit), (1, 63000));
+    assert!(got.partial_failures.is_empty(), "{:?}", got.partial_failures);
+}
+
+#[test]
+fn collect_linux_names_missing_proc_files() {
+    let runner = stub(&[(&["ps", "-A", "-o", "pid="], "1\n"), (&["ps", "-u", "501", "-o", "pid="], "1\n")]);
+    let clock = FakeClock::new(fixed_now());
+    let got = collect(&Options { runner: &runner, clock: &clock, uid: 501, os: Kind::Linux, fs: &MapFs::default(), nproc_limit: None });
+    assert!(got.partial_failures.iter().all(|f| f.starts_with("/proc/sys/")), "{:?}", got.partial_failures);
+    assert_eq!(got.partial_failures.len(), 5);
 }
