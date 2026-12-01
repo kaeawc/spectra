@@ -47,10 +47,7 @@ fn daemon_stamps_match_by_pid_and_start_time() {
     let mut procs = vec![proc(1, 10), proc(2, 11), proc(3, 500), proc(4, 10)];
     annotate(&mut procs, &read(Kind::Darwin, &src, now(), &jiff::tz::TimeZone::UTC));
     assert!(procs[0].focused);
-    assert_eq!(
-        procs.iter().map(|p| p.last_focused_at).collect::<Vec<_>>(),
-        vec![Some(at(100)), Some(at(40)), None, None]
-    );
+    assert_eq!(procs.iter().map(|p| p.last_focused_at).collect::<Vec<_>>(), vec![Some(at(100)), Some(at(40)), None, None]);
 }
 
 #[test]
