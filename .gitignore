@@ -1,20 +1,12 @@
 /spectra
 /dist/
-/dist-darling/
-*.test
-*.out
 .DS_Store
 .lycheecache
 junit-report.xml
-gosec-report.xml
 site/
 /spectra-helper
 .claude/worktrees
 
 /spectra-mcp
 
-# scripts/helper-vm-test.sh output
-/helper-vm-results/
-
-# Rust (wave 1 of docs/design/rust-port.md)
 /target/

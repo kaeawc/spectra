@@ -21,8 +21,8 @@ DefaultMallocZone_0x1              176.0M       752K       752K         0K      
 
 // Real `vmmap -summary` captures from macOS 26.6 (Go's testdata; Slack's starts with a
 // malloc-zone warning).
-const FINDER: &str = include_str!("../../../../internal/vmmap/testdata/finder_summary.txt");
-const SLACK: &str = include_str!("../../../../internal/vmmap/testdata/slack_summary.txt");
+const FINDER: &str = include_str!("../../testdata/vmmap/finder_summary.txt");
+const SLACK: &str = include_str!("../../testdata/vmmap/slack_summary.txt");
 
 const K: i64 = 1 << 10;
 const M: f64 = (1 << 20) as f64;

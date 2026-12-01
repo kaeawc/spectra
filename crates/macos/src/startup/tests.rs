@@ -22,7 +22,7 @@ const TEST_UID: i64 = 501;
 const TEST_USER_UUID: &str = "11111111-2222-3333-4444-555555555501";
 const OTHER_USER_UUID: &str = "11111111-2222-3333-4444-555555555502";
 const GUI: &str = "gui/501";
-const DUMPBTM: &str = include_str!("../../../../internal/startup/testdata/dumpbtm.txt");
+const DUMPBTM: &str = include_str!("../../testdata/startup/dumpbtm.txt");
 
 fn nobody_uuid() -> String {
     format!("{WELL_KNOWN_UUID_PREFIX}FFFFFFFE")
