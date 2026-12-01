@@ -70,8 +70,17 @@ pub(crate) fn from_slice<T: GoStruct>(data: &[u8]) -> Result<T, String> {
 
 /// [`from_slice`] of text already known to be one valid JSON value.
 pub(crate) fn from_valid<T: GoStruct>(text: &str) -> Result<T, String> {
+    decode_valid(text, Decoder::default())
+}
+
+/// [`from_valid`] with Go's `Decoder.DisallowUnknownFields`: a key that names no field, at any
+/// depth, is the error `json: unknown field "k"` (kept, like a type error, if it comes first).
+pub(crate) fn from_valid_strict<T: GoStruct>(text: &str) -> Result<T, String> {
+    decode_valid(text, Decoder { saved: None, strict: true })
+}
+
+fn decode_valid<T: GoStruct>(text: &str, mut d: Decoder) -> Result<T, String> {
     let node = Parser { data: text, pos: 0 }.value();
-    let mut d = Decoder::default();
     let mut out = T::default();
     match &node.value {
         Value::Null => {}
@@ -85,6 +94,7 @@ pub(crate) fn from_valid<T: GoStruct>(text: &str) -> Result<T, String> {
 #[derive(Default)]
 pub(crate) struct Decoder {
     saved: Option<String>,
+    strict: bool,
 }
 
 impl Decoder {
@@ -97,7 +107,12 @@ impl Decoder {
 
     fn fields<T: GoStruct>(&mut self, entries: &[(String, Node<'_>)], dst: &mut T, parent: &str) -> Result<(), String> {
         for (key, v) in entries {
-            let Some(name) = match_field(key, T::FIELDS) else { continue };
+            let Some(name) = match_field(key, T::FIELDS) else {
+                if self.strict {
+                    self.saved.get_or_insert_with(|| format!("json: unknown field {}", go_quote(key)));
+                }
+                continue;
+            };
             let path = if parent.is_empty() { name.to_string() } else { format!("{parent}.{name}") };
             dst.field(self, name, v, At { strukt: T::NAME, path: &path })?;
         }
@@ -203,6 +218,30 @@ pub(crate) fn params_object(raw: &str) -> Result<bool, String> {
         Value::Null => Ok(false),
         other => Err(format!("json: cannot unmarshal {} into Go value of type map[string]json.RawMessage", other.kind())),
     }
+}
+
+/// Go's `strconv.Quote` for the text an error names: printable characters as they are, the rest
+/// escaped.
+pub fn go_quote(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{7}' => out.push_str("\\a"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            '\u{b}' => out.push_str("\\v"),
+            c if (c as u32) < 0x20 || c == '\u{7f}' => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 /// Which of `fields` the key `key` names: an exact match, else Go's case-insensitive one
