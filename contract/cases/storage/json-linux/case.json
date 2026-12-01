@@ -12,5 +12,25 @@
   },
   "now": "2026-11-23T10:00:00Z",
   "os": "linux",
+  "statvfs": {
+    "/": {
+      "bavail": 263000000,
+      "bfree": 288384032,
+      "blocks": 488384032,
+      "frsize": 1024
+    },
+    "/boot/efi": {
+      "bavail": 511248,
+      "bfree": 511248,
+      "blocks": 523248,
+      "frsize": 1024
+    },
+    "/mnt/my disk": {
+      "bavail": 750000,
+      "bfree": 750000,
+      "blocks": 1000000,
+      "frsize": 1024
+    }
+  },
   "tz_offset": -21600
 }

@@ -44,6 +44,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> State {
         clock: ctx.clock.as_ref(),
         tz: &ctx.tz,
         mounts: ctx.mounts.as_ref(),
+        kernel: ctx.kernel.as_ref(),
     };
     let opts = storagestate::Options {
         include_snapshots: opts.include_snapshots,

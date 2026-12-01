@@ -1,17 +1,26 @@
 //! Volumes from `df -Pk`, annotated with each filesystem's type (Go's `collectVolumes`,
-//! `parseDF`, `parseMountInfos` and `parseProcMounts` in `storagestate.go`).
+//! `parseDF`, `parseMountInfos` and `parseProcMounts` in `storagestate.go`). On Linux the list
+//! comes from `/proc/mounts` and `statvfs` instead ([`statvfs_volumes`]); `df` runs only when the
+//! [`Kernel`] cannot answer.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use spectra_base::fs::Fs;
 use spectra_base::hostos::Kind;
+use spectra_sys::kernel::Kernel;
 
 use super::{RunFn, Volume};
 
 /// Go's `collectVolumes`: `df` annotated with fstype and read-only from `mount` on macOS, or from
-/// `/proc/mounts` on Linux.
-pub fn collect_volumes(fs: &dyn Fs, run: &RunFn<'_>, os: Kind) -> Vec<Volume> {
+/// `/proc/mounts` on Linux. On Linux, `/proc/mounts` sized by `statvfs` replaces `df` when the
+/// kernel seam answers.
+pub fn collect_volumes(fs: &dyn Fs, kernel: &dyn Kernel, run: &RunFn<'_>, os: Kind) -> Vec<Volume> {
+    if os == Kind::Linux
+        && let Some(volumes) = statvfs_volumes(fs, kernel)
+    {
+        return volumes;
+    }
     let Ok(out) = run("df", &["-Pk"]) else { return Vec::new() };
     let mut volumes = parse_df(&String::from_utf8_lossy(&out), os);
     if volumes.is_empty() {
@@ -41,6 +50,110 @@ pub fn parse_proc_mounts(out: &str) -> HashMap<String, String> {
         fs_types.insert(fields[1].replace("\\040", " "), fields[2].to_string());
     }
     fs_types
+}
+
+/// Filesystem types GNU `df` hides without `-a` (gnulib's `ME_DUMMY`: pseudo filesystems, and
+/// read-only `squashfs` images such as snaps); `statvfs` on an `autofs` point would also trigger
+/// the automount.
+const DUMMY_FS_TYPES: &[&str] = &[
+    "autofs",
+    "binfmt_misc",
+    "bpf",
+    "cgroup",
+    "cgroup2",
+    "configfs",
+    "debugfs",
+    "devpts",
+    "efivarfs",
+    "fusectl",
+    "hugetlbfs",
+    "mqueue",
+    "nsfs",
+    "proc",
+    "pstore",
+    "rpc_pipefs",
+    "securityfs",
+    "squashfs",
+    "sysfs",
+    "tracefs",
+];
+
+/// What `df -Pk` lists on Linux, from `/proc/mounts` and one `statvfs` per real filesystem: the
+/// same pseudo-filesystem filter, zero-block filesystems hidden, a device mounted twice listed
+/// once at its shortest mount point, and an over-mounted point listed once. Sizes are exact
+/// bytes where `df` rounds each up to a KiB. `None` when `/proc/mounts` is unreadable or the
+/// kernel seam has no `statvfs`, so the caller runs `df`.
+pub fn statvfs_volumes(fs: &dyn Fs, kernel: &dyn Kernel) -> Option<Vec<Volume>> {
+    let data = fs.read(Path::new("/proc/mounts")).ok()?;
+    let mut volumes: Vec<Volume> = Vec::new();
+    for line in String::from_utf8_lossy(&data).split('\n') {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 3 || DUMMY_FS_TYPES.contains(&fields[2]) {
+            continue;
+        }
+        let (device, mount, fs_type) = (unescape_mount(fields[0]), unescape_mount(fields[1]), fields[2]);
+        if skip_df_volume(Kind::Linux, &device, &mount) {
+            continue;
+        }
+        let st = match kernel.statvfs(&mount) {
+            Ok(st) => st,
+            Err(e) if e.kind() == std::io::ErrorKind::Unsupported => return None,
+            Err(_) => continue, // df skips (and reports) a mount it cannot stat
+        };
+        if st.blocks == 0 {
+            continue;
+        }
+        let bytes = |blocks: u64| i64::try_from(blocks.saturating_mul(st.frsize)).unwrap_or(i64::MAX);
+        let v = Volume {
+            device,
+            mount_point: mount,
+            fs_type: fs_type.to_string(),
+            read_only: false,
+            total_bytes: bytes(st.blocks),
+            used_bytes: bytes(st.blocks.saturating_sub(st.bfree)),
+            avail_bytes: bytes(st.bavail),
+            snapshots: Vec::new(),
+        };
+        keep_once(&mut volumes, v);
+    }
+    Some(volumes)
+}
+
+/// `df`'s duplicate filter: a later mount on the same point hides the earlier one; a block device
+/// mounted at several points (bind mounts) keeps the shortest point.
+fn keep_once(volumes: &mut Vec<Volume>, v: Volume) {
+    volumes.retain(|o| o.mount_point != v.mount_point);
+    if v.device.starts_with('/')
+        && let Some(i) = volumes.iter().position(|o| o.device == v.device)
+    {
+        if v.mount_point.len() < volumes[i].mount_point.len() {
+            volumes[i] = v;
+        }
+        return;
+    }
+    volumes.push(v);
+}
+
+/// The kernel's octal escapes in `/proc/mounts` fields (`\040` space, `\011` tab, `\012`
+/// newline, `\134` backslash).
+fn unescape_mount(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'\\'
+            && i + 3 < b.len()
+            && (b'0'..=b'3').contains(&b[i + 1])
+            && b[i + 2..i + 4].iter().all(|c| (b'0'..=b'7').contains(c))
+        {
+            out.push((b[i + 1] - b'0') * 64 + (b[i + 2] - b'0') * 8 + (b[i + 3] - b'0'));
+            i += 4;
+            continue;
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// Go's `parseDF`: POSIX `df` output (Filesystem 1024-blocks Used Available Capacity Mounted-on).
@@ -137,3 +250,6 @@ fn trim_paren(s: &str) -> &str {
 fn parse_int64(s: &str) -> i64 {
     s.chars().map_while(|c| c.to_digit(10)).fold(0i64, |n, d| n.wrapping_mul(10).wrapping_add(i64::from(d)))
 }
+
+#[cfg(test)]
+mod tests;
