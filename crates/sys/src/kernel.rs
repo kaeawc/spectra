@@ -304,7 +304,7 @@ mod linux {
             if n == 0 {
                 return Ok(out);
             }
-            let batch = parse_sock_diag(&buf[..n], proto)?;
+            let batch = parse_sock_diag(&buf[..n], proto).map_err(sandboxed)?;
             out.extend(batch.sockets);
             if batch.done {
                 return Ok(out);
@@ -312,13 +312,14 @@ mod linux {
         }
     }
 
-    /// A sandbox (seccomp, an old kernel without the diag module) refusing netlink is the
+    /// A sandbox (seccomp) or a kernel without the diag modules refusing netlink is the
     /// "source unavailable" signal, not a collection failure.
     fn sandboxed(e: io::Error) -> io::Error {
         match e.raw_os_error() {
-            Some(libc::EPERM | libc::EACCES | libc::EAFNOSUPPORT | libc::EPROTONOSUPPORT | libc::ENOSYS) => {
-                io::Error::new(io::ErrorKind::Unsupported, format!("sock_diag: {e}"))
-            }
+            // ENOENT/EOPNOTSUPP: the kernel answered the dump without an inet_diag handler.
+            Some(
+                libc::EPERM | libc::EACCES | libc::EAFNOSUPPORT | libc::EPROTONOSUPPORT | libc::ENOSYS | libc::ENOENT | libc::EOPNOTSUPP,
+            ) => io::Error::new(io::ErrorKind::Unsupported, format!("sock_diag: {e}")),
             _ => e,
         }
     }
