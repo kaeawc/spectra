@@ -121,10 +121,11 @@ fi
 
 echo ""
 echo "Quality:"
-check "go vet" go vet ./...
-check "go test" go test ./... -count=1 -timeout 120s
-# shellcheck disable=SC2016 # vars are evaluated by the inner bash, intentional
-check "go mod tidy is clean" bash -c 'cp go.mod go.mod.bak; touch go.sum; cp go.sum go.sum.bak; go mod tidy; rc1=0; diff -q go.mod go.mod.bak >/dev/null 2>&1 || rc1=1; rc2=0; diff -q go.sum go.sum.bak >/dev/null 2>&1 || rc2=1; mv go.mod.bak go.mod; mv go.sum.bak go.sum; [ -s go.sum ] || rm -f go.sum; exit $((rc1 || rc2))'
+check "cargo fmt" cargo fmt --all --check
+check "cargo clippy" cargo clippy --locked --all-targets -- -D warnings
+check "cargo test" cargo test --locked
+check "cargo deny" cargo deny --locked check
+check "core boundary" bash scripts/check_no_remote_rust.sh
 
 echo ""
 echo "Docs:"
