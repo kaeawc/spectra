@@ -319,7 +319,7 @@ fn blocked_connect() {
 
 #[test]
 fn blocked_read_is_only_info() {
-    let mk = Proc { pid: 61, threads: vec![Thr { syscall: "0 0x0", ..thr(61, "cat", "S") }], ..Proc::default() };
+    let mk = Proc { pid: 61, threads: vec![Thr { syscall: "0 0x3 0x7ffd1000 0x1000", ..thr(61, "cat", "S") }], ..Proc::default() };
     assert_eq!(find(&run(&mk, &mk), KIND_BLOCKED_SYS).map(|f| f.severity), Some(Severity::Info));
 }
 
