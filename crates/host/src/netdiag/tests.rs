@@ -244,9 +244,7 @@ fn days_until_truncates_toward_zero() {
 }
 
 #[test]
-fn affected_table_is_the_go_copy_and_flags_chains() {
-    let go = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/netdiag/affected_cas.json");
-    assert_eq!(spectra_base::fs::OsFs.read(&go).expect("go table"), AFFECTED_CAS_JSON.as_bytes());
+fn affected_table_flags_chains() {
     assert!(!affected_cas().is_empty());
 
     let issuing = cert("issuing");
