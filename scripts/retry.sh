@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Runs a command, retrying with backoff when it fails. Use ONLY for network
-# fetches (go install, go mod download); never wrap a scan, test, or lint step,
+# fetches (docker pull, package installs); never wrap a scan, test, or lint step,
 # or a genuine failure would be retried and slowed instead of failing fast.
 #
 # Usage: scripts/retry.sh <command> [args...]
