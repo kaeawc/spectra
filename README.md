@@ -40,7 +40,7 @@ also extracts every URL host referenced in the binary and `app.asar`.
 
 ## Status
 
-Today: a Go CLI, a local per-user daemon, and an optional local privileged helper. Spectra does
+Today: a Rust CLI, a local per-user daemon, and an optional local privileged helper. Spectra does
 deep `.app` inspection, live process/network/storage/power inventory,
 JVM and toolchain diagnostics, SQLite-backed snapshots and diffs,
 recommendation rules, and issue tracking. Cross-machine operation lives in
@@ -136,8 +136,7 @@ make docs-serve     # http://127.0.0.1:8080
   the optional helper via the platform-specific installer. App-bundle inspection is macOS-only — it
   shells out to `plutil`, `otool`, `codesign`, `file`, and `sqlite3`, and is
   refused with a clear message on Linux.
-- Rust (the toolchain pinned in `rust-toolchain.toml`) for `make build`; Go 1.26+
-  for the `go-*` targets until the cutover
+- Rust (the toolchain pinned in `rust-toolchain.toml`) for `make build`
 
 ## License
 

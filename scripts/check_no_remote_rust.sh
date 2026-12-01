@@ -40,7 +40,7 @@ if hits="$(grep -rnEi --include='*.rs' "(^|[^A-Za-z0-9_])(extern crate +)?[a-z0-
 fi
 
 # Normal and build edges on every target, as the release builds see them; dev-dependencies
-# don't ship (go list -deps ./cmd/... leaves test imports out the same way).
+# don't ship.
 args=()
 for p in "${shipped[@]}"; do args+=(-p "$p"); done
 if ! tree="$(cargo tree --locked --offline -e normal,build --target all --prefix none --format '{p}' "${args[@]}" 2>/dev/null)" \

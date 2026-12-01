@@ -92,7 +92,7 @@ fn pinned() -> Vec<Info> {
 // Go: TestProcessJSONWithoutClassifyIsPinned (against Go's golden file).
 #[test]
 fn json_without_classify_is_pinned() {
-    let want = include_str!("../../../../cmd/spectra/testdata/process_unclassified.golden.json");
+    let want = include_str!("../../testdata/process/process_unclassified.golden.json");
     let got = Encoder { indent: true, escape_html: true }.encode_to_vec(&pinned()).expect("json");
     assert_eq!(String::from_utf8(got).expect("utf8"), want);
 }

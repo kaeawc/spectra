@@ -1,6 +1,8 @@
 # Rust port
 
-**Status:** approved 2026-11-27, wave 1 in progress.
+**Status:** approved 2026-11-27. Cutover done: the Go implementation was removed in [#818](https://github.com/kaeawc/spectra/issues/818)
+and Rust is the only build. Instructions below that run Go (recording cases, the shape diff, the
+cross-wire tests) describe the port as it ran; they no longer work.
 
 Spectra moves from Go to Rust, and spectra-desktop (the Rune desktop app) moves into this repo
 under `desktop/`. Go stays the shipped build until the Rust output is byte-identical to Go's
@@ -59,10 +61,13 @@ OpenSSL; `dev`, `release`, `dist` and `ci` profiles; `cargo c`, `cargo t` and `c
 aliases; bacon; nextest; doctests off. Argument parsing stays Go-`flag` compatible (single-dash
 long flags), so `clap` is not used.
 
-CI (`.github/workflows/rust.yml`) follows [simee](https://github.com/kaeawc/simee)'s layout: a
-`changes` job (`scripts/rust-ci-scope.sh`) skips every Rust job for changes that can't reach the
-workspace, lint and tests share one job per OS so a run takes one macOS runner, the macOS
-toolchain comes from an Actions cache, and `rust-ok` sums the run up in one check.
+CI: `.github/workflows/ci.yml` runs the required checks (tests and clippy per OS, the Linux
+distro and systemd suites, cargo deny, CodeQL, the core boundary; see
+[testing](../development/testing.md#running-tests-in-ci)). `.github/workflows/rust.yml`
+follows [simee](https://github.com/kaeawc/simee)'s layout for the scoped extras: a `changes`
+job (`scripts/rust-ci-scope.sh`) skips formatting, the desktop and packaging for changes that
+can't reach them, the macOS toolchain comes from an Actions cache, and `rust-ok` sums the run
+up in one check.
 
 ```bash
 cargo c          # check --all-targets
@@ -95,8 +100,9 @@ inputs (recorded subprocess calls, environment, clock, filesystem tree) and asse
 stdout bytes and exit code. `contracttest.Recorder` records a case's subprocess calls once on
 a real host.
 
+Since the cutover the Go recorders are gone and the cases are frozen: nothing rewrites them.
+
 ```bash
-go test ./cmd/spectra/ -run TestContract -contract-update   # rewrite cases from Go
 cargo t -p spectra-contract                                 # check Rust against them
 ```
 

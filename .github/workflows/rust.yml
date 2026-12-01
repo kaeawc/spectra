@@ -1,9 +1,10 @@
 name: Rust
 
-# The Rust port (docs/design/rust-port.md). Runs beside the Go CI until the cutover wave, then
-# replaces it. Conventions from rust-build (one job per signal, rust-cache saved only from main,
-# debuginfo-free `ci` profile, `--locked`, prebuilt tools, superseded runs cancelled) and from
-# simee (change scoping, one macOS job per run, a cached macOS toolchain, one summary check).
+# The scoped Rust checks beside ci.yml (which reports the required checks: tests, lints, cargo
+# deny, the core boundary): formatting, the desktop workspace and crate packaging. Conventions
+# from rust-build (one job per signal, rust-cache saved only from main, debuginfo-free `ci`
+# profile, `--locked`, prebuilt tools, superseded runs cancelled) and from simee (change scoping,
+# a cached macOS toolchain, one summary check).
 on:
   push:
     branches: [main]
@@ -27,9 +28,8 @@ env:
   RUSTUP_MAX_RETRIES: 10
 
 jobs:
-  # What a pull request can reach (scripts/rust-ci-scope.sh): a docs-only or other-workflow
-  # change skips every Rust job, and a Go-only change (cmd/, internal/, go.mod, go.sum) runs only
-  # shape-diff, which compares a fresh Go build with Rust. Pushes to main and manual runs run
+  # What a pull request can reach (scripts/rust-ci-scope.sh): a change that can't reach the
+  # workspace or the desktop skips the jobs that need them. Pushes to main and manual runs run
   # everything. Scoping fails safe: if the script fails, every job runs.
   changes:
     runs-on: ubuntu-latest
@@ -37,7 +37,6 @@ jobs:
     outputs:
       rust: ${{ steps.scope.outputs.rust }}
       desktop: ${{ steps.scope.outputs.desktop }}
-      shape: ${{ steps.scope.outputs.shape }}
     steps:
       # A pull request's checkout is its merge commit; its first parent is the base branch. A
       # rename lists both paths (--no-renames), so moving a file the workspace reads counts.
@@ -55,7 +54,7 @@ jobs:
           fi
           if ! scope > scope.txt; then
             echo "::warning::rust-ci-scope.sh failed: running every job"
-            printf 'rust=true\ndesktop=true\nshape=true\n' > scope.txt
+            printf 'rust=true\ndesktop=true\n' > scope.txt
           fi
           cat scope.txt
           cat scope.txt >> "$GITHUB_OUTPUT"
@@ -87,370 +86,6 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/rust-toolchain
       - run: find desktop/src -name '*.rs' -print0 | xargs -0 rustfmt --check --edition 2024
-
-  # Dependency policy (deny.toml): one version per crate, no aws-lc/OpenSSL, RustSec advisories,
-  # licenses, sources. Reads Cargo.lock only — no compilation. Replaces go-licenses and gosec.
-  deny:
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
-        with:
-          tool: cargo-deny
-      - run: cargo deny --locked check
-
-  # Core/remote boundary (scripts/check_no_remote_rust.sh): no Tailscale, Nebula or spectra-proxy
-  # crate in the shipped binaries' cargo tree, and a dependency-free protocol crate. Resolves
-  # Cargo.lock only — no compilation; desktop/Cargo.lock is grepped. The Rust side of ci.yml's
-  # core-boundary job.
-  core-boundary-rust:
-    needs: changes
-    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.desktop == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/rust-toolchain
-      - run: bash scripts/check_no_remote_rust.sh
-
-  # Lint and test on each OS in one job each: collectors have macOS-only and Linux-only code
-  # paths, and one job per OS restores one cache and takes one runner (macOS runners are the
-  # scarce ones). Clippy runs first: it fails fast and its metadata is reused by the build.
-  lint-test:
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/rust-toolchain
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: lint-test-${{ matrix.os }}
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --locked --all-targets --all-features --profile ci -- -D warnings
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
-        with:
-          tool: cargo-nextest
-      - run: cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: rust-junit-${{ matrix.os }}
-          path: target/nextest/ci/junit.xml
-          if-no-files-found: ignore
-
-  # Parity layer 2 (docs/design/rust-port.md): builds the Go and Rust binaries and compares the
-  # shape of their JSON on a live host, per OS (the interface list differs by OS): every key
-  # path, JSON type and null-versus-absent, never values. The recorded contract cases pin bytes;
-  # this checks what a fresh Go build prints today.
-  shape-diff:
-    needs: changes
-    if: needs.changes.outputs.shape == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - run: go build -o spectra-go ./cmd/spectra
-      - uses: ./.github/actions/rust-toolchain
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: shape-diff-${{ matrix.os }}
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo build --locked --profile ci -p kae-spectra -p spectra-contract
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- capabilities --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- memory --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- process --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- system limits --json
-      - run: target/ci/spectra-shape-diff --ignore-path .cause.runner --ignore-path '.top_cpu[].cwd' --ignore-path '.top_rss[].cwd' --ignore-path .spotlight ./spectra-go target/ci/spectra -- load --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- thermal --json
-      # Power assertions (omitempty) come and go between two live runs seconds apart.
-      - run: target/ci/spectra-shape-diff --ignore-path .assertions ./spectra-go target/ci/spectra -- power --json
-      # pmset is macOS-only, so `power log` has no JSON to compare on Linux.
-      - if: runner.os == 'macOS'
-        run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- power log --json
-      # Live `impact` samples rusage, which only macOS has; score a record instead.
-      - run: |
-          printf '[{"pid":1,"command":"a","interval_ns":1000000000,"billed_energy_j":0.5,"interrupt_wakeups":10}]' > impact-input.json
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- impact --from-json impact-input.json --json
-      # nettop's per-process rows (macOS) come and go between two live runs.
-      - run: target/ci/spectra-shape-diff --ignore-path .process_throughput ./spectra-go target/ci/spectra -- network --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- network connections --json
-      # Which processes move bytes, and their optional fields, differ between two live windows.
-      - run: target/ci/spectra-shape-diff --ignore-path .processes ./spectra-go target/ci/spectra -- network top --duration 2s --json
-      # A checked-in capture; `network captive` is left out because it probes an outside host.
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- network capture summarize --json contract/cases/network-capture/json-mixed/root/data/mixed.pcap
-      # Live processes come and go between two runs, so the subtrees that depend on which ones were
-      # seen (a holder's executable and chain, what an idle holder waits on) are skipped.
-      - run: target/ci/spectra-shape-diff --ignore-path '.holders[].executable' --ignore-path '.holders[].chain' ./spectra-go target/ci/spectra -- owner --json 1
-      - run: target/ci/spectra-shape-diff --ignore-path '.holders[].executable' --ignore-path '.holders[].chain' ./spectra-go target/ci/spectra -- owner --under --json /
-      # The daemon records spawn origins for Go's `orphans`; this build does not read them yet.
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- orphans --json --no-daemon
-      - run: target/ci/spectra-shape-diff --ignore-path '.result.holders[].wait' --ignore-path '.result.holders[].descendants' ./spectra-go target/ci/spectra -- idle --json --pids 1 --window 1s --min-age 0s --max-cpu 100
-      # `spawns --json` prints a line per event, then a summary line: compare the summary, whose
-      # shortest-lived and respawn-loop lists come and go between two live runs.
-      - run: |
-          printf '#!/bin/sh\n./spectra-go "$@" | tail -n 1\n' > spawns-go.sh
-          printf '#!/bin/sh\ntarget/ci/spectra "$@" | tail -n 1\n' > spawns-rust.sh
-          chmod +x spawns-go.sh spawns-rust.sh
-          target/ci/spectra-shape-diff --ignore-path .shortest_lived --ignore-path .respawn_loops --ignore-path .summary.subtree_growth_kib_per_min ./spawns-go.sh ./spawns-rust.sh -- spawns --json --duration 1s
-      # A checked-in directory, so both builds walk the same tree.
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- du --json crates/base/src
-      # Log files come and go (and their owner is omitempty) between two live runs.
-      - run: target/ci/spectra-shape-diff --ignore-path .log_files ./spectra-go target/ci/spectra -- storage --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- storage cache-triage --json crates
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- storage growth --json contract/cases/storage-growth/json-grew/root/snap/a.json contract/cases/storage-growth/json-grew/root/snap/b.json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- toolchain --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- toolchain brew --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- toolchain jdks --json
-      - run: target/ci/spectra-shape-diff --ignore-path .ios_simulators.message ./spectra-go target/ci/spectra -- devices --json --all-simulators
-      - run: target/ci/spectra-shape-diff --ignore-path .summary.subtree_growth_kib_per_min ./spectra-go target/ci/spectra -- memtrace 1 --tree --json --duration 2s --interval 500ms
-      # A quiet tree: what changes between two live watches is not the shape.
-      - run: |
-          mkdir -p fswatch-tree/sub && echo x > fswatch-tree/a.log && echo y > fswatch-tree/sub/b.txt
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- fswatch fswatch-tree --duration 1s --interval 250ms --json
-      # App inspection is macOS-only; the CI smoke apps ship with every macOS. What the runner has
-      # open (processes, login items, TCC grants, ~/Library data) comes and goes between two runs.
-      - if: runner.os == 'macOS'
-        run: |
-          for app in /System/Applications/Calculator.app /System/Applications/TextEdit.app; do
-            target/ci/spectra-shape-diff --ignore-path '[].RunningProcesses' --ignore-path '[].AppStartedAt' \
-              --ignore-path '[].AppUptimeSeconds' --ignore-path '[].Storage' --ignore-path '[].LoginItems' \
-              --ignore-path '[].GrantedPermissions' ./spectra-go target/ci/spectra -- inspect --json "$app"
-          done
-      # xattr-inspect and web over checked-in trees: the recorded fixtures read as real files (the
-      # asar-diff bundles are inspected with the runner's own plutil, otool and codesign).
-      - if: runner.os == 'macOS'
-        run: |
-          w=contract/cases/web
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- xattr-inspect --json crates/macos/src /System/Applications/Calculator.app/Contents/Info.plist
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web fuses --json "$w/json-fuses-insecure/root/Applications/Insecure.app"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web symbolicate --json "$w/json-symbolicate/root/Users/user/maps/app.js.map" 1:0 3:6 5:2 9:9
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web leveldb-health --json "$w/json-leveldb/root/Users/user/Library/Application Support/Chatter"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- web asar-diff --json "$w/json-asar-diff/root/Applications/OldChat.app" "$w/json-asar-diff/root/Applications/NewChat.app"
-      # launchd jobs, startup items, installs, Time Machine and the unified log (macOS-only; on
-      # Linux both builds print the same unsupported report). The log entries are whatever each
-      # run caught, so their omitempty fields come and go; the rest of the report is compared.
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- services --json --domain all
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- startup --json --include-apple
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- updates --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- updates --history --json
-      - run: target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- timemachine --json
-      - run: target/ci/spectra-shape-diff --ignore-path .entries ./spectra-go target/ci/spectra -- logs --json --last 1m --top 200
-      # uninstall plan is read-only; a synthetic bundle in the checkout has nothing tied to it on
-      # the runner but itself, so only Spotlight's answer (a warning) can differ between runs.
-      - if: runner.os == 'macOS'
-        run: |
-          mkdir -p shape-apps/Shape.app/Contents/MacOS
-          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>dev.spectra.shapediff.app</string><key>CFBundleName</key><string>Shape</string></dict></plist>' > shape-apps/Shape.app/Contents/Info.plist
-          echo bin > shape-apps/Shape.app/Contents/MacOS/Shape
-          target/ci/spectra-shape-diff --ignore-path .warnings ./spectra-go target/ci/spectra -- uninstall plan --json "$PWD/shape-apps/Shape.app"
-      # A JVM of the job's own, started from the runner image's JDK (the step says so and passes
-      # when the image has none): its detail, thread dump and runtime reports, and the JVM list.
-      - run: |
-          if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jcmd" ]; then
-            echo "no JDK with jcmd on this runner; skipping the JVM shape diff"
-            exit 0
-          fi
-          export PATH="$JAVA_HOME/bin:$PATH"
-          mkdir -p jvm-live
-          printf '%s\n' 'public class Live { public static void main(String[] a) throws Exception { Thread.sleep(300000); } }' > jvm-live/Live.java
-          javac -d jvm-live jvm-live/Live.java
-          java -cp jvm-live Live &
-          pid=$!
-          trap 'kill "$pid"' EXIT
-          for _ in $(seq 50); do jcmd "$pid" VM.version > /dev/null 2>&1 && break; sleep 0.2; done
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm --json "$pid"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm thread-dump --json "$pid"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- runtime --json "$pid"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- jvm --json
-      # The JVM memory commands on a JVM of the job's own (NMT on, GC log to a file) and the heap
-      # dump it writes: live reads by shape, the saved files' reports also byte for byte.
-      - run: |
-          if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jcmd" ]; then
-            echo "no JDK with jcmd on this runner; skipping the JVM memory shape diff"
-            exit 0
-          fi
-          export PATH="$JAVA_HOME/bin:$PATH"
-          w="$PWD/jvm-heap-live"
-          mkdir -p "$w"
-          printf '%s\n' 'import java.util.*; public class Heap { static final List<byte[]> C = new ArrayList<>(); public static void main(String[] a) throws Exception { for (int i = 0; i < 200; i++) C.add(new byte[4096]); System.gc(); Thread.sleep(300000); } }' > "$w/Heap.java"
-          javac -d "$w" "$w/Heap.java"
-          java -XX:NativeMemoryTracking=detail "-Xlog:gc:file=$w/gc.log" -cp "$w" Heap &
-          pid=$!
-          trap 'kill "$pid"' EXIT
-          for _ in $(seq 50); do jcmd "$pid" VM.version > /dev/null 2>&1 && break; sleep 0.2; done
-          jcmd "$pid" GC.heap_dump "$w/live.hprof" > /dev/null
-          jcmd "$pid" VM.native_memory summary > "$w/nmt-a.txt"
-          jcmd "$pid" VM.native_memory baseline > /dev/null
-          jcmd "$pid" VM.native_memory summary > "$w/nmt-b.txt"
-          d() { target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- "$@"; }
-          d jvm heap-histogram --json --suspects 5 "$pid"
-          d jvm nmt --json "$pid"
-          d jvm nmt detail --json "$pid"
-          d jvm nmt diff --json "$pid"
-          d jvm nmt compare --json "$w/nmt-a.txt" "$w/nmt-b.txt"
-          d jvm gc-log --json "$w/gc.log"
-          d jvm heap-hprof --json "$w/live.hprof"
-          d jvm dominators --json "$w/live.hprof"
-          d jvm heap-hprof --leak-suspects --json "$w/live.hprof"
-          d jvm heap-hprof --paths java.lang.Thread --json "$w/live.hprof"
-          for args in "dominators --json --top 0" "heap-hprof --leak-suspects" "heap-hprof --paths java.lang.Thread --max-paths 5"; do
-            # shellcheck disable=SC2086
-            cmp <(./spectra-go jvm $args "$w/live.hprof" 2>&1) <(target/ci/spectra jvm $args "$w/live.hprof" 2>&1)
-          done
-      # crash, core and symbolicate over the checked-in synthetic reports and cores: the images
-      # they name are absent on the runner, so both builds see the same files. readiness reads
-      # the runner's own sysctl, RLIMIT_CORE and /cores; symbolicate runs atos on this build.
-      - run: |
-          d=contract/cases/crash-inspect/inspect-json-chatter/root/Users/user/Library/Logs/DiagnosticReports
-          for sub in list signatures oom; do
-            target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash "$sub" --json --dir "$d"
-          done
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash inspect --json "$d/Chatter-2026-11-20-093000.ips"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash inspect --json --source-lines "$d/Chatter-2026-11-20-093000.ips"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash resource --json "$d/Helper-2026-11-18-120000.ips"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- core inspect --json contract/cases/core/inspect-json-core.101/root/cores/core.101
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- core inspect --json contract/cases/core/inspect-json-core.106/root/cores/core.106
-      - if: runner.os == 'macOS'
-        run: |
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash readiness --json
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- crash readiness --json /System/Applications/Calculator.app
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- symbolicate --json -o target/ci/spectra -l 0x100000000 0x100001000 0x100002000
-      # The rest of `spectra jvm` (#866) on a JVM of the job's own with a test MBean: GC, VM
-      # memory, JMX and explain reads by shape; a JFR recording's summary and views byte for byte;
-      # the agent attached from agent/, its MBean reads and probes, and the test MBean's operation.
-      # Artifacts and the manifest go to a temporary HOME.
-      - run: |
-          if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jcmd" ]; then
-            echo "no JDK with jcmd on this runner; skipping the JVM agent shape diff"
-            exit 0
-          fi
-          export PATH="$JAVA_HOME/bin:$PATH"
-          w="$PWD/jvm-agent-live"
-          mkdir -p "$w/home"
-          export HOME="$w/home"
-          printf '%s\n' 'import java.lang.management.ManagementFactory; import javax.management.ObjectName; public class Agent { public interface ProbeMBean { int getCount(); long size(); } public static class Probe implements ProbeMBean { public int getCount() { return 3; } public long size() { return 1234567L; } } public static void main(String[] a) throws Exception { ManagementFactory.getPlatformMBeanServer().registerMBean(new Probe(), new ObjectName("dev.spectra.test:type=Probe")); Thread.sleep(300000); } }' > "$w/Agent.java"
-          javac -d "$w" "$w/Agent.java"
-          java -XX:NativeMemoryTracking=summary -XX:+EnableDynamicAgentLoading -cp "$w" Agent &
-          pid=$!
-          trap 'kill "$pid"' EXIT
-          for _ in $(seq 50); do jcmd "$pid" VM.version > /dev/null 2>&1 && break; sleep 0.2; done
-          d() { target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- "$@"; }
-          same() { cmp <(./spectra-go "$@" 2>&1; echo "exit $?") <(target/ci/spectra "$@" 2>&1; echo "exit $?"); }
-          d jvm gc-stats --json "$pid"
-          d jvm vm-memory --json "$pid"
-          d jvm jmx status --json "$pid"
-          d jvm explain --json "$pid"
-          d jvm explain --json --samples 2 --interval 100ms "$pid"
-          jcmd "$pid" JFR.start name=ci > /dev/null
-          sleep 2
-          jcmd "$pid" JFR.dump name=ci "filename=$w/live.jfr" > /dev/null
-          for args in "summary" "summary --json" "view gc-pauses" "view --json hot-methods" "analyze --view gc-pauses" "analyze --json --view hot-methods"; do
-            # shellcheck disable=SC2086
-            same jvm jfr $args "$w/live.jfr"
-          done
-          same jvm mbeans "$pid"
-          target/ci/spectra jvm attach --agent agent/spectra-agent.jar "$pid"
-          d jvm mbeans --json "$pid"
-          d jvm probe --json "$pid"
-          d jvm mbean-read --json "$pid" java.lang:type=Memory HeapMemoryUsage
-          same jvm mbeans "$pid"
-          same jvm mbean-read "$pid" dev.spectra.test:type=Probe Count
-          same jvm mbean-invoke --json "$pid" dev.spectra.test:type=Probe size
-      # vmmap, vmregions, lsmp and malloc-history (#801) on two sleeps of the job's own, one under
-      # MallocStackLogging: the live reads by shape, and byte for byte (with stderr and the exit
-      # code) where the answer cannot drift between the runs: lsmp's root refusal and the
-      # allocation sites. Off macOS both builds give the unsupported report.
-      - run: |
-          same() { cmp <(./spectra-go "$@" 2>&1; echo "exit $?") <(target/ci/spectra "$@" 2>&1; echo "exit $?"); }
-          if [ "$RUNNER_OS" != macOS ]; then
-            for cmd in vmmap vmregions lsmp malloc-history; do
-              same "$cmd" --json 4012
-              same "$cmd" 4012
-            done
-            exit 0
-          fi
-          sleep 300 &
-          plain=$!
-          MallocStackLogging=1 sleep 300 &
-          msl=$!
-          trap 'kill "$plain" "$msl"' EXIT
-          sleep 1
-          d() { target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- "$@"; }
-          for pid in "$plain" "$msl"; do
-            d vmmap --json "$pid"
-            d vmmap --json --top 0 "$pid"
-            d vmregions --json "$pid"
-            d vmregions --json --top 0 "$pid"
-            same lsmp "$pid"
-            same lsmp --json "$pid"
-          done
-          d malloc-history --json "$msl"
-          same malloc-history "$msl"
-          same malloc-history --top 0 "$msl"
-          same malloc-history "$plain"
-          same vmmap --top -1 "$plain"
-      # flamegraph, hang and spindump over the checked-in synthetic reports (off macOS both builds
-      # refuse them alike). On macOS the SVGs and text are compared byte for byte; no capture runs
-      # here (sample needs a process of its own, spindump needs root).
-      - run: |
-          c=contract/cases
-          fg="$c/flamegraph/input-json/root/Users/user/samples/chatter.txt"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- flamegraph --json --input "$fg" --out "$RUNNER_TEMP/shape.svg"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- hang --json --input "$c/hang/idle-json/root/Users/user/samples/chatter.txt"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- hang --json --input "$c/hang/lock-json/root/Users/user/samples/chatter.txt"
-          target/ci/spectra-shape-diff ./spectra-go target/ci/spectra -- spindump --json --input "$c/spindump/input-images-json/root/Users/user/samples/chatter.txt"
-      - if: runner.os == 'macOS'
-        run: |
-          c=contract/cases
-          for f in "$c/flamegraph/input-json" "$c/flamegraph/input-wide" "$c/flamegraph/input-many-json" "$c/flamegraph/input-branching-json"; do
-            in="$f/root/Users/user/samples/chatter.txt"
-            ./spectra-go flamegraph --input "$in" --out "$RUNNER_TEMP/go.svg" >/dev/null
-            target/ci/spectra flamegraph --input "$in" --out "$RUNNER_TEMP/rs.svg" >/dev/null
-            cmp "$RUNNER_TEMP/go.svg" "$RUNNER_TEMP/rs.svg"
-          done
-          for f in "$c/hang/long-frames-text" "$c/hang/idle-text" "$c/spindump/input-text" "$c/spindump/input-images-text"; do
-            cmd=${f#"$c/"}; cmd=${cmd%%/*}
-            cmp <(./spectra-go "$cmd" --input "$f/root/Users/user/samples/chatter.txt" 2>&1; echo "exit $?") \
-              <(target/ci/spectra "$cmd" --input "$f/root/Users/user/samples/chatter.txt" 2>&1; echo "exit $?")
-          done
-      # daemon.status cross-wire (#808): the Go CLI against the Rust daemon (`spectra daemon run`)
-      # and the Rust client against the Go daemon, on sockets under /tmp/sd-xw-* with a temporary
-      # HOME; each daemon is stopped by RPC or killed by its own pid.
-      - run: |
-          SPECTRA_GO_BIN="$PWD/spectra-go" SPECTRA_RUST_BIN="$PWD/target/ci/spectra" \
-            cargo test --locked --profile ci -p kae-spectra-daemon --test crosswire -- --test-threads=1
-      # Privileged helper cross-wire (#810): the Go client against the Rust helper and the Rust
-      # client against the Go helper, on sockets under /tmp/hxw* as the runner's own user, with
-      # scripted commands and an empty launchd world; nothing runs as root.
-      - run: |
-          cargo build --locked --profile ci -p kae-spectra-helper --example crosswire
-          SPECTRA_HELPER_CROSSWIRE="$PWD/target/ci/examples/crosswire" go test ./internal/helperclient/ -run TestCrossWire -count=1 -v
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
   # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop
@@ -504,53 +139,12 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
 
-  # ci.yml's mcp-stdio-linux against the Rust spectra-mcp (crates/mcp): the Go stdio end-to-end
-  # test spawns the Rust binary the way an agent host's .mcp.json does, on amd64 and arm64, and
-  # mcpcheck checks its live tool schemas. The test's checks run (initialize, tools/list, the
-  # tool calls, macOS-only tools off macOS, an unknown tool, exit on stdin EOF) except the daemon
-  # tools' `daemon_unavailable` answer: the daemon RPCs are not ported yet (#809), so `alerts`
-  # still answers not-yet-ported. The Go job stays as it is until the cutover.
-  mcp-stdio-linux:
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: ['ubuntu-24.04', 'ubuntu-24.04-arm']
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    env:
-      CGO_ENABLED: '0'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - uses: ./.github/actions/rust-toolchain
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: mcp-stdio-${{ matrix.runner }}
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo build --locked --profile ci -p kae-spectra-mcp
-      - name: stdio MCP end-to-end (initialize, tools/list, tools/call, unknown tool, EOF)
-        # tools/list is a two-level subtest name, so the filter names its first level.
-        run: |
-          SPECTRA_MCP_BIN="$PWD/target/ci/spectra-mcp" go test ./cmd/spectra-mcp/ -count=1 -v \
-            -run 'TestStdioEndToEnd/^(tools|call_.*|macOS-only_tools_are_structured_off_macOS|unknown_tool_is_an_error,_not_a_hang|exits_on_stdin_EOF)$'
-      - name: mcpcheck tool schemas (live)
-        run: |
-          go run github.com/kaeawc/mcpcheck/cmd/mcpcheck@71ff641145e02636996a75890ed0691cffa05462 \
-            --live "$PWD/target/ci/spectra-mcp"
-
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, deny, core-boundary-rust, lint-test, shape-diff, package, desktop-macos, desktop-linux, mcp-stdio-linux]
+    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

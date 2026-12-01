@@ -11,8 +11,8 @@ use crate::testfs::MemFs;
 const SAMPLE_IPS: &str = r#"{"app_name":"MyApp","app_version":"2.1","bundleID":"com.example.myapp","timestamp":"2026-08-05 10:15:00.00 -0500","os_version":"macOS 15.6.1 (24G90)","bug_type":"309","incident_id":"ABC-123","name":"MyApp"}
 {"procName":"MyApp","procPath":"/Applications/MyApp.app/Contents/MacOS/MyApp","pid":4012,"exception":{"type":"EXC_BAD_ACCESS","signal":"SIGSEGV","codes":"0x1, 0x0"},"termination":{"namespace":"SIGNAL","indicator":"Segmentation fault: 11","code":11},"faultingThread":1,"threads":[{"id":100,"queue":"com.apple.main-thread","frames":[{"imageIndex":0,"imageOffset":1000,"symbol":"main","symbolLocation":42}]},{"id":101,"queue":"sync.queue","triggered":true,"frames":[{"imageIndex":0,"imageOffset":171856,"symbol":"-[SyncEngine flush]","symbolLocation":214},{"imageIndex":1,"imageOffset":5000}]}],"usedImages":[{"name":"MyApp","base":4294967296,"arch":"arm64","path":"/Applications/MyApp.app/Contents/MacOS/MyApp"},{"name":"libdispatch.dylib","base":1,"arch":"arm64"}]}"#;
 
-/// Go's `testdata/frames.ips`, shared with the Go tests.
-const FRAMES_IPS: &str = include_str!("../../../../internal/crashreport/testdata/frames.ips");
+/// Go's `testdata/frames.ips`, recorded from the Go build (removed).
+const FRAMES_IPS: &str = include_str!("../../testdata/crashreport/frames.ips");
 
 const APP_PATH: &str = "/Applications/MyApp.app/Contents/MacOS/MyApp";
 const UPDATED_PATH: &str = "/Applications/MyApp.app/Contents/Frameworks/Updated.framework/Versions/A/Updated";

@@ -14,17 +14,13 @@ A recursive field is listed for its first level only (for example lineage `tree.
 
 ## Stability
 
-The field lists are checked in and compared with the Go result types by
-`TestCommandResultSchemasMatchDocs` in `cmd/spectra/result_schemas_test.go`;
-any difference fails the test. Within a schema version, fields may be added:
-regenerate the lists with
-
-```bash
-TMPDIR=/tmp go test ./cmd/spectra/ -run TestCommandResultSchemasMatchDocs -update-command-schemas
-```
+The field lists are checked in. They were generated from the Go result types,
+and the Go test that compared them (`TestCommandResultSchemasMatchDocs`) was
+removed with the Go build ([#818](https://github.com/kaeawc/spectra/issues/818));
+until a Rust check replaces it, update the lists by hand when a field is added.
 
 Removing or renaming a field, or changing its JSON type, is a breaking
-change: bump the version in `internal/capabilities` (and the `<!-- fields -->`
+change: bump the version in `crates/cli/src/capabilities.rs` (and the `<!-- fields -->`
 marker below) in the same change. Consumers must check the advertised
 `result_schema` name and version before decoding and must ignore unknown
 fields.
