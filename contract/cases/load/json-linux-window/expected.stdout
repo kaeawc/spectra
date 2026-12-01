@@ -1,9 +1,9 @@
 {
   "verdict": "hold",
-  "reason": "1-minute load 3.25 is at or above the cgroup limit 3.00 (1.5 x 2 CPUs)",
+  "reason": "cgroup available memory 4.0 GiB is below the minimum 8.0 GiB",
   "exit_code": 3,
   "load1": 3.25,
-  "load_limit": 3,
+  "load_limit": 12,
   "cpus": 8,
   "available_gb": 16,
   "min_free_gb": 8,

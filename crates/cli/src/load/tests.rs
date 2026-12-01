@@ -251,7 +251,8 @@ fn cgroup_limits_show_beside_the_host_figures() {
     assert_eq!(code, 3, "{err}");
     let m = json(&out);
     assert_eq!(m["reason"].as_str(), Some("cgroup available memory 4.0 GiB is below the minimum 8.0 GiB"));
-    assert_eq!(m["load_limit"].as_f64(), Some(3.0));
+    // The load limit stays the host's (1.5 x 4 CPUs): load1 is host-wide, the 2-CPU quota is not.
+    assert_eq!(m["load_limit"].as_f64(), Some(6.0));
     assert_eq!((m["cpus"].as_i64(), m["available_gb"].as_f64()), (Some(4), Some(16.0)), "host fields changed");
     let cg = &m["cgroup"];
     assert_eq!(

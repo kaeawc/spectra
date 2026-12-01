@@ -58,7 +58,8 @@ pub struct Report {
     pub elapsed_ms: i64,
     pub process_count: i64,
     /// Present only on Linux when a cgroup limit applies. `cpus` and `available_gb` stay the
-    /// host's; the verdict and `load_limit` use the effective figures when they are tighter.
+    /// host's; the verdict uses the cgroup's available memory when it is tighter. The load limit
+    /// stays host-wide, as `load1` is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cgroup: Option<Cgroup>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -186,7 +187,7 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
     let cgroup = deps.host.cgroup();
     let (effective_cpus, effective_available_bytes) = effective_slice(cgroup.as_ref(), &reading);
     let host = reading;
-    reading.bound_by(effective_cpus, effective_available_bytes);
+    reading.bound_by(effective_available_bytes);
     let dec = decide(
         &reading,
         &Thresholds { max_load_per_cpu: opts.max_load_per_cpu, min_free_gb: opts.min_free_gb, backoff_free_gb: opts.backoff_free_gb },

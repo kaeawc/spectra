@@ -45,19 +45,16 @@ pub struct Reading {
     pub avail_bytes: u64,
     /// False when available memory could not be read.
     pub mem_known: bool,
-    /// The cgroup CPU quota, set only when it is below `cpus`; the load limit then scales by it.
-    pub cgroup_cpus: Option<f64>,
     /// `avail_bytes` is the cgroup's available memory, which was below the host's.
     pub cgroup_mem: bool,
 }
 
 impl Reading {
-    /// Bounds the reading by the cgroup's effective CPUs and available memory (from
-    /// [`super::cgroup::effective_slice`]), recording which limit is tighter than the host.
-    pub fn bound_by(&mut self, effective_cpus: Option<f64>, effective_avail: Option<u64>) {
-        if let Some(c) = effective_cpus.filter(|&c| c > 0.0 && c < self.cpus.max(1) as f64) {
-            self.cgroup_cpus = Some(c);
-        }
+    /// Bounds the reading's available memory by the cgroup's (from
+    /// [`super::cgroup::effective_slice`]), recording whether the cgroup was tighter than the host.
+    /// The CPU quota does not bind: `load1` is the host-wide load average, which counts every
+    /// cgroup's runnable tasks, so it cannot be compared to this cgroup's share (#1032).
+    pub fn bound_by(&mut self, effective_avail: Option<u64>) {
         if let Some(a) = effective_avail.filter(|&a| self.mem_known && a < self.avail_bytes) {
             self.avail_bytes = a;
             self.cgroup_mem = true;
@@ -83,16 +80,12 @@ pub struct Decision {
     pub load_limit: f64,
 }
 
-/// Go's `Decide`. A reading exactly at a threshold passes it. When a cgroup limit is tighter than
-/// the host the reason names it ("cgroup limit", "cgroup available memory").
+/// Go's `Decide`. A reading exactly at a threshold passes it. When the cgroup's available memory
+/// is tighter than the host's the reason says "cgroup available memory".
 pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
     let cpus = r.cpus.max(1);
-    let (cpu_count, cpu_text, limit_text) = match r.cgroup_cpus {
-        Some(c) => (c, fmt_g(c, 3), "the cgroup limit"),
-        None => (cpus as f64, cpus.to_string(), "the limit"),
-    };
     // The OS reports load to 2 decimals; round so 1.1 x 3 is 3.30, not 3.3000000000000003.
-    let limit = (t.max_load_per_cpu * cpu_count * 100.0).round() / 100.0;
+    let limit = (t.max_load_per_cpu * cpus as f64 * 100.0).round() / 100.0;
     let avail_gb = r.avail_bytes as f64 / GIB;
     let mem = if r.cgroup_mem { "cgroup available memory" } else { "available memory" };
     let (verdict, reason) = if r.mem_known && avail_gb < t.backoff_free_gb {
@@ -101,7 +94,7 @@ pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
         (
             Verdict::Hold,
             format!(
-                "1-minute load {} is at or above {limit_text} {} ({} x {cpu_text} CPUs)",
+                "1-minute load {} is at or above the limit {} ({} x {cpus} CPUs)",
                 fmt_f(r.load1, 2),
                 fmt_f(limit, 2),
                 fmt_g(t.max_load_per_cpu, 2)
@@ -116,7 +109,7 @@ pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
         (
             Verdict::Admit,
             format!(
-                "1-minute load {} is below {limit_text} {} and {mem} {} GiB is at least {} GiB",
+                "1-minute load {} is below the limit {} and {mem} {} GiB is at least {} GiB",
                 fmt_f(r.load1, 2),
                 fmt_f(limit, 2),
                 fmt_f(avail_gb, 1),

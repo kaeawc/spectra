@@ -3,7 +3,7 @@
   "reason": "cgroup available memory 2.0 GiB is below the backoff threshold 4.0 GiB",
   "exit_code": 4,
   "load1": 3.25,
-  "load_limit": 3.75,
+  "load_limit": 12,
   "cpus": 8,
   "available_gb": 16,
   "min_free_gb": 8,
