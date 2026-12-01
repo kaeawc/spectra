@@ -191,14 +191,27 @@ pub fn reparented(p: &Info) -> Vec<String> {
 ///
 /// - macOS: [`reparented`]'s rule, unchanged.
 /// - Linux: the parent is init (pid 1) or a child subreaper (`systemd --user`, which adopts the
-///   orphans of a user session), whoever owns `p`. Like the launchd case it is a heuristic:
-///   services started by either manager look the same.
+///   orphans of a user session), whoever owns `p`, and `p` is not a unit those managers started:
+///   a process whose cgroup is a `*.service` is one, and a manager's own `init.scope` is not
+///   adopted either. A subreaper's child also needs a known
+///   cgroup, since without one its own services (pipewire, portals, ...) look the same.
 pub fn reparented_on(os: Kind, p: &Info, parent: Option<&Info>) -> Vec<String> {
     let flagged = match os.resolve() {
-        Kind::Linux => p.pid > 1 && (p.ppid == 1 || parent.is_some_and(|q| q.pid == p.ppid && is_subreaper(q))),
+        Kind::Linux => p.pid > 1 && linux_adopted(p, parent),
         _ => p.ppid == 1 && p.uid != 0,
     };
     if flagged { vec![FLAG_REPARENTED.to_string()] } else { Vec::new() }
+}
+
+fn linux_adopted(p: &Info, parent: Option<&Info>) -> bool {
+    let unit = p.cgroup.rsplit('/').next().unwrap_or("");
+    if unit.ends_with(".service") || unit == "init.scope" {
+        return false;
+    }
+    if p.ppid == 1 {
+        return true;
+    }
+    !unit.is_empty() && parent.is_some_and(|q| q.pid == p.ppid && is_subreaper(q))
 }
 
 /// A per-user service manager, which sets `PR_SET_CHILD_SUBREAPER`: `systemd --user`.

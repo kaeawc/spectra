@@ -466,11 +466,39 @@ fn linux_subreaper_and_root_orphans() {
     root_owned.uid = 0;
     let procs = vec![
         Info { command: "systemd".into(), full_command_line: "/usr/lib/systemd/systemd --user".into(), ..proc(5, 1, 1, HOUR) },
-        proc(10, 5, 1, HOUR),
+        Info { cgroup: "/user.slice/user-501.slice/user@501.service/app.slice/app-gnome-terminal-1.scope".into(), ..proc(10, 5, 1, HOUR) },
         root_owned,
     ];
     let c = cwds([(10, "/r/wt"), (11, "/r/wt"), (5, "/home/me")]);
     let linux = Options { os: Kind::Linux, ..opts(&["/r"], None) };
     assert_eq!(pids(&find(&procs, &c, &linux).groups), [10, 11]);
     assert!(pids(&find(&procs, &c, &opts(&["/r"], None)).groups).is_empty());
+}
+
+// #1025 review: with the root at $HOME, `systemd --user` services (cwd = home) are not orphans;
+// a process left in a session scope is.
+#[test]
+fn linux_user_services_under_home_root_not_orphans() {
+    let unit = |pid: i64, cmd: &str, cg: &str| Info {
+        command: cmd.into(),
+        cgroup: format!("/user.slice/user-501.slice/user@501.service/{cg}"),
+        ..proc(pid, 5, 1, HOUR)
+    };
+    let procs = vec![
+        Info {
+            command: "systemd".into(),
+            full_command_line: "/lib/systemd/systemd --user".into(),
+            cgroup: "/user.slice/user-501.slice/user@501.service/init.scope".into(),
+            ..proc(5, 1, 1, HOUR)
+        },
+        unit(20, "pipewire", "session.slice/pipewire.service"),
+        unit(21, "wireplumber", "session.slice/wireplumber.service"),
+        unit(22, "xdg-desktop-portal", "app.slice/xdg-desktop-portal.service"),
+        unit(23, "gvfsd", "app.slice/gvfs-daemon.service"),
+        Info { command: "gvfsd-trash".into(), ..proc(24, 5, 1, HOUR) },
+        unit(30, "node", "app.slice/app-org.gnome.Terminal.slice/vte-spawn-1.scope"),
+    ];
+    let c: BTreeMap<i64, String> = procs.iter().map(|p| (p.pid, "/home/me".to_string())).collect();
+    let linux = Options { os: Kind::Linux, ..opts(&["/home/me"], None) };
+    assert_eq!(pids(&find(&procs, &c, &linux).groups), [30]);
 }

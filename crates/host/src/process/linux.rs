@@ -89,6 +89,7 @@ fn read_proc(s: &Seams<'_>, root: &str, pid: i64, boot: Option<i64>, now: Timest
     // Kernel threads have an empty cmdline; ps shows the comm in brackets.
     info.full_command_line = if cmdline.is_empty() { format!("[{}]", st.comm) } else { cmdline };
     (info.executable_path, info.executable_deleted) = read_exe_link(s.fs, &dir);
+    info.cgroup = s.fs.read(Path::new(&format!("{dir}/cgroup"))).map(|d| parse_cgroup(&d)).unwrap_or_default();
     if let Some(uid) = read_proc_uid(s.fs, &dir) {
         info.uid = uid;
         info.user = users.name(uid);
@@ -160,6 +161,24 @@ fn read_exe_link(fs: &dyn Fs, dir: &str) -> (String, bool) {
         Some(trimmed) => (trimmed.to_string(), true),
         None => (target, false),
     }
+}
+
+/// The unified (v2, `0::<path>`) cgroup of a `/proc/<pid>/cgroup`, else the v1 `name=systemd`
+/// hierarchy's; empty when neither is there.
+pub fn parse_cgroup(data: &[u8]) -> String {
+    let text = String::from_utf8_lossy(data);
+    let mut v1 = "";
+    for line in text.lines() {
+        let mut f = line.splitn(3, ':');
+        let (Some(id), Some(ctrl), Some(path)) = (f.next(), f.next(), f.next()) else { continue };
+        if id == "0" && ctrl.is_empty() {
+            return path.to_string();
+        }
+        if ctrl == "name=systemd" {
+            v1 = path;
+        }
+    }
+    v1.to_string()
 }
 
 /// Go's `readCmdline`: argv joined by spaces, or empty.

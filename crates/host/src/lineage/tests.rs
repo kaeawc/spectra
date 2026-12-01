@@ -137,12 +137,23 @@ fn linux_table() -> Vec<Info> {
     vec![
         Info { uid: 0, ..p(1, 0, "systemd", 1, 0.0) },
         Info { full_command_line: "/lib/systemd/systemd --user".into(), ..p(900, 1, "systemd", 1, 0.0) },
-        p(901, 900, "daemonized", 1, 0.0),
+        Info {
+            cgroup: "/user.slice/user-501.slice/user@501.service/app.slice/vte-spawn-1.scope".into(),
+            ..p(901, 900, "daemonized", 1, 0.0)
+        },
         Info { uid: 0, ..p(902, 1, "leftover", 1, 0.0) },
         p(903, 901, "kid", 1, 0.0),
         // Named systemd without --user: not a subreaper.
         p(904, 1, "systemd", 1, 0.0),
         p(905, 904, "other", 1, 0.0),
+        // Units the managers started, not adopted orphans.
+        Info {
+            cgroup: "/user.slice/user-501.slice/user@501.service/session.slice/pipewire.service".into(),
+            ..p(906, 900, "pipewire", 1, 0.0)
+        },
+        Info { uid: 0, cgroup: "/system.slice/ssh.service".into(), ..p(907, 1, "sshd", 1, 0.0) },
+        // A subreaper child whose cgroup is unknown is not flagged.
+        p(908, 900, "unknown", 1, 0.0),
     ]
 }
 
@@ -150,7 +161,7 @@ fn linux_table() -> Vec<Info> {
 #[test]
 fn linux_reparented_by_subreaper_or_init() {
     let procs = linux_table();
-    for (pid, want) in [(901, true), (902, true), (903, false), (905, false), (1, false)] {
+    for (pid, want) in [(901, true), (902, true), (903, false), (905, false), (1, false), (906, false), (907, false), (908, false)] {
         let got = build_on(Kind::Linux, &procs, pid).expect("build").flags;
         assert_eq!(got == [FLAG_REPARENTED], want, "pid {pid}: {got:?}");
     }
@@ -160,7 +171,7 @@ fn linux_reparented_by_subreaper_or_init() {
 #[test]
 fn darwin_reparented_unchanged() {
     let procs = linux_table();
-    for (pid, want) in [(901, false), (902, false), (900, true), (904, true)] {
+    for (pid, want) in [(901, false), (902, false), (900, true), (904, true), (906, false), (907, false)] {
         assert_eq!(build_on(Kind::Darwin, &procs, pid).expect("build").flags == [FLAG_REPARENTED], want, "pid {pid}");
         assert_eq!(build(&procs, pid).expect("build").flags == [FLAG_REPARENTED], want, "pid {pid}");
         assert_eq!(reparented(procs.iter().find(|x| x.pid == pid).expect("pid")) == [FLAG_REPARENTED], want, "pid {pid}");

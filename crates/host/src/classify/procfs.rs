@@ -76,13 +76,14 @@ fn read_stat(fs: &dyn Fs, procfs: &str, pid: i64) -> Option<Stat> {
 
 /// A non-root system account (`0 < uid < uid_min`) running with no controlling terminal under
 /// the system service manager (pid 1, or a `systemd`/`init` parent): `systemd-resolve`,
-/// `dbus-daemon`, `polkitd`. An unreadable stat decides nothing.
+/// `dbus-daemon`, `polkitd`. An unreadable stat, or one whose parent is not the listing's (a
+/// recycled pid), decides nothing.
 pub fn system_daemon(fs: &dyn Fs, procfs: &str, pid: i64, ppid: i64, uid: i64, uid_min: i64) -> bool {
     if pid <= 1 || uid <= 0 || uid >= uid_min {
         return false;
     }
     let Some(st) = read_stat(fs, procfs, pid) else { return false };
-    if st.tty_nr != 0 {
+    if st.tty_nr != 0 || st.ppid != ppid {
         return false;
     }
     ppid == 1 || read_stat(fs, procfs, ppid).is_some_and(|p| p.comm == "systemd" || p.comm == "init")

@@ -109,6 +109,11 @@ pub struct Info {
     pub signing: Option<Signing>,
     #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub evidence: Vec<String>,
+
+    /// Linux: the cgroup path from `/proc/<pid>/cgroup` (the v2 entry, else v1 `name=systemd`);
+    /// empty when unknown. Not part of any output; [`crate::lineage::reparented_on`] reads it.
+    #[serde(skip)]
+    pub cgroup: String,
 }
 
 /// Open descriptors grouped by `lsof` TYPE and path (Go's `FDBreakdown`).
