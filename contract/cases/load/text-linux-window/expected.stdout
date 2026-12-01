@@ -1,5 +1,5 @@
-verdict  ADMIT  1-minute load 3.25 is below the limit 12.00 and available memory 16.0 GiB is at least 8.0 GiB
-load     3.25  8 CPUs, limit 12.00
+verdict  HOLD  1-minute load 3.25 is at or above the cgroup limit 3.00 (1.5 x 2 CPUs)
+load     3.25  8 CPUs, limit 3.00
 memory   16.0 GiB available  min 8.0, backoff 4.0
 cgroup   v2 /agent.slice/job.scope  cpu quota 2.00  memory limit 8.0 GiB (4.0 available)  effective 2.00 CPUs  effective 4.0 GiB available  psi cpu 12.50% memory 0.25%
 cpu      measured over a 500 ms window

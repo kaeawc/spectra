@@ -247,8 +247,11 @@ fn cgroup_limits_show_beside_the_host_figures() {
         fs.set(k, v);
     }
     let (code, out, err) = run_load(&fs, &["--json", "--sample", "0"]);
-    assert_eq!(code, 0, "{err}");
+    // #1021: the cgroup's 4 GiB, not the host's 16, is what the verdict weighs.
+    assert_eq!(code, 3, "{err}");
     let m = json(&out);
+    assert_eq!(m["reason"].as_str(), Some("cgroup available memory 4.0 GiB is below the minimum 8.0 GiB"));
+    assert_eq!(m["load_limit"].as_f64(), Some(3.0));
     assert_eq!((m["cpus"].as_i64(), m["available_gb"].as_f64()), (Some(4), Some(16.0)), "host fields changed");
     let cg = &m["cgroup"];
     assert_eq!(
@@ -258,9 +261,69 @@ fn cgroup_limits_show_beside_the_host_figures() {
     assert_eq!((m["effective_cpus"].as_f64(), m["effective_available_bytes"].as_u64()), (Some(2.0), Some(4 << 30)));
 
     let (code, out, _) = run_load(&fs, &["--sample", "0"]);
-    assert_eq!(code, 0);
+    assert_eq!(code, 3);
     let want = "cgroup   v2 /job  cpu quota 2.00  memory limit 6.0 GiB (4.0 available)  effective 2.00 CPUs  effective 4.0 GiB available  psi cpu 3.00% memory 1.00%\n";
     assert!(out.contains(want), "text output lacks {want:?}:\n{out}");
+}
+
+const MEM64: &str = "MemAvailable: 67108864 kB\n";
+
+/// The keys of a JSON object, for pinning the document's shape.
+fn keys(v: &serde_json::Value) -> Vec<String> {
+    v.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default()
+}
+
+// #1021: memory.max=512M on a host with 64 GiB free admitted on the host figure; the cgroup's
+// slice now decides, and only the cgroup fields join the JSON.
+#[test]
+fn a_cgroup_memory_limit_binds_the_verdict() {
+    let fs = linux_fs("1.00 1 1 1/1 1", MEM64);
+    let (code, out, err) = run_load(&fs, &["--json", "--sample", "0"]);
+    assert_eq!(code, 0, "{err}");
+    let before = json(&out);
+    assert_eq!(before["verdict"].as_str(), Some("admit"));
+    assert!(before.get("cgroup").is_none(), "no cgroup on an unlimited host");
+
+    for (k, v) in [
+        ("/proc/self/cgroup", "0::/job\n"),
+        ("/sys/fs/cgroup/job/cgroup.controllers", "cpu memory\n"),
+        ("/sys/fs/cgroup/job/memory.max", "536870912\n"),
+        ("/sys/fs/cgroup/job/memory.current", "268435456\n"),
+        ("/sys/fs/cgroup/job/memory.stat", "inactive_file 0\n"),
+    ] {
+        fs.set(k, v);
+    }
+    let (code, out, err) = run_load(&fs, &["--json", "--sample", "0"]);
+    assert_eq!(code, 4, "{err}");
+    let after = json(&out);
+    assert_eq!((after["verdict"].as_str(), after["exit_code"].as_i64()), (Some("backoff"), Some(4)));
+    assert_eq!(after["reason"].as_str(), Some("cgroup available memory 0.2 GiB is below the backoff threshold 4.0 GiB"));
+    assert_eq!((after["cpus"].as_i64(), after["available_gb"].as_f64(), after["load_limit"].as_f64()), (Some(4), Some(64.0), Some(6.0)));
+    assert_eq!(after["effective_available_bytes"].as_u64(), Some(256 << 20));
+    let mut want = keys(&before);
+    want.extend(["cgroup".to_string(), "effective_available_bytes".to_string()]);
+    let mut got = keys(&after);
+    want.sort();
+    got.sort();
+    assert_eq!(got, want, "only the cgroup fields join the document");
+
+    let (code, out, _) = run_load(&fs, &["--sample", "0"]);
+    assert_eq!(code, 4);
+    assert!(out.starts_with("verdict  BACKOFF  cgroup available memory 0.2 GiB"), "{out}");
+}
+
+// #1021: a kernel thread's comm is a name, not a path.
+#[test]
+fn kernel_thread_families_keep_the_full_name() {
+    let fs = linux_fs("1.00 1 1 1/1 1", MEM16);
+    add_proc(&fs, &proc(20, "kworker/0:0H-events_highpri", 2, 200_000, 100, None));
+    fs.set("/proc/20/cmdline", "");
+    let (code, out, err) = run_load(&fs, &["--json", "--sample", "0"]);
+    assert_eq!(code, 0, "{err}");
+    let m = json(&out);
+    let names: Vec<&str> = m["families"].as_array().into_iter().flatten().filter_map(|f| f["name"].as_str()).collect();
+    assert!(names.contains(&"kworker/0:0H-events_highpri"), "{names:?}");
+    assert!(!names.iter().any(|n| *n == "0:0H-events_highpri" || *n == "0"), "{names:?}");
 }
 
 // Go: TestRunLoadRelativeRoot.

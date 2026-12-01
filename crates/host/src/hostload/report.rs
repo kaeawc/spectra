@@ -57,8 +57,8 @@ pub struct Report {
     pub cpu_basis: String,
     pub elapsed_ms: i64,
     pub process_count: i64,
-    /// Present only on Linux when a cgroup limit applies; the verdict still uses the host-wide
-    /// figures.
+    /// Present only on Linux when a cgroup limit applies. `cpus` and `available_gb` stay the
+    /// host's; the verdict and `load_limit` use the effective figures when they are tighter.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cgroup: Option<Cgroup>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -183,6 +183,10 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
             reading.mem_known = true;
         }
     }
+    let cgroup = deps.host.cgroup();
+    let (effective_cpus, effective_available_bytes) = effective_slice(cgroup.as_ref(), &reading);
+    let host = reading;
+    reading.bound_by(effective_cpus, effective_available_bytes);
     let dec = decide(
         &reading,
         &Thresholds { max_load_per_cpu: opts.max_load_per_cpu, min_free_gb: opts.min_free_gb, backoff_free_gb: opts.backoff_free_gb },
@@ -201,16 +205,14 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
     let Analysis { top_cpu, top_rss, families, dirs, unknown, cause, devices } = an;
     let elapsed = process::sub_nanos(deps.clock.now().as_nanosecond(), start.as_nanosecond());
     let spotlight = root_spotlight(deps, &cause, &root_list);
-    let cgroup = deps.host.cgroup();
-    let (effective_cpus, effective_available_bytes) = effective_slice(cgroup.as_ref(), &reading);
     Ok(Report {
         verdict: dec.verdict.as_str().to_string(),
         reason: dec.reason,
         exit_code: dec.verdict.exit_code(),
-        load1: reading.load1,
+        load1: host.load1,
         load_limit: dec.load_limit,
-        cpus: reading.cpus,
-        available_gb: reading.mem_known.then(|| reading.avail_bytes as f64 / (1u64 << 30) as f64),
+        cpus: host.cpus,
+        available_gb: host.mem_known.then(|| host.avail_bytes as f64 / (1u64 << 30) as f64),
         min_free_gb: opts.min_free_gb,
         backoff_free_gb: opts.backoff_free_gb,
         cause,

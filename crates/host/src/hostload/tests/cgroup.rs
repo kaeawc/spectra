@@ -155,7 +155,7 @@ fn effective_slice_is_the_tighter_of_host_and_cgroup() {
         memory_available_bytes: avail,
         ..Cgroup::default()
     };
-    let r = |cpus, avail_bytes, mem_known| Reading { load1: 0.0, cpus, avail_bytes, mem_known };
+    let r = |cpus, avail_bytes, mem_known| Reading { load1: 0.0, cpus, avail_bytes, mem_known, ..Reading::default() };
     let cases = [
         ("no cgroup", None, r(8, 100, true), None, None),
         ("quota below host", Some(cg(Some(2.5), None, None)), r(8, 0, false), Some(2.5), None),

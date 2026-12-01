@@ -1,9 +1,9 @@
 {
-  "verdict": "admit",
-  "reason": "1-minute load 3.25 is below the limit 12.00 and available memory 16.0 GiB is at least 8.0 GiB",
-  "exit_code": 0,
+  "verdict": "backoff",
+  "reason": "cgroup available memory 2.0 GiB is below the backoff threshold 4.0 GiB",
+  "exit_code": 4,
   "load1": 3.25,
-  "load_limit": 12,
+  "load_limit": 3.75,
   "cpus": 8,
   "available_gb": 16,
   "min_free_gb": 8,
