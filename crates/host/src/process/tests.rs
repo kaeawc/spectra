@@ -430,6 +430,7 @@ fn proc_fixture() -> std::path::PathBuf {
     w("1234/stat", "1234 (my (proc)) S 1 1234 1234 0 -1 4194560 100 0 0 0 50 30 0 0 20 0 8 0 1000 123456789 2048 0 0 0 0 0 0 0 0\n");
     w("1234/status", "Name:\tmy (proc)\nUid:\t1000\t1000\t1000\t1000\n");
     w("1234/cmdline", "/usr/bin/myproc\0--flag\0value\0");
+    w("1234/cgroup", "0::/user.slice/user-1000.slice/session-2.scope\n");
     w("2/stat", "2 (kthreadd) S 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 5 0 0 0 0 0 0 0 0 0\n");
     w("2/status", "Uid:\t0\t0\t0\t0\n");
     w("2/cmdline", "");
@@ -460,7 +461,17 @@ fn linux_procs_from_procfs() {
     assert_eq!(p.start_time.instant.as_second(), 1_600_000_010);
     let k = procs.iter().find(|p| p.pid == 2).expect("pid 2");
     assert_eq!(k.full_command_line, "[kthreadd]");
+    assert_eq!((p.cgroup.as_str(), k.cgroup.as_str()), ("/user.slice/user-1000.slice/session-2.scope", ""));
     std::fs::remove_dir_all(root).expect("cleanup");
+}
+
+// #1025: the reparent rule reads the cgroup; v2 wins over v1's name=systemd hierarchy.
+#[test]
+fn cgroup_v2_then_v1_systemd() {
+    assert_eq!(linux::parse_cgroup(b"0::/system.slice/ssh.service\n"), "/system.slice/ssh.service");
+    assert_eq!(linux::parse_cgroup(b"12:cpu,cpuacct:/x\n1:name=systemd:/user.slice/a.scope\n"), "/user.slice/a.scope");
+    assert_eq!(linux::parse_cgroup(b"1:name=systemd:/v1\n0::/v2\n"), "/v2");
+    assert_eq!(linux::parse_cgroup(b""), "");
 }
 
 // #1016: Linux mem_percent is rss / MemTotal from <proc>/meminfo (8192 KiB of 1 GiB = 0.78125%).

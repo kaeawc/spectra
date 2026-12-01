@@ -49,6 +49,8 @@ fn non_root_system_daemons_are_system() {
         ("parent is a shell", mk(604, 700, 998, "/usr/bin/sleeper"), Role::Cli),
         ("parent is the service manager", mk(605, 701, 998, "/usr/libexec/helper"), Role::System),
         ("no stat", mk(606, 1, 998, "/usr/bin/gone"), Role::Cli),
+        // The listing says pid 1 is the parent; stat says 700: a recycled pid.
+        ("recycled pid", mk(604, 1, 998, "/usr/bin/sleeper"), Role::Cli),
     ];
     for (name, input, want) in cases {
         let r = classify_one(&c, input);

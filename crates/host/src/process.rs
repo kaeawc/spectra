@@ -109,6 +109,11 @@ pub struct Info {
     pub signing: Option<Signing>,
     #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub evidence: Vec<String>,
+
+    /// Linux: the cgroup path from `/proc/<pid>/cgroup` (the v2 entry, else v1 `name=systemd`);
+    /// empty when unknown. Not part of any output; [`crate::lineage::reparented_on`] reads it.
+    #[serde(skip)]
+    pub cgroup: String,
 }
 
 /// Open descriptors grouped by `lsof` TYPE and path (Go's `FDBreakdown`).
@@ -649,11 +654,6 @@ pub trait Collector {
     fn os(&self) -> Kind {
         Kind::Unknown
     }
-
-    /// The pid's cgroup path on Linux ([`crate::lineage::read_cgroup`]); `None` when unknown.
-    fn cgroup(&self, _pid: i64) -> Option<String> {
-        None
-    }
 }
 
 impl<F: Fn(&CollectOptions) -> Vec<Info>> Collector for F {
@@ -672,10 +672,6 @@ impl Collector for SystemCollector<'_> {
 
     fn os(&self) -> Kind {
         self.0.os
-    }
-
-    fn cgroup(&self, pid: i64) -> Option<String> {
-        (self.0.os.resolve() == Kind::Linux).then(|| crate::lineage::read_cgroup(self.0.fs, self.0.proc_fs, pid)).flatten()
     }
 }
 

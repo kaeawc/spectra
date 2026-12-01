@@ -31,8 +31,6 @@ pub type StatFn<'a> = &'a dyn Fn(&str) -> io::Result<()>;
 pub struct Options<'a> {
     /// Picks the reparent rule ([`lineage::reparented_on`]); [`Kind::Unknown`] is the host.
     pub os: Kind,
-    /// Looks up a pid's cgroup for the Linux rule; `None` reads none.
-    pub cgroup: Option<lineage::CgroupFn<'a>>,
     pub roots: Vec<hostload::Root>,
     pub min_age: Duration,
     pub now: GoTime,
@@ -103,7 +101,7 @@ pub fn find(procs: &[Info], cwds: &BTreeMap<i64, String>, opts: &Options<'_>) ->
     let by_pid: HashMap<i64, &Info> = procs.iter().map(|p| (p.pid, p)).collect();
     for p in procs {
         if excluded.contains_key(&p.pid)
-            || lineage::reparented_on(opts.os, p, by_pid.get(&p.ppid).copied(), opts.cgroup).is_empty()
+            || lineage::reparented_on(opts.os, p, by_pid.get(&p.ppid).copied()).is_empty()
             || too_young(p, opts)
         {
             continue;

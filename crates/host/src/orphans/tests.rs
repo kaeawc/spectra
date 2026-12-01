@@ -32,7 +32,6 @@ fn proc(pid: i64, ppid: i64, rss: i64, age_secs: i64) -> Info {
 fn opts<'a>(roots: &[&str], stat: Option<StatFn<'a>>) -> Options<'a> {
     Options {
         os: Kind::Darwin,
-        cgroup: None,
         roots: roots.iter().map(|r| Root { path: r.to_string(), resolved: r.to_string() }).collect(),
         min_age: Duration::from_secs(60),
         now: now(),
@@ -434,7 +433,6 @@ fn build_report_defaults_and_no_daemon() {
     let spy = Spy(&asked);
     let deps = ReportDeps {
         os: Kind::Darwin,
-        cgroup: None,
         procs: &procs,
         cwds: &cw,
         stat: &stat,
@@ -464,30 +462,54 @@ fn build_report_defaults_and_no_daemon() {
 // and a root-owned one reparented to init is too; services are not. macOS keeps Go's rule.
 #[test]
 fn linux_subreaper_and_root_orphans() {
+    let user = "/user.slice/user-1000.slice/user@1000.service";
     let mut root_owned = proc(11, 1, 1, HOUR);
     root_owned.uid = 0;
     let procs = vec![
-        Info { command: "systemd".into(), full_command_line: "/usr/lib/systemd/systemd --user".into(), ..proc(5, 1, 1, HOUR) },
-        proc(10, 5, 1, HOUR),
+        Info {
+            command: "systemd".into(),
+            full_command_line: "/usr/lib/systemd/systemd --user".into(),
+            cgroup: format!("{user}/init.scope"),
+            ..proc(5, 1, 1, HOUR)
+        },
+        Info { cgroup: format!("{user}/app.slice/vte-spawn-9.scope"), ..proc(10, 5, 1, HOUR) },
         root_owned,
         // A user service the manager started, running in $HOME: not an orphan.
-        proc(12, 5, 1, HOUR),
+        Info { cgroup: format!("{user}/app.slice/app-org.freedesktop.portal.Desktop.service"), ..proc(12, 5, 1, HOUR) },
         // A system service started by init.
-        proc(13, 1, 1, HOUR),
+        Info { cgroup: "/system.slice/cron.service".into(), ..proc(13, 1, 1, HOUR) },
     ];
-    let cg = |pid: i64| -> Option<String> {
-        let user = "/user.slice/user-1000.slice/user@1000.service";
-        Some(match pid {
-            5 => format!("{user}/init.scope"),
-            10 => format!("{user}/app.slice/vte-spawn-9.scope"),
-            12 => format!("{user}/app.slice/app-org.freedesktop.portal.Desktop.service"),
-            13 => "/system.slice/cron.service".into(),
-            _ => return None,
-        })
-    };
-    let c = cwds([(10, "/home/me"), (11, "/home/me"), (12, "/home/me"), (13, "/home/me"), (5, "/home/me")]);
-    let linux = Options { os: Kind::Linux, cgroup: Some(&cg), ..opts(&["/home/me"], None) };
+    let c: BTreeMap<i64, String> = procs.iter().map(|p| (p.pid, "/home/me".to_string())).collect();
+    let linux = Options { os: Kind::Linux, ..opts(&["/home/me"], None) };
     assert_eq!(pids(&find(&procs, &c, &linux).groups), [10, 11]);
     // macOS: Go's rule, a non-root child of pid 1.
     assert_eq!(pids(&find(&procs, &c, &opts(&["/home/me"], None)).groups), [5, 13]);
+}
+
+// #1025 review: with the root at $HOME, `systemd --user` services (cwd = home) are not orphans;
+// a process left in a session scope is.
+#[test]
+fn linux_user_services_under_home_root_not_orphans() {
+    let unit = |pid: i64, cmd: &str, cg: &str| Info {
+        command: cmd.into(),
+        cgroup: format!("/user.slice/user-501.slice/user@501.service/{cg}"),
+        ..proc(pid, 5, 1, HOUR)
+    };
+    let procs = vec![
+        Info {
+            command: "systemd".into(),
+            full_command_line: "/lib/systemd/systemd --user".into(),
+            cgroup: "/user.slice/user-501.slice/user@501.service/init.scope".into(),
+            ..proc(5, 1, 1, HOUR)
+        },
+        unit(20, "pipewire", "session.slice/pipewire.service"),
+        unit(21, "wireplumber", "session.slice/wireplumber.service"),
+        unit(22, "xdg-desktop-portal", "app.slice/xdg-desktop-portal.service"),
+        unit(23, "gvfsd", "app.slice/gvfs-daemon.service"),
+        Info { command: "gvfsd-trash".into(), ..proc(24, 5, 1, HOUR) },
+        unit(30, "node", "app.slice/app-org.gnome.Terminal.slice/vte-spawn-1.scope"),
+    ];
+    let c: BTreeMap<i64, String> = procs.iter().map(|p| (p.pid, "/home/me".to_string())).collect();
+    let linux = Options { os: Kind::Linux, ..opts(&["/home/me"], None) };
+    assert_eq!(pids(&find(&procs, &c, &linux).groups), [30]);
 }

@@ -76,10 +76,8 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
         ..OriginSource::default()
     });
     let origins: &dyn spectra_host::orphans::OriginsSource = if daemon_disabled(ctx) { &disabled } else { ctx.origins.as_ref() };
-    let cgroup = |pid: i64| spectra_host::lineage::read_cgroup(ctx.fs.as_ref(), seams.proc_fs, pid);
     let deps = ReportDeps {
         os,
-        cgroup: Some(&cgroup),
         procs: &procs,
         cwds: &cwds,
         stat: &stat,
