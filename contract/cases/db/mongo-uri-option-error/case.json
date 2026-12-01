@@ -1,0 +1,9 @@
+{
+  "args": [
+    "db",
+    "overview",
+    "--dsn",
+    "mongodb://h/db?tlsCertificateKeyFilePassword=s3;cret"
+  ],
+  "root": false
+}

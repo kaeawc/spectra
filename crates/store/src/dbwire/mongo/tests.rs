@@ -43,6 +43,14 @@ fn parses_connection_strings() {
     assert_eq!(e, "dbinspect: connect mongodb://u:[redacted]@h/?tls=maybe: error parsing uri: invalid value for boolean option: maybe");
 }
 
+/// Go's `TestConnectMongoParseErrorHidesQuery`: the query segment that cannot be split is never
+/// echoed, whatever part of a secret it holds.
+#[test]
+fn parse_error_hides_the_query_segment() {
+    let e = connect("mongodb://h/db?tlsCertificateKeyFilePassword=s3;cret", Duration::from_secs(1)).err().expect("a value").to_string();
+    assert_eq!(e, "dbinspect: connect [redacted]: error parsing uri: invalid option");
+}
+
 #[test]
 fn formats_command_errors_like_the_driver() {
     let d = Doc(vec![

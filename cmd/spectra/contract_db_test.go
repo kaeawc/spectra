@@ -607,6 +607,7 @@ func TestContractDbCases(t *testing.T) {
 		"redis-url-parse-error":             {args: []string{"db", "overview", "--dsn", "redis://:s3cret@cache:port/0"}},
 		"redis-url-slash-password-error":    {args: []string{"db", "overview", "--dsn", "redis://:12/s3cret@h"}},
 		"redis-url-database-error":          {args: []string{"db", "overview", "--dsn", "redis://:s3cret@cache:6379/x"}},
+		"mongo-uri-option-error":            {args: []string{"db", "overview", "--dsn", "mongodb://h/db?tlsCertificateKeyFilePassword=s3;cret"}},
 		"sqlite-url-parse-error":            {args: []string{"db", "overview", "--dsn", "sqlite://:s3cret@h/x%zz.db"}},
 		"sqlite-sample-missing":             {args: []string{"db", "sample", "--dsn", "data/app.db", "nope"}, root: true},
 		"sqlite-dsn-no-path":                {args: []string{"db", "schema", "--dsn", "sqlite://"}, root: true},

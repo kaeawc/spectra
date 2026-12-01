@@ -101,7 +101,7 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
     let db = unescape(db)?;
     cfg.auth_source = if db.is_empty() { "admin".into() } else { db };
     for kv in query.split(['&', ';']).filter(|kv| !kv.is_empty()) {
-        let (k, v) = kv.split_once('=').ok_or_else(|| format!("invalid option {kv}"))?;
+        let (k, v) = kv.split_once('=').ok_or_else(|| "invalid option".to_string())?;
         let v = unescape(v)?;
         match k.to_ascii_lowercase().as_str() {
             "authsource" => cfg.auth_source = v,
