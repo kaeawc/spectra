@@ -12,7 +12,7 @@ use spectra_mcp::{Config, Server, tools};
 /// Go's release builds do with `-ldflags -X main.version`; source builds report "dev".
 const VERSION: &str = match option_env!("SPECTRA_VERSION") {
     Some(v) => v,
-    None => "dev",
+    None => spectra_cli::api::DEV_VERSION,
 };
 
 /// What the command line asks for.
@@ -27,7 +27,8 @@ enum Action {
     Usage(Option<String>, u8),
 }
 
-/// Go's `flag.Parse` over `-version`, `-verbose` and its alias `-v` (each also with `--`).
+/// Go's `flag.Parse` over `-version`, `-verbose` and its alias `-v` (each also with `--`), plus
+/// `-V` for `-version` (Rust-only, #1001; left out of the usage text to keep Go's).
 fn parse(args: &[String]) -> Action {
     let (mut version, mut verbose) = (false, false);
     for arg in args {
@@ -50,7 +51,7 @@ fn parse(args: &[String]) -> Action {
             }
         };
         match name {
-            "version" => version = on,
+            "version" | "V" => version = on,
             "verbose" | "v" => verbose = on,
             "h" | "help" => return Action::Usage(None, 0),
             _ => return Action::Usage(Some(format!("flag provided but not defined: -{name}")), 2),
@@ -161,5 +162,12 @@ mod tests {
         assert_eq!(parse(&args(&["-x"])), Action::Usage(Some("flag provided but not defined: -x".into()), 2));
         assert_eq!(parse(&args(&["---x"])), Action::Usage(Some("bad flag syntax: ---x".into()), 2));
         assert_eq!(parse(&args(&["-v=maybe"])), Action::Usage(Some("invalid boolean value \"maybe\" for -v: parse error".into()), 2));
+    }
+
+    #[test]
+    fn capital_v_is_version() {
+        assert_eq!(parse(&args(&["-V"])), Action::Version);
+        assert_eq!(parse(&args(&["--V", "-v"])), Action::Version);
+        assert_eq!(parse(&args(&["-V=false"])), Action::Serve { verbose: false });
     }
 }
