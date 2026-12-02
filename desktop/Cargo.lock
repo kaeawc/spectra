@@ -1735,9 +1735,7 @@ dependencies = [
 name = "kae-spectra-sys"
 version = "0.3.0"
 dependencies = [
- "block2 0.6.2",
  "libc",
- "objc2 0.6.5",
 ]
 
 [[package]]

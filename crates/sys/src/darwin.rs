@@ -1,7 +1,6 @@
 //! macOS calls that the Go build made through cgo (`internal/memstate`, `internal/sysinfo`,
 //! `internal/process`).
 
-pub mod focus;
 pub mod ioreport;
 pub mod mounts;
 
