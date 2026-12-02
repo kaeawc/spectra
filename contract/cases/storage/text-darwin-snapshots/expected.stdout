@@ -10,7 +10,7 @@ volumes (3):
     snapshots (2):
       tm_local      com.apple.TimeMachine.2026-11-22-120000.local 2026-11-22 12:00:00
       unknown       manual 2026-11-20 08:30:00
-  /Volumes/Backup                 465.8 GB     95.4 GB    370.4 GB  20%
+  /Volumes/Backup Drive           465.8 GB     95.4 GB    370.4 GB  20%
 
 mounts (9):
   MOUNT                         FS      ROLE             USED     PCT  FLAGS
