@@ -96,6 +96,28 @@ fn install_and_uninstall_drive_the_service_manager() {
     }
 }
 
+// #1023: a failed reload puts back the unit file install replaced, and leaves no new one.
+#[test]
+fn failed_linux_install_restores_the_previous_unit() {
+    const UNIT: &str = "/home/test/.config/systemd/user/spectra-daemon.service";
+    for previous in [Some(b"old unit\n".to_vec()), None] {
+        let runner = FakeRunner::new();
+        runner.on(Box::new(|c| c.args.iter().any(|a| a == "daemon-reload")), Output { exit_code: 1, ..Output::default() });
+        let mut src = FixedDaemon::default();
+        if let Some(p) = &previous {
+            src.files.insert(UNIT.into(), p.clone());
+        }
+        let log = src.log.clone();
+        let ctx = Ctx { runner: Arc::new(runner), ..ctx_with(Kind::Linux, src) };
+        assert_eq!(run_on(&ctx, &["daemon", "install"]), (1, String::new(), "systemctl reload: exit status 1\n".into()));
+        let last = log.entries().last().cloned().expect("a rollback");
+        match &previous {
+            Some(p) => assert_eq!((last.op.as_str(), last.path.as_str(), last.data.as_bytes()), ("write", UNIT, p.as_slice())),
+            None => assert_eq!((last.op.as_str(), last.path.as_str()), ("remove", UNIT)),
+        }
+    }
+}
+
 // Go: TestDaemonLogsTail.
 #[test]
 fn logs_tail() {
