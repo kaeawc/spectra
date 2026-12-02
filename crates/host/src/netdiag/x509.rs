@@ -1152,6 +1152,10 @@ fn check_authority_info_access(e: &Extension<'_>) -> Result<(), String> {
     Ok(())
 }
 
+/// Longest serial number accepted, in octets. RFC 5280 allows 20; the decimal conversion is
+/// quadratic, so a hostile server's multi-kilobyte serial would otherwise cost seconds of CPU.
+const MAX_SERIAL_LEN: usize = 256;
+
 /// A non-negative INTEGER's magnitude in decimal.
 fn decimal(magnitude: &[u8]) -> String {
     let mut digits: Vec<u64> = vec![0];
@@ -1202,6 +1206,9 @@ impl Certificate {
         let serial = t.expect(der::INTEGER).filter(|i| der::integer_is_minimal(i.value)).ok_or("x509: malformed serial number")?.value;
         if serial[0] & 0x80 != 0 {
             return Err("x509: negative serial number".into());
+        }
+        if serial.len() > MAX_SERIAL_LEN {
+            return Err("x509: serial number too long".into());
         }
         let serial = decimal(serial);
 

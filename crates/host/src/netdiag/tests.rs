@@ -351,3 +351,65 @@ fn host_probes_dial_and_handshake_on_loopback() {
     assert!(!h.error.is_empty() && h.chain.is_empty(), "{h:?}");
     let _ = server.join();
 }
+
+/// DER length header for `n` content octets.
+fn der_len(n: usize) -> Vec<u8> {
+    match n {
+        0..=127 => vec![n as u8],
+        128..=255 => vec![0x81, n as u8],
+        _ => vec![0x82, (n >> 8) as u8, n as u8],
+    }
+}
+
+/// One TLV at the start of `b`: (header length, content length).
+fn tlv(b: &[u8]) -> (usize, usize) {
+    match b[1] {
+        n if n < 0x80 => (2, n as usize),
+        0x81 => (3, b[2] as usize),
+        _ => (4, (usize::from(b[2]) << 8) | usize::from(b[3])),
+    }
+}
+
+fn wrap(tag: u8, body: &[u8]) -> Vec<u8> {
+    let mut out = vec![tag];
+    out.extend(der_len(body.len()));
+    out.extend_from_slice(body);
+    out
+}
+
+/// `der` with its serial number replaced by `serial` octets, outer lengths fixed up.
+fn with_serial(der: &[u8], serial: &[u8]) -> Vec<u8> {
+    let (ch, cl) = tlv(der);
+    let cert_body = &der[ch..ch + cl];
+    let (th, tl) = tlv(cert_body);
+    let tbs = &cert_body[th..th + tl];
+    let mut off = 0;
+    if tbs[0] == 0xa0 {
+        let (h, l) = tlv(tbs);
+        off = h + l;
+    }
+    let (sh, sl) = tlv(&tbs[off..]);
+    let mut new_tbs = tbs[..off].to_vec();
+    new_tbs.extend(wrap(0x02, serial));
+    new_tbs.extend_from_slice(&tbs[off + sh + sl..]);
+    let mut body = wrap(0x30, &new_tbs);
+    body.extend_from_slice(&cert_body[th + tl..]);
+    wrap(0x30, &body)
+}
+
+#[test]
+fn serial_length_is_capped() {
+    let name = certs().keys().next().cloned().expect("a cert");
+    let pem = certs().remove(&name).expect("pem");
+    let der = pem_certificates(pem.as_bytes()).remove(0);
+
+    let mut ok = vec![0x7f];
+    ok.extend(std::iter::repeat_n(0xff, 255));
+    let parsed = Certificate::parse(&with_serial(&der, &ok)).expect("256-octet serial parses");
+    assert!(parsed.serial.starts_with("1"), "{}", parsed.serial);
+
+    let mut big = vec![0x7f];
+    big.extend(std::iter::repeat_n(0xff, 60_000));
+    let err = Certificate::parse(&with_serial(&der, &big)).expect_err("60 KB serial is refused");
+    assert_eq!(err, "x509: serial number too long");
+}
