@@ -442,3 +442,35 @@ fn process_bytes_errors() {
     missing.on_error(match_prefix("nettop", &[]), "exec: \"nettop\": executable file not found in $PATH");
     assert!(collect_process_bytes(&missing, Duration::from_secs(1), &Cmd::default()).expect_err("missing").missing);
 }
+
+#[test]
+fn ss_listen_scope_id_outside_brackets() {
+    let tcp = "State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\nLISTEN 0 4096 [fe80::a00:27ff:fe8e:8aa8]%enp0s3:546 [::]:*\nLISTEN 0 4096 [fe80::1]%eth0:546 [::]:*\nLISTEN 0 128 [::]:22 [::]:*\nLISTEN 0 4096 127.0.0.1%lo:53 0.0.0.0:*\n";
+    let t = parse_ss_listen(tcp, "tcp");
+    let addrs: Vec<&str> = t.iter().map(|p| p.local_addr.as_str()).collect();
+    assert_eq!(addrs, ["fe80::a00:27ff:fe8e:8aa8", "fe80::1", "::", "127.0.0.1"]);
+}
+
+#[test]
+fn hosts_defaults_linux_fedora_and_opensuse() {
+    let fedora = "127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4\n::1         localhost localhost.localdomain localhost6 localhost6.localdomain6\n";
+    assert!(hosts(fedora, HOSTS_DEFAULTS_LINUX).is_empty());
+    assert!(hosts("::1 localhost ipv6-localhost ipv6-loopback\n", HOSTS_DEFAULTS_LINUX).is_empty());
+}
+
+#[test]
+fn hosts_defaults_darwin_unchanged() {
+    assert_eq!(
+        HOSTS_DEFAULTS_DARWIN,
+        &[("127.0.0.1", None), ("255.255.255.255", None), ("::1", None), ("fe80::1%lo0", None)] as HostsDefaults
+    );
+    assert_eq!(hosts("127.0.0.1 localhost4\n", HOSTS_DEFAULTS_DARWIN).len(), 0);
+}
+
+#[test]
+fn resolv_conf_cuts_at_semicolon_and_whitespace() {
+    assert_eq!(
+        parse_resolv_conf("nameserver 1.1.1.1 ; cloudflare\nnameserver 8.8.8.8 extra\nnameserver 9.9.9.9;x\n"),
+        ["1.1.1.1", "8.8.8.8", "9.9.9.9"]
+    );
+}

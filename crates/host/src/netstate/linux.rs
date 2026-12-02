@@ -84,7 +84,9 @@ pub fn parse_resolv_conf(data: &str) -> Vec<String> {
             continue;
         }
         let Some(rest) = line.strip_prefix("nameserver") else { continue };
-        let ip = rest.split('#').next().unwrap_or_default().trim();
+        // glibc ends the value at the first `#` or `;`, then at whitespace.
+        let value = rest.split(['#', ';']).next().unwrap_or_default();
+        let ip = value.split_whitespace().next().unwrap_or_default();
         if !ip.is_empty() && !out.iter().any(|s| s == ip) {
             out.push(ip.to_string());
         }
@@ -266,8 +268,9 @@ fn split_host_port(s: &str) -> Option<(String, i64)> {
     }
     let p = crate::goerr::parse_int(&s[idx + 1..]).ok().filter(|&p| p > 0)?;
     // ss prints IPv6 as `[::]` and link-local or loopback addresses with a `%iface` scope id.
-    let host = s[..idx].trim_start_matches('[').trim_end_matches(']');
-    let host = host.split('%').next().unwrap_or_default();
+    // The scope id sits outside the brackets (`[fe80::1]%eth0:546`), so cut it before unbracketing.
+    let host = s[..idx].split('%').next().unwrap_or_default();
+    let host = host.trim_start_matches('[').trim_end_matches(']');
     Some((if host.is_empty() || host == "*" { "*".to_string() } else { host.to_string() }, p))
 }
 
