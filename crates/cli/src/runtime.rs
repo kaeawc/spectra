@@ -216,6 +216,7 @@ mod bun_tests {
                 ctime: None,
                 nlink: 1,
                 blocks: 0,
+                uid: 0,
             })
         }
         fn read_link(&self, _: &Path) -> io::Result<PathBuf> {
