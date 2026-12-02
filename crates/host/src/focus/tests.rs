@@ -105,3 +105,15 @@ fn the_new_fields_are_absent_from_json_until_set() {
     let json = serde_json::to_string(&p).expect("json");
     assert!(json.ends_with(r#","focused":true,"last_focused_at":"1970-01-01T00:00:00Z"}"#), "{json}");
 }
+
+/// A long-lived process reads no front app of its own: the daemon's focused app and stamps stand.
+#[test]
+fn without_a_local_reading_the_daemons_focused_app_is_used() {
+    let recorded = Recorded { focused: Some(app(1)), processes: vec![stamp(1, 0, 90), stamp(2, 0, 80)] };
+    let src = FixedFocus { frontmost: None, recorded: Some(recorded) };
+    let mut procs = vec![proc(1, 0), proc(2, 0)];
+    annotate(&mut procs, &read(Kind::Darwin, &src, now(), &jiff::tz::TimeZone::UTC));
+    assert!(procs[0].focused && !procs[1].focused);
+    assert_eq!(procs[0].last_focused_at, Some(at(100)));
+    assert_eq!(procs[1].last_focused_at, Some(at(80)));
+}

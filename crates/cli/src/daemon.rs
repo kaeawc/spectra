@@ -595,10 +595,21 @@ impl spectra_host::orphans::OriginsSource for DaemonOrigins {
 pub struct DaemonFocus {
     pub env: Arc<dyn spectra_base::env::Env>,
     pub os: Kind,
+    /// Read the front app in this process. Only a short-lived one (the CLI) should: AppKit
+    /// refreshes the value on the main run loop, which a long-lived server (`spectra-mcp`) never
+    /// spins, so its reading would stay at the first app it saw. Without it, only the daemon's
+    /// focused app is reported.
+    pub local: bool,
 }
+
+/// How long `spectra process` waits for the daemon's stamps.
+const FOCUS_TIMEOUT: Duration = Duration::from_secs(1);
 
 impl spectra_host::focus::FocusSource for DaemonFocus {
     fn frontmost(&self) -> Option<spectra_host::focus::FocusedApp> {
+        if !self.local {
+            return None;
+        }
         spectra_host::focus::FocusSource::frontmost(&spectra_host::focus::HostFocus)
     }
 
@@ -612,6 +623,6 @@ impl spectra_host::focus::FocusSource for DaemonFocus {
         };
         let paths = paths::default_paths(self.env.as_ref(), &|| home.clone(), self.os.resolve()).ok()?;
         let c = spectra_daemon::watchclient::WatchClient::connect(Some(self.env.as_ref()), &paths)?;
-        c.with_timeout(Duration::from_secs(3)).focus().ok()
+        c.with_timeout(FOCUS_TIMEOUT).focus().ok()
     }
 }

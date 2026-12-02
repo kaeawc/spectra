@@ -294,7 +294,7 @@ impl Ctx {
             soc: Arc::new(HostSoc),
             helper: Arc::new(HostHelper::default()),
             origins: Arc::new(crate::daemon::DaemonOrigins { env: Arc::new(SystemEnv), os: Kind::current() }),
-            focus: Arc::new(crate::daemon::DaemonFocus { env: Arc::new(SystemEnv), os: Kind::current() }),
+            focus: Arc::new(crate::daemon::DaemonFocus { env: Arc::new(SystemEnv), os: Kind::current(), local: true }),
             mounts: Arc::new(HostMounts),
             kernel: Arc::new(spectra_sys::kernel::HostKernel),
             stdin: Arc::new(HostStdin),

@@ -174,7 +174,7 @@ On macOS `spectra process` marks the frontmost app's process and says when
 each process was last focused:
 
 - **Focused now** comes from `NSWorkspace.frontmostApplication`, read once per
-  run (an AppKit call in `crates/sys`). With no GUI session (SSH, a headless
+  run (an AppKit call in `crates/sys`) by the CLI. With no GUI session (SSH, a headless
   CI runner) nothing is focused.
 - **Last focused** comes from the daemon. `spectra daemon run` observes
   `NSWorkspaceDidActivateApplicationNotification` on a dedicated run-loop
@@ -202,6 +202,12 @@ never-focused last, in their listed order; it works with `--top`, the filters,
 column to the table (`now` for the focused app).
 
 The MCP `process` tool's `list` and `tree` operations carry the same fields.
+`spectra-mcp` is long-lived and never runs AppKit's main run loop, so its own
+reading of the front app would stay at the first one: it reports only the
+daemon's focused app and stamps, and none without a daemon.
+
+AppKit is not linked into the binaries: it is loaded on first use, so the
+privileged helper never loads it.
 
 **Linux** reports no focus data: the fields are absent and `--sort
 last-focused` keeps the listed order. An X11/Wayland backend is a follow-up.
