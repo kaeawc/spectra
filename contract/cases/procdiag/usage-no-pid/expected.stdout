@@ -1,0 +1,6 @@
+{
+  "command": "procdiag",
+  "error": "invalid_arguments",
+  "message": "usage: spectra procdiag [--interval <d>] [--json] <pid>",
+  "exit_code": 2
+}

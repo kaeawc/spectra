@@ -1,0 +1,6 @@
+{
+  "command": "core",
+  "error": "command_failed",
+  "message": "stat core file: stat /cores/core.none: no such file or directory",
+  "exit_code": 1
+}

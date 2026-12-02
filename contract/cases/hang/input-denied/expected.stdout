@@ -1,0 +1,6 @@
+{
+  "command": "hang",
+  "error": "command_failed",
+  "message": "hang: read /Users/user/samples/chatter.txt: open /Users/user/samples/chatter.txt: permission denied",
+  "exit_code": 1
+}

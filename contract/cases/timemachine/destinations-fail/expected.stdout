@@ -1,0 +1,6 @@
+{
+  "command": "timemachine",
+  "error": "command_failed",
+  "message": "tmutil destinationinfo: exit status 2",
+  "exit_code": 1
+}

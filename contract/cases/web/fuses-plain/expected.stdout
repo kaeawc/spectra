@@ -1,0 +1,6 @@
+{
+  "command": "web",
+  "error": "command_failed",
+  "message": "/Applications/Plain.app: no Electron fuse wire found in the framework binary",
+  "exit_code": 1
+}

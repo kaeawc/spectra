@@ -1,0 +1,6 @@
+{
+  "command": "owner",
+  "error": "command_failed",
+  "message": "owner: directory /srv/work/lane2/missing-subtree: stat /srv/work/lane2/missing-subtree: no such file or directory",
+  "exit_code": 1
+}

@@ -1,0 +1,6 @@
+{
+  "command": "memtrace",
+  "error": "invalid_arguments",
+  "message": "usage: spectra memtrace <pid> [--tree] [--duration 60s] [--interval 2s] [--json]",
+  "exit_code": 2
+}

@@ -1,0 +1,6 @@
+{
+  "command": "logs",
+  "error": "command_failed",
+  "message": "exit status 1",
+  "exit_code": 1
+}

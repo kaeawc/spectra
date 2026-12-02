@@ -1,0 +1,6 @@
+{
+  "command": "web",
+  "error": "invalid_arguments",
+  "message": "usage: spectra web fuses [--json] <app.app>",
+  "exit_code": 2
+}

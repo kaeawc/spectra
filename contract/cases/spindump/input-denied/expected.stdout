@@ -1,0 +1,6 @@
+{
+  "command": "spindump",
+  "error": "command_failed",
+  "message": "spindump: read /Users/user/samples/chatter.txt: open /Users/user/samples/chatter.txt: permission denied",
+  "exit_code": 1
+}

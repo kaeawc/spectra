@@ -1,0 +1,6 @@
+{
+  "command": "network",
+  "error": "command_failed",
+  "message": "firewall rules: helper error -32001: rate limited: try again later",
+  "exit_code": 1
+}

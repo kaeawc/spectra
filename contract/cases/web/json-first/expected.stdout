@@ -1,0 +1,6 @@
+{
+  "command": "web",
+  "error": "invalid_arguments",
+  "message": "unknown web subcommand \"\" (want: asar-diff, fuses, processes, symbolicate, leveldb-health)",
+  "exit_code": 2
+}

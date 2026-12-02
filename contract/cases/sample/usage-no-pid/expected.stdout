@@ -1,0 +1,6 @@
+{
+  "command": "sample",
+  "error": "invalid_arguments",
+  "message": "usage: spectra sample [--duration <s>] [--interval <ms>] [--json] <pid>",
+  "exit_code": 2
+}

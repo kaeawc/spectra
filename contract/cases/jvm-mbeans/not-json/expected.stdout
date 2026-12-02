@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "mbeans failed for PID 4012: decode agent response: invalid character '<' looking for beginning of value",
+  "exit_code": 1
+}

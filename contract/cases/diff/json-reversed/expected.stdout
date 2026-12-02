@@ -1,0 +1,6 @@
+{
+  "command": "diff",
+  "error": "invalid_arguments",
+  "message": "usage: spectra snapshot diff <id-a> <id-b|live>",
+  "exit_code": 2
+}

@@ -1,0 +1,6 @@
+{
+  "command": "network",
+  "error": "command_failed",
+  "message": "network capture summarize: read pcap header: unexpected EOF",
+  "exit_code": 1
+}

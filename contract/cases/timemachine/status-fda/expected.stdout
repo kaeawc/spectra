@@ -1,0 +1,6 @@
+{
+  "command": "timemachine",
+  "error": "command_failed",
+  "message": "Grant Full Disk Access to your terminal in System Settings -> Privacy & Security -> Full Disk Access.",
+  "exit_code": 1
+}

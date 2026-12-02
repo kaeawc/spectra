@@ -1,0 +1,6 @@
+{
+  "command": "idle",
+  "error": "command_failed",
+  "message": "spectra idle: --root /Users/user/gone: stat /Users/user/gone: no such file or directory",
+  "exit_code": 1
+}

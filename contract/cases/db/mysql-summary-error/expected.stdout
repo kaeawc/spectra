@@ -1,0 +1,6 @@
+{
+  "command": "db",
+  "error": "command_failed",
+  "message": "dbinspect: mysql schema summary query: invalid connection",
+  "exit_code": 1
+}

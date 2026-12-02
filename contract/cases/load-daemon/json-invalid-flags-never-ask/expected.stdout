@@ -1,0 +1,6 @@
+{
+  "command": "load",
+  "error": "invalid_arguments",
+  "message": "spectra load: invalid arguments (see --help)",
+  "exit_code": 2
+}

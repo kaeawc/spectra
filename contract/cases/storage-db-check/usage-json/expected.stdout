@@ -1,0 +1,6 @@
+{
+  "command": "storage",
+  "error": "invalid_arguments",
+  "message": "usage: spectra storage db-check [--json] <path>...  (a SQLite file, or a directory to scan)",
+  "exit_code": 2
+}

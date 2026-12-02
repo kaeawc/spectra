@@ -356,6 +356,8 @@ pub fn frame_source(t: &crashreport::Thread, i: usize) -> String {
     if d.column > 0 { format!("  at {}:{}:{}", d.file, d.line, d.column) } else { format!("  at {}:{}", d.file, d.line) }
 }
 
+const READINESS_ELSEWHERE: &str = "crash inspect/resource/state and --dir reports still work";
+
 fn run_readiness(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let mut fs = flag_set(
         "crash readiness",
@@ -372,8 +374,7 @@ fn run_readiness(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let report = match crate::api::crash_readiness(cli.ctx, &app) {
         Ok(r) => r,
         Err(ReadinessError::Unsupported(u)) => {
-            let _ = writeln!(cli.stderr, "spectra crash readiness: {u} (crash inspect/resource/state and --dir reports still work)");
-            return 1;
+            return crate::unsupported::report(cli, "crash readiness", &u, READINESS_ELSEWHERE, as_json.get());
         }
         Err(ReadinessError::Inspect(e)) => {
             let _ = writeln!(cli.stderr, "{e}");

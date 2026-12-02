@@ -1,0 +1,8 @@
+{
+  "command": "crash readiness",
+  "error": "unsupported_platform",
+  "feature": "crash-readiness audit",
+  "os": "linux",
+  "message": "crash-readiness audit: unsupported on host OS (linux)",
+  "hint": "crash inspect/resource/state and --dir reports still work"
+}

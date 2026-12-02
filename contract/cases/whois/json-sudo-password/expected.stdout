@@ -1,0 +1,6 @@
+{
+  "command": "whois",
+  "error": "command_failed",
+  "message": "whois: lsmp pid 300: exit 1: sudo: a password is required (--sudo runs sudo -n, which cannot prompt; run `sudo -v` first, then retry)",
+  "exit_code": 1
+}

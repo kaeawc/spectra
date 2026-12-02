@@ -1,0 +1,6 @@
+{
+  "command": "crash",
+  "error": "command_failed",
+  "message": "spectra crash oom: macOS DiagnosticReports: unsupported on host OS (linux); pass --dir with a directory of .ips reports",
+  "exit_code": 1
+}

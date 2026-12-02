@@ -1,0 +1,6 @@
+{
+  "command": "whois",
+  "error": "command_failed",
+  "message": "whois: sample pid 300: exit 255: sample[1234]: sample cannot examine process 300 because you do not have appropriate privileges (the process is not inspectable as this user; run `sudo -v`, then retry with --sudo)",
+  "exit_code": 1
+}

@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "probe failed for PID 4013: spectra agent is not attached to PID 4013; run `spectra jvm attach 4013` first",
+  "exit_code": 1
+}

@@ -1,0 +1,6 @@
+{
+  "command": "power",
+  "error": "command_failed",
+  "message": "SoC power sampling is unavailable on this hardware (requires Apple Silicon on macOS 12+).",
+  "exit_code": 3
+}

@@ -1,0 +1,6 @@
+{
+  "command": "install-helper",
+  "error": "invalid_arguments",
+  "message": "flag provided but not defined: -json",
+  "exit_code": 2
+}

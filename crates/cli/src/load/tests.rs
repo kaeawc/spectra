@@ -545,7 +545,8 @@ fn the_api_rejects_invalid_options_and_reports_unreadable_load() {
 fn a_non_finite_limit_fails_the_json_as_go_does() {
     let fs = linux_fs("1 1 1 1/1 1", MEM16);
     let (code, out, err) = run_load(&fs, &["--json", "--sample", "0", "--max-load-per-cpu", "inf"]);
-    assert_eq!((code, out.as_str(), err.as_str()), (1, "", "spectra load: json: unsupported value: +Inf\n"));
+    assert_eq!(err, "spectra load: json: unsupported value: +Inf\n");
+    assert_eq!((code, out), (1, crate::jsonerror::expected("load", 1, &err)));
     let (code, text, _) = run_load(&fs, &["--sample", "0", "--max-load-per-cpu", "inf"]);
     assert_eq!(code, 0);
     assert!(text.contains("below the limit +Inf"), "{text}");

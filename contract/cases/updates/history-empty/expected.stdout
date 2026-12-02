@@ -1,0 +1,6 @@
+{
+  "command": "updates",
+  "error": "command_failed",
+  "message": "decode install history plist: plist: type mismatch: tried to decode plist type `dictionary' into value of type `[]map[string]interface {}'",
+  "exit_code": 1
+}

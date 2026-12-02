@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "gc-stats failed for PID 4012: jstat: exec: \"jstat\": executable file not found in $PATH",
+  "exit_code": 1
+}

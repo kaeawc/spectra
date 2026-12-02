@@ -1,0 +1,6 @@
+{
+  "command": "xattr-inspect",
+  "error": "invalid_arguments",
+  "message": "usage: spectra xattr-inspect [--json] <path>...",
+  "exit_code": 2
+}

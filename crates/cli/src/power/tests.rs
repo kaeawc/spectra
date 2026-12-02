@@ -192,7 +192,8 @@ fn watch_text_clears_the_screen_each_tick_and_says_when_it_stops() {
 fn watch_ends_at_once_when_a_sample_fails() {
     let ctx = Ctx { soc: Arc::new(FixedSoc(Err(SocError::Other("boom".to_string())))), ..interrupted_after(100) };
     let (code, out, err) = run_power(&ctx, &["--watch", "--joules", "--json"]);
-    assert_eq!((code, out.as_str(), err.as_str()), (1, "", "sample failed: boom\n"));
+    assert_eq!(err, "sample failed: boom\n");
+    assert_eq!((code, out), (1, crate::jsonerror::expected("power", 1, &err)));
 }
 
 #[test]

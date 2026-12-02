@@ -1,0 +1,6 @@
+{
+  "command": "power",
+  "error": "command_failed",
+  "message": "sample failed: IOReport sampling failed (code=5)",
+  "exit_code": 1
+}

@@ -1,0 +1,6 @@
+{
+  "command": "web",
+  "error": "command_failed",
+  "message": "Elec Chat.app: no running processes found for this app",
+  "exit_code": 1
+}

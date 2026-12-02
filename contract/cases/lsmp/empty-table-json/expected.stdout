@@ -1,0 +1,6 @@
+{
+  "command": "lsmp",
+  "error": "command_failed",
+  "message": "lsmp: no ports parsed for PID 4012 — if the report was empty, lsmp likely needs root (--sudo)",
+  "exit_code": 1
+}

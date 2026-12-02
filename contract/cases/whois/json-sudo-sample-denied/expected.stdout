@@ -1,0 +1,6 @@
+{
+  "command": "whois",
+  "error": "command_failed",
+  "message": "whois: sample pid 300: exit 1: sample cannot examine process: appropriate privileges",
+  "exit_code": 1
+}

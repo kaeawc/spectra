@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "reading \"logs/nope.log\": open logs/nope.log: no such file or directory",
+  "exit_code": 1
+}

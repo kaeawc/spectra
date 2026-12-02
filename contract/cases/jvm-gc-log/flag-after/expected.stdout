@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "invalid_arguments",
+  "message": "usage: spectra jvm gc-log [--json] <file>",
+  "exit_code": 2
+}

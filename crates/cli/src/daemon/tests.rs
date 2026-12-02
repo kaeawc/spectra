@@ -175,6 +175,18 @@ fn status_with_an_unknown_pid_is_starting() {
     assert_eq!(run_on(&ctx, &["daemon", "status"]), (1, String::new(), "daemon starting (PID unavailable)\n".into()));
 }
 
+// #1022: with `--json`, a stopped daemon is a JSON error on stdout; stderr keeps its line.
+#[test]
+fn status_json_when_not_running_is_a_json_error() {
+    let ctx = ctx_with(Kind::Linux, FixedDaemon::default());
+    let (code, out, err) = run_on(&ctx, &["daemon", "status", "--json"]);
+    assert_eq!((code, err.as_str()), (1, "daemon not running\n"));
+    assert_eq!(
+        out,
+        "{\n  \"command\": \"daemon\",\n  \"error\": \"command_failed\",\n  \"message\": \"daemon not running\",\n  \"exit_code\": 1\n}\n"
+    );
+}
+
 /// A real Rust daemon in a short temp directory, found through `SPECTRA_DAEMON_DIR` with a temp
 /// `HOME`: never the owner's daemon or paths.
 struct LiveDaemon {

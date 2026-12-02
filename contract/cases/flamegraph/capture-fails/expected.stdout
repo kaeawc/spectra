@@ -1,0 +1,6 @@
+{
+  "command": "flamegraph",
+  "error": "command_failed",
+  "message": "flamegraph: capture failed for PID 4012: sample pid 4012: exit status 1",
+  "exit_code": 1
+}

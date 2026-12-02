@@ -1,0 +1,6 @@
+{
+  "command": "crash",
+  "error": "command_failed",
+  "message": "parse /Users/user/Library/Logs/DiagnosticReports/Empty.ips: empty crash report",
+  "exit_code": 1
+}

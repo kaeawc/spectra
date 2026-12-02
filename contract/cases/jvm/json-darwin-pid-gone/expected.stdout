@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "could not inspect PID 999 (process not found or jcmd unavailable)",
+  "exit_code": 1
+}

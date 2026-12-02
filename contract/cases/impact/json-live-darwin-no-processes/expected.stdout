@@ -1,0 +1,6 @@
+{
+  "command": "impact",
+  "error": "command_failed",
+  "message": "no processes to sample",
+  "exit_code": 1
+}

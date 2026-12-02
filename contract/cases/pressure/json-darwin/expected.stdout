@@ -1,0 +1,8 @@
+{
+  "command": "pressure",
+  "error": "unsupported_platform",
+  "feature": "pressure-stall information",
+  "os": "darwin",
+  "message": "pressure-stall information: unsupported on host OS (darwin)",
+  "hint": "use `spectra memory` on macOS"
+}

@@ -1,0 +1,6 @@
+{
+  "command": "crash",
+  "error": "command_failed",
+  "message": "parse /Users/user/Library/Logs/DiagnosticReports/OneLine.ips: malformed .ips: header line has no body",
+  "exit_code": 1
+}

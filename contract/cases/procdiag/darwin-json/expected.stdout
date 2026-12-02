@@ -1,0 +1,8 @@
+{
+  "command": "procdiag",
+  "error": "unsupported_platform",
+  "feature": "/proc process diagnosis",
+  "os": "darwin",
+  "message": "/proc process diagnosis: unsupported on host OS (darwin)",
+  "hint": "use `spectra sample` or `spectra hang` on macOS"
+}

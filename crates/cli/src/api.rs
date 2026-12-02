@@ -355,6 +355,9 @@ pub struct Cli<'a> {
     /// The global `--no-daemon`: the commands that ask the running daemon (alerts, whatswrong,
     /// load, idle, orphans) treat it as their own `--no-daemon`.
     pub no_daemon: bool,
+    /// The subcommand that ran with `--json`, set by dispatch: when it fails with nothing on
+    /// stdout, [`crate::run`] prints a [`crate::jsonerror::Report`] there.
+    pub json_command: Option<&'static str>,
     /// The records `logger` has written and `stderr` has not yet seen; `None` when not verbose.
     pending: Option<Arc<Mutex<Vec<u8>>>>,
 }
@@ -389,7 +392,7 @@ impl<'a> Cli<'a> {
         } else {
             (logger::discard(), None)
         };
-        Cli { ctx, os: ctx.os.resolve(), logger, stdout, stderr, no_daemon: false, pending }
+        Cli { ctx, os: ctx.os.resolve(), logger, stdout, stderr, no_daemon: false, json_command: None, pending }
     }
 
     /// Writes the debug records logged so far to `stderr`. Go's logger writes to stderr as it
