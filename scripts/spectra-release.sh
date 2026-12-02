@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Runs the release manifest tool (spectra-release, from github.com/kaeawc/spectra-protocol) at
-# the pinned version. It is a Go program in the protocol module, so this needs a Go toolchain and
-# network for the module download unless the module cache is warm; nothing in this repository is
-# Go. Bump SPECTRA_RELEASE_VERSION with the protocol release the crates/protocol contract follows.
+# Runs the release manifest tool, spectra-release (crates/release), built from this checkout:
+# `cargo run --locked --release`, so it needs only the pinned Rust toolchain. Set
+# SPECTRA_RELEASE_BIN to run an already built binary instead.
 set -euo pipefail
 
-SPECTRA_RELEASE_VERSION=v0.3.0
-exec go run "github.com/kaeawc/spectra-protocol/cmd/spectra-release@$SPECTRA_RELEASE_VERSION" "$@"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+if [[ -n "${SPECTRA_RELEASE_BIN:-}" ]]; then
+    exec "$SPECTRA_RELEASE_BIN" "$@"
+fi
+exec cargo run --quiet --locked --release --manifest-path "$ROOT/Cargo.toml" \
+    -p kae-spectra-release --bin spectra-release -- "$@"

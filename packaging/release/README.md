@@ -11,8 +11,8 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
 ## One-time gates (repository owner)
 
 1. **Generate the signing key** on a trusted machine, outside the repo, with
-   the protocol tool pinned in `scripts/spectra-release.sh` (a Go program in
-   `spectra-protocol`, so this needs a Go toolchain):
+   the release tool (`crates/release`, which `scripts/spectra-release.sh`
+   builds and runs with the pinned Rust toolchain):
 
    ```bash
    scripts/spectra-release.sh keygen \

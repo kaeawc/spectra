@@ -1,0 +1,42 @@
+{
+  "schema": "spectra.release/1",
+  "product": "spectra",
+  "version": "v0.1.0",
+  "published_at": "2026-11-21T01:06:12Z",
+  "key_id": "949a91a281dd1173",
+  "capabilities_schema_version": 1,
+  "artifacts": [
+    {
+      "os": "darwin",
+      "arch": "amd64",
+      "path": "spectra_v0.1.0_darwin_amd64.tar.gz",
+      "sha256": "e84328b4f654e5db79f56d36edbdf76797f38237073e0e81ed91d20f817c15e9",
+      "size": 30280191,
+      "format": "tar.gz"
+    },
+    {
+      "os": "darwin",
+      "arch": "arm64",
+      "path": "spectra_v0.1.0_darwin_arm64.tar.gz",
+      "sha256": "38cace8d0d60bb85840b21638ad00cc557d56a9e5d93de58bab5dd074d07b8dc",
+      "size": 27717177,
+      "format": "tar.gz"
+    },
+    {
+      "os": "linux",
+      "arch": "amd64",
+      "path": "spectra_v0.1.0_linux_amd64.tar.gz",
+      "sha256": "e93f19b91198d0209f67eb767a61b9a88f2248015b5f1df7d2a4fedfb060113c",
+      "size": 30266943,
+      "format": "tar.gz"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64",
+      "path": "spectra_v0.1.0_linux_arm64.tar.gz",
+      "sha256": "3f63269b8839687ecfac446980f398271af47431c2bf97466bbfeb2e9833be03",
+      "size": 27059596,
+      "format": "tar.gz"
+    }
+  ]
+}

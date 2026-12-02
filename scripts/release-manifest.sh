@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROTOCOL_TOOL="${SPECTRA_RELEASE_TOOL:-}"
 
 usage() {
     echo "Usage: $0 <version> <dist_dir>" >&2
@@ -38,21 +37,13 @@ if [[ ! -f "${archives[0]}" ]]; then
     exit 1
 fi
 
+# The manifest tool is crates/release (scripts/spectra-release.sh builds and runs
+# it, or runs SPECTRA_RELEASE_BIN).
 run_tool() {
-	if [[ -z "$PROTOCOL_TOOL" ]]; then
-		bash "$ROOT/scripts/spectra-release.sh" "$@"
-	elif [[ -d "$PROTOCOL_TOOL" ]]; then
-        # Run the local checkout's command package in its module context; this
-        # keeps dry runs independent of a published protocol module version.
-        (cd "$PROTOCOL_TOOL" && go run . "$@")
-	else
-		go run "$PROTOCOL_TOOL" "$@"
-    fi
+    bash "$ROOT/scripts/spectra-release.sh" "$@"
 }
 
-# The archive this machine can run, named as scripts/dist.sh names it. The
-# manifest tool is a Go program in the protocol module (scripts/spectra-release.sh
-# runs it at its pinned version); Spectra itself has no Go.
+# The archive this machine can run, named as scripts/dist.sh names it.
 case "$(uname -s)" in
     Darwin) HOST_OS=darwin ;;
     Linux) HOST_OS=linux ;;

@@ -35,7 +35,7 @@ library names are `spectra_*`, and crates refer to each other through `spectra-*
 
 | Package | Holds |
 | --- | --- |
-| `kae-spectra-protocol` | Capabilities contract, error codes, framing, limits |
+| `kae-spectra-protocol` | Capabilities contract, error codes, framing, limits, the signed release manifest's format |
 | `kae-spectra-sys` | All `unsafe` FFI |
 | `kae-spectra-base` | Seams: `hostos`, `Runner`, `Clock`, `Env`, `Fs`, atomic writes, the Go-compatible JSON writer |
 | `kae-spectra-host` | Cross-platform collectors (memory, processes, network, storage, toolchain, load...) |
@@ -45,6 +45,7 @@ library names are `spectra_*`, and crates refer to each other through `spectra-*
 | `kae-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
 | `kae-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |
 | `kae-spectra-helper` | Privileged helper binary, kept small |
+| `kae-spectra-release` | `spectra-release`, the release manifest tool (keygen, manifest, sign, verify); release tooling only |
 | `kae-spectra` | Command layer (library) and the `spectra` binary |
 | `kae-spectra-mcp` | MCP server binary and its tools |
 | `spectra-desktop` (`desktop/`) | Rune desktop app; never published (git dependencies) |
