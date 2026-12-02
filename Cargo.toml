@@ -79,12 +79,6 @@ sha2 = { version = "0.11", default-features = false }
 hmac = { version = "0.13", default-features = false }
 md-5 = { version = "0.11", default-features = false }
 getrandom = { version = "0.4", default-features = false }
-# The focused app and its activation notifications on macOS (crates/sys only):
-# `NSWorkspace.frontmostApplication` and `NSWorkspaceDidActivateApplicationNotification` through
-# the Objective-C runtime, with AppKit `dlopen`ed on first use (no framework is linked, so the
-# privileged helper never loads AppKit).
-objc2 = { version = "0.6", default-features = false, features = ["std"] }
-block2 = { version = "0.6", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.

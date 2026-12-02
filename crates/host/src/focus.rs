@@ -1,10 +1,10 @@
 //! The focused app and when each process was last focused (#864): which app is frontmost now,
 //! and the per-process `last_focused_at` stamps the daemon records from app activations.
 //!
-//! macOS only. The frontmost app is `NSWorkspace.frontmostApplication` (through `spectra_sys`);
-//! the stamps come from a running daemon, which observes
-//! `NSWorkspaceDidActivateApplicationNotification`. Without a daemon only the focused app is
-//! known. Linux reports no focus data: [`annotate`] leaves every row as it was.
+//! macOS only. The frontmost app comes from `lsappinfo` ([`lsappinfo`], through the injected
+//! `Runner`); the stamps come from a running daemon, which samples it each tick. Without a daemon
+//! only the focused app is known. Linux reports no focus data: [`annotate`] leaves every row as it
+//! was.
 //!
 //! Only the activated process (the app's main process) is stamped; helpers and children are not.
 
@@ -14,6 +14,8 @@ use spectra_base::hostos::Kind;
 
 use crate::process::{Family, Info};
 use crate::spawnorigin::START_TOLERANCE;
+
+pub mod lsappinfo;
 
 /// The frontmost application.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,39 +50,13 @@ pub struct Recorded {
     pub processes: Vec<Stamp>,
 }
 
-/// Where focus facts come from. The real one is [`HostFocus`] (plus a daemon client in the
-/// command layer); tests replay a [`FixedFocus`].
+/// Where focus facts come from. The real one is the command layer's (`lsappinfo` plus a daemon
+/// client); tests replay a [`FixedFocus`].
 pub trait FocusSource: Send + Sync {
     /// The frontmost app now; `None` when there is none or it cannot be read (no GUI session).
     fn frontmost(&self) -> Option<FocusedApp>;
     /// The running daemon's stamps; `None` when no daemon answered.
     fn recorded(&self) -> Option<Recorded>;
-}
-
-/// This machine's frontmost app, through AppKit on macOS (nothing elsewhere), and no daemon.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct HostFocus;
-
-impl FocusSource for HostFocus {
-    #[cfg(target_os = "macos")]
-    fn frontmost(&self) -> Option<FocusedApp> {
-        spectra_sys::darwin::focus::frontmost_app().map(from_sys)
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    fn frontmost(&self) -> Option<FocusedApp> {
-        None
-    }
-
-    fn recorded(&self) -> Option<Recorded> {
-        None
-    }
-}
-
-/// The FFI's description as a [`FocusedApp`].
-#[cfg(target_os = "macos")]
-pub fn from_sys(a: spectra_sys::darwin::focus::FrontApp) -> FocusedApp {
-    FocusedApp { pid: i64::from(a.pid), bundle_id: a.bundle_id, name: a.name, path: a.path }
 }
 
 /// A fixed answer: no focus at all by default (what recorded contract cases replay).

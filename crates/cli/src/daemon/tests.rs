@@ -275,13 +275,15 @@ fn status_and_stop_against_a_live_daemon() {
     assert!(std::fs::symlink_metadata(&pid).is_err(), "stale pid remains");
 }
 
-/// `spectra-mcp` sets `local: false`: it never reads the front app itself (AppKit would hand a
-/// long-lived process its first reading forever), and with no daemon it reports no focus.
+/// `spectra-mcp` sets `local: false`: it never reads the front app itself, and with no daemon it
+/// reports no focus.
 #[test]
 fn daemon_focus_without_local_reading_asks_only_the_daemon() {
     use spectra_host::focus::FocusSource;
     let env: Arc<dyn spectra_base::env::Env> = Arc::new(MapEnv::new([("HOME", "/home/u"), ("SPECTRA_NO_DAEMON", "1")]));
-    let src = DaemonFocus { env, os: Kind::Darwin, local: false };
+    let runner = Arc::new(spectra_base::proc::FakeRunner::new());
+    let src = DaemonFocus { env, os: Kind::Darwin, runner: runner.clone(), local: false };
     assert_eq!(src.frontmost(), None);
     assert_eq!(src.recorded(), None);
+    assert!(runner.calls().is_empty());
 }

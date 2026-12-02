@@ -148,7 +148,7 @@ fn start_profiles(server: &Server, env: &ServiceEnv) {
     server.on_shutdown(move || profiles.close(PROFILE_CLOSE_WAIT));
 }
 
-/// Registers `process.focus` and, on macOS with a watcher, starts its activation observer on a
+/// Registers `process.focus` and, on macOS with a watcher, starts sampling the front app on a
 /// dedicated thread (stopped as shutdown starts).
 fn start_focus(server: &Server, env: &ServiceEnv) {
     let watcher = env.focus.clone();
@@ -156,7 +156,7 @@ fn start_focus(server: &Server, env: &ServiceEnv) {
         os: if watcher.is_some() { env.host.os } else { Kind::Unknown },
         sys: Arc::clone(&env.host.sys),
         clock: Arc::clone(&env.clock),
-        watcher: watcher.unwrap_or_else(|| Arc::new(daemonfocus::AppKitWatcher)),
+        watcher: watcher.unwrap_or_else(|| Arc::new(daemonfocus::NoWatcher)),
         logger: Arc::clone(&env.logger),
         tick: Duration::ZERO,
     });

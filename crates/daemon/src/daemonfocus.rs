@@ -1,13 +1,17 @@
-//! `process.focus` (#864): when each live process was last focused. A dedicated thread observes
-//! app activations (`NSWorkspaceDidActivateApplicationNotification` on macOS, through
-//! `spectra_sys`) and the [`Tracker`] keeps one `last_focused_at` per process, keyed by pid and
-//! start time, dropping it once that process is gone. There is no history log and no retention
-//! setting (owner decision on #864, 2026-11-28).
+//! `process.focus` (#864): when each live process was last focused. A dedicated thread samples the
+//! frontmost app each tick (`lsappinfo` through the injected `Runner` on macOS, #1064) and the
+//! [`Tracker`] keeps one `last_focused_at` per process, keyed by pid and start time, dropping it
+//! once that process is gone. There is no history log and no retention setting (owner decision on
+//! #864, 2026-11-28).
+//!
+//! Sampling rather than observing AppKit's activation notifications: those, and
+//! `frontmostApplication`, are refreshed on the main run loop, which the tokio daemon never spins.
 //!
 //! Only the activated process is stamped; its helpers and children are not. Off macOS no thread
 //! runs and the method answers with nothing recorded.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -15,6 +19,8 @@ use spectra_base::clock::Clock;
 use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
 use spectra_base::logger::{Logger, Value};
+use spectra_base::proc::Runner;
+use spectra_host::focus::lsappinfo::{self, Error as SampleError};
 use spectra_host::focus::{FocusedApp, Recorded, Stamp};
 
 use crate::hostwatch::{HostSys, SysProc};
@@ -24,57 +30,62 @@ use crate::stop::Stop;
 /// The method that answers the focused app and the live processes' last-focused times.
 pub const METHOD_PROCESS_FOCUS: &str = "process.focus";
 
-/// How long one turn of the observer's run loop lasts; after each the process table is checked
-/// for exits and the front app re-read.
+/// How often the process table is checked for exits and the front app sampled.
 pub const DEFAULT_TICK: Duration = Duration::from_secs(5);
 
-/// How long shutdown waits for the observer thread to finish its turn.
+/// How long shutdown waits for the sampling thread to finish its tick.
 const STOP_WAIT: Duration = Duration::from_secs(10);
 
 /// (pid, start time in Unix nanoseconds): a reused pid never inherits a stamp.
 type Key = (i64, i128);
 
-/// Where activations come from. The real one is [`AppKitWatcher`]; tests drive a fake.
+/// Where the front app comes from. The real one is [`LsappinfoWatcher`]; tests drive a fake.
 pub trait Watcher: Send + Sync {
-    /// The frontmost app now, if any.
-    fn frontmost(&self) -> Option<FocusedApp>;
-    /// Calls `on_activate` with each activated app and `on_tick` after each turn of `tick`, until
-    /// `stop` rises.
-    fn run(&self, on_activate: Arc<dyn Fn(FocusedApp) + Send + Sync>, tick: Duration, stop: &Stop, on_tick: &mut dyn FnMut());
+    /// The frontmost app now; `Ok(None)` when no app is in front.
+    fn frontmost(&self) -> Result<Option<FocusedApp>, SampleError>;
 }
 
-/// AppKit's activation notifications on a run loop of the calling thread (macOS); elsewhere it
-/// only waits for `stop`.
+/// Answers no front app: what a daemon without focus tracking holds.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct AppKitWatcher;
+pub struct NoWatcher;
 
-impl Watcher for AppKitWatcher {
-    #[cfg(target_os = "macos")]
-    fn frontmost(&self) -> Option<FocusedApp> {
-        spectra_sys::darwin::focus::frontmost_app().map(spectra_host::focus::from_sys)
+impl Watcher for NoWatcher {
+    fn frontmost(&self) -> Result<Option<FocusedApp>, SampleError> {
+        Ok(None)
+    }
+}
+
+/// `lsappinfo front` each sample; the app behind an ASN is described once, until the ASN changes.
+pub struct LsappinfoWatcher {
+    runner: Arc<dyn Runner>,
+    /// The last ASN and the app it named.
+    last: Mutex<Option<(String, Option<FocusedApp>)>>,
+}
+
+impl LsappinfoWatcher {
+    pub fn new(runner: Arc<dyn Runner>) -> LsappinfoWatcher {
+        LsappinfoWatcher { runner, last: Mutex::new(None) }
     }
 
-    #[cfg(not(target_os = "macos"))]
-    fn frontmost(&self) -> Option<FocusedApp> {
-        None
+    fn describe(&self, asn: String) -> Result<Option<FocusedApp>, SampleError> {
+        let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((prev, app)) = last.as_ref()
+            && *prev == asn
+        {
+            return Ok(app.clone());
+        }
+        *last = None;
+        let app = lsappinfo::describe(self.runner.as_ref(), &asn)?;
+        *last = Some((asn, app.clone()));
+        Ok(app)
     }
+}
 
-    #[cfg(target_os = "macos")]
-    fn run(&self, on_activate: Arc<dyn Fn(FocusedApp) + Send + Sync>, tick: Duration, stop: &Stop, on_tick: &mut dyn FnMut()) {
-        let deliver = move |a| on_activate(spectra_host::focus::from_sys(a));
-        spectra_sys::darwin::focus::watch_activations(deliver, tick, || {
-            if stop.is_stopped() {
-                return false;
-            }
-            on_tick();
-            !stop.is_stopped()
-        });
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    fn run(&self, _on_activate: Arc<dyn Fn(FocusedApp) + Send + Sync>, tick: Duration, stop: &Stop, on_tick: &mut dyn FnMut()) {
-        while !stop.wait_timeout(tick) {
-            on_tick();
+impl Watcher for LsappinfoWatcher {
+    fn frontmost(&self) -> Result<Option<FocusedApp>, SampleError> {
+        match lsappinfo::front(self.runner.as_ref())? {
+            Some(asn) => self.describe(asn),
+            None => Ok(None),
         }
     }
 }
@@ -117,6 +128,15 @@ impl Tracker {
             st.stamps.insert(k, at);
         }
         st.current = Some((app, key));
+    }
+
+    /// No app is known to be in front from `at`: the one that was is stamped `at` and is no
+    /// longer focused now.
+    pub fn ended(&self, at: GoTime) {
+        let mut st = self.lock();
+        if let Some((_, Some(prev))) = st.current.take() {
+            st.stamps.insert(prev, at);
+        }
     }
 
     /// Whether `pid` is the app recorded as focused.
@@ -168,21 +188,23 @@ pub struct Options {
     pub clock: Arc<dyn Clock>,
     pub watcher: Arc<dyn Watcher>,
     pub logger: Arc<dyn Logger>,
-    /// One run-loop turn; zero means [`DEFAULT_TICK`].
+    /// How often to sample; zero means [`DEFAULT_TICK`].
     pub tick: Duration,
 }
 
-/// The tracker, its observer and `process.focus`.
+/// The tracker, its sampler and `process.focus`.
 pub struct Service {
     opts: Options,
     tracker: Arc<Tracker>,
-    /// The front app's pid at the last tick.
-    polled: Mutex<Option<i64>>,
+    /// The watcher cannot run here (`lsappinfo` is missing): it is not asked again.
+    gone: AtomicBool,
+    /// A failed sample was logged; later failures are not.
+    warned: AtomicBool,
 }
 
 impl Service {
     pub fn new(opts: Options) -> Arc<Service> {
-        Arc::new(Service { opts, tracker: Arc::new(Tracker::default()), polled: Mutex::new(None) })
+        Arc::new(Service { opts, tracker: Arc::new(Tracker::default()), gone: AtomicBool::new(false), warned: AtomicBool::new(false) })
     }
 
     pub fn tracker(&self) -> &Tracker {
@@ -209,17 +231,32 @@ impl Service {
         self.tracker.activated(app, &procs, self.now());
     }
 
-    /// One tick: forgets exited processes and records a front-app change the observer missed.
-    /// Only a change in the polled value counts: off the main thread AppKit may never refresh
-    /// it, and a stale value must not override the activations the observer delivered.
+    /// The front app now; `None` when there is none or it cannot be read, which is logged once.
+    fn sample(&self) -> Option<FocusedApp> {
+        if self.gone.load(Ordering::Relaxed) {
+            return None;
+        }
+        match self.opts.watcher.frontmost() {
+            Ok(app) => app,
+            Err(e) => {
+                self.gone.fetch_or(e.is_missing(), Ordering::Relaxed);
+                if !self.warned.swap(true, Ordering::Relaxed) {
+                    self.opts.logger.warn("focus: cannot read the front app", &[("error", Value::from(e.to_string()))]);
+                }
+                None
+            }
+        }
+    }
+
+    /// One tick: forgets exited processes and records a change of front app. With no front app
+    /// (or none readable) the last one stops being focused, so it is not stamped as focused now.
     pub fn tick(&self) {
         let Some(procs) = self.processes() else { return };
         self.tracker.prune(&procs);
-        let front = self.opts.watcher.frontmost();
-        let pid = front.as_ref().map(|f| f.pid);
-        let moved = std::mem::replace(&mut *self.polled.lock().unwrap_or_else(PoisonError::into_inner), pid) != pid;
-        if let Some(app) = front.filter(|f| moved && !self.tracker.is_current(f.pid)) {
-            self.tracker.activated(app, &procs, self.now());
+        match self.sample() {
+            Some(app) if self.tracker.is_current(app.pid) => {}
+            Some(app) => self.tracker.activated(app, &procs, self.now()),
+            None => self.tracker.ended(self.now()),
         }
     }
 
@@ -233,19 +270,21 @@ impl Service {
         reply(&self.tracker.answer(self.now()))
     }
 
-    /// Observes activations on this thread until `stop` rises (macOS); returns at once elsewhere.
+    /// Samples on this thread every tick until `stop` rises (macOS); returns at once elsewhere.
     pub fn run(self: &Arc<Self>, stop: &Stop) {
         if self.opts.os.resolve() != Kind::Darwin {
             return;
         }
-        self.tick();
-        let svc = Arc::clone(self);
-        let on_activate: Arc<dyn Fn(FocusedApp) + Send + Sync> = Arc::new(move |app| svc.activate(app));
         let tick = if self.opts.tick.is_zero() { DEFAULT_TICK } else { self.opts.tick };
-        self.opts.watcher.run(on_activate, tick, stop, &mut || self.tick());
+        loop {
+            self.tick();
+            if stop.wait_timeout(tick) {
+                return;
+            }
+        }
     }
 
-    /// Runs the observer on its own thread beside `server` and stops it as shutdown starts.
+    /// Runs the sampler on its own thread beside `server` and stops it as shutdown starts.
     pub fn start(self: &Arc<Self>, server: &Server) {
         if self.opts.os.resolve() != Kind::Darwin {
             return;
@@ -258,7 +297,7 @@ impl Service {
         let thread = match thread {
             Ok(t) => Mutex::new(Some(t)),
             Err(e) => {
-                self.opts.logger.warn("focus: observer thread", &[("error", Value::from(e.to_string()))]);
+                self.opts.logger.warn("focus: sampling thread", &[("error", Value::from(e.to_string()))]);
                 return;
             }
         };
@@ -268,7 +307,7 @@ impl Service {
             if let Some(t) = thread.lock().unwrap_or_else(PoisonError::into_inner).take()
                 && !crate::stop::join_within(t, STOP_WAIT)
             {
-                logger.warn("focus observer still running after shutdown wait", &[]);
+                logger.warn("focus sampler still running after shutdown wait", &[]);
             }
         });
     }

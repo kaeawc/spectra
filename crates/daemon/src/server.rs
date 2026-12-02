@@ -303,7 +303,7 @@ pub struct ServiceEnv {
     pub profile: crate::daemonprofile::Collectors,
     /// The mode of a newly created flamegraph SVG: 0644 less the process umask. Zero is 0644.
     pub profile_create_perm: u32,
-    /// Where `process.focus` learns of app activations (macOS); `None` records nothing.
+    /// Where `process.focus` samples the front app (macOS); `None` records nothing.
     pub focus: Option<Arc<dyn crate::daemonfocus::Watcher>>,
 }
 
