@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use spectra_base::gojson::{self, GoDuration, GoTime};
+use spectra_base::hostos::Kind;
 
 use crate::hostload::{self, collect::DELETED_SUFFIX};
 use crate::lineage;
@@ -28,6 +29,8 @@ pub type StatFn<'a> = &'a dyn Fn(&str) -> io::Result<()>;
 
 /// What [`find`] looks for (Go's `Options`).
 pub struct Options<'a> {
+    /// Picks the reparent rule ([`lineage::reparented_on`]); [`Kind::Unknown`] is the host.
+    pub os: Kind,
     pub roots: Vec<hostload::Root>,
     pub min_age: Duration,
     pub now: GoTime,
@@ -95,8 +98,12 @@ pub fn find(procs: &[Info], cwds: &BTreeMap<i64, String>, opts: &Options<'_>) ->
     let exists = |p: &str| stat(p).is_ok();
     let mut res = FindResult::default();
     let mut groups: BTreeMap<(String, String), Group> = BTreeMap::new();
+    let by_pid: HashMap<i64, &Info> = procs.iter().map(|p| (p.pid, p)).collect();
     for p in procs {
-        if excluded.contains_key(&p.pid) || lineage::reparented(p).is_empty() || too_young(p, opts) {
+        if excluded.contains_key(&p.pid)
+            || lineage::reparented_on(opts.os, p, by_pid.get(&p.ppid).copied()).is_empty()
+            || too_young(p, opts)
+        {
             continue;
         }
         let cwd = cwds.get(&p.pid).map(String::as_str).unwrap_or("");

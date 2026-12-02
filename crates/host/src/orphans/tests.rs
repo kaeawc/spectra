@@ -31,6 +31,7 @@ fn proc(pid: i64, ppid: i64, rss: i64, age_secs: i64) -> Info {
 
 fn opts<'a>(roots: &[&str], stat: Option<StatFn<'a>>) -> Options<'a> {
     Options {
+        os: Kind::Darwin,
         roots: roots.iter().map(|r| Root { path: r.to_string(), resolved: r.to_string() }).collect(),
         min_age: Duration::from_secs(60),
         now: now(),
@@ -431,6 +432,7 @@ fn build_report_defaults_and_no_daemon() {
     }
     let spy = Spy(&asked);
     let deps = ReportDeps {
+        os: Kind::Darwin,
         procs: &procs,
         cwds: &cw,
         stat: &stat,
@@ -454,4 +456,60 @@ fn build_report_defaults_and_no_daemon() {
     let rep = build_report(&ReportOptions { no_daemon: false, ..opts }, &no_src).expect("report");
     assert_eq!(rep.groups[0].processes[0].origin.as_ref().expect("origin").reason, ORIGIN_NO_DAEMON);
     assert_eq!(rep.limitations.len(), 4);
+}
+
+// #1025: on Linux a process adopted by `systemd --user` (left in a `.scope`) is a candidate,
+// and a root-owned one reparented to init is too; services are not. macOS keeps Go's rule.
+#[test]
+fn linux_subreaper_and_root_orphans() {
+    let user = "/user.slice/user-1000.slice/user@1000.service";
+    let mut root_owned = proc(11, 1, 1, HOUR);
+    root_owned.uid = 0;
+    let procs = vec![
+        Info {
+            command: "systemd".into(),
+            full_command_line: "/usr/lib/systemd/systemd --user".into(),
+            cgroup: format!("{user}/init.scope"),
+            ..proc(5, 1, 1, HOUR)
+        },
+        Info { cgroup: format!("{user}/app.slice/vte-spawn-9.scope"), ..proc(10, 5, 1, HOUR) },
+        root_owned,
+        // A user service the manager started, running in $HOME: not an orphan.
+        Info { cgroup: format!("{user}/app.slice/app-org.freedesktop.portal.Desktop.service"), ..proc(12, 5, 1, HOUR) },
+        // A system service started by init.
+        Info { cgroup: "/system.slice/cron.service".into(), ..proc(13, 1, 1, HOUR) },
+    ];
+    let c: BTreeMap<i64, String> = procs.iter().map(|p| (p.pid, "/home/me".to_string())).collect();
+    let linux = Options { os: Kind::Linux, ..opts(&["/home/me"], None) };
+    assert_eq!(pids(&find(&procs, &c, &linux).groups), [10, 11]);
+    // macOS: Go's rule, a non-root child of pid 1.
+    assert_eq!(pids(&find(&procs, &c, &opts(&["/home/me"], None)).groups), [5, 13]);
+}
+
+// #1025 review: with the root at $HOME, `systemd --user` services (cwd = home) are not orphans;
+// a process left in a session scope is.
+#[test]
+fn linux_user_services_under_home_root_not_orphans() {
+    let unit = |pid: i64, cmd: &str, cg: &str| Info {
+        command: cmd.into(),
+        cgroup: format!("/user.slice/user-501.slice/user@501.service/{cg}"),
+        ..proc(pid, 5, 1, HOUR)
+    };
+    let procs = vec![
+        Info {
+            command: "systemd".into(),
+            full_command_line: "/lib/systemd/systemd --user".into(),
+            cgroup: "/user.slice/user-501.slice/user@501.service/init.scope".into(),
+            ..proc(5, 1, 1, HOUR)
+        },
+        unit(20, "pipewire", "session.slice/pipewire.service"),
+        unit(21, "wireplumber", "session.slice/wireplumber.service"),
+        unit(22, "xdg-desktop-portal", "app.slice/xdg-desktop-portal.service"),
+        unit(23, "gvfsd", "app.slice/gvfs-daemon.service"),
+        Info { command: "gvfsd-trash".into(), ..proc(24, 5, 1, HOUR) },
+        unit(30, "node", "app.slice/app-org.gnome.Terminal.slice/vte-spawn-1.scope"),
+    ];
+    let c: BTreeMap<i64, String> = procs.iter().map(|p| (p.pid, "/home/me".to_string())).collect();
+    let linux = Options { os: Kind::Linux, ..opts(&["/home/me"], None) };
+    assert_eq!(pids(&find(&procs, &c, &linux).groups), [30]);
 }

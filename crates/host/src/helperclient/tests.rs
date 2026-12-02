@@ -174,3 +174,22 @@ fn launchd_results_round_trip_in_go_order() {
     assert_eq!(back.commands, None);
     assert_eq!(back.after, Some(LaunchdState { loaded: true, pid: 3, ..Default::default() }));
 }
+
+#[test]
+fn eslogger_sample_omits_defaults_and_decodes_the_window() {
+    assert_eq!(eslogger_params(0, 0), serde_json::json!({}));
+    assert_eq!(eslogger_params(2000, 50), serde_json::json!({"duration_ms": 2000, "max_events": 50}));
+    let h = RecordedHelper::new(vec![Exchange {
+        method: eslog::METHOD_ESLOGGER_SAMPLE.into(),
+        result: Some(r#"{"duration_ms":2000,"max_events":50,"stop_reason":"max_events","events":[{"type":"exit","time":"t","seq":9,"pid":5,"ppid":1,"uid":501,"status":0}],"unparsed":1,"oversize":0}"#.into()),
+        ..Exchange::default()
+    }]);
+    let s = h.eslogger_sample(2000, 50).expect("sample");
+    assert_eq!(s.stop_reason, eslog::STOP_MAX_EVENTS);
+    assert_eq!(s.events.len(), 1);
+    assert_eq!(s.events[0].status, Some(0));
+    assert_eq!(h.sent(), [(eslog::METHOD_ESLOGGER_SAMPLE.to_string(), serde_json::json!({"duration_ms": 2000, "max_events": 50}))]);
+    // Round trip: the helper's encoding is what the client decodes.
+    let back: EsSample = serde_json::from_slice(&spectra_base::gojson::to_vec(&s).expect("encode")).expect("decode");
+    assert_eq!(back, s);
+}

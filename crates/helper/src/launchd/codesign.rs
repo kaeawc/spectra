@@ -6,6 +6,10 @@ use super::{CODESIGN, Check, Fail, Service, join_output, reason, refuse};
 
 impl Service {
     pub(super) fn check_signing(&self, v: &mut Verified) -> Check<()> {
+        #[cfg(spectra_vm_test)]
+        if let Some(sha1) = &self.test_signer_sha1 {
+            return self.check_test_signing(v, sha1);
+        }
         let (bundle, program) = (v.target.bundle_path.clone(), v.target.program.clone());
         if !self.verify_code(&bundle, None)? {
             return Err(refuse(reason::UNSIGNED, format!("{bundle} does not pass codesign --verify --strict")));
@@ -28,7 +32,7 @@ impl Service {
     /// The program's code directory hash from `codesign -dv --verbose=4`, for the token binding
     /// only. Best effort: the signature already verified, so an unreadable hash binds as "" and
     /// the program's device, inode, size and mtime still pin the file.
-    fn read_cdhash(&self, program: &str) -> String {
+    pub(super) fn read_cdhash(&self, program: &str) -> String {
         match self.run_cmd(CODESIGN, &["-dv", "--verbose=4", program]) {
             Ok(res) if res.exit_code == 0 => parse_cdhash(&join_output(&res)),
             _ => String::new(),
@@ -38,7 +42,7 @@ impl Service {
     /// `codesign --verify --strict [extra] path`. A `--strict` rejection whose only complaint is
     /// Finder metadata (detritus) is retried without `--strict`, which still checks code and
     /// resources.
-    fn verify_code(&self, path: &str, extra: Option<&str>) -> Check<bool> {
+    pub(super) fn verify_code(&self, path: &str, extra: Option<&str>) -> Check<bool> {
         let fault = |e: spectra_base::proc::RunError| Fail::Fault(format!("codesign --verify {path}: {e}"));
         let mut args = vec!["--verify", "--strict"];
         args.extend(extra);
@@ -77,7 +81,7 @@ impl Service {
 
     /// `codesign --verify -R=anchor apple` must fail with exit 3 (requirement not met). Exit 0
     /// is Apple-signed; anything else is no verdict, and the helper does not guess.
-    fn refuse_apple(&self, path: &str) -> Check<()> {
+    pub(super) fn refuse_apple(&self, path: &str) -> Check<()> {
         let res = self
             .run_cmd(CODESIGN, &["--verify", "-R=anchor apple", path])
             .map_err(|e| Fail::Fault(format!("codesign --verify -R=anchor apple {path}: {e}")))?;

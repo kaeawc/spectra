@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use serde_json::value::RawValue;
 
-use super::{Call, HelperError, HelperSource, LaunchdChangeResult, LaunchdPrepareResult, NetCaptureStart, ResultMap};
+use super::{Call, EsSample, HelperError, HelperSource, LaunchdChangeResult, LaunchdPrepareResult, NetCaptureStart, ResultMap};
 
 /// One recorded helper call and its answer.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -101,5 +101,9 @@ impl HelperSource for RecordedHelper {
 
     fn launchd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
         super::launchd_system_change_via(self, action, token)
+    }
+
+    fn eslogger_sample(&self, duration_ms: i64, max_events: i64) -> Result<EsSample, HelperError> {
+        super::eslogger_sample_via(self, duration_ms, max_events)
     }
 }

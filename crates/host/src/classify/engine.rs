@@ -3,6 +3,7 @@
 //! (reading the binary, running `codesign`) once per file version on a bounded worker pool,
 //! cached in memory and, with a [`Store`], on disk.
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -18,6 +19,7 @@ use spectra_base::proc::{CancelToken, Runner};
 use super::bundle::{BundleInfo, BundleLoc, bundle_name, locate_bundle, read_bundle};
 use super::files::{eval_symlinks, mode_type};
 use super::gopath::{base, dir, ext, is_abs, join};
+use super::procfs;
 use super::role::{RoleInput, UNVERIFIED, decide_role, interpreter_args_script, is_kernel_thread, npm_package};
 use super::runtime::{BinaryVerdict, inspect_binary, interpreter_runtime};
 use super::signing::{SigningVerdict, read_signing, signing_evidence};
@@ -155,7 +157,8 @@ impl Engine {
         if err.is_none() {
             err = fill_err;
         }
-        let out = plans.iter().map(|p| self.finish(&inputs[p.index], p, load_argv)).collect();
+        let uid_min = OnceCell::new();
+        let out = plans.iter().map(|p| self.finish(&inputs[p.index], p, load_argv, &uid_min)).collect();
         (out, err)
     }
 
@@ -393,7 +396,7 @@ impl Engine {
         sha256::sum(&b).to_vec()
     }
 
-    fn finish(&self, input: &Input, p: &Plan, load_argv: &dyn Fn(usize) -> Vec<String>) -> Classification {
+    fn finish(&self, input: &Input, p: &Plan, load_argv: &dyn Fn(usize) -> Vec<String>, uid_min: &OnceCell<i64>) -> Classification {
         let e = p.key.as_ref().and_then(|k| lock(&self.exes).get(k).cloned()).unwrap_or_default();
         let mut r = Classification { runtime: p.runtime, ..Classification::default() };
         let mut runtime_ev = p.evidence.clone();
@@ -433,6 +436,7 @@ impl Engine {
             platform,
             go_module: go_mod,
             script,
+            system_daemon: self.system_daemon(input, &p.exe, uid_min),
         });
         r.role = role;
         r.evidence = vec![format!("role: {role_ev}"), format!("runtime: {runtime_ev}")];
@@ -455,25 +459,50 @@ impl Engine {
         if !matches!(rt, Runtime::Node | Runtime::Bun | Runtime::Deno | Runtime::Python) {
             return String::new();
         }
-        let s = interpreter_args_script(&script_args(input, index, load_argv, loaded), rt);
+        let s = interpreter_args_script(&self.script_args(input, index, load_argv, loaded), rt);
         if s.is_empty() || !npm_package(&s).is_empty() || !is_abs(&s) {
             return s;
         }
         eval_symlinks(self.fs.as_ref(), &s).unwrap_or(s)
     }
-}
 
-/// Go's `scriptArgs`: argv when known, otherwise the command line split on whitespace.
-fn script_args(input: &Input, index: usize, load_argv: &dyn Fn(usize) -> Vec<String>, loaded: &mut Option<Vec<String>>) -> Vec<String> {
-    if !input.argv.is_empty() {
-        return input.argv.clone();
-    }
-    if input.load_argv {
-        let argv = load_argv(index);
-        *loaded = Some(argv.clone());
-        if !argv.is_empty() {
-            return argv;
+    /// Go's `scriptArgs`: argv when known, then the loader's, then on Linux the NUL-separated
+    /// `/proc/<pid>/cmdline` (so a script path with a space survives), and only then the command
+    /// line split on whitespace.
+    fn script_args(
+        &self,
+        input: &Input,
+        index: usize,
+        load_argv: &dyn Fn(usize) -> Vec<String>,
+        loaded: &mut Option<Vec<String>>,
+    ) -> Vec<String> {
+        if !input.argv.is_empty() {
+            return input.argv.clone();
         }
+        if input.load_argv {
+            let argv = load_argv(index);
+            *loaded = Some(argv.clone());
+            if !argv.is_empty() {
+                return argv;
+            }
+        }
+        if self.os == Kind::Linux {
+            let argv = procfs::argv(self.fs.as_ref(), &self.procfs, input.pid, &input.command_line);
+            if !argv.is_empty() {
+                return argv;
+            }
+        }
+        input.command_line.split_whitespace().map(String::from).collect()
     }
-    input.command_line.split_whitespace().map(String::from).collect()
+
+    /// The Linux non-root system daemon signal [`decide_role`] reads; read only for a visible
+    /// executable run by a system account.
+    fn system_daemon(&self, input: &Input, exe: &str, uid_min: &OnceCell<i64>) -> bool {
+        if self.os != Kind::Linux || exe.is_empty() || input.uid <= 0 {
+            return false;
+        }
+        let min = *uid_min.get_or_init(|| procfs::uid_min(self.fs.as_ref()));
+        let listed = procfs::Listed { pid: input.pid, uid: input.uid, command: &input.command, start_time: &input.start_time };
+        procfs::system_daemon(self.fs.as_ref(), &self.procfs, listed, min)
+    }
 }

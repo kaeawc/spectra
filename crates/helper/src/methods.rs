@@ -1,6 +1,6 @@
 //! The helper's method allowlist (Go's `helper/methods.go`): health, powermetrics, the full
-//! process tree, pf rules, system TCC grants, fs_usage and tcpdump sessions, and the launchd
-//! methods. Every parameter is validated before anything runs.
+//! process tree, pf rules, system TCC grants, fs_usage and tcpdump sessions, the launchd
+//! methods, and the bounded eslogger window (`helper.eslogger.sample`). Every parameter is validated before anything runs.
 
 use std::sync::Arc;
 
@@ -11,7 +11,7 @@ use crate::dispatcher::{Dispatcher, HandlerError, HandlerResult, encode};
 use crate::jsonin::{self, Spec};
 use crate::random::{OsRandom, Random};
 use crate::session::{OsStarter, Starter};
-use crate::{fsusage, launchd, netcapture, session};
+use crate::{eslogger, fsusage, launchd, netcapture, session};
 
 /// Runs one fixed command and returns its stdout (Go's `CmdRunner`); the error is Go's text.
 pub type CmdRunner = dyn Fn(&str, &[String]) -> Result<Vec<u8>, String> + Send + Sync;
@@ -36,6 +36,7 @@ pub struct Options {
     pub run: Option<Arc<CmdRunner>>,
     pub fs_usage: Option<Arc<dyn Starter>>,
     pub net_capture: Option<netcapture::Manager>,
+    pub eslogger: Option<eslogger::Manager>,
     pub launchd: launchd::Options,
 }
 
@@ -111,6 +112,11 @@ pub fn register_all_with(d: &Dispatcher, opts: Options) -> Arc<launchd::Service>
 
     let r = Arc::clone(&run);
     d.register("helper.tcc.system.query", move |_, params| tcc_query(r.as_ref(), params));
+
+    let es = Arc::new(opts.eslogger.unwrap_or_else(eslogger::Manager::host).with_audit(d.audit_log(), d.clock()));
+    d.register_cancellable(eslogger::METHOD, move |uid, params, cancel| {
+        encode(&es.sample(uid, params, cancel).map_err(HandlerError::internal)?)
+    });
 
     launchd::register(d, opts.launchd)
 }

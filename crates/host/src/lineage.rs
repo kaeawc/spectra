@@ -7,6 +7,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
+use spectra_base::hostos::Kind;
 
 use crate::process::{CollectOptions, Collector, Info};
 
@@ -70,14 +71,19 @@ pub struct Lineage {
     pub tree: Node,
 }
 
-/// Go's `Collect`: snapshots the processes with `c` and builds `pid`'s lineage. What `spectra
-/// lineage --json` prints.
+/// Go's `Collect`: snapshots the processes with `c` and builds `pid`'s lineage for the OS `c`
+/// reads. What `spectra lineage --json` prints.
 pub fn collect(c: &dyn Collector, opts: &CollectOptions, pid: i64) -> Result<Lineage, NotFound> {
-    build(&c.collect(opts), pid)
+    build_on(c.os(), &c.collect(opts), pid)
 }
 
-/// Go's `Build`.
+/// Go's `Build`, which flags reparenting by the macOS rule; see [`build_on`].
 pub fn build(procs: &[Info], pid: i64) -> Result<Lineage, NotFound> {
+    build_on(Kind::Darwin, procs, pid)
+}
+
+/// [`build`] with `os`'s reparent rule ([`reparented_on`]); [`Kind::Unknown`] is the host.
+pub fn build_on(os: Kind, procs: &[Info], pid: i64) -> Result<Lineage, NotFound> {
     let mut by_pid: HashMap<i64, &Info> = HashMap::new();
     for p in procs {
         by_pid.insert(p.pid, p);
@@ -93,7 +99,7 @@ pub fn build(procs: &[Info], pid: i64) -> Result<Lineage, NotFound> {
     let mut seen = HashSet::new();
     Ok(Lineage {
         pid,
-        flags: reparented(target),
+        flags: reparented_on(os, target, by_pid.get(&target.ppid).copied()),
         ancestors: chain(target, &by_pid),
         tree: build_node(target, &by_pid, &children, &mut seen),
     })
@@ -174,10 +180,68 @@ fn is_defunct(s: &str) -> bool {
     s.strip_suffix(" <defunct>").is_some_and(|name| !name.is_empty() && !name.contains([' ', '\t']))
 }
 
-/// Go's `Reparented`: a non-root process whose parent is pid 1. A heuristic: per-user launchd
-/// agents also have PPID 1.
+/// Go's `Reparented`, the macOS rule: a non-root process whose parent is pid 1. A heuristic:
+/// per-user launchd agents also have PPID 1.
 pub fn reparented(p: &Info) -> Vec<String> {
-    if p.ppid == 1 && p.uid != 0 { vec![FLAG_REPARENTED.to_string()] } else { Vec::new() }
+    reparented_on(Kind::Darwin, p, None)
+}
+
+/// Whether `p` was reparented, by `os`'s rule; `parent` is `p.ppid`'s entry in the same
+/// snapshot, when there is one.
+///
+/// - macOS: [`reparented`]'s rule, unchanged.
+/// - Linux: a service manager's children are mostly units it started on purpose, and a process
+///   that outlived its parent stays in the cgroup it was started in ([`Info::cgroup`]). So a
+///   child of init (pid 1), whoever owns it, is reparented unless its cgroup lies under a
+///   `.service` unit (which also keeps `systemd --user`, in `user@<uid>.service/init.scope`,
+///   out), and a child of a child subreaper (`systemd --user`) only when its innermost unit is
+///   a `.scope` (terminal, app or session scope), the one positive sign of adoption; an unknown
+///   cgroup leaves the subreaper's child alone.
+pub fn reparented_on(os: Kind, p: &Info, parent: Option<&Info>) -> Vec<String> {
+    let flagged = match os.resolve() {
+        Kind::Linux => p.pid > 1 && linux_adopted(p, parent),
+        _ => p.ppid == 1 && p.uid != 0,
+    };
+    if flagged { vec![FLAG_REPARENTED.to_string()] } else { Vec::new() }
+}
+
+fn linux_adopted(p: &Info, parent: Option<&Info>) -> bool {
+    if p.ppid == 1 {
+        return !under_service(&p.cgroup);
+    }
+    unit_of(&p.cgroup) == Unit::Scope && parent.is_some_and(|q| q.pid == p.ppid && is_subreaper(q))
+}
+
+/// The kind of systemd unit a cgroup path sits in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unit {
+    Service,
+    Scope,
+    Unknown,
+}
+
+/// The innermost `.service` or `.scope` segment of a cgroup path decides: a service may nest
+/// sub-cgroups, and every user-session process sits under `user@<uid>.service`.
+pub fn unit_of(cgroup: &str) -> Unit {
+    for seg in cgroup.rsplit('/') {
+        if seg.ends_with(".service") {
+            return Unit::Service;
+        }
+        if seg.ends_with(".scope") {
+            return Unit::Scope;
+        }
+    }
+    Unit::Unknown
+}
+
+/// Some segment of the cgroup path is a `.service` unit.
+fn under_service(cgroup: &str) -> bool {
+    cgroup.split('/').any(|seg| seg.ends_with(".service"))
+}
+
+/// A per-user service manager, which sets `PR_SET_CHILD_SUBREAPER`: `systemd --user`.
+fn is_subreaper(p: &Info) -> bool {
+    p.pid > 1 && p.command == "systemd" && p.full_command_line.split_whitespace().skip(1).any(|a| a == "--user")
 }
 
 #[cfg(test)]

@@ -12,6 +12,8 @@ pub mod fs;
 mod launchctl;
 mod manage;
 mod token;
+#[cfg(spectra_vm_test)]
+mod vmtest;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -136,6 +138,10 @@ pub struct Options {
     pub clock: Option<Arc<dyn Clock>>,
     pub random: Option<Arc<dyn Random>>,
     pub is_admin: Option<Arc<IsAdmin>>,
+    /// The VM suite's signing identity: the SHA-1 of a self-signed leaf certificate that stands in
+    /// for a Developer ID. Exists only under `--cfg spectra_vm_test` (see build.rs).
+    #[cfg(spectra_vm_test)]
+    pub test_signer_sha1: Option<String>,
 }
 
 /// The launchd methods' state: the live tokens, rate limits and the one-change-in-flight lock.
@@ -147,6 +153,8 @@ pub struct Service {
     clock: Arc<dyn Clock>,
     random: Arc<dyn Random>,
     is_admin: Arc<IsAdmin>,
+    #[cfg(spectra_vm_test)]
+    test_signer_sha1: Option<String>,
     audit: Arc<AuditLog>,
     tokens: TokenStore,
     prepare_limit: SlidingLimiter,
@@ -167,6 +175,8 @@ impl Service {
             clock: opts.clock.unwrap_or_else(|| Arc::new(SystemClock)),
             random: opts.random.unwrap_or_else(|| Arc::new(OsRandom)),
             is_admin,
+            #[cfg(spectra_vm_test)]
+            test_signer_sha1: opts.test_signer_sha1,
             audit,
             tokens: TokenStore::default(),
             prepare_limit: SlidingLimiter::new(30, Duration::from_secs(60)),

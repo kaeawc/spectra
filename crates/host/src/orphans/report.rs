@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use spectra_base::gojson::GoTime;
+use spectra_base::hostos::Kind;
 
 use super::origin::{self, OriginSource, OriginsSource, RoleFunc};
 use super::{FindResult, Group, Options, find, pids};
@@ -57,6 +58,8 @@ type PathFn<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 /// The seams [`build_report`] uses so tests need no real host.
 pub struct ReportDeps<'a> {
+    /// The OS `procs` come from; [`Kind::Unknown`] is the host.
+    pub os: Kind,
     pub procs: &'a dyn Fn() -> Vec<Info>,
     /// Must keep the Linux ` (deleted)` suffix so orphans can see removed directories.
     pub cwds: &'a dyn Fn(&[i64]) -> BTreeMap<i64, String>,
@@ -85,7 +88,7 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
     let mut res: FindResult = find(
         &procs,
         &cwds,
-        &Options { roots: resolved, min_age: opts.min_age, now: (deps.now)(), self_pid: deps.pid, stat: Some(deps.stat) },
+        &Options { os: deps.os, roots: resolved, min_age: opts.min_age, now: (deps.now)(), self_pid: deps.pid, stat: Some(deps.stat) },
     );
     let mut origins = OriginSource { unavailable: origin::ORIGIN_NO_DAEMON.to_string(), ..OriginSource::default() };
     if opts.no_daemon {

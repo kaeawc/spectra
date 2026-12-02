@@ -191,6 +191,9 @@ pub struct Ctx {
     /// The macOS mount table (`getfsstat`) for `spectra storage`; recorded cases replay a
     /// [`spectra_host::storagestate::FixedMounts`].
     pub mounts: Arc<dyn MountSource>,
+    /// Linux socket tables (netlink `sock_diag`) and filesystem sizes (`statvfs`); recorded cases
+    /// replay [`spectra_sys::kernel::NoKernel`], so collectors take their `ss` and `df` path.
+    pub kernel: Arc<dyn spectra_sys::kernel::Kernel>,
     /// Standard input.
     pub stdin: Arc<dyn Stdin>,
     /// Ends the work of a daemon call whose deadline passed or whose client went away (Go's
@@ -293,6 +296,7 @@ impl Ctx {
             origins: Arc::new(crate::daemon::DaemonOrigins { env: Arc::new(SystemEnv), os: Kind::current() }),
             focus: Arc::new(crate::daemon::DaemonFocus { env: Arc::new(SystemEnv), os: Kind::current() }),
             mounts: Arc::new(HostMounts),
+            kernel: Arc::new(spectra_sys::kernel::HostKernel),
             stdin: Arc::new(HostStdin),
             cancel: None,
             interrupt,
