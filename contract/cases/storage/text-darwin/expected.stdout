@@ -4,7 +4,7 @@ volumes (3):
   --------------------------------------------------------------------
   /                               926.4 GB     11.4 GB    391.0 GB  1%
   /System/Volumes/Data            926.4 GB    497.2 GB    391.0 GB  53%
-  /Volumes/Backup                 465.8 GB     95.4 GB    370.4 GB  20%
+  /Volumes/Backup Drive           465.8 GB     95.4 GB    370.4 GB  20%
 
 mounts (9):
   MOUNT                         FS      ROLE             USED     PCT  FLAGS

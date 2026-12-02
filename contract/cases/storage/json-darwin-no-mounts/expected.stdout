@@ -19,7 +19,9 @@
     },
     {
       "device": "/dev/disk4s1",
-      "mount_point": "/Volumes/Backup",
+      "mount_point": "/Volumes/Backup Drive",
+      "fs_type": "msdos",
+      "read_only": true,
       "total_bytes": 500107837440,
       "used_bytes": 102400000000,
       "avail_bytes": 397707837440
