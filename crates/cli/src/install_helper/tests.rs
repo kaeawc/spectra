@@ -138,7 +138,7 @@ fn install_needs_the_helper_beside_spectra() {
     assert_eq!(code, 1);
     assert_eq!(
         err,
-        "install-helper: spectra-helper binary not found at /opt/spectra/bin/spectra-helper\nBuild it with: go build ./cmd/spectra-helper\n"
+        "install-helper: spectra-helper binary not found at /opt/spectra/bin/spectra-helper\nBuild it with: cargo build --release -p kae-spectra-helper\n"
     );
     assert!(log.entries().is_empty());
 }

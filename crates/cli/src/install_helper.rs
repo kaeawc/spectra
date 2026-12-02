@@ -335,13 +335,14 @@ fn install_user(cli: &Cli<'_>) -> String {
     if sudo.is_empty() { getenv(cli, "USER") } else { sudo }
 }
 
-/// The helper binary beside this one, or Go's error.
+/// The helper binary beside this one, or how to build it.
 fn helper_src(cli: &Cli<'_>) -> Result<String, String> {
     let src = cli.ctx.helper_install.as_ref();
     let exe = src.executable().map_err(|e| format!("install-helper: could not find executable path: {e}"))?;
     let path = format!("{}/spectra-helper", spectra_host::pressure::gopath::dir(&exe));
-    src.stat(&path)
-        .map_err(|_| format!("install-helper: spectra-helper binary not found at {path}\nBuild it with: go build ./cmd/spectra-helper"))?;
+    src.stat(&path).map_err(|_| {
+        format!("install-helper: spectra-helper binary not found at {path}\nBuild it with: cargo build --release -p kae-spectra-helper")
+    })?;
     Ok(path)
 }
 
