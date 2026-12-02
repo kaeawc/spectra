@@ -45,6 +45,21 @@ pub struct Reading {
     pub avail_bytes: u64,
     /// False when available memory could not be read.
     pub mem_known: bool,
+    /// `avail_bytes` is the cgroup's available memory, which was below the host's.
+    pub cgroup_mem: bool,
+}
+
+impl Reading {
+    /// Bounds the reading's available memory by the cgroup's (from
+    /// [`super::cgroup::effective_slice`]), recording whether the cgroup was tighter than the host.
+    /// The CPU quota does not bind: `load1` is the host-wide load average, which counts every
+    /// cgroup's runnable tasks, so it cannot be compared to this cgroup's share (#1032).
+    pub fn bound_by(&mut self, effective_avail: Option<u64>) {
+        if let Some(a) = effective_avail.filter(|&a| self.mem_known && a < self.avail_bytes) {
+            self.avail_bytes = a;
+            self.cgroup_mem = true;
+        }
+    }
 }
 
 /// The admission limits.
@@ -65,17 +80,16 @@ pub struct Decision {
     pub load_limit: f64,
 }
 
-/// Go's `Decide`. A reading exactly at a threshold passes it.
+/// Go's `Decide`. A reading exactly at a threshold passes it. When the cgroup's available memory
+/// is tighter than the host's the reason says "cgroup available memory".
 pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
     let cpus = r.cpus.max(1);
     // The OS reports load to 2 decimals; round so 1.1 x 3 is 3.30, not 3.3000000000000003.
     let limit = (t.max_load_per_cpu * cpus as f64 * 100.0).round() / 100.0;
     let avail_gb = r.avail_bytes as f64 / GIB;
+    let mem = if r.cgroup_mem { "cgroup available memory" } else { "available memory" };
     let (verdict, reason) = if r.mem_known && avail_gb < t.backoff_free_gb {
-        (
-            Verdict::Backoff,
-            format!("available memory {} GiB is below the backoff threshold {} GiB", fmt_f(avail_gb, 1), fmt_f(t.backoff_free_gb, 1)),
-        )
+        (Verdict::Backoff, format!("{mem} {} GiB is below the backoff threshold {} GiB", fmt_f(avail_gb, 1), fmt_f(t.backoff_free_gb, 1)))
     } else if r.load1 >= limit {
         (
             Verdict::Hold,
@@ -90,12 +104,12 @@ pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
         // Fail closed: this gates starting more work.
         (Verdict::Hold, "available memory could not be read".to_string())
     } else if avail_gb < t.min_free_gb {
-        (Verdict::Hold, format!("available memory {} GiB is below the minimum {} GiB", fmt_f(avail_gb, 1), fmt_f(t.min_free_gb, 1)))
+        (Verdict::Hold, format!("{mem} {} GiB is below the minimum {} GiB", fmt_f(avail_gb, 1), fmt_f(t.min_free_gb, 1)))
     } else {
         (
             Verdict::Admit,
             format!(
-                "1-minute load {} is below the limit {} and available memory {} GiB is at least {} GiB",
+                "1-minute load {} is below the limit {} and {mem} {} GiB is at least {} GiB",
                 fmt_f(r.load1, 2),
                 fmt_f(limit, 2),
                 fmt_f(avail_gb, 1),

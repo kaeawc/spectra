@@ -1,7 +1,7 @@
 {
-  "verdict": "admit",
-  "reason": "1-minute load 3.25 is below the limit 12.00 and available memory 16.0 GiB is at least 8.0 GiB",
-  "exit_code": 0,
+  "verdict": "hold",
+  "reason": "cgroup available memory 4.0 GiB is below the minimum 8.0 GiB",
+  "exit_code": 3,
   "load1": 3.25,
   "load_limit": 12,
   "cpus": 8,

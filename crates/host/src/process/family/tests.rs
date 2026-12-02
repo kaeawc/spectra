@@ -267,3 +267,23 @@ fn go_base_matches_filepath_base() {
         assert_eq!(go_base(p), want, "{p:?}");
     }
 }
+
+// #1021: a bare comm is a name, so a kernel thread keeps the '/' in its name; only a command
+// spelled as a path is cut to its base name.
+#[test]
+fn kernel_thread_names_keep_their_slash() {
+    let kthread = |pid, comm: &str| with_cmdline(p(pid, 2, comm), &format!("[{comm}]"));
+    let procs = [
+        kthread(10, "kworker/0:0H-events_highpri"),
+        kthread(11, "ksoftirqd/0"),
+        with_exe(p(12, 1, "/usr/bin/rsync"), "/usr/bin/rsync"),
+        with_cmdline(p(13, 1, "./tools/runner"), "./tools/runner --once"),
+        with_exe(p(14, 1, "bash"), "/usr/bin/bash"),
+    ];
+    let names: Vec<String> = procs.iter().map(command_name).collect();
+    assert_eq!(names, ["kworker/0:0H-events_highpri", "ksoftirqd/0", "rsync", "runner", "bash"]);
+    let keys: BTreeMap<String, String> = group_families(&procs, now(), 0).into_iter().map(|f| (f.key, f.name)).collect();
+    assert_eq!(keys.get("other:kworker/0:0H-events_highpri").map(String::as_str), Some("kworker/0:0H-events_highpri"));
+    assert_eq!(keys.get("other:ksoftirqd/0").map(String::as_str), Some("ksoftirqd/0"));
+    assert!(!keys.contains_key("other:0"), "{keys:?}");
+}

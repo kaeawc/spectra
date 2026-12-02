@@ -387,9 +387,16 @@ pub(crate) fn go_base(path: &str) -> String {
     trimmed.rsplit('/').next().unwrap_or(trimmed).to_string()
 }
 
-/// The short executable name.
+/// The short executable name. Only a command that is a path (absolute, or the executable or
+/// argv[0] spelled with a '/') is cut to its base name: a bare comm such as the kernel thread
+/// `kworker/0:0H-events_highpri` is a name, and its '/' is part of it.
 fn command_name(p: &Info) -> String {
-    if !p.command.is_empty() { go_base(&p.command) } else { go_base(&p.executable_path) }
+    if p.command.is_empty() {
+        return go_base(&p.executable_path);
+    }
+    let c = p.command.as_str();
+    let is_path = c.starts_with('/') || (c.contains('/') && (c == p.executable_path || c == first_token(&p.full_command_line)));
+    if is_path { go_base(c) } else { c.to_string() }
 }
 
 fn is_gradle_jvm(name: &str, cmdline: &str) -> bool {

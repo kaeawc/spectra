@@ -147,6 +147,38 @@ fn a_pid_reads_its_own_cgroup() {
 }
 
 // Go: TestEffectiveSlice.
+// Available memory counts all page cache as reclaimable (v2 `file`, else active plus inactive);
+// used stays the working set net of inactive cache only.
+#[test]
+fn active_page_cache_counts_as_available() {
+    let cases = [
+        ("v2 file total", "/sys/fs/cgroup/job/memory.stat", "anon 1\nfile 3000\nactive_file 2500\ninactive_file 500\n", 3500, 3096),
+        ("v2 active plus inactive", "/sys/fs/cgroup/job/memory.stat", "active_file 2500\ninactive_file 500\n", 3500, 3096),
+        ("v2 file above usage", "/sys/fs/cgroup/job/memory.stat", "file 9000\ninactive_file 500\n", 3500, 4096),
+    ];
+    for (name, stat, body, used, avail) in cases {
+        let fs = files(&[
+            ("/proc/self/cgroup", "0::/job\n"),
+            ("/sys/fs/cgroup/job/cgroup.controllers", "memory\n"),
+            ("/sys/fs/cgroup/job/memory.max", "4096\n"),
+            ("/sys/fs/cgroup/job/memory.current", "4000\n"),
+            (stat, body),
+        ]);
+        let want = format!(
+            r#"{{"version":2,"path":"/job","memory_limit_bytes":4096,"memory_used_bytes":{used},"memory_available_bytes":{avail}}}"#
+        );
+        assert_eq!(cgroup_json(Kind::Linux, &fs), want, "{name}");
+    }
+    let fs = files(&[
+        ("/proc/self/cgroup", "12:memory:/ci/job\n"),
+        ("/sys/fs/cgroup/memory/ci/job/memory.limit_in_bytes", "4096\n"),
+        ("/sys/fs/cgroup/memory/ci/job/memory.usage_in_bytes", "3000\n"),
+        ("/sys/fs/cgroup/memory/ci/job/memory.stat", "total_active_file 1500\ntotal_inactive_file 1000\n"),
+    ]);
+    let want = r#"{"version":1,"path":"/ci/job","memory_limit_bytes":4096,"memory_used_bytes":2000,"memory_available_bytes":3596}"#;
+    assert_eq!(cgroup_json(Kind::Linux, &fs), want, "v1 active plus inactive");
+}
+
 #[test]
 fn effective_slice_is_the_tighter_of_host_and_cgroup() {
     let cg = |quota: Option<f64>, limit: Option<u64>, avail: Option<u64>| Cgroup {
@@ -155,7 +187,7 @@ fn effective_slice_is_the_tighter_of_host_and_cgroup() {
         memory_available_bytes: avail,
         ..Cgroup::default()
     };
-    let r = |cpus, avail_bytes, mem_known| Reading { load1: 0.0, cpus, avail_bytes, mem_known };
+    let r = |cpus, avail_bytes, mem_known| Reading { load1: 0.0, cpus, avail_bytes, mem_known, ..Reading::default() };
     let cases = [
         ("no cgroup", None, r(8, 100, true), None, None),
         ("quota below host", Some(cg(Some(2.5), None, None)), r(8, 0, false), Some(2.5), None),

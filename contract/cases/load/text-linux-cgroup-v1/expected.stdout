@@ -1,4 +1,4 @@
-verdict  ADMIT  1-minute load 3.25 is below the limit 12.00 and available memory 16.0 GiB is at least 8.0 GiB
+verdict  BACKOFF  cgroup available memory 2.0 GiB is below the backoff threshold 4.0 GiB
 load     3.25  8 CPUs, limit 12.00
 memory   16.0 GiB available  min 8.0, backoff 4.0
 cgroup   v1 /ci/job  cpu quota 2.50  memory limit 4.0 GiB (2.0 available)  effective 2.50 CPUs  effective 2.0 GiB available

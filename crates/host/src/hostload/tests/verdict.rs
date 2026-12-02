@@ -3,7 +3,7 @@ use super::super::verdict::*;
 const GB: u64 = 1 << 30;
 
 fn reading(load1: f64, cpus: i64, avail: u64, known: bool) -> Reading {
-    Reading { load1, cpus, avail_bytes: avail, mem_known: known }
+    Reading { load1, cpus, avail_bytes: avail, mem_known: known, ..Reading::default() }
 }
 
 // Go: TestDecide.
@@ -73,4 +73,56 @@ fn an_infinite_limit_prints_as_go_does() {
     let th = Thresholds { max_load_per_cpu: f64::INFINITY, min_free_gb: 1.0, backoff_free_gb: 0.0 };
     let d = decide(&reading(3.0, 2, 10 * GB, true), &th);
     assert!(d.reason.contains("below the limit +Inf"), "{}", d.reason);
+}
+
+// #1021: a cgroup's available memory tighter than the host's decides the verdict, and the reason
+// says so.
+#[test]
+fn a_tighter_cgroup_memory_binds_the_verdict() {
+    let th = Thresholds { max_load_per_cpu: 1.5, min_free_gb: 8.0, backoff_free_gb: 4.0 };
+    let host = reading(1.0, 8, 64 * GB, true);
+    let before = decide(&host, &th);
+    assert_eq!(before.verdict, Verdict::Admit, "{}", before.reason);
+
+    let mut r = host;
+    r.bound_by(Some(512 << 20));
+    let d = decide(&r, &th);
+    assert_eq!(d.verdict, Verdict::Backoff, "{}", d.reason);
+    assert_eq!(d.reason, "cgroup available memory 0.5 GiB is below the backoff threshold 4.0 GiB");
+
+    let mut r = reading(0.5, 8, 16 * GB, true);
+    r.bound_by(Some(10 * GB));
+    let d = decide(&r, &th);
+    assert_eq!((d.verdict, d.load_limit), (Verdict::Admit, 12.0));
+    assert_eq!(d.reason, "1-minute load 0.50 is below the limit 12.00 and cgroup available memory 10.0 GiB is at least 8.0 GiB");
+}
+
+// The load limit stays host-wide: load1 is /proc/loadavg, which counts every cgroup's tasks, so an
+// idle container with a 2-CPU quota on a busy 32-core host must not HOLD on the host's load.
+#[test]
+fn a_cpu_quota_does_not_scale_the_load_limit() {
+    let th = Thresholds { max_load_per_cpu: 1.5, min_free_gb: 8.0, backoff_free_gb: 4.0 };
+    let mut r = reading(20.0, 32, 64 * GB, true);
+    r.bound_by(Some(16 * GB));
+    let d = decide(&r, &th);
+    assert_eq!((d.verdict, d.load_limit), (Verdict::Admit, 48.0), "{}", d.reason);
+}
+
+// A cgroup no tighter than the host, no cgroup (macOS, unlimited Linux), or unknown memory leaves
+// the decision exactly as before.
+#[test]
+fn a_loose_or_absent_cgroup_changes_nothing() {
+    let th = Thresholds { max_load_per_cpu: 1.5, min_free_gb: 8.0, backoff_free_gb: 4.0 };
+    for (host, avail) in [
+        (reading(3.0, 8, 20 * GB, true), None),
+        (reading(3.0, 8, 20 * GB, true), Some(20 * GB)),
+        (reading(3.0, 8, 20 * GB, true), Some(40 * GB)),
+        (reading(1.0, 8, 0, false), Some(GB)),
+        (reading(12.0, 8, 3 * GB, true), None),
+    ] {
+        let mut r = host;
+        r.bound_by(avail);
+        assert_eq!(r, host, "{avail:?}");
+        assert_eq!(decide(&r, &th), decide(&host, &th));
+    }
 }
