@@ -343,8 +343,5 @@
       "collected_at": "0001-01-01T00:00:00Z"
     },
     "files_read": null
-  },
-  "warnings": [
-    "jvm: jps not found in PATH — JVM discovery unavailable; JVM findings may be incomplete"
-  ]
+  }
 }

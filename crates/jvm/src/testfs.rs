@@ -11,11 +11,30 @@ use spectra_base::fs::{DirEntry, FileInfo, FileType, Fs};
 pub struct MapFs {
     files: BTreeMap<PathBuf, Vec<u8>>,
     links: BTreeMap<PathBuf, PathBuf>,
+    owners: BTreeMap<PathBuf, (u32, u32)>,
 }
 
 impl MapFs {
     pub fn new<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> MapFs {
-        MapFs { files: files.into_iter().map(|(p, c)| (PathBuf::from(p), c.to_vec())).collect(), links: BTreeMap::new() }
+        MapFs {
+            files: files.into_iter().map(|(p, c)| (PathBuf::from(p), c.to_vec())).collect(),
+            links: BTreeMap::new(),
+            owners: BTreeMap::new(),
+        }
+    }
+
+    /// Sets the owner uid and permission bits of files or directories; others are root's, files
+    /// `0644` and directories `0755`.
+    pub fn with_owners<'a>(mut self, owners: impl IntoIterator<Item = (&'a str, u32, u32)>) -> MapFs {
+        self.owners.extend(owners.into_iter().map(|(p, uid, mode)| (PathBuf::from(p), (uid, mode))));
+        self
+    }
+
+    fn owned(&self, path: &Path, mut info: FileInfo) -> FileInfo {
+        if let Some(&(uid, mode)) = self.owners.get(path) {
+            (info.uid, info.mode) = (uid, mode);
+        }
+        info
     }
 
     pub fn with_links<'a>(mut self, links: impl IntoIterator<Item = (&'a str, &'a str)>) -> MapFs {
@@ -24,7 +43,18 @@ impl MapFs {
     }
 
     fn info(file_type: FileType, len: u64) -> FileInfo {
-        FileInfo { file_type, len, mode: 0o644, modified: Some((1_700_000_000, 0)), dev: 0, ino: 0, ctime: None, nlink: 1, blocks: 0 }
+        FileInfo {
+            file_type,
+            len,
+            mode: 0o644,
+            modified: Some((1_700_000_000, 0)),
+            dev: 0,
+            ino: 0,
+            ctime: None,
+            uid: 0,
+            nlink: 1,
+            blocks: 0,
+        }
     }
 }
 
@@ -54,10 +84,10 @@ impl Fs for MapFs {
 
     fn metadata(&self, path: &Path) -> io::Result<FileInfo> {
         if let Some(c) = self.files.get(path) {
-            return Ok(MapFs::info(FileType::File, c.len() as u64));
+            return Ok(self.owned(path, MapFs::info(FileType::File, c.len() as u64)));
         }
         if self.files.keys().any(|k| k.starts_with(path) && k != path) {
-            return Ok(MapFs::info(FileType::Dir, 0));
+            return Ok(self.owned(path, FileInfo { mode: 0o755, ..MapFs::info(FileType::Dir, 0) }));
         }
         Err(not_found())
     }

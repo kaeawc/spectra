@@ -16,6 +16,7 @@ pub mod jdk_gone;
 pub mod jps;
 pub mod jstat;
 pub mod nmt;
+pub mod procscan;
 pub mod reads;
 pub mod static_cache;
 pub mod threads;

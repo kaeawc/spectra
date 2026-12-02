@@ -80,7 +80,7 @@ impl Fs for MemFs {
             Some((d, mode)) => (FileType::File, d.len() as u64, *mode),
             None => (FileType::Dir, 0, 0o755),
         };
-        Ok(FileInfo { file_type, len, mode, modified: None, dev: 1, ino: 1, ctime: None, nlink: 1, blocks: len.div_ceil(4096) * 8 })
+        Ok(FileInfo { file_type, len, mode, modified: None, dev: 1, ino: 1, ctime: None, uid: 0, nlink: 1, blocks: len.div_ceil(4096) * 8 })
     }
 
     fn symlink_metadata(&self, path: &Path) -> io::Result<FileInfo> {

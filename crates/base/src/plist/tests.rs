@@ -38,6 +38,7 @@ impl FakeFs {
             dev: 0,
             ino: 0,
             ctime: None,
+            uid: 0,
             nlink: 1,
             blocks: 0,
         }

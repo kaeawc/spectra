@@ -29,6 +29,8 @@ pub struct FileInfo {
     pub ino: u64,
     pub ctime: Option<(i64, u32)>,
     pub nlink: u64,
+    /// The owner. A tool run as root is trusted only when root owns it and its directories.
+    pub uid: u32,
     pub blocks: u64,
 }
 
@@ -170,6 +172,7 @@ fn info(m: &std::fs::Metadata) -> FileInfo {
         ino: m.ino(),
         ctime: Some((m.ctime(), m.ctime_nsec() as u32)),
         nlink: m.nlink(),
+        uid: m.uid(),
         blocks: m.blocks(),
     }
 }

@@ -275,6 +275,7 @@ impl MemFs {
             dev: n.dev,
             ino: n.ino,
             ctime: None,
+            uid: u32::try_from(n.uid).unwrap_or(0),
             nlink: n.nlink.max(1),
             blocks: n.blocks,
         }

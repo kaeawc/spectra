@@ -24,7 +24,7 @@ const NMT_SAMPLE_TIMEOUT: Duration = Duration::from_secs(5);
 /// goes through the host's runner, which kills it when the pass is cancelled.
 pub fn new_jvm_source(host: Host, clock: Arc<dyn Clock>) -> JvmSource {
     Arc::new(move |cancel: &CancelToken| {
-        let seams = Seams { os: host.os, runner: host.runner.as_ref(), fs: host.fs.as_ref() };
+        let seams = Seams { os: host.os, runner: host.runner.as_ref(), fs: host.fs.as_ref(), env: host.env.as_ref() };
         let (mut jvms, jps_ok) = collect_all_status(&seams, &CollectOptions::default());
         for info in &mut jvms {
             if nmt_enabled_in_args(&info.vm_args)

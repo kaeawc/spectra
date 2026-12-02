@@ -2,6 +2,7 @@
 
 use std::sync::Mutex;
 
+use spectra_base::env::MapEnv;
 use spectra_base::hostos::Kind;
 
 use super::*;
@@ -48,8 +49,10 @@ fn state(name: &str, args: &[String]) -> Answer {
     }
 }
 
+static NO_ENV: MapEnv = MapEnv(std::collections::BTreeMap::new());
+
 fn seams<'a>(runner: &'a dyn spectra_base::proc::Runner, fs: &'a MapFs) -> Seams<'a> {
-    Seams { os: Kind::Darwin, runner, fs }
+    Seams { os: Kind::Darwin, runner, fs, env: &NO_ENV }
 }
 
 #[test]

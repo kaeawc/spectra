@@ -98,7 +98,18 @@ impl MemFs {
             Node::File { data, mode } => (FileType::File, data.len() as u64, *mode),
             Node::Link(t) => (FileType::Symlink, t.len() as u64, 0o777),
         };
-        FileInfo { file_type, len, mode, modified: Some((MTIME, 0)), dev: 1, ino: 1, ctime: None, nlink: 1, blocks: len.div_ceil(4096) * 8 }
+        FileInfo {
+            file_type,
+            len,
+            mode,
+            modified: Some((MTIME, 0)),
+            dev: 1,
+            ino: 1,
+            ctime: None,
+            uid: 0,
+            nlink: 1,
+            blocks: len.div_ceil(4096) * 8,
+        }
     }
 }
 

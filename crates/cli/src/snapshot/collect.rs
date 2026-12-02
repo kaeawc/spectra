@@ -218,7 +218,7 @@ impl CtxCollectors<'_> {
     }
 
     fn jvm_seams(&self) -> spectra_jvm::jvm::Seams<'_> {
-        spectra_jvm::jvm::Seams { os: self.ctx.os, runner: self.ctx.runner.as_ref(), fs: self.ctx.fs.as_ref() }
+        spectra_jvm::jvm::Seams { os: self.ctx.os, runner: self.ctx.runner.as_ref(), fs: self.ctx.fs.as_ref(), env: self.ctx.env.as_ref() }
     }
 
     fn storage_live(&self, skip_user_footprint: bool) -> StorageState {
