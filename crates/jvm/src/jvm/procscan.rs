@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use spectra_base::env::Env;
-use spectra_base::fs::{FileType, Fs};
+use spectra_base::fs::{FileInfo, FileType, Fs};
 use spectra_base::proc::{Cmd, Output, RunError, Runner};
 use spectra_host::pressure::gopath;
 
@@ -108,6 +108,12 @@ impl Trust {
     }
 }
 
+/// A regular file with an execute bit: one without would fail `execve` with EACCES, and
+/// [`ToolRunner`] does not fall back to the next candidate.
+fn is_executable_file(m: &FileInfo) -> bool {
+    m.file_type == FileType::File && m.mode & 0o111 != 0
+}
+
 /// `path` and every directory above it up to `/` are owned by root, are not symlinks, and are not
 /// group- or world-writable.
 fn root_owned_chain(fs: &dyn Fs, path: &Path) -> bool {
@@ -178,7 +184,7 @@ impl ToolPaths {
         let find = |tool: &str| {
             dirs.iter()
                 .map(|d| gopath::join(&[d, tool]))
-                .find(|p| fs.metadata(Path::new(p)).is_ok_and(|m| m.file_type == FileType::File) && trust.allows(fs, p))
+                .find(|p| fs.metadata(Path::new(p)).is_ok_and(|m| is_executable_file(&m)) && trust.allows(fs, p))
         };
         ToolPaths { jcmd: find("jcmd"), jstat: find("jstat") }
     }

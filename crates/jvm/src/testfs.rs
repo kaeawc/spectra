@@ -1,7 +1,7 @@
 //! An in-memory [`Fs`] for unit tests: files (any bytes) at absolute paths, directories implied by
 //! them, and symlinks.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -12,6 +12,7 @@ pub struct MapFs {
     files: BTreeMap<PathBuf, Vec<u8>>,
     links: BTreeMap<PathBuf, PathBuf>,
     owners: BTreeMap<PathBuf, (u32, u32)>,
+    executables: BTreeSet<PathBuf>,
 }
 
 impl MapFs {
@@ -20,7 +21,14 @@ impl MapFs {
             files: files.into_iter().map(|(p, c)| (PathBuf::from(p), c.to_vec())).collect(),
             links: BTreeMap::new(),
             owners: BTreeMap::new(),
+            executables: BTreeSet::new(),
         }
+    }
+
+    /// Gives files mode `0755` instead of `0644` (`with_owners` still overrides it).
+    pub fn with_executables<'a>(mut self, paths: impl IntoIterator<Item = &'a str>) -> MapFs {
+        self.executables.extend(paths.into_iter().map(PathBuf::from));
+        self
     }
 
     /// Sets the owner uid and permission bits of files or directories; others are root's, files
@@ -84,7 +92,8 @@ impl Fs for MapFs {
 
     fn metadata(&self, path: &Path) -> io::Result<FileInfo> {
         if let Some(c) = self.files.get(path) {
-            return Ok(self.owned(path, MapFs::info(FileType::File, c.len() as u64)));
+            let mode = if self.executables.contains(path) { 0o755 } else { 0o644 };
+            return Ok(self.owned(path, FileInfo { mode, ..MapFs::info(FileType::File, c.len() as u64) }));
         }
         if self.files.keys().any(|k| k.starts_with(path) && k != path) {
             return Ok(self.owned(path, FileInfo { mode: 0o755, ..MapFs::info(FileType::Dir, 0) }));
