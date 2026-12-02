@@ -414,7 +414,7 @@ fn install(cli: &mut Cli<'_>, paths: &Paths, run_args: &[String]) -> Result<(), 
     if cli.os == Kind::Darwin {
         src.mkdir_all(&gopath::dir(&paths.log), 0o700).map_err(|e| format!("create log directory: {e}"))?;
     }
-    let previous = if cli.os == Kind::Linux { src.read_file(&path).ok() } else { None };
+    let previous = if cli.os == Kind::Linux { previous_unit(src, &path)? } else { None };
     src.write_file(&path, content.as_bytes(), 0o644).map_err(|e| format!("write service: {e}"))?;
     if cli.os == Kind::Darwin {
         let domain = format!("gui/{}", ctx.system.uid());
@@ -434,6 +434,16 @@ fn install(cli: &mut Cli<'_>, paths: &Paths, run_args: &[String]) -> Result<(), 
     Ok(())
 }
 
+/// The unit file a Linux install is about to replace. Only a missing file means there is none;
+/// any other read error aborts the install so the unreadable unit is never overwritten.
+fn previous_unit(src: &dyn Source, path: &str) -> Result<Option<Vec<u8>>, String> {
+    match src.read_file(path) {
+        Ok(data) => Ok(Some(data)),
+        Err(e) if e.not_found => Ok(None),
+        Err(e) => Err(format!("read existing service {path}: {}", e.text)),
+    }
+}
+
 /// Puts back the unit file a failed `daemon install` replaced (or removes the one it added), so
 /// a failure leaves no half-installed unit behind (#1023). `reload` re-reads units once the
 /// manager has already answered; a rollback failure is added to `err`.
@@ -443,13 +453,15 @@ fn roll_back_unit(cli: &mut Cli<'_>, path: &str, previous: Option<&[u8]>, err: S
         Some(data) => src.write_file(path, data, 0o644),
         None => src.remove(path).map_err(|e| e.to_string()),
     };
-    if reload {
-        let _ = output(cli.ctx, "systemctl", &["--user", "daemon-reload"]);
-    }
-    match undone {
+    let reloaded = if reload { output(cli.ctx, "systemctl", &["--user", "daemon-reload"]) } else { Ok(()) };
+    let mut err = match undone {
         Ok(()) => err,
         Err(e) => format!("{err} (and restoring {path} failed: {e})"),
+    };
+    if let Err(e) = reloaded {
+        err = format!("{err}; rollback daemon-reload: {e}");
     }
+    err
 }
 
 /// Go's `daemonUninstall`.
