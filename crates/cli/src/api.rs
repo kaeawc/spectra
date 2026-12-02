@@ -185,6 +185,9 @@ pub struct Ctx {
     /// The daemon's recorded spawn origins for `spectra orphans`; recorded cases replay a
     /// [`spectra_host::orphans::origin::FixedOrigins`].
     pub origins: Arc<dyn OriginsSource>,
+    /// The focused app and the daemon's last-focused stamps for `spectra process` (macOS);
+    /// recorded cases replay a [`spectra_host::focus::FixedFocus`] with no focus.
+    pub focus: Arc<dyn spectra_host::focus::FocusSource>,
     /// The macOS mount table (`getfsstat`) for `spectra storage`; recorded cases replay a
     /// [`spectra_host::storagestate::FixedMounts`].
     pub mounts: Arc<dyn MountSource>,
@@ -291,6 +294,7 @@ impl Ctx {
             soc: Arc::new(HostSoc),
             helper: Arc::new(HostHelper::default()),
             origins: Arc::new(crate::daemon::DaemonOrigins { env: Arc::new(SystemEnv), os: Kind::current() }),
+            focus: Arc::new(crate::daemon::DaemonFocus { env: Arc::new(SystemEnv), os: Kind::current(), local: true }),
             mounts: Arc::new(HostMounts),
             kernel: Arc::new(spectra_sys::kernel::HostKernel),
             stdin: Arc::new(HostStdin),

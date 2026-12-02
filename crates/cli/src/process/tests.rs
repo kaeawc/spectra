@@ -196,6 +196,7 @@ fn one_signed_process() -> (Ctx, Arc<spectra_base::proc::FakeRunner>) {
         env: Arc::new(spectra_base::env::MapEnv::default()),
         runner: runner.clone(),
         processes: Arc::new(FixedProcesses { details: [(40, details)].into(), ..FixedProcesses::default() }),
+        focus: Arc::new(spectra_host::focus::FixedFocus::default()),
         ..Ctx::system("test")
     };
     (ctx, runner)
@@ -240,4 +241,132 @@ fn a_cancelled_classification_leaves_the_rest_unknown() {
 fn a_classifier_can_be_shared_between_threads() {
     fn shared<T: Send + Sync>() {}
     shared::<Classifier>();
+}
+
+mod focus_tests {
+    use std::sync::Arc;
+
+    use spectra_base::clock::FakeClock;
+    use spectra_base::hostos::Kind;
+    use spectra_base::proc::{FakeRunner, match_exact};
+    use spectra_host::focus::{FixedFocus, FocusedApp, Recorded, Stamp};
+    use spectra_host::process::PS_COLUMNS;
+
+    use super::super::sort_processes;
+    use super::{GoTime, Info};
+    use crate::api::Ctx;
+
+    fn at(s: &str) -> GoTime {
+        GoTime::utc(s.parse().expect("time"))
+    }
+
+    // Started 2026-05-02 22:37:01 UTC, the start `ps` gives every row below.
+    const START: &str = "2026-05-02T22:37:01Z";
+
+    fn ctx(os: Kind, focus: FixedFocus) -> Ctx {
+        let runner = Arc::new(FakeRunner::new());
+        runner.on_stdout(
+            match_exact("ps", &["-axwwo", PS_COLUMNS]),
+            "10 1 0.0 300 100 501 me Sat May 2 22:37:01 2026 /Applications/Mail.app/Contents/MacOS/Mail\n\
+             20 1 0.0 200 100 501 me Sat May 2 22:37:01 2026 /Applications/Notes.app/Contents/MacOS/Notes\n\
+             30 1 0.0 100 100 501 me Sat May 2 22:37:01 2026 /usr/bin/helper\n",
+        );
+        Ctx {
+            os,
+            env: Arc::new(spectra_base::env::MapEnv::default()),
+            runner,
+            processes: Arc::new(spectra_host::process::FixedProcesses::default()),
+            clock: Arc::new(FakeClock::new("2026-05-03T09:00:00Z".parse().expect("now"))),
+            tz: jiff::tz::TimeZone::UTC,
+            focus: Arc::new(focus),
+            ..Ctx::system("test")
+        }
+    }
+
+    fn focused_notes_mail_earlier() -> FixedFocus {
+        let notes =
+            FocusedApp { pid: 20, bundle_id: "com.apple.Notes".into(), name: "Notes".into(), path: "/Applications/Notes.app".into() };
+        let mail = Stamp { pid: 10, start_time: at(START), last_focused_at: at("2026-05-03T08:30:00Z") };
+        FixedFocus { frontmost: Some(notes), recorded: Some(Recorded { focused: None, processes: vec![mail] }) }
+    }
+
+    fn run(ctx: &Ctx, args: &[&str]) -> (i32, String, String) {
+        let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = crate::run(&args, ctx, &mut out, &mut err);
+        (code, String::from_utf8(out).expect("utf8"), String::from_utf8(err).expect("utf8"))
+    }
+
+    fn pids(json: &str) -> Vec<i64> {
+        let v: Vec<serde_json::Value> = serde_json::from_str(json).expect("json");
+        v.iter().map(|p| p["pid"].as_i64().expect("pid")).collect()
+    }
+
+    #[test]
+    fn json_marks_the_focused_app_and_adds_last_focused_times() {
+        let (code, out, err) = run(&ctx(Kind::Darwin, focused_notes_mail_earlier()), &["process", "--json"]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        let v: Vec<serde_json::Value> = serde_json::from_str(&out).expect("json");
+        assert_eq!(v[1]["pid"], 20);
+        assert_eq!(v[1]["focused"], true);
+        assert_eq!(v[1]["last_focused_at"], "2026-05-03T09:00:00Z");
+        assert_eq!(v[0]["last_focused_at"], "2026-05-03T08:30:00Z");
+        assert!(v[0].get("focused").is_none() && v[2].get("focused").is_none() && v[2].get("last_focused_at").is_none(), "{out}");
+    }
+
+    #[test]
+    fn no_focus_leaves_json_as_it_was() {
+        let (_, with_none, _) = run(&ctx(Kind::Darwin, FixedFocus::default()), &["process", "--json"]);
+        assert!(!with_none.contains("focused"), "{with_none}");
+    }
+
+    #[test]
+    fn sort_last_focused_puts_the_focused_app_first_and_the_never_focused_last() {
+        let c = ctx(Kind::Darwin, focused_notes_mail_earlier());
+        let (code, out, _) = run(&c, &["process", "--json", "--sort", "last-focused"]);
+        assert_eq!(code, 0);
+        assert_eq!(pids(&out), vec![20, 10, 30]);
+        let (_, out, _) = run(&c, &["process", "--json", "--sort", "last-focused", "--top", "1"]);
+        assert_eq!(pids(&out), vec![20]);
+    }
+
+    #[test]
+    fn text_marks_the_focused_app_and_sorting_by_focus_shows_the_times() {
+        let c = ctx(Kind::Darwin, focused_notes_mail_earlier());
+        let (_, plain, _) = run(&c, &["process"]);
+        assert!(plain.lines().any(|l| l.starts_with("20 ") && l.ends_with("Notes  (focused)")), "{plain}");
+        assert!(!plain.contains("LAST FOCUSED"), "{plain}");
+        let (_, sorted, _) = run(&c, &["process", "--sort", "last-focused"]);
+        let lines: Vec<&str> = sorted.lines().collect();
+        assert!(lines[0].contains("STARTED               LAST FOCUSED          COMMAND"), "{sorted}");
+        assert!(lines[2].contains("  now                   ") && lines[2].starts_with("20 "), "{sorted}");
+        assert!(lines[3].contains("  2026-05-03 08:30      ") && lines[3].starts_with("10 "), "{sorted}");
+        assert!(lines[4].contains("  -                     ") && lines[4].starts_with("30 "), "{sorted}");
+        let (_, tree, _) = run(&c, &["process", "--tree", "--sort", "last-focused"]);
+        assert!(tree.lines().next().is_some_and(|h| h.contains("LAST FOCUSED")), "{tree}");
+    }
+
+    #[test]
+    fn families_sort_by_their_newest_member() {
+        let c = ctx(Kind::Darwin, focused_notes_mail_earlier());
+        let (code, out, err) = run(&c, &["process", "--json", "--group-by", "family", "--sort", "last-focused"]);
+        assert_eq!((code, err.as_str()), (0, ""));
+        let v: Vec<serde_json::Value> = serde_json::from_str(&out).expect("json");
+        assert_eq!(v[0]["focused"], true, "{out}");
+        assert_eq!(v[0]["last_focused_at"], "2026-05-03T09:00:00Z");
+        // Any other sort still conflicts with families.
+        let (code, _, err) = run(&c, &["process", "--group-by", "family", "--sort", "cpu"]);
+        assert_eq!((code, err.as_str()), (2, "--group-by family cannot be combined with --sort\n"));
+    }
+
+    #[test]
+    fn linux_reports_no_focus() {
+        let c = ctx(Kind::Linux, focused_notes_mail_earlier());
+        let mut procs = vec![Info { pid: 10, ..Info::default() }, Info { pid: 20, ..Info::default() }];
+        let before = procs.clone();
+        super::super::annotate_focus(&c, Kind::Linux, &mut procs);
+        assert_eq!(procs, before);
+        assert!(sort_processes(&mut procs, "last-focused"));
+        assert_eq!(procs, before, "a stable sort keeps the order when nothing was focused");
+    }
 }

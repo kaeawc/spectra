@@ -19,7 +19,7 @@ Usage of spectra process:
   -ppid int
     	Only direct children of PID (default -1)
   -sort string
-    	Sort by: rss, vsz, cpu, mem, elapsed, startedat, pid, or cmd (default "rss")
+    	Sort by: rss, vsz, cpu, mem, elapsed, startedat, pid, cmd, or last-focused (default "rss")
   -top int
     	Show only top N processes (0 = all)
   -tree

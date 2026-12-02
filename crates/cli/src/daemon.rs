@@ -195,6 +195,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         snapshot_diff: Some(collectors::snapshot_diff_collector(ctx)),
         profile: profile::profile_collectors(ctx),
         profile_create_perm: profile::umask_create_perm(ctx),
+        focus: Some(Arc::new(spectra_daemon::daemonfocus::AppKitWatcher)),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())
@@ -586,5 +587,42 @@ impl spectra_host::orphans::OriginsSource for DaemonOrigins {
             }
         }
         OriginSource { response: all, unavailable: String::new() }
+    }
+}
+
+/// The focused app as this process sees it, plus the running daemon's last-focused stamps
+/// (`process.focus`); it never starts a daemon, and without one only the focused app is known.
+pub struct DaemonFocus {
+    pub env: Arc<dyn spectra_base::env::Env>,
+    pub os: Kind,
+    /// Read the front app in this process. Only a short-lived one (the CLI) should: AppKit
+    /// refreshes the value on the main run loop, which a long-lived server (`spectra-mcp`) never
+    /// spins, so its reading would stay at the first app it saw. Without it, only the daemon's
+    /// focused app is reported.
+    pub local: bool,
+}
+
+/// How long `spectra process` waits for the daemon's stamps.
+const FOCUS_TIMEOUT: Duration = Duration::from_secs(1);
+
+impl spectra_host::focus::FocusSource for DaemonFocus {
+    fn frontmost(&self) -> Option<spectra_host::focus::FocusedApp> {
+        if !self.local {
+            return None;
+        }
+        spectra_host::focus::FocusSource::frontmost(&spectra_host::focus::HostFocus)
+    }
+
+    fn recorded(&self) -> Option<spectra_host::focus::Recorded> {
+        if spectra_daemon::watchclient::disabled(self.env.as_ref()) {
+            return None;
+        }
+        let home = match self.env.var("HOME") {
+            Some(h) if !h.is_empty() => Ok(h),
+            _ => Err("$HOME is not defined".to_string()),
+        };
+        let paths = paths::default_paths(self.env.as_ref(), &|| home.clone(), self.os.resolve()).ok()?;
+        let c = spectra_daemon::watchclient::WatchClient::connect(Some(self.env.as_ref()), &paths)?;
+        c.with_timeout(FOCUS_TIMEOUT).focus().ok()
     }
 }

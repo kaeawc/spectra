@@ -149,6 +149,12 @@ impl WatchClient {
         }
     }
 
+    /// `process.focus`: the daemon's focused app and last-focused stamps. A daemon that predates
+    /// the method answers with a method-not-found RPC error.
+    pub fn focus(&self) -> Result<spectra_host::focus::Recorded, CallError> {
+        self.c.call::<(), _>(crate::daemonfocus::METHOD_PROCESS_FOCUS, None, self.timeout())
+    }
+
     /// Subscribes to alert events (and samples, when asked) and delivers them until `stop` rises
     /// or the connection fails (Go's `Subscribe`).
     pub fn subscribe(

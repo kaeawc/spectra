@@ -163,9 +163,54 @@ unchanged.
 | `age_seconds` | Age of the oldest member in seconds; omitted when unknown |
 | `heaviest` | Top members: `pid`, `command`, `cpu_pct`, `age_seconds` |
 
-`--group-by family` cannot be combined with `--sort`, `--tree`, `--ppid`,
-`--user`, `--min-rss`, `--min-vsz`, `--min-elapsed` or `--classify` (exit
-status 2): filters would remove ancestors needed for attribution.
+`--group-by family` cannot be combined with `--sort` (except
+`--sort last-focused`), `--tree`, `--ppid`, `--user`, `--min-rss`, `--min-vsz`,
+`--min-elapsed` or `--classify` (exit status 2): filters would remove
+ancestors needed for attribution.
+
+## Focused app and last-focused time
+
+On macOS `spectra process` marks the frontmost app's process and says when
+each process was last focused:
+
+- **Focused now** comes from `NSWorkspace.frontmostApplication`, read once per
+  run (an AppKit call in `crates/sys`) by the CLI. With no GUI session (SSH, a headless
+  CI runner) nothing is focused.
+- **Last focused** comes from the daemon. `spectra daemon run` observes
+  `NSWorkspaceDidActivateApplicationNotification` on a dedicated run-loop
+  thread and keeps one `last_focused_at` per process, keyed by pid and start
+  time so a reused pid never inherits a stamp. Each activation overwrites the
+  stamp of the app it brings forward and of the app it replaces (focused until
+  then). A stamp is dropped once its process exits; there is no history log and
+  no retention setting. The CLI asks a running daemon (`process.focus`) and never
+  starts one; without a daemon only the focused app is known.
+- Only the activated process (the app's main process) is stamped. Helpers and
+  children are not; a [family](#process-families) takes the newest stamp of its
+  members.
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `focused` | process rows, families | `true` for the frontmost app's process (a family holding it); omitted otherwise |
+| `last_focused_at` | process rows, families | When the process was last focused (RFC 3339, local zone); the focused app's is the time of the reading; omitted when never seen focused |
+
+Both fields are omitted when empty, so JSON from a run with nothing focused is
+unchanged. In the table the focused process's command reads `(focused)`.
+
+`--sort last-focused` lists the most recently focused first and the
+never-focused last, in their listed order; it works with `--top`, the filters,
+`--tree`, `--classify` and `--group-by family`, and adds a `LAST FOCUSED`
+column to the table (`now` for the focused app).
+
+The MCP `process` tool's `list` and `tree` operations carry the same fields.
+`spectra-mcp` is long-lived and never runs AppKit's main run loop, so its own
+reading of the front app would stay at the first one: it reports only the
+daemon's focused app and stamps, and none without a daemon.
+
+AppKit is not linked into the binaries: it is loaded on first use, so the
+privileged helper never loads it.
+
+**Linux** reports no focus data: the fields are absent and `--sort
+last-focused` keeps the listed order. An X11/Wayland backend is a follow-up.
 
 ## Process classification
 

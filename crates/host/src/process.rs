@@ -110,6 +110,12 @@ pub struct Info {
     #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub evidence: Vec<String>,
 
+    /// The frontmost app's process (macOS; see [`crate::focus`]).
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub focused: bool,
+    /// When this process was last focused: now for the focused app, else the daemon's record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_focused_at: Option<GoTime>,
     /// Linux: the cgroup path from `/proc/<pid>/cgroup` (the v2 entry, else v1 `name=systemd`);
     /// empty when unknown. Not part of any output; [`crate::lineage::reparented_on`] reads it.
     #[serde(skip)]
