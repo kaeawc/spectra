@@ -569,6 +569,7 @@ fn proc_fixture_as(self_status: &'static [u8]) -> MapFs {
         ("/opt/jdk-21/bin/jcmd", b"".as_slice()),
         ("/opt/jdk-21/bin/jstat", b"".as_slice()),
     ])
+    .with_executables(["/usr/lib/jvm/jre-21/bin/java", "/opt/jdk-21/bin/java", "/opt/jdk-21/bin/jcmd", "/opt/jdk-21/bin/jstat"])
     .with_links([
         ("/proc/4012/exe", "/usr/lib/jvm/jre-21/bin/java"),
         ("/proc/4100/exe", "/opt/jdk-21/bin/java (deleted)"),
@@ -623,6 +624,22 @@ fn proc_jvm_tools_prefer_the_jvms_own_bin() {
     assert_eq!(procscan::ToolPaths::resolve(&fs, &NO_ENV, "/usr/lib/jvm/jre-21/bin", same), procscan::ToolPaths::default());
 }
 
+// #1063: a candidate without execute bits would fail execve with EACCES; the next one runs.
+#[test]
+fn proc_jvm_tools_skip_a_non_executable_candidate() {
+    let fs = MapFs::new([("/jre/bin/jcmd", b"".as_slice()), ("/jre/bin/jstat", b"".as_slice()), ("/jdk/bin/jcmd", b"".as_slice())])
+        .with_executables(["/jre/bin/jstat", "/jdk/bin/jcmd"]);
+    let env = MapEnv::new([("JAVA_HOME", "/jdk")]);
+    assert_eq!(
+        procscan::ToolPaths::resolve(&fs, &env, "/jre/bin", procscan::Trust::SameUser),
+        procscan::ToolPaths { jcmd: Some("/jdk/bin/jcmd".into()), jstat: Some("/jre/bin/jstat".into()) }
+    );
+    let root_owned = procscan::ToolPaths::resolve(&fs, &env, "/jre/bin", procscan::Trust::RootOwned);
+    assert_eq!(root_owned.jcmd.as_deref(), Some("/jdk/bin/jcmd"), "root needs an execute bit too");
+    let none = MapFs::new([("/jre/bin/jcmd", b"".as_slice())]);
+    assert_eq!(procscan::ToolPaths::resolve(&none, &NO_ENV, "/jre/bin", procscan::Trust::SameUser), procscan::ToolPaths::default());
+}
+
 #[test]
 fn proc_jvm_trust_follows_uids() {
     use procscan::Trust;
@@ -666,6 +683,13 @@ fn root_scan_as(jvm_status: &'static [u8], owners: &[(&'static str, u32, u32)], 
         ("/opt/jdk-21/bin/jstat", b"".as_slice()),
         ("/home/u/jdk/bin/jcmd", b"".as_slice()),
         ("/home/u/jdk/bin/jstat", b"".as_slice()),
+    ])
+    .with_executables([
+        "/opt/jdk-21/bin/java",
+        "/opt/jdk-21/bin/jcmd",
+        "/opt/jdk-21/bin/jstat",
+        "/home/u/jdk/bin/jcmd",
+        "/home/u/jdk/bin/jstat",
     ])
     .with_links([("/proc/4100/exe", "/opt/jdk-21/bin/java")])
     .with_owners(owners.iter().copied())
