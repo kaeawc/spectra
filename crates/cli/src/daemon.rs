@@ -195,7 +195,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         snapshot_diff: Some(collectors::snapshot_diff_collector(ctx)),
         profile: profile::profile_collectors(ctx),
         profile_create_perm: profile::umask_create_perm(ctx),
-        focus: Some(Arc::new(spectra_daemon::daemonfocus::AppKitWatcher)),
+        focus: Some(Arc::new(spectra_daemon::daemonfocus::LsappinfoWatcher::new(Arc::clone(&ctx.runner)))),
     };
     ctx.daemon_services.register(&server, &env)?;
     server.run_blocking(server::termination_signal()).map_err(|e| e.to_string())
@@ -595,10 +595,10 @@ impl spectra_host::orphans::OriginsSource for DaemonOrigins {
 pub struct DaemonFocus {
     pub env: Arc<dyn spectra_base::env::Env>,
     pub os: Kind,
-    /// Read the front app in this process. Only a short-lived one (the CLI) should: AppKit
-    /// refreshes the value on the main run loop, which a long-lived server (`spectra-mcp`) never
-    /// spins, so its reading would stay at the first app it saw. Without it, only the daemon's
-    /// focused app is reported.
+    /// Runs `lsappinfo` for the local reading.
+    pub runner: Arc<dyn spectra_base::proc::Runner>,
+    /// Read the front app in this process (`lsappinfo` on macOS). `spectra-mcp` leaves it to the
+    /// daemon; without one it reports no focused app.
     pub local: bool,
 }
 
@@ -607,10 +607,10 @@ const FOCUS_TIMEOUT: Duration = Duration::from_secs(1);
 
 impl spectra_host::focus::FocusSource for DaemonFocus {
     fn frontmost(&self) -> Option<spectra_host::focus::FocusedApp> {
-        if !self.local {
+        if !self.local || self.os.resolve() != Kind::Darwin {
             return None;
         }
-        spectra_host::focus::FocusSource::frontmost(&spectra_host::focus::HostFocus)
+        spectra_host::focus::lsappinfo::frontmost(self.runner.as_ref()).ok().flatten()
     }
 
     fn recorded(&self) -> Option<spectra_host::focus::Recorded> {

@@ -278,13 +278,14 @@ impl Ctx {
     pub fn system(version: impl Into<String>) -> Ctx {
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let interrupt: Arc<dyn Interrupt> = Arc::new(HostInterrupt);
+        let runner: Arc<dyn Runner> = Arc::new(OsRunner);
         Ctx {
             os: Kind::Unknown,
             arch: String::new(),
             env: Arc::new(SystemEnv),
             clock,
             sleeper: Arc::new(InterruptibleSleeper { inner: Arc::new(SystemSleeper), interrupt: Arc::clone(&interrupt) }),
-            runner: Arc::new(OsRunner),
+            runner: Arc::clone(&runner),
             fs: Arc::new(OsFs),
             memory: Arc::new(HostMemory),
             processes: Arc::new(HostProcesses),
@@ -294,7 +295,7 @@ impl Ctx {
             soc: Arc::new(HostSoc),
             helper: Arc::new(HostHelper::default()),
             origins: Arc::new(crate::daemon::DaemonOrigins { env: Arc::new(SystemEnv), os: Kind::current() }),
-            focus: Arc::new(crate::daemon::DaemonFocus { env: Arc::new(SystemEnv), os: Kind::current(), local: true }),
+            focus: Arc::new(crate::daemon::DaemonFocus { env: Arc::new(SystemEnv), os: Kind::current(), runner, local: true }),
             mounts: Arc::new(HostMounts),
             kernel: Arc::new(spectra_sys::kernel::HostKernel),
             stdin: Arc::new(HostStdin),

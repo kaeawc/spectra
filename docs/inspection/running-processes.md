@@ -173,15 +173,17 @@ ancestors needed for attribution.
 On macOS `spectra process` marks the frontmost app's process and says when
 each process was last focused:
 
-- **Focused now** comes from `NSWorkspace.frontmostApplication`, read once per
-  run (an AppKit call in `crates/sys`) by the CLI. With no GUI session (SSH, a headless
-  CI runner) nothing is focused.
-- **Last focused** comes from the daemon. `spectra daemon run` observes
-  `NSWorkspaceDidActivateApplicationNotification` on a dedicated run-loop
-  thread and keeps one `last_focused_at` per process, keyed by pid and start
-  time so a reused pid never inherits a stamp. Each activation overwrites the
+- **Focused now** comes from `lsappinfo front` (then `lsappinfo info -only pid`
+  and friends for that ASN), run once per run by the CLI with a sub-second
+  timeout. With no GUI session (SSH, a headless CI runner) or no `lsappinfo`,
+  nothing is focused.
+- **Last focused** comes from the daemon. `spectra daemon run` samples
+  `lsappinfo front` every 5 seconds on a dedicated thread and keeps one
+  `last_focused_at` per process, keyed by pid and start time so a reused pid
+  never inherits a stamp. Each change of front app overwrites the
   stamp of the app it brings forward and of the app it replaces (focused until
-  then). A stamp is dropped once its process exits; there is no history log and
+  then). If `lsappinfo` is missing or fails, the daemon records nothing and logs
+  it once. A stamp is dropped once its process exits; there is no history log and
   no retention setting. The CLI asks a running daemon (`process.focus`) and never
   starts one; without a daemon only the focused app is known.
 - Only the activated process (the app's main process) is stamped. Helpers and

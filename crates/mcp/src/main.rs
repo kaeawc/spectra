@@ -102,12 +102,13 @@ fn serve(verbose: bool) -> ExitCode {
     // Blocked before any thread starts, so a signal waits for the thread below instead of
     // ending the process (Go's `signal.NotifyContext`).
     let signals = spectra_sys::term::TerminationSignals::block();
-    // A long-lived server never spins AppKit's main run loop, so its own reading of the front app
-    // would freeze at the first one: only the daemon's (which observes activations) is used.
+    // The server reports the daemon's focused app (it samples `lsappinfo` each tick) and does
+    // not read the front app itself.
     let ctx = Ctx {
         focus: Arc::new(spectra_cli::daemon::DaemonFocus {
             env: Arc::new(spectra_base::env::SystemEnv),
             os: spectra_base::hostos::Kind::current(),
+            runner: Arc::new(spectra_base::proc::OsRunner),
             local: false,
         }),
         ..Ctx::system(VERSION)
