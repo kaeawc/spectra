@@ -91,15 +91,15 @@ fn sample_text_unchanged() {
     assert_eq!((code, out.as_str()), (0, SAMPLE_REPORT));
 }
 
-// Go: TestSampleJSONErrorWritesNothingToStdout.
+// Go: TestSampleJSONErrorWritesNothingToStdout; since #1022 the one JSON error object.
 #[test]
-fn sample_json_error_writes_nothing_to_stdout() {
+fn sample_json_error_is_a_json_error() {
     let runner = FakeRunner::new();
     runner.on(match_exact("sample", &["412", "1", "10", "-file", TEMP]), Output { exit_code: 1, ..Output::default() });
     let f = fixture(&[], None, runner, &[]);
     let (code, out, err) = run_on(&f.ctx, &["sample", "--no-cache", "--json", "412"]);
-    assert_eq!((code, out.as_str()), (1, ""));
     assert_eq!(err, "sample failed for PID 412: sample pid 412: exit status 1\n");
+    assert_eq!((code, out), (1, crate::jsonerror::expected("sample", 1, &err)));
 }
 
 // Go: TestSampleUsageErrors.
@@ -108,7 +108,8 @@ fn sample_usage_errors() {
     let f = fixture(&[], None, FakeRunner::new(), &[]);
     assert_eq!(run_on(&f.ctx, &["sample", "--json"]).0, 2);
     let (code, out, err) = run_on(&f.ctx, &["sample", "--json", "abc"]);
-    assert_eq!((code, out.as_str(), err.as_str()), (2, "", "invalid PID \"abc\"\n"));
+    assert_eq!(err, "invalid PID \"abc\"\n");
+    assert_eq!((code, out), (2, crate::jsonerror::expected("sample", 2, &err)));
     assert_eq!(run_on(&f.ctx, &["sample", "0x10"]).2, "invalid PID \"0x10\"\n", "Atoi is base 10");
 }
 

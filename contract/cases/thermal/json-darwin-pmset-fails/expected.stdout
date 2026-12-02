@@ -1,0 +1,6 @@
+{
+  "command": "thermal",
+  "error": "command_failed",
+  "message": "spectra thermal: pmset -g therm: pmset -g therm exited 1: pmset: boom",
+  "exit_code": 1
+}

@@ -1,0 +1,6 @@
+{
+  "command": "cache",
+  "error": "invalid_arguments",
+  "message": "unknown cache subcommand \"--json\"",
+  "exit_code": 2
+}

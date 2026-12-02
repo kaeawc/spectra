@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "mbeans failed for PID 4014: spectra agent is not attached to PID 4014; run `spectra jvm attach 4014` first",
+  "exit_code": 1
+}

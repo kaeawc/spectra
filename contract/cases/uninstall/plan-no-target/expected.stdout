@@ -1,0 +1,6 @@
+{
+  "command": "uninstall",
+  "error": "invalid_arguments",
+  "message": "spectra uninstall plan: expected one app path or bundle id",
+  "exit_code": 2
+}

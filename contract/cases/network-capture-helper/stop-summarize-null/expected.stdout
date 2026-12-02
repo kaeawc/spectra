@@ -1,0 +1,6 @@
+{
+  "command": "network",
+  "error": "command_failed",
+  "message": "network capture stop: helper result did not include output_path",
+  "exit_code": 1
+}

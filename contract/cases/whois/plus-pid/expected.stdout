@@ -1,0 +1,6 @@
+{
+  "command": "whois",
+  "error": "invalid_arguments",
+  "message": "invalid PID \"+0\"",
+  "exit_code": 2
+}

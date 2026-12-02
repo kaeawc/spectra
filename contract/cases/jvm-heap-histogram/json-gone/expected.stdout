@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "heap-histogram failed for PID 999: exit status 1",
+  "exit_code": 1
+}

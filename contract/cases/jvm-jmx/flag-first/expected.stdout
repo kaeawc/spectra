@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "invalid_arguments",
+  "message": "usage: spectra jvm jmx <status|start-local> [--json] <pid>",
+  "exit_code": 2
+}

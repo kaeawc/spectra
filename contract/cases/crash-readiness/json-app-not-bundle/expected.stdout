@@ -1,0 +1,6 @@
+{
+  "command": "crash",
+  "error": "command_failed",
+  "message": "inspect /Users/user: /Users/user is not a .app bundle",
+  "exit_code": 1
+}

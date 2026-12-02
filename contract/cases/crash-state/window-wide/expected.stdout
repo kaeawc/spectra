@@ -1,0 +1,6 @@
+{
+  "command": "crash",
+  "error": "command_failed",
+  "message": "load snapshot snap-noblob: unexpected end of JSON input",
+  "exit_code": 1
+}

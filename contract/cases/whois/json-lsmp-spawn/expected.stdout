@@ -1,0 +1,6 @@
+{
+  "command": "whois",
+  "error": "command_failed",
+  "message": "whois: lsmp pid 300: fork/exec /usr/bin/sudo: permission denied",
+  "exit_code": 1
+}

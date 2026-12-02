@@ -1,0 +1,6 @@
+{
+  "command": "spindump",
+  "error": "command_failed",
+  "message": "spindump requires root — re-run with --sudo (or as root)",
+  "exit_code": 1
+}

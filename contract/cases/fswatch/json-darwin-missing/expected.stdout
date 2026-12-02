@@ -1,0 +1,6 @@
+{
+  "command": "fswatch",
+  "error": "command_failed",
+  "message": "fswatch: read dir /w/tree: open /w/tree: no such file or directory",
+  "exit_code": 1
+}

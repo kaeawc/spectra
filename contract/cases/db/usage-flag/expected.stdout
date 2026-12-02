@@ -1,0 +1,6 @@
+{
+  "command": "db",
+  "error": "invalid_arguments",
+  "message": "usage: spectra db <discover|overview|schema|relations|stats|sample> [flags]",
+  "exit_code": 2
+}

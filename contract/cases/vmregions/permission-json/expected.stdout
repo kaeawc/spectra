@@ -1,0 +1,6 @@
+{
+  "command": "vmregions",
+  "error": "command_failed",
+  "message": "vmregions: not permitted for PID 4012 — it likely belongs to another user; re-run as root (sudo)",
+  "exit_code": 1
+}

@@ -1,0 +1,6 @@
+{
+  "command": "crash",
+  "error": "command_failed",
+  "message": "read /Users/user/Library/Logs/DiagnosticReports/Missing.ips: open /Users/user/Library/Logs/DiagnosticReports/Missing.ips: no such file or directory",
+  "exit_code": 1
+}

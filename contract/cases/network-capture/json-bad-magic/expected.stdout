@@ -1,0 +1,6 @@
+{
+  "command": "network",
+  "error": "command_failed",
+  "message": "network capture summarize: unsupported pcap magic 0x00000000",
+  "exit_code": 1
+}

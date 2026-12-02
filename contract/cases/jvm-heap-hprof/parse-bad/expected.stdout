@@ -1,0 +1,6 @@
+{
+  "command": "jvm",
+  "error": "command_failed",
+  "message": "parsing \"dumps/bad.hprof\": hprof: read header name: EOF",
+  "exit_code": 1
+}

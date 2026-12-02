@@ -1,0 +1,6 @@
+{
+  "command": "du",
+  "error": "command_failed",
+  "message": "du: stat /work/nope: stat /work/nope: no such file or directory",
+  "exit_code": 1
+}

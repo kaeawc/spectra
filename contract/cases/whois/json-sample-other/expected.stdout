@@ -1,0 +1,6 @@
+{
+  "command": "whois",
+  "error": "command_failed",
+  "message": "whois: sample pid 300: exit 3: no such process",
+  "exit_code": 1
+}

@@ -1,0 +1,6 @@
+{
+  "command": "alerts",
+  "error": "command_failed",
+  "message": "spectra daemon is not running (start it with `spectra daemon start` or install it with `spectra daemon install`)",
+  "exit_code": 1
+}

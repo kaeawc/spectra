@@ -1,0 +1,6 @@
+{
+  "command": "startup",
+  "error": "command_failed",
+  "message": "System launch daemon com.example.daemon",
+  "exit_code": 1
+}

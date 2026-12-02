@@ -114,8 +114,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let rep = match crate::api::pressure(cli.ctx, Options { pid: pid.get(), ..Options::default() }) {
         Ok(r) => r,
         Err(Error::Unsupported(u)) => {
-            let _ = writeln!(cli.stderr, "spectra pressure: {u} (use `spectra memory` on macOS)");
-            return 1;
+            return crate::unsupported::report(cli, "pressure", &u, "use `spectra memory` on macOS", as_json.get());
         }
         Err(Error::Read(e)) => {
             let _ = writeln!(cli.stderr, "spectra pressure: {e}");
@@ -213,6 +212,11 @@ mod tests {
     #[test]
     fn refuses_off_linux_after_parsing_flags() {
         let (code, out, err) = run_on(Kind::Darwin, &["pressure", "--json", "--pid", "1"]);
+        assert_eq!((code, err.as_str()), (1, ""));
+        let got: serde_json::Value = serde_json::from_str(&out).expect("stdout is JSON");
+        assert_eq!(got["error"], "unsupported_platform");
+        assert_eq!(got["hint"], "use `spectra memory` on macOS");
+        let (code, out, err) = run_on(Kind::Darwin, &["pressure", "--pid", "1"]);
         assert_eq!((code, out.as_str()), (1, ""));
         assert_eq!(err, "spectra pressure: pressure-stall information: unsupported on host OS (darwin) (use `spectra memory` on macOS)\n");
         assert_eq!(run_on(Kind::Darwin, &["pressure", "--nope"]).0, 2, "flags are parsed first");

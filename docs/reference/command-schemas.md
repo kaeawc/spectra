@@ -38,7 +38,26 @@ a failure:
  "hint": "on Linux, read /proc/<pid>/smaps_rollup; `spectra procdiag <pid>` covers cgroup memory limits"}
 ```
 
-`hint` is present when there is a Linux alternative. Commands that work on
+`hint` is present when there is a Linux alternative. `spectra pressure` and
+`spectra procdiag` (Linux only) and `spectra crash readiness` (macOS only)
+report the same way on the other OS.
+
+## Errors under --json
+
+Any other command run with `--json` that fails without printing anything on
+stdout prints one error object there, so stdout is always JSON. Its stderr
+line is unchanged and the exit code stays the command's own:
+
+```json
+{"command": "daemon", "error": "command_failed", "message": "daemon not running", "exit_code": 1}
+```
+
+`error` is `invalid_arguments` for exit 2 (a usage or flag error) and
+`command_failed` otherwise; `message` is the first non-empty stderr line.
+A command that already printed its result keeps it: `thermal` and `load`
+exit 3 or 4 with their report on stdout, and get no error object.
+
+Commands that work on
 both systems but have nothing to report still print valid JSON:
 `spectra jvm --json` prints `[]` with no JVMs, and `spectra rules --json`
 prints `[]` with no findings.

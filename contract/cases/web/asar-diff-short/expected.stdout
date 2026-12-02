@@ -1,0 +1,6 @@
+{
+  "command": "web",
+  "error": "command_failed",
+  "message": "/Applications/Short.app: asar: read header prefix: unexpected EOF",
+  "exit_code": 1
+}

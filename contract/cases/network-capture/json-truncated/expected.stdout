@@ -1,0 +1,6 @@
+{
+  "command": "network",
+  "error": "command_failed",
+  "message": "network capture summarize: read packet data: unexpected EOF",
+  "exit_code": 1
+}

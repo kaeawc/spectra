@@ -1,0 +1,6 @@
+{
+  "command": "system",
+  "error": "invalid_arguments",
+  "message": "usage: spectra system limits [--json] [--top]",
+  "exit_code": 2
+}

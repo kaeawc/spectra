@@ -1,0 +1,6 @@
+{
+  "command": "web",
+  "error": "invalid_arguments",
+  "message": "usage: spectra web leveldb-health [--json] <path>...  (a LevelDB store dir, or a parent to scan)",
+  "exit_code": 2
+}

@@ -1,0 +1,6 @@
+{
+  "command": "web",
+  "error": "invalid_arguments",
+  "message": "bad position \"nope\", want line:col",
+  "exit_code": 2
+}

@@ -16,6 +16,7 @@ pub mod help;
 pub mod idle;
 pub mod impact;
 pub mod inspect;
+pub mod jsonerror;
 pub mod lineage;
 pub mod load;
 pub mod logs;
@@ -90,9 +91,18 @@ pub use api::Ctx;
 pub fn run(args: &[String], ctx: &Ctx, stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
     let (args, verbose) = dispatch::strip_verbose_flags(args, ctx.env.as_ref());
     let (args, no_daemon) = dispatch::strip_no_daemon_flag(&args);
-    let mut cli = api::Cli::new(ctx, verbose, stdout, stderr);
+    let (mut out, mut err) = (jsonerror::Tracked::new(stdout), jsonerror::Teed::new(stderr));
+    let mut cli = api::Cli::new(ctx, verbose, &mut out, &mut err);
     cli.no_daemon = no_daemon;
     let code = dispatch::dispatch(&mut cli, &args);
+    let json_command = cli.json_command;
     cli.flush_logs();
+    if let Some(command) = json_command
+        && code != 0
+        && code != dispatch::EXIT_NOT_PORTED
+        && !out.wrote
+    {
+        jsonerror::Report::new(command, code, &err.copy).write(out.inner());
+    }
     code
 }

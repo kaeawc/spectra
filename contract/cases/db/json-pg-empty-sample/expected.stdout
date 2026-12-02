@@ -1,0 +1,6 @@
+{
+  "command": "db",
+  "error": "invalid_arguments",
+  "message": "usage: spectra db sample [--dsn <dsn>] [--limit 10] [--json] <table>",
+  "exit_code": 2
+}

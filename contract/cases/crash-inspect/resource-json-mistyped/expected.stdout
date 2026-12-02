@@ -1,0 +1,6 @@
+{
+  "command": "crash",
+  "error": "command_failed",
+  "message": "parse /Users/user/Library/Logs/DiagnosticReports/Mistyped.ips: parse body: json: cannot unmarshal string into Go struct field ipsFrame.threads.frames.imageOffset of type int64",
+  "exit_code": 1
+}

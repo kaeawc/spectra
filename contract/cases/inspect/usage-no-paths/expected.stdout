@@ -1,0 +1,6 @@
+{
+  "command": "inspect",
+  "error": "invalid_arguments",
+  "message": "usage: spectra [inspect] [--json] [--all] [-v] <App.app> [...]",
+  "exit_code": 2
+}

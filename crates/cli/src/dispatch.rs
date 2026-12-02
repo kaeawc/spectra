@@ -211,7 +211,12 @@ fn run_subcommand(cli: &mut Cli<'_>, sc: &Subcommand, args: &[String]) -> i32 {
         return code;
     }
     match sc.handler {
-        Handler::Run(f) => f(cli, args),
+        Handler::Run(f) => {
+            if unsupported::wants_json(args) {
+                cli.json_command = Some(sc.name);
+            }
+            f(cli, args)
+        }
         Handler::NotYetPorted => not_yet_ported(cli, sc.name),
     }
 }

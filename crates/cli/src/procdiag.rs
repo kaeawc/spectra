@@ -87,12 +87,8 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     if cli.os != Kind::Linux {
-        let _ = writeln!(
-            cli.stderr,
-            "spectra procdiag: {} (use `spectra sample` or `spectra hang` on macOS)",
-            Unsupported::new(FEATURE, cli.os)
-        );
-        return 1;
+        let u = Unsupported::new(FEATURE, cli.os);
+        return crate::unsupported::report(cli, "procdiag", &u, "use `spectra sample` or `spectra hang` on macOS", as_json.get());
     }
     if fs.narg() != 1 {
         let _ = writeln!(cli.stderr, "usage: spectra procdiag [--interval <d>] [--json] <pid>");

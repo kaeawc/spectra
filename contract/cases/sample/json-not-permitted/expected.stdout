@@ -1,0 +1,6 @@
+{
+  "command": "sample",
+  "error": "command_failed",
+  "message": "sample failed for PID 88: sample pid 88: exit status 255",
+  "exit_code": 1
+}

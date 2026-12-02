@@ -1,0 +1,6 @@
+{
+  "command": "fleet",
+  "error": "invalid_arguments",
+  "message": "usage: spectra fleet drift (--jdk | --app <bundleID>) [--json]",
+  "exit_code": 2
+}

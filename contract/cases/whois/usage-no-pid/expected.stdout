@@ -1,0 +1,6 @@
+{
+  "command": "whois",
+  "error": "invalid_arguments",
+  "message": "usage: spectra whois [--json] [--sudo] [--duration 3s] <pid>",
+  "exit_code": 2
+}

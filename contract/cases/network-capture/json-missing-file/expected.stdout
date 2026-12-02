@@ -1,0 +1,6 @@
+{
+  "command": "network",
+  "error": "command_failed",
+  "message": "network capture summarize: open pcap: open /data/missing.pcap: no such file or directory",
+  "exit_code": 1
+}

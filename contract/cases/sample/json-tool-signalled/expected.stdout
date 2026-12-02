@@ -1,0 +1,6 @@
+{
+  "command": "sample",
+  "error": "command_failed",
+  "message": "sample failed for PID 4012: sample pid 4012: signal: killed",
+  "exit_code": 1
+}

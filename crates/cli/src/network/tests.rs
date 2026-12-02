@@ -468,10 +468,8 @@ fn capture_usage_and_unported_subcommands() {
     );
     assert_eq!(run_ctx(&ctx, &["network", "capture", "x"]).2, "unknown network capture command \"x\"\n");
     // Go: TestRunNetworkCaptureRequiresInterface.
-    assert_eq!(
-        run_ctx(&ctx, &["network", "capture", "start", "--json"]),
-        (2, String::new(), "network capture start requires --interface\n".into())
-    );
+    let err = "network capture start requires --interface\n";
+    assert_eq!(run_ctx(&ctx, &["network", "capture", "start", "--json"]), (2, crate::jsonerror::expected("network", 2, err), err.into()));
     assert_eq!(
         run_ctx(&ctx, &["network", "capture", "stop"]).2,
         "usage: spectra network capture stop [--json] [--summarize] [--limit N] <handle>\n"

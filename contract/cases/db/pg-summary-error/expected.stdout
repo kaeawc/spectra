@@ -1,0 +1,6 @@
+{
+  "command": "db",
+  "error": "command_failed",
+  "message": "dbinspect: schema summary query: conn closed",
+  "exit_code": 1
+}

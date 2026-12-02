@@ -1,0 +1,6 @@
+{
+  "command": "pressure",
+  "error": "command_failed",
+  "message": "",
+  "exit_code": 3
+}

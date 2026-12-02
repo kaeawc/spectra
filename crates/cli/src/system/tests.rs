@@ -95,10 +95,13 @@ fn a_failing_sysctl_with_output_still_fails() {
 #[test]
 fn usage_errors_exit_two() {
     let ctx = ctx(FakeRunner::new());
-    for args in [&["system"][..], &["system", "nope"], &["system", "--json"]] {
+    let usage = "usage: spectra system limits [--json] [--top]\n";
+    for args in [&["system"][..], &["system", "nope"]] {
         let (code, out, err) = run_args(&ctx, args);
-        assert_eq!((code, out.as_str(), err.as_str()), (2, "", "usage: spectra system limits [--json] [--top]\n"), "{args:?}");
+        assert_eq!((code, out.as_str(), err.as_str()), (2, "", usage), "{args:?}");
     }
+    let (code, out, err) = run_args(&ctx, &["system", "--json"]);
+    assert_eq!((code, out, err.as_str()), (2, crate::jsonerror::expected("system", 2, usage), usage));
     let (code, _, err) = run_args(&ctx, &["system", "limits", "--nope"]);
     assert_eq!(code, 2);
     assert!(err.starts_with("flag provided but not defined: -nope\nUsage of spectra system limits:\n"), "{err}");

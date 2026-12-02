@@ -1,0 +1,6 @@
+{
+  "command": "core",
+  "error": "command_failed",
+  "message": "core file \"/cores/core.dir\" is a directory",
+  "exit_code": 1
+}

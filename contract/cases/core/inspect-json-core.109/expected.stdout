@@ -1,0 +1,6 @@
+{
+  "command": "core",
+  "error": "command_failed",
+  "message": "read core probe: EOF",
+  "exit_code": 1
+}
