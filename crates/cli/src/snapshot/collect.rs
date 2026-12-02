@@ -231,6 +231,7 @@ impl CtxCollectors<'_> {
             clock: ctx.clock.as_ref(),
             tz: &ctx.tz,
             mounts: ctx.mounts.as_ref(),
+            kernel: ctx.kernel.as_ref(),
         };
         let opts =
             storagestate::Options { skip_user_footprint, include_snapshots: self.storage_snapshots, ..storagestate::Options::default() };
@@ -284,7 +285,14 @@ impl Collectors for CtxCollectors<'_> {
 
     fn system_limits(&self) -> SystemLimits {
         let ctx = self.ctx;
-        syslimits::collect(&syslimits::Options { runner: ctx.runner.as_ref(), clock: ctx.clock.as_ref(), uid: ctx.system.uid() })
+        syslimits::collect(&syslimits::Options {
+            runner: ctx.runner.as_ref(),
+            clock: ctx.clock.as_ref(),
+            uid: ctx.system.uid(),
+            os: ctx.os,
+            fs: ctx.fs.as_ref(),
+            nproc_limit: ctx.system.nproc_limit(),
+        })
     }
 
     fn sysctls(&self) -> BTreeMap<String, String> {

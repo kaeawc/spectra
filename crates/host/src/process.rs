@@ -109,6 +109,11 @@ pub struct Info {
     pub signing: Option<Signing>,
     #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub evidence: Vec<String>,
+
+    /// Linux: the cgroup path from `/proc/<pid>/cgroup` (the v2 entry, else v1 `name=systemd`);
+    /// empty when unknown. Not part of any output; [`crate::lineage::reparented_on`] reads it.
+    #[serde(skip)]
+    pub cgroup: String,
 }
 
 /// Open descriptors grouped by `lsof` TYPE and path (Go's `FDBreakdown`).
@@ -644,6 +649,11 @@ fn node(
 /// Collects process inventory (Go's `Collector`).
 pub trait Collector {
     fn collect(&self, opts: &CollectOptions) -> Vec<Info>;
+
+    /// The OS the processes come from; [`Kind::Unknown`] is the host.
+    fn os(&self) -> Kind {
+        Kind::Unknown
+    }
 }
 
 impl<F: Fn(&CollectOptions) -> Vec<Info>> Collector for F {
@@ -658,6 +668,10 @@ pub struct SystemCollector<'a>(pub Seams<'a>);
 impl Collector for SystemCollector<'_> {
     fn collect(&self, opts: &CollectOptions) -> Vec<Info> {
         collect_all(&self.0, opts)
+    }
+
+    fn os(&self) -> Kind {
+        self.0.os
     }
 }
 
@@ -730,6 +744,7 @@ pub fn classify(procs: &mut [Info], c: &Classifier, argv: &dyn Fn(i64, &str) -> 
             command_line: p.full_command_line.clone(),
             argv: p.argv.clone(),
             load_argv: p.argv.is_empty() && p.pid > 0,
+            start_time: p.start_time,
         })
         .collect();
     let load = |i: usize| argv(inputs[i].pid, &inputs[i].command_line);

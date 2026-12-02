@@ -1,1 +1,13 @@
-null
+[
+  {
+    "name": "journalctl",
+    "args": [
+      "--output=json",
+      "--no-pager",
+      "--priority=info",
+      "--since=@1795424400"
+    ],
+    "stdout": "{\"__CURSOR\":\"s=7d2c;i=5ba0\",\"__REALTIME_TIMESTAMP\":\"1795425300123456\",\"__MONOTONIC_TIMESTAMP\":\"300123456\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"PRIORITY\":\"6\",\"SYSLOG_IDENTIFIER\":\"dockerd\",\"_PID\":\"812\",\"_COMM\":\"dockerd\",\"_EXE\":\"/usr/bin/dockerd\",\"_SYSTEMD_UNIT\":\"docker.service\",\"MESSAGE\":\"API listen on /run/docker.sock <tcp & unix>\"}\n{\"__CURSOR\":\"s=7d2c;i=0\",\"__REALTIME_TIMESTAMP\":\"1795425601500000\",\"__MONOTONIC_TIMESTAMP\":\"601500000\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"PRIORITY\":\"3\",\"SYSLOG_IDENTIFIER\":\"systemd\",\"_PID\":\"1\",\"_COMM\":\"systemd\",\"_EXE\":\"/usr/lib/systemd/systemd\",\"_SYSTEMD_UNIT\":\"init.scope\",\"MESSAGE\":\"Failed to start docker.service - Docker Application Container Engine.\"}\n{\"__CURSOR\":\"s=7d2c;i=0\",\"__REALTIME_TIMESTAMP\":\"1795426200000000\",\"__MONOTONIC_TIMESTAMP\":\"200000000\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"PRIORITY\":\"2\",\"SYSLOG_IDENTIFIER\":\"kernel\",\"MESSAGE\":[79,117,116,32,111,102,32,109,101,109,111,114,121,58,32,75,105,108,108,101,100,32,112,114,111,99,101,115,115,32,52,50,52,50,32,40,106,97,118,97,41]}\n",
+    "exit_code": 0
+  }
+]

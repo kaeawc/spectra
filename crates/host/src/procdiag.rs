@@ -315,6 +315,7 @@ fn is_permission(e: &io::Error) -> bool {
 fn read_task(fs: &dyn Fs, dir: &str, denied: &mut BTreeSet<&'static str>) -> Option<TaskSample> {
     // A thread that exited between listing and read is skipped.
     let st = parse_stat(&read(fs, &join(&[dir, "stat"])).ok()?)?;
+    let kthread = st.flags & PF_KTHREAD != 0;
     let mut t = TaskSample {
         comm: st.comm,
         state: st.state,
@@ -336,7 +337,9 @@ fn read_task(fs: &dyn Fs, dir: &str, denied: &mut BTreeSet<&'static str>) -> Opt
         Err(_) => {}
     }
     match read(fs, &join(&[dir, "syscall"])) {
-        Ok(sc) => t.syscall_nr = parse_syscall_nr(&sc),
+        // Kernel threads (and an all-zero file) have no syscall; zeros would parse as read().
+        Ok(sc) if !kthread && !all_zero(&sc) => t.syscall_nr = parse_syscall_nr(&sc),
+        Ok(_) => {}
         Err(e) if is_permission(&e) => {
             denied.insert("syscall");
         }
@@ -348,11 +351,16 @@ fn read_task(fs: &dyn Fs, dir: &str, denied: &mut BTreeSet<&'static str>) -> Opt
     Some(t)
 }
 
+/// `PF_KTHREAD` in the `stat` flags field: a kernel thread, whose `syscall` file is all zeros.
+const PF_KTHREAD: u64 = 0x20_0000;
+
 /// The `stat` fields procdiag uses.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct StatFields {
     pub comm: String,
     pub state: String,
+    /// The `flags` field (9); see [`PF_KTHREAD`].
+    pub flags: u64,
     pub utime: i64,
     pub stime: i64,
 }
@@ -372,9 +380,17 @@ pub fn parse_stat(data: &[u8]) -> Option<StatFields> {
     if f.len() < 13 {
         return None;
     }
+    // flags is field 9, so f[6].
+    let flags = f[6].parse().unwrap_or(0);
     let utime = goerr::parse_int(f[11]).ok()?;
     let stime = goerr::parse_int(f[12]).ok()?;
-    Some(StatFields { comm: s[open + 1..end].to_string(), state: f[0].to_string(), utime, stime })
+    Some(StatFields { comm: s[open + 1..end].to_string(), state: f[0].to_string(), flags, utime, stime })
+}
+
+fn all_zero(data: &[u8]) -> bool {
+    let s = String::from_utf8_lossy(data);
+    let mut toks = s.split_whitespace().peekable();
+    toks.peek().is_some() && toks.all(|t| t.strip_prefix("0x").unwrap_or(t).bytes().all(|b| b == b'0'))
 }
 
 /// Go's `parseSyscallNr`: the first token of `/proc/.../syscall`; -1 for `running` (and for a

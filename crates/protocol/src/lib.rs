@@ -9,6 +9,7 @@ mod framing;
 mod godecode;
 mod limits;
 mod message;
+pub mod release;
 mod result;
 mod spectra;
 mod wire;

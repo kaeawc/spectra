@@ -35,12 +35,13 @@ pub struct Report {
 }
 
 /// The production sources for `kind` (Go's `timeline.HostSources`), and the note about what was
-/// left out. Process starts work everywhere; the unified log and install history are macOS only.
+/// left out. Process starts work everywhere; log errors come from the unified log on macOS and
+/// the systemd journal on Linux; install history is macOS only.
 pub fn host_sources<'a>(ctx: &'a Ctx, kind: Kind) -> (Vec<Box<dyn Source + 'a>>, String) {
     let os = kind.resolve();
     let mut sources: Vec<Box<dyn Source + 'a>> =
         vec![Box::new(ProcessStartSource { procs: move || process::collect_all(&ctx.process_seams(os), &CollectOptions::default()) })];
-    if os != Kind::Darwin {
+    if !matches!(os, Kind::Darwin | Kind::Linux) {
         let note = format!("unified-log errors and install history are macOS-only; showing process starts only ({os})");
         return (sources, note);
     }
@@ -54,6 +55,9 @@ pub fn host_sources<'a>(ctx: &'a Ctx, kind: Kind) -> (Vec<Box<dyn Source + 'a>>,
         },
         now: move || ctx.clock.now(),
     }));
+    if os == Kind::Linux {
+        return (sources, format!("install history is macOS-only; showing process starts and journal errors ({os})"));
+    }
     sources.push(Box::new(InstallSource {
         fetch: move || {
             let now = ctx.clock.now();

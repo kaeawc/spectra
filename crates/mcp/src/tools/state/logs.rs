@@ -1,4 +1,4 @@
-//! `logs` (a bounded unified-log query) and `updates` (macOS install history and install-log
+//! `logs` (a bounded unified-log or journal query) and `updates` (macOS install history and install-log
 //! entries): Go's `toolLogs` and `toolUpdates`.
 
 use serde_json::value::RawValue;
@@ -42,16 +42,12 @@ pub fn register(reg: &mut Registry, deps: &Deps) {
     let _ = reg.register("updates", move |ctx: &CallCtx, raw: Option<&RawValue>| updates(&d, ctx, raw));
 }
 
-/// Go's `toolLogs`: `logquery.Run`, which answers an unsupported error off macOS before it
-/// validates the query.
+/// Go's `toolLogs`: `logquery.Run`, which reads the systemd journal on Linux.
 fn logs(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     let a = match decode_args(raw, LOGS_ARGS) {
         Ok(a) => a,
         Err(e) => return tool_error(e),
     };
-    if let Some(res) = d.darwin_only("unified log queries", "") {
-        return res;
-    }
     let last_seconds = a.int("last_seconds");
     let query = Query {
         predicate: a.string("predicate"),
@@ -66,6 +62,7 @@ fn logs(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         ..Query::default()
     };
     match api::logs(&d.cli, spectra_cli::logs::Options { query, grep: String::new() }) {
+        Ok(result) if d.os() == Kind::Linux => d.envelope("ran bounded journal query", Some(&result)),
         Ok(result) => d.envelope("ran bounded unified-log query", Some(&result)),
         Err(e) => tool_error(e.message),
     }

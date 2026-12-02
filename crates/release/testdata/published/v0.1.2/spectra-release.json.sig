@@ -1,0 +1,1 @@
+{"schema":"spectra.release-signature/1","key_id":"949a91a281dd1173","signature":"lFnV2VFTj5eczM7djznwY6bJc8PDhWb0k/LZCmT2zcnd8QWAAInRkRxhJrFGf5uiDMQhp+dlAqqrOgqCzfQ/Dw=="}

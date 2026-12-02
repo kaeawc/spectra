@@ -37,11 +37,12 @@ impl Fs for MapFs {
 
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         let mut names: BTreeMap<String, FileType> = BTreeMap::new();
-        for key in self.0.keys() {
+        let links = self.1.keys().map(|k| (k, FileType::Symlink));
+        for (key, leaf) in self.0.keys().map(|k| (k, FileType::File)).chain(links) {
             let Ok(rest) = key.strip_prefix(path) else { continue };
             let mut parts = rest.iter();
             let Some(first) = parts.next().and_then(|p| p.to_str()) else { continue };
-            let kind = if parts.next().is_some() { FileType::Dir } else { FileType::File };
+            let kind = if parts.next().is_some() { FileType::Dir } else { leaf };
             names.entry(first.to_string()).or_insert(kind);
         }
         if names.is_empty() {

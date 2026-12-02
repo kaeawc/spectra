@@ -174,7 +174,16 @@ impl Fixture {
     }
 
     fn collect(&self, os: Kind, opts: &Options) -> State {
-        let seams = Seams { os, runner: &self.runner, fs: &OsFs, env: &self.env, clock: &self.clock, tz: &self.tz, mounts: &self.mounts };
+        let seams = Seams {
+            os,
+            runner: &self.runner,
+            fs: &OsFs,
+            env: &self.env,
+            clock: &self.clock,
+            tz: &self.tz,
+            mounts: &self.mounts,
+            kernel: &spectra_sys::kernel::NoKernel,
+        };
         collect(&seams, opts)
     }
 }

@@ -6,9 +6,10 @@ belongs to Spectra Remote. See [docs/index.md](docs/index.md) for the
 product framing.
 
 Spectra is written in Rust. It was ported from Go ([docs/design/rust-port.md](docs/design/rust-port.md));
-the Go implementation was removed in #818. The recorded Go output under `contract/` is the
-frozen parity record: never edit `contract/cases` or `contract/known-divergences.json` to make a
-test pass.
+the Go implementation was removed in #818. `contract/cases` started as the Go build's recorded
+output and is now the record of intended output. Never edit a case to make a test pass. A fix that
+deliberately changes output (a Go bug the port inherited, say) updates the affected cases in the
+same PR, and the PR body lists every changed case and why.
 
 ## Working Rules
 
@@ -48,8 +49,9 @@ test pass.
   committed; when a `crates/*/Cargo.toml` dependency changes, refresh `desktop/Cargo.lock` too
   (`cargo metadata --format-version 1 >/dev/null` in `desktop/`).
 - `github.com/kaeawc/spectra-protocol` defines the capabilities contract that
-  `kae-spectra-protocol` implements; its Go `spectra-release` tool still signs release
-  manifests (`scripts/spectra-release.sh`).
+  `kae-spectra-protocol` implements, and the release manifest format (`release/v1`) that
+  `kae-spectra-protocol::release` and the `spectra-release` tool (`crates/release`, run by
+  `scripts/spectra-release.sh`) implement. No CI or release step needs a Go toolchain.
 - Nothing publishes to crates.io without the owner's explicit yes on names and version; the
   workspace is `publish = false`.
 
@@ -90,7 +92,7 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 
 | Path | Package | Holds |
 | --- | --- | --- |
-| `crates/protocol/` | `kae-spectra-protocol` | Wire contract: envelopes, framing, error codes, capabilities |
+| `crates/protocol/` | `kae-spectra-protocol` | Wire contract: envelopes, framing, error codes, capabilities, release manifest |
 | `crates/sys/` | `kae-spectra-sys` | All `unsafe` FFI |
 | `crates/base/` | `kae-spectra-base` | Seams (`hostos`, `proc`, `clock`, `env`, `fs`), `fsutil`, `gojson`, plist |
 | `crates/host/` | `kae-spectra-host` | Cross-platform collectors: memory, processes, network, storage, toolchain, load |
@@ -100,18 +102,19 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 | `crates/rules/` | `kae-spectra-rules` | Recommendation rules (CEL, YAML), issues, playbooks, fleet |
 | `crates/daemon/` | `kae-spectra-daemon` | Per-user Unix-socket JSON-RPC daemon, typed client, hostwatch, peer UID checks |
 | `crates/helper/` | `kae-spectra-helper` | Privileged helper (`spectra-helper`), kept small |
+| `crates/release/` | `kae-spectra-release` | `spectra-release`: writes, signs and verifies the release manifest (release tooling, not shipped) |
 | `crates/cli/` | `kae-spectra` | Command layer (library) and the `spectra` binary |
 | `crates/mcp/` | `kae-spectra-mcp` | MCP server (`spectra-mcp`) and its tools |
 | `crates/contract/` | `spectra-contract` | Test-only: replays `contract/cases` (never published) |
 | `desktop/` | `spectra-desktop` | Rune desktop app; calls the command layer and the daemon's typed client directly |
 
-- `contract/cases/<kind>/<name>/`: frozen recordings of the Go build's output (inputs, recorded
-  subprocess calls, file trees, expected stdout/stderr/exit). Replayed with
+- `contract/cases/<kind>/<name>/`: recorded cases (inputs, recorded subprocess calls, file trees,
+  expected stdout/stderr/exit), first recorded from the Go build. Replayed with
   `spectra_contract::cases(kind)` and `Case::assert_stdout`. Case-count assertions in the
-  replays must not change. `contract/known-divergences.json` lists the few accepted
-  differences (`crates/contract/tests/known_divergences.rs` caps it). New Rust-only behaviour
-  gets a hand-written case in a separate directory or a divergence entry, never an edit to a
-  recorded case.
+  replays must not change. An intended output change re-records the affected cases' expected
+  files and fixtures in the same PR, listed in the PR body; new behaviour with no case yet gets
+  a new case. `contract/known-divergences.json` lists the few accepted differences from a
+  recording that is still right (`crates/contract/tests/known_divergences.rs` caps it).
 - `agent/`: the Java agent's source and `spectra-agent.jar` (`make build-agent`);
   `crates/jvm/agent/spectra-agent.jar` is an identical copy the crate embeds.
 - `packaging/`, `scripts/dist.sh`, `scripts/release-*.sh`: release archives, signing, Homebrew.
@@ -135,7 +138,8 @@ Living docs in `docs/`. mkdocs nav at `mkdocs.yml`. Validation:
   (built once by `linux-distros-build`) run inside Ubuntu, Debian, Fedora and Alpine
   (`scripts/linux-distro-ci.sh`).
 - `linux-systemd` — the daemon as a systemd `--user` unit and the helper as a system unit.
-- `mcp-stdio-linux` — `spectra-mcp` over stdio on amd64 and arm64, mcpcheck, agent CLI contract.
+- `mcp-stdio-linux` — `spectra-mcp` over stdio on amd64 and arm64 (with mcpcheck's error rules
+  on the live `tools/list`), agent CLI contract.
 - `complexity` — clippy `cognitive_complexity` (threshold 15 in `clippy.toml`).
 - `static-analysis` — `cargo clippy --all-targets --all-features -D warnings`.
 - `check-licenses` / `security` — `cargo deny check licenses` / `advisories bans sources`.

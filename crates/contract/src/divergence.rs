@@ -1,8 +1,8 @@
 //! The known-divergence list, `contract/known-divergences.json` (docs/design/cutover-gate.md,
 //! section 3).
 //!
-//! Once Go is deleted its recordings are frozen, and a Rust replay that still differs from one
-//! must be listed here with the issue that tracks it. Every replay compares through
+//! A Rust replay that differs from a recording that is still the intended output must be listed
+//! here with the issue that tracks it. Every replay compares through
 //! [`crate::Case::check`], which asks [`verdict`]:
 //!
 //! | Listed for this layer? | Equal to Go's recording? | Result |

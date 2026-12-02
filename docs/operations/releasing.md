@@ -2,8 +2,9 @@
 
 ## One-time setup
 
-Generate the signing key pair with the pinned protocol tool (a Go program in
-`github.com/kaeawc/spectra-protocol`, so this needs a Go toolchain):
+Generate the signing key pair with the release tool, `spectra-release`
+(`crates/release`; `scripts/spectra-release.sh` builds it from the checkout with
+the pinned Rust toolchain, or runs the binary `SPECTRA_RELEASE_BIN` names):
 
 ```bash
 scripts/spectra-release.sh keygen \
@@ -11,7 +12,13 @@ scripts/spectra-release.sh keygen \
   --public-out packaging/release/spectra-release.pub
 ```
 
-The release tool version is pinned in `scripts/spectra-release.sh`.
+The tool is a port of the Go `spectra-release` command in
+`github.com/kaeawc/spectra-protocol` v0.3.0: the same flags, key files (a
+base64 Ed25519 seed; `ed25519:<base64>` public key), manifest bytes and
+signatures, so manifests signed by either verify with the other. Its tests
+verify the manifests attached to the published releases and replay recorded
+runs of the Go tool (`crates/release/testdata`). Release CI needs no Go
+toolchain.
 
 Review and commit `packaging/release/spectra-release.pub`. Create a GitHub
 environment named `release` with a deployment rule that allows only `v*` tags
@@ -109,8 +116,8 @@ The per-release checklist is in `packaging/release/README.md`.
 ## Verifying a release
 
 Download the manifest, signature, archives, and the trusted public key. Run
-the protocol verifier with the archive directory so it also checks artifact
-hashes:
+the release tool's verifier with the archive directory so it also checks
+artifact hashes:
 
 ```bash
 scripts/spectra-release.sh verify \

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use spectra_base::env::Env;
 use spectra_base::fs::Fs;
 use spectra_base::gojson;
+use spectra_base::hostos::Kind;
 
 /// A coarse runtime classification (Go's `Runtime`).
 pub const RUNTIME_JVM: &str = "jvm";
@@ -16,6 +17,7 @@ pub const RUNTIME_NODE: &str = "node";
 pub const RUNTIME_ELECTRON: &str = "electron";
 pub const RUNTIME_GO: &str = "go";
 pub const RUNTIME_DOTNET: &str = "dotnet";
+pub const RUNTIME_BUN: &str = "bun";
 pub const RUNTIME_PYTHON: &str = "python";
 pub const RUNTIME_NATIVE: &str = "native";
 pub const RUNTIME_UNKNOWN: &str = "unknown";
@@ -60,6 +62,11 @@ pub trait Probes: Send + Sync {
     fn go_binary(&self, path: &str) -> bool;
     /// Whether a .NET diagnostic IPC socket exists for `pid`.
     fn dotnet_socket(&self, pid: i64) -> bool;
+    /// Whether the executable at `path` is a bun compiled executable (an ELF `.bun` section),
+    /// as `process --classify` decides it.
+    fn bun_binary(&self, _path: &str) -> bool {
+        false
+    }
 }
 
 /// Go's `DefaultProbes`: Go build info read from the executable, and a
@@ -93,6 +100,8 @@ pub struct FixedProbes {
     pub go_binaries: Vec<String>,
     /// Pids with a .NET diagnostic socket.
     pub dotnet_pids: Vec<i64>,
+    /// Executables that are bun compiled executables.
+    pub bun_binaries: Vec<String>,
 }
 
 impl Probes for FixedProbes {
@@ -103,10 +112,15 @@ impl Probes for FixedProbes {
     fn dotnet_socket(&self, pid: i64) -> bool {
         self.dotnet_pids.contains(&pid)
     }
+
+    fn bun_binary(&self, path: &str) -> bool {
+        !path.is_empty() && self.bun_binaries.iter().any(|p| p == path)
+    }
 }
 
 /// Go's `Classify`.
-pub fn classify(p: &Process, probes: &dyn Probes) -> Classification {
+/// `os` picks the advice: `lldb`, `spindump` and `spectra sample` exist only on macOS.
+pub fn classify(p: &Process, probes: &dyn Probes, os: Kind) -> Classification {
     let (runtime, evidence) = detect(p, probes);
     Classification {
         pid: p.pid,
@@ -114,30 +128,58 @@ pub fn classify(p: &Process, probes: &dyn Probes) -> Classification {
         executable_path: p.executable_path.clone(),
         runtime: runtime.to_string(),
         evidence: evidence.to_string(),
-        capabilities: capabilities(runtime, p.pid),
+        capabilities: capabilities(runtime, p.pid, os),
     }
 }
 
+/// The names a process presents: the executable's base name, argv[0]'s base name and the short
+/// command, lowercased and without a login shell's leading `-`. Arguments never count: a shell
+/// whose script text mentions `java` is still a shell.
+fn names(p: &Process) -> Vec<String> {
+    let argv0 = p.command_line.split_whitespace().next().unwrap_or("");
+    let mut out = Vec::new();
+    for raw in [go_base(&p.executable_path), go_base(argv0), p.command.as_str()] {
+        let n = raw.strip_prefix('-').unwrap_or(raw).to_lowercase();
+        if !n.is_empty() && n != "." && !out.contains(&n) {
+            out.push(n);
+        }
+    }
+    out
+}
+
 fn detect(p: &Process, probes: &dyn Probes) -> (&'static str, &'static str) {
-    let hay = format!("{} {} {}", p.executable_path, p.command_line, p.command).to_lowercase();
-    let base = go_base(&p.executable_path).to_lowercase();
+    let names = names(p);
+    let is = |want: &[&str]| names.iter().any(|n| want.contains(&n.as_str()));
+    let python = names.iter().any(|n| n.starts_with("python"));
+    let path = p.executable_path.to_lowercase();
     if probes.dotnet_socket(p.pid) {
         return (RUNTIME_DOTNET, "a .NET diagnostic socket exists for this pid");
     }
-    if base == "dotnet" || hay.contains("/dotnet ") || hay.contains("mono-sgen") {
+    if is(&["dotnet", "mono-sgen", "mono"]) {
         return (RUNTIME_DOTNET, "executable is the .NET/Mono runtime");
     }
-    if base == "java" || hay.contains("javavirtualmachines") || hay.contains("-xx") || hay.contains("-jar ") {
+    if is(&["java"]) || path.contains("javavirtualmachines") {
         return (RUNTIME_JVM, "java executable or JVM launch flags");
     }
-    if hay.contains("electron") || hay.contains("--type=renderer") || hay.contains("--type=gpu-process") || hay.contains("--type=utility") {
+    if is(&["sh", "bash", "zsh", "fish", "dash", "ksh", "mksh", "tcsh", "csh", "nu", "pwsh", "elvish"]) {
+        return (RUNTIME_NATIVE, "no managed-runtime signal; treated as a native binary");
+    }
+    // Chromium child-process flags are separate argv entries of the process itself, so only
+    // whole leading tokens count, and never for a process that is a language interpreter.
+    let flags: Vec<&str> = if python { Vec::new() } else { p.command_line.split_whitespace().skip(1).collect() };
+    if path.contains("electron")
+        || flags.iter().any(|f| matches!(*f, "--type=renderer" | "--type=gpu-process") || f.starts_with("--type=utility"))
+    {
         return (RUNTIME_ELECTRON, "Electron/Chromium framework or child-process type flag");
     }
-    if base == "node" || hay.contains("/node ") || hay.contains("--inspect") {
+    if is(&["node", "nodejs"]) || flags.iter().any(|f| f.starts_with("--inspect")) {
         return (RUNTIME_NODE, "node executable or --inspect flag");
     }
-    if base.contains("python") || hay.contains("python3") {
+    if python {
         return (RUNTIME_PYTHON, "python executable");
+    }
+    if is(&["bun"]) || probes.bun_binary(&p.executable_path) {
+        return (RUNTIME_BUN, "bun runtime or a bun compiled executable");
     }
     if probes.go_binary(&p.executable_path) {
         return (RUNTIME_GO, "executable carries Go build info");
@@ -162,8 +204,13 @@ fn cap(name: &str, how: String) -> Capability {
 }
 
 /// Go's `capabilities`: most specific first, always ending with the universal CPU sample.
-pub fn capabilities(runtime: &str, pid: i64) -> Vec<Capability> {
-    let sample = cap("user-space CPU sample", format!("spectra sample {pid}"));
+pub fn capabilities(runtime: &str, pid: i64, os: Kind) -> Vec<Capability> {
+    let darwin = os == Kind::Darwin;
+    let sample = if darwin {
+        cap("user-space CPU sample", format!("spectra sample {pid}"))
+    } else {
+        cap("user-space CPU sample", format!("perf record -g -p {pid}  (then perf report)"))
+    };
     let inspector = || cap("open the V8 inspector", format!("kill -USR1 {pid}, then connect a CDP client to 127.0.0.1:9229"));
     let mut caps = match runtime {
         RUNTIME_JVM => {
@@ -180,7 +227,8 @@ pub fn capabilities(runtime: &str, pid: i64) -> Vec<Capability> {
             format!("dotnet-trace / dotnet-dump / dotnet-gcdump against pid {pid} via its diagnostic socket"),
         )],
         RUNTIME_PYTHON => vec![cap("native stack sample", format!("py-spy dump --pid {pid}"))],
-        _ => vec![cap("attach a native debugger", format!("lldb -p {pid}  (or spindump for a whole-system stack)"))],
+        _ if darwin => vec![cap("attach a native debugger", format!("lldb -p {pid}  (or spindump for a whole-system stack)"))],
+        _ => vec![cap("attach a native debugger", format!("gdb -p {pid}  (or eu-stack -p {pid} for a stack snapshot)"))],
     };
     caps.push(sample);
     caps

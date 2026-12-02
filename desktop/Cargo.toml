@@ -40,6 +40,11 @@ kae-spectra-daemon = { path = "../crates/daemon" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+[dev-dependencies]
+# Tests pin the command layer's kernel seam (sock_diag, statvfs) to `NoKernel`, so fixtures
+# never read the test machine's sockets or filesystems.
+kae-spectra-sys = { path = "../crates/sys" }
+
 # Rune's vendored forks; Cargo doesn't inherit patches from a dependency. Keep every rev equal
 # to the rune rev above.
 [patch.crates-io]

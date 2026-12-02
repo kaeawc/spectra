@@ -2,8 +2,9 @@
 //! `toolLogs`, `toolUpdates`, `toolTimeMachine` in `host_tools.go` and `toolNetwork` in
 //! `tools.go`).
 //!
-//! `services`, `logs`, `updates` and `timemachine` are macOS only: off macOS they answer the
-//! structured unsupported result, as Go's `darwinOnlyTool` and `toolErrorFrom` do. `storage`,
+//! `services`, `updates` and `timemachine` are macOS only: off macOS they answer the structured
+//! unsupported result, as Go's `darwinOnlyTool` and `toolErrorFrom` do. `logs` reads the systemd
+//! journal on Linux. `storage`,
 //! `core`, `cache` and `toolchain` are not in this module yet.
 
 use crate::registry::Registry;

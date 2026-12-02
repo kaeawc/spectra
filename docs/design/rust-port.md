@@ -35,7 +35,7 @@ library names are `spectra_*`, and crates refer to each other through `spectra-*
 
 | Package | Holds |
 | --- | --- |
-| `kae-spectra-protocol` | Capabilities contract, error codes, framing, limits |
+| `kae-spectra-protocol` | Capabilities contract, error codes, framing, limits, the signed release manifest's format |
 | `kae-spectra-sys` | All `unsafe` FFI |
 | `kae-spectra-base` | Seams: `hostos`, `Runner`, `Clock`, `Env`, `Fs`, atomic writes, the Go-compatible JSON writer |
 | `kae-spectra-host` | Cross-platform collectors (memory, processes, network, storage, toolchain, load...) |
@@ -45,6 +45,7 @@ library names are `spectra_*`, and crates refer to each other through `spectra-*
 | `kae-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
 | `kae-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |
 | `kae-spectra-helper` | Privileged helper binary, kept small |
+| `kae-spectra-release` | `spectra-release`, the release manifest tool (keygen, manifest, sign, verify); release tooling only |
 | `kae-spectra` | Command layer (library) and the `spectra` binary |
 | `kae-spectra-mcp` | MCP server binary and its tools |
 | `spectra-desktop` (`desktop/`) | Rune desktop app; never published (git dependencies) |
@@ -100,7 +101,9 @@ inputs (recorded subprocess calls, environment, clock, filesystem tree) and asse
 stdout bytes and exit code. `contracttest.Recorder` records a case's subprocess calls once on
 a real host.
 
-Since the cutover the Go recorders are gone and the cases are frozen: nothing rewrites them.
+Since the cutover the Go recorders are gone and nothing rewrites the cases automatically. They
+record intended output: a fix that deliberately changes output edits the affected cases by hand
+in the same PR and lists them in the PR body; a case is never edited just to make a test pass.
 
 ```bash
 cargo t -p spectra-contract                                 # check Rust against them
@@ -154,8 +157,8 @@ The layers:
 Where each layer stands before the cutover, and what still needs a recording from the Go build:
 [Cutover gate audit](cutover-gate.md).
 
-**Known divergences.** Once Go is deleted its recordings are frozen, and a Rust replay that
-still differs from one must be listed in `contract/known-divergences.json` with its issue
+**Known divergences.** A Rust replay that differs from a recording that is still the intended
+output must be listed in `contract/known-divergences.json` with its issue
 (`{"case": "<kind>/<name>", "layers": ["stdout"|"stderr"|"exit"], "issue": N, "reason": "…"}`).
 Every replay compares through `spectra_contract::Case::check`, which applies the list: an
 unlisted difference fails as before, a listed one passes with a note, and a listed case that now

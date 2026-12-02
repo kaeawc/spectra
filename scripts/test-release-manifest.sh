@@ -3,9 +3,8 @@ set -euo pipefail
 
 # Tests scripts/release-manifest.sh: writes a signed manifest over the archives
 # in a dist directory and verifies it, with a throwaway Ed25519 key in place of
-# the release key. Needs Go (scripts/spectra-release.sh runs the
-# manifest tool from the protocol module) and network for the module download
-# unless the module cache is warm.
+# the release key. Needs the Rust toolchain: scripts/spectra-release.sh builds
+# the manifest tool (crates/release) unless SPECTRA_RELEASE_BIN names a binary.
 #
 # Usage: scripts/test-release-manifest.sh
 #        scripts/test-release-manifest.sh <tag> <dist_dir>

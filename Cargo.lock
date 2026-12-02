@@ -668,6 +668,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kae-spectra-release"
+version = "0.3.0"
+dependencies = [
+ "base64 0.23.1",
+ "kae-spectra-base",
+ "kae-spectra-protocol",
+ "ring",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kae-spectra-rules"
 version = "0.3.0"
 dependencies = [

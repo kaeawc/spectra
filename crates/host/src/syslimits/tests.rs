@@ -1,9 +1,11 @@
 use std::fmt::Write as _;
 
 use spectra_base::clock::FakeClock;
+use spectra_base::hostos::Kind;
 use spectra_base::proc::{FakeRunner, match_exact};
 
 use super::*;
+use crate::testfs::MapFs;
 
 fn fixed_now() -> jiff::Timestamp {
     "2026-05-26T12:00:00Z".parse().expect("timestamp")
@@ -31,7 +33,7 @@ fn numbered_lines(n: usize) -> String {
 
 fn collect_with(runner: &FakeRunner) -> SystemLimits {
     let clock = FakeClock::new(fixed_now());
-    collect(&Options { runner, clock: &clock, uid: 501 })
+    collect(&Options { runner, clock: &clock, uid: 501, os: Kind::Darwin, fs: &MapFs::default(), nproc_limit: None })
 }
 
 // Go: TestCollectHealthyMachine.
@@ -173,11 +175,92 @@ fn top_holders_rank_by_count_then_pid_and_name_unlisted_parents() {
 #[test]
 fn limits_serialize_like_go() {
     let clock = FakeClock::new(fixed_now());
-    let got = collect(&Options { runner: &FakeRunner::new(), clock: &clock, uid: 501 });
+    let got = collect(&Options {
+        runner: &FakeRunner::new(),
+        clock: &clock,
+        uid: 501,
+        os: Kind::Darwin,
+        fs: &MapFs::default(),
+        nproc_limit: None,
+    });
     let json = String::from_utf8(spectra_base::gojson::to_vec(&got).expect("json")).expect("utf8");
     assert!(json.starts_with(r#"{"pty":{"limit":0,"current":0,"pct":0,"warn":false,"critical":false}"#), "{json}");
     assert!(
         json.contains(r#""max_files_per_proc":0,"#) && json.contains(r#""collected_at":"2026-05-26T12:00:00Z","partial_failures":["#),
         "{json}"
     );
+}
+
+// #1013: Linux reads /proc/sys and RLIMIT_NPROC, never the macOS tools.
+#[test]
+fn collect_linux_reads_proc_sys() {
+    let fs = MapFs::new([
+        ("/proc/sys/kernel/pid_max", "4194304\n"),
+        ("/proc/sys/fs/file-nr", "1184\t0\t9223372036854775807\n"),
+        ("/proc/sys/fs/file-max", "1000000\n"),
+        ("/proc/sys/kernel/pty/max", "4096\n"),
+        ("/proc/sys/kernel/pty/nr", "3\n"),
+    ]);
+    let runner = stub(&[(&["ps", "-A", "-o", "pid="], "1\n2\n3\n"), (&["ps", "-u", "501", "-o", "pid="], "2\n")]);
+    let clock = FakeClock::new(fixed_now());
+    let got = collect(&Options { runner: &runner, clock: &clock, uid: 501, os: Kind::Linux, fs: &fs, nproc_limit: Some(63000) });
+    assert_eq!((got.pty.current, got.pty.limit), (3, 4096));
+    assert_eq!((got.files.current, got.files.limit), (1184, 1_000_000));
+    assert_eq!((got.procs.current, got.procs.limit), (3, 4_194_304));
+    assert_eq!((got.procs_per_uid.current, got.procs_per_uid.limit), (1, 63000));
+    assert!(got.partial_failures.is_empty(), "{:?}", got.partial_failures);
+}
+
+#[test]
+fn collect_linux_names_missing_proc_files() {
+    let runner = stub(&[(&["ps", "-A", "-o", "pid="], "1\n"), (&["ps", "-u", "501", "-o", "pid="], "1\n")]);
+    let clock = FakeClock::new(fixed_now());
+    let got = collect(&Options { runner: &runner, clock: &clock, uid: 501, os: Kind::Linux, fs: &MapFs::default(), nproc_limit: None });
+    assert!(got.partial_failures.iter().all(|f| f.starts_with("/proc/sys/")), "{:?}", got.partial_failures);
+    assert_eq!(got.partial_failures.len(), 5);
+}
+
+fn status(uid: i64, euid: i64, threads: i64) -> String {
+    format!("Name:\tx\nUid:\t{uid}\t{euid}\t{uid}\t{euid}\nThreads:\t{threads}\n")
+}
+
+// #1038: pid_max and RLIMIT_NPROC are charged per task, and RLIMIT_NPROC by real uid.
+#[test]
+fn collect_linux_counts_tasks_by_real_uid() {
+    let (s1, s2, s3) = (status(0, 0, 3), status(501, 501, 100), status(501, 0, 50));
+    let s4 = status(0, 501, 7); // real uid root, effective 501: not ours
+    let fs = MapFs::new([
+        ("/proc/1/status", s1.as_str()),
+        ("/proc/20/status", s2.as_str()),
+        ("/proc/21/status", s3.as_str()),
+        ("/proc/22/status", s4.as_str()),
+        ("/proc/sys/kernel/pid_max", "32768\n"),
+    ]);
+    let runner = stub(&[]);
+    let clock = FakeClock::new(fixed_now());
+    let got = collect(&Options { runner: &runner, clock: &clock, uid: 501, os: Kind::Linux, fs: &fs, nproc_limit: Some(1000) });
+    assert_eq!((got.procs.current, got.procs.limit), (160, 32768));
+    assert_eq!((got.procs_per_uid.current, got.procs_per_uid.limit), (150, 1000));
+    assert!(!got.partial_failures.iter().any(|f| f.starts_with("ps:")), "{:?}", got.partial_failures);
+}
+
+#[test]
+fn linux_without_proc_listing_falls_back_to_ps() {
+    let got = {
+        let runner = stub(&[(&["ps", "-A", "-o", "pid="], "1\n2\n"), (&["ps", "-u", "501", "-o", "pid="], "2\n")]);
+        let clock = FakeClock::new(fixed_now());
+        collect(&Options { runner: &runner, clock: &clock, uid: 501, os: Kind::Linux, fs: &MapFs::default(), nproc_limit: None })
+    };
+    assert_eq!((got.procs.current, got.procs_per_uid.current), (2, 1));
+}
+
+// #1038: the Darwin path still counts `ps` rows, whatever /proc holds.
+#[test]
+fn darwin_ignores_proc_status() {
+    let s = status(501, 501, 100);
+    let fs = MapFs::new([("/proc/20/status", s.as_str())]);
+    let runner = stub(&[(&["ps", "-A", "-o", "pid="], "1\n2\n3\n"), (&["ps", "-u", "501", "-o", "pid="], "2\n")]);
+    let clock = FakeClock::new(fixed_now());
+    let got = collect(&Options { runner: &runner, clock: &clock, uid: 501, os: Kind::Darwin, fs: &fs, nproc_limit: None });
+    assert_eq!((got.procs.current, got.procs_per_uid.current), (3, 1));
 }

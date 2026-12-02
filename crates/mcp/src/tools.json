@@ -1379,7 +1379,7 @@
       "idempotentHint": false,
       "readOnlyHint": true
     },
-    "description": "macOS only. Bounded unified-log queries. Ask: \"Show recent errors from backupd.\"",
+    "description": "Bounded log queries: the unified log on macOS, the systemd journal on Linux. Ask: \"Show recent errors from backupd.\"",
     "inputSchema": {
       "properties": {
         "allow_long_window": {

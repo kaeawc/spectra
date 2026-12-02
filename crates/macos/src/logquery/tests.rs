@@ -93,16 +93,26 @@ fn build_args_pick_last_or_a_window() {
     assert_eq!(args[4..], ["--start", "0001-01-01 00:00:00", "--end", "0001-01-01 00:00:00"]);
 }
 
-// Go: TestRunAndStreamUnsupportedOffDarwin.
+// Go: TestRunAndStreamUnsupportedOffDarwin, before Linux read the journal: Linux runs
+// journalctl and never `log`.
 #[test]
-fn run_and_stream_unsupported_off_darwin() {
+fn linux_runs_journalctl_not_log() {
     let r = FakeRunner::new();
-    assert!(matches!(run(&r, &clock(), &Query { os: Kind::Linux, ..Query::default() }), Err(Error::Unsupported(_))));
-    assert!(matches!(
-        stream(&r, &Query { os: Kind::Linux, ..Query::default() }, &CancelToken::new(), &mut |_| {}),
-        Err(Error::Unsupported(_))
-    ));
-    assert!(r.calls().is_empty(), "log must not run off Darwin");
+    r.on(Box::new(|c| c.name == journal::JOURNALCTL), Output::default());
+    assert_eq!(run(&r, &clock(), &Query { os: Kind::Linux, ..Query::default() }).map(|res| res.entries), Ok(None));
+    assert_eq!(stream(&r, &Query { os: Kind::Linux, ..Query::default() }, &CancelToken::new(), &mut |_| {}), Ok(()));
+    let calls = r.calls();
+    assert_eq!(calls.len(), 2);
+    assert!(calls.iter().all(|c| c.name == journal::JOURNALCTL), "log must not run on Linux: {calls:?}");
+}
+
+#[test]
+fn darwin_runs_log_not_journalctl() {
+    let r = FakeRunner::new();
+    r.on(match_prefix(LOG, &["show"]), Output { stdout: NDJSON.into(), ..Output::default() });
+    let res = run(&r, &clock(), &darwin(Query::default())).expect("run");
+    assert_eq!(res.entries.map(|e| e.len()), Some(2));
+    assert!(r.calls().iter().all(|c| c.name == LOG), "journalctl must not run on macOS");
 }
 
 // Go: TestStreamReaderEmitsEntries.

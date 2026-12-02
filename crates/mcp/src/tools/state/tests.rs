@@ -3,6 +3,7 @@ use std::sync::Arc;
 use serde_json::value::RawValue;
 use spectra_base::clock::FakeClock;
 use spectra_base::hostos::Kind;
+use spectra_base::proc::{FakeRunner, Output};
 use spectra_cli::api::Ctx;
 use spectra_host::netstate::{Connection, ProxyConfig, State};
 
@@ -82,7 +83,7 @@ fn connection_evidence_matches_hosts_and_ports_as_substrings() {
 #[test]
 fn macos_tools_refuse_off_macos_with_the_structured_report() {
     let reg = registry(Kind::Linux);
-    for (tool, feature) in [("services", "launchd services"), ("timemachine", "Time Machine"), ("logs", "unified log queries")] {
+    for (tool, feature) in [("services", "launchd services"), ("timemachine", "Time Machine")] {
         let res = call(&reg, tool, "{}");
         assert!(res.is_error, "{tool}");
         let text = res.text();
@@ -91,6 +92,29 @@ fn macos_tools_refuse_off_macos_with_the_structured_report() {
     }
     // Go decodes the arguments before it checks the OS.
     assert_eq!(call(&reg, "services", "[1]").text(), "invalid params: json: cannot unmarshal array into Go value of type struct {}");
+}
+
+#[test]
+fn logs_reads_the_journal_on_linux() {
+    let runner = Arc::new(FakeRunner::new());
+    let line = r#"{"__REALTIME_TIMESTAMP":"1795174200000000","PRIORITY":"3","SYSLOG_IDENTIFIER":"sshd","_PID":"7","MESSAGE":"boom"}"#;
+    runner.on(Box::new(|c| c.name == "journalctl"), Output { stdout: format!("{line}\n").into_bytes(), ..Output::default() });
+    let cli = Ctx {
+        os: Kind::Linux,
+        runner: runner.clone(),
+        clock: Arc::new(FakeClock::new("2026-11-20T12:00:00Z".parse().expect("timestamp"))),
+        ..Ctx::system("test")
+    };
+    let mut reg = Registry::new();
+    super::register(&mut reg, &Deps::new(cli));
+    let res = call(&reg, "logs", r#"{"process":"sshd"}"#);
+    assert!(!res.is_error, "{}", res.text());
+    assert!(
+        res.text().contains(r#""summary": "ran bounded journal query""#) && res.text().contains(r#""event_message": "boom""#),
+        "{}",
+        res.text()
+    );
+    assert_eq!(runner.calls()[0].args, ["--output=json", "--no-pager", "--identifier=sshd", "--priority=info", "--since=@1795172400"]);
 }
 
 #[test]

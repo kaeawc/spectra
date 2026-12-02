@@ -1,13 +1,14 @@
 //! Kernel resource limits against current usage: pty slots, open files, processes and processes
-//! per user (Go's `internal/syslimits`). Go asks the macOS tools (`sysctl kern.*`, `lsof`, `ps`)
-//! on every OS and reports what fails as partial failures, so this does too; there is no Linux
-//! branch to port.
+//! per user (Go's `internal/syslimits`). macOS asks the tools (`sysctl kern.*`, `lsof`, `ps`) and
+//! reports what fails as partial failures; Linux reads `/proc/sys` (and `ps` for process counts).
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use spectra_base::clock::Clock;
+use spectra_base::fs::Fs;
 use spectra_base::gojson::{self, GoTime};
+use spectra_base::hostos::Kind;
 use spectra_base::proc::Runner;
 
 use crate::cmdrun::bounded;
@@ -26,6 +27,11 @@ pub trait SystemSource: Send + Sync {
     /// This process's pid (Go's `os.Getpid()`); 0 unless a source knows better.
     fn pid(&self) -> i64 {
         0
+    }
+    /// The soft `RLIMIT_NPROC` (the per-user process limit on Linux); `None` when unknown or
+    /// unlimited.
+    fn nproc_limit(&self) -> Option<i64> {
+        None
     }
 }
 
@@ -58,6 +64,18 @@ impl SystemSource for HostSystem {
 
     fn pid(&self) -> i64 {
         i64::from(std::process::id())
+    }
+
+    fn nproc_limit(&self) -> Option<i64> {
+        #[cfg(unix)]
+        {
+            let (cur, _) = spectra_sys::nproc_rlimit().ok()?;
+            i64::try_from(cur).ok().filter(|v| *v > 0 && *v < i64::MAX)
+        }
+        #[cfg(not(unix))]
+        {
+            None
+        }
     }
 }
 
@@ -104,6 +122,12 @@ pub struct Options<'a> {
     pub clock: &'a dyn Clock,
     /// The user `ps -u` counts processes for.
     pub uid: i64,
+    /// Selects the macOS tools or the Linux `/proc/sys` reads; the zero value is the host.
+    pub os: Kind,
+    /// Where Linux reads `/proc/sys` from.
+    pub fs: &'a dyn Fs,
+    /// `RLIMIT_NPROC` for [`Kind::Linux`]'s per-user limit, from [`SystemSource::nproc_limit`].
+    pub nproc_limit: Option<i64>,
 }
 
 /// The kernel resource-limit snapshot (Go's `SystemLimits`).
@@ -148,6 +172,9 @@ pub type TopHolders = BTreeMap<String, Vec<TopHolder>>;
 /// Go's `Collect`: best-effort, with each failed reading named in `partial_failures`, in the
 /// order Go reads them: `lsof`, the two `ps` counts, then the sysctls.
 pub fn collect(opts: &Options<'_>) -> SystemLimits {
+    if opts.os.resolve() == Kind::Linux {
+        return collect_linux(opts);
+    }
     let run = opts.runner;
     let mut failures: Vec<String> = Vec::new();
     let (pty_current, ok) = current_ptys(run);
@@ -184,6 +211,79 @@ pub fn collect(opts: &Options<'_>) -> SystemLimits {
         collected_at: GoTime::utc(opts.clock.now()),
         partial_failures: failures,
     }
+}
+
+/// Linux: limits from `/proc/sys`, task counts from `/proc/<pid>/status` (`ps` when `/proc` is
+/// unlistable). A pty or file reading that fails is
+/// named by its path in `partial_failures`.
+fn collect_linux(opts: &Options<'_>) -> SystemLimits {
+    let mut failures: Vec<String> = Vec::new();
+    let (proc_current, proc_uid_current) = linux_task_counts(opts.fs, opts.uid).unwrap_or_else(|| {
+        let (all, ok) = process_count(opts.runner, &["-A"]);
+        if !ok {
+            failures.push("ps:procs".into());
+        }
+        let uid = opts.uid.to_string();
+        let (mine, ok) = process_count(opts.runner, &["-u", &uid]);
+        if !ok {
+            failures.push("ps:procs_per_uid".into());
+        }
+        (all, mine)
+    });
+    let mut read = |path: &str, field: usize| {
+        let v = proc_sys_int(opts.fs, path, field);
+        if v.is_none() {
+            failures.push(path.to_string());
+        }
+        v.unwrap_or(0)
+    };
+    let pty = usage(read("/proc/sys/kernel/pty/nr", 0), read("/proc/sys/kernel/pty/max", 0));
+    let files = usage(read("/proc/sys/fs/file-nr", 0), read("/proc/sys/fs/file-max", 0));
+    let procs = usage(proc_current, read("/proc/sys/kernel/pid_max", 0));
+    let procs_per_uid = usage(proc_uid_current, opts.nproc_limit.unwrap_or(0));
+    SystemLimits {
+        pty,
+        files,
+        files_per_proc: 0,
+        procs,
+        procs_per_uid,
+        collected_at: GoTime::utc(opts.clock.now()),
+        partial_failures: failures,
+    }
+}
+
+/// Tasks (threads) system-wide and those owned by real uid `uid`: pid_max and `RLIMIT_NPROC` are
+/// charged per task, and `RLIMIT_NPROC` by real uid. `None` when `/proc` lists no pids, so the
+/// caller falls back to `ps`.
+fn linux_task_counts(fs: &dyn Fs, uid: i64) -> Option<(i64, i64)> {
+    let entries = fs.read_dir(std::path::Path::new("/proc")).ok()?;
+    let (mut all, mut mine) = (0i64, 0i64);
+    let mut pids = entries.iter().filter(|e| !e.name.is_empty() && e.name.bytes().all(|b| b.is_ascii_digit())).peekable();
+    pids.peek()?; // a real /proc always lists a pid
+    for e in pids {
+        let Ok(status) = fs.read_to_string(&std::path::Path::new("/proc").join(&e.name).join("status")) else {
+            continue; // exited between the listing and the read
+        };
+        let Some((real_uid, threads)) = parse_status(&status) else { continue };
+        all += threads;
+        if real_uid == uid {
+            mine += threads;
+        }
+    }
+    Some((all, mine))
+}
+
+/// The real uid (first field of `Uid:`) and `Threads:` of a `/proc/<pid>/status`; a missing
+/// `Threads:` line counts as one task.
+fn parse_status(status: &str) -> Option<(i64, i64)> {
+    let field = |key: &str| status.lines().find_map(|l| l.strip_prefix(key)).and_then(|v| v.split_whitespace().next()?.parse::<i64>().ok());
+    Some((field("Uid:")?, field("Threads:").unwrap_or(1)))
+}
+
+/// The `field`th whitespace-separated integer of a `/proc/sys` file.
+fn proc_sys_int(fs: &dyn Fs, path: &str, field: usize) -> Option<i64> {
+    let text = fs.read_to_string(std::path::Path::new(path)).ok()?;
+    text.split_whitespace().nth(field)?.parse().ok()
 }
 
 /// Go's `sysctlInt`: the value is whatever `strconv.Atoi` returned even when it reported an
