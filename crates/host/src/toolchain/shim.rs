@@ -62,10 +62,13 @@ pub(super) fn mark_selected(r: &Resolved<'_>, tool: &Tool, active: &str, out: &m
     }
 }
 
-/// Whether a path component is a full version (`20.11.0`, `v20.11.0`), not an alias such as `20`
-/// or `latest`.
-fn names_exact_version(path: &str) -> bool {
-    path.split('/').any(|c| {
+/// Whether the install-version directory (the component under `node-versions`) is a full version
+/// (`20.11.0`, `v20.11.0`), not an alias such as `20` or `latest`. Other path components, such as a
+/// home directory named like a version, do not count.
+pub(super) fn names_exact_version(path: &str) -> bool {
+    let mut comps = path.split('/');
+    comps.find(|c| *c == "node-versions");
+    comps.next().is_some_and(|c| {
         let parts: Vec<&str> = c.strip_prefix('v').unwrap_or(c).split('.').collect();
         parts.len() >= 3 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
     })
@@ -175,7 +178,13 @@ fn conf_d(r: &Resolved<'_>, dir: &str) -> Vec<String> {
 /// volta: the nearest `package.json`'s `volta.node` pin, following `volta.extends`, else the
 /// default platform's node. An `extends` that cannot be followed selects nothing.
 fn volta_selected(r: &Resolved<'_>) -> Option<String> {
-    if let Some(mut path) = search_dirs(r).iter().map(|d| join(&[d, "package.json"])).find(|p| read(r, p).is_some()) {
+    // A directory directly under `node_modules` holds a dependency, not a project.
+    let project = search_dirs(r)
+        .iter()
+        .filter(|d| !gopath::dir(d).ends_with("/node_modules"))
+        .map(|d| join(&[d, "package.json"]))
+        .find(|p| read(r, p).is_some());
+    if let Some(mut path) = project {
         let mut seen: Vec<String> = Vec::new();
         loop {
             let v: serde_json::Value = serde_json::from_str(&read(r, &path)?).ok()?;
@@ -236,6 +245,7 @@ pub(super) fn mise_toml(data: &str, names: &[&str]) -> Option<Option<String>> {
             Some(inline) => inline.split_once("version").and_then(|(_, v)| v.split_once('=')).map_or("", |(_, v)| v),
             None => value,
         };
+        let value = strip_comment(value);
         if let Some(v) = first_quoted(value) {
             return Some(Some(v));
         }
@@ -244,7 +254,7 @@ pub(super) fn mise_toml(data: &str, names: &[&str]) -> Option<Option<String>> {
         }
         // A multi-line array: its first quoted item.
         for next in lines.by_ref() {
-            let next = next.split('#').next().unwrap_or_default();
+            let next = strip_comment(next);
             if let Some(v) = first_quoted(next) {
                 return Some(Some(v));
             }
@@ -256,6 +266,20 @@ pub(super) fn mise_toml(data: &str, names: &[&str]) -> Option<Option<String>> {
     }
     None
 }
+/// `s` up to a `#` that is not inside a quoted string.
+fn strip_comment(s: &str) -> &str {
+    let mut quote = None;
+    for (i, c) in s.char_indices() {
+        match (quote, c) {
+            (None, '"' | '\'') => quote = Some(c),
+            (Some(q), c) if c == q => quote = None,
+            (None, '#') => return &s[..i],
+            _ => {}
+        }
+    }
+    s
+}
+
 /// The contents of the first quoted string in `s`.
 fn first_quoted(s: &str) -> Option<String> {
     let start = s.find(['"', '\''])?;

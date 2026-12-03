@@ -716,6 +716,37 @@ fn volta_shim_marks_platform_install() {
     }
 }
 
+// #1098: only the install-version directory decides an exact version, not a version-like home.
+#[test]
+fn fnm_exact_version_checks_install_dir_only() {
+    let base = "/home/1.2.3/.local/share/fnm/node-versions";
+    assert!(!shim::names_exact_version(&format!("{base}/lts/installation/bin/node")));
+    assert!(shim::names_exact_version(&format!("{base}/v20.11.0/installation/bin/node")));
+    assert!(!shim::names_exact_version("/home/u/1.2.3/bin/node"));
+}
+
+// #1098: a directory directly under node_modules is not a volta project; the enclosing one is.
+#[test]
+fn volta_skips_dependency_manifests() {
+    let root = tmp("shim-volta-deps");
+    two_node_installs(&root, "home/u/.volta/tools/image/node");
+    bin(&root, "home/u/.volta/bin/node");
+    file(&root, "home/u/proj/package.json", r#"{"name":"p","volta":{"node":"18.19.0"}}"#);
+    file(&root, "home/u/proj/node_modules/pkg/package.json", r#"{"name":"dep","volta":{"node":"20.11.0"}}"#);
+    let node = linux_env(&root, "/home/u/.volta/bin/node", &[("PWD", "/home/u/proj/node_modules/pkg")], runtime::discover_node);
+    assert_eq!(active_rows(&node), [("volta".to_string(), "18.19.0".to_string())]);
+}
+
+// #1098: a `#` comment inside a mise array is not a value.
+#[test]
+fn mise_array_comment_is_not_a_value() {
+    let names = &["node"][..];
+    let some = |v: &str| Some(Some(v.to_string()));
+    assert_eq!(shim::mise_toml("[tools]\nnode = [ # previously \"18.19.0\"\n  \"20.11.0\",\n]\n", names), some("20.11.0"));
+    assert_eq!(shim::mise_toml("[tools]\nnode = [\"20.11.0\", # not \"18\"\n]\n", names), some("20.11.0"));
+    assert_eq!(shim::mise_toml("[tools]\nnode = \"a#b\"\n", names), some("a#b"));
+}
+
 // #1039: with no readable selection a shim marks nothing rather than guessing.
 #[test]
 fn shim_without_selection_marks_nothing() {
