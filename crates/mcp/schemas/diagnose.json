@@ -1,0 +1,35 @@
+{
+  "description": "Run rules. Finds risky app, JVM, network, storage, and toolchain state. Ask: \"What needs attention?\"",
+  "inputSchema": {
+    "properties": {
+      "include_raw": {
+        "description": "Return raw findings.",
+        "type": "boolean"
+      },
+      "persist": {
+        "description": "Save as issues.",
+        "type": "boolean"
+      },
+      "rules_config": {
+        "description": "spectra.yml path.",
+        "type": "string"
+      },
+      "snapshot_id": {
+        "description": "Snapshot ID.",
+        "type": "string"
+      },
+      "thread_dump_pids": {
+        "description": "JVM PIDs to thread-dump for jvm-deadlock (live only).",
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
+  "name": "diagnose",
+  "outputSchema": {
+    "type": "object"
+  }
+}

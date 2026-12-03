@@ -1,0 +1,37 @@
+{
+  "description": "List or acknowledge daemon alerts.",
+  "inputSchema": {
+    "properties": {
+      "action": {
+        "default": "list",
+        "enum": [
+          "list",
+          "ack"
+        ],
+        "type": "string"
+      },
+      "id": {
+        "description": "Alert ID for ack.",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Maximum alerts (1..2000).",
+        "type": "integer"
+      },
+      "state": {
+        "default": "firing",
+        "enum": [
+          "firing",
+          "resolved",
+          "all"
+        ],
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "alerts",
+  "outputSchema": {
+    "type": "object"
+  }
+}

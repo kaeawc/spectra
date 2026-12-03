@@ -1,0 +1,104 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Leftover processes from worktrees and finished jobs: parent is pid 1 and cwd is under a root. Evidence only, never kills. Same JSON as `spectra orphans --json`; groups also hold daemon_by_design processes. Ask: \"What did finished lanes leave running?\"",
+  "inputSchema": {
+    "properties": {
+      "min_age": {
+        "description": "Ignore processes younger than this Go duration (default \"1m\").",
+        "type": "string"
+      },
+      "no_daemon": {
+        "description": "Do not ask the running daemon for recorded spawn origins.",
+        "type": "boolean"
+      },
+      "roots": {
+        "description": "Absolute directories holding worktrees.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "roots"
+    ],
+    "type": "object"
+  },
+  "name": "orphans",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "roots": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "string"
+        }
+      },
+      "groups": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "root": {
+              "type": "string"
+            },
+            "worktree": {
+              "type": "string"
+            },
+            "worktree_removed": {
+              "type": "boolean"
+            },
+            "processes": {
+              "type": [
+                "null",
+                "array"
+              ],
+              "items": {
+                "type": "object"
+              }
+            },
+            "rss_kib": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "total": {
+        "type": "integer"
+      },
+      "daemon_by_design_total": {
+        "type": "integer"
+      },
+      "skipped_unreadable_cwd": {
+        "type": "integer"
+      },
+      "limitations": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "roots",
+      "groups",
+      "total",
+      "daemon_by_design_total",
+      "skipped_unreadable_cwd",
+      "limitations"
+    ],
+    "additionalProperties": false
+  }
+}

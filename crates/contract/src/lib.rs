@@ -13,6 +13,13 @@
 //! - `expected.stdout`, `expected.exit`: what the Go build printed and its exit code.
 //! - `expected.stderr` (optional): what the Go build wrote on stderr; absent means nothing.
 //!
+//! One surface, one golden: a case whose `case.json` holds `"stdout_surface_from": "<kind>/<name>"`
+//! writes the JSON string `"$surface"` in its `expected.stdout` wherever the full `tools` array
+//! goes, and [`Case::expected_stdout`] puts back that array exactly as the named case recorded it
+//! (the `result.tools` of the last line of its `expected.stdout` that has one). So
+//! `mcp/tools-list` alone pins every tool's schema, the cases that list tools for another reason
+//! (session gating, params handling) assert only that, and a schema change re-records one file.
+//!
 //! A Rust test runs the port with these seams and compares through [`Case::check`] (or
 //! [`Case::assert_stdout`], [`Case::assert_stderr`], [`Case::assert_exit`]), the one place that
 //! applies `contract/known-divergences.json` (see [`divergences`]).
@@ -34,6 +41,10 @@ use spectra_base::fs::{FileType, Fs, OsFs, RootedFs};
 use spectra_base::proc::{Cmd, FakeRunner, Output, RunError, Runner, match_exact};
 
 pub use divergence::{Divergence, Layer, Verdict};
+
+/// Stands for the referred case's `tools` array in an `expected.stdout`.
+const SURFACE: &str = "\"$surface\"";
+const SURFACE_KEY: &[u8] = b"\"stdout_surface_from\"";
 
 /// `contract/cases` at the repository root.
 pub fn cases_dir() -> PathBuf {
@@ -116,9 +127,56 @@ impl Case {
         serde_json::from_slice(&raw).unwrap_or_else(|e| panic!("{}/case.json: {e}", self.dir.display()))
     }
 
-    /// The bytes the Go build printed.
+    /// The bytes the Go build printed, with the surface put back for a case that refers to
+    /// another for it (see the module docs).
     pub fn expected_stdout(&self) -> Vec<u8> {
+        let raw = self.raw_stdout();
+        match self.surface_from() {
+            None => raw,
+            Some(from) => {
+                // `<cases>/<kind>/<name>`: the referred case is under the same `<cases>`.
+                let cases = self.dir.parent().and_then(Path::parent).unwrap_or(&self.dir);
+                let source = Case { name: from.rsplit('/').next().unwrap_or_default().to_string(), dir: cases.join(&from) };
+                let surface = source.surface().unwrap_or_else(|| panic!("{}: {from} lists no tools", self.dir.display()));
+                let raw = String::from_utf8(raw).unwrap_or_else(|e| panic!("{}/expected.stdout: {e}", self.dir.display()));
+                assert!(raw.contains(SURFACE), "{}: stdout_surface_from without {SURFACE} in expected.stdout", self.dir.display());
+                raw.replace(SURFACE, &surface).into_bytes()
+            }
+        }
+    }
+
+    fn raw_stdout(&self) -> Vec<u8> {
         self.read("expected.stdout").unwrap_or_else(|| panic!("{}: no expected.stdout", self.dir.display()))
+    }
+
+    /// `case.json`'s `stdout_surface_from`.
+    fn surface_from(&self) -> Option<String> {
+        #[derive(Deserialize)]
+        struct Refers {
+            stdout_surface_from: String,
+        }
+        let raw = self.read("case.json")?;
+        // Most case.json files don't refer; skip decoding them.
+        if !raw.windows(SURFACE_KEY.len()).any(|w| w == SURFACE_KEY) {
+            return None;
+        }
+        let refers: Refers = serde_json::from_slice(&raw).unwrap_or_else(|e| panic!("{}/case.json: {e}", self.dir.display()));
+        Some(refers.stdout_surface_from)
+    }
+
+    /// The `result.tools` text of the last line of this case's own stdout that has one.
+    fn surface(&self) -> Option<String> {
+        #[derive(Deserialize)]
+        struct Line {
+            result: Listed,
+        }
+        #[derive(Deserialize)]
+        struct Listed {
+            tools: Box<serde_json::value::RawValue>,
+        }
+        let raw = String::from_utf8(self.raw_stdout()).ok()?;
+        assert!(!raw.contains(SURFACE), "{}: a surface source can't refer to another", self.dir.display());
+        raw.lines().rev().find_map(|l| serde_json::from_str::<Line>(l).ok()).map(|l| l.result.tools.get().to_string())
     }
 
     /// The Go build's exit code.
@@ -389,6 +447,28 @@ mod tests {
         assert!(case.check_against(&listed(&[Layer::Stdout]), Layer::Exit, b"0").is_err());
         assert_eq!(case.check_against(&listed(&[Layer::Exit]), Layer::Exit, b"0"), Ok(()));
         cleanup(&case);
+    }
+
+    #[test]
+    fn expected_stdout_puts_back_the_referred_surface() {
+        use spectra_base::fsutil::write_file_atomic;
+        let root = std::env::temp_dir().join(format!("spectra-contract-surface-{}", std::process::id()));
+        let (list, other) = (root.join("mcp").join("list"), root.join("mcp").join("other"));
+        std::fs::create_dir_all(&list).expect("mkdir");
+        std::fs::create_dir_all(&other).expect("mkdir");
+        let w = |dir: &Path, file: &str, body: &str| write_file_atomic(&dir.join(file), body.as_bytes(), 0o644).expect("write");
+        w(&list, "case.json", r#"{"requests":[]}"#);
+        w(&list, "expected.stdout", "{\"id\":0,\"result\":{}}\n{\"id\":1,\"result\":{\"tools\":[{\"name\":\"a\"}]}}\n");
+        w(&other, "case.json", r#"{"stdout_surface_from":"mcp/list","requests":[]}"#);
+        w(&other, "expected.stdout", "{\"id\":2,\"error\":{}}\n{\"id\":3,\"result\":{\"tools\":\"$surface\"}}\n");
+        let case = |dir: &PathBuf| Case { name: "x".into(), dir: dir.clone() };
+        assert_eq!(
+            String::from_utf8(case(&other).expected_stdout()).expect("utf8"),
+            "{\"id\":2,\"error\":{}}\n{\"id\":3,\"result\":{\"tools\":[{\"name\":\"a\"}]}}\n"
+        );
+        // The source itself, and any case that doesn't refer, read as written.
+        assert_eq!(case(&list).expected_stdout(), OsFs.read(&list.join("expected.stdout")).expect("read"));
+        std::fs::remove_dir_all(root).expect("cleanup");
     }
 
     #[test]

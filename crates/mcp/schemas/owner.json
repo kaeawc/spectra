@@ -1,0 +1,27 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Who has this port, path or pid (target), or what runs under these directories (under)? Same JSON as `spectra owner [--under] --json`. Ask: \"Who is listening on 8080?\" \"Is anything still running in this worktree?\"",
+  "inputSchema": {
+    "properties": {
+      "target": {
+        "description": ":PORT, tcp:PORT, udp:PORT, an absolute path, or a pid. Exactly one of target or under.",
+        "type": "string"
+      },
+      "under": {
+        "description": "Absolute directories: list processes whose cwd is inside.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
+  "name": "owner",
+  "outputSchema": {
+    "type": "object"
+  }
+}

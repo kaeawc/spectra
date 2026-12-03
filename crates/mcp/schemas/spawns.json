@@ -1,0 +1,73 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Bounded live trace of process starts and exits by polling; blocks for the duration (at most 30s). events are the lines `spectra spawns --json` streams, summary its final line. Ask: \"What keeps spawning under PID 123?\"",
+  "inputSchema": {
+    "properties": {
+      "duration_seconds": {
+        "description": "How long to trace (1..30, default 10).",
+        "type": "integer"
+      },
+      "interval_millis": {
+        "description": "Polling interval in ms (50..duration, default 250).",
+        "type": "integer"
+      },
+      "pid": {
+        "description": "Only trace this process and its descendants (0 or omitted: all).",
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "name": "spawns",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "events": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": [
+            "null",
+            "boolean",
+            "number",
+            "string",
+            "array",
+            "object"
+          ]
+        }
+      },
+      "events_dropped": {
+        "type": "integer"
+      },
+      "notes": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "string"
+        }
+      },
+      "summary": {
+        "type": [
+          "null",
+          "boolean",
+          "number",
+          "string",
+          "array",
+          "object"
+        ]
+      }
+    },
+    "required": [
+      "events",
+      "summary"
+    ],
+    "additionalProperties": false
+  }
+}

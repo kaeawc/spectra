@@ -1,0 +1,81 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "This session's jobs, oldest first, including finished ones until they expire.",
+  "inputSchema": {
+    "properties": {},
+    "type": "object"
+  },
+  "name": "job_list",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "jobs": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "jobId": {
+              "type": "string"
+            },
+            "tool": {
+              "type": "string"
+            },
+            "operation": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "working",
+                "input_required",
+                "completed",
+                "failed",
+                "cancelled"
+              ]
+            },
+            "statusMessage": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "lastUpdatedAt": {
+              "type": "string"
+            },
+            "ttl": {
+              "type": "integer"
+            },
+            "pollInterval": {
+              "type": "integer"
+            },
+            "expiresAt": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "progress": {
+              "type": [
+                "null",
+                "object"
+              ]
+            },
+            "resultAvailable": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "required": [
+      "jobs"
+    ],
+    "additionalProperties": false
+  }
+}

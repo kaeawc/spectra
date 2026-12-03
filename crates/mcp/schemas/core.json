@@ -1,0 +1,27 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Inspect a crashed-process core file and suggest offline analyzers. Ask: \"What crashed in this core dump?\"",
+  "inputSchema": {
+    "properties": {
+      "executable": {
+        "description": "Optional path to the crashed executable.",
+        "type": "string"
+      },
+      "path": {
+        "description": "Path to the core file.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "name": "core",
+  "outputSchema": {
+    "type": "object"
+  }
+}

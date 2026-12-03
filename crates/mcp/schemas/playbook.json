@@ -1,0 +1,28 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Built-in diagnostic playbooks and command plans. Ask: \"How do I triage an fseventsd leak?\"",
+  "inputSchema": {
+    "properties": {
+      "id": {
+        "description": "Playbook id (get).",
+        "type": "string"
+      },
+      "operation": {
+        "default": "list",
+        "enum": [
+          "list",
+          "get"
+        ],
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "playbook",
+  "outputSchema": {
+    "type": "object"
+  }
+}

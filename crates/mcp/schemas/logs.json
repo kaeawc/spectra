@@ -1,0 +1,48 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Bounded log queries: the unified log on macOS, the systemd journal on Linux. Ask: \"Show recent errors from backupd.\"",
+  "inputSchema": {
+    "properties": {
+      "allow_long_window": {
+        "description": "Permit a longer-than-default time window.",
+        "type": "boolean"
+      },
+      "allow_unsafe_predicate": {
+        "description": "Permit an unsanitized predicate.",
+        "type": "boolean"
+      },
+      "last_seconds": {
+        "description": "Look back this many seconds.",
+        "type": "integer"
+      },
+      "max_rows": {
+        "description": "Max rows to return.",
+        "type": "integer"
+      },
+      "min_level": {
+        "description": "Minimum level (default, info, debug).",
+        "type": "string"
+      },
+      "predicate": {
+        "description": "Raw log predicate.",
+        "type": "string"
+      },
+      "process": {
+        "description": "Process name filter.",
+        "type": "string"
+      },
+      "subsystem": {
+        "description": "Subsystem filter.",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "logs",
+  "outputSchema": {
+    "type": "object"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Dev tools (JDKs, runtimes, build tools, brew) and drift. Ask: \"Which JDKs are installed?\"",
+  "inputSchema": {
+    "properties": {
+      "include_raw": {
+        "description": "Return raw data.",
+        "type": "boolean"
+      },
+      "operation": {
+        "default": "scan",
+        "enum": [
+          "scan",
+          "jdk",
+          "runtimes",
+          "build_tools",
+          "brew",
+          "drift"
+        ],
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "toolchain",
+  "outputSchema": {
+    "type": "object"
+  }
+}

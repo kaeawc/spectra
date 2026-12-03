@@ -1,0 +1,15 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "macOS only. Time Machine status, destinations, and local snapshots. Ask: \"When did Time Machine last back up?\"",
+  "inputSchema": {
+    "properties": {},
+    "type": "object"
+  },
+  "name": "timemachine",
+  "outputSchema": {
+    "type": "object"
+  }
+}
