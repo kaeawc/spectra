@@ -5,7 +5,7 @@ use std::path::Path;
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::hostos::Kind;
 
-use super::{BuildTool, Resolved, RuntimeInstall, RustToolchain};
+use super::{BuildTool, Resolved, RuntimeInstall, RustToolchain, shim};
 use crate::pressure::gopath;
 
 fn join(elems: &[&str]) -> String {
@@ -122,6 +122,7 @@ pub(super) fn discover_node(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
         }
         out.push(install);
     }
+    shim::mark_selected(r, &shim::NODE, &active, &mut out);
     path_installs(r, "node", &active, parse_raw, &mut out);
     out
 }
@@ -191,7 +192,7 @@ pub(super) fn resolve_links(fs: &dyn Fs, path: &str) -> String {
 
 /// Directories (under home) whose binaries are shims or installs of a version manager. A manager
 /// scan already lists the real installs, so a `PATH` entry here is not a system install.
-fn manager_roots(home: &str) -> Vec<String> {
+pub(super) fn manager_roots(home: &str) -> Vec<String> {
     [
         &[".nvm"][..],
         &[".fnm"],
@@ -273,6 +274,7 @@ pub(super) fn discover_python(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     manager_installs(r, "mise", &[".local", "share", "mise", "installs", "python"], bin, &active, &mut out);
     manager_installs(r, "asdf", &[".asdf", "installs", "python"], bin, &active, &mut out);
     brew_installs(r, &|p| p.starts_with("python"), "python3", &active, &mut out);
+    shim::mark_selected(r, &shim::PYTHON, &active, &mut out);
     out
 }
 
@@ -287,6 +289,7 @@ pub(super) fn discover_go(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     let platform = format!("{}_{}", r.os, r.arch);
     manager_installs(r, "asdf", &[".asdf", "installs", "golang"], &["packages", "pkg", "tool", &platform, "go"], &active, &mut out);
     brew_installs(r, &|p| p == "go" || p.starts_with("go@"), "go", &active, &mut out);
+    shim::mark_selected(r, &shim::GO, &active, &mut out);
     out
 }
 
@@ -299,6 +302,7 @@ pub(super) fn discover_ruby(r: &Resolved<'_>) -> Vec<RuntimeInstall> {
     manager_installs(r, "mise", &[".local", "share", "mise", "installs", "ruby"], bin, &active, &mut out);
     manager_installs(r, "asdf", &[".asdf", "installs", "ruby"], bin, &active, &mut out);
     brew_installs(r, &|p| p == "ruby" || p.starts_with("ruby@"), "ruby", &active, &mut out);
+    shim::mark_selected(r, &shim::RUBY, &active, &mut out);
     path_installs(r, "ruby", &active, parse_dotted, &mut out);
     out
 }

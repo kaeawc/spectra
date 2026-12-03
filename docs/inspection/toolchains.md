@@ -83,7 +83,19 @@ faster and (2) it works for JDKs that aren't otherwise functional
 
 Multiple managers may coexist on the same machine. Spectra checks each
 runtime independently and marks the install whose binary wins current
-`$PATH` resolution as `active`.
+`$PATH` resolution as `active`. When that binary is a version-manager
+shim, Spectra reads the manager's own selection from disk without running
+the manager: the nearest `.tool-versions` (asdf), or the nearest mise
+config files in mise's precedence order (`mise.local.toml`, `mise.toml`,
+`.mise/config.toml`, `.config/mise.toml`, `conf.d` fragments, the
+`MISE_ENV` variants, then `.tool-versions`), up to `$HOME` and then the
+global file; or the nearest `package.json` `volta.node` pin, following
+`volta.extends`, and then `~/.volta/tools/user/platform.json` (volta). It
+follows fnm's multishell links to the version they point at. If no
+selection can be read, no install is marked active. The selection uses
+the calling process's working directory (`$PWD`) and environment, so the
+daemon, whose working directory differs, reports the global or default
+selection rather than a project's.
 
 #### Node.js
 
