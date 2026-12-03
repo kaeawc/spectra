@@ -88,7 +88,7 @@ fn generic_error() {
 fn api_refuses_off_macos() {
     let ctx = Ctx { os: Kind::Linux, ..vmmap_ctx(VMMAP_CLI_OUT, "", 0) };
     assert_eq!(
-        crate::api::vmmap(&ctx, Options { pid: 1, top: 0 }),
+        crate::vmmap::collect(&ctx, &Options { pid: 1, top: 0 }),
         Err("spectra vmmap: vmmap memory composition: unsupported on host OS (linux)".into())
     );
 }

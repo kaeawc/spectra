@@ -19,7 +19,7 @@ use crate::vmmap::{combined_output, encode, parse_pid, require_darwin};
 pub const MALLOC_HISTORY_BIN: &str = "/usr/bin/malloc_history";
 pub const MALLOC_SUDO_BIN: &str = "/usr/bin/sudo";
 
-/// What [`crate::api::malloc_history`] reads.
+/// What [`crate::malloc_history::collect`] reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
@@ -118,7 +118,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "malloc-history: invalid address {} (want hex like 0x600000abcdef)", goconv::quote(&address));
         return 2;
     }
-    let report = match crate::api::malloc_history(cli.ctx, Options { pid, address, top: top.get(), sudo: sudo.get() }) {
+    let report = match collect(cli.ctx, &Options { pid, address, top: top.get(), sudo: sudo.get() }) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

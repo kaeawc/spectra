@@ -126,7 +126,7 @@ pub const COMMAND: Command =
 /// Go's `runOrphans`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let ctx = cli.ctx;
-    run_with(cli, args, &|opts| crate::api::orphans(ctx, opts.clone()))
+    run_with(cli, args, &|opts| collect(ctx, opts))
 }
 
 /// Go's `runOrphansWithIO`: `build` is the scan over whichever host it is given.

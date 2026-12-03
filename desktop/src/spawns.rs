@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use rune::TextEdit;
 use spectra_base::gojson::GoDuration;
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 use spectra_host::spawntrace::{self, KIND_EXIT, KIND_START, TraceReport};
 
 use crate::app::App;
@@ -245,9 +245,11 @@ impl Trace for Direct {
         deadline: Duration,
         cancel: &AtomicBool,
     ) -> Result<TraceReport, Failure> {
-        direct::call(&self.0, deadline, cancel, |ctx| api::spawns(ctx, opts, 0))
-            .map_err(stopped)?
-            .map_err(|e| Failure::Failed(format!("spawns: {e}")))
+        direct::call(&self.0, deadline, cancel, |ctx| {
+            spectra_cli::spawns::collect(ctx, &opts, 0)
+        })
+        .map_err(stopped)?
+        .map_err(|e| Failure::Failed(format!("spawns: {e}")))
     }
 }
 

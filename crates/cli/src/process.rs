@@ -20,7 +20,7 @@ use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
-/// What [`crate::api::process`] reads (the flags of `spectra process`).
+/// What [`crate::process::collect`] reads (the flags of `spectra process`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     /// rss, vsz, cpu, mem, elapsed, startedat, pid, cmd or last-focused.
@@ -65,7 +65,7 @@ impl Default for Options {
     }
 }
 
-/// What [`crate::api::process`] returns.
+/// What [`crate::process::collect`] returns.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
     pub view: View,
@@ -83,7 +83,7 @@ pub enum View {
     Families(Vec<Family>),
 }
 
-/// Why [`crate::api::process`] refused; the texts are Go's.
+/// Why [`crate::process::collect`] refused; the texts are Go's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     GroupBy(String),
@@ -319,7 +319,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         group_by,
         classify: classify_flag.get(),
     };
-    let report = match crate::api::process(cli.ctx, opts.clone()) {
+    let report = match collect(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -646,6 +646,28 @@ pub fn format_duration(d: GoDuration) -> String {
     } else {
         format!("{seconds}s")
     }
+}
+
+/// [`collect`] classifying with the caller's `classifier` instead of a fresh one, so a caller
+/// that reads the table again and again (the desktop's process feed) pays the per-executable
+/// work, `codesign` above all, once per executable rather than every reading. Classification
+/// stops early once `cancel` is cancelled; the processes it didn't reach are left unknown and
+/// the report's `classify_error` says so. `classifier` is one [`classifier_for`] made for
+/// this `ctx`. Without `opts.classify` it is [`collect`].
+pub fn collect_classified(
+    ctx: &Ctx,
+    opts: Options,
+    classifier: &spectra_host::classify::Classifier,
+    cancel: &spectra_base::proc::CancelToken,
+) -> Result<Report, Error> {
+    collect_with(ctx, &opts, Some((classifier, cancel)))
+}
+
+/// The classifier [`collect`] makes for each reading, made once to keep: its in-memory cache
+/// (by executable identity) is what makes a later [`collect_classified`] reading warm. It is `Send`
+/// and `Sync`, so reading threads can share it.
+pub fn classifier_for(ctx: &Ctx) -> spectra_host::classify::Classifier {
+    classifier(ctx, ctx.os.resolve())
 }
 
 #[cfg(test)]

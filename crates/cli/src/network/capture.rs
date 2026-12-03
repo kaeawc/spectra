@@ -19,7 +19,7 @@ use crate::api::{Cli, Ctx};
 use crate::flags::FlagSet;
 use crate::install_helper::go_v;
 
-/// What [`crate::api::network_capture_start`] asks the helper for (the flags of `spectra
+/// What [`crate::network::capture::start`] asks the helper for (the flags of `spectra
 /// network capture start`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StartOptions {
@@ -98,7 +98,7 @@ fn record_capture(ctx: &Ctx, command: &str, result: Option<&ResultMap>, mut meta
     )
 }
 
-/// What [`crate::api::network_capture_summary`] reads.
+/// What [`crate::network::capture::summarize`] reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SummaryOptions {
     /// The pcap file.
@@ -172,7 +172,7 @@ fn run_start(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         host: host.get(),
         port: port.get(),
     };
-    let rec = match crate::api::network_capture_start(cli.ctx, &opts) {
+    let rec = match start(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => return helper_failed(cli, "start", &e),
     };
@@ -194,7 +194,7 @@ fn run_stop(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra network capture stop [--json] [--summarize] [--limit N] <handle>");
         return 2;
     }
-    let rec = match crate::api::network_capture_stop(cli.ctx, fs.arg(0)) {
+    let rec = match stop(cli.ctx, fs.arg(0)) {
         Ok(r) => r,
         Err(e) => return helper_failed(cli, "stop", &e),
     };
@@ -209,7 +209,7 @@ fn run_stop(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "network capture stop: helper result did not include output_path");
         return 1;
     }
-    let summary = match crate::api::network_capture_summary(cli.ctx, &SummaryOptions { path: path.to_string(), limit: limit.get() }) {
+    let summary = match self::summarize(cli.ctx, &SummaryOptions { path: path.to_string(), limit: limit.get() }) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "network capture summarize: {e}");
@@ -269,7 +269,7 @@ fn run_summarize(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = SummaryOptions { path: fs.arg(0).to_string(), limit: limit.get() };
-    let summary = match crate::api::network_capture_summary(cli.ctx, &opts) {
+    let summary = match summarize(cli.ctx, &opts) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "network capture summarize: {e}");

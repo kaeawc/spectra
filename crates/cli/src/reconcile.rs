@@ -93,7 +93,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         fs.usage(cli.stderr);
         return 2;
     }
-    let report = match crate::api::reconcile(cli.ctx, Options { from: from.get(), target: fs.arg(0).to_string() }) {
+    let report = match collect(cli.ctx, &Options { from: from.get(), target: fs.arg(0).to_string() }) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

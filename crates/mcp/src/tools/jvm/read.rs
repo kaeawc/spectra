@@ -4,7 +4,6 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use spectra_cli::api;
 use spectra_cli::jvm::Options;
 use spectra_jvm::goio::go_string;
 use spectra_jvm::jvm::explain::{self, ExplainOptions};
@@ -29,7 +28,7 @@ pub(super) fn summarize_jvms(infos: &[Info]) -> Vec<String> {
 
 /// Go's `toolJVMList`.
 pub(super) fn list(deps: &Deps, p: &Params) -> ToolResult {
-    let infos = api::jvm(&deps.cli, Options { pid: None }).unwrap_or_default();
+    let infos = spectra_cli::jvm::collect(&deps.cli, &Options { pid: None }).unwrap_or_default();
     envelope(
         deps,
         format!("found {} JVM process(es)", infos.len()),
@@ -44,7 +43,8 @@ pub(super) fn inspect(deps: &Deps, p: &Params) -> ToolResult {
     if p.pid == 0 {
         return tool_error("jvm inspect requires pid");
     }
-    let Some(info) = api::jvm(&deps.cli, Options { pid: Some(p.pid) }).ok().and_then(|infos| infos.into_iter().next()) else {
+    let Some(info) = spectra_cli::jvm::collect(&deps.cli, &Options { pid: Some(p.pid) }).ok().and_then(|infos| infos.into_iter().next())
+    else {
         return tool_error(format!("JVM pid {} not found", p.pid));
     };
     envelope(deps, format!("inspected JVM pid {}", p.pid), vec![summarize_jvm(&info)], Vec::new(), p.include_raw.then_some(&info))

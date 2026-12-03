@@ -25,8 +25,8 @@ pub mod state;
 
 const SUBCOMMANDS: &str = "readiness, inspect, resource, list, signatures, state, oom";
 
-/// What [`crate::api::crash_list`], [`crate::api::crash_signatures`] and
-/// [`crate::api::crash_oom`] sweep.
+/// What [`crate::crash::collect_list`], [`crate::crash::collect_signatures`] and
+/// [`crate::crash::collect_oom`] sweep.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SweepOptions {
     /// A directory of `.ips` reports (walked with `Retired/` and dotfiles).
@@ -35,7 +35,7 @@ pub struct SweepOptions {
     pub limit: i64,
 }
 
-/// What [`crate::api::crash_inspect`] decodes.
+/// What [`crate::crash::collect_inspect`] decodes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct InspectOptions {
     pub path: String,
@@ -43,7 +43,7 @@ pub struct InspectOptions {
     pub source_lines: bool,
 }
 
-/// Why [`crate::api::crash_readiness`] has no report.
+/// Why [`crate::crash::collect_readiness`] has no report.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ReadinessError {
     /// The audit reads macOS-only state.
@@ -216,7 +216,7 @@ fn run_resource(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if let Err(code) = parse(cli, &mut fs, args, 1) {
         return code;
     }
-    let report = match crate::api::crash_resource(cli.ctx, fs.arg(0)) {
+    let report = match load(cli.ctx, fs.arg(0)) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -281,7 +281,7 @@ fn run_inspect(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     }
     let path = fs.arg(0).to_string();
     if as_json.get() {
-        return match crate::api::crash_inspect(cli.ctx, InspectOptions { path, source_lines: source_lines.get() }) {
+        return match collect_inspect(cli.ctx, &InspectOptions { path, source_lines: source_lines.get() }) {
             Ok(r) => encode_json(cli, &r),
             Err(e) => {
                 let _ = writeln!(cli.stderr, "{e}");
@@ -375,7 +375,7 @@ fn run_readiness(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let app = if fs.narg() > 0 { fs.arg(0).to_string() } else { String::new() };
-    let report = match crate::api::crash_readiness(cli.ctx, &app) {
+    let report = match collect_readiness(cli.ctx, &app) {
         Ok(r) => r,
         Err(ReadinessError::Unsupported(u)) => {
             return crate::unsupported::report(cli, "crash readiness", &u, READINESS_ELSEWHERE, as_json.get());
@@ -473,7 +473,7 @@ fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(v) => v,
         Err(code) => return code,
     };
-    let res = match crate::api::crash_list(cli.ctx, opts) {
+    let res = match collect_list(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => return sweep_failed(cli, &e),
     };
@@ -529,7 +529,7 @@ fn run_signatures(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(v) => v,
         Err(code) => return code,
     };
-    let res = match crate::api::crash_signatures(cli.ctx, opts) {
+    let res = match collect_signatures(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => return sweep_failed(cli, &e),
     };
@@ -587,7 +587,7 @@ fn run_oom(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(v) => v,
         Err(code) => return code,
     };
-    let res = match crate::api::crash_oom(cli.ctx, opts) {
+    let res = match collect_oom(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => return sweep_failed(cli, &e),
     };

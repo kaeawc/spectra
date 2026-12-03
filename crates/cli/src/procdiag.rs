@@ -18,7 +18,7 @@ use crate::flags::goconv;
 
 pub use spectra_host::procdiag::{Fds, Finding, Io, Memory, Severity, Thread};
 
-/// What [`crate::api::procdiag`] samples, through `ctx.fs`, `ctx.clock` and `ctx.sleeper`.
+/// What [`crate::procdiag::collect`] samples, through `ctx.fs`, `ctx.clock` and `ctx.sleeper`.
 #[derive(Clone, Debug)]
 pub struct Options {
     pub pid: i64,
@@ -115,7 +115,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "--interval must be positive");
         return 2;
     }
-    let rep = match crate::api::procdiag(cli.ctx, Options { pid, interval, ..Options::default() }) {
+    let rep = match collect(cli.ctx, &Options { pid, interval, ..Options::default() }) {
         Ok(r) => r,
         Err(Error::Inspect(e)) if e.is_no_process() => {
             let _ = writeln!(cli.stderr, "spectra procdiag: no such process {pid}");

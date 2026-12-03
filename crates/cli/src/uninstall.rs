@@ -69,12 +69,12 @@ fn with_options<T>(ctx: &Ctx, f: impl FnOnce(&Options<'_>) -> T) -> T {
     f(&opts)
 }
 
-/// [`crate::api::uninstall_plan`].
+/// [`crate::uninstall::plan`].
 pub fn plan(ctx: &Ctx, target: &str) -> Result<Plan, uninstall::Error> {
     with_options(ctx, |o| uninstall::build_plan(o, target))
 }
 
-/// [`crate::api::uninstall_apply`].
+/// [`crate::uninstall::apply`].
 pub fn apply(ctx: &Ctx, plan: &Plan, ao: ApplyOptions) -> (ApplyResult, Option<uninstall::Error>) {
     with_options(ctx, |o| uninstall::apply(o, plan, ao))
 }

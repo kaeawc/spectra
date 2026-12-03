@@ -49,10 +49,10 @@ fn collect<T: Serialize>(ctx: &Ctx, f: impl Fn(&Ctx) -> Result<T, String> + Send
 pub fn host_collectors(ctx: &Ctx) -> Collectors {
     let tracker = Arc::new(Tracker::new(ctx.os, Arc::clone(&ctx.fs), Arc::clone(&ctx.clock), Arc::clone(&ctx.sleeper)));
     Collectors {
-        memory: Some(collect(ctx, |c| crate::api::memory(c, crate::memory::Options::default()).map_err(|e| e.to_string()))),
-        thermal: Some(collect(ctx, |c| crate::api::thermal(c, crate::thermal::Options::default()).map_err(|e| e.to_string()))),
-        power: Some(collect(ctx, |c| crate::api::power(c, crate::power::Options::default()).map_err(|e| e.to_string()))),
-        network: Some(collect(ctx, |c| Ok(crate::api::network(c)))),
+        memory: Some(collect(ctx, |c| crate::memory::collect(c, &crate::memory::Options::default()).map_err(|e| e.to_string()))),
+        thermal: Some(collect(ctx, |c| crate::thermal::collect(c, &crate::thermal::Options::default()).map_err(|e| e.to_string()))),
+        power: Some(collect(ctx, |c| crate::power::report(c, crate::power::Options::default()).map_err(|e| e.to_string()))),
+        network: Some(collect(ctx, |c| Ok(crate::network::collect(c)))),
         whatswrong: Some(whatswrong(ctx, None)),
         load: Some(load(ctx, &tracker)),
         idle: Some(idle(ctx, &tracker)),
@@ -186,7 +186,7 @@ pub fn process_collectors(ctx: &Ctx) -> daemonprocess::Collectors {
 /// `spectra toolchain --json`, with its commands tied to the call's cancel token.
 pub fn toolchain_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::ToolchainFn {
     let c = ctx.clone();
-    Arc::new(move |token| encode(&crate::api::toolchain(&bound(&c, token), crate::toolchain::Options::default())))
+    Arc::new(move |token| encode(&crate::toolchain::collect(&bound(&c, token), &crate::toolchain::Options::default())))
 }
 
 /// `spectra timeline --json` over the last `since`, with its commands tied to the call's cancel
@@ -195,7 +195,7 @@ pub fn timeline_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::Timelin
     let c = ctx.clone();
     Arc::new(move |since, token| {
         let opts = crate::timeline::Options { since };
-        let report = crate::api::timeline(&bound(&c, token), opts);
+        let report = crate::timeline::collect(&bound(&c, token), &opts);
         Ok(spectra_daemon::daemoninventory::TimelineAnswer { timeline: encode(&report.timeline)?, errors: report.errors })
     })
 }

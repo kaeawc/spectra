@@ -13,7 +13,7 @@ use crate::api::{Cli, Ctx};
 use crate::command::{Command, Interface};
 use crate::flags::FlagSet;
 
-/// What [`crate::api::owner`] reads.
+/// What [`crate::owner::collect`] reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     /// The target (`:8080`, a path, a pid), or with `under` the directories, as typed.
@@ -29,7 +29,7 @@ impl Default for Options {
     }
 }
 
-/// What [`crate::api::owner`] returns.
+/// What [`crate::owner::collect`] returns.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum Answer {

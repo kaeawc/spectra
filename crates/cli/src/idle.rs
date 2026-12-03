@@ -185,7 +185,7 @@ pub const COMMAND: Command =
 /// Go's `runIdle`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let ctx = cli.ctx;
-    run_with(cli, args, &|opts| crate::api::idle(ctx, opts.clone()))
+    run_with(cli, args, &|opts| collect(ctx, opts))
 }
 
 fn duration(d: GoDuration) -> Duration {

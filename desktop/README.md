@@ -31,12 +31,12 @@ thread, so nothing needs setting up:
   process with its role (app, helper, AI agent, terminal, shell, developer tool, system), its
   runtime (Electron, JVM, Node, Bun, Go, Rust, Python, native and more), the app it belongs to
   and its code signature. Without the daemon it is read in-process through the command layer
-  (`spectra_cli::api::process_with`), with one classifier kept for the app's lifetime: only the
+  (`spectra_cli::process::collect_classified`), with one classifier kept for the app's lifetime: only the
   first reading classifies every executable cold (`codesign` on each), later ones only the new
   ones.
 - JVMs in depth: heap, GC, classes and threads (what `spectra jvm -json` prints), from the
   daemon's `jvm.list` when it answers it, else read in-process through the command layer
-  (`spectra_cli::api::jvm`). A reading is slow (about 17 s, and about as many CPU-seconds with a
+  (`spectra_cli::jvm::collect`). A reading is slow (about 17 s, and about as many CPU-seconds with a
   dozen JVMs), so it rests 30 s between readings, 2 s while a JVM's page is open, and doesn't run
   at all while the process list shows no JVM.
 
@@ -82,7 +82,7 @@ What it shows:
   dump on OOM.
   - **Right now**, at the top: why this Mac may be slow at this moment, from the daemon's
     cached `whatswrong.current` look when it answers it, else the command layer's `whatswrong`
-    in-process (`spectra_cli::api::whatswrong`); never a `spectra` process. Up to three causes, worst first, each with its evidence in plain
+    in-process (`spectra_cli::whatswrong::collect`); never a `spectra` process. Up to three causes, worst first, each with its evidence in plain
     words and a link to the page that shows more: a process's page, an app's page when a busy
     group (a browser, an editor and what it runs) belongs to an app, or the Machine page for
     memory pressure, swap and heat. A group's busiest process is not listed again on its own. A
@@ -149,7 +149,7 @@ What it shows:
 - **Timeline**, under Activity: what changed before it got slow. The command layer's `timeline`
   (processes that started in the window and are still running, error lines from the system log,
   installs) merged with its `updates --history` (installs and updates, Apple or third party), both
-  called in-process (`spectra_cli::api::timeline`, `updates_history`), newest
+  called in-process (`spectra_cli::timeline::collect`, `spectra_cli::updates::collect_history`), newest
   first, over the last hour, 6 h, 24 h or 7 days. Each row says how long ago and the clock time,
   a glyph for its kind and one sentence; error lines one process wrote less than a minute apart
   read as one burst ("examplesyncd logged 9 errors in 1 min: …").
@@ -338,12 +338,12 @@ What it shows:
     page says so, and the app still never runs sudo. A snapshot is left to finish if you leave the
     page, since stopping it half-way could leave a partly written one.
   - No daemon method exists for these, so all three are the command layer's `snapshot`, called
-    in-process (`spectra_cli::api::snapshot`) on a thread of its own with a deadline (30 s for
+    in-process (`spectra_cli::snapshot::collect`) on a thread of its own with a deadline (30 s for
     the list, 5 min for a diff or snapshot). While the window is hidden nothing is read.
 - **Memory and alerts**, under Machine: two sections, read when the page opens and every 30 s
   while it is on screen and the window is visible (nothing while hidden or on another page).
   - *Memory jumps*, from the command layer's `anomalies`, in-process
-    (`spectra_cli::api::anomalies`; Spectra has no daemon method for it): processes whose memory is above their rolling baseline, each as "now X,
+    (`spectra_cli::anomalies::collect`; Spectra has no daemon method for it): processes whose memory is above their rolling baseline, each as "now X,
     usually Y" with a plain phrase (above, well above, far above its usual) and a link to its
     process page. Spectra compares the latest reading with a baseline, so this finds sudden
     jumps, not slow creep, and the page never calls a row "growing". Processes that have ended,

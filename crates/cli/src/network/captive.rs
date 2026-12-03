@@ -13,7 +13,7 @@ use crate::flags::FlagSet;
 /// How long the probe may take (Go's `captiveTimeout`).
 pub const TIMEOUT: Duration = Duration::from_secs(5);
 
-/// What [`crate::api::network_captive`] reports: the probe's verdict.
+/// What [`crate::network::captive::collect`] reports: the probe's verdict.
 pub fn collect(ctx: &Ctx) -> ProbeResult {
     captiveportal::probe(ctx.captive.as_ref(), TIMEOUT, ctx.clock.as_ref())
 }
@@ -29,7 +29,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra network captive [--json]");
         return 2;
     }
-    let result = crate::api::network_captive(cli.ctx);
+    let result = collect(cli.ctx);
     if as_json.get() {
         super::encode(cli.stdout, &result);
     } else {

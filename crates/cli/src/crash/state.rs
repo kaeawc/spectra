@@ -220,7 +220,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = Options { path: fs.arg(0).to_string(), host: host.get(), window: window.get() };
-    let state = match crate::api::crash_state(cli.ctx, &opts) {
+    let state = match collect(cli.ctx, &opts) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

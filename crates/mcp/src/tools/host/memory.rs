@@ -1,7 +1,6 @@
 //! `memory`: memory pressure and swap (Go's `toolMemory` and `memorySummary`).
 
 use serde_json::value::RawValue;
-use spectra_cli::api;
 use spectra_cli::memory::{Options, Report};
 use spectra_host::memstate::Error;
 
@@ -13,7 +12,7 @@ pub(super) fn memory(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
     if let Err(e) = decode(raw, &[]) {
         return e;
     }
-    match api::memory(&deps.cli, Options::default()) {
+    match spectra_cli::memory::collect(&deps.cli, &Options::default()) {
         Ok(state) => deps.envelope(summary(&state), Some(&state)),
         Err(e @ Error::NotSupported) => unsupported_sentinel(deps, &e.to_string()),
         Err(e) => tool_error(e.to_string()),

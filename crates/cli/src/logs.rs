@@ -16,7 +16,7 @@ use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::process::truncate;
 
-/// What [`crate::api::logs`] reads (the flags of `spectra logs`).
+/// What [`crate::logs::collect`] reads (the flags of `spectra logs`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub query: Query,
@@ -129,7 +129,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if streaming.get() {
         return run_stream(cli, &opts, as_json.get());
     }
-    match crate::api::logs(cli.ctx, opts) {
+    match collect(cli.ctx, &opts) {
         Err(e) => {
             let _ = writeln!(cli.stderr, "{}", e.message);
             e.code
@@ -151,7 +151,7 @@ fn run_stream(cli: &mut Cli<'_>, opts: &Options, as_json: bool) -> i32 {
     cli.ctx.interrupt.catch();
     let ctx = cli.ctx;
     let out = &mut *cli.stdout;
-    let res = crate::api::logs_stream(ctx, opts.clone(), &mut |e| {
+    let res = stream(ctx, opts, &mut |e| {
         if as_json {
             let _ = Encoder::default().encode(&mut *out, &e);
         } else {

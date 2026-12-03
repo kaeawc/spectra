@@ -11,7 +11,7 @@ use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::process::{human_size_bytes, parse_process_size};
 
-/// What [`crate::api::du`] reads (the flags and argument of `spectra du`).
+/// What [`crate::du::collect`] reads (the flags and argument of `spectra du`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     /// The path to measure.
@@ -64,7 +64,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     // Go's signal.NotifyContext(os.Interrupt): Ctrl-C stops the walk instead of the process.
     cli.ctx.interrupt.catch();
     let opts = Options { path: fs.arg(0).to_string(), top: top.get(), depth: depth.get(), min_size: min_bytes, cross_mounts: cross.get() };
-    let res = match crate::api::du(cli.ctx, &opts) {
+    let res = match collect(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "du: {e}");

@@ -603,6 +603,25 @@ pub fn unit(exe: &str, run_args: &[String]) -> String {
     )
 }
 
+/// What `spectra daemon status` reports: the running daemon's `daemon.status`, checked against
+/// this build's version (Go's `daemonStatus`). `Err` is the text Go prints (not running,
+/// starting, a version mismatch...).
+pub fn running_status(ctx: &Ctx) -> Result<spectra_daemon::protocol::StatusResult, String> {
+    let paths = daemon_paths(ctx, ctx.os.resolve())?;
+    query_status(ctx, &paths)
+}
+
+/// What `spectra daemon install` writes and `print-plist` prints: the launchd agent (macOS) or
+/// systemd user unit (Linux) that runs `spectra daemon run` (with `--assess-gatekeeper` when
+/// asked), and where it goes (Go's `daemonServiceContent`).
+pub fn service(ctx: &Ctx, assess_gatekeeper: bool) -> Result<(String, String), String> {
+    let mut run_args = vec!["daemon".to_string(), "run".to_string()];
+    if assess_gatekeeper {
+        run_args.push("--assess-gatekeeper".into());
+    }
+    service_content(ctx, ctx.os.resolve(), &run_args)
+}
+
 #[cfg(test)]
 mod tests;
 

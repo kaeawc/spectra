@@ -55,7 +55,7 @@ pub fn run_attach(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = AttachOptions { jar_path: jar.get(), transport, socket: socket.get(), counters: counters.get(), workflows: workflows.get() };
-    let status = match crate::api::jvm_attach(cli.ctx, opts, pid) {
+    let status = match attach(cli.ctx, &opts, pid) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -119,7 +119,7 @@ pub fn run_mbeans(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(a) => a,
         Err(code) => return code,
     };
-    let result = crate::api::jvm_mbeans(cli.ctx, pid);
+    let result = mbeans(cli.ctx, pid);
     emit(cli, as_json, result, write_mbeans)
 }
 
@@ -146,7 +146,7 @@ pub fn run_mbean_read(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(a) => a,
         Err(code) => return code,
     };
-    let result = crate::api::jvm_mbean_read(cli.ctx, pid, &rest[0], &rest[1]);
+    let result = mbean_read(cli.ctx, pid, &rest[0], &rest[1]);
     emit(cli, as_json, result, write_attribute)
 }
 
@@ -168,7 +168,7 @@ pub fn run_mbean_invoke(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(a) => a,
         Err(code) => return code,
     };
-    let result = crate::api::jvm_mbean_invoke(cli.ctx, pid, &rest[0], &rest[1]);
+    let result = mbean_invoke(cli.ctx, pid, &rest[0], &rest[1]);
     emit(cli, as_json, result, write_invocation)
 }
 
@@ -189,7 +189,7 @@ pub fn run_probe(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(a) => a,
         Err(code) => return code,
     };
-    let result = crate::api::jvm_probe(cli.ctx, pid);
+    let result = probe(cli.ctx, pid);
     emit(cli, as_json, result, write_probes)
 }
 
@@ -216,4 +216,31 @@ pub fn write_probes(w: &mut dyn Write, p: &AgentProbes) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// What `spectra jvm mbeans` reports: the attached agent's MBeans, over `ctx.jvm_agent`.
+pub fn mbeans(ctx: &Ctx, pid: i64) -> Result<spectra_jvm::jvm::agent::client::MBeansResult, String> {
+    client(ctx).mbeans(pid).map_err(|e| format!("mbeans failed for PID {pid}: {e}"))
+}
+
+/// What `spectra jvm mbean-read` reports: one MBean attribute read by the attached agent.
+pub fn mbean_read(
+    ctx: &Ctx,
+    pid: i64,
+    mbean: &str,
+    attribute: &str,
+) -> Result<spectra_jvm::jvm::agent::client::MBeanAttributeValue, String> {
+    client(ctx).read_mbean_attribute(pid, mbean, attribute).map_err(|e| format!("mbean-read failed for PID {pid}: {e}"))
+}
+
+/// `spectra jvm mbean-invoke`: one zero-argument MBean operation invoked by the attached agent (it
+/// can change the JVM's state).
+pub fn mbean_invoke(ctx: &Ctx, pid: i64, mbean: &str, operation: &str) -> Result<spectra_jvm::jvm::agent::client::MBeanInvocation, String> {
+    client(ctx).invoke_mbean_operation(pid, mbean, operation).map_err(|e| format!("mbean-invoke failed for PID {pid}: {e}"))
+}
+
+/// What `spectra jvm probe` reports: the attached agent's runtime, thread, counter and workflow
+/// probes.
+pub fn probe(ctx: &Ctx, pid: i64) -> Result<spectra_jvm::jvm::agent::client::AgentProbes, String> {
+    client(ctx).probes(pid).map_err(|e| format!("probe failed for PID {pid}: {e}"))
 }

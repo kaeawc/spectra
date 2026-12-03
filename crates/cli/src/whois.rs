@@ -16,7 +16,7 @@ use crate::flags::{FlagSet, goconv};
 /// Added to `--duration` for the process listing and the tools (Go's `whoisSlack`).
 pub const SLACK: Duration = Duration::from_secs(15);
 
-/// What [`crate::api::whois`] reads.
+/// What [`crate::whois::collect`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
@@ -70,7 +70,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             return 2;
         }
     };
-    let a = match crate::api::whois(cli.ctx, Options { pid, duration: duration.get(), sudo: sudo.get() }) {
+    let a = match collect(cli.ctx, &Options { pid, duration: duration.get(), sudo: sudo.get() }) {
         Ok(a) => a,
         Err(e) => {
             let _ = writeln!(cli.stderr, "whois: {e}");

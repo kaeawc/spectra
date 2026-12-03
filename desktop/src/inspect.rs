@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use rune::TextEdit;
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 use spectra_host::nettop;
 use spectra_host::sysinfo::energy_impact::ScoredImpact;
 
@@ -226,7 +226,7 @@ impl Host for Direct {
         cancel: &AtomicBool,
     ) -> Result<LineageReport, Failure> {
         called(&self.0, "lineage", deadline, cancel, |ctx| {
-            api::lineage(ctx, opts)
+            spectra_cli::lineage::collect(ctx, &opts)
         })
     }
 
@@ -237,7 +237,7 @@ impl Host for Direct {
         cancel: &AtomicBool,
     ) -> Result<OwnerReport, Failure> {
         let answer = called(&self.0, "owner", deadline, cancel, |ctx| {
-            api::owner(ctx, opts)
+            spectra_cli::owner::collect(ctx, &opts)
         })?;
         match answer {
             spectra_cli::owner::Answer::Target(r) => Ok(r),
@@ -254,16 +254,18 @@ impl Host for Direct {
         cancel: &AtomicBool,
     ) -> Result<MemtraceReport, Failure> {
         let pid = opts.pid;
-        direct::call(&self.0, deadline, cancel, |ctx| api::memtrace(ctx, opts))
-            .map_err(stopped)?
-            .map_err(|e| {
-                Failure::Failed(match e {
-                    spectra_host::memtrace::Error::NotFound(_) => {
-                        format!("memtrace: pid {pid} not found in the process table")
-                    }
-                    e => format!("memtrace: {e}"),
-                })
+        direct::call(&self.0, deadline, cancel, |ctx| {
+            spectra_cli::memtrace::collect(ctx, &opts)
+        })
+        .map_err(stopped)?
+        .map_err(|e| {
+            Failure::Failed(match e {
+                spectra_host::memtrace::Error::NotFound(_) => {
+                    format!("memtrace: pid {pid} not found in the process table")
+                }
+                e => format!("memtrace: {e}"),
             })
+        })
     }
 
     fn network_top(
@@ -273,7 +275,7 @@ impl Host for Direct {
         cancel: &AtomicBool,
     ) -> Result<nettop::Report, Failure> {
         called(&self.0, "network top", deadline, cancel, |ctx| {
-            api::network_top(ctx, opts)
+            spectra_cli::network::top::report(ctx, opts)
         })
     }
 
@@ -283,7 +285,9 @@ impl Host for Direct {
         deadline: Duration,
         cancel: &AtomicBool,
     ) -> Result<Vec<ScoredImpact>, Failure> {
-        called(&self.0, "", deadline, cancel, |ctx| api::impact(ctx, opts))
+        called(&self.0, "", deadline, cancel, |ctx| {
+            spectra_cli::impact::collect(ctx, &opts)
+        })
     }
 
     fn bundle(
@@ -293,7 +297,7 @@ impl Host for Direct {
         cancel: &AtomicBool,
     ) -> Result<Bundle, Failure> {
         let report = called(&self.0, "spectra inspect", deadline, cancel, |ctx| {
-            api::inspect(ctx, bundle::options(path))
+            spectra_cli::inspect::collect(ctx, &bundle::options(path))
         })?;
         bundle::found(report).map_err(Failure::Failed)
     }
@@ -336,9 +340,9 @@ fn answer(ctx: &Ctx, step: Step) -> Result<Answer, String> {
     use spectra_jvm::jvm::reads::NmtRead;
     use spectra_macos::nativeprofile as np;
     let control = |pid: i64, action: jfr::Action, out: String| {
-        api::jvm_jfr_control(
+        spectra_cli::jvm::jfr::control(
             ctx,
-            jfr::ControlOptions {
+            &jfr::ControlOptions {
                 pid,
                 action,
                 name: jvm_tools::RECORDING.into(),
@@ -353,73 +357,76 @@ fn answer(ctx: &Ctx, step: Step) -> Result<Answer, String> {
                 duration_sec: np::DEFAULT_SAMPLE_DURATION_SECS,
                 interval_ms: np::DEFAULT_SAMPLE_INTERVAL_MS,
             };
-            Answer::Sample(api::sample(ctx, opts)?.report)
+            Answer::Sample(spectra_cli::native::sample(ctx, opts)?.report)
         }
-        Step::Hang(pid) => Answer::Hang(api::hang(
+        Step::Hang(pid) => Answer::Hang(spectra_cli::native::hang(
             ctx,
-            spectra_cli::native::HangOptions {
+            &spectra_cli::native::HangOptions {
                 input: String::new(),
                 pid,
                 duration_sec: 2,
             },
         )?),
-        Step::Vmmap(pid) => Answer::Vmmap(api::vmmap(
+        Step::Vmmap(pid) => Answer::Vmmap(spectra_cli::vmmap::collect(
             ctx,
-            spectra_cli::vmmap::Options { pid, top: 8 },
+            &spectra_cli::vmmap::Options { pid, top: 8 },
         )?),
-        Step::Vmregions(pid) => Answer::Regions(api::vmregions(
+        Step::Vmregions(pid) => Answer::Regions(spectra_cli::vmregions::collect(
             ctx,
-            spectra_cli::vmregions::Options { pid, top: 8 },
+            &spectra_cli::vmregions::Options { pid, top: 8 },
         )?),
         Step::Runtime(pid) => Answer::Runtime(
-            api::runtime(ctx, spectra_cli::runtime::Options { pid }).map_err(|e| e.to_string())?,
+            spectra_cli::runtime::collect(ctx, &spectra_cli::runtime::Options { pid })
+                .map_err(|e| e.to_string())?,
         ),
         Step::Threads(pid) => {
             let opts = spectra_cli::jvm::ThreadDumpOptions {
                 pid,
                 mode: spectra_cli::jvm::DumpMode::Summary,
             };
-            match api::jvm_thread_dump(ctx, opts)?.report {
+            match spectra_cli::jvm::thread_dump(ctx, &opts)?.report {
                 Some(r) => Answer::Threads(r),
                 None => return Err(format!("thread-dump failed for PID {pid}: nothing parsed")),
             }
         }
-        Step::Histogram(pid) => Answer::Histogram(api::jvm_heap_histogram(
+        Step::Histogram(pid) => Answer::Histogram(spectra_cli::jvm::heap::histogram(
             ctx,
             heap::HistogramOptions { pid, suspects: 0 },
         )?),
-        Step::Gc(pid) => Answer::Gc(api::jvm_gc_stats(ctx, pid)?),
+        Step::Gc(pid) => Answer::Gc(spectra_cli::jvm::diag::gc_stats(ctx, pid)?),
         Step::Nmt(pid) => {
             let opts = nmt::Options {
                 pid,
                 mode: nmt::Mode::Summary,
             };
-            match api::jvm_nmt(ctx, opts)? {
+            match spectra_cli::jvm::nmt::read(ctx, opts)? {
                 NmtRead::Summary(b) => Answer::Nmt(b),
                 _ => return Err(format!("nmt failed for PID {pid}: not a summary")),
             }
         }
-        Step::VmMemory(pid) => Answer::VmMemory(api::jvm_vm_memory(ctx, pid)),
-        Step::Explain(pid) => Answer::Explain(api::jvm_explain(
+        Step::VmMemory(pid) => Answer::VmMemory(spectra_cli::jvm::diag::vm_memory(ctx, pid)),
+        Step::Explain(pid) => Answer::Explain(spectra_cli::jvm::diag::explain(
             ctx,
-            diag::ExplainOptions {
+            &diag::ExplainOptions {
                 pid,
                 ..diag::ExplainOptions::default()
             },
         )?),
-        Step::HeapDump { pid, out } => {
-            Answer::Written(api::jvm_heap_dump(ctx, artifacts::HeapDumpOptions { pid, out })?.dest)
-        }
+        Step::HeapDump { pid, out } => Answer::Written(
+            spectra_cli::jvm::artifacts::heap_dump(ctx, &artifacts::HeapDumpOptions { pid, out })?
+                .dest,
+        ),
         Step::Leaks(path) => {
             let opts = heap::LeaksOptions {
                 path,
                 threshold_percent: spectra_jvm::heap::leaks::DEFAULT_LEAK_THRESHOLD_PERCENT,
                 limit: 20,
             };
-            Answer::Leaks(api::jvm_heap_leaks(ctx, opts)?.result.report)
+            Answer::Leaks(spectra_cli::jvm::heap::leaks(ctx, &opts)?.result.report)
         }
         Step::Dominators(path) => Answer::Dominators(
-            api::jvm_dominators(ctx, heap::RetainedOptions { path, limit: 20 })?.result,
+            spectra_cli::jvm::heap::retained(ctx, &heap::RetainedOptions { path, limit: 20 })?
+                .result,
         ),
         Step::JfrStart(pid) => {
             control(pid, jfr::Action::Start, String::new())?;
@@ -430,7 +437,7 @@ fn answer(ctx: &Ctx, step: Step) -> Result<Answer, String> {
             control(pid, jfr::Action::Stop, String::new())?;
             Answer::Done
         }
-        Step::JfrSummary(path) => Answer::Jfr(api::jvm_jfr_summary(ctx, &path)?),
+        Step::JfrSummary(path) => Answer::Jfr(spectra_cli::jvm::jfr::summary(ctx, &path)?),
     })
 }
 

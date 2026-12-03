@@ -20,7 +20,7 @@ use crate::process::truncate;
 
 pub const VMMAP_BIN: &str = "/usr/bin/vmmap";
 
-/// What [`crate::api::vmmap`] reads.
+/// What [`crate::vmmap::collect`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
@@ -123,7 +123,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             return 2;
         }
     };
-    let summary = match crate::api::vmmap(cli.ctx, Options { pid, top: top.get() }) {
+    let summary = match collect(cli.ctx, &Options { pid, top: top.get() }) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

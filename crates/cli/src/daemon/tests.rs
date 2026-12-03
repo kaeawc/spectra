@@ -439,7 +439,7 @@ fn status_and_stop_against_a_live_daemon() {
     let (code, out, _) = run_on(&ctx, &["daemon", "status", "--json"]);
     assert_eq!(code, 0);
     assert!(out.contains(r#""version":"2""#), "{out}");
-    let st = crate::api::daemon_status(&ctx).expect("api status");
+    let st = crate::daemon::running_status(&ctx).expect("api status");
     assert_eq!(st.methods, ["daemon.profile", "daemon.shutdown", "daemon.status"]);
     let (code, _, err) = run_on(&live.ctx("3"), &["daemon", "status"]);
     assert_eq!((code, err.as_str()), (1, "daemon client: version mismatch: daemon 2, client 3\n"));

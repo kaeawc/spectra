@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use serde::{Serialize, Serializer};
 use serde_json::value::RawValue;
-use spectra_cli::api;
 use spectra_cli::toolchain::Options;
 use spectra_host::toolchain::Toolchains;
 
@@ -41,7 +40,7 @@ pub(super) fn toolchain(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
         Ok(a) => a,
         Err(e) => return e,
     };
-    let tc = api::toolchain(&deps.cli, Options::default());
+    let tc = spectra_cli::toolchain::collect(&deps.cli, &Options::default());
     let include_raw = a.bool("include_raw");
     let operation = a.string("operation");
     match operation.as_str() {

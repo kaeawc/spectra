@@ -26,7 +26,7 @@ use crate::process::truncate;
 /// Go's `leakSuspectRuleID`: heap leak-suspect findings in the issues table.
 pub const LEAK_SUSPECT_RULE_ID: &str = "jvm-heap-leak-suspect";
 
-/// What [`crate::api::jvm_heap_histogram`] reads: a live `GC.class_histogram` and its `suspects`
+/// What [`crate::jvm::heap::histogram`] reads: a live `GC.class_histogram` and its `suspects`
 /// largest classes (0 selects 20).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct HistogramOptions {
@@ -50,14 +50,14 @@ pub struct CompareReport {
     pub growth: Vec<Suspect>,
 }
 
-/// What [`crate::api::jvm_heap_hprof`] reads: a saved dump's `suspects` largest classes.
+/// What [`crate::jvm::heap::hprof`] reads: a saved dump's `suspects` largest classes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HprofOptions {
     pub path: String,
     pub suspects: i64,
 }
 
-/// What [`crate::api::jvm_dominators`] reads: the `limit` largest retained objects and classes
+/// What [`crate::jvm::heap::retained`] reads: the `limit` largest retained objects and classes
 /// (all for 0).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RetainedOptions {
@@ -73,7 +73,7 @@ pub struct GraphRead<T> {
     pub result: T,
 }
 
-/// What [`crate::api::jvm_heap_leaks`] reads.
+/// What [`crate::jvm::heap::leaks`] reads.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LeaksOptions {
     pub path: String,
@@ -104,7 +104,7 @@ pub struct LeakJson {
     pub issue_ids: Vec<String>,
 }
 
-/// What [`crate::api::jvm_heap_paths`] reads: paths to GC roots for an object id (`0x…`, octal or
+/// What [`crate::jvm::heap::paths`] reads: paths to GC roots for an object id (`0x…`, octal or
 /// decimal, as Go's `strconv.ParseUint(s, 0, 64)` reads it) or every instance of a class.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PathsOptions {
@@ -352,7 +352,7 @@ pub fn run_histogram(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     }
     let Some(pid) = parse_pid(cli, fs.arg(0)) else { return 2 };
     if as_json.get() || suspects.get() > 0 {
-        let report = match crate::api::jvm_heap_histogram(cli.ctx, HistogramOptions { pid, suspects: suspects.get() }) {
+        let report = match histogram(cli.ctx, HistogramOptions { pid, suspects: suspects.get() }) {
             Ok(r) => r,
             Err(e) => return fail(cli, &e),
         };
@@ -404,7 +404,7 @@ fn emit_compare(cli: &mut Cli<'_>, r: Result<CompareReport, String>, as_json: bo
 fn run_histogram_compare(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let usage = "usage: spectra jvm heap-histogram compare [--json] [--suspects N] <before-file> <after-file>";
     let Some((opts, as_json)) = compare_args(cli, "spectra jvm heap-histogram compare", usage, args) else { return 2 };
-    let r = crate::api::jvm_heap_histogram_compare(cli.ctx, opts);
+    let r = histogram_compare(cli.ctx, &opts);
     emit_compare(cli, r, as_json)
 }
 
@@ -527,7 +527,7 @@ pub fn run_hprof(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         }
         Mode::Paths => run_paths(cli, PathsOptions { path, query: graph.paths.get(), max_paths: graph.max_paths.get() }, as_json),
         Mode::Histogram => {
-            let report = match crate::api::jvm_heap_hprof(cli.ctx, HprofOptions { path: path.clone(), suspects: limit }) {
+            let report = match hprof(cli.ctx, &HprofOptions { path: path.clone(), suspects: limit }) {
                 Ok(r) => r,
                 Err(e) => return fail(cli, &e),
             };
@@ -545,7 +545,7 @@ pub fn run_hprof(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 fn run_hprof_compare(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let usage = "usage: spectra jvm heap-hprof compare [--json] [--suspects N] <before.hprof> <after.hprof>";
     let Some((opts, as_json)) = compare_args(cli, "spectra jvm heap-hprof compare", usage, args) else { return 2 };
-    let r = crate::api::jvm_heap_hprof_compare(cli.ctx, opts);
+    let r = hprof_compare(cli.ctx, &opts);
     emit_compare(cli, r, as_json)
 }
 
@@ -578,7 +578,7 @@ fn note_unresolved(cli: &mut Cli<'_>, unresolved: i64) {
 
 /// Go's `runRetainedAnalysis`.
 fn run_retained(cli: &mut Cli<'_>, path: &str, limit: i64, as_json: bool) -> i32 {
-    let read = match crate::api::jvm_dominators(cli.ctx, RetainedOptions { path: path.into(), limit }) {
+    let read = match retained(cli.ctx, &RetainedOptions { path: path.into(), limit }) {
         Ok(r) => r,
         Err(e) => return fail(cli, &e),
     };
@@ -594,7 +594,7 @@ fn run_retained(cli: &mut Cli<'_>, path: &str, limit: i64, as_json: bool) -> i32
 /// Go's `runLeakSuspects`.
 fn run_leaks(cli: &mut Cli<'_>, opts: LeaksOptions, file_issues: bool, as_json: bool) -> i32 {
     let path = opts.path.clone();
-    let read = match crate::api::jvm_heap_leaks(cli.ctx, opts) {
+    let read = match leaks(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => return fail(cli, &e),
     };
@@ -631,7 +631,7 @@ fn run_leaks(cli: &mut Cli<'_>, opts: LeaksOptions, file_issues: bool, as_json: 
 /// Go's `runPathsToRoots`.
 fn run_paths(cli: &mut Cli<'_>, opts: PathsOptions, as_json: bool) -> i32 {
     let query = opts.query.clone();
-    let read = match crate::api::jvm_heap_paths(cli.ctx, opts) {
+    let read = match paths(cli.ctx, &opts) {
         Ok(r) => r,
         Err(PathsError::Parse(e)) => return fail(cli, &e),
         Err(PathsError::NoMatch { unresolved }) => {

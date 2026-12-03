@@ -15,9 +15,9 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use spectra_cli::Ctx;
 use spectra_cli::snapshot::save_named;
 pub use spectra_cli::snapshot::{CreateOptions, Options, Report};
-use spectra_cli::{Ctx, api};
 use spectra_store::snapshot::KIND_BASELINE;
 use spectra_store::snapshot::Snapshot;
 use spectra_store::snapshotquery::DiffOptions;
@@ -432,9 +432,11 @@ impl Snapshots for Direct {
         deadline: Duration,
         cancel: &AtomicBool,
     ) -> Result<Report, String> {
-        direct::call(&self.0, deadline, cancel, |ctx| api::snapshot(ctx, opts))
-            .map_err(direct::ended)?
-            .map_err(|e| e.to_string())
+        direct::call(&self.0, deadline, cancel, |ctx| {
+            spectra_cli::snapshot::collect(ctx, &opts)
+        })
+        .map_err(direct::ended)?
+        .map_err(|e| e.to_string())
     }
 
     fn save(

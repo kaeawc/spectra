@@ -48,7 +48,7 @@ pub const INTERRUPTED_NOTE: &str = "interrupted before the first interval comple
 /// Which processes `--pid` counts where; text, JSON and help all say the same.
 pub const PID_SCOPE_NOTE: &str = "--pid: per-interval lines count the target and the descendants alive at the start; the summary also counts descendants alive at the end, so a child that started and exited inside the window is not included";
 
-/// What [`crate::api::network_top`] reads (the flags of `spectra network top`).
+/// What [`crate::network::top::report`] reads (the flags of `spectra network top`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Options {
     /// How long to sample.
@@ -533,4 +533,10 @@ pub fn human_size(n: i64) -> String {
     } else {
         format!("{n} B")
     }
+}
+
+/// What `spectra network top` reports: processes ranked by the bytes they moved over the window,
+/// sampled on `ctx.clock` until it ends or Ctrl-C (Go's `nettop.Run` and `Summarize`, enriched).
+pub fn report(ctx: &Ctx, opts: Options) -> Result<spectra_host::nettop::Report, Error> {
+    collect(ctx, &opts, Progress::default())
 }

@@ -53,7 +53,7 @@ fn encode<T: serde::Serialize>(w: &mut dyn Write, v: &T) {
 
 // ---- sample ---------------------------------------------------------------------------------
 
-/// What [`crate::api::sample`] captures: Go's `--duration` (seconds) and `--interval` (ms) as
+/// What [`crate::native::sample`] captures: Go's `--duration` (seconds) and `--interval` (ms) as
 /// given; zero or less is one second and 10 ms, as Go's sampler takes them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SampleOptions {
@@ -132,7 +132,7 @@ pub fn run_sample(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return not_yet_ported(cli, "sample without --no-cache (the blob cache)");
     }
     let opts = SampleOptions { pid, duration_sec: duration.get(), interval_ms: interval.get() };
-    let s = match crate::api::sample(cli.ctx, opts) {
+    let s = match sample(cli.ctx, opts) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -191,7 +191,7 @@ pub fn run_flamegraph(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         };
         opts.pid = pid;
     }
-    let rep = match crate::api::flamegraph(cli.ctx, opts) {
+    let rep = match flamegraph(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -208,7 +208,7 @@ pub fn run_flamegraph(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 
 // ---- hang -----------------------------------------------------------------------------------
 
-/// What [`crate::api::hang`] analyzes: an existing sample report (`input`), or a capture of
+/// What [`crate::native::hang`] analyzes: an existing sample report (`input`), or a capture of
 /// `pid` over `duration_sec` seconds.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HangOptions {
@@ -260,7 +260,7 @@ pub fn run_hang(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         };
         opts.pid = pid;
     }
-    let analysis = match crate::api::hang(cli.ctx, opts) {
+    let analysis = match hang(cli.ctx, &opts) {
         Ok(a) => a,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -292,7 +292,7 @@ pub fn write_hang(w: &mut dyn Write, a: &Analysis) -> io::Result<()> {
 
 // ---- spindump -------------------------------------------------------------------------------
 
-/// What [`crate::api::spindump`] returns: the raw report and its summary.
+/// What [`crate::native::spindump`] returns: the raw report and its summary.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Spindump {
     pub raw: Vec<u8>,
@@ -343,7 +343,7 @@ pub fn run_spindump(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         };
         opts.pid = pid;
     }
-    let s = match crate::api::spindump(cli.ctx, opts) {
+    let s = match spindump(cli.ctx, &opts) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

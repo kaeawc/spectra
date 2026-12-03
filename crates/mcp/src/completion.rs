@@ -125,7 +125,7 @@ pub struct Caches {
 /// The process table as pid candidates (Go's `loadProcesses`).
 pub fn load_processes(ctx: Arc<spectra_cli::api::Ctx>) -> Load<PidEntry> {
     Arc::new(move || {
-        let report = spectra_cli::api::process(&ctx, spectra_cli::process::Options::default());
+        let report = spectra_cli::process::collect(&ctx, &spectra_cli::process::Options::default());
         match report.map(|r| r.view) {
             Ok(spectra_cli::process::View::Rows(rows)) => rows.into_iter().map(|p| PidEntry { pid: p.pid, name: p.command }).collect(),
             _ => Vec::new(),
@@ -136,7 +136,7 @@ pub fn load_processes(ctx: Arc<spectra_cli::api::Ctx>) -> Load<PidEntry> {
 /// Every JVM as a pid candidate (Go's `loadJVMs`).
 pub fn load_jvms(ctx: Arc<spectra_cli::api::Ctx>) -> Load<PidEntry> {
     Arc::new(move || {
-        let infos = spectra_cli::api::jvm(&ctx, spectra_cli::jvm::Options::default()).unwrap_or_default();
+        let infos = spectra_cli::jvm::collect(&ctx, &spectra_cli::jvm::Options::default()).unwrap_or_default();
         infos.into_iter().map(|j| PidEntry { pid: j.pid, name: j.main_class }).collect()
     })
 }

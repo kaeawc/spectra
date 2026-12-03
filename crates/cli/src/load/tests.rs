@@ -490,7 +490,7 @@ fn the_sample_window_replaces_lifetime_cpu() {
 fn sample_report() -> Report {
     let fs = linux_fs("1 1 1 1/1 1", MEM16);
     let (ctx, _) = ctx_on(fs);
-    crate::api::load(&ctx, Options { sample: GoDuration(0), ..Options::default() }).expect("report")
+    crate::load::collect(&ctx, &Options { sample: GoDuration(0), ..Options::default() }).expect("report")
 }
 
 // Go: TestRunLoadBasisAndAlignment.
@@ -532,12 +532,15 @@ fn the_text_labels_align_and_the_basis_is_named() {
 fn the_api_rejects_invalid_options_and_reports_unreadable_load() {
     let fs = linux_fs("1 1 1 1/1 1", MEM16);
     let (ctx, _) = ctx_on(Arc::clone(&fs));
-    assert_eq!(crate::api::load(&ctx, Options { top: 0, ..Options::default() }).expect_err("an error"), Error::Invalid(InvalidOptions));
+    assert_eq!(
+        crate::load::collect(&ctx, &Options { top: 0, ..Options::default() }).expect_err("an error"),
+        Error::Invalid(InvalidOptions)
+    );
     assert!(Error::Invalid(InvalidOptions).to_string().starts_with("invalid load options: need top >= 1"));
     let bad = linux_fs("x", "");
     bad.files.lock().expect("lock").remove("/proc/loadavg");
     let (ctx, _) = ctx_on(bad);
-    let err = crate::api::load(&ctx, Options::default()).expect_err("an error");
+    let err = crate::load::collect(&ctx, &Options::default()).expect_err("an error");
     assert!(matches!(&err, Error::Measure(m) if m.starts_with("read /proc/loadavg: open /proc/loadavg: ")), "{err}");
 }
 

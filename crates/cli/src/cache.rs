@@ -17,7 +17,7 @@ use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
 
-/// What [`crate::api::cache`] does.
+/// What [`crate::cache::collect`] does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Options {
     /// Every kind's entries, bytes and newest write (`spectra cache stats`).
@@ -26,7 +26,7 @@ pub enum Options {
     Clear { kind: String },
 }
 
-/// What [`crate::api::cache`] reports.
+/// What [`crate::cache::collect`] reports.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Report {
     /// The kinds by name; `last_write` is in `ctx.tz` (Go's `ModTime`, in `time.Local`).
@@ -113,7 +113,7 @@ fn run_stats(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    match crate::api::cache(cli.ctx, Options::Stats) {
+    match collect(cli.ctx, &Options::Stats) {
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
             1
@@ -155,7 +155,7 @@ fn run_clear(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    match crate::api::cache(cli.ctx, Options::Clear { kind: kind.get() }) {
+    match collect(cli.ctx, &Options::Clear { kind: kind.get() }) {
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
             1

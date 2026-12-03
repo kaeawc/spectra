@@ -26,7 +26,7 @@ use crate::flags::FlagSet;
 use crate::process::truncate;
 use crate::units::iec as human_size;
 
-/// What [`crate::api::storage`] reads (the flags of `spectra storage`).
+/// What [`crate::storage::collect`] reads (the flags of `spectra storage`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// Include APFS snapshots.
@@ -80,7 +80,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = Options { include_snapshots: snapshots.get(), include_spotlight: spotlight.get() };
-    let state = crate::api::storage(cli.ctx, opts);
+    let state = collect(cli.ctx, &opts);
     if as_json.get() {
         encode(cli.stdout, &state);
         return 0;

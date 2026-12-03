@@ -15,7 +15,7 @@ use crate::flags::FlagSet;
 use crate::process::truncate;
 use crate::units::iec as human_size;
 
-/// What [`crate::api::storage_growth`] reads.
+/// What [`crate::storage::growth::collect`] reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     /// The earlier snapshot file.
@@ -72,7 +72,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = Options { before: fs.arg(0).to_string(), after: fs.arg(1).to_string(), top: top.get() };
-    let rep = match crate::api::storage_growth(cli.ctx, &opts) {
+    let rep = match collect(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "storage growth: {e}");

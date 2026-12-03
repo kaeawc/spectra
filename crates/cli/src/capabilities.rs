@@ -11,7 +11,7 @@ use spectra_protocol::{
     supported_result_schema_version,
 };
 
-use crate::api::{self, Cli};
+use crate::api::{Cli, Ctx, host_arch};
 use crate::command::{self, COMMANDS, Command, Interface, Schema};
 use crate::flags::{FlagError, FlagSet};
 
@@ -69,7 +69,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra capabilities [--json]");
         return 2;
     }
-    let manifest = api::capabilities(cli.ctx);
+    let manifest = collect(cli.ctx);
     if as_json.get() {
         // Go's json.NewEncoder(os.Stdout).Encode: compact, HTML escaped (so the angle brackets of an
         // argv placeholder are written as unicode escapes, not literally).
@@ -92,6 +92,13 @@ fn write_text(out: &mut dyn Write, m: &SpectraCapabilities) {
         let argv = iface.argv.as_deref().unwrap_or_default().join(" ");
         let _ = writeln!(out, "{:<16} {:<7} {:<27} {}", iface.name, iface.output, schema, argv);
     }
+}
+
+/// What `spectra capabilities` reports: the manifest of the machine-readable interfaces this
+/// build supports on `ctx.os` (Go's `capabilities.Build(version, GOOS, GOARCH)`).
+pub fn collect(ctx: &Ctx) -> spectra_protocol::SpectraCapabilities {
+    let arch = if ctx.arch.is_empty() { host_arch() } else { ctx.arch.as_str() };
+    build(&ctx.version, ctx.os.resolve(), arch)
 }
 
 #[cfg(test)]
@@ -178,7 +185,7 @@ mod tests {
 
     #[test]
     fn json_escapes_html_like_go() {
-        let ctx = api::Ctx { os: Kind::Darwin, arch: "arm64".into(), ..api::Ctx::system("v") };
+        let ctx = Ctx { os: Kind::Darwin, arch: "arm64".into(), ..Ctx::system("v") };
         let (mut out, mut err) = (Vec::new(), Vec::new());
         assert_eq!(crate::run(&["capabilities".into(), "--json".into()], &ctx, &mut out, &mut err), 0);
         let text = String::from_utf8(out).expect("utf8");
@@ -191,7 +198,7 @@ mod tests {
 
     #[test]
     fn rejects_positional_arguments_and_unknown_flags() {
-        let ctx = api::Ctx { os: Kind::Linux, ..api::Ctx::system("v") };
+        let ctx = Ctx { os: Kind::Linux, ..Ctx::system("v") };
         let run = |args: &[&str]| {
             let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
             let (mut out, mut err) = (Vec::new(), Vec::new());

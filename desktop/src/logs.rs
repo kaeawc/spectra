@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 
 use rune::TextEdit;
 use spectra_base::gojson::GoDuration;
+use spectra_cli::Ctx;
 use spectra_cli::flags::goconv;
-use spectra_cli::{Ctx, api};
 use spectra_macos::logquery::{LogEntry, LogResult, Query};
 
 use crate::app::App;
@@ -338,7 +338,9 @@ pub fn query(
     if left.is_zero() {
         return Err(out_of_time());
     }
-    match direct::call(ctx, left, cancel, |ctx| api::logs(ctx, opts)) {
+    match direct::call(ctx, left, cancel, |ctx| {
+        spectra_cli::logs::collect(ctx, &opts)
+    }) {
         // What `spectra logs` printed on failure.
         Ok(r) => r.map_err(|e| Failure::Failed(e.message)),
         Err(Ended::Failed(RunError::Timeout(_))) => Err(out_of_time()),

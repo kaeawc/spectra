@@ -4,7 +4,6 @@
 use serde_json::value::RawValue;
 use spectra_base::gojson::{GoDuration, GoTime};
 use spectra_base::hostos::Unsupported;
-use spectra_cli::api;
 use spectra_macos::logquery::Query;
 use spectra_macos::updates::{self, LogError};
 
@@ -61,7 +60,7 @@ fn logs(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         allow_unsafe_predicate: a.bool("allow_unsafe_predicate"),
         ..Query::default()
     };
-    match api::logs(&d.cli, spectra_cli::logs::Options { query, grep: String::new() }) {
+    match spectra_cli::logs::collect(&d.cli, &spectra_cli::logs::Options { query, grep: String::new() }) {
         Ok(result) if d.os() == Kind::Linux => d.envelope("ran bounded journal query", Some(&result)),
         Ok(result) => d.envelope("ran bounded unified-log query", Some(&result)),
         Err(e) => tool_error(e.message),

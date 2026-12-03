@@ -89,7 +89,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         name: snap_name.clone(),
         store: !no_store.get(),
     };
-    let Ok(Report::Created { snapshot, persist_error }) = crate::api::snapshot(cli.ctx, super::Options::Create(opts.clone())) else {
+    let Ok(Report::Created { snapshot, persist_error }) = crate::snapshot::collect(cli.ctx, &super::Options::Create(opts.clone())) else {
         return 1;
     };
     if opts.store {

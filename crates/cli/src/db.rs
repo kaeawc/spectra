@@ -4,6 +4,59 @@
 //! engine a connector lacks (a build without the store's `db` feature) takes the
 //! not-yet-ported path.
 
+/// What `spectra db overview` reports for `dsn` through `ctx.db` (Go's `dbinspect.CollectOverview`).
+pub fn overview(
+    ctx: &Ctx,
+    dsn: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::Overview, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_overview(ctx.db.as_ref(), dsn, o)
+}
+
+/// What `spectra db schema` reports (Go's `dbinspect.CollectSchema`); empty `schema` means every
+/// user schema.
+pub fn schema(
+    ctx: &Ctx,
+    dsn: &str,
+    schema: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::SchemaReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_schema(ctx.db.as_ref(), dsn, schema, o)
+}
+
+/// What `spectra db relations` reports (Go's `dbinspect.CollectRelations`).
+pub fn relations(
+    ctx: &Ctx,
+    dsn: &str,
+    schema: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::RelationsReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_relations(ctx.db.as_ref(), dsn, schema, o)
+}
+
+/// What `spectra db stats` reports (Go's `dbinspect.CollectStats`).
+pub fn stats(
+    ctx: &Ctx,
+    dsn: &str,
+    schema: &str,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::StatsReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::collect_stats(ctx.db.as_ref(), dsn, schema, o)
+}
+
+/// What `spectra db sample` reads: up to `limit` rows of `table` (Go's `dbinspect.SampleTable`).
+/// Row data may contain PII; the CLI files it in the sensitive-artifact manifest
+/// ([`crate::db::record_sample`]).
+pub fn sample(
+    ctx: &Ctx,
+    dsn: &str,
+    table: &str,
+    limit: i64,
+    o: &spectra_store::dbinspect::Options,
+) -> Result<spectra_store::dbinspect::SampleReport, spectra_store::dbinspect::Error> {
+    spectra_store::dbinspect::sample_table(ctx.db.as_ref(), dsn, table, limit, o)
+}
+
 #[cfg(test)]
 mod tests;
 
@@ -85,7 +138,7 @@ fn run_discover(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let d = crate::api::db_discover(cli.ctx);
+    let d = discover(cli.ctx);
     if as_json.get() {
         encode(cli.stdout, &d);
         return 0;
@@ -143,25 +196,25 @@ fn finish<T: serde::Serialize>(
 
 fn run_overview(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(p) = parse(cli, "spectra db overview", args, false) else { return 2 };
-    let r = crate::api::db_overview(cli.ctx, &p.dsn, &Options::default());
+    let r = overview(cli.ctx, &p.dsn, &Options::default());
     finish(cli, "overview", p.json, r, write_overview)
 }
 
 fn run_schema(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(p) = parse(cli, "spectra db schema", args, true) else { return 2 };
-    let r = crate::api::db_schema(cli.ctx, &p.dsn, &p.schema, &Options::default());
+    let r = schema(cli.ctx, &p.dsn, &p.schema, &Options::default());
     finish(cli, "schema", p.json, r, write_schema)
 }
 
 fn run_relations(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(p) = parse(cli, "spectra db relations", args, true) else { return 2 };
-    let r = crate::api::db_relations(cli.ctx, &p.dsn, &p.schema, &Options::default());
+    let r = relations(cli.ctx, &p.dsn, &p.schema, &Options::default());
     finish(cli, "relations", p.json, r, write_relations)
 }
 
 fn run_stats(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(p) = parse(cli, "spectra db stats", args, true) else { return 2 };
-    let r = crate::api::db_stats(cli.ctx, &p.dsn, &p.schema, &Options::default());
+    let r = stats(cli.ctx, &p.dsn, &p.schema, &Options::default());
     finish(cli, "stats", p.json, r, write_stats)
 }
 
@@ -178,7 +231,7 @@ fn run_sample(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let dsn = resolve_dsn(cli.ctx, &dsn.get());
-    let report = match crate::api::db_sample(cli.ctx, &dsn, fs.arg(0), limit.get(), &Options::default()) {
+    let report = match sample(cli.ctx, &dsn, fs.arg(0), limit.get(), &Options::default()) {
         Ok(r) => r,
         Err(e) => return fail(cli, "sample", &e),
     };

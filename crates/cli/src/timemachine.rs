@@ -27,7 +27,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    match crate::api::timemachine(cli.ctx) {
+    match collect(cli.ctx) {
         Err(Error::NeedsFullDiskAccess) => {
             let _ = writeln!(cli.stderr, "{}", timemachine::FULL_DISK_ACCESS_REMEDIATION);
             1

@@ -12,10 +12,10 @@ use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
 
-/// What [`crate::api::thermal`] returns: the report of the worst sample.
+/// What [`crate::thermal::collect`] returns: the report of the worst sample.
 pub type Report = WatchReport;
 
-/// What [`crate::api::thermal`] reads (the flags of `spectra thermal`).
+/// What [`crate::thermal::collect`] reads (the flags of `spectra thermal`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Options {
     /// How long to sample; zero takes one reading.
@@ -79,7 +79,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "spectra thermal: invalid arguments (see --help)");
         return 2;
     }
-    let rep = match crate::api::thermal(cli.ctx, Options { watch: watch.get(), interval: interval.get() }) {
+    let rep = match collect(cli.ctx, &Options { watch: watch.get(), interval: interval.get() }) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "spectra thermal: {e}");

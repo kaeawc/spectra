@@ -22,7 +22,7 @@ pub use spectra_host::sysinfo::energy_impact::ScoredImpact;
 /// How many rows the live table shows by default; a host has hundreds of pids.
 pub const DEFAULT_TOP: i64 = 10;
 
-/// What [`crate::api::impact`] reads (the flags of `spectra impact`).
+/// What [`crate::impact::collect`] reads (the flags of `spectra impact`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     /// A file of records, or `-` for standard input; empty samples live instead.
@@ -156,7 +156,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 0;
     }
     let opts = Options { from_json: from_json.get(), interval: interval.get(), top: top.get() };
-    let rows = match crate::api::impact(ctx, opts) {
+    let rows = match collect(ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

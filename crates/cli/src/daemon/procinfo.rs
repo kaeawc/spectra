@@ -37,7 +37,7 @@ pub fn procinfo_collectors(ctx: &Ctx) -> Collectors {
     let c = ctx.clone();
     let lineage: spectra_daemon::daemonprocinfo::LineageFn = Arc::new(move |pid, token| {
         let ctx = bound(&c, token);
-        let report = crate::api::lineage(&ctx, crate::lineage::Options { pid }).map_err(|e| e.to_string())?;
+        let report = crate::lineage::collect(&ctx, &crate::lineage::Options { pid }).map_err(|e| e.to_string())?;
         to_raw(&report).map_err(|e| format!("json: {e}"))
     });
     let c = ctx.clone();
@@ -63,7 +63,7 @@ fn services_fn(ctx: &Ctx) -> ServicesFn {
         darwin_only(&ctx, &crate::services::COMMAND)?;
         let domain = if p.domain.is_empty() { "system".to_string() } else { p.domain.clone() };
         let filter = services::Filter { label: p.label.clone(), running: p.running, on_demand: p.on_demand };
-        encode(&crate::api::services(&ctx, crate::services::Options { domain, filter }))
+        encode(&crate::services::collect(&ctx, &crate::services::Options { domain, filter }))
     })
 }
 

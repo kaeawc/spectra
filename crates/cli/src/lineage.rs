@@ -11,10 +11,10 @@ use crate::api::{Cli, Ctx};
 use crate::command::{Command, Interface};
 use crate::flags::{FlagSet, goconv};
 
-/// What [`crate::api::lineage`] returns.
+/// What [`crate::lineage::collect`] returns.
 pub type Report = Lineage;
 
-/// What [`crate::api::lineage`] reads.
+/// What [`crate::lineage::collect`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
@@ -50,7 +50,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             return 2;
         }
     };
-    let res = match crate::api::lineage(cli.ctx, Options { pid }) {
+    let res = match collect(cli.ctx, &Options { pid }) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "lineage: {e}");

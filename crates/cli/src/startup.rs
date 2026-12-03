@@ -52,7 +52,7 @@ Exit codes: 0 ok, 1 error (or the re-read state does not match the change),
 2 usage, 3 refused.
 ";
 
-/// What [`crate::api::startup`] lists (the flags of `spectra startup list`).
+/// What [`crate::startup::collect`] lists (the flags of `spectra startup list`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// `user`, `system` or `all`.
@@ -150,7 +150,7 @@ fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         fs.usage(cli.stderr);
         return EXIT_USAGE;
     }
-    let rep = match crate::api::startup(cli.ctx, Options { scope: scope.get(), include_apple: apple.get() }) {
+    let rep = match collect(cli.ctx, &Options { scope: scope.get(), include_apple: apple.get() }) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "startup: {e}");
@@ -186,7 +186,7 @@ fn run_change(cli: &mut Cli<'_>, verb: &str, args: &[String]) -> i32 {
     if scope.get() == "system" {
         return system::run(cli, &system::Request { verb, label: &label, as_json: as_json.get(), yes: yes.get() });
     }
-    let (res, err) = crate::api::startup_change(cli.ctx, verb == "enable", &label, &scope.get());
+    let (res, err) = change(cli.ctx, verb == "enable", &label, &scope.get());
     if as_json.get() {
         let code = write_json(cli, &res);
         if code != EXIT_OK {

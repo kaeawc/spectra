@@ -70,7 +70,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let req = Request { binary: binary.get(), load_address: load.get(), arch: arch.get(), addresses, full_path: false };
-    let result = match crate::api::symbolicate(cli.ctx, req) {
+    let result = match collect(cli.ctx, &req) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

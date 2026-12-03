@@ -6,7 +6,6 @@
 
 use serde::{Serialize, Serializer};
 use serde_json::value::RawValue;
-use spectra_cli::api;
 use spectra_host::netstate::{self, Connection, State};
 use spectra_host::process::{self, CollectOptions};
 
@@ -60,7 +59,7 @@ fn network(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     let op = a.string("operation");
     match op.as_str() {
         "state" | "" => {
-            let state = api::network(&d.cli);
+            let state = spectra_cli::network::collect(&d.cli);
             envelope(d, summarize_state(&state), network_evidence(&state), include_raw.then_some(&state))
         }
         "connections" => {
@@ -77,7 +76,7 @@ fn network(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
             envelope(d, format!("grouped {} connection(s) by app", conns.len()), Vec::new(), Some(&grouped))
         }
         "diagnose" => {
-            let state = api::network(&d.cli);
+            let state = spectra_cli::network::collect(&d.cli);
             let conns = connections(d);
             let mut evidence = network_evidence(&state);
             let host = a.string("host");
@@ -98,7 +97,7 @@ fn network(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
 
 /// Go's `CollectConnections`: every active socket, unfiltered.
 fn connections(d: &Deps) -> Vec<Connection> {
-    api::network_connections(&d.cli, spectra_cli::network::ConnectionsOptions::default())
+    spectra_cli::network::collect_connections(&d.cli, &spectra_cli::network::ConnectionsOptions::default())
 }
 
 /// Go's `summarizeNetworkState`.

@@ -213,8 +213,8 @@ fn classified() -> Options {
 #[test]
 fn a_kept_classifier_is_warm_for_the_next_reading() {
     let (ctx, runner) = one_signed_process();
-    let c = crate::api::process_classifier(&ctx);
-    let read = || crate::api::process_with(&ctx, classified(), &c, &CancelToken::new()).expect("report");
+    let c = crate::process::classifier_for(&ctx);
+    let read = || crate::process::collect_classified(&ctx, classified(), &c, &CancelToken::new()).expect("report");
     let first = read();
     let cold = codesign_calls(&runner);
     assert!(cold > 0, "the first reading signs the executable");
@@ -222,8 +222,8 @@ fn a_kept_classifier_is_warm_for_the_next_reading() {
     assert_eq!(rows[0].signing.as_ref().map(|s| s.status), Some(SigningStatus::Adhoc));
     assert_eq!(read(), first, "the same report");
     assert_eq!(codesign_calls(&runner), cold, "no second codesign for an unchanged executable");
-    // `api::process` makes its own each time, so it is cold every time.
-    crate::api::process(&ctx, classified()).expect("report");
+    // `crate::process::collect` makes its own each time, so it is cold every time.
+    crate::process::collect(&ctx, &classified()).expect("report");
     assert_eq!(codesign_calls(&runner), 2 * cold);
 }
 
@@ -232,7 +232,7 @@ fn a_cancelled_classification_leaves_the_rest_unknown() {
     let (ctx, runner) = one_signed_process();
     let cancel = CancelToken::new();
     cancel.cancel();
-    let r = crate::api::process_with(&ctx, classified(), &crate::api::process_classifier(&ctx), &cancel).expect("report");
+    let r = crate::process::collect_classified(&ctx, classified(), &crate::process::classifier_for(&ctx), &cancel).expect("report");
     assert_eq!(r.classify_error.as_deref(), Some("context canceled"));
     assert_eq!(codesign_calls(&runner), 0);
 }

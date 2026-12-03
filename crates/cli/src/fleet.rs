@@ -169,7 +169,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 
 /// Runs `opts`, printing an error on stderr: the report or the exit code.
 fn call(cli: &mut Cli<'_>, opts: Options) -> Result<Report, i32> {
-    crate::api::fleet(cli.ctx, opts).map_err(|e| {
+    collect(cli.ctx, &opts).map_err(|e| {
         let _ = writeln!(cli.stderr, "{e}");
         match e {
             Error::UnknownRule(_) => 2,

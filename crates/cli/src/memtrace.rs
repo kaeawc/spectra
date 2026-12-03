@@ -66,7 +66,7 @@ fn with_collect<R>(ctx: &Ctx, f: impl FnOnce(&dyn Fn() -> Vec<Info>) -> R) -> R 
     f(&|| process::collect_all(&seams, &CollectOptions::default()))
 }
 
-/// What [`crate::api::memtrace`] runs.
+/// What [`crate::memtrace::collect`] runs.
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<TraceResult, Error> {
     with_collect(ctx, |collect| trace(&Hooks { collect, ctx }, opts, None))
 }

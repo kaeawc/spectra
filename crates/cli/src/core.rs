@@ -16,7 +16,7 @@ use crate::web::encode_json;
 const USAGE: &str = "usage: spectra core inspect [--json] [--exe <path>] <core-file>\n";
 const RUN_USAGE: &str = "usage: spectra core run [--exe <path>] <jstack|jmap-histo> <core-file>\n";
 
-/// What [`crate::api::core_inspect`] probes.
+/// What [`crate::core::collect`] probes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub path: String,
@@ -55,7 +55,7 @@ fn run_inspect(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = cli.stderr.write_all(USAGE.as_bytes());
         return 2;
     }
-    let report = match crate::api::core_inspect(cli.ctx, Options { path: fs.arg(0).to_string(), exe: exe.get() }) {
+    let report = match collect(cli.ctx, &Options { path: fs.arg(0).to_string(), exe: exe.get() }) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

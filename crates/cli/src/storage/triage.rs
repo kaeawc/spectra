@@ -36,7 +36,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra storage cache-triage [--json] [<root>]");
         return 2;
     }
-    let report = match crate::api::storage_cache_triage(cli.ctx, fs.arg(0)) {
+    let report = match collect(cli.ctx, fs.arg(0)) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "cache-triage: {e}");

@@ -81,7 +81,7 @@ fn app_name(app: &str) -> String {
 
 // --- asar-diff -----------------------------------------------------------------------------
 
-/// What [`crate::api::web_asar_diff`] compares: the older and the newer app.
+/// What [`crate::web::collect_asar_diff`] compares: the older and the newer app.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AsarDiffOptions {
     pub old_app: String,
@@ -183,7 +183,7 @@ fn run_asar_diff(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = AsarDiffOptions { old_app: fs.arg(0).to_string(), new_app: fs.arg(1).to_string() };
-    let diff = match crate::api::web_asar_diff(cli.ctx, opts) {
+    let diff = match collect_asar_diff(cli.ctx, &opts) {
         Ok(d) => d,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -265,7 +265,7 @@ fn run_fuses(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         fs.usage(cli.stderr);
         return 2;
     }
-    let report = match crate::api::web_fuses(cli.ctx, fs.arg(0)) {
+    let report = match collect_fuses(cli.ctx, fs.arg(0)) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -324,7 +324,7 @@ fn run_leveldb_health(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra web leveldb-health [--json] <path>...  (a LevelDB store dir, or a parent to scan)");
         return 2;
     }
-    let report = crate::api::web_leveldb_health(cli.ctx, fs.args());
+    let report = collect_leveldb_health(cli.ctx, fs.args());
     if as_json.get() {
         let _ = Encoder { indent: true, escape_html: true }.encode(&mut *cli.stdout, &report);
         return 0;

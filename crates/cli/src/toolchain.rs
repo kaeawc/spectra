@@ -45,7 +45,7 @@ fn parse_json(cli: &mut Cli<'_>, name: &str, usage: &str, args: &[String]) -> Op
 /// Go's `runToolchainWithIO`.
 fn run_inventory(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(as_json) = parse_json(cli, "spectra toolchain", "Emit JSON instead of a human summary", args) else { return 2 };
-    let tc = crate::api::toolchain(cli.ctx, Options::default());
+    let tc = collect(cli.ctx, &Options::default());
     if as_json {
         let _ = ENCODER.encode(&mut *cli.stdout, &tc);
         return 0;
@@ -57,7 +57,7 @@ fn run_inventory(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 /// Go's `runToolchainBrew`.
 fn run_brew(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(as_json) = parse_json(cli, "spectra toolchain brew", "Emit JSON", args) else { return 2 };
-    let b = crate::api::toolchain(cli.ctx, Options::default()).brew;
+    let b = collect(cli.ctx, &Options::default()).brew;
     if as_json {
         let _ = ENCODER.encode(&mut *cli.stdout, &b);
         return 0;
@@ -90,7 +90,7 @@ fn run_brew(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 /// Go's `runToolchainJDKs`.
 fn run_jdks(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some(as_json) = parse_json(cli, "spectra toolchain jdks", "Emit JSON", args) else { return 2 };
-    let jdks = crate::api::toolchain(cli.ctx, Options::default()).jdks;
+    let jdks = collect(cli.ctx, &Options::default()).jdks;
     if as_json {
         // Go encodes the nil slice of no JDKs as null.
         let _ = if jdks.is_empty() {

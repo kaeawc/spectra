@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 use spectra_host::memstate::{MemoryState, PressureLevel};
 use spectra_host::thermal::Verdict;
 use spectra_host::{netstate, storagestate};
@@ -618,17 +618,18 @@ fn in_process(ctx: &Ctx, bin: &str, kind: Kind) -> Reading {
     let failed = |e: &dyn std::fmt::Display| classify(bin, kind, Some(1), &e.to_string());
     match kind {
         Kind::Memory => Reading::Memory(
-            api::memory(ctx, spectra_cli::memory::Options::default())
+            spectra_cli::memory::collect(ctx, &spectra_cli::memory::Options::default())
                 .map_err(|e| failed(&e))
                 .and_then(usable),
         ),
         Kind::Thermal => Reading::Thermal(
-            api::thermal(ctx, spectra_cli::thermal::Options::default()).map_err(|e| failed(&e)),
+            spectra_cli::thermal::collect(ctx, &spectra_cli::thermal::Options::default())
+                .map_err(|e| failed(&e)),
         ),
         Kind::Load => Reading::Load(
-            api::load(
+            spectra_cli::load::collect(
                 ctx,
-                spectra_cli::load::Options {
+                &spectra_cli::load::Options {
                     top: 1,
                     ..spectra_cli::load::Options::default()
                 },
@@ -636,13 +637,14 @@ fn in_process(ctx: &Ctx, bin: &str, kind: Kind) -> Reading {
             .map_err(|e| failed(&e)),
         ),
         Kind::Power => Reading::Power(
-            api::power(ctx, spectra_cli::power::Options::default()).map_err(|e| failed(&e)),
+            spectra_cli::power::report(ctx, spectra_cli::power::Options::default())
+                .map_err(|e| failed(&e)),
         ),
-        Kind::Storage => Reading::Storage(Ok(api::storage(
+        Kind::Storage => Reading::Storage(Ok(spectra_cli::storage::collect(
             &direct::with_home(ctx, EMPTY_HOME),
-            spectra_cli::storage::Options::default(),
+            &spectra_cli::storage::Options::default(),
         ))),
-        Kind::Network => Reading::Network(Ok(api::network(ctx))),
+        Kind::Network => Reading::Network(Ok(spectra_cli::network::collect(ctx))),
     }
 }
 

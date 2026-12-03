@@ -19,7 +19,7 @@ use crate::process::{format_duration, truncate};
 const APP_INSPECTION_HINT: &str =
     "app inspection reads macOS .app bundles, Mach-O binaries, code signatures, and the TCC database; it has no equivalent on this OS";
 
-/// What [`crate::api::inspect`] reads (the flags and arguments of `spectra inspect`).
+/// What [`crate::inspect::collect`] reads (the flags and arguments of `spectra inspect`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// The bundles to inspect.
@@ -140,7 +140,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra [inspect] [--json] [--all] [-v] <App.app> [...]");
         return 2;
     }
-    let report = match crate::api::inspect(cli.ctx, opts) {
+    let report = match collect(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "spectra inspect: {e}");
@@ -501,6 +501,12 @@ pub fn human_size(n: i64) -> String {
     } else {
         format!("{n} B")
     }
+}
+
+/// What `spectra list` reports: [`collect`] over every `.app` under `/Applications` and
+/// `/Applications/Utilities`, plus `opts.paths` (Go's `runList`, which is `inspect --all`).
+pub fn list(ctx: &Ctx, opts: Options) -> Result<Report, Unsupported> {
+    collect(ctx, &Options { all: true, ..opts })
 }
 
 #[cfg(test)]

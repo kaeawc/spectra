@@ -42,7 +42,7 @@ pub fn record_artifact(ctx: &Ctx, rec: Record) -> Option<String> {
     manager.record(rec).err()
 }
 
-/// What [`crate::api::jvm_heap_dump`] does.
+/// What [`crate::jvm::artifacts::heap_dump`] does.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HeapDumpOptions {
     pub pid: i64,
@@ -123,7 +123,7 @@ fn finish(cli: &mut Cli<'_>, w: &Written) -> i32 {
     0
 }
 
-/// What [`crate::api::jvm_flamegraph`] does.
+/// What [`crate::jvm::artifacts::flamegraph`] does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FlamegraphOptions {
     pub pid: i64,
@@ -191,7 +191,7 @@ pub fn run_flamegraph(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     }
     let Some(pid) = parse_pid(cli, fs.arg(0)) else { return 2 };
     let opts = FlamegraphOptions { pid, event: event.get(), duration: duration.get(), out: out.get(), asprof: asprof.get() };
-    match crate::api::jvm_flamegraph(cli.ctx, opts) {
+    match flamegraph(cli.ctx, &opts) {
         Ok(w) => finish(cli, &w),
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
