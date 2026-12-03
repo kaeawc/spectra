@@ -74,7 +74,7 @@ memory could not be read. `cpu_basis` is `window`, `recent` or `lifetime`;
 Spotlight indexing state per `--root`.
 
 On Linux, when the process's cgroup (v2, or v1 `cpu`/`memory` controllers)
-has a CPU quota or memory limit, `cgroup` reports it: `version`, `path`,
+has a CPU quota, a memory limit or a finite `memory.high`, `cgroup` reports it: `version`, `path`,
 `cpu_quota_cpus` (quota / period of the tightest `cpu.max` on the cgroup or
 an ancestor; absent when `max`), `memory_limit_bytes` (tightest hard
 limit, `memory.max` or v1 `memory.limit_in_bytes`, on the cgroup or an
@@ -86,8 +86,8 @@ inactive page cache), `memory_available_bytes` (limit minus used), and
 `cpu_pressure` / `memory_pressure` (the cgroup's PSI `some avg10`
 percentage, v2 only). `effective_cpus` is the smaller of `cpus` and
 `cpu_quota_cpus`; `effective_available_bytes` is the smaller of host and
-cgroup available memory. All of these are omitted when no limit applies or
-off Linux. `verdict`, `cpus` and `available_gb` keep their host-wide
+cgroup available memory. All of these are omitted when no quota, limit or
+`memory.high` applies, or off Linux. `verdict`, `cpus` and `available_gb` keep their host-wide
 meaning; callers that want admission against the cgroup slice compare
 against the `effective_*` fields themselves. A cgroup path above the
 reader's cgroup namespace root (`/..`) is not resolved, so no limits are

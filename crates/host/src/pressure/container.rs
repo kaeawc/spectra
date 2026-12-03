@@ -37,11 +37,17 @@ fn match_segment(seg: &str, parent: Option<&str>, ancestors: &[&str]) -> Option<
     if parent == Some("lxc.payload") || parent == Some("lxc") {
         return found("lxc", seg);
     }
+    // podman's cgroupfs driver: `/libpod_parent/libpod-<id>`; conmon's `libpod-conmon-<id>`
+    // fails the hex check.
+    if parent == Some("libpod_parent")
+        && let Some(id) = seg.strip_prefix("libpod-").filter(|id| is_id(id))
+    {
+        return found("podman", id);
+    }
     if !is_id(seg) {
         return None;
     }
-    // cgroupfs driver: `/docker/<id>`, `/libpod_parent/libpod-<id>`, or a kubepods pod's
-    // `<id>`.
+    // cgroupfs driver: `/docker/<id>` or a kubepods pod's `<id>`.
     match parent {
         Some("docker") => found("docker", seg),
         _ if ancestors.iter().any(|a| *a == "kubepods" || a.starts_with("kubepods-") || a.starts_with("kubepods.")) => {
@@ -69,6 +75,7 @@ mod tests {
             (format!("/system.slice/docker-{ID}.scope"), Some(("docker", ID))),
             (format!("/machine.slice/libpod-{ID}.scope"), Some(("podman", ID))),
             (format!("/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-{ID}.scope/container"), Some(("podman", ID))),
+            (format!("/libpod_parent/libpod-{ID}"), Some(("podman", ID))),
             (format!("/system.slice/cri-containerd-{ID}.scope"), Some(("containerd", ID))),
             (
                 format!("/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod1a2b.slice/cri-containerd-{ID}.scope"),
@@ -100,6 +107,7 @@ mod tests {
             "/docker/abc",
             "/system.slice/docker.service",
             format!("/machine.slice/libpod-conmon-{ID}.scope").as_str(),
+            format!("/libpod_parent/libpod-conmon-{ID}").as_str(),
             format!("/system.slice/{ID}").as_str(),
             "/kubepods/burstable/pod1a2b",
             "/lxc.monitor.web01",
