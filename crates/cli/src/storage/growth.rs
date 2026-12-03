@@ -12,8 +12,8 @@ use spectra_host::storagegrowth::{self, Report, SnapshotStorage};
 use super::encode;
 use crate::api::{Cli, Ctx};
 use crate::flags::FlagSet;
-use crate::network::top::human_size;
 use crate::process::truncate;
+use crate::units::iec as human_size;
 
 /// What [`crate::api::storage_growth`] reads.
 #[derive(Clone, Debug, PartialEq, Eq)]

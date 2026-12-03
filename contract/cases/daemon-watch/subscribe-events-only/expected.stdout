@@ -1,3 +1,3 @@
 {"jsonrpc":"2.0","id":1,"result":{"subscribed":true}}
-{"jsonrpc":"2.0","method":"alerts.event","params":{"type":"fired","alert":{"id":"a-1","key":"disk.free","severity":"critical","title":"Data disk nearly full","detail":"4.0 GB free","state":"firing","fired_at":"2026-11-28T10:00:00Z"}}}
+{"jsonrpc":"2.0","method":"alerts.event","params":{"type":"fired","alert":{"id":"a-1","key":"disk.free","severity":"critical","title":"Disk nearly full","detail":"4.0 GB free","state":"firing","fired_at":"2026-11-28T10:00:00Z"}}}
 {"jsonrpc":"2.0","method":"alerts.event","params":{"type":"fired","alert":{"id":"a-2","key":"load.high","severity":"critical","title":"Host load is critical","detail":"1-minute load 13.0 across 4 CPUs","state":"firing","fired_at":"2026-11-28T10:00:15Z"}}}

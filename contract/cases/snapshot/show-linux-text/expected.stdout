@@ -7,9 +7,9 @@ host:           ci-runner
 machine-uuid:   0123456789abcdef0123456789abcdef
 os:             Ubuntu 24.04
 cpu:            AMD EPYC 7763 (4 cores, amd64)
-ram:            16.0 GB
+ram:            16.0 GiB
 uptime:         10m
-memory:         phys=16.0GB  available=9.0GB(56%)  anon=5.0GB  file=2.0GB  swap=0B/0B  pressure=Normal
+memory:         phys=16.0GiB  available=9.0GiB(56%)  anon=5.0GiB  file=2.0GiB  swap=0B/0B  pressure=Normal
 pressure: MemAvailable 56% of RAM
 
 power:

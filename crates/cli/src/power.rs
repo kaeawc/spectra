@@ -125,7 +125,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::NoProcesses => f.write_str("no processes to sample"),
-            Error::RusageUnsupported => f.write_str("per-pid energy unavailable: built without cgo or non-darwin"),
+            Error::RusageUnsupported => f.write_str("per-pid energy unavailable: requires macOS"),
             Error::SampleFailed(e) | Error::SocFailed(e) => write!(f, "sample failed: {e}"),
             Error::SocUnsupported => {
                 f.write_str("SoC power sampling is unavailable on this hardware (requires Apple Silicon on macOS 12+).")

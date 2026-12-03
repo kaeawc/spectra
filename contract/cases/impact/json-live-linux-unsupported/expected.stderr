@@ -1,1 +1,1 @@
-per-pid energy unavailable: built without cgo or non-darwin
+per-pid energy unavailable: requires macOS

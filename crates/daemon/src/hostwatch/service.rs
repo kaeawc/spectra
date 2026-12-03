@@ -137,6 +137,8 @@ struct Maint {
 /// The host-watch service (Go's `Service`).
 pub struct Service {
     pub(super) cfg: Config,
+    /// The sampled host's OS, which words the disk alerts.
+    pub(super) os: Kind,
     pub(super) store: Option<Arc<dyn SampleStore>>,
     pub(super) collector: Arc<dyn Sampler>,
     pub(super) metrics: Arc<metrics::Collector>,
@@ -215,8 +217,10 @@ impl Service {
         let store = opts.store;
         let jvm_history = opts.jvm_history;
         let svc_logger = Arc::clone(&logger);
+        let os = host.as_ref().map_or_else(Kind::current, |h| h.os.resolve());
         let mut svc = Service {
             cfg,
+            os,
             store: store.clone(),
             collector,
             metrics,
@@ -397,7 +401,7 @@ impl Service {
             }
             core.current = sample.clone();
             append_window(&mut core.window, sample.clone());
-            let conditions = evaluate(&self.cfg, core.window.make_contiguous());
+            let conditions = evaluate(&self.cfg, core.window.make_contiguous(), self.os);
             let events = core.engine.evaluate_slow(&sample.at, &conditions);
             self.update_self_guard(&mut core, sample.self_cpu_pct);
             events

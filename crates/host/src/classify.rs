@@ -31,7 +31,7 @@ use spectra_base::gojson::{self, GoEmpty, GoTime};
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{CancelToken, Runner};
 
-pub use role::{interpreter_args_script, interpreter_script, npm_package};
+pub use role::{interpreter_args_script, interpreter_script, is_kernel_thread, npm_package};
 pub use runtime::interpreter_runtime;
 
 macro_rules! go_string_enum {

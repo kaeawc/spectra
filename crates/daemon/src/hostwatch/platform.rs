@@ -24,6 +24,11 @@ pub trait HostSys: Send + Sync {
     fn nproc_limit(&self) -> Option<i64>;
     /// The gigabytes available to this user on the filesystem holding `path`.
     fn avail_gb(&self, path: &str) -> Result<f64, String>;
+    /// The percent of the filesystem holding `path` still available to this user: available over
+    /// total blocks. A recorded host has none.
+    fn avail_pct(&self, _path: &str) -> Result<f64, String> {
+        Err("no recorded disk size".to_string())
+    }
     /// The CPU time this process has used, in nanoseconds.
     fn self_cpu_nanos(&self) -> Result<i64, String>;
     /// Every process of a macOS host (Go's `kern.proc.all`).
@@ -45,6 +50,12 @@ pub struct SysProc {
     pub start_sec: i64,
     pub start_usec: i64,
     pub known: bool,
+}
+
+/// Available blocks over total blocks, `None` for an empty filesystem. Blocks reserved for root
+/// count against it, so a disk only root can still write to reads as nearly full.
+pub fn avail_pct_of(avail: u64, total: u64) -> Option<f64> {
+    (total > 0).then(|| 100.0 * avail as f64 / total as f64)
 }
 
 /// Go's `finiteLimit`: unlimited and absurd limits are zero.
@@ -116,8 +127,13 @@ impl HostSys for RealSys {
     }
 
     fn avail_gb(&self, path: &str) -> Result<f64, String> {
-        let (avail, bsize) = spectra_sys::statfs_avail(path).map_err(|e| e.to_string())?;
-        Ok(avail as f64 * bsize as f64 / 1e9)
+        let st = spectra_sys::statfs_space(path).map_err(|e| e.to_string())?;
+        Ok(st.avail as f64 * st.bsize as f64 / 1e9)
+    }
+
+    fn avail_pct(&self, path: &str) -> Result<f64, String> {
+        let st = spectra_sys::statfs_space(path).map_err(|e| e.to_string())?;
+        avail_pct_of(st.avail, st.total).ok_or_else(|| format!("{path}: empty filesystem"))
     }
 
     fn self_cpu_nanos(&self) -> Result<i64, String> {

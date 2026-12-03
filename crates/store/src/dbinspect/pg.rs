@@ -24,6 +24,15 @@ const READ_ONLY_OPTIONS: &str = "-c default_transaction_read_only=on -c statemen
 -c idle_in_transaction_session_timeout=5000";
 const APPLICATION_NAME: &str = "spectra-dbinspect";
 
+/// What a connect error names: the redacted DSN, or that none was configured, so an empty one
+/// (which falls back to the `PG*` variables and local defaults) does not read as `connect :`.
+fn connect_target(dsn: &str) -> String {
+    if dsn.trim().is_empty() {
+        return "(no DSN configured: pass --dsn or set SPECTRA_DB_DSN, DATABASE_URL or the PG* variables)".to_string();
+    }
+    redact_dsn(dsn)
+}
+
 /// Opens a read-only session for a URL or libpq keyword DSN. `timeout` is the whole operation's
 /// budget: the connect takes its share and the queries on the session get what is left.
 pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
@@ -32,7 +41,7 @@ pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))?;
+        .map_err(|e| Error::Msg(format!("dbinspect: connect {}: {e}", connect_target(dsn))))?;
     let attempt = |cfg: &Config| {
         rt.block_on(async {
             let (client, connection) = within(deadline, cfg.connect(tls.clone())).await?;
@@ -65,7 +74,7 @@ pub(crate) fn connect(dsn: &str, env: &dyn Env, timeout: Duration) -> Result<Box
         Err(e) => {
             // A name lookup still running on a blocking thread must not outlast the deadline.
             rt.shutdown_background();
-            Err(Error::Msg(format!("dbinspect: connect {}: {e}", redact_dsn(dsn))))
+            Err(Error::Msg(format!("dbinspect: connect {}: {e}", connect_target(dsn))))
         }
     }
 }
@@ -348,5 +357,17 @@ mod tests {
         assert!(!e.contains("s3cret"), "{e}");
         // pg_error appends the cause tokio-postgres's own text leaves out.
         assert!(e.contains("Connection refused"), "{e}");
+    }
+
+    #[test]
+    fn an_empty_dsn_says_none_was_configured() {
+        let Err(e) = connect("", &env(&[("PGHOST", "127.0.0.1"), ("PGPORT", "1")]), Duration::from_secs(5)) else {
+            panic!("connected to port 1")
+        };
+        let e = e.to_string();
+        assert!(
+            e.starts_with("dbinspect: connect (no DSN configured: pass --dsn or set SPECTRA_DB_DSN, DATABASE_URL or the PG* variables): "),
+            "{e}"
+        );
     }
 }

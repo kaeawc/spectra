@@ -22,8 +22,8 @@ use spectra_host::storagestate::{self, Mount, SpotlightVolume, State, Volume, fo
 
 use crate::api::{Cli, Ctx};
 use crate::flags::FlagSet;
-use crate::network::top::human_size;
 use crate::process::truncate;
+use crate::units::iec as human_size;
 
 /// What [`crate::api::storage`] reads (the flags of `spectra storage`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -119,7 +119,7 @@ fn write_volumes(out: &mut dyn Write, volumes: &[Volume], include_snapshots: boo
     writeln!(out, "  {:<28}  {:>10}  {:>10}  {:>10}  PCT", "MOUNT", "TOTAL", "USED", "AVAIL")?;
     writeln!(out, "  {}", "-".repeat(68))?;
     for v in volumes {
-        let pct = if v.total_bytes > 0 { (v.used_bytes as f64 / v.total_bytes as f64 * 100.0) as i64 } else { 0 };
+        let pct = df_use_pct(v.used_bytes, v.avail_bytes);
         writeln!(
             out,
             "  {:<28}  {:>10}  {:>10}  {:>10}  {}%",
@@ -134,6 +134,17 @@ fn write_volumes(out: &mut dyn Write, volumes: &[Volume], include_snapshots: boo
         }
     }
     Ok(())
+}
+
+/// `df`'s `Use%`: used over used plus available, rounded up. Blocks reserved for root count in
+/// neither, so this is higher than used over total on ext4.
+fn df_use_pct(used: i64, avail: i64) -> i64 {
+    let (Ok(used), Ok(avail)) = (u64::try_from(used), u64::try_from(avail)) else { return 0 };
+    let denom = u128::from(used) + u128::from(avail);
+    if used == 0 || denom == 0 {
+        return 0;
+    }
+    i64::try_from((u128::from(used) * 100).div_ceil(denom)).unwrap_or(100)
 }
 
 /// Go's `printFootprintAge`.
@@ -201,12 +212,12 @@ fn write_mounts(out: &mut dyn Write, mounts: &[Mount]) -> std::io::Result<()> {
     for m in mounts {
         writeln!(
             out,
-            "  {:<28}  {:<6}  {:<9}  {:>10}  {:>5.0}%  {}",
+            "  {:<28}  {:<6}  {:<9}  {:>10}  {:>5}%  {}",
             truncate(&m.mount_point, 28),
             m.fs_type,
             m.apfs_role,
-            human_size_uint(m.capacity.used),
-            m.capacity.used_percent,
+            crate::units::iec_u64(m.capacity.used),
+            df_use_pct(i64::try_from(m.capacity.used).unwrap_or(i64::MAX), i64::try_from(m.capacity.available).unwrap_or(i64::MAX)),
             m.flags.join(",")
         )?;
     }
@@ -232,20 +243,6 @@ fn write_volume_snapshots(out: &mut dyn Write, v: &Volume) -> std::io::Result<()
 fn date_time(t: &GoTime) -> String {
     let dt = t.offset.to_datetime(t.instant);
     format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", dt.year(), dt.month(), dt.day(), dt.hour(), dt.minute(), dt.second())
-}
-
-/// Go's `humanSizeUint`.
-fn human_size_uint(n: u64) -> String {
-    const K: u64 = 1024;
-    if n >= K * K * K {
-        format!("{:.1} GB", n as f64 / (K * K * K) as f64)
-    } else if n >= K * K {
-        format!("{:.0} MB", n as f64 / (K * K) as f64)
-    } else if n >= K {
-        format!("{:.0} KB", n as f64 / K as f64)
-    } else {
-        format!("{n} B")
-    }
 }
 
 #[cfg(test)]

@@ -12,8 +12,8 @@ use super::encode;
 use crate::api::{Cli, Ctx};
 use crate::flags::FlagSet;
 use crate::network::state_or_dash;
-use crate::network::top::human_size;
 use crate::process::truncate;
+use crate::units::iec as human_size;
 
 /// Go's `resolveDBPaths` then `dbcheck.Check`; `None` when no path is left.
 pub fn collect(ctx: &Ctx, args: &[String]) -> Option<Report> {

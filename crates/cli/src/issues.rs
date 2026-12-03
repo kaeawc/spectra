@@ -158,9 +158,9 @@ fn print_error(cli: &mut Cli<'_>, prefix: &str, e: &Error) -> i32 {
     1
 }
 
-/// Go's `encoding/json` of a slice that is nil when empty: `null`.
-fn encode_nil_empty<T: serde::Serialize>(cli: &mut Cli<'_>, rows: &[T]) {
-    let _ = if rows.is_empty() { encode(cli.stdout, &None::<()>) } else { encode(cli.stdout, rows) };
+/// The rows as a JSON array, `[]` when there are none (Go printed `null`; #1027).
+fn encode_rows<T: serde::Serialize>(cli: &mut Cli<'_>, rows: &[T]) {
+    let _ = encode(cli.stdout, rows);
 }
 
 fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {
@@ -176,7 +176,7 @@ fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Err(e) => return print_error(cli, "", &e),
     };
     if as_json.get() {
-        encode_nil_empty(cli, &rows);
+        encode_rows(cli, &rows);
         return 0;
     }
     let _ = write_list(cli.stdout, &status, &rows);
@@ -298,7 +298,7 @@ fn run_fix_history(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Err(e) => return print_error(cli, &format!("fix history for {}: ", spectra_host::goerr::quote(&issue)), &e),
     };
     if as_json.get() {
-        encode_nil_empty(cli, &rows);
+        encode_rows(cli, &rows);
         return 0;
     }
     let _ = write_fix_history(cli.stdout, &issue, &rows);
@@ -348,7 +348,7 @@ fn run_check(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     warn(cli, &report.override_warnings);
     let findings = &report.result.findings;
     if as_json.get() {
-        encode_nil_empty(cli, findings);
+        encode_rows(cli, findings);
         return 0;
     }
     if findings.is_empty() {

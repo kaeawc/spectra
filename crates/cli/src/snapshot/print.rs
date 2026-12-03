@@ -334,18 +334,9 @@ fn host_string(h: &HostView) -> String {
     b
 }
 
-/// Go's `humanBytes` (snapshot package).
-#[allow(clippy::cast_precision_loss)]
+/// Go's `humanBytes` (snapshot package), with IEC labels.
 fn human_bytes(n: u64) -> String {
-    const K: u64 = 1024;
-    let f = n as f64;
-    match n {
-        n if n >= K * K * K * K => format!("{:.1} TB", f / (K * K * K * K) as f64),
-        n if n >= K * K * K => format!("{:.1} GB", f / (K * K * K) as f64),
-        n if n >= K * K => format!("{:.0} MB", f / (K * K) as f64),
-        n if n >= K => format!("{:.0} KB", f / K as f64),
-        n => format!("{n} B"),
-    }
+    crate::units::iec_tib(n)
 }
 
 /// Go's `humanDuration`.
@@ -472,8 +463,8 @@ mod tests {
 
     #[test]
     fn human_units_match_go() {
-        assert_eq!(human_bytes(17_179_869_184), "16.0 GB");
-        assert_eq!(human_bytes(1536), "2 KB");
+        assert_eq!(human_bytes(17_179_869_184), "16.0 GiB");
+        assert_eq!(human_bytes(1536), "2 KiB");
         assert_eq!(human_bytes(12), "12 B");
         assert_eq!(human_duration(90_061), "1d 1h 1m");
         assert_eq!(human_duration(3_700), "1h 1m");

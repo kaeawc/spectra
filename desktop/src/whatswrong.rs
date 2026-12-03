@@ -103,7 +103,7 @@ pub fn parse(out: &str) -> Result<Report, String> {
         })
         .collect();
     Ok(Report {
-        causes: (!causes.is_empty()).then_some(causes),
+        causes,
         families,
         trend: st(&v, "trend"),
         ..Report::default()
@@ -930,11 +930,7 @@ pub(crate) mod tests {
             ..Family::default()
         };
         let r = Report {
-            causes: Some(vec![cause(
-                "medium",
-                "Google Chrome uses 42% of machine CPU",
-                "",
-            )]),
+            causes: vec![cause("medium", "Google Chrome uses 42% of machine CPU", "")],
             families: vec![f],
             ..Report::default()
         };
@@ -976,11 +972,7 @@ pub(crate) mod tests {
             ..Family::default()
         };
         let r = Report {
-            causes: Some(vec![cause(
-                "medium",
-                "Build tools uses 42% of machine CPU",
-                "",
-            )]),
+            causes: vec![cause("medium", "Build tools uses 42% of machine CPU", "")],
             families: vec![f],
             ..Report::default()
         };
@@ -1020,11 +1012,11 @@ pub(crate) mod tests {
     #[test]
     fn a_pid_that_now_names_another_process_is_not_linked() {
         let r = Report {
-            causes: Some(vec![cause(
+            causes: vec![cause(
                 "medium",
                 "A process is using heavy CPU",
                 "rust-analyzer (pid 1300) at 138% CPU",
-            )]),
+            )],
             ..Report::default()
         };
         let findings = vec![finding(1300, "proc-busy-cpu", "")];
@@ -1058,11 +1050,11 @@ pub(crate) mod tests {
     #[test]
     fn holding_memory_does_not_hide_memory_growth() {
         let r = Report {
-            causes: Some(vec![cause(
+            causes: vec![cause(
                 "low",
                 "A process is holding a lot of memory",
                 "java (pid 4102) at 4.1 GB RSS",
-            )]),
+            )],
             ..Report::default()
         };
         let findings = vec![finding(4102, "proc-memory-growth", "Restart it.")];
@@ -1107,7 +1099,7 @@ pub(crate) mod tests {
     #[test]
     fn a_cause_that_repeats_a_finding_takes_its_place_and_its_fix() {
         let r = Report {
-            causes: Some(vec![
+            causes: vec![
                 cause(
                     "high",
                     "Memory pressure is critical",
@@ -1124,7 +1116,7 @@ pub(crate) mod tests {
                     "java (pid 4102) at 4.1 GB RSS",
                 ),
                 cause("low", "Something else", "no pid here"),
-            ]),
+            ],
             ..Report::default()
         };
         let findings = vec![

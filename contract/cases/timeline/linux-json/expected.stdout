@@ -7,18 +7,6 @@
       "summary": "init [1] started"
     },
     {
-      "time": "2026-11-21T02:00:00.11-06:00",
-      "source": "process",
-      "severity": "info",
-      "summary": "kthreadd [2] started"
-    },
-    {
-      "time": "2026-11-21T02:00:00.12-06:00",
-      "source": "process",
-      "severity": "info",
-      "summary": "kworker/0:1-events [3] started"
-    },
-    {
       "time": "2026-11-21T02:00:04-06:00",
       "source": "process",
       "severity": "info",

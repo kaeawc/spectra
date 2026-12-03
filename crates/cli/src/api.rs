@@ -1367,9 +1367,9 @@ pub fn crash_state(ctx: &Ctx, opts: &crate::crash::state::Options) -> Result<cra
     crate::crash::state::collect(ctx, opts)
 }
 
-/// `spectra playbook list`: the built-in playbooks by ID.
-pub fn playbook_list() -> Vec<spectra_rules::playbook::Playbook> {
-    crate::playbook::list()
+/// `spectra playbook list`: the built-in playbooks by ID that apply on an `os` host.
+pub fn playbook_list(os: Kind) -> Vec<spectra_rules::playbook::Playbook> {
+    crate::playbook::list(os)
 }
 
 /// `spectra playbook <id>`.

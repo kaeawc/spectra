@@ -1,0 +1,1 @@
+spectra xattr-inspect: quarantine and provenance attributes (xattr(1)): unsupported on host OS (linux) (on Linux, list extended attributes with getfattr -d <path>)

@@ -1,6 +1,7 @@
 //! Turning a window of host samples into alert conditions (Go's `evaluate.go`).
 
 use spectra_base::gojson::GoTime;
+use spectra_base::hostos::Kind;
 
 use super::config::Config;
 use super::model::{Condition, Sample};
@@ -19,13 +20,14 @@ pub(super) fn minutes(nanos: i64) -> f64 {
     (nanos / MINUTE_NANOS) as f64 + (nanos % MINUTE_NANOS) as f64 / (60.0 * 1e9)
 }
 
-/// The conditions `window`'s newest sample trips under `cfg`, sorted by key (Go's `Evaluate`).
-pub fn evaluate(cfg: &Config, window: &[Sample]) -> Vec<Condition> {
+/// The conditions `window`'s newest sample trips under `cfg` on an `os` host, sorted by key (Go's
+/// `Evaluate`).
+pub fn evaluate(cfg: &Config, window: &[Sample], os: Kind) -> Vec<Condition> {
     let Some(s) = window.last() else { return Vec::new() };
     let mut out = eval_load(cfg, window, s);
     out.extend(eval_memory(cfg, window, s));
     out.extend(eval_limits(cfg, s));
-    out.extend(eval_disk_thermal(cfg, window, s));
+    out.extend(eval_disk_thermal(cfg, window, s, os));
     out.extend(eval_kinds(cfg, window, s));
     out.sort_by(|a, b| a.key.cmp(&b.key));
     out
@@ -90,12 +92,30 @@ fn eval_limits(c: &Config, s: &Sample) -> Vec<Condition> {
     out
 }
 
-fn eval_disk_thermal(c: &Config, w: &[Sample], s: &Sample) -> Vec<Condition> {
+/// While a GB threshold is still its default, a small disk also needs to be below these percents
+/// free to alert: the absolute thresholds alone would call a 10 GB disk with 4 GB (40%) free
+/// critical. Every disk of 100 GB or more crosses the default absolute thresholds below these, so
+/// it alerts exactly as before. A threshold the user configured alerts on the absolute GB alone.
+const DISK_WARN_PCT: f64 = 20.0;
+const DISK_CRITICAL_PCT: f64 = 10.0;
+
+fn eval_disk_thermal(c: &Config, w: &[Sample], s: &Sample, os: Kind) -> Vec<Condition> {
     let mut out = Vec::new();
-    if s.data_free_gb >= 0.0 && s.data_free_gb < c.disk.critical_gb {
-        out.push(Condition::new("disk.free", "critical", "Data disk nearly full", format!("{:.1} GB free", s.data_free_gb)));
-    } else if s.data_free_gb >= 0.0 && s.data_free_gb < c.disk.warn_gb {
-        out.push(Condition::new("disk.free", "warn", "Data disk low", format!("{:.1} GB free", s.data_free_gb)));
+    let defaults = Config::default().disk;
+    let low = |gb: f64, default_gb: f64, pct: f64| {
+        let gated = gb.to_bits() == default_gb.to_bits();
+        s.data_free_gb >= 0.0 && s.data_free_gb < gb && (!gated || s.data_free_pct.is_none_or(|p| p < pct))
+    };
+    let (full, low_title) =
+        if os.resolve() == Kind::Darwin { ("Data disk nearly full", "Data disk low") } else { ("Disk nearly full", "Disk low") };
+    let detail = || match s.data_free_pct {
+        Some(p) => format!("{:.1} GB free ({p:.0}%)", s.data_free_gb),
+        None => format!("{:.1} GB free", s.data_free_gb),
+    };
+    if low(c.disk.critical_gb, defaults.critical_gb, DISK_CRITICAL_PCT) {
+        out.push(Condition::new("disk.free", "critical", full, detail()));
+    } else if low(c.disk.warn_gb, defaults.warn_gb, DISK_WARN_PCT) {
+        out.push(Condition::new("disk.free", "warn", low_title, detail()));
     }
     if sustained(w, c.thermal.sustain, |x| x.thermal_throttled) {
         out.push(Condition::new("thermal.throttled", "warn", "CPU thermally throttled", "thermal speed limit active"));

@@ -333,7 +333,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if as_json.get() {
         return crate::web::encode_json(cli, &report);
     }
-    let _ = ww::render(cli.stdout, report.causes());
+    let _ = ww::render(cli.stdout, report.causes(), cli.ctx.os);
     if !report.trend.is_empty() {
         let _ = writeln!(cli.stdout, "Trend: {}", report.trend);
     }

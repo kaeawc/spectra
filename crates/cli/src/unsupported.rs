@@ -48,6 +48,10 @@ pub const DARWIN_ONLY: &[(&str, DarwinOnly)] = &[
     ("whois", only("XPC/Mach service attribution", "")),
     ("malloc-history", only("malloc stack logging", "")),
     ("symbolicate", only("atos symbolication", "")),
+    (
+        "xattr-inspect",
+        only("quarantine and provenance attributes (xattr(1))", "on Linux, list extended attributes with getfattr -d <path>"),
+    ),
 ];
 
 /// The gate entry for `name`, when it is macOS-only.
@@ -148,6 +152,16 @@ mod tests {
         for h in ["-h", "--help", "-help"] {
             assert_eq!(gate_on(&linux(), "inspect", &[h]), (None, String::new(), String::new()), "inspect {h}");
         }
+    }
+
+    #[test]
+    fn xattr_inspect_is_gated_off_macos() {
+        let (code, out, _) = gate_on(&linux(), "xattr-inspect", &["--json", "/tmp/x"]);
+        assert_eq!(code, Some(1));
+        let got: serde_json::Value = serde_json::from_str(&out).expect("stdout is JSON");
+        assert_eq!((got["error"].as_str(), got["os"].as_str()), (Some("unsupported_platform"), Some("linux")));
+        let darwin = Ctx { os: Kind::Darwin, ..Ctx::system("test") };
+        assert_eq!(gate_on(&darwin, "xattr-inspect", &["/tmp/x"]).0, None);
     }
 
     // Go: TestDarwinOnlyCommandsExist.

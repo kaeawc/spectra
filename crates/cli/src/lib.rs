@@ -39,6 +39,7 @@ pub mod tabwriter;
 pub mod thermal;
 pub mod timemachine;
 pub mod toolchain;
+pub mod units;
 pub mod unsupported;
 pub mod updates;
 pub mod web;

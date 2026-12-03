@@ -115,10 +115,22 @@ fn collect_drops_own_probe_children() {
 }
 
 #[test]
-fn healthy_report_has_null_causes() {
+fn healthy_report_has_empty_causes() {
     let r = collect(&deps(&Vec::new, None, 0));
     let json = String::from_utf8(spectra_base::gojson::to_vec(&r).expect("json")).expect("utf8");
-    assert!(json.starts_with("{\"causes\":null,\"signals\":"), "{json}");
+    assert!(json.starts_with("{\"causes\":[],\"signals\":"), "{json}");
+}
+
+#[test]
+fn render_names_the_host_per_os() {
+    let causes = [cause("high", "x", "")];
+    let heading = |os| {
+        let mut out = Vec::new();
+        render(&mut out, &causes, os).expect("render");
+        String::from_utf8(out).expect("utf8").lines().next().unwrap_or_default().to_string()
+    };
+    assert_eq!(heading(Kind::Darwin), "Why this Mac may be slow right now:");
+    assert_eq!(heading(Kind::Linux), "Why this machine may be slow right now:");
 }
 
 fn family_test_procs(udids: &[&str], children: i64, cpu_each: f64) -> Vec<ProcessInfo> {

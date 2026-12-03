@@ -191,7 +191,11 @@ resource limits above 70%, less than 20 GB free, thermal throttling for two
 samples, a process kind above 600% CPU for three samples, and high Gradle,
 simulator, emulator, or Codex plus Claude counts. Critical alerts cover load
 above three times CPU count for two samples, critical memory pressure, limits
-above 90%, and less than 5 GB free. Alerts clear after two healthy evaluations.
+above 90%, and less than 5 GB free. While `disk.warn_gb` or `disk.critical_gb` is at its default and the
+disk's size is known, that alert also needs less than 20% (warn) or 10%
+(critical) of the disk available, so a small disk that is mostly empty does not
+alert; any disk of 100 GB or more alerts on the absolute thresholds alone. A
+threshold set in `watch.yml` alerts on its absolute GB value with no percent check. Alerts clear after two healthy evaluations.
 
 Thresholds can be overridden in `<daemon directory>/watch.yml`. Sections are
 `load`, `memory`, `limits`, `disk`, `thermal`, `kinds`, `spawn`, `sustained`, and `jvm_history`; field names are the

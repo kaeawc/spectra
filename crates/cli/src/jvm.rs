@@ -33,13 +33,13 @@ pub struct Options {
     pub pid: Option<i64>,
 }
 
-/// `opts.pid` could not be inspected: no such process, or no jcmd.
+/// `opts.pid` could not be inspected, and why: no such process, no jcmd, or no attach.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NotInspectable(pub i64);
+pub struct NotInspectable(pub i64, pub jvm::Unreachable);
 
 impl std::fmt::Display for NotInspectable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "could not inspect PID {} (process not found or jcmd unavailable)", self.0)
+        write!(f, "could not inspect PID {} ({})", self.0, self.1)
     }
 }
 
@@ -68,7 +68,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Vec<Info>, NotInspectable> {
     let copts = collect_options(ctx);
     match opts.pid {
         None => Ok(jvm::collect_all(&seams(ctx), &copts)),
-        Some(pid) => jvm::inspect_pid(&seams(ctx), pid, &copts).map(|i| vec![i]).ok_or(NotInspectable(pid)),
+        Some(pid) => jvm::inspect_pid_why(&seams(ctx), pid, &copts).map(|i| vec![i]).map_err(|why| NotInspectable(pid, why)),
     }
 }
 

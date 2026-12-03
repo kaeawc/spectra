@@ -75,9 +75,9 @@ pub struct FseventsdRun {
     pub log_error: Option<String>,
 }
 
-/// `spectra playbook list`: the built-in catalog by ID.
-pub fn list() -> Vec<Playbook> {
-    playbook::default_catalog().list()
+/// `spectra playbook list`: the built-in catalog by ID, without the macOS-only playbooks off macOS.
+pub fn list(os: spectra_base::hostos::Kind) -> Vec<Playbook> {
+    playbook::for_os(playbook::default_catalog().list(), os)
 }
 
 /// `spectra playbook <id>`.
@@ -225,7 +225,7 @@ fn auto_fix(cli: &mut Cli<'_>, flags: RunFlags, r: &FseventsdLeakReport) -> i32 
 
 /// Go's `runPlaybookList`.
 fn run_list(cli: &mut Cli<'_>, as_json: bool) -> i32 {
-    let rows = crate::api::playbook_list();
+    let rows = crate::api::playbook_list(cli.ctx.os);
     if as_json {
         let _ = encode(cli.stdout, &rows);
         return 0;

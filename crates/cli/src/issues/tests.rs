@@ -84,7 +84,7 @@ fn record_fix_and_history_round_trip() {
     assert_eq!(code, 0);
     assert!(out.contains("issue-2               2026-11-29T12:00:00Z  ops           3         brew upgrade"), "{out}");
     let (_, out, _) = run_issues(&ctx, &["fix-history", "--json", "nothing"]);
-    assert_eq!(out, "null\n");
+    assert_eq!(out, "[]\n");
     let (code, out, _) = run_issues(&ctx, &["acknowledge", "issue-1"]);
     assert_eq!((code, out.as_str()), (0, "issue issue-1 \u{2192} acknowledged\n"));
     let (_, out, _) = run_issues(&ctx, &["list", "--status", "open"]);

@@ -1,12 +1,12 @@
 === Cache triage: /Users/user/Library/Caches ===
-total 22 KB | reclaimable 18 KB (safe+regenerable) | risky 4 KB held back
-  regenerable      10 KB  com.corp.big
+total 22 KiB | reclaimable 18 KiB (safe+regenerable) | risky 4 KiB held back
+  regenerable     10 KiB  com.corp.big
                 app runtime cache
-  safe              5 KB  Homebrew
+  safe             5 KiB  Homebrew
                 build/tooling cache (homebrew)
-  risky             3 KB  Slack
+  risky            3 KiB  Slack
                 contains possible non-cache data: .ldb
-  safe              3 KB  go-build
+  safe             3 KiB  go-build
                 build/tooling cache (go-build)
   risky            910 B  com.corp.private
                 contains possible non-cache data: cookie, .sqlite

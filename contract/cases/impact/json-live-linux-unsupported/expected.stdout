@@ -1,6 +1,6 @@
 {
   "command": "impact",
   "error": "command_failed",
-  "message": "per-pid energy unavailable: built without cgo or non-darwin",
+  "message": "per-pid energy unavailable: requires macOS",
   "exit_code": 3
 }

@@ -3184,7 +3184,7 @@ fn run_daemon_case(case: &Case) -> Result<(), String> {
 #[test]
 fn daemon_matches_go_through_dispatch() {
     let cases = spectra_contract::cases("daemon");
-    assert_eq!(cases.len(), 100, "daemon: a case was added or removed");
+    assert_eq!(cases.len(), 102, "daemon: a case was added or removed");
     let failed: Vec<String> = cases.iter().filter_map(|case| run_daemon_case(case).err()).collect();
     assert!(failed.is_empty(), "{} of {} daemon cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
 }
@@ -3882,6 +3882,9 @@ fn rules_and_issues_match_go() {
 #[derive(Deserialize)]
 struct PlaybookInput {
     args: Vec<String>,
+    /// The catalog's list depends on the OS; recorded cases are macOS unless they say otherwise.
+    #[serde(default = "darwin_os")]
+    os: String,
     snapshot: String,
     logs: String,
     logs_error: String,
@@ -3894,7 +3897,7 @@ struct PlaybookInput {
 #[test]
 fn playbook_matches_go() {
     let cases = spectra_contract::cases("playbook");
-    assert_eq!(cases.len(), 36, "playbook cases");
+    assert_eq!(cases.len(), 37, "playbook cases");
     for case in &cases {
         let input: PlaybookInput = case.input();
         let snapshot = spectra_store::snapshotquery::decode_snapshot(input.snapshot.as_bytes()).expect("snapshot");
@@ -3903,11 +3906,16 @@ fn playbook_matches_go() {
         let ctx = Ctx {
             playbook: Arc::new(spectra_cli::playbook::FixedSource { snapshot, logs }),
             stdin: Arc::new(spectra_cli::api::FixedStdin(input.stdin.clone().into_bytes())),
+            os: kind_of(&input.os),
             ..Ctx::system("test")
         };
         let (code, out, err) = run(&ctx, &input.args);
         assert_case(case, code, &out, &err);
     }
+}
+
+fn darwin_os() -> String {
+    "darwin".to_string()
 }
 
 #[derive(Deserialize)]

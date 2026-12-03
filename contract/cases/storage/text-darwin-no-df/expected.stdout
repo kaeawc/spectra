@@ -3,30 +3,30 @@
 mounts (9):
   MOUNT                         FS      ROLE             USED     PCT  FLAGS
   ----------------------------------------------------------------------------------
-  /                             apfs    system       535.3 GB     58%  sealed,ro,journaled,local
-  /dev                          devfs                  205 KB    100%  nobrowse,local
-  /System/Volumes/VM            apfs    vm             2.0 GB      0%  noexec,nobrowse,journaled,local
-  /System/Volumes/Preboot       apfs    preboot        684 MB      0%  nobrowse,journaled,local
-  /System/Volumes/Data          apfs    data         497.2 GB     54%  nobrowse,journaled,local
+  /                             apfs    system      535.3 GiB     58%  sealed,ro,journaled,local
+  /dev                          devfs                 205 KiB    100%  nobrowse,local
+  /System/Volumes/VM            apfs    vm            2.0 GiB      1%  noexec,nobrowse,journaled,local
+  /System/Volumes/Preboot       apfs    preboot       684 MiB      1%  nobrowse,journaled,local
+  /System/Volumes/Data          apfs    data        497.2 GiB     56%  nobrowse,journaled,local
   /System/Volumes/Data/home     autofs                    0 B      0%  nobrowse
-  /Volumes/Backup Drive         msdos                  122 MB     26%  ro,local
-  /Library/Developer/CoreSimu…  apfs    simulator      2.3 GB     60%  ro,nobrowse,local
-  /System/Volumes/Update        apfs    update         147 MB      0%  nobrowse,local
+  /Volumes/Backup Drive         msdos                 122 MiB     27%  ro,local
+  /Library/Developer/CoreSimu…  apfs    simulator     2.3 GiB     60%  ro,nobrowse,local
+  /System/Volumes/Update        apfs    update        147 MiB      1%  nobrowse,local
 
 spotlight (0):
 
-~/Library:       432 KB total
-  ~/Library/Caches: 28 KB
+~/Library:       432 KiB total
+  ~/Library/Caches: 28 KiB
   measured at 2026-11-23T04:00:00-06:00, 1 unreadable dirs skipped
   by folder:
-        320 KB  Developer
-         44 KB  Application Support
-         28 KB  Caches
-         12 KB  Logs
-         12 KB  Mail
-         12 KB  Preferences
-          4 KB  other
+       320 KiB  Developer
+        44 KiB  Application Support
+        28 KiB  Caches
+        12 KiB  Logs
+        12 KiB  Mail
+        12 KiB  Preferences
+         4 KiB  other
   developer data:
-        200 KB  ~/Library/Developer/CoreSimulator  (regenerated on demand)
-         88 KB  ~/Library/Developer/Xcode/DerivedData  (regenerated on demand)
-         32 KB  ~/Library/Developer/Xcode/Archives  (keep: release builds and dSYMs for crash symbolication)
+       200 KiB  ~/Library/Developer/CoreSimulator  (regenerated on demand)
+        88 KiB  ~/Library/Developer/Xcode/DerivedData  (regenerated on demand)
+        32 KiB  ~/Library/Developer/Xcode/Archives  (keep: release builds and dSYMs for crash symbolication)

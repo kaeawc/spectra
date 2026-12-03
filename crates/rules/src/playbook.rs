@@ -187,6 +187,18 @@ pub fn validate(pb: &Playbook) -> Result<(), String> {
 
 const CATALOG_JSON: &str = include_str!("playbook/catalog.json");
 
+/// The playbooks that diagnose a macOS-only subsystem (fseventsd, Time Machine, backupd), which
+/// a Linux host's list leaves out.
+pub const MACOS_ONLY: &[&str] = &["fseventsd-leak"];
+
+/// `list` without the playbooks that cannot apply on an `os` host.
+pub fn for_os(list: Vec<Playbook>, os: spectra_base::hostos::Kind) -> Vec<Playbook> {
+    if os.resolve() == spectra_base::hostos::Kind::Darwin {
+        return list;
+    }
+    list.into_iter().filter(|pb| !MACOS_ONLY.contains(&pb.id.as_str())).collect()
+}
+
 /// Go's `MustDefaultCatalog`.
 ///
 /// # Panics

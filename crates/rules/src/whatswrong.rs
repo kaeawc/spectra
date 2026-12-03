@@ -1,4 +1,4 @@
-//! The ranked "why is this Mac slow right now?" report (Go's `internal/whatswrong`), which
+//! The ranked "why is this machine slow right now?" report (Go's `internal/whatswrong`), which
 //! `spectra whatswrong` prints.
 //!
 //! [`collect`] reads its inputs through [`Deps`]: the load, power and process probes, the
@@ -10,6 +10,7 @@ pub mod watch;
 use jiff::Timestamp;
 use serde::Serialize;
 use spectra_base::gojson::{GoDuration, GoTime};
+use spectra_base::hostos::Kind;
 use spectra_host::process::Info as ProcessInfo;
 use spectra_host::process::{self as family, Family, Member};
 use spectra_host::sysinfo::power::PowerState;
@@ -93,8 +94,8 @@ pub struct ReportSignals {
 /// The `spectra whatswrong --json` object (Go's `Report`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Report {
-    /// `None` is Go's nil slice (`null`).
-    pub causes: Option<Vec<Cause>>,
+    /// Always an array: a healthy machine has `[]`, never `null` (#1027).
+    pub causes: Vec<Cause>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub families: Vec<Family>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -106,7 +107,7 @@ pub struct Report {
 
 impl Report {
     pub fn causes(&self) -> &[Cause] {
-        self.causes.as_deref().unwrap_or_default()
+        &self.causes
     }
 }
 
@@ -118,7 +119,7 @@ pub fn collect(deps: &Deps<'_>) -> Report {
     let (alerts, trend) = enrich(deps);
     let causes = merge_daemon_causes(causes, &alerts);
     Report {
-        causes: (!causes.is_empty()).then_some(causes),
+        causes,
         families: reportable_families(&sig),
         daemon_alerts: alerts,
         trend,
@@ -246,12 +247,14 @@ fn severity_rank(s: &str) -> u8 {
     }
 }
 
-/// Go's `Render`: the human-readable cause list.
-pub fn render(w: &mut dyn std::io::Write, causes: &[Cause]) -> std::io::Result<()> {
+/// Go's `Render`: the human-readable cause list. The heading names the host as a Mac only on
+/// macOS.
+pub fn render(w: &mut dyn std::io::Write, causes: &[Cause], os: Kind) -> std::io::Result<()> {
     if causes.is_empty() {
         return writeln!(w, "Nothing obviously wrong: memory, thermal, CPU, and swap all look nominal.");
     }
-    writeln!(w, "Why this Mac may be slow right now:")?;
+    let host = if os.resolve() == Kind::Darwin { "this Mac" } else { "this machine" };
+    writeln!(w, "Why {host} may be slow right now:")?;
     for (i, c) in causes.iter().enumerate() {
         writeln!(w, "{}) [{}] {}", i + 1, c.severity, c.title)?;
         if !c.detail.is_empty() {
