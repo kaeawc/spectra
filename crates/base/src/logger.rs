@@ -16,6 +16,7 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 
 use crate::clock::{Clock, SystemClock};
+use crate::goquote;
 
 /// One `key, value` pair of a record.
 pub type Attr<'a> = (&'a str, Value);
@@ -276,47 +277,10 @@ fn go_float(f: f64) -> String {
 
 fn text_string(out: &mut String, s: &str) {
     if needs_quoting(s) {
-        go_quote(out, s);
+        goquote::quote_into(out, s);
     } else {
         out.push_str(s);
     }
-}
-
-/// `strconv.Quote` of `s` as a new string.
-pub(crate) fn go_quote_string(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    go_quote(&mut out, s);
-    out
-}
-
-/// `strconv.Quote`: double quotes, `\a \b \f \n \r \t \v`, `\xNN` for other ASCII controls and
-/// DEL, `\uNNNN` or `\UNNNNNNNN` for runes Go does not print.
-fn go_quote(out: &mut String, s: &str) {
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\u{7}' => out.push_str("\\a"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{b}' => out.push_str("\\v"),
-            c if c < ' ' || c == '\u{7f}' => {
-                let _ = write!(out, "\\x{:02x}", c as u32);
-            }
-            c if go_is_print(c) => out.push(c),
-            c if (c as u32) < 0x10000 => {
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => {
-                let _ = write!(out, "\\U{:08x}", c as u32);
-            }
-        }
-    }
-    out.push('"');
 }
 
 /// slog's `needsQuoting`: empty, or containing a space, `=`, `"`, a control character, U+FFFD or
@@ -327,31 +291,9 @@ fn needs_quoting(s: &str) -> bool {
             if c.is_ascii() {
                 c != '\\' && (c == ' ' || c == '=' || c == '"' || c.is_ascii_control())
             } else {
-                c == '\u{fffd}' || !go_is_print(c)
+                c == '\u{fffd}' || !goquote::is_print(c)
             }
         })
-}
-
-/// `unicode.IsPrint`: letters, marks, numbers, punctuation, symbols and the ASCII space. The
-/// standard library has no category tables, so the rest is listed: controls, spaces, the format
-/// (Cf) characters, private use and noncharacters. Unassigned code points count as printable.
-fn go_is_print(c: char) -> bool {
-    let u = c as u32;
-    if u < 0x80 {
-        return (0x20..0x7f).contains(&u);
-    }
-    !(c.is_control()
-        || c.is_whitespace()
-        || matches!(u, 0xa0 | 0x1680 | 0x2000..=0x200a | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000)
-        || matches!(
-            u,
-            0xad | 0x600..=0x605 | 0x61c | 0x6dd | 0x70f | 0x890 | 0x891 | 0x8e2 | 0x180e | 0x200b..=0x200f | 0x202a..=0x202e
-                | 0x2060..=0x2064 | 0x2066..=0x206f | 0xfeff | 0xfff9..=0xfffb | 0x110bd | 0x110cd | 0x13430..=0x1343f
-                | 0x1bca0..=0x1bca3 | 0x1d173..=0x1d17a | 0xe0001 | 0xe0020..=0xe007f
-        )
-        || matches!(u, 0xe000..=0xf8ff | 0xf0000..=0xffffd | 0x100000..=0x10fffd)
-        || matches!(u, 0xfdd0..=0xfdef)
-        || u & 0xfffe == 0xfffe)
 }
 
 /// A captured log entry.

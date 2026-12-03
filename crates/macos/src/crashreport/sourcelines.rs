@@ -294,18 +294,7 @@ fn has_debug_info(m: &macho::File) -> bool {
     m.symtab.as_ref().is_some_and(|syms| syms.iter().any(|s| s.typ == N_OSO))
 }
 
-/// Go's `filepath.Ext`.
-pub(crate) fn go_ext(p: &str) -> &str {
-    for (i, c) in p.char_indices().rev() {
-        if c == '/' {
-            break;
-        }
-        if c == '.' {
-            return &p[i..];
-        }
-    }
-    ""
-}
+pub(crate) use gopath::ext as go_ext;
 
 /// Go's `siblingDSYMs`: `<binary>.dSYM` and `<bundle>.dSYM` for every enclosing `.app`,
 /// `.framework`, `.appex`, `.bundle` or `.xpc`, innermost first.

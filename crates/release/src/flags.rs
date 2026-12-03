@@ -184,9 +184,7 @@ fn underscore_ok(s: &str) -> bool {
 }
 
 /// Go's `%q` of a flag value.
-pub fn quote(s: &str) -> String {
-    spectra_protocol::release::go_quote(s)
-}
+pub use spectra_base::goquote::quote;
 
 #[cfg(test)]
 mod tests;

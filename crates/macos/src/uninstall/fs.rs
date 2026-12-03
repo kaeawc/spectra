@@ -206,18 +206,7 @@ pub fn eval_symlinks(f: &dyn Fs, path: &str) -> Result<String, String> {
     Ok(gopath::clean(&dest))
 }
 
-/// Go's `filepath.Ext`: the suffix from the last dot in the final element.
-pub fn ext(path: &str) -> &str {
-    let bytes = path.as_bytes();
-    let mut i = bytes.len();
-    while i > 0 && bytes[i - 1] != b'/' {
-        i -= 1;
-        if bytes[i] == b'.' {
-            return &path[i..];
-        }
-    }
-    ""
-}
+pub use spectra_base::gopath::ext;
 
 /// The real filesystem.
 #[derive(Clone, Copy, Debug, Default)]

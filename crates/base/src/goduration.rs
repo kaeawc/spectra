@@ -2,7 +2,7 @@
 //! crate shares (flag values, `watch.yml` durations, and the progress and alert texts that print one).
 
 use crate::gojson::GoDuration;
-use crate::logger::go_quote_string as quote;
+use crate::goquote::quote;
 
 const NANOSECOND: u64 = 1;
 const MICROSECOND: u64 = 1000 * NANOSECOND;

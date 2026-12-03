@@ -22,6 +22,7 @@ use flags::{FlagSet, quote};
 use spectra_base::env::Env;
 use spectra_base::fs::Fs;
 use spectra_base::fsutil;
+use spectra_base::gopath;
 use spectra_protocol::release::{Artifact, MANIFEST_SCHEMA, Manifest, ReleaseError, Timestamp, encode_manifest};
 
 /// Where a run reads and what it draws on.
@@ -179,18 +180,9 @@ fn manifest(args: &[String], ctx: &Ctx<'_>) -> Result<String, Failure> {
     Ok(String::new())
 }
 
-/// Go's `filepath.Base`.
-fn base_name(path: &str) -> &str {
-    let trimmed = path.trim_end_matches('/');
-    if trimmed.is_empty() {
-        return if path.is_empty() { "." } else { "/" };
-    }
-    trimmed.rsplit('/').next().unwrap_or(trimmed)
-}
-
 /// An archive named `spectra_<version>_<os>_<arch>.tar.gz`, with its size and SHA-256.
 fn read_artifact(ctx: &Ctx<'_>, path: &str, version: &str) -> Result<Artifact, String> {
-    let name = base_name(path);
+    let name = &gopath::base(path);
     let parts: Vec<&str> = name.split('_').collect();
     let arch = parts.get(3).and_then(|p| p.strip_suffix(".tar.gz"));
     let (Some(arch), [prefix, file_version, os, _]) = (arch, parts.as_slice()) else {

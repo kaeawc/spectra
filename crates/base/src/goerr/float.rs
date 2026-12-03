@@ -2,7 +2,7 @@
 //! mantissas with a `p` exponent, and `_` digit separators.
 
 /// Go's `underscoreOK`: underscores only between digits, or between a base prefix and a digit.
-pub(super) fn underscore_ok(s: &str) -> bool {
+pub fn underscore_ok(s: &str) -> bool {
     let s = s.strip_prefix(['+', '-']).unwrap_or(s).as_bytes();
     let mut saw = b'^';
     let mut i = 0;

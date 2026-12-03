@@ -5,11 +5,12 @@ use std::fmt::Write as _;
 use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoDuration};
 use spectra_base::gojsondecode::{self, Value, match_field, unmarshal_type_error};
+use spectra_base::goquote::quote as go_quote;
 
 use super::power::PowerAssertion;
 use super::rusage::EnergyDelta;
 use super::tasks::TaskPowerSample;
-use crate::goerr::parse_int;
+use crate::goerr::{self, parse_int};
 
 /// The per-pid power signal [`compute_impact`] scores: the union of what rusage (billed energy,
 /// wakeups, disk) and powermetrics (GPU time) can provide. [`from_rusage`] and
@@ -405,26 +406,9 @@ pub fn parse_weight_overrides(spec: &str, base: &ImpactWeights) -> Result<Impact
     Ok(out)
 }
 
-/// `%q` for the plain identifiers and specs these messages carry.
-fn go_quote(s: &str) -> String {
-    format!("{s:?}")
-}
-
-/// `strconv.ParseFloat(s, 64)`: Go's grammar for decimal input, whose range error Rust would
-/// round to infinity.
+/// `strconv.ParseFloat(s, 64)`, with Go's error text.
 fn parse_float(s: &str) -> Result<f64, String> {
-    let quoted = go_quote(s);
-    let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
-    let is_nan = unsigned.eq_ignore_ascii_case("nan");
-    if is_nan && unsigned.len() != s.len() {
-        return Err(format!("strconv.ParseFloat: parsing {quoted}: invalid syntax"));
-    }
-    let v: f64 = s.parse().map_err(|_| format!("strconv.ParseFloat: parsing {quoted}: invalid syntax"))?;
-    let literal_inf = unsigned.eq_ignore_ascii_case("inf") || unsigned.eq_ignore_ascii_case("infinity");
-    if v.is_infinite() && !literal_inf {
-        return Err(format!("strconv.ParseFloat: parsing {quoted}: value out of range"));
-    }
-    Ok(v)
+    goerr::parse_float(s).map_err(|e| e.to_string())
 }
 
 /// Go's `LoadWeights`: [`DEFAULT_WEIGHTS`] with any `SPECTRA_IMPACT_WEIGHTS` overrides, read

@@ -4,6 +4,7 @@ use std::io::Write;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use spectra_base::goerr::parse_bool;
 use spectra_base::logger::{self, Level};
 use spectra_cli::api::Ctx;
 use spectra_mcp::{Config, Server, tools};
@@ -58,15 +59,6 @@ fn parse(args: &[String]) -> Action {
         }
     }
     if version { Action::Version } else { Action::Serve { verbose } }
-}
-
-/// Go's `strconv.ParseBool`.
-fn parse_bool(s: &str) -> Option<bool> {
-    match s {
-        "1" | "t" | "T" | "TRUE" | "true" | "True" => Some(true),
-        "0" | "f" | "F" | "FALSE" | "false" | "False" => Some(false),
-        _ => None,
-    }
 }
 
 fn usage(program: &str) -> String {
