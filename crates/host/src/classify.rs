@@ -12,6 +12,7 @@ mod elf;
 mod engine;
 mod files;
 mod gopath;
+mod lru;
 // Public for `spectra_macos::crashreport` and `corefile`, which read Mach-O UUIDs and headers.
 pub mod macho;
 mod procfs;
@@ -203,6 +204,8 @@ pub trait Store: Send + Sync {
     fn put(&self, key: &[u8], data: &[u8]) -> io::Result<()>;
 }
 
+pub use lru::DEFAULT_CACHE_CAP;
+
 /// Default cap on how much of one binary the Rust marker scan reads (Go's
 /// `DefaultMaxScanBytes`).
 pub const DEFAULT_MAX_SCAN_BYTES: i64 = 32 << 20;
@@ -250,6 +253,21 @@ pub struct Classifier {
 impl Classifier {
     pub fn new(opts: Options) -> Classifier {
         Classifier { engine: engine::Engine::new(opts) }
+    }
+
+    /// Keeps at most `cap` entries (at least 1) in each in-memory cache between calls, least
+    /// recently used out first; the default is [`DEFAULT_CACHE_CAP`]. An evicted executable is
+    /// just reclassified (from the [`Store`] if there is one), with the same verdict.
+    #[must_use]
+    pub fn with_cache_cap(mut self, cap: usize) -> Classifier {
+        self.engine.set_cache_cap(cap);
+        self
+    }
+
+    /// Entries held now: (executable verdicts, bundles).
+    #[cfg(test)]
+    fn cached(&self) -> (usize, usize) {
+        self.engine.cached()
     }
 
     /// One [`Classification`] per input, in order. `load_argv(i)` fetches argv for
