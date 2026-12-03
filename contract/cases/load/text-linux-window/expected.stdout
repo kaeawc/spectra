@@ -2,6 +2,7 @@ verdict  HOLD  cgroup available memory 4.0 GiB is below the minimum 8.0 GiB
 load     3.25  8 CPUs, limit 12.00
 memory   16.0 GiB available  min 8.0, backoff 4.0
 cgroup   v2 /agent.slice/job.scope  cpu quota 2.00  memory limit 8.0 GiB (4.0 available)  effective 2.00 CPUs  effective 4.0 GiB available  psi cpu 12.50% memory 0.25%
+cgroup   cpu ADMIT  psi cpu 12.50%  quota 2.00
 cpu      measured over a 500 ms window
 cause    roots  worktree lane1 under /home/user/wts leads the CPU table
 top-cpu     101  100.0% cpu       96 MB  go  /home/user/wts/lane1

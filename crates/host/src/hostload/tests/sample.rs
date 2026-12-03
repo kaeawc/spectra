@@ -117,6 +117,7 @@ impl Fake {
             clock: Some(self.clock.as_ref()),
             sleeper: Some(sleeper),
             baseline: None,
+            before_sleep: None,
         };
         s.sample(interval)
     }
@@ -279,6 +280,7 @@ fn a_held_baseline_replaces_the_first_reading_and_the_sleep() {
         clock: Some(f.clock.as_ref()),
         sleeper: None,
         baseline: Some(&baseline),
+        before_sleep: None,
     };
     let (procs, window, basis) = s.sample(ms(500));
     assert_eq!((basis, window), (CpuBasis::Window, GoDuration(1_000_000_000)), "window over the 1s since the baseline");

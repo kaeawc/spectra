@@ -2,6 +2,7 @@
 
 mod analyze;
 mod cgroup;
+mod cgroupcpu;
 mod ci;
 mod collect;
 mod devices;

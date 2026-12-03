@@ -13,6 +13,7 @@ use spectra_base::fs::Fs;
 use spectra_base::gojson::GoDuration;
 use spectra_base::hostos::Kind;
 
+use super::cgroupcpu::CpuStatReading;
 use super::collect::Host;
 use crate::process::{Info, LINUX_CLK_TCK, duration_seconds, parse_linux_cpu_times, sub_nanos};
 
@@ -28,6 +29,9 @@ pub(crate) struct CpuTimes {
 pub struct Baseline {
     pub at: Timestamp,
     pub(crate) times: BTreeMap<i64, CpuTimes>,
+    /// The `cpu.stat` of each cgroup directory the tracker was asked to watch, keyed by
+    /// directory; the cgroup CPU check diffs against it when the baseline replaces the sleep.
+    pub cgroup_cpu: BTreeMap<String, CpuStatReading>,
 }
 
 /// What a process's CPU% means.
@@ -63,6 +67,9 @@ pub struct Sampler<'a> {
     pub sleeper: Option<&'a dyn Sleeper>,
     /// When it has a reading at least the window old, replaces the first reading and the sleep.
     pub baseline: Option<&'a dyn Fn(Duration) -> Option<Baseline>>,
+    /// Runs just before the sleep, so a caller can take its own first reading of the window.
+    /// It does not run when `baseline` replaces the sleep.
+    pub before_sleep: Option<&'a dyn Fn()>,
 }
 
 impl Sampler<'_> {
@@ -88,6 +95,9 @@ impl Sampler<'_> {
                 };
                 let before = self.read_times(&(self.collect)());
                 let t0 = clock.now();
+                if let Some(f) = self.before_sleep {
+                    f();
+                }
                 sleeper.sleep(interval_d);
                 (before, t0)
             }

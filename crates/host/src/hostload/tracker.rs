@@ -3,7 +3,7 @@
 //! window. It reads only while in use: the first [`Tracker::baseline`] call starts a reading
 //! loop that stops once nobody has asked for `idle`. Off Linux it does nothing.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -13,6 +13,8 @@ use spectra_base::clock::{Clock, Sleeper};
 use spectra_base::fs::Fs;
 use spectra_base::hostos::Kind;
 
+use super::cgroup::read_cpu_stat;
+use super::cgroupcpu::CpuStatReading;
 use super::sample::{Baseline, read_times};
 use crate::goerr::parse_int;
 
@@ -23,9 +25,14 @@ pub const DEFAULT_TRACK_KEEP: Duration = Duration::from_secs(12);
 /// No work once nobody has asked for 10 minutes.
 pub const DEFAULT_TRACK_IDLE: Duration = Duration::from_secs(600);
 
+/// At most this many cgroup directories are watched at once.
+const MAX_WATCHED_CGROUPS: usize = 64;
+
 #[derive(Default)]
 struct State {
     ring: Vec<Baseline>,
+    /// Cgroup directories whose `cpu.stat` each reading also takes.
+    cgroups: BTreeSet<String>,
     last_use: Option<Timestamp>,
     running: bool,
 }
@@ -95,14 +102,31 @@ impl Tracker {
         None
     }
 
+    /// Adds `dir` to the cgroup directories whose `cpu.stat` every later reading takes, so a
+    /// later [`Tracker::baseline`] carries an earlier `cpu.stat` for it. Off Linux it does nothing.
+    pub fn watch_cgroup_cpu(&self, dir: &str) {
+        if self.os.resolve() != Kind::Linux {
+            return;
+        }
+        let mut st = lock(&self.state);
+        if st.cgroups.len() < MAX_WATCHED_CGROUPS || st.cgroups.contains(dir) {
+            st.cgroups.insert(dir.to_string());
+        }
+    }
+
     /// Takes one reading now and drops readings older than `keep`.
     pub fn record(&self) {
         let times = self.read_all();
+        let dirs = lock(&self.state).cgroups.clone();
+        let cgroup_cpu = dirs
+            .into_iter()
+            .filter_map(|d| read_cpu_stat(self.fs.as_ref(), &d).map(|stat| (d, CpuStatReading { stat, at: self.clock.now() })))
+            .collect();
         let mut st = lock(&self.state);
         let at = self.clock.now();
         let cut = st.ring.iter().take_while(|b| since(at, b.at) > self.keep).count();
         st.ring.drain(..cut);
-        st.ring.push(Baseline { at, times });
+        st.ring.push(Baseline { at, times, cgroup_cpu });
     }
 
     /// How many readings are held.
@@ -137,6 +161,7 @@ impl Tracker {
             if st.last_use.is_none_or(|u| since(self.clock.now(), u) > self.idle) {
                 st.running = false;
                 st.ring.clear();
+                st.cgroups.clear();
                 return;
             }
         }
