@@ -3,7 +3,7 @@
 //! than a z-score threshold from that baseline: a sudden jump or step change. A slow creep the
 //! baseline follows is not flagged.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::GoTime;
 
 /// One observation in a series (Go's `Point`).
@@ -21,7 +21,7 @@ pub struct Series {
 }
 
 /// A series whose latest value is anomalous against its baseline (Go's `Finding`).
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Finding {
     pub key: String,
     pub latest: f64,

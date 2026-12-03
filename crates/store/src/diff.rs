@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::GoTime;
 use spectra_host::toolchain::{JdkInstall, RuntimeInstall};
 use spectra_macos::updates::InstallEntry;
@@ -15,7 +15,7 @@ use spectra_macos::updates::InstallEntry;
 use crate::snapshot::Snapshot;
 
 /// Classifies one diff entry (Go's `ChangeKind`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ChangeKind {
     Added,
@@ -34,28 +34,28 @@ impl ChangeKind {
 }
 
 /// One leaf difference within a category (Go's `Change`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {
     #[serde(rename = "Kind")]
     pub kind: ChangeKind,
     /// The identity key: bundle ID, formula name, port string, sysctl key, ...
-    #[serde(rename = "Key")]
+    #[serde(rename = "Key", default)]
     pub key: String,
     /// Empty for [`ChangeKind::Added`].
-    #[serde(rename = "Before")]
+    #[serde(rename = "Before", default)]
     pub before: String,
     /// Empty for [`ChangeKind::Removed`].
-    #[serde(rename = "After")]
+    #[serde(rename = "After", default)]
     pub after: String,
 }
 
 /// Changes under one logical category (Go's `Section`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Section {
-    #[serde(rename = "Name")]
+    #[serde(rename = "Name", default)]
     pub name: String,
     /// `null` when empty: Go's nil slice.
-    #[serde(rename = "Changes", serialize_with = "nil_if_empty")]
+    #[serde(rename = "Changes", serialize_with = "nil_if_empty", default, deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub changes: Vec<Change>,
 }
 
@@ -64,13 +64,13 @@ fn nil_if_empty<S: serde::Serializer>(changes: &[Change], serializer: S) -> std:
 }
 
 /// The full diff between two snapshots (Go's `Result`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Result {
-    #[serde(rename = "AID")]
+    #[serde(rename = "AID", default)]
     pub a_id: String,
-    #[serde(rename = "BID")]
+    #[serde(rename = "BID", default)]
     pub b_id: String,
-    #[serde(rename = "Sections")]
+    #[serde(rename = "Sections", default, deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub sections: Vec<Section>,
 }
 
