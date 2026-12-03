@@ -1,4 +1,5 @@
 //! Go's `internal/cache` tests.
+#![allow(clippy::disallowed_methods)] // reason: tests create fixture files in temp dirs
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

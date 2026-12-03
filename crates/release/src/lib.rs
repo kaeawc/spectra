@@ -126,6 +126,7 @@ fn keygen(args: &[String], ctx: &Ctx<'_>) -> Result<String, Failure> {
 }
 
 /// Creates `path` with mode 0600, failing if it exists (Go's `O_CREATE|O_EXCL`).
+#[allow(clippy::disallowed_methods)] // reason: release key writer needs O_EXCL with mode 0600
 fn create_exclusive(path: &str, data: &[u8]) -> Result<(), String> {
     use std::os::unix::fs::OpenOptionsExt;
     let mut f = std::fs::OpenOptions::new()

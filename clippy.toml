@@ -19,4 +19,7 @@ disallowed-methods = [
     { path = "std::fs::metadata", reason = "use spectra_base::fs::Fs" },
     { path = "std::fs::symlink_metadata", reason = "use spectra_base::fs::Fs" },
     { path = "std::fs::write", reason = "use spectra_base::fsutil::write_file_atomic or spectra_base::fs::Fs" },
+    { path = "std::fs::File::open", reason = "use spectra_base::fs::Fs (or fsutil for writes)" },
+    { path = "std::fs::File::create", reason = "use spectra_base::fs::Fs (or fsutil for writes)" },
+    { path = "std::fs::OpenOptions::new", reason = "use spectra_base::fs::Fs (or fsutil for writes)" },
 ]

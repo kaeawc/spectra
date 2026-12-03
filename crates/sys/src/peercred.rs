@@ -173,6 +173,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::disallowed_methods)] // reason: test needs a real non-socket fd
     fn peer_uid_of_a_non_socket_fails() {
         let f = std::fs::File::open("/dev/null").expect("open /dev/null");
         assert!(super::peer_uid(f.as_raw_fd()).is_err());

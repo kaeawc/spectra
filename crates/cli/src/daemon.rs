@@ -202,6 +202,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
 }
 
 /// The daemon's JSON log, appended (Go: `MkdirAll(dir, 0700)` then `OpenFile(..., 0600)`).
+#[allow(clippy::disallowed_methods)] // reason: the daemon log writer opens its own append file
 fn open_log(path: &str) -> Result<std::fs::File, String> {
     use std::os::unix::fs::OpenOptionsExt;
     spectra_daemon::lifecycle::mkdir_all(&gopath::dir(path), 0o700).map_err(|e| format!("daemon log directory: {e}"))?;

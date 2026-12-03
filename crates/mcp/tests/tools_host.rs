@@ -111,6 +111,7 @@ impl Fs for ModeFs {
 }
 
 /// The case's cache files, written (sparse, with their mtimes) under a fresh scratch directory.
+#[allow(clippy::disallowed_methods)] // reason: test fixture files in a temp dir
 fn cache_scratch(case: &Case, files: &[CacheFile]) -> PathBuf {
     let scratch = std::env::temp_dir().join(format!("spectra-mcp-host-cache-{}-{}", std::process::id(), case.name));
     let _ = std::fs::remove_dir_all(&scratch);

@@ -43,6 +43,7 @@ fn write_atomic(path: &Path, mode: u32, payload: impl FnOnce(&mut File) -> io::R
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Creates `.<name>.tmp-<pid>-<n>` next to `path`, retrying on a name collision.
+#[allow(clippy::disallowed_methods)] // reason: the atomic-write seam itself creates the temp file
 fn create_temp(path: &Path, mode: u32) -> io::Result<(PathBuf, File)> {
     let dir = match path.parent() {
         Some(d) if !d.as_os_str().is_empty() => d,

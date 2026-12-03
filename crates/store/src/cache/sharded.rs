@@ -144,6 +144,7 @@ impl ShardedStore {
     }
 
     /// Go's `ReadAt`: an open file for a large blob, `None` on a miss.
+    #[allow(clippy::disallowed_methods)] // reason: handing back a raw File for ReadAt is not expressible through Fs
     pub fn open(&self, key: &[u8]) -> io::Result<Option<std::fs::File>> {
         match std::fs::File::open(self.path(key)) {
             Ok(f) => Ok(Some(f)),
@@ -238,6 +239,7 @@ fn path_err(op: &str, path: &Path, e: &io::Error) -> io::Error {
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Go's `os.CreateTemp(dir, ".tmp-")`: a new `.tmp-<digits>` file, mode 0600.
+#[allow(clippy::disallowed_methods)] // reason: the blob store writer creates its own temp file
 fn create_temp(dir: &Path) -> io::Result<(PathBuf, std::fs::File)> {
     let seed = u64::from(std::process::id()).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     loop {

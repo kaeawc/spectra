@@ -190,7 +190,7 @@ pub fn resolve_domain(fs: &dyn Fs, domain: &str, current_host: bool) -> Result<S
         return Ok(clean(domain));
     }
     if !current_host {
-        return Ok(format!("{PREFERENCE_ROOT}/{domain}.plist"));
+        return Ok(join(PREFERENCE_ROOT, &format!("{domain}.plist")));
     }
     let by_host = format!("{PREFERENCE_ROOT}/ByHost");
     // Go's filepath.Glob(ByHost/<domain>.*.plist): sorted matches, I/O errors mean no matches.
@@ -203,7 +203,7 @@ pub fn resolve_domain(fs: &dyn Fs, domain: &str, current_host: bool) -> Result<S
     });
     Ok(match first {
         Some(name) => clean(&format!("{by_host}/{name}")),
-        None => format!("{by_host}/{domain}.plist"),
+        None => join(&by_host, &format!("{domain}.plist")),
     })
 }
 
@@ -274,6 +274,16 @@ fn map_read_err(path: &str, source: io::Error) -> Error {
 
 fn needs_full_disk_access_path(path: &str) -> bool {
     clean(path).starts_with(&format!("{PREFERENCE_ROOT}/"))
+}
+
+/// Go's `filepath.Join` for two elements: empty elements are skipped, the result is cleaned.
+fn join(base: &str, elem: &str) -> String {
+    match (base.is_empty(), elem.is_empty()) {
+        (true, true) => String::new(),
+        (true, false) => clean(elem),
+        (false, true) => clean(base),
+        (false, false) => clean(&format!("{base}/{elem}")),
+    }
 }
 
 /// Go's `filepath.Clean` for slash-separated paths.
