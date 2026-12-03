@@ -312,3 +312,16 @@ fn kinds_match_variants() {
     assert_eq!(Value::Float(1.0).kind(), Kind::Float);
     assert_eq!(dict([]).kind(), Kind::Dict);
 }
+
+#[test]
+fn resolve_domain_joins_like_go() {
+    let fs = FakeFs::default();
+    let r = |d: &str| super::resolve_domain(&fs, d, false).expect("r");
+    assert_eq!(r("a//b"), "/Library/Preferences/a/b.plist");
+    assert_eq!(r("a/b/"), "/Library/Preferences/a/b/.plist");
+    assert_eq!(r("../x"), "/Library/x.plist");
+    assert_eq!(r("com.apple.finder"), "/Library/Preferences/com.apple.finder.plist");
+    let h = |d: &str| super::resolve_domain(&fs, d, true).expect("r");
+    assert_eq!(h("a//b"), "/Library/Preferences/ByHost/a/b.plist");
+    assert_eq!(h("../x"), "/Library/Preferences/x.plist");
+}

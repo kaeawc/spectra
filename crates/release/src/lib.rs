@@ -130,6 +130,7 @@ fn keygen(args: &[String], ctx: &Ctx<'_>) -> Result<String, Failure> {
 /// This writes through `std::fs::OpenOptions`, not the `Fs` seam, on purpose: `spectra-release` is
 /// a release-signing CLI, not a collector; `Fs` is read-only by design; and exclusive-create key
 /// writes are exercised by this crate's tests in temp dirs.
+#[allow(clippy::disallowed_methods)] // reason: release key writer needs O_EXCL with mode 0600
 fn create_exclusive(path: &str, data: &[u8]) -> Result<(), String> {
     use std::os::unix::fs::OpenOptionsExt;
     let mut f = std::fs::OpenOptions::new()

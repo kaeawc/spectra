@@ -11,6 +11,7 @@ pub trait Random: Send + Sync {
 pub struct OsRandom;
 
 impl Random for OsRandom {
+    #[allow(clippy::disallowed_methods)] // reason: OsRandom is the real /dev/urandom seam
     fn fill(&self, buf: &mut [u8]) -> Result<(), String> {
         let mut f = std::fs::File::open("/dev/urandom").map_err(|e| spectra_host::goerr::path_error("open", "/dev/urandom", &e))?;
         f.read_exact(buf).map_err(|e| spectra_host::goerr::errno_text(&e))

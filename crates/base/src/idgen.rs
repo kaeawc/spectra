@@ -26,6 +26,7 @@ pub struct OsRandom;
 
 impl RandomSource for OsRandom {
     /// Panics if the device cannot be read, as Go's `crypto/rand.Read` failure does in `idgen`.
+    #[allow(clippy::disallowed_methods)] // reason: OsRandom is the real /dev/urandom seam
     fn fill(&self, buf: &mut [u8]) {
         let read = std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(buf));
         if let Err(e) = read {

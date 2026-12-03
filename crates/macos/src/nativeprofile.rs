@@ -101,6 +101,7 @@ impl HostFiles {
 }
 
 impl Files for HostFiles {
+    #[allow(clippy::disallowed_methods)] // reason: HostFiles is the real temp-file seam
     fn create_temp(&self, pattern: &str) -> Result<String, String> {
         use std::os::unix::fs::OpenOptionsExt;
         let dir = self.temp_dir();
@@ -127,6 +128,7 @@ impl Files for HostFiles {
         std::fs::remove_file(path).map_err(|e| goerr::path_error("remove", path, &e))
     }
 
+    #[allow(clippy::disallowed_methods)] // reason: HostFiles is the real file-writer seam
     fn write_file(&self, path: &str, data: &[u8], mode: u32) -> Result<(), String> {
         use std::io::Write;
         use std::os::unix::fs::OpenOptionsExt;

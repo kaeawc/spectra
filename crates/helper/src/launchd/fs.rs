@@ -166,6 +166,7 @@ impl LaunchdFs for OsLaunchdFs {
         Ok(names)
     }
 
+    #[allow(clippy::disallowed_methods)] // reason: the real O_NOFOLLOW|O_NONBLOCK open seam
     fn open_no_follow(&self, path: &str) -> Result<(Box<dyn Read + Send>, FileMeta), FsError> {
         use std::os::unix::fs::OpenOptionsExt;
         // O_NONBLOCK: a FIFO planted where a plist is expected must not hang the helper;

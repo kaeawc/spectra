@@ -93,6 +93,7 @@ pub struct OsReportFiles {
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 impl ReportFiles for OsReportFiles {
+    #[allow(clippy::disallowed_methods)] // reason: OsReportFiles is the real temp-file seam
     fn create_temp(&self, pattern: &str) -> io::Result<String> {
         let dir = if self.dir.is_empty() { std::env::temp_dir() } else { self.dir.clone().into() };
         let (prefix, suffix) = pattern.split_once('*').unwrap_or((pattern, ""));

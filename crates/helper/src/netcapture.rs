@@ -219,6 +219,7 @@ pub fn ensure_capture_dir(base: &str, path: &str, owner_uid: u32) -> Result<(), 
     Ok(())
 }
 
+#[allow(clippy::disallowed_methods)] // reason: needs O_DIRECTORY|O_NOFOLLOW on the capture dir
 fn ensure_single_capture_dir(path: &str, owner_uid: u32) -> Result<(), String> {
     use std::os::unix::fs::DirBuilderExt;
     if let Err(e) = std::fs::DirBuilder::new().mode(0o711).create(path)
@@ -250,6 +251,7 @@ pub fn verify_capture_dir(m: &std::fs::Metadata, owner_uid: u32) -> Result<(), S
 }
 
 /// Go's `precreateCaptureFile`: a new file (never an existing one or a symlink), mode 0600.
+#[allow(clippy::disallowed_methods)] // reason: needs O_EXCL|O_NOFOLLOW file creation
 pub fn precreate_capture_file(path: &str) -> Result<File, String> {
     let f = OpenOptions::new()
         .write(true)

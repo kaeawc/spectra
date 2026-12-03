@@ -1,5 +1,6 @@
 //! Go's `oom_test.go`, `gclog_test.go`, `heapdump_test.go`, `footprint_cache_test.go`,
 //! `footprint_policy_test.go` and `detect_cache_test.go`.
+#![allow(clippy::disallowed_methods)] // reason: tests create fixture files in temp dirs
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
