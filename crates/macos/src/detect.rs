@@ -13,7 +13,7 @@
 
 mod bundle;
 mod gatekeeper;
-pub mod gopath;
+pub use spectra_base::gopath;
 pub mod govalue;
 mod live;
 pub mod markers;
@@ -530,19 +530,7 @@ fn initial(app_path: &str) -> Result {
     Result { path: app_path.to_string(), ui: "Unknown".into(), runtime: "unknown".into(), confidence: "low".into(), ..Result::default() }
 }
 
-/// Go's `os.PathError` text for `op` on `path`.
-pub(crate) fn path_error(op: &str, path: &str, e: &std::io::Error) -> String {
-    format!("{op} {path}: {}", errno_text(e))
-}
-
-/// Go's `syscall.Errno` text: the C library's message, lowercase first letter, no `(os error N)`.
-pub(crate) fn errno_text(e: &std::io::Error) -> String {
-    let Some(code) = e.raw_os_error() else { return e.to_string() };
-    let text = std::io::Error::from_raw_os_error(code).to_string();
-    let text = text.strip_suffix(&format!(" (os error {code})")).unwrap_or(&text);
-    let mut chars = text.chars();
-    chars.next().map(|first| first.to_lowercase().chain(chars).collect()).unwrap_or_default()
-}
+pub(crate) use spectra_host::goerr::{errno_text, path_error};
 
 impl Detector<'_> {
     fn detect(&self, app_path: &str, opts: &Options, mut r: Result) -> Result {

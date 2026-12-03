@@ -230,12 +230,17 @@ pub fn walk(env: &Env<'_>, root: &str, opts: &Options) -> std::result::Result<Re
     Ok(w.res)
 }
 
-/// Go's `ResolveRoot`: the real absolute path of `root`. Symlink evaluation cleans `..`
-/// lexically first, which is wrong after a symlink, so `..` components are applied to the
-/// already-resolved prefix instead.
+/// Go's `ResolveRoot`: the real absolute path of `root`, from the working directory `env.cwd`.
 pub fn resolve_root(env: &Env<'_>, root: &str) -> std::result::Result<String, String> {
     let cwd = (env.cwd)().ok_or_else(|| "resolve cwd: getwd failed".to_string())?;
-    let mut cur = resolve::eval_symlinks(env.fs, &cwd).map_err(|e| format!("resolve cwd: {e}"))?;
+    resolve_root_from(env.fs, &cwd, root)
+}
+
+/// [`resolve_root`] from the working directory `cwd`. Symlink evaluation cleans `..`
+/// lexically first, which is wrong after a symlink, so `..` components are applied to the
+/// already-resolved prefix instead.
+pub fn resolve_root_from(fs: &dyn Fs, cwd: &str, root: &str) -> std::result::Result<String, String> {
+    let mut cur = resolve::eval_symlinks(fs, cwd).map_err(|e| format!("resolve cwd: {e}"))?;
     if root.starts_with('/') {
         cur = "/".to_string();
     }
@@ -243,7 +248,7 @@ pub fn resolve_root(env: &Env<'_>, root: &str) -> std::result::Result<String, St
         match c {
             "" | "." => {}
             ".." => cur = gopath::dir(&cur),
-            _ => cur = resolve::eval_symlinks(env.fs, &gopath::join(&[&cur, c])).map_err(|e| format!("resolve {root}: {e}"))?,
+            _ => cur = resolve::eval_symlinks(fs, &gopath::join(&[&cur, c])).map_err(|e| format!("resolve {root}: {e}"))?,
         }
     }
     Ok(cur)

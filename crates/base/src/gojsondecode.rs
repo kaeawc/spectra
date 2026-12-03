@@ -148,22 +148,7 @@ fn is_space(c: u8) -> bool {
 /// `%q` of a byte as Go's `fmt` (and the JSON scanner's `quoteChar`) print it: the byte read as
 /// the rune U+00XX, in single quotes, escaped where Go's `strconv` escapes it.
 pub fn quote_byte(c: u8) -> String {
-    let inner = match c {
-        b'\'' => "\\'".to_string(),
-        b'\\' => "\\\\".to_string(),
-        0x07 => "\\a".to_string(),
-        0x08 => "\\b".to_string(),
-        0x0c => "\\f".to_string(),
-        b'\n' => "\\n".to_string(),
-        b'\r' => "\\r".to_string(),
-        b'\t' => "\\t".to_string(),
-        0x0b => "\\v".to_string(),
-        c if c < 0x20 || c == 0x7f => format!("\\x{c:02x}"),
-        // C1 controls, NO-BREAK SPACE and SOFT HYPHEN are not printable in Go.
-        c if (0x80..=0xa0).contains(&c) || c == 0xad => format!("\\u{:04x}", u32::from(c)),
-        c => char::from(c).to_string(),
-    };
-    format!("'{inner}'")
+    crate::goquote::quote_rune(char::from(c))
 }
 
 impl Scanner {

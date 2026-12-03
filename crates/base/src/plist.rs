@@ -14,6 +14,7 @@ use std::path::Path;
 use jiff::Timestamp;
 
 use crate::fs::Fs;
+use crate::gopath::{clean, join};
 
 /// The `/Library/Preferences` directory preference domains live in.
 const PREFERENCE_ROOT: &str = "/Library/Preferences";
@@ -190,7 +191,7 @@ pub fn resolve_domain(fs: &dyn Fs, domain: &str, current_host: bool) -> Result<S
         return Ok(clean(domain));
     }
     if !current_host {
-        return Ok(join(PREFERENCE_ROOT, &format!("{domain}.plist")));
+        return Ok(join(&[PREFERENCE_ROOT, &format!("{domain}.plist")]));
     }
     let by_host = format!("{PREFERENCE_ROOT}/ByHost");
     // Go's filepath.Glob(ByHost/<domain>.*.plist): sorted matches, I/O errors mean no matches.
@@ -203,7 +204,7 @@ pub fn resolve_domain(fs: &dyn Fs, domain: &str, current_host: bool) -> Result<S
     });
     Ok(match first {
         Some(name) => clean(&format!("{by_host}/{name}")),
-        None => join(&by_host, &format!("{domain}.plist")),
+        None => join(&[&by_host, &format!("{domain}.plist")]),
     })
 }
 
@@ -274,41 +275,6 @@ fn map_read_err(path: &str, source: io::Error) -> Error {
 
 fn needs_full_disk_access_path(path: &str) -> bool {
     clean(path).starts_with(&format!("{PREFERENCE_ROOT}/"))
-}
-
-/// Go's `filepath.Join` for two elements: empty elements are skipped, the result is cleaned.
-fn join(base: &str, elem: &str) -> String {
-    match (base.is_empty(), elem.is_empty()) {
-        (true, true) => String::new(),
-        (true, false) => clean(elem),
-        (false, true) => clean(base),
-        (false, false) => clean(&format!("{base}/{elem}")),
-    }
-}
-
-/// Go's `filepath.Clean` for slash-separated paths.
-fn clean(path: &str) -> String {
-    if path.is_empty() {
-        return ".".to_string();
-    }
-    let rooted = path.starts_with('/');
-    let mut out: Vec<&str> = Vec::new();
-    for part in path.split('/') {
-        match part {
-            "" | "." => {}
-            ".." if out.last().is_some_and(|l| *l != "..") => {
-                out.pop();
-            }
-            ".." if rooted => {}
-            p => out.push(p),
-        }
-    }
-    let joined = out.join("/");
-    match (rooted, joined.is_empty()) {
-        (true, _) => format!("/{joined}"),
-        (false, true) => ".".to_string(),
-        (false, false) => joined,
-    }
 }
 
 #[cfg(test)]

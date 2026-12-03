@@ -261,13 +261,6 @@ fn empty_and_age() {
     assert_eq!((f.heaviest[0].pid, f.share_pct), (2, 100.0));
 }
 
-#[test]
-fn go_base_matches_filepath_base() {
-    for (p, want) in [("", "."), ("/", "/"), ("///", "/"), ("a/b/", "b"), ("/usr/bin/x", "x"), ("x", "x")] {
-        assert_eq!(go_base(p), want, "{p:?}");
-    }
-}
-
 // #1021: a bare comm is a name, so a kernel thread keeps the '/' in its name; only a command
 // spelled as a path is cut to its base name.
 #[test]

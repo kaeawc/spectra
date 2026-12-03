@@ -64,13 +64,6 @@ fn replies_encode_without_html_escaping() {
 }
 
 #[test]
-fn quote_is_go_percent_q() {
-    assert_eq!(quote("<a&b>\u{2028}é\u{1}"), r#""<a&b>\u2028é\x01""#);
-    assert_eq!(quote("tab\there \"q\" \\"), r#""tab\there \"q\" \\""#);
-    assert_eq!(quote("\u{feff}\u{a0}"), r#""\ufeff\u00a0""#);
-}
-
-#[test]
 fn durations_print_as_go() {
     assert_eq!(go_duration(0), "0s");
     assert_eq!(go_duration(1_000_000_000), "1s");

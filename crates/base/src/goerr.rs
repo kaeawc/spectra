@@ -6,6 +6,9 @@ use std::io;
 
 mod float;
 
+pub use crate::goquote::quote;
+pub use float::underscore_ok;
+
 /// `syscall.Errno.Error()` for an OS error: the C library's message with a lowercase first
 /// letter (Go's tables are the same text), without Rust's `(os error N)` suffix. Errors that
 /// don't come from the OS print as they are.
@@ -29,8 +32,8 @@ pub fn path_error(op: &str, path: &str, e: &io::Error) -> String {
 /// The error `proc.OS.Run` returns for `name` when it could not run it: `exec`'s start errors, or
 /// the context's when the deadline killed it. A recorded error (an `Other` start error) is Go's
 /// text already.
-pub fn run_error(name: &str, e: &spectra_base::proc::RunError) -> String {
-    use spectra_base::proc::RunError;
+pub fn run_error(name: &str, e: &crate::proc::RunError) -> String {
+    use crate::proc::RunError;
     match e {
         RunError::Spawn { source, .. } if source.kind() == io::ErrorKind::Other => source.to_string(),
         RunError::Spawn { source, .. } if !name.contains('/') && source.kind() == io::ErrorKind::NotFound => {
@@ -40,6 +43,15 @@ pub fn run_error(name: &str, e: &spectra_base::proc::RunError) -> String {
         RunError::TimedOut { .. } => format!("{name}: context deadline exceeded"),
         RunError::Cancelled { .. } => format!("{name}: context canceled"),
         other => other.to_string(),
+    }
+}
+
+/// `strconv.ParseBool`.
+pub fn parse_bool(s: &str) -> Option<bool> {
+    match s {
+        "1" | "t" | "T" | "TRUE" | "true" | "True" => Some(true),
+        "0" | "f" | "F" | "FALSE" | "false" | "False" => Some(false),
+        _ => None,
     }
 }
 
@@ -149,30 +161,6 @@ pub fn parse_float(s: &str) -> Result<f64, NumError<f64>> {
     Ok(v)
 }
 
-/// `strconv.Quote` for valid UTF-8.
-pub fn quote(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\u{7}' => out.push_str("\\a"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{b}' => out.push_str("\\v"),
-            c if (c as u32) < 0x20 || c == '\u{7f}' => out.push_str(&format!("\\x{:02x}", c as u32)),
-            c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,6 +177,20 @@ mod tests {
         assert_eq!(parse_int("-9223372036854775809").expect_err("overflow").value, i64::MIN);
         assert_eq!(parse_float("1e400").expect_err("range").kind, NumErrorKind::Range);
         assert_eq!(quote("a\"b\\\n\u{1}"), r#""a\"b\\\n\x01""#);
+    }
+
+    // From the CLI flag port (goconv).
+    #[test]
+    fn parse_bool_accepts_gos_spellings() {
+        for s in ["1", "t", "T", "TRUE", "true", "True"] {
+            assert_eq!(parse_bool(s), Some(true), "{s}");
+        }
+        for s in ["0", "f", "F", "FALSE", "false", "False"] {
+            assert_eq!(parse_bool(s), Some(false), "{s}");
+        }
+        for s in ["", "yes", "tRUE", "2", "x"] {
+            assert_eq!(parse_bool(s), None, "{s}");
+        }
     }
 
     #[test]

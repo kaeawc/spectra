@@ -2,19 +2,12 @@
 //! (`ParseBool`, `ParseInt`/`ParseUint` with base 0, `ParseFloat`, `time.ParseDuration`) and
 //! printing defaults (`FormatFloat(f, 'g', -1, 64)`, `Duration.String`, `strconv.Quote`).
 
+use spectra_base::goerr::{self, NumErrorKind};
+
 /// Go's `strconv.ErrSyntax`, as the `flag` package words it.
 pub const PARSE_ERROR: &str = "parse error";
 /// Go's `strconv.ErrRange`, as the `flag` package words it.
 pub const RANGE_ERROR: &str = "value out of range";
-
-/// `strconv.ParseBool`.
-pub fn parse_bool(s: &str) -> Option<bool> {
-    match s {
-        "1" | "t" | "T" | "TRUE" | "true" | "True" => Some(true),
-        "0" | "f" | "F" | "FALSE" | "false" | "False" => Some(false),
-        _ => None,
-    }
-}
 
 /// Why a number did not parse (`strconv.NumError.Err`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,7 +64,7 @@ pub fn parse_uint(s: &str) -> Result<u64, NumError> {
         }
         n = (n * base).checked_add(d).ok_or(NumError::Range)?;
     }
-    if underscores && !underscore_ok(s) {
+    if underscores && !goerr::underscore_ok(s) {
         return Err(NumError::Syntax);
     }
     Ok(n)
@@ -96,56 +89,12 @@ pub fn parse_int(s: &str) -> Result<i64, NumError> {
     Ok(if neg { 0i64.wrapping_sub_unsigned(un) } else { un as i64 })
 }
 
-/// Go's `underscoreOK`: `_` only between digits, or right after a base prefix.
-fn underscore_ok(s: &str) -> bool {
-    let mut b = s.as_bytes();
-    if let Some(&(b'-' | b'+')) = b.first() {
-        b = &b[1..];
-    }
-    let mut saw = b'^';
-    let mut i = 0;
-    let mut hex = false;
-    if b.len() >= 2 && b[0] == b'0' && matches!(b[1].to_ascii_lowercase(), b'b' | b'o' | b'x') {
-        i = 2;
-        saw = b'0';
-        hex = b[1].eq_ignore_ascii_case(&b'x');
-    }
-    while i < b.len() {
-        let c = b[i];
-        i += 1;
-        if c.is_ascii_digit() || (hex && c.is_ascii_hexdigit()) {
-            saw = b'0';
-            continue;
-        }
-        if c == b'_' {
-            if saw != b'0' {
-                return false;
-            }
-            saw = b'_';
-            continue;
-        }
-        if saw == b'_' {
-            return false;
-        }
-        saw = b'!';
-    }
-    saw != b'_'
-}
-
-/// `strconv.ParseFloat(s, 64)` for decimal input, `inf`/`infinity` and `nan`. Go also accepts
-/// hexadecimal floats (`0x1p-2`) and `_` after a base prefix; those report a syntax error here.
+/// `strconv.ParseFloat(s, 64)`.
 pub fn parse_float(s: &str) -> Result<f64, NumError> {
-    let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
-    if unsigned.len() != s.len() && unsigned.eq_ignore_ascii_case("nan") {
-        return Err(NumError::Syntax);
-    }
-    // Rust and Go agree on the decimal grammar; Rust also takes "infinity" and "inf" any case.
-    let v: f64 = s.parse().map_err(|_| NumError::Syntax)?;
-    let literal_inf = unsigned.eq_ignore_ascii_case("inf") || unsigned.eq_ignore_ascii_case("infinity");
-    if v.is_infinite() && !literal_inf {
-        return Err(NumError::Range);
-    }
-    Ok(v)
+    goerr::parse_float(s).map_err(|e| match e.kind {
+        NumErrorKind::Syntax => NumError::Syntax,
+        NumErrorKind::Range => NumError::Range,
+    })
 }
 
 /// `strconv.FormatFloat(f, 'g', -1, 64)`: the shortest text that round-trips, in `%e` form when
@@ -195,59 +144,12 @@ pub fn format_float(f: f64) -> String {
     out
 }
 
-/// `strconv.Quote`. Go's `unicode.IsPrint` is approximated: non-ASCII control and space
-/// characters and the common format characters (zero-width and bidi controls, BOM, soft hyphen)
-/// are escaped; every other non-ASCII character is printed.
-pub fn quote(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            c if is_print(c) => out.push(c),
-            '\x07' => out.push_str("\\a"),
-            '\x08' => out.push_str("\\b"),
-            '\x0c' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\x0b' => out.push_str("\\v"),
-            c if (c as u32) < 0x20 || c == '\x7f' => out.push_str(&format!("\\x{:02x}", c as u32)),
-            c if (c as u32) < 0x10000 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push_str(&format!("\\U{:08x}", c as u32)),
-        }
-    }
-    out.push('"');
-    out
-}
-
-fn is_print(c: char) -> bool {
-    if c.is_ascii() {
-        return (' '..='~').contains(&c);
-    }
-    let format_char = matches!(c as u32, 0xad | 0x200b..=0x200f | 0x202a..=0x202e | 0x2060..=0x2064 | 0xfeff | 0xfff9..=0xfffb);
-    !c.is_control() && !c.is_whitespace() && !format_char
-}
-
 pub use spectra_base::goduration::{format_duration, parse_duration};
+pub use spectra_base::goerr::{parse_bool, quote};
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn parse_bool_accepts_gos_spellings() {
-        for s in ["1", "t", "T", "TRUE", "true", "True"] {
-            assert_eq!(parse_bool(s), Some(true), "{s}");
-        }
-        for s in ["0", "f", "F", "FALSE", "false", "False"] {
-            assert_eq!(parse_bool(s), Some(false), "{s}");
-        }
-        for s in ["", "yes", "tRUE", "2", "x"] {
-            assert_eq!(parse_bool(s), None, "{s}");
-        }
-    }
 
     // Cases from Go's strconv atoi_test.go (parseInt64BaseTests, base 0).
     #[test]
@@ -324,15 +226,5 @@ mod tests {
         for &(f, want) in cases {
             assert_eq!(format_float(f), want, "{f}");
         }
-    }
-
-    #[test]
-    fn quote_matches_go() {
-        assert_eq!(quote("0"), r#""0""#);
-        assert_eq!(quote(""), r#""""#);
-        assert_eq!(quote("a\"b\\c"), r#""a\"b\\c""#);
-        assert_eq!(quote("\n\t\x07\x01\x7f"), r#""\n\t\a\x01\x7f""#);
-        assert_eq!(quote("héllo ☺"), "\"héllo ☺\"");
-        assert_eq!(quote("\u{a0}\u{200b}\u{85}"), r#""\u00a0\u200b\u0085""#);
     }
 }

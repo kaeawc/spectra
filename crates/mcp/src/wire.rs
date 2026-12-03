@@ -12,6 +12,7 @@ use std::fmt::Write as _;
 use serde::Serialize;
 use serde_json::value::RawValue;
 use spectra_base::gojson::{GoFormatter, Layout};
+use spectra_base::goquote;
 
 /// A request id, as `jsonrpc2.MakeID` coerces it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -271,65 +272,10 @@ pub fn quote_prefix(s: &str) -> String {
 /// `strconv.QuoteRune` of `n` read as a rune, as `%q` prints an integer (Go's `%q` of an `int64`);
 /// a value that is not a Unicode scalar prints U+FFFD.
 pub fn quote_rune(n: i64) -> String {
-    let c = u32::try_from(n).ok().and_then(char::from_u32).unwrap_or('\u{fffd}');
-    let body = match c {
-        '\'' => "\\'".to_string(),
-        '\\' => "\\\\".to_string(),
-        c if is_print(c) => c.to_string(),
-        '\x07' => "\\a".to_string(),
-        '\x08' => "\\b".to_string(),
-        '\x0c' => "\\f".to_string(),
-        '\n' => "\\n".to_string(),
-        '\r' => "\\r".to_string(),
-        '\t' => "\\t".to_string(),
-        '\x0b' => "\\v".to_string(),
-        c if (c as u32) < 0x20 || c == '\x7f' => format!("\\x{:02x}", c as u32),
-        c if (c as u32) < 0x10000 => format!("\\u{:04x}", c as u32),
-        c => format!("\\U{:08x}", c as u32),
-    };
-    format!("'{body}'")
+    goquote::quote_rune(u32::try_from(n).ok().and_then(char::from_u32).unwrap_or('\u{fffd}'))
 }
 
-/// `strconv.Quote` (Go's `%q` of a string). `unicode.IsPrint` is approximated as in the CLI's
-/// flag port: non-ASCII control and space characters and the common format characters are
-/// escaped, every other non-ASCII character is printed.
-pub fn quote(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            c if is_print(c) => out.push(c),
-            '\x07' => out.push_str("\\a"),
-            '\x08' => out.push_str("\\b"),
-            '\x0c' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\x0b' => out.push_str("\\v"),
-            c if (c as u32) < 0x20 || c == '\x7f' => {
-                let _ = write!(out, "\\x{:02x}", c as u32);
-            }
-            c if (c as u32) < 0x10000 => {
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => {
-                let _ = write!(out, "\\U{:08x}", c as u32);
-            }
-        }
-    }
-    out.push('"');
-    out
-}
-
-fn is_print(c: char) -> bool {
-    if c.is_ascii() {
-        return (' '..='~').contains(&c);
-    }
-    let format_char = matches!(c as u32, 0xad | 0x200b..=0x200f | 0x202a..=0x202e | 0x2060..=0x2064 | 0xfeff | 0xfff9..=0xfffb);
-    !c.is_control() && !c.is_whitespace() && !format_char
-}
+pub use spectra_base::goquote::quote;
 
 /// Go's `time.Duration.String` for a whole number of nanoseconds (`1s`, `1.5ms`, `1m0s`).
 pub fn go_duration(ns: i64) -> String {

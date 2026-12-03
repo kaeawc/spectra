@@ -57,7 +57,7 @@ pub mod devices;
 pub mod diskusage;
 pub mod focus;
 pub mod fswatch;
-pub mod goerr;
+pub use spectra_base::goerr;
 pub mod gosort;
 pub mod helperclient;
 pub mod hostload;

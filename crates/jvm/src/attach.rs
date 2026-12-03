@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use spectra_base::env::Env;
 use spectra_base::fs::Fs;
 use spectra_base::gojson;
+use spectra_base::gopath;
 use spectra_base::hostos::Kind;
 
 /// A coarse runtime classification (Go's `Runtime`).
@@ -140,8 +141,8 @@ pub fn classify(p: &Process, probes: &dyn Probes, os: Kind) -> Classification {
 fn names(p: &Process) -> Vec<String> {
     let argv0 = p.command_line.split_whitespace().next().unwrap_or("");
     let mut out = Vec::new();
-    for raw in [go_base(&p.executable_path), go_base(argv0), p.command.as_str()] {
-        let n = raw.strip_prefix('-').unwrap_or(raw).to_lowercase();
+    for raw in [gopath::base(&p.executable_path), gopath::base(argv0), p.command.clone()] {
+        let n = raw.strip_prefix('-').unwrap_or(&raw).to_lowercase();
         if !n.is_empty() && n != "." && !out.contains(&n) {
             out.push(n);
         }
@@ -164,7 +165,7 @@ fn detect(p: &Process, probes: &dyn Probes, os: Kind) -> (&'static str, &'static
 /// command line and the short command.
 fn detect_by_command_line(p: &Process, probes: &dyn Probes) -> (&'static str, &'static str) {
     let hay = format!("{} {} {}", p.executable_path, p.command_line, p.command).to_lowercase();
-    let base = go_base(&p.executable_path).to_lowercase();
+    let base = gopath::base(&p.executable_path).to_lowercase();
     let mono = MONO_NAMES.contains(&base.as_str()) || MONO_NAMES.contains(&p.command.to_lowercase().as_str());
     if base == "dotnet" || hay.contains("/dotnet ") || hay.contains("mono-sgen") || mono {
         return (RUNTIME_DOTNET, "executable is the .NET/Mono runtime");
@@ -224,18 +225,6 @@ fn detect_by_names(p: &Process, probes: &dyn Probes) -> (&'static str, &'static 
         return (RUNTIME_GO, "executable carries Go build info");
     }
     (RUNTIME_NATIVE, "no managed-runtime signal; treated as a native binary")
-}
-
-/// Go's `filepath.Base`: the last element, `.` for an empty path.
-fn go_base(path: &str) -> &str {
-    let trimmed = path.trim_end_matches('/');
-    if path.is_empty() {
-        return ".";
-    }
-    if trimmed.is_empty() {
-        return "/";
-    }
-    trimmed.rsplit('/').next().unwrap_or(trimmed)
 }
 
 fn cap(name: &str, how: String) -> Capability {

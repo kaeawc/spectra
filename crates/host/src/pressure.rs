@@ -9,7 +9,7 @@
 
 mod assess;
 pub mod container;
-pub mod gopath;
+pub use spectra_base::gopath;
 
 use std::collections::HashMap;
 use std::fmt;
