@@ -206,10 +206,14 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         }
     };
     // A tracker's baseline replaces the sleep, so before_sleep does not run; the first cpu.stat
-    // is then the one the tracker took with that baseline, if it watched this cgroup.
+    // is then the one the tracker took with that baseline. A baseline without an entry for this
+    // cgroup predates its watch (a warm tracker, or an idle exit that cleared the watched set
+    // after `watch_cgroup_cpu`), so it counts as no baseline and this call samples by sleeping
+    // instead of judging pressure only (#1096).
     let baseline = |w: Duration| {
         let b = deps.baseline.and_then(|f| f(w))?;
-        if let Some(r) = cpu_src.as_ref().and_then(|src| b.cgroup_cpu.get(&src.stat_dir)) {
+        if let Some(src) = cpu_src.as_ref() {
+            let r = b.cgroup_cpu.get(&src.stat_dir)?;
             first_stat.set(Some((r.stat, r.at.as_nanosecond())));
         }
         Some(b)

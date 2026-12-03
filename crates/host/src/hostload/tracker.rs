@@ -3,7 +3,7 @@
 //! window. It reads only while in use: the first [`Tracker::baseline`] call starts a reading
 //! loop that stops once nobody has asked for `idle`. Off Linux it does nothing.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -31,8 +31,11 @@ const MAX_WATCHED_CGROUPS: usize = 64;
 #[derive(Default)]
 struct State {
     ring: Vec<Baseline>,
-    /// Cgroup directories whose `cpu.stat` each reading also takes.
-    cgroups: BTreeSet<String>,
+    /// Cgroup directories whose `cpu.stat` each reading also takes, each with the tick of its
+    /// latest watch; at the cap the smallest tick is evicted.
+    cgroups: BTreeMap<String, u64>,
+    /// Counts watches, so recency needs no wall clock.
+    tick: u64,
     last_use: Option<Timestamp>,
     running: bool,
 }
@@ -102,22 +105,28 @@ impl Tracker {
         None
     }
 
-    /// Adds `dir` to the cgroup directories whose `cpu.stat` every later reading takes, so a
+    /// Adds `dir` (or refreshes it) in the cgroup directories whose `cpu.stat` every later reading takes, so a
     /// later [`Tracker::baseline`] carries an earlier `cpu.stat` for it. Off Linux it does nothing.
     pub fn watch_cgroup_cpu(&self, dir: &str) {
         if self.os.resolve() != Kind::Linux {
             return;
         }
         let mut st = lock(&self.state);
-        if st.cgroups.len() < MAX_WATCHED_CGROUPS || st.cgroups.contains(dir) {
-            st.cgroups.insert(dir.to_string());
+        st.tick += 1;
+        let tick = st.tick;
+        if st.cgroups.len() >= MAX_WATCHED_CGROUPS
+            && !st.cgroups.contains_key(dir)
+            && let Some(oldest) = st.cgroups.iter().min_by_key(|(_, t)| **t).map(|(d, _)| d.clone())
+        {
+            st.cgroups.remove(&oldest);
         }
+        st.cgroups.insert(dir.to_string(), tick);
     }
 
     /// Takes one reading now and drops readings older than `keep`.
     pub fn record(&self) {
         let times = self.read_all();
-        let dirs = lock(&self.state).cgroups.clone();
+        let dirs: Vec<String> = lock(&self.state).cgroups.keys().cloned().collect();
         let cgroup_cpu = dirs
             .into_iter()
             .filter_map(|d| read_cpu_stat(self.fs.as_ref(), &d).map(|stat| (d, CpuStatReading { stat, at: self.clock.now() })))
