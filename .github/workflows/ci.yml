@@ -365,6 +365,8 @@ jobs:
           shared-key: static-analysis
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
+      - name: TEMP corrupt one rmeta (revert before merge)
+        run: f=$(find target -name '*.rmeta' | head -1); echo "truncating $f"; [ -n "$f" ] && : > "$f"
       - run: ./scripts/cargo-cold-retry.sh cargo clippy --locked --all-targets --all-features --profile ci -- -D warnings
 
   # cargo deny (deny.toml) reads Cargo.lock only: no compilation.
