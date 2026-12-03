@@ -94,8 +94,10 @@ matches the implemented code path and keeps root installation explicit.
 Tag-driven archive publication and manifest verification are documented in
 [Releasing Spectra](../operations/releasing.md).
 
-`make release-check` remains usable for source-build readiness without Apple
-credentials. When `SPECTRA_SIGN_IDENTITY` is set, it signs `spectra` and
+The release workflow's `codesign` job (`.github/workflows/release.yml`) is the
+signing and notarization path for tagged releases; see "Prebuilt archives"
+below. `make release-check` remains the local readiness check and is usable for
+source-build readiness without Apple credentials. When `SPECTRA_SIGN_IDENTITY` is set, it signs `spectra` and
 `spectra-helper` with hardened runtime and verifies the helper's Developer ID
 chain. When notary credentials are also present, it submits the signed binaries
 to Apple notarization:
@@ -143,8 +145,22 @@ sudo spectra install-helper
 ```
 
 Each release renders the formula with the archive checksums and attaches it
-as `spectra.rb`; copying it into the tap repository is a manual step (see
-`packaging/release/README.md`).
+as `spectra.rb`. For stable tags the release workflow then publishes it to the
+tap itself; nothing is copied by hand:
+
+1. `homebrew-verify` runs `scripts/release-brew-check.sh` against the
+   published archives: `brew audit --strict --online`, `brew install` and
+   `brew test`. When the darwin binaries were signed, it also checks that the
+   installed binaries carry a Developer ID signature.
+2. `homebrew-tap` then runs `scripts/release-tap.sh`, which pushes
+   `Formula/spectra.rb` to `kaeawc/homebrew-tap` using the
+   `HOMEBREW_TAP_DEPLOY_KEY` deploy key from the `release` environment.
+
+Prerelease tags (`vX.Y.Z-<pre>`) are not verified or pushed. The tap job runs
+after the GitHub release is published, so a revoked key fails that job without
+holding back the release. When the deploy key is not set, the `codesign`
+job's secrets preflight warns and the tap job is skipped. See
+`packaging/release/README.md` for the operator steps.
 
 ## Prebuilt archives
 
@@ -175,6 +191,30 @@ Signed archives can be submitted with:
 NOTARY_PROFILE=spectra-notary make notarize
 ```
 
+`make notarize` unpacks the darwin archives in `dist/`, zips the signed
+binaries (notarytool accepts zip, dmg and pkg, not `.tar.gz`), submits the zip,
+and fails unless Apple returns `Accepted`. Credentials are either
+`NOTARY_PROFILE` or an App Store Connect API key given as `NOTARY_KEY_PATH`,
+`NOTARY_KEY_ID` and, for team keys, `NOTARY_ISSUER`.
+
+In the release workflow, the `codesign` job (tag pushes only, in the `release`
+environment) does this in CI. When the owner has created the signing secrets
+(`MACOS_SIGNING_P12_BASE64`, `MACOS_SIGNING_P12_PASSWORD`,
+`APPSTORE_CONNECT_API_KEY_P8`, `APPSTORE_CONNECT_API_KEY_ID`, plus
+`APPSTORE_CONNECT_API_ISSUER_ID` for a team key), it imports the identity into
+a temporary keychain, signs `spectra`, `spectra-mcp` and `spectra-helper` and
+the desktop `Spectra.app` with a Developer ID identity, the hardened runtime
+and a secure timestamp, repacks the archives, rewrites the checksums, and
+notarizes the result. Bare binaries cannot be stapled, so Gatekeeper checks the
+notarization ticket online; a final `spctl` check only warns, because that
+lookup can lag the notary's verdict.
+
+Without any of those secrets the job passes the archives through with only the
+linker's ad-hoc signature and a warning, unless the repository variable
+`SPECTRA_REQUIRE_MACOS_SIGNING` is `true`, which makes it fail. Setting only
+some of the secrets is always an error. The job runs before anything is
+published, so a failure there publishes nothing.
+
 The desktop app (`desktop/`) ships in the same release as
 `spectra-desktop_<tag>_darwin_<arch>.tar.gz`, holding a `Spectra.app` bundle rather than bare
 binaries. `scripts/dist-desktop.sh` builds it, and the release workflow signs and notarizes it
@@ -184,7 +224,8 @@ attestations and SBOM sit beside the CLI archives'; it is not in the signed rele
 which lists one CLI artifact per platform.
 
 The repo cannot provide Developer ID credentials or a notary keychain
-profile. Those remain release-owner inputs. A future cask can either
+profile. Those remain release-owner inputs, so a release is Developer ID signed
+and notarized only once the owner has created them. A future cask can either
 point at these signed archives or wrap the same binaries in a pkg/app
 container if helper identity verification moves to
 `SMAppService.daemon` or `SMJobBless`.
