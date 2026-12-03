@@ -405,9 +405,21 @@ pub const HOSTS_DEFAULTS_DARWIN: HostsDefaults = &[("127.0.0.1", None), ("255.25
 /// The stock entries on common Linux distributions; the well-known IPv6 addresses only with
 /// their stock aliases.
 pub const HOSTS_DEFAULTS_LINUX: HostsDefaults = &[
-    ("127.0.0.1", Some(&["localhost", "localhost.localdomain"])),
+    ("127.0.0.1", Some(&["localhost", "localhost.localdomain", "localhost4", "localhost4.localdomain4"])),
     ("127.0.1.1", None),
-    ("::1", Some(&["localhost", "ip6-localhost", "ip6-loopback", "localhost.localdomain"])),
+    (
+        "::1",
+        Some(&[
+            "localhost",
+            "ip6-localhost",
+            "ip6-loopback",
+            "ipv6-localhost",
+            "ipv6-loopback",
+            "localhost.localdomain",
+            "localhost6",
+            "localhost6.localdomain6",
+        ]),
+    ),
     ("fe00::", Some(&["ip6-localnet"])),
     ("ff00::", Some(&["ip6-mcastprefix"])),
     ("ff02::1", Some(&["ip6-allnodes"])),
