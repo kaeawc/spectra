@@ -20,6 +20,9 @@ use super::*;
 struct PhaseFs {
     files: Mutex<BTreeMap<String, Vec<u8>>>,
     denied: Mutex<Vec<String>>,
+    /// Directories whose next listing fails once with ENOENT, as a `/proc` task listing can
+    /// while a thread exits.
+    fail_once: Mutex<Vec<String>>,
 }
 
 impl PhaseFs {
@@ -48,6 +51,12 @@ impl Fs for PhaseFs {
 
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         let p = self.check(path)?;
+        let mut once = self.fail_once.lock().expect("lock");
+        if let Some(i) = once.iter().position(|d| *d == p) {
+            once.remove(i);
+            return Err(io::Error::from_raw_os_error(2));
+        }
+        drop(once);
         let prefix = format!("{p}/");
         let files = self.files.lock().expect("lock");
         let mut out: BTreeMap<String, FileType> = BTreeMap::new();
@@ -401,6 +410,24 @@ fn missing_optional_files_degrade_quietly() {
     let r = inspect(9, &options(&e, "")).expect("inspect");
     assert_eq!((r.verdict.as_str(), r.fds.count, r.io), (KIND_IDLE, 0, None));
     assert!(!r.notes.is_empty(), "unreadable fd table should be noted");
+}
+
+#[test]
+fn a_task_listing_that_fails_once_is_retried() {
+    let p = Proc { pid: 14, threads: vec![thr(14, "a", "S")], ..Proc::default() };
+    let e = env(proc_files(&p), None);
+    e.fs.fail_once.lock().expect("lock").push(format!("{ROOT}/14/task"));
+    let r = inspect(14, &options(&e, "")).expect("inspect");
+    assert_eq!(r.thread_count, 1);
+}
+
+#[test]
+fn a_task_listing_that_keeps_failing_is_no_process() {
+    let p = Proc { pid: 15, threads: vec![thr(15, "a", "S")], ..Proc::default() };
+    let e = env(proc_files(&p), None);
+    let task = format!("{ROOT}/15/task");
+    e.fs.fail_once.lock().expect("lock").extend([task.clone(), task]);
+    assert!(inspect(15, &options(&e, "")).expect_err("gone").is_no_process());
 }
 
 #[test]

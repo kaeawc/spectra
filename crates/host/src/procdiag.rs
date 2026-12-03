@@ -281,8 +281,11 @@ fn take_sample(o: &Resolved<'_>, clock: &dyn Clock, pid: i64) -> Result<ProcSamp
     if let Some(st) = parse_stat(&stat) {
         (s.proc_name, s.state) = (st.comm, st.state);
     }
+    let task_dir = join(&[&base, "task"]);
+    // A thread exiting while the kernel lists them can fail one listing of a live process.
     let entries =
-        o.fs.read_dir(Path::new(&join(&[&base, "task"])))
+        o.fs.read_dir(Path::new(&task_dir))
+            .or_else(|_| o.fs.read_dir(Path::new(&task_dir)))
             .map_err(|_| Error::NoProcess { context: format!("list threads of pid {pid}") })?;
     let mut denied = BTreeSet::new();
     for e in entries {
