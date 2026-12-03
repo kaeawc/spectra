@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use jiff::Timestamp;
 use serde::Serialize;
+use spectra_base::goduration::{format_duration, round};
 use spectra_base::gojson::{Encoder, GoDuration, GoTime};
-use spectra_daemon::goduration::{format_duration, round};
 use spectra_daemon::hostwatch::{Alert, Event, Sample, SpawnState};
 use spectra_daemon::stop::Stop;
 use spectra_daemon::watchclient::{self, WatchClient};

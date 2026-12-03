@@ -13,9 +13,9 @@ use spectra_host::hostload::ReportOptions as LoadOptions;
 use spectra_host::idle::ReportOptions as IdleOptions;
 
 use super::{METHOD_IDLE, METHOD_LOAD};
-use crate::goduration::format_duration;
 use crate::rpc::{Kind, Scalar, Spec, decode_scalars, raw_params};
 use crate::server::{HandlerError, HandlerResult, Request, Server, Signal};
+use spectra_base::goduration::format_duration;
 
 /// How long one load report may run before its sleeps are cut short (Go's `loadReportTimeout`).
 const LOAD_REPORT_TIMEOUT: Duration = Duration::from_secs(30);

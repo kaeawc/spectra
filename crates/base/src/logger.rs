@@ -282,6 +282,13 @@ fn text_string(out: &mut String, s: &str) {
     }
 }
 
+/// `strconv.Quote` of `s` as a new string.
+pub(crate) fn go_quote_string(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    go_quote(&mut out, s);
+    out
+}
+
 /// `strconv.Quote`: double quotes, `\a \b \f \n \r \t \v`, `\xNN` for other ASCII controls and
 /// DEL, `\uNNNN` or `\UNNNNNNNN` for runes Go does not print.
 fn go_quote(out: &mut String, s: &str) {

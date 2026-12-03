@@ -18,9 +18,9 @@ use spectra_base::proc::CancelToken;
 use crate::bounded::{Messages, bounded, bounded_with};
 use crate::cache::{Cached, CollectFn, Policy};
 use crate::daemonhost::cached_rpc;
-use crate::goduration::format_duration;
 use crate::rpc::{Kind, Scalar, Spec, decode_scalars};
 use crate::server::{HandlerError, HandlerResult, Request, Server};
+use spectra_base::goduration::format_duration;
 
 pub const METHOD_LIST: &str = "jvm.list";
 pub const METHOD_EXPLAIN: &str = "jvm.explain";

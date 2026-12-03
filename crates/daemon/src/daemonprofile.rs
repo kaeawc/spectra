@@ -27,10 +27,10 @@ use spectra_base::idgen::IdGen;
 use spectra_base::proc::CancelToken;
 use spectra_host::goerr::quote;
 
-use crate::goduration::format_duration;
 use crate::rpc::{Kind, Scalar, Spec, decode_scalars};
 use crate::server::{HandlerError, HandlerResult, Request, Server, reply};
 use crate::stop::{Stop, join_within};
+use spectra_base::goduration::format_duration;
 
 /// Starts a capture job and returns its record.
 pub const METHOD_START: &str = "profile.start";

@@ -288,7 +288,7 @@ impl SourceFailure {
             SourceFailure::Expired => {
                 format!(
                     "jvm history pass exceeded {}: jvm history collect: context deadline exceeded",
-                    crate::goduration::format_duration(spectra_base::gojson::GoDuration::from_std(timeout))
+                    spectra_base::goduration::format_duration(spectra_base::gojson::GoDuration::from_std(timeout))
                 )
             }
             SourceFailure::Other(e) => e.clone(),
