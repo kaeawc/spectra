@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use spectra_base::fs::FileType;
+
 use super::runtime::{resolve_links, under};
 use super::{Resolved, RuntimeInstall};
 use crate::pressure::gopath;
@@ -50,13 +52,23 @@ pub(super) fn mark_selected(r: &Resolved<'_>, tool: &Tool, active: &str, out: &m
         if let Some(v) = volta_selected(r) {
             mark("volta", join(&[home, ".volta", "tools", "image", "node", &v]));
         }
-    } else if active.contains("/fnm_multishells/") || super::runtime::manager_roots(home).iter().any(|root| under(active, root)) {
-        // A link into the selected version (fnm's multishell dirs): compare the real binaries.
+    } else if active.contains("/fnm_multishells/") {
+        // A link into the selected version: compare the real binaries, and mark one row.
         let target = resolve_links(r.fs, active);
-        for i in out.iter_mut().filter(|i| resolve_links(r.fs, &i.path) == target) {
-            i.active = true;
+        let hits: Vec<usize> = (0..out.len()).filter(|&i| resolve_links(r.fs, &out[i].path) == target).collect();
+        if let Some(&i) = hits.iter().find(|&&i| names_exact_version(&out[i].path)).or(hits.first()) {
+            out[i].active = true;
         }
     }
+}
+
+/// Whether a path component is a full version (`20.11.0`, `v20.11.0`), not an alias such as `20`
+/// or `latest`.
+fn names_exact_version(path: &str) -> bool {
+    path.split('/').any(|c| {
+        let parts: Vec<&str> = c.strip_prefix('v').unwrap_or(c).split('.').collect();
+        parts.len() >= 3 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+    })
 }
 
 /// The working directory and its parents, nearest first, stopping at home (or `/` outside it).
@@ -96,39 +108,96 @@ fn asdf_selected(r: &Resolved<'_>, tool: &Tool) -> Option<String> {
     dirs.iter().find_map(|d| read(r, &join(&[d, ".tool-versions"])).and_then(|s| tool_versions(&s, &[tool.asdf]))).and_then(pinned)
 }
 
-/// mise: `MISE_<TOOL>_VERSION`, then the nearest config naming the tool, then the global config.
+/// mise: `MISE_<TOOL>_VERSION`, then the nearest directory whose config names the tool (its files
+/// in mise's precedence order), then the global config.
 fn mise_selected(r: &Resolved<'_>, tool: &Tool) -> Option<String> {
     let var = r.getenv(&format!("MISE_{}_VERSION", tool.mise[0].to_uppercase()));
     if !var.is_empty() {
         return pinned(var);
     }
+    let envs: Vec<String> = r.getenv("MISE_ENV").split(',').map(str::trim).filter(|e| !e.is_empty()).rev().map(str::to_string).collect();
     let mut dirs = search_dirs(r);
     dirs.push(r.home.clone());
     let local = dirs.iter().find_map(|d| {
-        ["mise.local.toml", ".mise.local.toml", "mise.toml", ".mise.toml"]
+        mise_files(r, d, &envs)
             .iter()
-            .find_map(|f| read(r, &join(&[d, f])).and_then(|s| mise_toml(&s, tool.mise)))
-            .or_else(|| read(r, &join(&[d, ".tool-versions"])).and_then(|s| tool_versions(&s, tool.mise)))
+            .find_map(|f| read(r, f).and_then(|s| mise_toml(&s, tool.mise)))
+            .or_else(|| read(r, &join(&[d, ".tool-versions"])).and_then(|s| tool_versions(&s, tool.mise).map(Some)))
     });
     let config = match r.getenv("XDG_CONFIG_HOME") {
         x if x.starts_with('/') => x,
         _ => join(&[&r.home, ".config"]),
     };
-    local.or_else(|| read(r, &join(&[&config, "mise", "config.toml"])).and_then(|s| mise_toml(&s, tool.mise))).and_then(pinned)
+    local.or_else(|| read(r, &join(&[&config, "mise", "config.toml"])).and_then(|s| mise_toml(&s, tool.mise))).flatten().and_then(pinned)
 }
 
-/// volta: the nearest `package.json`'s `volta.node` pin, else the default platform's node.
+/// The TOML config files mise reads in `dir`, highest precedence first: environment-local, local,
+/// environment, then shared files (`envs` is `MISE_ENV`, last listed first).
+fn mise_files(r: &Resolved<'_>, dir: &str, envs: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for env in envs {
+        names.extend([format!(".mise.{env}.local.toml"), format!("mise.{env}.local.toml")]);
+    }
+    for f in [
+        ".mise.local.toml",
+        "mise.local.toml",
+        "mise/config.local.toml",
+        ".mise/config.local.toml",
+        ".config/mise.local.toml",
+        ".config/mise/config.local.toml",
+    ] {
+        names.push(f.to_string());
+    }
+    for env in envs {
+        names.extend([format!(".mise.{env}.toml"), format!("mise.{env}.toml")]);
+    }
+    let mut files: Vec<String> = names.iter().map(|n| join(&[dir, n])).collect();
+    files.extend([".mise.toml", "mise.toml", "mise/config.toml"].map(|n| join(&[dir, n])));
+    files.extend(conf_d(r, &join(&[dir, "mise", "conf.d"])));
+    files.push(join(&[dir, ".mise", "config.toml"]));
+    files.extend(conf_d(r, &join(&[dir, ".mise", "conf.d"])));
+    files.extend([".config/mise.toml", ".config/mise/mise.toml", ".config/mise/config.toml"].map(|n| join(&[dir, n])));
+    files.extend(conf_d(r, &join(&[dir, ".config", "mise", "conf.d"])));
+    files
+}
+
+/// A `conf.d` directory's fragments, highest precedence first: they load alphabetically, folder
+/// fragments (`*/mise.toml`) after single files, and a later file overrides an earlier one.
+fn conf_d(r: &Resolved<'_>, dir: &str) -> Vec<String> {
+    let Ok(mut entries) = r.fs.read_dir(Path::new(dir)) else { return Vec::new() };
+    entries.sort_by(|a, b| b.name.cmp(&a.name));
+    let folders =
+        entries.iter().filter(|e| matches!(e.file_type, FileType::Dir | FileType::Symlink)).map(|e| join(&[dir, &e.name, "mise.toml"]));
+    let files = entries.iter().filter(|e| e.file_type != FileType::Dir && e.name.ends_with(".toml")).map(|e| join(&[dir, &e.name]));
+    folders.chain(files).collect()
+}
+
+/// volta: the nearest `package.json`'s `volta.node` pin, following `volta.extends`, else the
+/// default platform's node. An `extends` that cannot be followed selects nothing.
 fn volta_selected(r: &Resolved<'_>) -> Option<String> {
-    if let Some(pkg) = search_dirs(r).iter().find_map(|d| read(r, &join(&[d, "package.json"]))) {
-        let v: serde_json::Value = serde_json::from_str(&pkg).ok()?;
-        if let Some(node) = v.pointer("/volta/node").and_then(|n| n.as_str()) {
-            return pinned(node.to_string());
+    if let Some(mut path) = search_dirs(r).iter().map(|d| join(&[d, "package.json"])).find(|p| read(r, p).is_some()) {
+        let mut seen: Vec<String> = Vec::new();
+        loop {
+            let v: serde_json::Value = serde_json::from_str(&read(r, &path)?).ok()?;
+            if let Some(node) = v.pointer("/volta/node").and_then(|n| n.as_str()) {
+                return pinned(node.to_string());
+            }
+            let Some(ext) = v.pointer("/volta/extends") else { break };
+            seen.push(path.clone());
+            let ext = ext.as_str()?;
+            path = if ext.starts_with('/') { join(&[ext]) } else { join(&[&gopath::dir(&path), ext]) };
+            if seen.contains(&path) || seen.len() > VOLTA_EXTENDS_HOPS {
+                return None;
+            }
         }
     }
     let platform = read(r, &join(&[&r.home, ".volta", "tools", "user", "platform.json"]))?;
     let v: serde_json::Value = serde_json::from_str(&platform).ok()?;
     pinned(v.pointer("/node/runtime")?.as_str()?.to_string())
 }
+
+/// How many `volta.extends` links are followed before giving up.
+const VOLTA_EXTENDS_HOPS: usize = 4;
 
 /// The first version a `.tool-versions` file lists for any of `names`.
 pub(super) fn tool_versions(data: &str, names: &[&str]) -> Option<String> {
@@ -140,13 +209,17 @@ pub(super) fn tool_versions(data: &str, names: &[&str]) -> Option<String> {
 }
 
 /// The version a `mise.toml` `[tools]` table gives any of `names`: `node = "20"`, the first of
-/// `node = ["20", "18"]`, `node = { version = "20" }`, or `version` under `[tools.node]`.
-pub(super) fn mise_toml(data: &str, names: &[&str]) -> Option<String> {
+/// `node = ["20", "18"]` (on one line or several), `node = { version = "20" }`, or `version` under
+/// `[tools.node]`. `None` when the file does not name the tool; `Some(None)` when it does but the
+/// value cannot be read, so the file still decides and nothing is guessed.
+pub(super) fn mise_toml(data: &str, names: &[&str]) -> Option<Option<String>> {
     let mut table = String::new();
-    for line in data.lines() {
+    let mut lines = data.lines();
+    while let Some(line) = lines.next() {
         let line = line.trim();
         if line.starts_with('[') {
-            table = line.trim_matches(|c| c == '[' || c == ']').trim().to_string();
+            let header = line.split('#').next().unwrap_or_default().trim();
+            table = header.trim_matches(|c| c == '[' || c == ']').trim().to_string();
             continue;
         }
         let Some((key, value)) = line.split_once('=') else { continue };
@@ -160,14 +233,29 @@ pub(super) fn mise_toml(data: &str, names: &[&str]) -> Option<String> {
             continue;
         }
         let value = match value.strip_prefix('{') {
-            Some(inline) => inline.split_once("version")?.1.split_once('=')?.1,
+            Some(inline) => inline.split_once("version").and_then(|(_, v)| v.split_once('=')).map_or("", |(_, v)| v),
             None => value,
         };
-        return first_quoted(value);
+        if let Some(v) = first_quoted(value) {
+            return Some(Some(v));
+        }
+        if !value.starts_with('[') || value.contains(']') {
+            return Some(None);
+        }
+        // A multi-line array: its first quoted item.
+        for next in lines.by_ref() {
+            let next = next.split('#').next().unwrap_or_default();
+            if let Some(v) = first_quoted(next) {
+                return Some(Some(v));
+            }
+            if next.contains(']') {
+                break;
+            }
+        }
+        return Some(None);
     }
     None
 }
-
 /// The contents of the first quoted string in `s`.
 fn first_quoted(s: &str) -> Option<String> {
     let start = s.find(['"', '\''])?;
