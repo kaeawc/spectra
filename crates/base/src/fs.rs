@@ -112,7 +112,13 @@ impl Fs for OsFs {
         for entry in std::fs::read_dir(path)? {
             let entry = entry?;
             let Ok(name) = entry.file_name().into_string() else { continue };
-            out.push(DirEntry { name, file_type: file_type(entry.file_type()?) });
+            // An entry removed between the listing and its lstat (a /proc thread that exited)
+            // is skipped rather than failing the whole listing.
+            let ft = match entry.file_type() {
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                r => r?,
+            };
+            out.push(DirEntry { name, file_type: file_type(ft) });
         }
         Ok(out)
     }
