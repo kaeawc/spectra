@@ -101,10 +101,7 @@ pub(super) fn tool(deps: &Deps, ctx: &CallCtx, raw: Option<&RawValue>) -> ToolRe
         Ok(a) => a,
         Err(e) => return tool_error(e),
     };
-    if let Some(res) = deps.darwin_only(
-        "app-bundle inspection",
-        "app inspection reads macOS .app bundles, Mach-O binaries, code signatures, and the TCC database; it has no equivalent on this OS",
-    ) {
+    if let Some(res) = deps.command_gate(&spectra_cli::inspect::COMMAND) {
         return res;
     }
     let (scan_all, deep) = (a.bool("scan_all"), a.bool("deep"));

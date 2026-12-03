@@ -26,6 +26,7 @@ use serde::Serialize;
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_cli::api::Ctx;
+use spectra_cli::command::Command;
 
 use crate::artifacts::Artifacts;
 use crate::daemon::Link;
@@ -85,6 +86,13 @@ impl Deps {
     /// Go's `darwinOnlyTool`: the structured unsupported answer off macOS, `None` on it.
     pub fn darwin_only(&self, feature: &str, hint: &str) -> Option<ToolResult> {
         (self.os() != Kind::Darwin).then(|| unsupported(&Unsupported::new(feature, self.os()), hint))
+    }
+
+    /// The macOS-only gate of the CLI command `cmd` stands for, from its descriptor: the same
+    /// unsupported answer as [`Deps::darwin_only`] off macOS when that command is macOS-only.
+    pub fn command_gate(&self, cmd: &Command) -> Option<ToolResult> {
+        let d = cmd.darwin_gate()?;
+        self.darwin_only(d.feature, d.hint)
     }
 
     /// `{"summary":...,"raw":...,"timestamp":...}` as an indented tool result.

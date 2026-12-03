@@ -19,6 +19,7 @@ use spectra_host::owner::{Deadline, Finder};
 use spectra_host::process::{self, CollectOptions, NoDetails};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::{FlagSet, Value, goconv};
 
 pub use spectra_host::idle::{Report, ReportOptions as Options};
@@ -160,6 +161,26 @@ impl Value for StringList {
         self.0.borrow().join(",")
     }
 }
+
+/// The `idle` command.
+pub const COMMAND: Command =
+    Command::new("idle", 470, "Find long-idle holders under a root: alive, near 0% CPU, no busy descendants (exit 3 when found)", run)
+        .interfaces(&[Interface::json(
+            150,
+            "idle",
+            "spectra.idle",
+            1,
+            &[
+                "idle",
+                "--json",
+                "[--root <dir>]...",
+                "[--pids <pid,...>]",
+                "[--min-age <duration>]",
+                "[--max-cpu <pct>]",
+                "[--window <duration>]",
+                "[--timeout <duration>]",
+            ],
+        )]);
 
 /// Go's `runIdle`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

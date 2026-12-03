@@ -15,6 +15,7 @@ use spectra_store::dbinspect::{
 };
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::dispatch::not_yet_ported;
 use crate::flags::FlagSet;
 use crate::network::top::human_size;
@@ -24,6 +25,10 @@ use crate::storage::encode;
 const DSN_USAGE: &str = "Connection string (default: SPECTRA_DB_DSN, DATABASE_URL, then PG* env vars)";
 const SCHEMA_USAGE: &str = "Limit to one schema (default: all user schemas)";
 const JSON_USAGE: &str = "Emit JSON instead of a human summary";
+
+/// The `db` command.
+pub const COMMAND: Command =
+    Command::new("db", 50, "Discover and inspect databases apps connect to (read-only; postgres, mysql, sqlite, mongodb, redis)", run);
 
 /// Go's `runDB`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

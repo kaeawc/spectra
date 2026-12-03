@@ -14,6 +14,7 @@ use spectra_host::pressure::gopath;
 use spectra_host::process::CollectOptions;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// What `spectra fswatch` watches.
@@ -151,6 +152,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<WatchResult, fswatch::TakeEr
 
 const USAGE: &str =
     "usage: spectra fswatch <path> [--duration 30s] [--interval 1s] [--top 10] [--max-entries N] [--holders-timeout 10s] [--json]";
+
+/// The `fswatch` command.
+pub const COMMAND: Command =
+    Command::new("fswatch", 150, "Watch a directory tree by polling and report which files and directories keep changing", run);
 
 /// Go's `runFswatch`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -4,7 +4,11 @@
 use spectra_store::store::SnapshotRow;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::snapshot;
+
+/// The `baseline` command.
+pub const COMMAND: Command = Command::new("baseline", 300, "Manage baseline snapshots (list, drop)", run);
 
 /// Go's `runSnapshotBaseline` registered as `baseline`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -10,6 +10,7 @@ use spectra_base::gojson::{Encoder, GoDuration, GoTime};
 use spectra_macos::updates::{self, HistoryQuery, InstallHistory, LogError, LogResult, Query};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -62,6 +63,10 @@ pub fn collect_history(ctx: &Ctx, opts: &HistoryOptions) -> Result<InstallHistor
     let q = HistoryQuery { since: (opts.since.0 > 0).then(|| ago(now, opts.since)), source: opts.source.clone(), grep: opts.grep.clone() };
     updates::filter_history(&history, &q).map_err(|message| HistoryError { message, code: 2 })
 }
+
+/// The `updates` command.
+pub const COMMAND: Command =
+    Command::new("updates", 200, "Show macOS install/update log entries", run).macos_only("macOS install history", "");
 
 /// Go's `runUpdatesWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

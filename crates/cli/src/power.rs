@@ -29,6 +29,7 @@ use spectra_host::sysinfo::rusage::{EnergyDelta, EnergySampler, SampleError, ran
 use spectra_host::sysinfo::tasks::{self, PowermetricsTasks};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 pub use spectra_host::powerlog::Report as LogReport;
@@ -354,6 +355,9 @@ Examples:
 ",
     );
 }
+
+/// The `power` command.
+pub const COMMAND: Command = Command::new("power", 80, "Show current battery and thermal state", run);
 
 /// Go's `runPower`: `log` is the one subcommand, everything else is flags.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

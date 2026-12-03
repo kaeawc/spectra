@@ -31,7 +31,7 @@ fn services(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     if let Err(e) = decode_args(raw, NO_ARGS) {
         return tool_error(e);
     }
-    if let Some(res) = d.darwin_only("launchd services", "on Linux, use systemctl list-units") {
+    if let Some(res) = d.command_gate(&spectra_cli::services::COMMAND) {
         return res;
     }
     let inv = api::services(&d.cli, spectra_cli::services::Options::default());
@@ -43,7 +43,7 @@ fn timemachine(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     if let Err(e) = decode_args(raw, NO_ARGS) {
         return tool_error(e);
     }
-    if let Some(res) = d.darwin_only("Time Machine", "") {
+    if let Some(res) = d.command_gate(&spectra_cli::timemachine::COMMAND) {
         return res;
     }
     match api::timemachine(&d.cli) {

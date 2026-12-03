@@ -111,7 +111,7 @@ fn text_plan_and_usage() {
 // Go: TestUninstallRegistered.
 #[test]
 fn registered() {
-    assert!(matches!(crate::dispatch::find("uninstall").map(|s| s.handler), Some(crate::dispatch::Handler::Run(_))));
+    assert!(matches!(crate::dispatch::find("uninstall").map(|s| s.handler), Some(crate::command::Handler::Run(_))));
 }
 
 // Go: TestUninstallApplyExits3WhenBootoutFails.

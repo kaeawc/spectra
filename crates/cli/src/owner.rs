@@ -10,6 +10,7 @@ use spectra_host::owner::{self, Deadline, Finder, Holder, Report, UnderResult};
 use spectra_host::process::CollectOptions;
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::FlagSet;
 
 /// What [`crate::api::owner`] reads.
@@ -133,6 +134,20 @@ pub fn resolve_for(ctx: &Ctx, timeout: Duration, query: &Query, exclude_pid: i64
         Query::Target(t) => owner::build_report(&finder, t).map(Answer::Target).map_err(|e| e.0),
     }
 }
+
+/// The `owner` command.
+pub const COMMAND: Command =
+    Command::new("owner", 460, "Who has this? Processes behind a port, an open file, a pid, or working under a directory (--under)", run)
+        .interfaces(&[
+            Interface::json(120, "owner", "spectra.owner", 1, &["owner", "--json", "[--timeout <duration>]", "<target>"]),
+            Interface::json(
+                121,
+                "owner.under",
+                "spectra.owner.under",
+                1,
+                &["owner", "--under", "--json", "[--timeout <duration>]", "<dir>..."],
+            ),
+        ]);
 
 /// Go's `runOwner`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

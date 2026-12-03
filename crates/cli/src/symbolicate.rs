@@ -7,6 +7,7 @@ use std::io::{self, BufRead, Write};
 use spectra_macos::symbolicate::{self as sym, Request, Result as SymResult};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 const USAGE: &str = "usage: spectra symbolicate -o <binary-or-dSYM> -l <load-address> [--arch <arch>] [--json] <addr>...";
@@ -41,6 +42,10 @@ pub fn read_addresses(r: &mut dyn io::Read) -> Vec<String> {
     }
     out
 }
+
+/// The `symbolicate` command.
+pub const COMMAND: Command = Command::new("symbolicate", 400, "Resolve raw stack addresses to symbol + file:line via atos", run)
+    .macos_only(spectra_macos::symbolicate::FEATURE, "");
 
 /// Go's `runSymbolicateWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

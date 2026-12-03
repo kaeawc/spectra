@@ -11,6 +11,7 @@ use spectra_host::memstate::{self, MemoryState};
 use spectra_host::pressure::go_fixed;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 pub use spectra_host::memstate::{PressureLevel, SwapUsage};
@@ -36,6 +37,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, memstate::Error> {
         page_size: 0,
     })
 }
+
+/// The `memory` command.
+pub const COMMAND: Command =
+    Command::new("memory", 120, "Show memory pressure and swap (VM compressor on macOS; MemAvailable, PSI and zswap on Linux)", run);
 
 /// Go's `runMemory`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

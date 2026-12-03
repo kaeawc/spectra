@@ -10,6 +10,7 @@ use spectra_store::anomaly::{self, Finding, Point, Series};
 use spectra_store::store::{Db, ProcessMetricRow};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// How many of the newest aggregates the command reads (Go's `GetAllProcessMetrics` limit).
@@ -99,6 +100,9 @@ pub fn collect_with(opts: &Options, load: &MetricsLoader<'_>, names: &NameResolv
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
     collect_with(opts, &|| load_metrics(ctx), &|| resolve_names(ctx))
 }
+
+/// The `anomalies` command.
+pub const COMMAND: Command = Command::new("anomalies", 340, "Flag processes deviating from their rolling RSS baseline", run);
 
 /// Go's `runAnomalies`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

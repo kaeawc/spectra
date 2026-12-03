@@ -23,10 +23,14 @@ use spectra_macos::electronfuse::{self, Config, Finding};
 use spectra_macos::leveldbcheck::{self, FsDeps, Store};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::inspect::human_size;
 
 const SUBCOMMANDS: &str = "asar-diff, fuses, processes, symbolicate, leveldb-health";
+
+/// The `web` command.
+pub const COMMAND: Command = Command::new("web", 610, "Diff an Electron app's app.asar payload between two versions", run);
 
 /// Go's `runWebWithIO`: the first argument picks the subcommand unless it is a flag.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

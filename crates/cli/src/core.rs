@@ -9,6 +9,7 @@ use spectra_base::proc::{Cmd, RunError};
 use spectra_macos::corefile::{Inspector, JvmAnalyzer, Report, select_command};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::web::encode_json;
 
@@ -27,6 +28,9 @@ pub struct Options {
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
     Inspector { analyzers: vec![Box::new(JvmAnalyzer)], fs: ctx.fs.as_ref() }.inspect(&opts.path, &opts.exe)
 }
+
+/// The `core` command.
+pub const COMMAND: Command = Command::new("core", 590, "Inspect crashed-process core files and suggest offline analyzers", run);
 
 /// Go's `runCore`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

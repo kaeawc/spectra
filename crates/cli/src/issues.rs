@@ -11,6 +11,7 @@ use spectra_store::snapshot::Snapshot;
 use spectra_store::store::{self, AppliedFixInput, AppliedFixRow, Db, IssueRow, IssueStatus};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 use crate::rules::{CatalogOptions, encode};
@@ -131,6 +132,9 @@ pub fn file_leak_issues(ctx: &Ctx, findings: &[store::FindingInput]) -> Result<V
         format!("file leak-suspect issues: {text}")
     })
 }
+
+/// The `issues` command.
+pub const COMMAND: Command = Command::new("issues", 290, "List, check, or update persisted issues from the recommendations engine", run);
 
 /// Go's `issuesSubcommands` and `runIssues`: a subcommand by name, otherwise `list`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

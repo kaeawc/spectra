@@ -12,6 +12,7 @@ use spectra_base::hostos::{Kind, Unsupported};
 use spectra_host::pressure::{self as psi, Cgroup, Finding, Psi, Severity};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// The JSON shape of `spectra pressure` (Go's `pressureReport`).
@@ -102,6 +103,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
     }
     Ok(rep)
 }
+
+/// The `pressure` command.
+pub const COMMAND: Command =
+    Command::new("pressure", 530, "Linux: show pressure-stall (PSI) and cgroup v2 memory/CPU/pids accounting", run);
 
 /// Go's `runPressure`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

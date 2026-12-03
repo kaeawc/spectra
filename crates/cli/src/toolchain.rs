@@ -7,6 +7,7 @@ use spectra_base::gojson::Encoder;
 use spectra_host::toolchain::{self, BuildTool, RuntimeInstall, Seams, Toolchains};
 
 use crate::api::{Cli, Ctx, host_arch};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -20,6 +21,9 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Toolchains {
 }
 
 const ENCODER: Encoder = Encoder { indent: true, escape_html: true };
+
+/// The `toolchain` command.
+pub const COMMAND: Command = Command::new("toolchain", 60, "Show installed language runtimes and package managers", run);
 
 /// Go's `runToolchain`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -21,6 +21,7 @@ use spectra_base::gojson::{Encoder, GoTime};
 use spectra_host::storagestate::{self, Mount, SpotlightVolume, State, Volume, footprint};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 use crate::units::iec as human_size;
@@ -58,6 +59,9 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> State {
 pub(crate) fn encode<T: serde::Serialize + ?Sized>(out: &mut dyn Write, v: &T) {
     let _ = Encoder { indent: true, escape_html: true }.encode(out, v);
 }
+
+/// The `storage` command.
+pub const COMMAND: Command = Command::new("storage", 130, "Show disk volumes and ~/Library footprint", run);
 
 /// Go's `runStorage`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

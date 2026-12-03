@@ -14,6 +14,7 @@ use spectra_base::gojson::{Encoder, GoTime};
 use spectra_store::cache::{self, Registry, StoreStats, Stores};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// What [`crate::api::cache`] does.
@@ -86,6 +87,9 @@ fn in_zone(ctx: &Ctx, mut s: StoreStats) -> StoreStats {
     }
     s
 }
+
+/// The `cache` command.
+pub const COMMAND: Command = Command::new("cache", 630, "Manage the local blob cache (stats, clear)", run);
 
 /// Go's `runCache`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -8,12 +8,17 @@ use spectra_base::gojson::Encoder;
 use spectra_macos::timemachine::{self, Deps, Error, TimeMachineState};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// Collects the read-only state (Go's `timemachine.Collect`).
 pub fn collect(ctx: &Ctx) -> Result<TimeMachineState, Error> {
     timemachine::collect(&Deps { runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), now: ctx.clock.now(), tz: &ctx.tz })
 }
+
+/// The `timemachine` command.
+pub const COMMAND: Command =
+    Command::new("timemachine", 160, "Show Time Machine status, destinations, and local snapshots", run).macos_only("Time Machine", "");
 
 /// Go's `runTimeMachineWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

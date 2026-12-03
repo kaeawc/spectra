@@ -15,6 +15,7 @@ use spectra_daemon::stop::Stop;
 use spectra_daemon::watchclient::{self, WatchClient};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// What `spectra alerts` prints when no daemon answers (Go's `daemonNotRunning`).
@@ -361,6 +362,9 @@ fn valid_options(opt: &Options, rest: &[String]) -> bool {
     }
     matches!(opt.state.as_str(), "firing" | "resolved" | "all")
 }
+
+/// The `alerts` command.
+pub const COMMAND: Command = Command::new("alerts", 380, "List, acknowledge, watch, and summarize daemon alerts", run);
 
 /// Go's `runAlerts`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -10,6 +10,7 @@ use spectra_base::gojson::Encoder;
 use spectra_macos::uninstall::{self, ApplyOptions, ApplyResult, Item, Options, PLAN_SCHEMA, Plan, action, plan_json};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::FlagSet;
 
 const USAGE: &str = "Usage:
@@ -77,6 +78,36 @@ pub fn plan(ctx: &Ctx, target: &str) -> Result<Plan, uninstall::Error> {
 pub fn apply(ctx: &Ctx, plan: &Plan, ao: ApplyOptions) -> (ApplyResult, Option<uninstall::Error>) {
     with_options(ctx, |o| uninstall::apply(o, plan, ao))
 }
+
+/// The `uninstall` command.
+pub const COMMAND: Command = Command::new(
+    "uninstall",
+    230,
+    "Plan (read-only) and apply a conservative app uninstall that moves only your own files to the Trash",
+    run,
+)
+.macos_only("app uninstall", "")
+.interfaces(&[
+    Interface::json(180, "uninstall.plan", "spectra.uninstall.plan", 1, &["uninstall", "plan", "--json", "<app_path|bundle_id>"]),
+    Interface::json(
+        181,
+        "uninstall.apply",
+        "spectra.uninstall.apply",
+        1,
+        &[
+            "uninstall",
+            "apply",
+            "--plan",
+            "<plan_file>",
+            "--json",
+            "[--dry-run]",
+            "[--quit]",
+            "[--include-low-confidence]",
+            "[--data-only]",
+            "[--leftovers]",
+        ],
+    ),
+]);
 
 /// Go's `runUninstallWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

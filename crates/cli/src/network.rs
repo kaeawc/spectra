@@ -28,6 +28,7 @@ use spectra_host::gosort;
 use spectra_host::netstate::{self, Connection, HostsEntry, ListeningPort, ProxyConfig, State, Throughput};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -91,6 +92,9 @@ const USAGE: &str = "usage: spectra network [--json]
   top    rank processes by bytes moved over a window (who is using the network now)
 
 ";
+
+/// The `network` command.
+pub const COMMAND: Command = Command::new("network", 70, "Show current network state (routes, DNS, VPN, proxy, listening ports)", run);
 
 /// Go's `runNetwork`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

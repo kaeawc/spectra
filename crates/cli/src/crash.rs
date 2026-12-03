@@ -16,6 +16,7 @@ use spectra_macos::crashreport::{self, Report, SourceLineOptions};
 use spectra_macos::detect::{self, Deps, gopath};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::process::truncate;
 use crate::web::encode_json;
@@ -155,6 +156,9 @@ pub fn collect_readiness(ctx: &Ctx, app: &str) -> Result<crashready::Report, Rea
     let host = LiveHost { runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), limit: std::sync::Arc::clone(&ctx.core_limit) };
     Ok(crashready::evaluate(&host, debug.as_ref()))
 }
+
+/// The `crash` command.
+pub const COMMAND: Command = Command::new("crash", 600, "Audit post-mortem readiness (can this machine produce a debuggable crash?)", run);
 
 /// Go's `runCrashWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

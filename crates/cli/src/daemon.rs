@@ -19,6 +19,7 @@ use spectra_daemon::{Paths, paths};
 use spectra_host::pressure::gopath;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 pub mod collectors;
@@ -57,6 +58,9 @@ fn home_dir(ctx: &Ctx) -> Result<String, String> {
 pub fn daemon_paths(ctx: &Ctx, os: Kind) -> Result<Paths, String> {
     paths::default_paths(ctx.env.as_ref(), &|| home_dir(ctx), os)
 }
+
+/// The `daemon` command.
+pub const COMMAND: Command = Command::new("daemon", 370, "Manage the local per-user diagnostic daemon", run);
 
 /// Go's `runDaemonWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

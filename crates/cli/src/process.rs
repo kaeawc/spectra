@@ -17,6 +17,7 @@ use spectra_host::gosort;
 use spectra_host::process::{self, CollectOptions, Family, Info, TreeNode};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 /// What [`crate::api::process`] reads (the flags of `spectra process`).
@@ -274,6 +275,9 @@ fn vsz_bytes(p: &Info) -> u64 {
     }
     if p.vsize_kib <= 0 { 0 } else { (p.vsize_kib as u64).wrapping_mul(1024) }
 }
+
+/// The `process` command.
+pub const COMMAND: Command = Command::new("process", 250, "List running processes sorted by memory (RSS)", run);
 
 /// Go's `runProcess`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

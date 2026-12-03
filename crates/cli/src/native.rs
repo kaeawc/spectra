@@ -22,9 +22,13 @@ use spectra_macos::nativeprofile::{self as np, FlamegraphOptions, FlamegraphRepo
 use spectra_macos::spindump::Report as SpindumpReport;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::dispatch::not_yet_ported;
 use crate::flags::{FlagSet, goconv};
 use crate::process::truncate;
+
+/// Go's `nativeprofile.OffDarwinHint`.
+const LINUX_STUCK_PROCESS_HINT: &str = "on Linux, `spectra procdiag <pid>` diagnoses a stuck or slow process from /proc";
 
 /// The seams of a capture on `ctx`.
 fn seams(ctx: &Ctx) -> Seams<'_> {
@@ -102,6 +106,10 @@ fn record_sample(ctx: &Ctx, result: &SampleResult, opts: SampleOptions) -> Resul
     manager.record(rec).map(|_| ()).map_err(|e| format!("artifact manifest: {e}"))
 }
 
+/// The `sample` command.
+pub const SAMPLE: Command = Command::new("sample", 390, "Collect a user-space CPU sample of a running process", run_sample)
+    .macos_only("process sampling (sample(1))", LINUX_STUCK_PROCESS_HINT);
+
 /// Go's `runSampleWithIO`.
 pub fn run_sample(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let mut fs = FlagSet::new("spectra sample");
@@ -150,6 +158,11 @@ pub fn flamegraph(ctx: &Ctx, opts: &FlamegraphOptions) -> Result<FlamegraphRepor
     let capture = |pid: i64, secs: i64| np::host_sample_capture(&s, pid, secs);
     np::flamegraph(ctx.fs.as_ref(), ctx.native.as_ref(), &capture, opts)
 }
+
+/// The `flamegraph` command.
+pub const FLAMEGRAPH: Command =
+    Command::new("flamegraph", 500, "Render a native CPU flamegraph (SVG) from a process sample", run_flamegraph)
+        .macos_only("native flamegraphs (sample(1))", LINUX_STUCK_PROCESS_HINT);
 
 /// Go's `runFlamegraphWithIO`.
 pub fn run_flamegraph(cli: &mut Cli<'_>, args: &[String]) -> i32 {
@@ -215,6 +228,10 @@ pub fn hang(ctx: &Ctx, opts: &HangOptions) -> Result<Analysis, String> {
     };
     Ok(hangcapture::analyze(&np::go_lossy(&report)))
 }
+
+/// The `hang` command.
+pub const HANG: Command = Command::new("hang", 510, "Classify why a process's main thread is hung (lock/I-O/spin/idle)", run_hang)
+    .macos_only("main-thread hang classification (sample(1))", LINUX_STUCK_PROCESS_HINT);
 
 /// Go's `runHangWithIO`: exits 3 when the main thread is genuinely hung, so a script can gate on
 /// it; idle and unknown exit 0.
@@ -287,6 +304,11 @@ pub fn spindump(ctx: &Ctx, opts: &SpindumpOptions) -> Result<Spindump, String> {
     let (raw, report) = np::spindump(ctx.fs.as_ref(), ctx.runner.as_ref(), opts)?;
     Ok(Spindump { raw, report })
 }
+
+/// The `spindump` command.
+pub const SPINDUMP: Command =
+    Command::new("spindump", 410, "Capture and summarize a per-thread stack report (heaviest stacks)", run_spindump)
+        .macos_only("spindump stack reports", LINUX_STUCK_PROCESS_HINT);
 
 /// Go's `runSpindumpWithIO`.
 pub fn run_spindump(cli: &mut Cli<'_>, args: &[String]) -> i32 {

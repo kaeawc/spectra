@@ -7,6 +7,7 @@ use std::io::{self, Write};
 use spectra_macos::vmregions::{self, Composition};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::inspect::human_size;
 use crate::process::truncate;
@@ -36,6 +37,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Composition, String> {
     }
     Ok(vmregions::parse(&out, opts.top))
 }
+
+/// The `vmregions` command.
+pub const COMMAND: Command = Command::new("vmregions", 430, "Composition by sharing/protection/backing, with RWX (W^X) flagging", run)
+    .macos_only("vmmap region composition", "on Linux, read /proc/<pid>/smaps");
 
 /// Go's `runVmregionsWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

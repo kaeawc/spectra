@@ -14,6 +14,7 @@ use spectra_host::hostload::{Host, resolve, resolve_roots};
 use spectra_host::process::{self, CollectOptions, NoDetails};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::{FlagSet, Value};
 
 pub use spectra_host::devices::{Options, Report};
@@ -67,6 +68,17 @@ impl Value for StringList {
         self.0.borrow().join(",")
     }
 }
+
+/// The `devices` command.
+pub const COMMAND: Command =
+    Command::new("devices", 110, "List Android devices/emulators (adb), booted iOS simulators, and emulator processes by worktree", run)
+        .interfaces(&[Interface::json(
+            160,
+            "devices",
+            "spectra.devices",
+            1,
+            &["devices", "--json", "[--root <dir>]...", "[--start-adb]", "[--all-simulators]"],
+        )]);
 
 /// Go's `runDevices`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

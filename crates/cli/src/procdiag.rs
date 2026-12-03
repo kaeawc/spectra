@@ -12,6 +12,7 @@ use spectra_base::hostos::{Kind, Unsupported};
 use spectra_host::procdiag::{self as diag, Report};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::flags::goconv;
 
@@ -77,6 +78,14 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
     )
     .map_err(Error::Inspect)
 }
+
+/// The `procdiag` command.
+pub const COMMAND: Command = Command::new(
+    "procdiag",
+    520,
+    "Linux: diagnose a stuck or slow process from /proc (D-state, lock wait, fd leak, CPU spin, cgroup limits)",
+    run,
+);
 
 /// Go's `runProcdiag`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
