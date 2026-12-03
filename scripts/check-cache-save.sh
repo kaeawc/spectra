@@ -80,10 +80,11 @@ for path in files:
         if not isinstance(step, dict):
             continue
         uses = str(step.get("uses", ""))
-        action = uses.split("@", 1)[0]
+        # GitHub resolves owner/repo case-insensitively.
+        action = uses.split("@", 1)[0].lower()
         with_ = step.get("with") or {}
         where = f"{rel}: job {job_name}, step {step.get('name') or uses}"
-        if action == "Swatinem/rust-cache":
+        if action == "swatinem/rust-cache":
             checked += 1
             if "save-if" not in with_:
                 failures.append(f"{where}: rust-cache without save-if")

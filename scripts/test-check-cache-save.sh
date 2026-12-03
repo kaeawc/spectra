@@ -32,6 +32,7 @@ expect_fail() {
 
 expect_pass "$FIX/good"
 expect_fail rust-cache-no-save-if 'rust-cache without save-if'
+expect_fail rust-cache-lowercase 'rust-cache without save-if'
 expect_fail rust-cache-any-ref 'is not limited to main or tags'
 expect_fail rust-cache-or-true 'is not limited to main or tags'
 expect_fail rust-cache-negated 'is not limited to main or tags'
