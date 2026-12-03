@@ -168,7 +168,10 @@ pub fn write_text(w: &mut dyn Write, r: &Report) {
         let _ = writeln!(w, "  disk io:  read {} KiB, wrote {} KiB", io.read_bytes / 1024, io.write_bytes / 1024);
     }
     if let Some(cg) = &r.cgroup {
-        let _ = writeln!(w, "  cgroup:   {}", cg.path);
+        match &cg.container {
+            Some(c) => _ = writeln!(w, "  cgroup:   {} ({} container {})", cg.path, c.runtime, c.id),
+            None => _ = writeln!(w, "  cgroup:   {}", cg.path),
+        }
     }
     let _ = writeln!(w, "  top threads:");
     for t in r.threads.iter().take(5) {

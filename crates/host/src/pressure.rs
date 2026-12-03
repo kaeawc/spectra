@@ -8,6 +8,7 @@
 //! are Go `path` strings, joined and cleaned as Go's `filepath.Join` does.
 
 mod assess;
+pub mod container;
 pub mod gopath;
 
 use std::collections::HashMap;
@@ -21,6 +22,7 @@ use spectra_base::gojson;
 
 use crate::goerr::{self, parse_float, parse_int, parse_uint};
 pub use assess::{Finding, Severity, assess_cgroup, assess_psi};
+pub use container::Container;
 use gopath::join;
 
 /// Go's `ErrUnavailable` text: the kernel does not expose the data (PSI disabled, or the cgroup
@@ -234,6 +236,9 @@ pub struct Pids {
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Cgroup {
     pub path: String,
+    /// The container runtime and id [`Cgroup::path`] names; absent for an ordinary cgroup.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub container: Option<Container>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub memory: Option<Memory>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -256,15 +261,31 @@ pub fn read_cgroup(fs: &dyn Fs, proc_root: &str, cgroup_root: &str, pid: i64) ->
     read_cgroup_path(fs, cgroup_root, &p)
 }
 
-/// Go's `V2Path`: the path from the unified-hierarchy `0::<path>` line.
+/// Go's `V2Path`: the path from the unified-hierarchy `0::<path>` line. `None` also when the
+/// path climbs above its root, as a cgroup outside the reader's cgroup namespace shows
+/// (`0::/../../init.scope`): cleaning it would name a different cgroup.
 pub fn v2_path(data: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(data);
-    text.split('\n').find_map(|line| line.strip_prefix("0::")).map(|p| {
+    text.split('\n').find_map(|line| line.strip_prefix("0::")).and_then(|p| {
         // The kernel appends " (deleted)" for a removed cgroup.
         let p = p.trim();
-        let p = p.strip_suffix(" (deleted)").unwrap_or(p);
-        gopath::clean(&format!("/{p}"))
+        let p = format!("/{}", p.strip_suffix(" (deleted)").unwrap_or(p));
+        (!escapes_root(&p)).then(|| gopath::clean(&p))
     })
+}
+
+/// Whether a `..` in the rooted path `p` climbs above `/`.
+pub(crate) fn escapes_root(p: &str) -> bool {
+    let mut depth = 0usize;
+    for part in p.split('/') {
+        match part {
+            "" | "." => {}
+            ".." if depth == 0 => return true,
+            ".." => depth -= 1,
+            _ => depth += 1,
+        }
+    }
+    false
 }
 
 /// Go's `ReadCgroupPath`: the cgroup at `cgroup_root` + `cg_path`.
@@ -279,6 +300,7 @@ pub fn read_cgroup_path(fs: &dyn Fs, cgroup_root: &str, cg_path: &str) -> Result
     }
     Ok(Cgroup {
         path: cg_path.to_string(),
+        container: container::from_cgroup_path(cg_path),
         memory: read_memory(fs, cgroup_root, cg_path),
         cpu: read_cpu(fs, &dir),
         pids: read_pids(fs, &dir),

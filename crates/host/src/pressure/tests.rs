@@ -63,6 +63,8 @@ fn v2_path_table() {
         ("deleted", "0::/gone (deleted)\n", Some("/gone")),
         ("root", "0::/\n", Some("/")),
         ("relative", "0::a/../b\n", Some("/b")),
+        ("outside the cgroup namespace", "0::/../../init.scope\n", None),
+        ("climbs above root", "0::/a/../../b\n", None),
     ] {
         assert_eq!(v2_path(input.as_bytes()).as_deref(), want, "{name}");
     }
@@ -117,6 +119,36 @@ fn reads_a_cgroup_and_assesses_it() {
     assert!(!got.contains_key("cgroup-memory-max-hit"), "max-hit must be suppressed once a kill is reported");
     let sums: Vec<&str> = findings.iter().map(|f| f.summary.as_str()).collect();
     assert!(sums.join("\n").contains("limit set on /svc.slice"), "near-limit summary should name the limiting ancestor: {sums:?}");
+}
+
+// #1024: a path from outside the reader's cgroup namespace must not be cleaned onto the
+// fixture's real cgroup.
+#[test]
+fn a_path_above_the_namespace_root_is_unavailable() {
+    let fs = MapFs::new([
+        ("/proc/43/cgroup", "0::/../../svc.slice/app.service\n"),
+        ("/cg/svc.slice/app.service/cgroup.controllers", "memory\n"),
+        ("/cg/svc.slice/app.service/memory.current", "1\n"),
+    ]);
+    let err = read_cgroup(&fs, "/proc", "/cg", 43).expect_err("escaping path");
+    assert!(err.is_unavailable());
+    assert_eq!(err.to_string(), "pid 43 has no cgroup v2 path: pressure data unavailable");
+}
+
+#[test]
+fn a_container_cgroup_names_its_runtime() {
+    let id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    let path = format!("/system.slice/docker-{id}.scope");
+    let (proc_line, controllers) = (format!("0::{path}\n"), format!("/cg{path}/cgroup.controllers"));
+    let fs = MapFs::new([("/proc/5/cgroup", proc_line.as_str()), (controllers.as_str(), "pids\n")]);
+    let cg = read_cgroup(&fs, "/proc", "/cg", 5).expect("cgroup");
+    let json = String::from_utf8(spectra_base::gojson::to_vec(&cg).expect("json")).expect("utf8");
+    assert_eq!(json, format!(r#"{{"path":"{path}","container":{{"runtime":"docker","id":"{id}"}}}}"#));
+    // An ordinary cgroup keeps its JSON unchanged.
+    let cg = read_cgroup(&cg_fixture(), "/proc", "/cg", 42).expect("cgroup");
+    assert_eq!(cg.container, None);
+    let json = String::from_utf8(spectra_base::gojson::to_vec(&cg).expect("json")).expect("utf8");
+    assert!(json.starts_with(r#"{"path":"/svc.slice/app.service","memory":"#), "{json}");
 }
 
 // Go: TestReadCgroupV1Unavailable.

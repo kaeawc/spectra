@@ -24,11 +24,15 @@ pub struct Cgroup {
     /// unlimited.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cpu_quota_cpus: Option<f64>,
-    /// The tightest `memory.max` or `memory.high` on the cgroup or an ancestor (v2), or
-    /// `memory.limit_in_bytes` (v1); absent when unlimited. Used and available are measured where
-    /// that limit is set.
+    /// The tightest hard limit, `memory.max` (v2) or `memory.limit_in_bytes` (v1), on the cgroup
+    /// or an ancestor; absent when unlimited. Used and available are measured where that limit
+    /// is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memory_limit_bytes: Option<u64>,
+    /// The tightest `memory.high` on the cgroup or an ancestor (v2 only); absent when `max`.
+    /// The kernel throttles and reclaims above it but does not OOM-kill, so it is not a limit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_high_bytes: Option<u64>,
     /// Excludes inactive page cache, which the kernel reclaims before enforcing the limit (the
     /// same working set `docker stats` shows).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -81,7 +85,7 @@ impl Host<'_> {
         if cg.is_none() {
             cg = self.cgroup_v1(&String::from_utf8_lossy(&data));
         }
-        cg.filter(|cg| cg.cpu_quota_cpus.is_some() || cg.memory_limit_bytes.is_some())
+        cg.filter(|cg| cg.cpu_quota_cpus.is_some() || cg.memory_limit_bytes.is_some() || cg.memory_high_bytes.is_some())
     }
 
     /// `/proc/<pid>/cgroup` of this process (or of `cgroup_pid`), on Linux only.
@@ -148,13 +152,16 @@ impl Host<'_> {
         let mut q = rel.clone();
         loop {
             let dir = gopath::join(&[CGROUP_ROOT, &q]);
-            for f in ["memory.max", "memory.high"] {
-                if let Some(v) = self.read_uint(&format!("{dir}/{f}"))
-                    && cg.memory_limit_bytes.is_none_or(|m| v < m)
-                {
-                    cg.memory_limit_bytes = Some(v);
-                    mem_at = dir.clone();
-                }
+            if let Some(v) = self.read_uint(&format!("{dir}/memory.max"))
+                && cg.memory_limit_bytes.is_none_or(|m| v < m)
+            {
+                cg.memory_limit_bytes = Some(v);
+                mem_at = dir.clone();
+            }
+            if let Some(v) = self.read_uint(&format!("{dir}/memory.high"))
+                && cg.memory_high_bytes.is_none_or(|m| v < m)
+            {
+                cg.memory_high_bytes = Some(v);
             }
             if q == "/" {
                 break;
@@ -189,8 +196,8 @@ impl Host<'_> {
         quota_cpus(f[0], f[1])
     }
 
-    /// Reads the cpu and memory controllers of a v1 (or hybrid) host. Only the process's own
-    /// cgroup is read; v1 ancestors are not walked.
+    /// Reads the cpu and memory controllers of a v1 (or hybrid) host: the CPU quota of the
+    /// process's own cgroup, and the tightest memory limit on it or an ancestor.
     fn cgroup_v1(&self, proc_cgroup: &str) -> Option<Cgroup> {
         let d = v1_dirs(proc_cgroup);
         if d.cpu_dir.is_empty() && d.mem_dir.is_empty() {
@@ -206,13 +213,32 @@ impl Host<'_> {
             cg.cpu_quota_cpus = quota_cpus(String::from_utf8_lossy(&q).trim(), String::from_utf8_lossy(&p).trim());
         }
         if let Some(dir) = self.existing_dir(&d.mem_dir, "memory.limit_in_bytes")
-            && let Some(v) = self.read_uint(&format!("{dir}/memory.limit_in_bytes"))
-            && v < V1_UNLIMITED
+            && let Some((v, at)) = self.v1_tightest_memory(&dir)
         {
             cg.memory_limit_bytes = Some(v);
-            self.fill_memory_use(&mut cg, &format!("{dir}/memory.usage_in_bytes"), &format!("{dir}/memory.stat"), V1_FILE_KEYS);
+            self.fill_memory_use(&mut cg, &format!("{at}/memory.usage_in_bytes"), &format!("{at}/memory.stat"), V1_FILE_KEYS);
         }
         Some(cg)
+    }
+
+    /// The smallest `memory.limit_in_bytes` below [`V1_UNLIMITED`] on `leaf` or an ancestor up to
+    /// its controller mount (a Kubernetes pod sets it on the pod's cgroup, not the container's),
+    /// and the directory that sets it; on a tie the one nearest the leaf.
+    fn v1_tightest_memory(&self, leaf: &str) -> Option<(u64, String)> {
+        let mount = v1_mount(leaf);
+        let mut tightest: Option<(u64, String)> = None;
+        let mut dir = leaf.to_string();
+        loop {
+            if let Some(v) = self.read_uint(&format!("{dir}/memory.limit_in_bytes")).filter(|&v| v < V1_UNLIMITED)
+                && tightest.as_ref().is_none_or(|(m, _)| v < *m)
+            {
+                tightest = Some((v, dir.clone()));
+            }
+            if dir == mount || !dir.starts_with(&mount) {
+                return tightest;
+            }
+            dir = gopath::dir(&dir);
+        }
     }
 
     /// `dir`, or its controller mount root when a container's namespaced mount hides the host
@@ -224,9 +250,7 @@ impl Host<'_> {
         if self.read_file(&format!("{dir}/{probe}")).is_ok() {
             return Some(dir.to_string());
         }
-        // The mount root is the first element below the cgroup root.
-        let rest = dir.strip_prefix(&format!("{CGROUP_ROOT}/")).unwrap_or(dir);
-        let mount = format!("{CGROUP_ROOT}/{}", rest.split('/').next().unwrap_or(""));
+        let mount = v1_mount(dir);
         (mount != dir && self.read_file(&format!("{mount}/{probe}")).is_ok()).then_some(mount)
     }
 
@@ -277,6 +301,12 @@ pub(crate) fn read_cpu_stat(fs: &dyn Fs, dir: &str) -> Option<CpuStat> {
     parse_cpu_stat(&fs.read(Path::new(&format!("{dir}/cpu.stat"))).ok()?)
 }
 
+/// The v1 controller mount `dir` lies under: the first element below the cgroup root.
+fn v1_mount(dir: &str) -> String {
+    let rest = dir.strip_prefix(&format!("{CGROUP_ROOT}/")).unwrap_or(dir);
+    format!("{CGROUP_ROOT}/{}", rest.split('/').next().unwrap_or(""))
+}
+
 fn quota_cpus(quota: &str, period: &str) -> Option<f64> {
     let (q, per) = (parse_float(quota).ok()?, parse_float(period).ok()?);
     (q > 0.0 && per > 0.0).then(|| q / per)
@@ -296,7 +326,8 @@ fn v1_dirs(proc_cgroup: &str) -> V1Dirs {
     let mut d = V1Dirs::default();
     for line in proc_cgroup.split('\n') {
         let parts: Vec<&str> = line.trim().splitn(3, ':').collect();
-        if parts.len() != 3 || parts[1].is_empty() {
+        // A path above the cgroup namespace root (`/..`) would clean onto a different cgroup.
+        if parts.len() != 3 || parts[1].is_empty() || pressure::escapes_root(&format!("/{}", parts[2])) {
             continue;
         }
         for c in parts[1].split(',') {

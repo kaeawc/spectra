@@ -44,7 +44,7 @@ fn host_cgroup() {
             r#"{"version":2,"path":"/agent.slice/work.scope","cpu_quota_cpus":1.5,"memory_limit_bytes":8589934592,"memory_used_bytes":4294967296,"memory_available_bytes":4294967296,"cpu_pressure":12.5,"memory_pressure":0.25}"#,
         ),
         (
-            "v2 memory.high tighter than memory.max",
+            "v2 memory.high below memory.max is reported apart from the limit",
             Kind::Linux,
             vec![
                 ("/proc/self/cgroup".into(), "0::/agent.slice/work.scope\n"),
@@ -53,7 +53,33 @@ fn host_cgroup() {
                 (p("memory.high"), "3072\n"),
                 (p("memory.current"), "4000\n"),
             ],
-            r#"{"version":2,"path":"/agent.slice/work.scope","memory_limit_bytes":3072,"memory_used_bytes":4000,"memory_available_bytes":0}"#,
+            r#"{"version":2,"path":"/agent.slice/work.scope","memory_limit_bytes":4096,"memory_high_bytes":3072,"memory_used_bytes":4000,"memory_available_bytes":96}"#,
+        ),
+        (
+            "v2 memory.high alone is a throttle, not a limit",
+            Kind::Linux,
+            vec![
+                ("/proc/self/cgroup".into(), "0::/agent.slice/work.scope\n"),
+                (p("cgroup.controllers"), "memory\n"),
+                (p("memory.max"), "max\n"),
+                (p("memory.high"), "1073741824\n"),
+                (p("memory.current"), "4000\n"),
+                ("/sys/fs/cgroup/agent.slice/memory.high".into(), "2147483648\n"),
+            ],
+            r#"{"version":2,"path":"/agent.slice/work.scope","memory_high_bytes":1073741824}"#,
+        ),
+        (
+            "v2 path above the cgroup namespace root",
+            Kind::Linux,
+            vec![
+                ("/proc/self/cgroup".into(), "0::/../../agent.slice/work.scope\n"),
+                (p("cgroup.controllers"), "cpu memory\n"),
+                (p("cpu.max"), "100000 100000\n"),
+                (p("memory.max"), "4096\n"),
+                ("/sys/fs/cgroup/cgroup.controllers".into(), "cpu memory\n"),
+                ("/sys/fs/cgroup/memory.max".into(), "2048\n"),
+            ],
+            "null",
         ),
         (
             "v2 everything max",
@@ -95,6 +121,27 @@ fn host_cgroup() {
                 ("/sys/fs/cgroup/memory/ci/job/memory.stat".into(), "cache 5\ntotal_inactive_file 1000\n"),
             ],
             r#"{"version":1,"path":"/ci/job","cpu_quota_cpus":2,"memory_limit_bytes":4096,"memory_used_bytes":2000,"memory_available_bytes":2096}"#,
+        ),
+        (
+            "v1 pod limit on an ancestor, unlimited sentinel on the container",
+            Kind::Linux,
+            vec![
+                ("/proc/self/cgroup".into(), "12:memory:/kubepods/burstable/pod1/ctr\n"),
+                ("/sys/fs/cgroup/memory/kubepods/burstable/pod1/ctr/memory.limit_in_bytes".into(), "9223372036854771712\n"),
+                ("/sys/fs/cgroup/memory/kubepods/burstable/pod1/ctr/memory.usage_in_bytes".into(), "512\n"),
+                ("/sys/fs/cgroup/memory/kubepods/burstable/pod1/memory.limit_in_bytes".into(), "2048\n"),
+                ("/sys/fs/cgroup/memory/kubepods/burstable/pod1/memory.usage_in_bytes".into(), "1024\n"),
+                ("/sys/fs/cgroup/memory/kubepods/burstable/memory.limit_in_bytes".into(), "9223372036854771712\n"),
+                ("/sys/fs/cgroup/memory/kubepods/memory.limit_in_bytes".into(), "4096\n"),
+                ("/sys/fs/cgroup/memory/memory.limit_in_bytes".into(), "9223372036854771712\n"),
+            ],
+            r#"{"version":1,"path":"/kubepods/burstable/pod1/ctr","memory_limit_bytes":2048,"memory_used_bytes":1024,"memory_available_bytes":1024}"#,
+        ),
+        (
+            "v1 path above the cgroup namespace root",
+            Kind::Linux,
+            vec![("/proc/self/cgroup".into(), "12:memory:/../x\n"), ("/sys/fs/cgroup/x/memory.limit_in_bytes".into(), "4096\n")],
+            "null",
         ),
         (
             "v1 unlimited in a namespaced container",
