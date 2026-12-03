@@ -108,12 +108,12 @@ suggest_similar_files() {
 
         if [[ -n "$git_suggestions" ]]; then
             echo "      File was moved (from git history):"
-            echo "$git_suggestions" | while IFS= read -r match; do
+            while IFS= read -r match; do
                 if [[ -f "$match" ]]; then
                     echo "        - $match"
                     found_suggestions=true
                 fi
-            done
+            done <<<"$git_suggestions"
         fi
     fi
 
