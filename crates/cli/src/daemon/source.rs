@@ -61,10 +61,12 @@ pub struct ProcessIdentity {
 }
 
 impl ProcessIdentity {
-    /// A spectra daemon: the executable's name starts with `spectra` and an argument is `daemon`.
+    /// A spectra daemon: the executable's name starts with `spectra` and the arguments hold
+    /// `daemon run` (every launch path: detached start, launchd, systemd), so a short-lived
+    /// `spectra daemon status` that reused the pid does not pass.
     pub fn is_spectra_daemon(&self) -> bool {
         let name = self.exe.rsplit('/').next().unwrap_or_default();
-        name.starts_with("spectra") && self.argv.iter().any(|a| a == "daemon")
+        name.starts_with("spectra") && self.argv.windows(2).any(|w| w[0] == "daemon" && w[1] == "run")
     }
 }
 

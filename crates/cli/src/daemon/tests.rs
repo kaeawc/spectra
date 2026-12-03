@@ -365,6 +365,8 @@ fn linux_proc_identity_verifies_only_a_spectra_daemon() {
     assert_eq!(id.argv, strs(&["sh", "-c", "spectra daemon run"]));
     assert!(!id.is_spectra_daemon());
     assert!(linux_identity(&fs, 12).is_err());
+    let status = ProcessIdentity { exe: "/usr/local/bin/spectra".into(), argv: strs(&["spectra", "daemon", "status"]) };
+    assert!(!status.is_spectra_daemon(), "a short-lived `spectra daemon status` is not the daemon");
 }
 
 /// A real Rust daemon in a short temp directory, found through `SPECTRA_DAEMON_DIR` with a temp
