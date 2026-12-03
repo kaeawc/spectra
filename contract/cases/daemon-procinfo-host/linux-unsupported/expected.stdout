@@ -1,7 +1,5 @@
 {"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"launchd services: unsupported on host OS (linux)","data":{"command":"services","error":"unsupported_platform","feature":"launchd services","os":"linux","message":"launchd services: unsupported on host OS (linux)","hint":"on Linux, use systemctl list-units"}}}
 {"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"launchd services: unsupported on host OS (linux)","data":{"command":"services","error":"unsupported_platform","feature":"launchd services","os":"linux","message":"launchd services: unsupported on host OS (linux)","hint":"on Linux, use systemctl list-units"}}}
-{"jsonrpc":"2.0","id":3,"error":{"code":-32603,"message":"unified log queries: unsupported on host OS (linux)","data":{"command":"logs","error":"unsupported_platform","feature":"unified log queries","os":"linux","message":"unified log queries: unsupported on host OS (linux)","hint":"on Linux, use journalctl"}}}
-{"jsonrpc":"2.0","id":4,"error":{"code":-32603,"message":"unified log queries: unsupported on host OS (linux)","data":{"command":"logs","error":"unsupported_platform","feature":"unified log queries","os":"linux","message":"unified log queries: unsupported on host OS (linux)","hint":"on Linux, use journalctl"}}}
-{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"domain must be system, user, or all"}}
-{"jsonrpc":"2.0","id":6,"error":{"code":-32602,"message":"grep: error parsing regexp: missing closing ): `(`"}}
-{"jsonrpc":"2.0","id":7,"error":{"code":-32602,"message":"last_ms and top must be positive"}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32602,"message":"domain must be system, user, or all"}}
+{"jsonrpc":"2.0","id":4,"error":{"code":-32602,"message":"grep: error parsing regexp: missing closing ): `(`"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32602,"message":"last_ms and top must be positive"}}

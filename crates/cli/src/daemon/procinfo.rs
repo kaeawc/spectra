@@ -74,8 +74,8 @@ fn logs_fn(ctx: &Ctx) -> LogsFn {
         } else {
             Some(goregexp::compile(&p.grep).map_err(|e| HandlerError::invalid_params(format!("grep: {e}")))?)
         };
+        // `logquery::report` reads the systemd journal on Linux, as `spectra logs` does.
         let ctx = bound(&c, token);
-        darwin_only(&ctx, "logs", logquery::FEATURE, logquery::OFF_DARWIN_HINT)?;
         let last = if p.last_ms > 0 { GoDuration(p.last_ms.saturating_mul(1_000_000)) } else { GoDuration::from_std(DEFAULT_LOGS_LAST) };
         let query = logquery::Query {
             os: ctx.os,
@@ -119,5 +119,46 @@ mod tests {
         assert_eq!(calls.len(), 1);
         let args = calls[0].args.join(" ");
         assert!(args.contains("--last 1h"), "log show args {args:?} lack the 1h default window");
+    }
+
+    fn logs_json(ctx: &Ctx, p: &LogsParams) -> serde_json::Value {
+        let raw = logs_fn(ctx)(p, &CancelToken::new()).unwrap_or_else(|e| panic!("the query failed: {e:?}"));
+        serde_json::from_str(raw.get()).expect("json")
+    }
+
+    #[test]
+    fn a_linux_logs_call_reads_the_journal() {
+        let runner = Arc::new(FakeRunner::new());
+        let line =
+            r#"{"__REALTIME_TIMESTAMP":"1795425300123456","PRIORITY":"3","SYSLOG_IDENTIFIER":"systemd","_PID":"1","MESSAGE":"boom"}"#;
+        runner.on(Box::new(|c| c.name == "journalctl"), Output { stdout: format!("{line}\n").into_bytes(), ..Output::default() });
+        let ctx = Ctx { os: Kind::Linux, runner: runner.clone(), ..Ctx::system("test") };
+        let got = logs_json(&ctx, &LogsParams { process: "systemd".into(), ..LogsParams::default() });
+        assert!(got.get("error").is_none(), "{got}");
+        assert_eq!(got["entries"][0]["process"], "systemd");
+        assert_eq!(got["entries"][0]["event_message"], "boom");
+        let calls = runner.calls();
+        assert_eq!(calls.len(), 1, "one journalctl run");
+        assert!(calls[0].args.iter().any(|a| a == "--identifier=systemd"), "{:?}", calls[0].args);
+    }
+
+    #[test]
+    fn a_darwin_logs_call_still_runs_log_show() {
+        let runner = Arc::new(FakeRunner::new());
+        runner.on(Box::new(|c| c.name.ends_with("log")), Output::default());
+        let ctx = Ctx { os: Kind::Darwin, runner: runner.clone(), ..Ctx::system("test") };
+        let got = logs_json(&ctx, &LogsParams { process: "Finder".into(), ..LogsParams::default() });
+        assert_eq!(got["entries"], serde_json::Value::Null, "{got}");
+        let calls = runner.calls();
+        assert_eq!(calls.len(), 1);
+        assert!(calls[0].name.ends_with("log") && calls[0].args.first().map(String::as_str) == Some("show"), "{:?}", calls[0]);
+        assert!(!calls.iter().any(|c| c.name == "journalctl"));
+    }
+
+    #[test]
+    fn services_stays_macos_only() {
+        let ctx = Ctx { os: Kind::Linux, runner: Arc::new(FakeRunner::new()), ..Ctx::system("test") };
+        let err = services_fn(&ctx)(&ServicesParams::default(), &CancelToken::new()).expect_err("unsupported off macOS");
+        assert!(format!("{err:?}").contains("unsupported_platform"), "{err:?}");
     }
 }
