@@ -101,6 +101,10 @@ pub struct LogResult {
     pub entries: Option<Vec<LogEntry>>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub truncated: bool,
+    /// What the backend said that the caller needs to read the result correctly, such as journalctl's
+    /// "Hint:" lines about entries the caller may not see. Absent from the JSON when empty.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
     pub clock: ClockState,
     pub query_duration: GoDuration,
 }
