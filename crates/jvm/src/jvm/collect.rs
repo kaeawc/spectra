@@ -68,10 +68,20 @@ pub fn collect_all(s: &Seams<'_>, opts: &CollectOptions<'_>) -> Vec<Info> {
 /// `bin` or `$JAVA_HOME/bin` before `$PATH`, where [`procscan::Trust`] allows it. Wherever jps
 /// runs, nothing about collection changes.
 pub fn collect_all_status(s: &Seams<'_>, opts: &CollectOptions<'_>) -> (Vec<Info>, bool) {
+    let (infos, available, _) = collect_all_status_tools(s, opts);
+    (infos, available)
+}
+
+/// [`collect_all_status`] plus the JDK tools resolved for each pid, so a later probe of the same
+/// JVM (the daemon's NMT sample) runs `jcmd` the way collection did. Only `/proc`-discovered
+/// JVMs get an entry; a pid without one keeps the plain `$PATH` tool names.
+pub fn collect_all_status_tools(s: &Seams<'_>, opts: &CollectOptions<'_>) -> (Vec<Info>, bool, BTreeMap<i64, ToolPaths>) {
     let (pids, available) = discover(s);
     if pids.is_empty() {
-        return (Vec::new(), available);
+        return (Vec::new(), available, BTreeMap::new());
     }
+    let tool_map: BTreeMap<i64, ToolPaths> =
+        pids.iter().filter(|(_, (_, t))| *t != ToolPaths::default()).map(|(pid, (_, t))| (*pid, t.clone())).collect();
     let mut opts = opts.clone();
     if opts.start_times.is_none() {
         let list: Vec<i64> = pids.keys().copied().collect();
@@ -94,7 +104,7 @@ pub fn collect_all_status(s: &Seams<'_>, opts: &CollectOptions<'_>) -> (Vec<Info
             .collect();
         handles.into_iter().filter_map(|h| h.join().ok()).collect()
     });
-    (infos, available)
+    (infos, available, tool_map)
 }
 
 /// pid → (main class, the JDK tools to run for it), and whether discovery ran. jps-discovered

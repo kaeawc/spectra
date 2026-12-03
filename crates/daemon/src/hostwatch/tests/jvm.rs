@@ -347,6 +347,98 @@ fn the_real_source_samples_nmt_only_for_opted_in_jvms_and_reports_a_missing_jps(
     assert_eq!(new_jvm_source(host, Arc::new(FakeClock::new(t0().instant)))(&CancelToken::new()).err(), Some(SourceError::JpsUnavailable));
 }
 
+/// A Linux host with no jps whose one JVM (pid 42, uid 1000 as is this process) may have its
+/// `jcmd` only in its own `bin` dir.
+struct ProcFs {
+    jcmd_beside_java: bool,
+}
+
+impl spectra_base::fs::Fs for ProcFs {
+    fn read(&self, p: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        match p.to_str().unwrap_or_default() {
+            "/proc/self/status" | "/proc/42/status" => Ok(b"Uid:\t1000\t1000\t1000\t1000\n".to_vec()),
+            "/proc/42/cmdline" => Ok(b"java\0nmt.App\0".to_vec()),
+            _ => Err(std::io::ErrorKind::NotFound.into()),
+        }
+    }
+    fn read_dir(&self, p: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        if p.to_str() != Some("/proc") {
+            return Err(std::io::ErrorKind::NotFound.into());
+        }
+        Ok(vec![spectra_base::fs::DirEntry { name: "42".into(), file_type: spectra_base::fs::FileType::Dir }])
+    }
+    fn metadata(&self, p: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        if self.jcmd_beside_java && p.to_str() == Some("/opt/jre/bin/jcmd") {
+            return Ok(spectra_base::fs::FileInfo {
+                file_type: spectra_base::fs::FileType::File,
+                len: 0,
+                mode: 0o755,
+                modified: None,
+                dev: 0,
+                ino: 0,
+                ctime: None,
+                nlink: 1,
+                uid: 1000,
+                blocks: 0,
+            });
+        }
+        Err(std::io::ErrorKind::NotFound.into())
+    }
+    fn symlink_metadata(&self, p: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.metadata(p)
+    }
+    fn read_link(&self, p: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        match p.to_str() {
+            Some("/proc/42/exe") => Ok("/opt/jre/bin/java".into()),
+            _ => Err(std::io::ErrorKind::NotFound.into()),
+        }
+    }
+}
+
+/// jps is missing; `jcmd` answers by bare name or by absolute path, and every name it was run
+/// as is recorded.
+struct RecordingJcmd(Mutex<Vec<String>>);
+
+impl spectra_base::proc::Runner for RecordingJcmd {
+    fn run(&self, cmd: &spectra_base::proc::Cmd) -> Result<Output, spectra_base::proc::RunError> {
+        let out = |s: &str| Ok(Output { stdout: s.as_bytes().to_vec(), ..Output::default() });
+        if cmd.name == "jps" {
+            return Err(spectra_base::proc::RunError::Unmatched { cmd: "not found".into() });
+        }
+        if cmd.name.ends_with("jcmd") {
+            match cmd.args.as_slice() {
+                [_, c] if c == "VM.command_line" => return out(&format!("VM Arguments:\njvm_args: {NMT_ARGS}\n")),
+                [_, c, _] if c == "VM.native_memory" => {
+                    self.0.lock().expect("lock").push(cmd.name.clone());
+                    return out("Total: reserved=1KB, committed=1KB\n-                     Internal (reserved=1KB, committed=2048KB)\n");
+                }
+                _ => {}
+            }
+        }
+        Ok(Output { exit_code: 1, ..Output::default() })
+    }
+}
+
+// Issue #1037: a JRE-only host has no jcmd on $PATH, so NMT must use the one beside the JVM.
+#[test]
+fn the_nmt_sample_runs_the_jcmd_found_beside_a_proc_discovered_jvm() {
+    let sample = |jcmd_beside_java: bool| {
+        let runner = Arc::new(RecordingJcmd(Mutex::new(Vec::new())));
+        let host = script_host(Kind::Linux, runner.clone(), Arc::new(ProcFs { jcmd_beside_java }));
+        let snap = new_jvm_source(host, Arc::new(FakeClock::new(t0().instant)))(&CancelToken::new()).expect("a snapshot");
+        let committed = snap.jvms.iter().find(|j| j.pid == 42).and_then(|j| j.nmt_committed_kib.get("Internal").copied());
+        let names = runner.0.lock().expect("lock").clone();
+        (names, committed)
+    };
+    let (names, committed) = sample(true);
+    assert_eq!(names, ["/opt/jre/bin/jcmd"]);
+    assert_eq!(committed, Some(2048));
+    // No jcmd beside the exe: the bare name stays, as before.
+    let (names, committed) = sample(false);
+    assert_eq!(names, ["jcmd"]);
+    assert_eq!(committed, Some(2048));
+}
+
 #[test]
 fn nmt_is_enabled_by_the_last_flag_occurrence() {
     use crate::hostwatch::nmt_enabled_in_args as on;
