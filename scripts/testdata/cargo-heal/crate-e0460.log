@@ -1,0 +1,5 @@
+error[E0460]: found possibly newer version of crate `serde_core` which `serde` depends on
+ --> src/lib.rs:1:1
+  |
+  = note: perhaps that crate needs to be recompiled?
+error: aborting due to 1 previous error

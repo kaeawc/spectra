@@ -1,0 +1,2 @@
+   Compiling spectra-core v0.1.0 (/work/crates/spectra-core)
+warning: Error loading dep graph: failed to load dep-graph from `target/debug/incremental/spectra_core-1abc/s-xyz-abc/dep-graph.bin`
