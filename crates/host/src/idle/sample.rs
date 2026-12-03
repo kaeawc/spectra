@@ -53,7 +53,14 @@ impl HostSampler<'_> {
 
     fn sample_linux(&self, window: Duration) -> Sample {
         let host = Host { os: Kind::Linux, runner: self.runner, fs: self.fs, cpus: self.cpus, cgroup_pid: 0 };
-        let ls = Sampler { host, collect: self.collect, clock: Some(self.clock), sleeper: Some(self.sleeper), baseline: self.baseline };
+        let ls = Sampler {
+            host,
+            collect: self.collect,
+            clock: Some(self.clock),
+            sleeper: Some(self.sleeper),
+            baseline: self.baseline,
+            before_sleep: None,
+        };
         let (procs, win, basis) = ls.sample(GoDuration::from_std(window));
         let mut s = Sample {
             window: Duration::from_nanos(u64::try_from(win.0).unwrap_or(0)),

@@ -70,15 +70,16 @@ pub struct HostSoc;
 impl SocSource for HostSoc {
     #[cfg(target_os = "macos")]
     fn sample(&self, interval: Duration) -> Result<SocPower, SocError> {
-        use spectra_sys::darwin::ioreport::{self, Error};
-        if interval.is_zero() {
-            return Err(SocError::Other("interval must be positive, got 0s".to_string()));
-        }
-        match ioreport::sample(interval) {
-            Ok(s) => Ok(from_nanojoules(&s)),
-            Err(Error::Unsupported) => Err(SocError::UnsupportedHardware),
-            Err(e) => Err(SocError::Other(e.to_string())),
-        }
+        use spectra_sys::darwin::{ioreport, sysctl_u32};
+        sample_unless_vm(
+            interval,
+            || sysctl_u32("kern.hv_vmm_present"),
+            |i| match ioreport::sample(i) {
+                Ok(s) => Ok(from_nanojoules(&s)),
+                Err(ioreport::Error::Unsupported) => Err(SocError::UnsupportedHardware),
+                Err(e) => Err(SocError::Other(e.to_string())),
+            },
+        )
     }
 
     #[cfg(not(target_os = "macos"))]
@@ -88,6 +89,24 @@ impl SocSource for HostSoc {
         }
         Err(SocError::UnsupportedHardware)
     }
+}
+
+/// IOReport's subscription traps (SIGTRAP) inside Apple's framework on a macOS VM, so a VM is
+/// reported as unsupported before IOReport is touched. `vm_present` reads `kern.hv_vmm_present`
+/// (1 in a VM); a failed read (older macOS without the key) counts as hardware.
+#[cfg(any(target_os = "macos", test))]
+fn sample_unless_vm(
+    interval: Duration,
+    vm_present: impl FnOnce() -> std::io::Result<u32>,
+    sample: impl FnOnce(Duration) -> Result<SocPower, SocError>,
+) -> Result<SocPower, SocError> {
+    if interval.is_zero() {
+        return Err(SocError::Other("interval must be positive, got 0s".to_string()));
+    }
+    if matches!(vm_present(), Ok(v) if v != 0) {
+        return Err(SocError::UnsupportedHardware);
+    }
+    sample(interval)
 }
 
 /// A recorded answer, replayed whatever interval is asked for.
@@ -141,6 +160,42 @@ mod tests {
         let p = SocPower { package_joules: 2.0, ..SocPower::default() };
         assert_eq!(FixedSoc(Ok(p)).sample(Duration::from_secs(3)), Ok(p));
         assert_eq!(FixedSoc(Err(SocError::UnsupportedHardware)).sample(Duration::from_secs(1)), Err(SocError::UnsupportedHardware));
+    }
+
+    #[test]
+    fn a_vm_never_reaches_the_sampler() {
+        let calls = std::cell::Cell::new(0);
+        let sampler = |_| {
+            calls.set(calls.get() + 1);
+            Ok(SocPower::default())
+        };
+        let r = sample_unless_vm(Duration::from_secs(1), || Ok(1), sampler);
+        assert_eq!(r, Err(SocError::UnsupportedHardware));
+        assert_eq!(calls.get(), 0);
+    }
+
+    #[test]
+    fn hardware_and_a_failed_probe_reach_the_sampler() {
+        for probe in [Ok(0), Err(std::io::Error::from(std::io::ErrorKind::NotFound))] {
+            let calls = std::cell::Cell::new(0);
+            let p = SocPower { package_joules: 3.0, ..SocPower::default() };
+            let r = sample_unless_vm(
+                Duration::from_secs(1),
+                || probe,
+                |_| {
+                    calls.set(calls.get() + 1);
+                    Ok(p)
+                },
+            );
+            assert_eq!(r, Ok(p));
+            assert_eq!(calls.get(), 1);
+        }
+    }
+
+    #[test]
+    fn a_zero_interval_is_refused_before_the_probe() {
+        let r = sample_unless_vm(Duration::ZERO, || panic!("probed"), |_| panic!("sampled"));
+        assert!(matches!(r, Err(SocError::Other(_))));
     }
 
     #[cfg(target_os = "macos")]

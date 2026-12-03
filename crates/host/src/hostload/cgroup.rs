@@ -1,9 +1,13 @@
 //! The slice of the host this process's cgroup allows (Go's `cgroup.go`), reported only on Linux
 //! and only when a CPU quota or memory limit applies.
 
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
+use spectra_base::fs::Fs;
 use spectra_base::hostos::Kind;
 
+use super::cgroupcpu::{CpuStat, parse_cpu_stat};
 use super::collect::Host;
 use super::verdict::Reading;
 use crate::goerr::{parse_float, parse_uint};
@@ -40,6 +44,18 @@ pub struct Cgroup {
     pub memory_pressure: Option<f64>,
 }
 
+/// Where [`Host::cgroup_cpu_source`] found the cgroup v2 CPU files.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CgroupCpuSource {
+    /// The process's own cgroup, where `cpu.pressure` is read.
+    pub dir: String,
+    /// Where `cpu.stat` is read: the cgroup holding the tightest quota, since `nr_periods` and
+    /// `nr_throttled` count only a cgroup's own bandwidth limit and its usage is what that limit
+    /// caps; the process's own cgroup when no quota applies.
+    pub stat_dir: String,
+    pub quota_cpus: Option<f64>,
+}
+
 const CGROUP_ROOT: &str = "/sys/fs/cgroup";
 
 /// v1 reports "no limit" as the largest page-aligned int64, not "max".
@@ -60,11 +76,7 @@ impl Host<'_> {
     /// The cgroup limits of this process (or of `cgroup_pid`), or `None` when the host is not
     /// Linux, the cgroup cannot be read, or no limit applies.
     pub fn cgroup(&self) -> Option<Cgroup> {
-        if self.os() != Kind::Linux {
-            return None;
-        }
-        let who = if self.cgroup_pid > 0 { self.cgroup_pid.to_string() } else { "self".to_string() };
-        let data = self.read_file(&format!("/proc/{who}/cgroup")).ok()?;
+        let data = self.proc_cgroup()?;
         let mut cg = pressure::v2_path(&data).and_then(|p| self.cgroup_v2(&p));
         if cg.is_none() {
             cg = self.cgroup_v1(&String::from_utf8_lossy(&data));
@@ -72,18 +84,70 @@ impl Host<'_> {
         cg.filter(|cg| cg.cpu_quota_cpus.is_some() || cg.memory_limit_bytes.is_some())
     }
 
+    /// `/proc/<pid>/cgroup` of this process (or of `cgroup_pid`), on Linux only.
+    fn proc_cgroup(&self) -> Option<Vec<u8>> {
+        if self.os() != Kind::Linux {
+            return None;
+        }
+        let who = if self.cgroup_pid > 0 { self.cgroup_pid.to_string() } else { "self".to_string() };
+        self.read_file(&format!("/proc/{who}/cgroup")).ok()
+    }
+
+    /// Where the cgroup CPU check reads (#1032): the cgroup v2 directory of this process (or of
+    /// `cgroup_pid`), found as [`Host::cgroup`] finds it, and the tightest quota. `None` off Linux
+    /// and on cgroup v1.
+    pub fn cgroup_cpu_source(&self) -> Option<CgroupCpuSource> {
+        let p = pressure::v2_path(&self.proc_cgroup()?)?;
+        let rel = self.v2_rel(&p)?;
+        let dir = gopath::join(&[CGROUP_ROOT, &rel]);
+        let (quota_cpus, stat_dir) = match self.v2_tightest_quota_at(&rel) {
+            Some((cpus, at)) => (Some(cpus), at),
+            None => (None, dir.clone()),
+        };
+        Some(CgroupCpuSource { dir, stat_dir, quota_cpus })
+    }
+
+    /// The `cpu.stat` where the quota is set, or `None` when it is missing or unparseable.
+    pub fn cgroup_cpu_stat(&self, src: &CgroupCpuSource) -> Option<CpuStat> {
+        read_cpu_stat(self.fs, &src.stat_dir)
+    }
+
+    /// The cgroup's `cpu.pressure` "some" avg10.
+    pub fn cgroup_cpu_pressure(&self, src: &CgroupCpuSource) -> Option<f64> {
+        self.psi_avg10(&format!("{}/cpu.pressure", src.dir))
+    }
+
+    /// The smallest `cpu.max` quota on `rel` or an ancestor.
+    fn v2_tightest_quota(&self, rel: &str) -> Option<f64> {
+        self.v2_tightest_quota_at(rel).map(|(cpus, _)| cpus)
+    }
+
+    /// The smallest `cpu.max` quota on `rel` or an ancestor, and the directory that sets it; on a
+    /// tie the one nearest the leaf.
+    fn v2_tightest_quota_at(&self, rel: &str) -> Option<(f64, String)> {
+        let mut tightest: Option<(f64, String)> = None;
+        let mut q = rel.to_string();
+        loop {
+            let dir = gopath::join(&[CGROUP_ROOT, &q]);
+            if let Some(cpus) = self.v2_quota(&dir)
+                && tightest.as_ref().is_none_or(|(c, _)| cpus < *c)
+            {
+                tightest = Some((cpus, dir));
+            }
+            if q == "/" {
+                return tightest;
+            }
+            q = gopath::dir(&q);
+        }
+    }
+
     fn cgroup_v2(&self, p: &str) -> Option<Cgroup> {
         let rel = self.v2_rel(p)?;
-        let mut cg = Cgroup { version: 2, path: p.to_string(), ..Cgroup::default() };
+        let mut cg = Cgroup { version: 2, path: p.to_string(), cpu_quota_cpus: self.v2_tightest_quota(&rel), ..Cgroup::default() };
         let mut mem_at = String::new();
         let mut q = rel.clone();
         loop {
             let dir = gopath::join(&[CGROUP_ROOT, &q]);
-            if let Some(cpus) = self.v2_quota(&dir)
-                && cg.cpu_quota_cpus.is_none_or(|c| cpus < c)
-            {
-                cg.cpu_quota_cpus = Some(cpus);
-            }
             for f in ["memory.max", "memory.high"] {
                 if let Some(v) = self.read_uint(&format!("{dir}/{f}"))
                     && cg.memory_limit_bytes.is_none_or(|m| v < m)
@@ -206,6 +270,11 @@ impl Host<'_> {
         let data = self.read_file(file).ok()?;
         pressure::parse_resource(&data).ok().map(|r| r.some.avg10)
     }
+}
+
+/// `<dir>/cpu.stat`, or `None` when it is missing or unparseable.
+pub(crate) fn read_cpu_stat(fs: &dyn Fs, dir: &str) -> Option<CpuStat> {
+    parse_cpu_stat(&fs.read(Path::new(&format!("{dir}/cpu.stat"))).ok()?)
 }
 
 fn quota_cpus(quota: &str, period: &str) -> Option<f64> {

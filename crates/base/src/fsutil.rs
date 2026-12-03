@@ -25,7 +25,7 @@ pub fn write_file_atomic_with(path: &Path, mode: u32, write: impl FnOnce(&mut dy
 }
 
 fn write_atomic(path: &Path, mode: u32, payload: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
-    let (tmp_path, mut tmp) = create_temp(path, mode).map_err(|e| context("write tempfile", e))?;
+    let (tmp_path, mut tmp) = create_temp(path, mode).map_err(|e| context("create tempfile", e))?;
     let result = (|| {
         // The umask may have trimmed the create mode; set it exactly, as Go's Chmod does.
         tmp.set_permissions(std::fs::Permissions::from_mode(mode)).map_err(|e| context("write tempfile", e))?;
@@ -93,6 +93,12 @@ pub fn cause(e: &io::Error) -> &io::Error {
     }
 }
 
+/// Which step of [`write_file_atomic`] failed (`create tempfile`, `write tempfile`, `sync tempfile`
+/// or `rename tempfile`), so a caller can report each stage in its own words.
+pub fn stage(e: &io::Error) -> Option<&str> {
+    e.get_ref().and_then(|inner| inner.downcast_ref::<Contexted>()).map(|c| c.what.as_str())
+}
+
 /// The errno text Go prints for `err` (`permission denied`), not Rust's `Permission denied (os
 /// error 13)`.
 pub fn go_errno_text(err: &io::Error) -> String {
@@ -153,7 +159,7 @@ mod tests {
     fn a_failed_write_keeps_its_os_error_for_the_caller() {
         let dir = test_dir("cause");
         let e = write_file_atomic(&dir.join("missing").join("f"), b"x", 0o644).expect_err("no directory");
-        assert!(e.to_string().starts_with("write tempfile: "), "{e}");
+        assert!(e.to_string().starts_with("create tempfile: "), "{e}");
         assert_eq!(cause(&e).raw_os_error(), Some(2), "{e}");
         let plain = io::Error::other("boom");
         assert_eq!(cause(&plain).to_string(), "boom");

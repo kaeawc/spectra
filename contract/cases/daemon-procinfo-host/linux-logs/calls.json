@@ -1,0 +1,36 @@
+[
+  {
+    "name": "journalctl",
+    "args": [
+      "--output=json",
+      "--no-pager",
+      "--priority=info",
+      "--since=@1795424400"
+    ],
+    "stdout": "{\"__CURSOR\":\"s=8c1f0e3b2a6d4c5e9f7a1b2c3d4e5f60;i=1a2b;b=5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3;m=4c4b40;t=6427e0a6a7c40;x=9d8e7f6a5b4c3d2e\",\"__REALTIME_TIMESTAMP\":\"1795425300123456\",\"__MONOTONIC_TIMESTAMP\":\"5000000\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_MACHINE_ID\":\"0123456789abcdef0123456789abcdef\",\"_HOSTNAME\":\"build-01\",\"_TRANSPORT\":\"journal\",\"PRIORITY\":\"3\",\"SYSLOG_FACILITY\":\"3\",\"SYSLOG_IDENTIFIER\":\"systemd\",\"_UID\":\"0\",\"_GID\":\"0\",\"_COMM\":\"systemd\",\"_EXE\":\"/usr/lib/systemd/systemd\",\"_CMDLINE\":\"/sbin/init splash\",\"_PID\":\"1\",\"_SYSTEMD_CGROUP\":\"/init.scope\",\"_SYSTEMD_UNIT\":\"init.scope\",\"_SYSTEMD_SLICE\":\"-.slice\",\"UNIT\":\"docker.service\",\"MESSAGE\":\"Failed to start docker.service - Docker Application Container Engine.\"}\n{\"__CURSOR\":\"s=8c1f0e3b2a6d4c5e9f7a1b2c3d4e5f60;i=1a2c;b=5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3;m=4c4b41;t=6427e0a6a7c41;x=9d8e7f6a5b4c3d2f\",\"__REALTIME_TIMESTAMP\":\"1795425601500000\",\"__MONOTONIC_TIMESTAMP\":\"5000100\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"_TRANSPORT\":\"kernel\",\"PRIORITY\":\"2\",\"SYSLOG_FACILITY\":\"0\",\"SYSLOG_IDENTIFIER\":\"kernel\",\"_KERNEL_SUBSYSTEM\":\"pci\",\"MESSAGE\":\"Out of memory: Killed process 4242 (java) total-vm:8123456kB\"}\n{\"__CURSOR\":\"s=8c1f0e3b2a6d4c5e9f7a1b2c3d4e5f60;i=1a2d;b=5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3;m=4c4b42;t=6427e0a6a7c42;x=9d8e7f6a5b4c3d30\",\"__REALTIME_TIMESTAMP\":\"1795426200000000\",\"__MONOTONIC_TIMESTAMP\":\"5000200\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"_TRANSPORT\":\"stdout\",\"PRIORITY\":\"6\",\"SYSLOG_FACILITY\":\"3\",\"SYSLOG_IDENTIFIER\":\"gradle\",\"_UID\":\"1000\",\"_GID\":\"1000\",\"_COMM\":\"java\",\"_EXE\":\"/usr/lib/jvm/java-21-openjdk-amd64/bin/java\",\"_PID\":\"4242\",\"_SYSTEMD_USER_UNIT\":\"gradle-daemon.service\",\"_SYSTEMD_UNIT\":\"user@1000.service\",\"MESSAGE\":[98,117,105,108,100,32,27,91,51,50,109,111,107,27,91,48,109]}\n{\"__CURSOR\":\"s=8c1f0e3b2a6d4c5e9f7a1b2c3d4e5f60;i=1a2e;b=5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3;m=4c4b43;t=6427e0a6a7c43;x=9d8e7f6a5b4c3d31\",\"__REALTIME_TIMESTAMP\":\"1795427159999999\",\"__MONOTONIC_TIMESTAMP\":\"5000300\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"_TRANSPORT\":\"syslog\",\"PRIORITY\":\"4\",\"SYSLOG_FACILITY\":\"10\",\"SYSLOG_IDENTIFIER\":\"sshd\",\"SYSLOG_PID\":\"777\",\"_COMM\":\"sshd\",\"MESSAGE\":[\"Connection closed by 10.0.0.9 port 51234\",\"duplicate\"],\"COREDUMP\":null}\n",
+    "stderr": "Hint: You are currently not seeing messages from other users and the system.\n"
+  },
+  {
+    "name": "journalctl",
+    "args": [
+      "--output=json",
+      "--no-pager",
+      "--identifier=x",
+      "--priority=info",
+      "--since=@1795427940"
+    ],
+    "stdout": "{\"__CURSOR\":\"s=8c1f0e3b2a6d4c5e9f7a1b2c3d4e5f60;i=1a2d;b=5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3;m=4c4b42;t=6427e0a6a7c42;x=9d8e7f6a5b4c3d30\",\"__REALTIME_TIMESTAMP\":\"1795426200000000\",\"__MONOTONIC_TIMESTAMP\":\"5000200\",\"_BOOT_ID\":\"5f0e7c1d2b3a4958a6b7c8d9e0f1a2b3\",\"_HOSTNAME\":\"build-01\",\"_TRANSPORT\":\"stdout\",\"PRIORITY\":\"6\",\"SYSLOG_FACILITY\":\"3\",\"SYSLOG_IDENTIFIER\":\"gradle\",\"_UID\":\"1000\",\"_GID\":\"1000\",\"_COMM\":\"java\",\"_EXE\":\"/usr/lib/jvm/java-21-openjdk-amd64/bin/java\",\"_PID\":\"4242\",\"_SYSTEMD_USER_UNIT\":\"gradle-daemon.service\",\"_SYSTEMD_UNIT\":\"user@1000.service\",\"MESSAGE\":[98,117,105,108,100,32,27,91,51,50,109,111,107,27,91,48,109]}\n"
+  },
+  {
+    "name": "journalctl",
+    "args": [
+      "--output=json",
+      "--no-pager",
+      "--unit=nope.service",
+      "--priority=err",
+      "--since=@1795427940"
+    ],
+    "stderr": "Failed to add filter for units: No data available\n",
+    "exit_code": 1
+  }
+]

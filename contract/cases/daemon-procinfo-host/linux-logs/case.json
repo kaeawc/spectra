@@ -1,0 +1,24 @@
+{
+  "os": "linux",
+  "requests": [
+    {
+      "method": "logs.query",
+      "params": {}
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "process": "x",
+        "last_ms": 60000
+      }
+    },
+    {
+      "method": "logs.query",
+      "params": {
+        "subsystem": "nope.service",
+        "level": "error",
+        "last_ms": 60000
+      }
+    }
+  ]
+}

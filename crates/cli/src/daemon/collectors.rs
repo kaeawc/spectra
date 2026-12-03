@@ -108,7 +108,8 @@ fn load(ctx: &Ctx, tracker: &Arc<Tracker>) -> LoadFn {
     Arc::new(move |req, token| {
         let c = bound(&ctx, token);
         let baseline = |window: Duration| -> Option<Baseline> { tracker.baseline(window) };
-        let extras = crate::load::Extras { baseline: Some(&baseline), cgroup_pid: req.caller_pid };
+        let watch = |dir: &str| tracker.watch_cgroup_cpu(dir);
+        let extras = crate::load::Extras { baseline: Some(&baseline), cgroup_pid: req.caller_pid, watch_cgroup_cpu: Some(&watch) };
         let report = crate::load::collect_with(&c, &req.options, &extras).map_err(|e| e.to_string())?;
         encode(&report)
     })

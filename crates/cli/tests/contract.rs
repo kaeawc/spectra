@@ -820,6 +820,8 @@ fn load_matches_go_through_dispatch() {
         "linux-backoff",
         "linux-cgroup-v1",
         "linux-cgroup-v2",
+        "linux-cgroup-v2-pressure",
+        "linux-cgroup-v2-throttled",
         "linux-ci-runner-hosted",
         "linux-ci-runner-hosted-exe",
         "linux-ci-runner-hosted-no-cwd",

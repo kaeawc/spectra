@@ -126,6 +126,10 @@ fn keygen(args: &[String], ctx: &Ctx<'_>) -> Result<String, Failure> {
 }
 
 /// Creates `path` with mode 0600, failing if it exists (Go's `O_CREATE|O_EXCL`).
+///
+/// This writes through `std::fs::OpenOptions`, not the `Fs` seam, on purpose: `spectra-release` is
+/// a release-signing CLI, not a collector; `Fs` is read-only by design; and exclusive-create key
+/// writes are exercised by this crate's tests in temp dirs.
 #[allow(clippy::disallowed_methods)] // reason: release key writer needs O_EXCL with mode 0600
 fn create_exclusive(path: &str, data: &[u8]) -> Result<(), String> {
     use std::os::unix::fs::OpenOptionsExt;
@@ -219,10 +223,19 @@ fn read_artifact(ctx: &Ctx<'_>, path: &str, version: &str) -> Result<Artifact, S
     })
 }
 
-/// Replaces `path` atomically with `data`, mode 0600 (Go's `CreateTemp` and `Rename`).
+/// Replaces `path` atomically with `data`, mode 0600 (Go's `CreateTemp` and `Rename`), naming the
+/// stage that failed as Go does.
 fn atomic_write(path: &str, data: &[u8]) -> Result<(), String> {
-    fsutil::write_file_atomic(Path::new(path), data, 0o600)
-        .map_err(|e| format!("replace {}: {}", quote(path), fsutil::go_errno_text(fsutil::cause(&e))))
+    fsutil::write_file_atomic(Path::new(path), data, 0o600).map_err(|e| atomic_write_error(path, &e))
+}
+
+fn atomic_write_error(path: &str, e: &io::Error) -> String {
+    let text = fsutil::go_errno_text(fsutil::cause(e));
+    match fsutil::stage(e) {
+        Some("create tempfile") => format!("create temporary output: {text}"),
+        Some("write tempfile" | "sync tempfile") => format!("write temporary output: {text}"),
+        _ => format!("replace {}: {text}", quote(path)),
+    }
 }
 
 fn sign(args: &[String], ctx: &Ctx<'_>) -> Result<String, Failure> {

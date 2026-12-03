@@ -109,16 +109,33 @@ pub fn build(case: &Case, input: &Input) -> Built {
     Built { d, svc, fs, clock, audit, base }
 }
 
+/// What one step produced: its response and the audit lines it appended.
+struct Done {
+    own: bool,
+    resp: String,
+    audit: String,
+}
+
+fn rename_uid(text: &str, uid: &str) -> String {
+    text.replace(&format!("\"uid\":{uid},"), "\"uid\":\"self\",").replace(&format!("\"uid\":{uid}}}"), "\"uid\":\"self\"}")
+}
+
 /// The Go recorder's normalization: the scratch capture directory and the recorder's own uid.
-/// The uid is renamed only in cases with a self step, as the recorder does.
-fn normalize(out: String, base: Option<&str>, has_self: bool) -> String {
-    let Some(base) = base else { return out };
-    let uid = spectra_sys::uid().to_string();
-    let out = out.replace(&format!("{base}/{uid}/"), "/var/tmp/spectra-netcap/self/").replace(base, "/var/tmp/spectra-netcap");
-    if !has_self {
-        return out;
+/// The running uid is renamed "self" only in what a self step produced, so a step that names a
+/// literal peer uid keeps it even when it equals the running uid (as under root).
+fn normalize(done: &[Done], base: Option<&str>, running_uid: &str) -> String {
+    let mut out = String::new();
+    let mut audit = String::new();
+    for d in done {
+        let (resp, lines) =
+            if d.own { (rename_uid(&d.resp, running_uid), rename_uid(&d.audit, running_uid)) } else { (d.resp.clone(), d.audit.clone()) };
+        out.push_str(&resp);
+        audit.push_str(&lines);
     }
-    out.replace(&format!("\"uid\":{uid},"), "\"uid\":\"self\",").replace(&format!("\"uid\":{uid}}}"), "\"uid\":\"self\"}")
+    out.push_str("--- audit\n");
+    out.push_str(&audit);
+    let Some(base) = base else { return out };
+    out.replace(&format!("{base}/{running_uid}/"), "/var/tmp/spectra-netcap/self/").replace(base, "/var/tmp/spectra-netcap")
 }
 
 /// Runs one case's steps and returns what the helper wrote.
@@ -126,7 +143,8 @@ pub fn run_case(case: &Case) -> String {
     let input: Input = case.input();
     let w = build(case, &input);
     let own = u32::try_from(spectra_sys::uid()).expect("uid");
-    let mut out = Vec::new();
+    let mut done = Vec::new();
+    let mut seen = 0;
     for step in &input.steps {
         w.clock.set(step.now.parse().unwrap_or_else(|e| panic!("{}: now: {e}", case.name)));
         if let Some(nodes) = &step.fs {
@@ -139,12 +157,14 @@ pub fn run_case(case: &Case) -> String {
         } else {
             w.d.handle(uid, step.request.as_bytes())
         };
-        out.extend_from_slice(&resp);
-        out.push(b'\n');
+        let audit = w.audit.bytes();
+        let lines = String::from_utf8_lossy(&audit[seen..]).into_owned();
+        seen = audit.len();
+        let mut resp = String::from_utf8_lossy(&resp).into_owned();
+        resp.push('\n');
+        done.push(Done { own: step.own, resp, audit: lines });
     }
-    out.extend_from_slice(b"--- audit\n");
-    out.extend_from_slice(&w.audit.bytes());
-    normalize(String::from_utf8_lossy(&out).into_owned(), w.base.as_ref().map(Scratch::path).as_deref(), input.steps.iter().any(|s| s.own))
+    normalize(&done, w.base.as_ref().map(Scratch::path).as_deref(), &own.to_string())
 }
 
 /// Every helper case: the dispatcher (framing-level ids, parse and invalid requests, method
@@ -164,4 +184,34 @@ fn helper_matches_go() {
         })
         .collect();
     assert!(failed.is_empty(), "{} of {} helper cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
+#[cfg(test)]
+mod normalize_tests {
+    use super::{Done, normalize};
+
+    fn scenario() -> Vec<Done> {
+        vec![
+            Done { own: true, resp: "{\"ok\":1}\n".into(), audit: "{\"uid\":0,\"method\":\"a\"}\n".into() },
+            Done { own: false, resp: "{\"ok\":2}\n".into(), audit: "{\"uid\":0,\"method\":\"b\"}\n".into() },
+        ]
+    }
+
+    #[test]
+    fn running_as_root_renames_only_self_step_lines() {
+        let got = normalize(&scenario(), Some("/scratch"), "0");
+        assert!(got.contains("{\"uid\":\"self\",\"method\":\"a\"}"), "{got}");
+        assert!(got.contains("{\"uid\":0,\"method\":\"b\"}"), "{got}");
+    }
+
+    #[test]
+    fn running_as_non_root_is_unchanged() {
+        let done = vec![
+            Done { own: true, resp: String::new(), audit: "{\"uid\":501,\"method\":\"a\"}\n".into() },
+            Done { own: false, resp: String::new(), audit: "{\"uid\":0,\"method\":\"b\"}\n".into() },
+        ];
+        let got = normalize(&done, Some("/scratch"), "501");
+        assert!(got.contains("{\"uid\":\"self\",\"method\":\"a\"}"), "{got}");
+        assert!(got.contains("{\"uid\":0,\"method\":\"b\"}"), "{got}");
+    }
 }

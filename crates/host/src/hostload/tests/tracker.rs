@@ -103,3 +103,28 @@ fn the_reading_loop_stops_when_unused() {
 fn a_real_clock_reads_now() {
     assert!(SystemClock.now() > at(1_700_000_000));
 }
+
+// #1093 review: a watched cgroup's cpu.stat is taken with every reading, so the baseline carries
+// the first reading of the cgroup CPU check's window.
+#[test]
+fn record_takes_the_cpu_stat_of_watched_cgroups() {
+    let fs = proc_fs();
+    fs.set("/sys/fs/cgroup/job.scope/cpu.stat", "usage_usec 7\nnr_periods 3\nnr_throttled 1\n".to_string());
+    let clock = Arc::new(FakeClock::new(at(1000)));
+    let t = tracker_for(&fs, &clock);
+    t.record();
+    t.watch_cgroup_cpu("/sys/fs/cgroup/job.scope");
+    t.watch_cgroup_cpu("/sys/fs/cgroup/missing.scope");
+    clock.advance(Duration::from_secs(1));
+    t.record(); // t=1001
+    clock.advance(Duration::from_secs(1));
+    let b = t.baseline(Duration::from_secs(1)).expect("the 1s-old reading");
+    assert_eq!(b.at, at(1001));
+    let want = super::super::cgroupcpu::CpuStatReading {
+        stat: super::super::cgroupcpu::CpuStat { usage_usec: 7, nr_periods: Some(3), nr_throttled: Some(1) },
+        at: at(1001),
+    };
+    assert_eq!(b.cgroup_cpu.into_iter().collect::<Vec<_>>(), [("/sys/fs/cgroup/job.scope".to_string(), want)]);
+    let first = t.baseline(Duration::from_secs(2)).expect("the 2s-old reading");
+    assert!(first.cgroup_cpu.is_empty(), "taken before the watch");
+}
