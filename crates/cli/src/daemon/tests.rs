@@ -1,5 +1,6 @@
 #![allow(clippy::disallowed_methods)] // the live-daemon test uses real sockets, files and waits
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use spectra_base::env::MapEnv;
@@ -248,6 +249,124 @@ fn status_json_when_not_running_is_a_json_error() {
         out,
         "{\n  \"command\": \"daemon\",\n  \"error\": \"command_failed\",\n  \"message\": \"daemon not running\",\n  \"exit_code\": 1\n}\n"
     );
+}
+
+fn running(pid: i64) -> Vec<ProbeAnswer> {
+    vec![ProbeAnswer { running: true, pid, ..ProbeAnswer::default() }]
+}
+
+fn kthreadd() -> Result<ProcessIdentity, String> {
+    Ok(ProcessIdentity { exe: String::new(), argv: Vec::new() })
+}
+
+fn signals(log: &Log) -> Vec<Vec<String>> {
+    log.entries().into_iter().filter(|m| m.op == "signal").map(|m| m.args).collect()
+}
+
+// #1012: a pid file written inside the daemon's pid namespace names another host process.
+#[test]
+fn stop_never_signals_a_pid_that_is_not_a_spectra_daemon() {
+    let src = FixedDaemon { probes: running(2), processes: BTreeMap::from([(2, kthreadd())]), ..FixedDaemon::default() };
+    let log = src.log.clone();
+    let ctx = ctx_with(Kind::Linux, src);
+    let (code, out, err) = run_on(&ctx, &["daemon", "stop"]);
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(
+        err,
+        "daemon pid 2 from /home/test/.spectra/daemon.pid is not a spectra daemon process (pid namespace or stale pid file); not signalling\n"
+    );
+    assert_eq!(signals(&log), [strs(&["2", "signal 0"])]);
+}
+
+#[test]
+fn stop_never_signals_a_pid_that_cannot_be_inspected() {
+    let src = FixedDaemon {
+        probes: running(7),
+        processes: BTreeMap::from([(7, Err("open /proc/7/cmdline: permission denied".into()))]),
+        ..FixedDaemon::default()
+    };
+    let log = src.log.clone();
+    let (code, _, err) = run_on(&ctx_with(Kind::Linux, src), &["daemon", "stop"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("is not a spectra daemon process"), "{err}");
+    assert!(!signals(&log).iter().any(|s| s[1] == "terminated"), "{:?}", log.entries());
+}
+
+#[test]
+fn stop_signals_a_verified_spectra_daemon() {
+    let src = FixedDaemon { probes: running(4242), pid_gone: true, ..FixedDaemon::default() };
+    let log = src.log.clone();
+    assert_eq!(run_on(&ctx_with(Kind::Linux, src), &["daemon", "stop"]), (0, "daemon stopped\n".into(), String::new()));
+    assert_eq!(signals(&log), [strs(&["4242", "signal 0"]), strs(&["4242", "terminated"])]);
+}
+
+#[test]
+fn stop_with_no_such_process_is_not_running() {
+    let src = FixedDaemon {
+        probes: running(2),
+        processes: BTreeMap::from([(2, kthreadd())]),
+        signal_errors: BTreeMap::from([("signal 0".to_string(), "ESRCH".to_string())]),
+        ..FixedDaemon::default()
+    };
+    assert_eq!(run_on(&ctx_with(Kind::Linux, src), &["daemon", "stop"]), (0, "daemon not running\n".into(), String::new()));
+}
+
+#[test]
+fn status_without_a_socket_marks_an_unverified_pid() {
+    let src = FixedDaemon { probes: running(4242), ..FixedDaemon::default() };
+    assert_eq!(
+        run_on(&ctx_with(Kind::Linux, src), &["daemon", "status"]),
+        (1, String::new(), "daemon running (pid 4242), socket unavailable\n".into())
+    );
+    let src = FixedDaemon { probes: running(2), processes: BTreeMap::from([(2, kthreadd())]), ..FixedDaemon::default() };
+    assert_eq!(
+        run_on(&ctx_with(Kind::Linux, src), &["daemon", "status"]),
+        (1, String::new(), "daemon running (pid 2 unverified), socket unavailable\n".into())
+    );
+}
+
+/// `/proc/<pid>/cmdline` and `/proc/<pid>/exe` by path.
+struct ProcFs(BTreeMap<String, Vec<u8>>, BTreeMap<String, String>);
+
+impl spectra_base::fs::Fs for ProcFs {
+    fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        self.0.get(path.to_str().unwrap_or_default()).cloned().ok_or_else(|| std::io::ErrorKind::NotFound.into())
+    }
+    fn read_dir(&self, _path: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        Err(std::io::ErrorKind::NotFound.into())
+    }
+    fn metadata(&self, _path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        Err(std::io::ErrorKind::NotFound.into())
+    }
+    fn symlink_metadata(&self, _path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        Err(std::io::ErrorKind::NotFound.into())
+    }
+    fn read_link(&self, path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        self.1.get(path.to_str().unwrap_or_default()).map(Into::into).ok_or_else(|| std::io::ErrorKind::NotFound.into())
+    }
+}
+
+#[test]
+fn linux_proc_identity_verifies_only_a_spectra_daemon() {
+    let fs = ProcFs(
+        BTreeMap::from([
+            ("/proc/10/cmdline".to_string(), b"/usr/local/bin/spectra\0daemon\0run\0".to_vec()),
+            ("/proc/11/cmdline".to_string(), b"sh\0-c\0spectra daemon run\0".to_vec()),
+        ]),
+        BTreeMap::from([
+            ("/proc/10/exe".to_string(), "/usr/local/bin/spectra".to_string()),
+            ("/proc/11/exe".to_string(), "/usr/bin/sh".to_string()),
+        ]),
+    );
+    let id = linux_identity(&fs, 10).expect("pid 10");
+    assert_eq!(id.argv, strs(&["/usr/local/bin/spectra", "daemon", "run"]));
+    assert!(id.is_spectra_daemon());
+    let id = linux_identity(&fs, 11).expect("pid 11");
+    assert_eq!(id.argv, strs(&["sh", "-c", "spectra daemon run"]));
+    assert!(!id.is_spectra_daemon());
+    assert!(linux_identity(&fs, 12).is_err());
+    let status = ProcessIdentity { exe: "/usr/local/bin/spectra".into(), argv: strs(&["spectra", "daemon", "status"]) };
+    assert!(!status.is_spectra_daemon(), "a short-lived `spectra daemon status` is not the daemon");
 }
 
 /// A real Rust daemon in a short temp directory, found through `SPECTRA_DAEMON_DIR` with a temp
