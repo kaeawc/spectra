@@ -56,6 +56,9 @@ and [the Rust port design](../design/rust-port.md). In short:
 
 ## Documentation rules
 
+- A new or changed CLI command is documented on its own page,
+  `docs/operations/cli/<command>.md`. Add a row to the command table in
+  `docs/operations/cli.md` and a nav line in `mkdocs.yml`.
 - Each subsystem gets a markdown page under the matching
   `docs/<area>/` subdirectory.
 - New pages must be added to `mkdocs.yml` nav; the

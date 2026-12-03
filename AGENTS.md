@@ -126,6 +126,8 @@ Living docs in `docs/`. mkdocs nav at `mkdocs.yml`. Validation:
 - `scripts/validate_mkdocs_nav.sh` — orphan / missing / TODO checks.
 - `scripts/lychee/validate_lychee.sh` — internal + external link checks.
 - `make docs-validate` — both, plus `mkdocs build --strict` in CI.
+- CLI commands: one page per command at `docs/operations/cli/<command>.md`; add a
+  row to the table in `docs/operations/cli.md` (the index) and a nav line in `mkdocs.yml`.
 
 ### CI
 

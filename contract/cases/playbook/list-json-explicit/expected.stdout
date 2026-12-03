@@ -492,7 +492,7 @@
       },
       {
         "Title": "CLI network commands",
-        "Path": "docs/operations/cli.md#spectra-network"
+        "Path": "docs/operations/cli/network.md#spectra-network"
       }
     ]
   },
