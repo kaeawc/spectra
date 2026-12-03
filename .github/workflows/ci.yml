@@ -424,6 +424,7 @@ jobs:
       - name: Test the release scripts
         run: |
           ./scripts/test-release-checksums.sh
+          ./scripts/test-release-tap.sh
           ./scripts/test-release-macos-sign.sh
           ./scripts/test-release-desktop.sh
       - name: Validate workflows + shell scripts
