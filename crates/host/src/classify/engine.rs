@@ -4,7 +4,6 @@
 //! cached in memory and, with a [`Store`], on disk.
 
 use std::cell::OnceCell;
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -19,6 +18,7 @@ use spectra_base::proc::{CancelToken, Runner};
 use super::bundle::{BundleInfo, BundleLoc, bundle_name, locate_bundle, read_bundle};
 use super::files::{eval_symlinks, mode_type};
 use super::gopath::{base, dir, ext, is_abs, join};
+use super::lru::{DEFAULT_CACHE_CAP, Lru};
 use super::procfs;
 use super::role::{RoleInput, UNVERIFIED, decide_role, interpreter_args_script, is_kernel_thread, npm_package};
 use super::runtime::{BinaryVerdict, inspect_binary, interpreter_runtime};
@@ -100,8 +100,10 @@ pub struct Engine {
     max_scan: i64,
     procfs: String,
     arch: String,
-    exes: Mutex<HashMap<ExeKey, ExeEntry>>,
-    bundles: Mutex<HashMap<String, BundleInfo>>,
+    exes: Mutex<Lru<ExeKey, ExeEntry>>,
+    bundles: Mutex<Lru<String, BundleInfo>>,
+    /// Entries each in-memory cache keeps between calls.
+    cache_cap: usize,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -136,9 +138,21 @@ impl Engine {
             max_scan: if opts.max_scan_bytes <= 0 { DEFAULT_MAX_SCAN_BYTES } else { opts.max_scan_bytes },
             procfs: if opts.proc_fs.is_empty() { "/proc".into() } else { opts.proc_fs },
             arch: if opts.arch.is_empty() { host_arch().into() } else { opts.arch },
-            exes: Mutex::new(HashMap::new()),
-            bundles: Mutex::new(HashMap::new()),
+            exes: Mutex::new(Lru::new()),
+            bundles: Mutex::new(Lru::new()),
+            cache_cap: DEFAULT_CACHE_CAP,
         }
+    }
+
+    /// Keeps at most `cap` entries in each in-memory cache between calls (at least 1).
+    pub fn set_cache_cap(&mut self, cap: usize) {
+        self.cache_cap = cap.max(1);
+    }
+
+    /// Entries held now: (executable verdicts, bundles).
+    #[cfg(test)]
+    pub fn cached(&self) -> (usize, usize) {
+        (lock(&self.exes).len(), lock(&self.bundles).len())
     }
 
     /// Go's `Classify`.
@@ -159,6 +173,8 @@ impl Engine {
         }
         let uid_min = OnceCell::new();
         let out = plans.iter().map(|p| self.finish(&inputs[p.index], p, load_argv, &uid_min)).collect();
+        lock(&self.exes).trim(self.cache_cap);
+        lock(&self.bundles).trim(self.cache_cap);
         (out, err)
     }
 
@@ -200,7 +216,7 @@ impl Engine {
             let b = read_bundle(self.fs.as_ref(), &roots[i]);
             lock(&self.bundles).insert(roots[i].clone(), b);
         });
-        let bundles = lock(&self.bundles);
+        let mut bundles = lock(&self.bundles);
         for p in plans.iter_mut() {
             if p.loc.root.is_empty() || p.loc.framework_internal {
                 continue;
