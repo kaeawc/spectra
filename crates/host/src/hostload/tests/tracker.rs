@@ -128,3 +128,27 @@ fn record_takes_the_cpu_stat_of_watched_cgroups() {
     let first = t.baseline(Duration::from_secs(2)).expect("the 2s-old reading");
     assert!(first.cgroup_cpu.is_empty(), "taken before the watch");
 }
+
+// #1096: watched cgroups are capped at 64 and the least recently watched is evicted, so a fresh
+// cgroup is never refused; re-watching refreshes recency.
+#[test]
+fn watching_past_the_cap_evicts_the_least_recently_watched() {
+    let fs = proc_fs();
+    let clock = Arc::new(FakeClock::new(at(1000)));
+    let t = tracker_for(&fs, &clock);
+    let dir = |i: usize| format!("/sys/fs/cgroup/c{i}.scope");
+    for i in 0..64 {
+        fs.set(&format!("{}/cpu.stat", dir(i)), "usage_usec 1\n".to_string());
+        t.watch_cgroup_cpu(&dir(i));
+    }
+    fs.set(&format!("{}/cpu.stat", dir(64)), "usage_usec 1\n".to_string());
+    t.watch_cgroup_cpu(&dir(0)); // refreshed: c1 is now the oldest
+    t.watch_cgroup_cpu(&dir(64));
+    t.record();
+    clock.advance(Duration::from_secs(1));
+    let b = t.baseline(Duration::from_secs(1)).expect("baseline");
+    assert_eq!(b.cgroup_cpu.len(), 64);
+    assert!(b.cgroup_cpu.contains_key(&dir(64)), "the new cgroup is watched");
+    assert!(b.cgroup_cpu.contains_key(&dir(0)), "a refreshed one stays");
+    assert!(!b.cgroup_cpu.contains_key(&dir(1)), "the least recently watched goes");
+}

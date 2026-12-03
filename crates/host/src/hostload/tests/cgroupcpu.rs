@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use spectra_base::clock::{FakeClock, Sleeper};
@@ -97,6 +97,8 @@ struct WindowFs {
     before: MapFs,
     after: MapFs,
     slept: AtomicBool,
+    /// How many times the sleeper ran.
+    sleeps: AtomicUsize,
 }
 
 impl WindowFs {
@@ -131,6 +133,7 @@ struct WindowSleeper<'a> {
 impl Sleeper for WindowSleeper<'_> {
     fn sleep(&self, d: Duration) {
         self.fs.slept.store(true, Ordering::SeqCst);
+        self.fs.sleeps.fetch_add(1, Ordering::SeqCst);
         self.clock.advance(d);
     }
 }
@@ -151,6 +154,19 @@ fn report_with(
     sample_ms: i64,
     baseline: Option<Baseline>,
 ) -> Report {
+    report_counting_sleeps(cpus, load, cgroup, cgroup_after, sample_ms, baseline).0
+}
+
+/// [`report_with`], also returning how many times the report slept. A baseline holding an entry
+/// for a directory of the cgroup replaces the sleep, so `after` is served from the start.
+fn report_counting_sleeps(
+    cpus: usize,
+    load: &str,
+    cgroup: &[(&str, &str)],
+    cgroup_after: &[(&str, &str)],
+    sample_ms: i64,
+    baseline: Option<Baseline>,
+) -> (Report, usize) {
     let fs_for = |files: &[(&str, &str)]| {
         let mut all: Vec<(String, String)> = vec![
             ("/proc/loadavg".into(), format!("{load} 1.00 1.00 1/100 1\n")),
@@ -159,7 +175,9 @@ fn report_with(
         all.extend(files.iter().map(|(p, c)| ((*p).to_string(), (*c).to_string())));
         MapFs::new(all.iter().map(|(p, c)| (p.as_str(), c.as_str())))
     };
-    let fs = WindowFs { before: fs_for(cgroup), after: fs_for(cgroup_after), slept: AtomicBool::new(baseline.is_some()) };
+    let fs = WindowFs { before: fs_for(cgroup), after: fs_for(cgroup_after), slept: AtomicBool::new(false), sleeps: AtomicUsize::new(0) };
+    let usable = baseline.as_ref().is_some_and(|b| b.cgroup_cpu.keys().any(|d| cgroup.iter().any(|(p, _)| *p == format!("{d}/cpu.stat"))));
+    fs.slept.store(usable, Ordering::SeqCst);
     let clock = FakeClock::new(NOW.parse().expect("ts"));
     let tracked = |_: Duration| baseline.clone();
     let sleeper = WindowSleeper { fs: &fs, clock: &clock };
@@ -188,7 +206,8 @@ fn report_with(
         },
     };
     let opts = ReportOptions { sample: GoDuration(sample_ms * 1_000_000), ..ReportOptions::default() };
-    build_report(&opts, &deps).expect("report")
+    let r = build_report(&opts, &deps).expect("report");
+    (r, fs.sleeps.load(Ordering::SeqCst))
 }
 
 fn v2(cpu_max: &'static str, pressure: &'static str, cpu_stat: &'static str) -> Vec<(&'static str, &'static str)> {
@@ -308,14 +327,39 @@ fn tracker_baseline_judges_throttling_like_the_sampled_path() {
     assert_eq!(tracked.cgroup_cpu, sampled.cgroup_cpu);
 }
 
+// #1096: a baseline without this cgroup's cpu.stat predates its watch, so it counts as no
+// baseline: the call samples by sleeping and judges like the sampled path, here BACKOFF at 60%.
 #[test]
-fn tracker_baseline_without_this_cgroup_judges_pressure_only() {
-    let (before, after) = throttled_files();
+fn tracker_baseline_without_this_cgroup_samples_like_the_sampled_path() {
+    let before = v2("200000 100000\n", IDLE_PSI, "usage_usec 1000\nnr_periods 100\nnr_throttled 10\n");
+    let after = v2("200000 100000\n", IDLE_PSI, "usage_usec 501000\nnr_periods 110\nnr_throttled 16\n");
+    let sampled = report(64, "10.00", &before, &after, 500);
+    assert_eq!((sampled.verdict.as_str(), sampled.exit_code), ("backoff", 4), "{}", sampled.reason);
     let b = baseline_500ms_ago(&[("/sys/fs/cgroup/other.scope", stat(1000, 100, 10))]);
-    let r = report_with(64, "10.00", &before, &after, 500, Some(b));
-    assert_eq!(r.verdict, "admit", "{}", r.reason);
-    let c = r.cgroup_cpu.expect("cgroup_cpu");
-    assert_eq!((c.pressure_some_avg10, c.throttled_ratio, c.usage_ratio, c.quota_cpus), (Some(0.5), None, None, Some(2.0)));
+    let (r, sleeps) = report_counting_sleeps(64, "10.00", &before, &after, 500, Some(b));
+    assert_eq!(sleeps, 1, "no usable baseline, so the sleep path runs");
+    assert_eq!((r.verdict.as_str(), r.exit_code), ("backoff", 4), "{}", r.reason);
+    assert_eq!(r.reason, sampled.reason);
+    assert_eq!(r.cgroup_cpu, sampled.cgroup_cpu);
+}
+
+// #1096: an empty cgroup_cpu (a baseline taken before any watch) is the same gap.
+#[test]
+fn tracker_baseline_with_no_cgroup_entries_samples() {
+    let (before, after) = throttled_files();
+    let (r, sleeps) = report_counting_sleeps(64, "10.00", &before, &after, 500, Some(baseline_500ms_ago(&[])));
+    assert_eq!(sleeps, 1);
+    assert_eq!((r.verdict.as_str(), r.exit_code), ("hold", 3), "{}", r.reason);
+}
+
+// #1096: a baseline that has the entry is still used, with no sleep.
+#[test]
+fn tracker_baseline_with_this_cgroup_does_not_sleep() {
+    let (before, after) = throttled_files();
+    let b = baseline_500ms_ago(&[("/sys/fs/cgroup/job.scope", stat(1000, 100, 10))]);
+    let (r, sleeps) = report_counting_sleeps(64, "10.00", &before, &after, 500, Some(b));
+    assert_eq!(sleeps, 0);
+    assert_eq!(r.verdict, "hold");
 }
 
 /// The quota is on `agent.slice` only; `job.scope` has none, so its own `cpu.stat` has no periods.
@@ -355,4 +399,26 @@ fn throttling_at_a_parent_quota_is_judged_there() {
     let after = parent_quota("usage_usec 501000\nnr_periods 110\nnr_throttled 14\n");
     let r = report(64, "10.00", &before, &after, 500);
     assert_eq!((r.verdict.as_str(), r.exit_code), ("hold", 3), "{}", r.reason);
+}
+
+// #1096: on equal quotas the directory nearest the leaf supplies cpu.stat, so throttling is read
+// there; a strictly tighter ancestor still wins.
+#[test]
+fn equal_quotas_pick_the_stat_dir_nearest_the_leaf() {
+    let src = |parent_max: &'static str| {
+        let files = vec![
+            ("/proc/self/cgroup", "0::/agent.slice/job.scope\n"),
+            ("/sys/fs/cgroup/agent.slice/job.scope/cgroup.controllers", "cpu memory\n"),
+            ("/sys/fs/cgroup/agent.slice/cpu.max", parent_max),
+            ("/sys/fs/cgroup/agent.slice/job.scope/cpu.max", "200000 100000\n"),
+            ("/sys/fs/cgroup/cpu.max", "200000 100000\n"),
+        ];
+        Host { os: Kind::Linux, runner: &FakeRunner::new(), fs: &MapFs::new(files), cpus: 64, cgroup_pid: 0 }
+            .cgroup_cpu_source()
+            .expect("source")
+    };
+    let tie = src("200000 100000\n");
+    assert_eq!((tie.stat_dir.as_str(), tie.quota_cpus), ("/sys/fs/cgroup/agent.slice/job.scope", Some(2.0)));
+    let tighter = src("100000 100000\n");
+    assert_eq!((tighter.stat_dir.as_str(), tighter.quota_cpus), ("/sys/fs/cgroup/agent.slice", Some(1.0)));
 }
