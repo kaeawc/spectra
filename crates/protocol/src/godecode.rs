@@ -220,6 +220,37 @@ pub(crate) fn params_object(raw: &str) -> Result<bool, String> {
     }
 }
 
+/// Unicode format characters (category Cf, Unicode 16) that Go's `strconv.Quote` escapes.
+/// Unassigned code points are not escaped (there is no full Unicode table here).
+const FORMAT_CHARS: &[(u32, u32)] = &[
+    (0x00AD, 0x00AD),
+    (0x0600, 0x0605),
+    (0x061C, 0x061C),
+    (0x06DD, 0x06DD),
+    (0x070F, 0x070F),
+    (0x0890, 0x0891),
+    (0x08E2, 0x08E2),
+    (0x180E, 0x180E),
+    (0x200B, 0x200F),
+    (0x202A, 0x202E),
+    (0x2060, 0x2064),
+    (0x2066, 0x206F),
+    (0xFEFF, 0xFEFF),
+    (0xFFF9, 0xFFFB),
+    (0x110BD, 0x110BD),
+    (0x110CD, 0x110CD),
+    (0x13430, 0x1343F),
+    (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A),
+    (0xE0001, 0xE0001),
+    (0xE0020, 0xE007F),
+];
+
+fn is_format_char(c: char) -> bool {
+    let u = c as u32;
+    FORMAT_CHARS.iter().any(|&(lo, hi)| (lo..=hi).contains(&u))
+}
+
 /// Go's `strconv.Quote` for the text an error names: printable characters as they are, the rest
 /// escaped.
 pub fn go_quote(s: &str) -> String {
@@ -237,6 +268,13 @@ pub fn go_quote(s: &str) -> String {
             '\u{b}' => out.push_str("\\v"),
             c if (c as u32) < 0x20 || c == '\u{7f}' => out.push_str(&format!("\\x{:02x}", c as u32)),
             c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c if is_format_char(c) => {
+                if (c as u32) > 0xffff {
+                    out.push_str(&format!("\\U{:08x}", c as u32));
+                } else {
+                    out.push_str(&format!("\\u{:04x}", c as u32));
+                }
+            }
             c => out.push(c),
         }
     }
@@ -462,5 +500,16 @@ mod tests {
         assert_eq!(err(r#"{"n":1.5}"#), "json: cannot unmarshal number 1.5 into Go struct field Pair.n of type int");
         assert_eq!(err("[]"), "json: cannot unmarshal array into Go value of type v1.Pair");
         assert!(err("{").starts_with("EOF"));
+    }
+
+    #[test]
+    fn go_quote_escapes_format_characters() {
+        assert_eq!(go_quote("\u{200b}"), "\"\\u200b\"");
+        assert_eq!(go_quote("\u{feff}"), "\"\\ufeff\"");
+        assert_eq!(go_quote("\u{e0001}"), "\"\\U000e0001\"");
+        assert_eq!(go_quote("a\u{ad}b"), "\"a\\u00adb\"");
+        for plain in ["abc", "\u{e9}", "\u{1f600}"] {
+            assert_eq!(go_quote(plain), format!("\"{plain}\""));
+        }
     }
 }
