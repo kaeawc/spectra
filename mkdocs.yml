@@ -121,7 +121,31 @@ nav:
       - Cross-machine triage: playbooks/remote-triage.md
       - Toolchain drift: playbooks/toolchain-drift.md
   - Operations:
-      - CLI: operations/cli.md
+      - CLI:
+          - Overview: operations/cli.md
+          - alerts: operations/cli/alerts.md
+          - crash: operations/cli/crash.md
+          - daemon: operations/cli/daemon.md
+          - du: operations/cli/du.md
+          - fswatch: operations/cli/fswatch.md
+          - idle: operations/cli/idle.md
+          - impact: operations/cli/impact.md
+          - lineage: operations/cli/lineage.md
+          - load: operations/cli/load.md
+          - logs: operations/cli/logs.md
+          - memtrace: operations/cli/memtrace.md
+          - network: operations/cli/network.md
+          - orphans: operations/cli/orphans.md
+          - owner: operations/cli/owner.md
+          - process: operations/cli/process.md
+          - sample: operations/cli/sample.md
+          - spawns: operations/cli/spawns.md
+          - startup: operations/cli/startup.md
+          - storage: operations/cli/storage.md
+          - thermal: operations/cli/thermal.md
+          - uninstall: operations/cli/uninstall.md
+          - whatswrong: operations/cli/whatswrong.md
+          - whois: operations/cli/whois.md
       - App uninstall: operations/uninstall.md
       - Issues: operations/issues.md
       - Install release binaries: operations/install-binaries.md

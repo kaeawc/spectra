@@ -39,4 +39,4 @@ Capture machine network state, narrow to one running app or endpoint, then use b
 References:
   - Network endpoints: docs/inspection/network-endpoints.md
   - Live data sources: docs/inspection/live-data-sources.md
-  - CLI network commands: docs/operations/cli.md#spectra-network
+  - CLI network commands: docs/operations/cli/network.md#spectra-network
