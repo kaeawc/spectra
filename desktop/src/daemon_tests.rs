@@ -447,6 +447,9 @@ fn reconnects_after_the_daemon_restarts() {
 fn a_daemon_that_does_not_answer_runs_out_of_time() {
     let f = Fake::serve(&["watch.current"], h(|_, _| None));
     let d = f.daemon();
+    // Connect first: a connection still being made after half the budget is "no daemon" (None),
+    // and on a loaded runner the hello can take that long. This checks the call's own timeout.
+    connect(&d);
     let at = Instant::now();
     let r = d.answer(&["load", "--json"], Duration::from_millis(300), &never());
     assert_eq!(r, Some(Err(Error::Timeout)));
