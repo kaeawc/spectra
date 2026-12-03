@@ -17,5 +17,13 @@
     ],
     "stderr": "Failed to enable unit\n",
     "exit_code": 1
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ],
+    "exit_code": 0
   }
 ]

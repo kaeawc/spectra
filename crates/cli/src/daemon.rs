@@ -414,6 +414,7 @@ fn install(cli: &mut Cli<'_>, paths: &Paths, run_args: &[String]) -> Result<(), 
     if cli.os == Kind::Darwin {
         src.mkdir_all(&gopath::dir(&paths.log), 0o700).map_err(|e| format!("create log directory: {e}"))?;
     }
+    let previous = if cli.os == Kind::Linux { previous_unit(src, &path)? } else { None };
     src.write_file(&path, content.as_bytes(), 0o644).map_err(|e| format!("write service: {e}"))?;
     if cli.os == Kind::Darwin {
         let domain = format!("gui/{}", ctx.system.uid());
@@ -422,11 +423,45 @@ fn install(cli: &mut Cli<'_>, paths: &Paths, run_args: &[String]) -> Result<(), 
         }
         tool(cli, "launchctl", &["bootstrap", &domain, &path]).map_err(|e| format!("launchctl bootstrap: {e}"))?;
     } else {
-        tool(cli, "systemctl", &["--user", "daemon-reload"]).map_err(|e| format!("systemctl reload: {e}"))?;
-        tool(cli, "systemctl", &["--user", "enable", "--now", UNIT_NAME]).map_err(|e| format!("systemctl enable: {e}"))?;
+        if let Err(e) = tool(cli, "systemctl", &["--user", "daemon-reload"]) {
+            return Err(roll_back_unit(cli, &path, previous.as_deref(), format!("systemctl reload: {e}"), false));
+        }
+        if let Err(e) = tool(cli, "systemctl", &["--user", "enable", "--now", UNIT_NAME]) {
+            return Err(roll_back_unit(cli, &path, previous.as_deref(), format!("systemctl enable: {e}"), true));
+        }
     }
     let _ = writeln!(cli.stdout, "daemon service installed at {path}");
     Ok(())
+}
+
+/// The unit file a Linux install is about to replace. Only a missing file means there is none;
+/// any other read error aborts the install so the unreadable unit is never overwritten.
+fn previous_unit(src: &dyn Source, path: &str) -> Result<Option<Vec<u8>>, String> {
+    match src.read_file(path) {
+        Ok(data) => Ok(Some(data)),
+        Err(e) if e.not_found => Ok(None),
+        Err(e) => Err(format!("read existing service {path}: {}", e.text)),
+    }
+}
+
+/// Puts back the unit file a failed `daemon install` replaced (or removes the one it added), so
+/// a failure leaves no half-installed unit behind (#1023). `reload` re-reads units once the
+/// manager has already answered; a rollback failure is added to `err`.
+fn roll_back_unit(cli: &mut Cli<'_>, path: &str, previous: Option<&[u8]>, err: String, reload: bool) -> String {
+    let src = cli.ctx.daemon.as_ref();
+    let undone = match previous {
+        Some(data) => src.write_file(path, data, 0o644),
+        None => src.remove(path).map_err(|e| e.to_string()),
+    };
+    let reloaded = if reload { output(cli.ctx, "systemctl", &["--user", "daemon-reload"]) } else { Ok(()) };
+    let mut err = match undone {
+        Ok(()) => err,
+        Err(e) => format!("{err} (and restoring {path} failed: {e})"),
+    };
+    if let Err(e) = reloaded {
+        err = format!("{err}; rollback daemon-reload: {e}");
+    }
+    err
 }
 
 /// Go's `daemonUninstall`.
@@ -444,8 +479,12 @@ fn uninstall(cli: &mut Cli<'_>) -> Result<(), String> {
     {
         return Err(format!("remove service: {e}"));
     }
-    if cli.os == Kind::Linux {
-        tool(cli, "systemctl", &["--user", "daemon-reload"]).map_err(|e| format!("systemctl reload: {e}"))?;
+    // The unit file is gone either way: a manager that cannot reload now drops the unit at its
+    // next reload, so that is a warning, not a failed uninstall (#1023).
+    if cli.os == Kind::Linux
+        && let Err(e) = tool(cli, "systemctl", &["--user", "daemon-reload"])
+    {
+        let _ = writeln!(cli.stderr, "warning: systemctl reload: {e}");
     }
     let _ = writeln!(cli.stdout, "daemon service removed from {path}");
     Ok(())

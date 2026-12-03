@@ -96,6 +96,69 @@ fn install_and_uninstall_drive_the_service_manager() {
     }
 }
 
+// #1023: a failed reload puts back the unit file install replaced, and leaves no new one.
+#[test]
+fn failed_linux_install_restores_the_previous_unit() {
+    const UNIT: &str = "/home/test/.config/systemd/user/spectra-daemon.service";
+    for previous in [Some(b"old unit\n".to_vec()), None] {
+        let runner = FakeRunner::new();
+        runner.on(Box::new(|c| c.args.iter().any(|a| a == "daemon-reload")), Output { exit_code: 1, ..Output::default() });
+        let mut src = FixedDaemon::default();
+        if let Some(p) = &previous {
+            src.files.insert(UNIT.into(), p.clone());
+        }
+        let log = src.log.clone();
+        let ctx = Ctx { runner: Arc::new(runner), ..ctx_with(Kind::Linux, src) };
+        assert_eq!(run_on(&ctx, &["daemon", "install"]), (1, String::new(), "systemctl reload: exit status 1\n".into()));
+        let last = log.entries().last().cloned().expect("a rollback");
+        match &previous {
+            Some(p) => assert_eq!((last.op.as_str(), last.path.as_str(), last.data.as_bytes()), ("write", UNIT, p.as_slice())),
+            None => assert_eq!((last.op.as_str(), last.path.as_str()), ("remove", UNIT)),
+        }
+    }
+}
+
+// An existing unit that cannot be read is never replaced or removed.
+#[test]
+fn unreadable_existing_unit_aborts_install() {
+    const UNIT: &str = "/home/test/.config/systemd/user/spectra-daemon.service";
+    let mut src = FixedDaemon::default();
+    src.files.insert(UNIT.into(), b"old unit\n".to_vec());
+    src.read_errors.insert(UNIT.into(), format!("open {UNIT}: permission denied"));
+    let log = src.log.clone();
+    let tools = Log::new();
+    let ctx = ctx_logged(Kind::Linux, src, &tools);
+    let (code, out, err) = run_on(&ctx, &["daemon", "install"]);
+    assert_eq!(code, 1);
+    assert!(out.is_empty());
+    assert!(err.contains(UNIT) && err.contains("permission denied"), "{err}");
+    assert!(log.entries().iter().all(|m| m.op != "write" && m.op != "remove"), "{:?}", log.entries());
+    assert!(tools.entries().is_empty());
+}
+
+// A failed rollback reload is reported with the enable error; a successful one is not.
+#[test]
+fn failed_enable_reports_a_failed_rollback_reload() {
+    for (reload_fails, want) in
+        [(true, "systemctl enable: exit status 1; rollback daemon-reload: exit status 3\n"), (false, "systemctl enable: exit status 1\n")]
+    {
+        let runner = FakeRunner::new();
+        runner.on(Box::new(|c| c.args.iter().any(|a| a == "enable")), Output { exit_code: 1, ..Output::default() });
+        if reload_fails {
+            let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            runner.on(
+                Box::new(move |c| {
+                    c.args.iter().any(|a| a == "daemon-reload") && calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 1
+                }),
+                Output { exit_code: 3, ..Output::default() },
+            );
+        }
+        runner.on(Box::new(|_| true), Output::default());
+        let ctx = Ctx { runner: Arc::new(runner), ..ctx_with(Kind::Linux, FixedDaemon::default()) };
+        assert_eq!(run_on(&ctx, &["daemon", "install"]), (1, String::new(), want.into()));
+    }
+}
+
 // Go: TestDaemonLogsTail.
 #[test]
 fn logs_tail() {

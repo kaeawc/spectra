@@ -17,5 +17,9 @@
       "--user",
       "daemon-reload"
     ]
+  },
+  {
+    "op": "remove",
+    "path": "/home/user/.config/systemd/user/spectra-daemon.service"
   }
 ]

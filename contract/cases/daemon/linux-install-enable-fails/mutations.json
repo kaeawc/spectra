@@ -27,5 +27,17 @@
       "--now",
       "spectra-daemon.service"
     ]
+  },
+  {
+    "op": "remove",
+    "path": "/home/user/.config/systemd/user/spectra-daemon.service"
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ]
   }
 ]
