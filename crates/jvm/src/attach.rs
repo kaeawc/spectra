@@ -62,8 +62,8 @@ pub trait Probes: Send + Sync {
     fn go_binary(&self, path: &str) -> bool;
     /// Whether a .NET diagnostic IPC socket exists for `pid`.
     fn dotnet_socket(&self, pid: i64) -> bool;
-    /// Whether the executable at `path` is a bun compiled executable (an ELF `.bun` section),
-    /// as `process --classify` decides it.
+    /// Whether the executable at `path` is a bun compiled executable (an ELF `.bun` section or a
+    /// Mach-O `__BUN` segment), as `process --classify` decides it. Asked on Linux only.
     fn bun_binary(&self, _path: &str) -> bool {
         false
     }
@@ -119,9 +119,11 @@ impl Probes for FixedProbes {
 }
 
 /// Go's `Classify`.
-/// `os` picks the advice: `lldb`, `spindump` and `spectra sample` exist only on macOS.
+/// `os` picks the advice (`lldb`, `spindump` and `spectra sample` exist only on macOS) and the
+/// rules: the exe/argv[0] name rules apply on Linux; macOS keeps Go's command-line rules.
+/// [`Kind::Unknown`] means the host.
 pub fn classify(p: &Process, probes: &dyn Probes, os: Kind) -> Classification {
-    let (runtime, evidence) = detect(p, probes);
+    let (runtime, evidence) = detect(p, probes, os);
     Classification {
         pid: p.pid,
         command: p.command.clone(),
@@ -147,15 +149,52 @@ fn names(p: &Process) -> Vec<String> {
     out
 }
 
-fn detect(p: &Process, probes: &dyn Probes) -> (&'static str, &'static str) {
+/// The Mono runtime's executable names: macOS ships `mono-sgen64` (and `mono64`, `mono-sgen32`)
+/// beside the plain names. An explicit list, so unrelated `mono*` binaries stay out.
+const MONO_NAMES: [&str; 5] = ["mono", "mono64", "mono-sgen", "mono-sgen32", "mono-sgen64"];
+
+fn detect(p: &Process, probes: &dyn Probes, os: Kind) -> (&'static str, &'static str) {
+    if probes.dotnet_socket(p.pid) {
+        return (RUNTIME_DOTNET, "a .NET diagnostic socket exists for this pid");
+    }
+    if os.resolve() == Kind::Linux { detect_by_names(p, probes) } else { detect_by_command_line(p, probes) }
+}
+
+/// Go's `detect` (#1018 keeps it off Linux): substring rules over the executable path, the
+/// command line and the short command.
+fn detect_by_command_line(p: &Process, probes: &dyn Probes) -> (&'static str, &'static str) {
+    let hay = format!("{} {} {}", p.executable_path, p.command_line, p.command).to_lowercase();
+    let base = go_base(&p.executable_path).to_lowercase();
+    let mono = MONO_NAMES.contains(&base.as_str()) || MONO_NAMES.contains(&p.command.to_lowercase().as_str());
+    if base == "dotnet" || hay.contains("/dotnet ") || hay.contains("mono-sgen") || mono {
+        return (RUNTIME_DOTNET, "executable is the .NET/Mono runtime");
+    }
+    if base == "java" || hay.contains("javavirtualmachines") || hay.contains("-xx") || hay.contains("-jar ") {
+        return (RUNTIME_JVM, "java executable or JVM launch flags");
+    }
+    if hay.contains("electron") || hay.contains("--type=renderer") || hay.contains("--type=gpu-process") || hay.contains("--type=utility") {
+        return (RUNTIME_ELECTRON, "Electron/Chromium framework or child-process type flag");
+    }
+    if base == "node" || hay.contains("/node ") || hay.contains("--inspect") {
+        return (RUNTIME_NODE, "node executable or --inspect flag");
+    }
+    if base.contains("python") || hay.contains("python3") {
+        return (RUNTIME_PYTHON, "python executable");
+    }
+    if probes.go_binary(&p.executable_path) {
+        return (RUNTIME_GO, "executable carries Go build info");
+    }
+    (RUNTIME_NATIVE, "no managed-runtime signal; treated as a native binary")
+}
+
+/// #1018's Linux rules: the exe and argv[0] names decide, and arguments count only as whole
+/// Chromium/inspector flag tokens.
+fn detect_by_names(p: &Process, probes: &dyn Probes) -> (&'static str, &'static str) {
     let names = names(p);
     let is = |want: &[&str]| names.iter().any(|n| want.contains(&n.as_str()));
     let python = names.iter().any(|n| n.starts_with("python"));
     let path = p.executable_path.to_lowercase();
-    if probes.dotnet_socket(p.pid) {
-        return (RUNTIME_DOTNET, "a .NET diagnostic socket exists for this pid");
-    }
-    if is(&["dotnet", "mono-sgen", "mono"]) {
+    if is(&["dotnet"]) || is(&MONO_NAMES) {
         return (RUNTIME_DOTNET, "executable is the .NET/Mono runtime");
     }
     if is(&["java"]) || path.contains("javavirtualmachines") {

@@ -150,3 +150,43 @@ fn macos_only_advice_is_gated_to_darwin() {
         assert!(!c.how.contains("lldb") && !c.how.contains("spindump") && !c.how.contains("spectra sample"), "{}", c.how);
     }
 }
+
+// #1060: macOS keeps the pre-#1018 command-line rules; the exe/argv[0] rules are Linux-only.
+#[test]
+fn darwin_keeps_command_line_rules() {
+    let bun = FixedProbes { bun_binaries: vec!["/opt/app/App".into()], ..FixedProbes::default() };
+    let cases: Vec<(&str, Process, &dyn Probes, &str, &str)> = vec![
+        // A shell whose script mentions a runtime.
+        ("shell java", proc("/bin/bash", "bash -c sleep 1 # java -jar x.jar"), &NONE, RUNTIME_JVM, RUNTIME_NATIVE),
+        ("shell python", proc("/bin/zsh", "zsh -c python3 run.py"), &NONE, RUNTIME_PYTHON, RUNTIME_NATIVE),
+        // A JVM whose exe is not `java` but whose argv carries JVM flags.
+        ("jvm flags", proc("/opt/idea/bin/idea", "idea -XX:+UseG1GC -Xmx2g"), &NONE, RUNTIME_JVM, RUNTIME_NATIVE),
+        ("jar flag", proc("/opt/tool/launcher", "launcher -jar tool.jar"), &NONE, RUNTIME_JVM, RUNTIME_NATIVE),
+        // A bun compiled executable.
+        ("bun binary", proc("/opt/app/App", "/opt/app/App"), &bun, RUNTIME_NATIVE, RUNTIME_BUN),
+        // "electron" only in argv.
+        ("electron argv", proc("/opt/app/App", "App /opt/app/node_modules/electron/cli.js"), &NONE, RUNTIME_ELECTRON, RUNTIME_NATIVE),
+    ];
+    for (name, p, probe, darwin, linux) in cases {
+        assert_eq!(classify(&p, probe, Kind::Darwin).runtime, darwin, "{name} on darwin");
+        assert_eq!(classify(&p, probe, Kind::Linux).runtime, linux, "{name} on linux");
+    }
+}
+
+// #1060: macOS Mono runs as mono-sgen64; the 64/32-bit names count on both OSes, by name only.
+#[test]
+fn mono_variants_are_dotnet() {
+    for os in [Kind::Darwin, Kind::Linux] {
+        for exe in ["mono", "mono64", "mono-sgen", "mono-sgen32", "mono-sgen64"] {
+            let path = format!("/Library/Frameworks/Mono.framework/Versions/6.12.0/bin/{exe}");
+            let got = classify(&Process { command: exe.into(), ..proc(&path, &format!("{exe} App.exe")) }, &NONE, os);
+            assert_eq!(got.runtime, RUNTIME_DOTNET, "{exe} on {os:?}");
+        }
+        let got = classify(
+            &Process { command: "monodevelop-helper".into(), ..proc("/opt/bin/monodevelop-helper", "monodevelop-helper") },
+            &NONE,
+            os,
+        );
+        assert_eq!(got.runtime, RUNTIME_NATIVE, "monodevelop-helper on {os:?}");
+    }
+}
