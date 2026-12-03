@@ -11,10 +11,13 @@ use spectra_base::proc::FakeRunner;
 use super::super::cgroupcpu::*;
 use super::super::collect::Host;
 use super::super::report::{Report, ReportDeps, ReportOptions, build_report};
+use super::super::sample::Baseline;
 use super::super::spotlight::SpotlightProbe;
 use super::super::verdict::{Reading, Thresholds, Verdict, decide};
 use crate::process::Info;
 use crate::testfs::MapFs;
+
+const NOW: &str = "2026-12-01T10:00:00Z";
 
 fn stat(usage_usec: u64, periods: u64, throttled: u64) -> CpuStat {
     CpuStat { usage_usec, nr_periods: Some(periods), nr_throttled: Some(throttled) }
@@ -135,6 +138,19 @@ impl Sleeper for WindowSleeper<'_> {
 /// A Linux host with `cpus` CPUs at `load`, 32 GiB available, in a cgroup whose
 /// files are `cgroup` before the window and `cgroup_after` after it.
 fn report(cpus: usize, load: &str, cgroup: &[(&str, &str)], cgroup_after: &[(&str, &str)], sample_ms: i64) -> Report {
+    report_with(cpus, load, cgroup, cgroup_after, sample_ms, None)
+}
+
+/// [`report`] with a tracker baseline, which replaces the sleep: only `cgroup_after` is served
+/// unless the baseline is absent.
+fn report_with(
+    cpus: usize,
+    load: &str,
+    cgroup: &[(&str, &str)],
+    cgroup_after: &[(&str, &str)],
+    sample_ms: i64,
+    baseline: Option<Baseline>,
+) -> Report {
     let fs_for = |files: &[(&str, &str)]| {
         let mut all: Vec<(String, String)> = vec![
             ("/proc/loadavg".into(), format!("{load} 1.00 1.00 1/100 1\n")),
@@ -143,8 +159,9 @@ fn report(cpus: usize, load: &str, cgroup: &[(&str, &str)], cgroup_after: &[(&st
         all.extend(files.iter().map(|(p, c)| ((*p).to_string(), (*c).to_string())));
         MapFs::new(all.iter().map(|(p, c)| (p.as_str(), c.as_str())))
     };
-    let fs = WindowFs { before: fs_for(cgroup), after: fs_for(cgroup_after), slept: AtomicBool::new(false) };
-    let clock = FakeClock::new("2026-12-01T10:00:00Z".parse().expect("ts"));
+    let fs = WindowFs { before: fs_for(cgroup), after: fs_for(cgroup_after), slept: AtomicBool::new(baseline.is_some()) };
+    let clock = FakeClock::new(NOW.parse().expect("ts"));
+    let tracked = |_: Duration| baseline.clone();
     let sleeper = WindowSleeper { fs: &fs, clock: &clock };
     let runner = FakeRunner::new();
     let procs = Vec::<Info>::new;
@@ -156,7 +173,7 @@ fn report(cpus: usize, load: &str, cgroup: &[(&str, &str)], cgroup_after: &[(&st
         clock: &clock,
         tz: &tz,
         sleeper: Some(&sleeper),
-        baseline: None,
+        baseline: Some(&tracked),
         abs: None,
         eval_symlinks: None,
         spotlight: SpotlightProbe {
@@ -257,4 +274,85 @@ fn host_load_above_the_host_limit_still_holds() {
     assert_eq!((r.verdict.as_str(), r.load_limit), ("hold", 96.0));
     assert_eq!(r.reason, "1-minute load 100.00 is at or above the limit 96.00 (1.5 x 64 CPUs)");
     assert_eq!(r.cgroup_cpu.map(|c| c.verdict), Some("admit".to_string()));
+}
+
+type Files = Vec<(&'static str, &'static str)>;
+
+fn throttled_files() -> (Files, Files) {
+    (
+        v2("200000 100000\n", IDLE_PSI, "usage_usec 1000\nnr_periods 100\nnr_throttled 10\n"),
+        v2("200000 100000\n", IDLE_PSI, "usage_usec 501000\nnr_periods 110\nnr_throttled 13\n"),
+    )
+}
+
+/// A tracker baseline taken 500 ms before [`NOW`], holding `cgroup_cpu`.
+fn baseline_500ms_ago(cgroup_cpu: &[(&str, CpuStat)]) -> Baseline {
+    let at = NOW.parse::<jiff::Timestamp>().expect("ts") - jiff::SignedDuration::from_millis(500);
+    Baseline {
+        at,
+        times: Default::default(),
+        cgroup_cpu: cgroup_cpu.iter().map(|(d, s)| ((*d).to_string(), CpuStatReading { stat: *s, at })).collect(),
+    }
+}
+
+// #1093 review: the daemon's tracker baseline skips the sleep, so the first cpu.stat comes with
+// the baseline and the verdict matches the sampled path.
+#[test]
+fn tracker_baseline_judges_throttling_like_the_sampled_path() {
+    let (before, after) = throttled_files();
+    let sampled = report(64, "10.00", &before, &after, 500);
+    let b = baseline_500ms_ago(&[("/sys/fs/cgroup/job.scope", stat(1000, 100, 10))]);
+    let tracked = report_with(64, "10.00", &before, &after, 500, Some(b));
+    assert_eq!((tracked.verdict.as_str(), tracked.exit_code), ("hold", 3));
+    assert_eq!(tracked.reason, sampled.reason);
+    assert_eq!(tracked.cgroup_cpu, sampled.cgroup_cpu);
+}
+
+#[test]
+fn tracker_baseline_without_this_cgroup_judges_pressure_only() {
+    let (before, after) = throttled_files();
+    let b = baseline_500ms_ago(&[("/sys/fs/cgroup/other.scope", stat(1000, 100, 10))]);
+    let r = report_with(64, "10.00", &before, &after, 500, Some(b));
+    assert_eq!(r.verdict, "admit", "{}", r.reason);
+    let c = r.cgroup_cpu.expect("cgroup_cpu");
+    assert_eq!((c.pressure_some_avg10, c.throttled_ratio, c.usage_ratio, c.quota_cpus), (Some(0.5), None, None, Some(2.0)));
+}
+
+/// The quota is on `agent.slice` only; `job.scope` has none, so its own `cpu.stat` has no periods.
+fn parent_quota(slice_stat: &'static str) -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("/proc/self/cgroup", "0::/agent.slice/job.scope\n"),
+        ("/sys/fs/cgroup/agent.slice/job.scope/cgroup.controllers", "cpu memory\n"),
+        ("/sys/fs/cgroup/agent.slice/cpu.max", "200000 100000\n"),
+        ("/sys/fs/cgroup/agent.slice/cpu.stat", slice_stat),
+        ("/sys/fs/cgroup/agent.slice/cpu.pressure", "some avg10=99.00 avg60=1.00 avg300=0.00 total=1\n"),
+        ("/sys/fs/cgroup/agent.slice/job.scope/cpu.max", "max 100000\n"),
+        ("/sys/fs/cgroup/agent.slice/job.scope/cpu.pressure", IDLE_PSI),
+        ("/sys/fs/cgroup/agent.slice/job.scope/cpu.stat", "usage_usec 1000\n"),
+    ]
+}
+
+// #1093 review: throttling at a parent's quota is read where that quota is set; pressure stays
+// on the leaf.
+#[test]
+fn throttling_at_a_parent_quota_is_judged_there() {
+    let before = parent_quota("usage_usec 1000\nnr_periods 100\nnr_throttled 10\n");
+    let src = Host { os: Kind::Linux, runner: &FakeRunner::new(), fs: &MapFs::new(before.clone()), cpus: 64, cgroup_pid: 0 }
+        .cgroup_cpu_source()
+        .expect("source");
+    assert_eq!(
+        (src.dir.as_str(), src.stat_dir.as_str(), src.quota_cpus),
+        ("/sys/fs/cgroup/agent.slice/job.scope", "/sys/fs/cgroup/agent.slice", Some(2.0))
+    );
+
+    let after = parent_quota("usage_usec 501000\nnr_periods 110\nnr_throttled 17\n");
+    let r = report(64, "10.00", &before, &after, 500);
+    assert_eq!((r.verdict.as_str(), r.exit_code), ("backoff", 4), "{}", r.reason);
+    assert_eq!(r.reason, "cgroup cpu throttled 70% of periods, at or above the backoff threshold 50%");
+    let c = r.cgroup_cpu.expect("cgroup_cpu");
+    assert_eq!((c.pressure_some_avg10, c.throttled_ratio, c.usage_ratio), (Some(0.5), Some(0.7), Some(0.5)));
+
+    let after = parent_quota("usage_usec 501000\nnr_periods 110\nnr_throttled 14\n");
+    let r = report(64, "10.00", &before, &after, 500);
+    assert_eq!((r.verdict.as_str(), r.exit_code), ("hold", 3), "{}", r.reason);
 }

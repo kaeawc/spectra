@@ -3,6 +3,7 @@
 //! its own quota. This check reads the cgroup v2 `cpu.pressure` and the change in `cpu.stat` over
 //! the sample window, and can only make the verdict stricter.
 
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use super::verdict::{
@@ -39,6 +40,13 @@ pub struct CpuStat {
     /// Absent when the cgroup has no bandwidth limit of its own.
     pub nr_periods: Option<u64>,
     pub nr_throttled: Option<u64>,
+}
+
+/// One `cpu.stat` reading and when it was taken, held with a tracker's [`super::Baseline`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CpuStatReading {
+    pub stat: CpuStat,
+    pub at: Timestamp,
 }
 
 /// Parses `cpu.stat`; `None` without `usage_usec`.

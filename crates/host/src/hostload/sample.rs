@@ -13,6 +13,7 @@ use spectra_base::fs::Fs;
 use spectra_base::gojson::GoDuration;
 use spectra_base::hostos::Kind;
 
+use super::cgroupcpu::CpuStatReading;
 use super::collect::Host;
 use crate::process::{Info, LINUX_CLK_TCK, duration_seconds, parse_linux_cpu_times, sub_nanos};
 
@@ -28,6 +29,9 @@ pub(crate) struct CpuTimes {
 pub struct Baseline {
     pub at: Timestamp,
     pub(crate) times: BTreeMap<i64, CpuTimes>,
+    /// The `cpu.stat` of each cgroup directory the tracker was asked to watch, keyed by
+    /// directory; the cgroup CPU check diffs against it when the baseline replaces the sleep.
+    pub cgroup_cpu: BTreeMap<String, CpuStatReading>,
 }
 
 /// What a process's CPU% means.

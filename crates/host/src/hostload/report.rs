@@ -205,12 +205,21 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
             first_stat.set(deps.host.cgroup_cpu_stat(src).map(|st| (st, deps.clock.now().as_nanosecond())));
         }
     };
+    // A tracker's baseline replaces the sleep, so before_sleep does not run; the first cpu.stat
+    // is then the one the tracker took with that baseline, if it watched this cgroup.
+    let baseline = |w: Duration| {
+        let b = deps.baseline.and_then(|f| f(w))?;
+        if let Some(r) = cpu_src.as_ref().and_then(|src| b.cgroup_cpu.get(&src.stat_dir)) {
+            first_stat.set(Some((r.stat, r.at.as_nanosecond())));
+        }
+        Some(b)
+    };
     let sampler = Sampler {
         host: deps.host,
         collect: deps.procs,
         clock: Some(deps.clock),
         sleeper: deps.sleeper,
-        baseline: deps.baseline,
+        baseline: deps.baseline.map(|_| &baseline as &dyn Fn(Duration) -> Option<Baseline>),
         before_sleep: Some(&before_sleep),
     };
     let (procs, window, basis) = sampler.sample(opts.sample);

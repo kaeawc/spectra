@@ -76,6 +76,9 @@ pub struct Extras<'a> {
     pub baseline: Option<&'a dyn Fn(std::time::Duration) -> Option<hostload::Baseline>>,
     /// Whose cgroup the report describes; zero is this process's.
     pub cgroup_pid: i64,
+    /// Asks the tracker behind `baseline` to read this cgroup directory's `cpu.stat` with every
+    /// reading, so a later baseline carries the first reading of the cgroup CPU check's window.
+    pub watch_cgroup_cpu: Option<&'a dyn Fn(&str)>,
 }
 
 /// Go's `hostload.BuildReport` over `ctx`'s seams (Go's `DefaultReportDeps`).
@@ -88,6 +91,11 @@ pub fn collect_with(ctx: &Ctx, opts: &Options, extras: &Extras<'_>) -> Result<Re
     opts.validate().map_err(Error::Invalid)?;
     let os = ctx.os.resolve();
     let host = Host { os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), cpus: ctx.load.cpus(), cgroup_pid: extras.cgroup_pid };
+    if let Some(watch) = extras.watch_cgroup_cpu
+        && let Some(src) = host.cgroup_cpu_source()
+    {
+        watch(&src.stat_dir);
+    }
     let source = NoDetails(ctx.processes.as_ref());
     let seams = process::Seams { source: &source, ..ctx.process_seams(os) };
     let procs = || process::collect_all(&seams, &CollectOptions::default());
