@@ -21,9 +21,9 @@ use spectra_host::process::Info;
 use tokio::sync::{mpsc, watch};
 
 use crate::cancel::CancelOnDrop;
-use crate::goduration::format_duration;
 use crate::rpc::{Kind, Scalar, Spec, decode_scalars};
 use crate::server::{HandlerError, HandlerResult, Notifier, Request, Server, Signal, Trigger, reply, signal};
+use spectra_base::goduration::format_duration;
 
 pub const METHOD_LIST: &str = "process.list";
 pub const METHOD_SUBSCRIBE: &str = "process.subscribe";

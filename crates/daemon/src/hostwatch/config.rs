@@ -7,7 +7,7 @@ use spectra_base::fs::Fs;
 use spectra_base::gojson::GoDuration;
 
 use super::yaml::{self, Kind, Node};
-use crate::goduration::{format_duration, parse_duration};
+use spectra_base::goduration::{format_duration, parse_duration};
 
 const SECOND: i64 = 1_000_000_000;
 const MINUTE: i64 = 60 * SECOND;

@@ -1,8 +1,8 @@
-//! Go's `time.ParseDuration` and `Duration.String` (the cli keeps its own copies in `flags::goconv`;
-//! the daemon crate sits below it), for `watch.yml` durations and the alert texts that print one.
+//! Go's `time.ParseDuration`, `Duration.String` and `Duration.Round`: the one implementation every
+//! crate shares (flag values, `watch.yml` durations, and the progress and alert texts that print one).
 
-use spectra_base::gojson::GoDuration;
-use spectra_host::goerr::quote;
+use crate::gojson::GoDuration;
+use crate::logger::go_quote_string as quote;
 
 const NANOSECOND: u64 = 1;
 const MICROSECOND: u64 = 1000 * NANOSECOND;
@@ -317,5 +317,72 @@ mod tests {
             assert_eq!(round(GoDuration(d), GoDuration(M)), GoDuration(want), "{d}");
         }
         assert_eq!(round(GoDuration(i64::MAX), GoDuration(M)), GoDuration(i64::MAX - i64::MAX % M), "rounds down near the limit");
+    }
+
+    // The mcp crate's `go_duration` cases.
+    #[test]
+    fn format_duration_mcp_cases() {
+        for (ns, want) in [
+            (0, "0s"),
+            (1_000_000_000, "1s"),
+            (1_500_000, "1.5ms"),
+            (250_000_000, "250ms"),
+            (60_000_000_000, "1m0s"),
+            (3_661_500_000_000, "1h1m1.5s"),
+            (1_500, "1.5\u{b5}s"),
+            (-2_000_000_000, "-2s"),
+            (-1_500_000, "-1.5ms"),
+            (999, "999ns"),
+            (3_600_000_000_000, "1h0m0s"),
+        ] {
+            assert_eq!(format_duration(GoDuration(ns)), want, "{ns}");
+        }
+    }
+
+    #[test]
+    fn parse_overflow_and_micro_signs() {
+        for s in [
+            "9223372036854775808ns",
+            "-9223372036854775809ns",
+            "9223372036854775807ns1ns",
+            "9223372036854775808us",
+            "2562048h",
+            "99999999999999999999s",
+        ] {
+            assert_eq!(parse_duration(s).expect_err(s), format!("time: invalid duration \"{s}\""), "{s}");
+        }
+        assert_eq!(parse_duration("1.5e3s").expect_err("e"), "time: unknown unit \"e\" in duration \"1.5e3s\"");
+        assert_eq!(parse_duration("12\u{b5}s"), Ok(GoDuration(12_000)));
+        assert_eq!(parse_duration("12\u{3bc}s"), Ok(GoDuration(12_000)));
+        assert_eq!(parse_duration("-1.5\u{b5}s"), Ok(GoDuration(-1_500)));
+        assert_eq!(parse_duration("1US").expect_err("1US"), "time: unknown unit \"US\" in duration \"1US\"");
+        assert_eq!(format_duration(parse_duration("-0.5h").expect("ok")), "-30m0s");
+        assert_eq!(parse_duration("\u{85}").expect_err("nel"), "time: invalid duration \"\\u0085\"");
+    }
+
+    // Go: time_test.go roundTests.
+    #[test]
+    fn round_go_reference_cases() {
+        const MS: i64 = 1_000_000;
+        let cases: &[(i64, i64, i64)] = &[
+            (0, S, 0),
+            (S, S, S),
+            (S + 499 * MS, S, S),
+            (S + 500 * MS, S, 2 * S),
+            (-S - 500 * MS, S, -2 * S),
+            (-S - 499 * MS, S, -S),
+            (1, 0, 1),
+            (7, -3, 7),
+            (1_500_000, 1_000_000, 2_000_000),
+            (-1_500_000, 1_000_000, -2_000_000),
+            (i64::MAX, S, i64::MAX),
+            (i64::MIN, S, i64::MIN),
+            (i64::MAX - 1, 2, i64::MAX - 1),
+            (i64::MAX, i64::MAX, i64::MAX),
+            (i64::MIN + 1, i64::MAX, -i64::MAX),
+        ];
+        for &(d, m, want) in cases {
+            assert_eq!(round(GoDuration(d), GoDuration(m)), GoDuration(want), "round({d},{m})");
+        }
     }
 }

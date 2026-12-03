@@ -6,6 +6,7 @@ pub mod clock;
 pub mod env;
 pub mod fs;
 pub mod fsutil;
+pub mod goduration;
 pub mod gojson;
 pub mod gojsondecode;
 pub mod goregexp;

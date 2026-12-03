@@ -16,8 +16,8 @@ use spectra_base::proc::CancelToken;
 use tokio::sync::watch;
 
 use crate::cancel::CancelOnDrop;
-use crate::goduration::format_duration;
 use crate::server::Signal;
+use spectra_base::goduration::format_duration;
 
 /// Collects one reply payload, already encoded as Go's `json.Marshal` would. It should honor the
 /// token so a timed-out collection stops its children. An error is never cached.

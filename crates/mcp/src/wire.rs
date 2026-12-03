@@ -333,46 +333,7 @@ fn is_print(c: char) -> bool {
 
 /// Go's `time.Duration.String` for a whole number of nanoseconds (`1s`, `1.5ms`, `1m0s`).
 pub fn go_duration(ns: i64) -> String {
-    if ns == 0 {
-        return "0s".to_string();
-    }
-    let neg = ns < 0;
-    let u = ns.unsigned_abs();
-    let mut out = String::new();
-    if u < 1_000_000_000 {
-        let (unit, div) = match u {
-            0..1_000 => ("ns", 1),
-            1_000..1_000_000 => ("\u{b5}s", 1_000),
-            _ => ("ms", 1_000_000),
-        };
-        out.push_str(&fraction(u, div));
-        out.push_str(unit);
-    } else {
-        let secs = u / 1_000_000_000;
-        let frac = u % 1_000_000_000;
-        let (h, m, s) = (secs / 3600, (secs / 60) % 60, secs % 60);
-        if h > 0 {
-            let _ = write!(out, "{h}h");
-        }
-        if h > 0 || m > 0 {
-            let _ = write!(out, "{m}m");
-        }
-        out.push_str(&fraction(s * 1_000_000_000 + frac, 1_000_000_000));
-        out.push('s');
-    }
-    if neg { format!("-{out}") } else { out }
-}
-
-/// `v / div` with the fraction's trailing zeros trimmed.
-fn fraction(v: u64, div: u64) -> String {
-    let whole = v / div;
-    let rem = v % div;
-    if rem == 0 {
-        return whole.to_string();
-    }
-    let width = div.to_string().len() - 1;
-    let digits = format!("{rem:0width$}");
-    format!("{whole}.{}", digits.trim_end_matches('0'))
+    spectra_base::goduration::format_duration(spectra_base::gojson::GoDuration(ns))
 }
 
 #[cfg(test)]

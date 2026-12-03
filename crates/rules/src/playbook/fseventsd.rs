@@ -3,6 +3,7 @@
 //! `MSUPrepareUpdate` snapshot together are the `backup.destinationless_scheduler_leak` finding.
 
 use serde::Serialize;
+use spectra_base::goduration::{format_duration, round};
 use spectra_base::gojson::GoDuration;
 use spectra_host::process::Info as ProcessInfo;
 use spectra_host::storagestate::Volume;
@@ -225,17 +226,6 @@ pub fn format_backupd_error_rate(count: i64, window: GoDuration) -> String {
         return format!("{count} errors");
     }
     const HOUR: i64 = 3_600_000_000_000;
-    let r = window.0 % HOUR;
-    let rounded = if r + r < HOUR { window.0 - r } else { window.0 + HOUR - r };
-    format!("{count} errors / {} (= {:.1}/h)", go_duration_string(rounded), count as f64 / (window.0 as f64 / HOUR as f64))
-}
-
-/// Go's `Duration.String` for a whole number of hours, the only kind
-/// [`format_backupd_error_rate`] prints.
-fn go_duration_string(ns: i64) -> String {
-    const HOUR: i64 = 3_600_000_000_000;
-    if ns == 0 {
-        return "0s".into();
-    }
-    format!("{}h0m0s", ns / HOUR)
+    let rounded = round(window, GoDuration(HOUR));
+    format!("{count} errors / {} (= {:.1}/h)", format_duration(rounded), count as f64 / (window.0 as f64 / HOUR as f64))
 }

@@ -7,8 +7,8 @@ use spectra_base::gojson::GoDuration;
 use spectra_base::proc::CancelToken;
 
 use crate::cancel::CancelOnDrop;
-use crate::goduration::format_duration;
 use crate::server::{HandlerError, HandlerResult, Signal};
+use spectra_base::goduration::format_duration;
 
 /// The texts a bounded call fails with.
 pub(crate) struct Messages {

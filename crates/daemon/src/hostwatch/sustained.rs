@@ -11,7 +11,7 @@ use spectra_base::goregexp;
 use spectra_host::pressure::gopath;
 
 use super::config::SustainedConfig;
-use crate::goduration::{format_duration, round};
+use spectra_base::goduration::{format_duration, round};
 
 /// The key prefix of sustained-CPU alerts: `cpu.sustained:<name>:<pid>`.
 pub(super) const SUSTAINED_KEY_PREFIX: &str = "cpu.sustained:";
