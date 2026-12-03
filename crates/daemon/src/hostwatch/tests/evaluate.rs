@@ -147,3 +147,20 @@ fn avail_pct_is_over_the_whole_disk() {
     assert_eq!(avail_pct_of(30, 100), Some(30.0));
     assert_eq!(avail_pct_of(0, 0), None);
 }
+
+#[test]
+fn configured_disk_thresholds_alert_on_absolute_gb_alone() {
+    let mut cfg = Config::default();
+    cfg.disk.warn_gb = 200.0;
+    cfg.disk.critical_gb = 150.0;
+    let sev = |free_gb: f64, pct: f64| {
+        let w = window(1, |s, _| {
+            s.data_free_gb = free_gb;
+            s.data_free_pct = Some(pct);
+        });
+        evaluate(&cfg, &w, Kind::Linux).into_iter().find(|c| c.key == "disk.free").map(|c| c.severity)
+    };
+    assert_eq!(sev(180.0, 36.0), Some("warn".to_string()));
+    assert_eq!(sev(140.0, 14.0), Some("critical".to_string()));
+    assert_eq!(sev(250.0, 50.0), None);
+}

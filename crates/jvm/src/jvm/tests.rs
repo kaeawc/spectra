@@ -862,6 +862,12 @@ fn inspect_pid_says_why_a_pid_is_unreachable() {
         Output { stdout: b"7:\nNo such process\n".to_vec(), exit_code: 1, ..Output::default() },
     );
     assert_eq!(why(&gone), Unreachable::NoProcess);
+    let gone_stderr = FakeRunner::new();
+    gone_stderr.on(
+        match_exact("jcmd", &["7", "VM.version"]),
+        Output { stderr: b"7: No such process\n".to_vec(), exit_code: 1, ..Output::default() },
+    );
+    assert_eq!(why(&gone_stderr), Unreachable::NoProcess);
     let attach = FakeRunner::new();
     attach.on(
         match_exact("jcmd", &["7", "VM.version"]),

@@ -11,13 +11,13 @@ mounts (9):
   ----------------------------------------------------------------------------------
   /                             apfs    system       11.4 GiB      3%  sealed,ro,journaled,local
   /dev                          devfs                 205 KiB    100%  nobrowse,local
-  /System/Volumes/VM            apfs    vm            2.0 GiB      0%  noexec,nobrowse,journaled,local
-  /System/Volumes/Preboot       apfs    preboot       684 MiB      0%  nobrowse,journaled,local
-  /System/Volumes/Data          apfs    data        497.2 GiB     54%  nobrowse,journaled,local
+  /System/Volumes/VM            apfs    vm            2.0 GiB      1%  noexec,nobrowse,journaled,local
+  /System/Volumes/Preboot       apfs    preboot       684 MiB      1%  nobrowse,journaled,local
+  /System/Volumes/Data          apfs    data        497.2 GiB     56%  nobrowse,journaled,local
   /System/Volumes/Data/home     autofs                    0 B      0%  nobrowse
-  /Volumes/Backup Drive         msdos                 122 MiB     26%  ro,local
+  /Volumes/Backup Drive         msdos                 122 MiB     27%  ro,local
   /Library/Developer/CoreSimu…  apfs    simulator     2.3 GiB     60%  ro,nobrowse,local
-  /System/Volumes/Update        apfs    update        147 MiB      0%  nobrowse,local
+  /System/Volumes/Update        apfs    update        147 MiB      1%  nobrowse,local
 
 ~/Library:       432 KiB total
   ~/Library/Caches: 28 KiB

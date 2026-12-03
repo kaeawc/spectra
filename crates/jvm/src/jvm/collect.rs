@@ -154,7 +154,9 @@ impl std::fmt::Display for Unreachable {
 fn unreachable_of(runner: &dyn Runner, pid: i64) -> Result<(), Unreachable> {
     match runner.run(&spectra_base::proc::Cmd::new("jcmd", [pid_arg(pid), "VM.version".to_string()])) {
         Ok(out) if out.exit_code == 0 => Ok(()),
-        Ok(out) if String::from_utf8_lossy(&out.stdout).contains("No such process") => Err(Unreachable::NoProcess),
+        Ok(out) if [&out.stdout, &out.stderr].iter().any(|b| String::from_utf8_lossy(b).contains("No such process")) => {
+            Err(Unreachable::NoProcess)
+        }
         Ok(_) => Err(Unreachable::NoAttach),
         Err(spectra_base::proc::RunError::Spawn { source, .. })
             if source.kind() == std::io::ErrorKind::NotFound || source.to_string().contains("executable file not found") =>

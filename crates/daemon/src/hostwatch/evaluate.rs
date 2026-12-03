@@ -92,24 +92,29 @@ fn eval_limits(c: &Config, s: &Sample) -> Vec<Condition> {
     out
 }
 
-/// Below these percents free a small disk alerts too: the absolute thresholds alone would call a
-/// 10 GB disk with 4 GB (40%) free critical. Every disk of 100 GB or more crosses the default
-/// absolute thresholds below these, so it alerts exactly as before.
+/// While a GB threshold is still its default, a small disk also needs to be below these percents
+/// free to alert: the absolute thresholds alone would call a 10 GB disk with 4 GB (40%) free
+/// critical. Every disk of 100 GB or more crosses the default absolute thresholds below these, so
+/// it alerts exactly as before. A threshold the user configured alerts on the absolute GB alone.
 const DISK_WARN_PCT: f64 = 20.0;
 const DISK_CRITICAL_PCT: f64 = 10.0;
 
 fn eval_disk_thermal(c: &Config, w: &[Sample], s: &Sample, os: Kind) -> Vec<Condition> {
     let mut out = Vec::new();
-    let low = |gb: f64, pct: f64| s.data_free_gb >= 0.0 && s.data_free_gb < gb && s.data_free_pct.is_none_or(|p| p < pct);
+    let defaults = Config::default().disk;
+    let low = |gb: f64, default_gb: f64, pct: f64| {
+        let gated = gb.to_bits() == default_gb.to_bits();
+        s.data_free_gb >= 0.0 && s.data_free_gb < gb && (!gated || s.data_free_pct.is_none_or(|p| p < pct))
+    };
     let (full, low_title) =
         if os.resolve() == Kind::Darwin { ("Data disk nearly full", "Data disk low") } else { ("Disk nearly full", "Disk low") };
     let detail = || match s.data_free_pct {
         Some(p) => format!("{:.1} GB free ({p:.0}%)", s.data_free_gb),
         None => format!("{:.1} GB free", s.data_free_gb),
     };
-    if low(c.disk.critical_gb, DISK_CRITICAL_PCT) {
+    if low(c.disk.critical_gb, defaults.critical_gb, DISK_CRITICAL_PCT) {
         out.push(Condition::new("disk.free", "critical", full, detail()));
-    } else if low(c.disk.warn_gb, DISK_WARN_PCT) {
+    } else if low(c.disk.warn_gb, defaults.warn_gb, DISK_WARN_PCT) {
         out.push(Condition::new("disk.free", "warn", low_title, detail()));
     }
     if sustained(w, c.thermal.sustain, |x| x.thermal_throttled) {

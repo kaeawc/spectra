@@ -212,12 +212,12 @@ fn write_mounts(out: &mut dyn Write, mounts: &[Mount]) -> std::io::Result<()> {
     for m in mounts {
         writeln!(
             out,
-            "  {:<28}  {:<6}  {:<9}  {:>10}  {:>5.0}%  {}",
+            "  {:<28}  {:<6}  {:<9}  {:>10}  {:>5}%  {}",
             truncate(&m.mount_point, 28),
             m.fs_type,
             m.apfs_role,
             crate::units::iec_u64(m.capacity.used),
-            m.capacity.used_percent,
+            df_use_pct(i64::try_from(m.capacity.used).unwrap_or(i64::MAX), i64::try_from(m.capacity.available).unwrap_or(i64::MAX)),
             m.flags.join(",")
         )?;
     }
