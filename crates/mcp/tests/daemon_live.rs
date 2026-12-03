@@ -229,18 +229,23 @@ fn one_tool_call_has_one_deadline_however_many_daemon_calls_it_makes() {
         [("watch.current", serde_json::json!({"sample": {"ncpu": 2}, "active_alerts": []})), ("watch.samples", serde_json::json!([]))]
     {
         server.register_blocking(method, move |_| {
-            std::thread::sleep(Duration::from_millis(150));
+            std::thread::sleep(Duration::from_millis(200));
             reply(&answer).map_err(|e: HandlerError| e)
         });
     }
     let daemon = Daemon::run(server.clone(), Service::new(ServiceOptions::default()), &dir);
-    let link = Link::new(Arc::new(ctx(&dir, false))).with_timeout(Duration::from_millis(250));
-    // Each call fits the 250ms; the two together do not.
+    let link = Link::new(Arc::new(ctx(&dir, false))).with_timeout(Duration::from_millis(1500));
+    // Wide margins for loaded runners: a call (200ms) has 7x headroom under the
+    // 1500ms deadline, while ten calls (2000ms minimum) exceed it; overhead only
+    // makes the timeout more certain.
     assert!(link.with(|c| c.current()).is_ok());
     assert!(link.with(|c| c.samples(1)).is_ok());
     let both = link.with(|c| {
-        c.current()?;
-        c.samples(1)
+        for _ in 0..5 {
+            c.current()?;
+            c.samples(1)?;
+        }
+        Ok(())
     });
     assert!(matches!(both, Err(Failure::Timeout)), "{both:?}");
     daemon.stop();
