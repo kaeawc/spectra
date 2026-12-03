@@ -4,7 +4,6 @@
 use serde_json::value::RawValue;
 use spectra_base::plist::prefs;
 use spectra_base::proc::Cmd;
-use spectra_cli::api;
 use spectra_macos::gostrings::go_to_lower;
 use spectra_macos::timemachine::Error;
 
@@ -34,7 +33,7 @@ fn services(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     if let Some(res) = d.command_gate(&spectra_cli::services::COMMAND) {
         return res;
     }
-    let inv = api::services(&d.cli, spectra_cli::services::Options::default());
+    let inv = spectra_cli::services::collect(&d.cli, &spectra_cli::services::Options::default());
     d.envelope("collected launchd jobs and plist schedules", Some(&inv))
 }
 
@@ -46,7 +45,7 @@ fn timemachine(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     if let Some(res) = d.command_gate(&spectra_cli::timemachine::COMMAND) {
         return res;
     }
-    match api::timemachine(&d.cli) {
+    match spectra_cli::timemachine::collect(&d.cli) {
         Ok(state) => d.envelope("collected Time Machine status, destinations, and local snapshots", Some(&state)),
         Err(Error::Other(e)) => tool_error(e),
         Err(Error::NeedsFullDiskAccess) => tool_error(denied_step(d)),

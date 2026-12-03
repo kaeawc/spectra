@@ -175,7 +175,7 @@ fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let status = status.get();
-    let rows = match crate::api::issues_list(cli.ctx, &status) {
+    let rows = match list(cli.ctx, &status) {
         Ok(r) => r,
         Err(e) => return print_error(cli, "", &e),
     };
@@ -229,7 +229,7 @@ fn run_update(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         }
     };
     let id = fs.arg(0).to_string();
-    if let Err(e) = crate::api::issues_update(cli.ctx, &id, new_status) {
+    if let Err(e) = update(cli.ctx, &id, new_status) {
         return print_error(cli, &format!("update {}: ", spectra_host::goerr::quote(&id)), &e);
     }
     let _ = writeln!(cli.stdout, "issue {id} \u{2192} {}", new_status.as_str());
@@ -246,7 +246,7 @@ fn run_set_status(cli: &mut Cli<'_>, args: &[String], verb: &str, status: IssueS
         return 2;
     }
     let id = fs.arg(0).to_string();
-    if let Err(e) = crate::api::issues_update(cli.ctx, &id, status) {
+    if let Err(e) = update(cli.ctx, &id, status) {
         return print_error(cli, &format!("{verb} {}: ", spectra_host::goerr::quote(&id)), &e);
     }
     let _ = writeln!(cli.stdout, "issue {id} \u{2192} {}", status.as_str());
@@ -277,7 +277,7 @@ fn run_record_fix(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         output: output.get(),
         exit_code: exit_code.get(),
     };
-    match crate::api::issues_record_fix(cli.ctx, &fix) {
+    match record_fix(cli.ctx, &fix) {
         Ok(id) => {
             let _ = writeln!(cli.stdout, "recorded fix {id} for issue {issue}");
             0
@@ -297,7 +297,7 @@ fn run_fix_history(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let issue = fs.arg(0).to_string();
-    let rows = match crate::api::issues_fix_history(cli.ctx, &issue) {
+    let rows = match fix_history(cli.ctx, &issue) {
         Ok(r) => r,
         Err(e) => return print_error(cli, &format!("fix history for {}: ", spectra_host::goerr::quote(&issue)), &e),
     };
@@ -342,7 +342,7 @@ fn run_check(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         snapshot_id: snap_id.get(),
         catalog: CatalogOptions { config_path: config.get(), rule_paths: crate::rules::split_rule_paths(cli.ctx, &rule_paths.get()) },
     };
-    let report = match crate::api::issues_check(cli.ctx, &req) {
+    let report = match check(cli.ctx, &req) {
         Ok(r) => r,
         Err((e, warnings)) => {
             warn(cli, &warnings);

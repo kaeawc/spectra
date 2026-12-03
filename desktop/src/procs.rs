@@ -1,7 +1,7 @@
 //! The process feed: every process on the machine with what Spectra could tell about it (its
 //! role, runtime, owning app and signature), as the command layer's typed rows
 //! ([`spectra_host::process::Info`]). A reading comes from Spectra's daemon when it answers
-//! `process.list`, else in-process from [`spectra_cli::api::process_with`] with one classifier
+//! `process.list`, else in-process from [`spectra_cli::process::collect_classified`] with one classifier
 //! kept warm for the app's lifetime. A daemon's or remote host's JSON reads into the same rows.
 
 use std::borrow::Cow;
@@ -11,7 +11,6 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use spectra_cli::Ctx;
-use spectra_cli::api;
 use spectra_cli::process::{Options, View};
 use spectra_host::classify::{self, Classifier};
 
@@ -631,7 +630,7 @@ impl Feed {
 
     fn classifier(&self) -> &Classifier {
         self.classifier
-            .get_or_init(|| api::process_classifier(&self.ctx))
+            .get_or_init(|| spectra_cli::process::classifier_for(&self.ctx))
     }
 
     /// One reading: the daemon's when it answers the feed, else in-process on this thread.
@@ -654,12 +653,12 @@ impl Feed {
         self.in_process(left, cancel)
     }
 
-    /// A reading from [`api::process_with`] with the kept classifier, stopped at `deadline` or
+    /// A reading from [`spectra_cli::process::collect_classified`] with the kept classifier, stopped at `deadline` or
     /// once `cancel` is set (the classifier's own `codesign` runs too, through the call's token).
     pub fn in_process(&self, deadline: Duration, cancel: &AtomicBool) -> ProcFeed {
         let c = self.classifier();
         let call = direct::call_with_token(&self.ctx, deadline, cancel, |ctx, token| {
-            api::process_with(ctx, options(), c, token)
+            spectra_cli::process::collect_classified(ctx, options(), c, token)
         });
         match call {
             Err(e) => Err(ProcError::Failed(direct::ended(e))),

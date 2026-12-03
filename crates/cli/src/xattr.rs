@@ -20,7 +20,7 @@ use crate::process::truncate;
 /// How many files a directory argument expands to, at most.
 pub const WALK_FILE_LIMIT: usize = 20_000;
 
-/// What [`crate::api::xattr_inspect`] reads.
+/// What [`crate::xattr::collect`] reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub paths: Vec<String>,
@@ -126,7 +126,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra xattr-inspect [--json] <path>...");
         return 2;
     }
-    let report = crate::api::xattr_inspect(cli.ctx, Options { paths: fs.args().to_vec() });
+    let report = collect(cli.ctx, &Options { paths: fs.args().to_vec() });
     if as_json.get() {
         let _ = Encoder { indent: true, escape_html: true }.encode(&mut *cli.stdout, &report);
     } else {

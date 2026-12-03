@@ -16,7 +16,7 @@ use crate::process::truncate;
 
 /// Runs `opts`, printing an error on stderr: `Some(report)` or the exit code.
 fn call(cli: &mut Cli<'_>, opts: Options) -> Result<Report, i32> {
-    crate::api::snapshot(cli.ctx, opts).map_err(|e| {
+    crate::snapshot::collect(cli.ctx, &opts).map_err(|e| {
         let _ = writeln!(cli.stderr, "{e}");
         let Error::Message(_) = e;
         1

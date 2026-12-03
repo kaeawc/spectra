@@ -37,7 +37,7 @@ fn seams<'a>(ctx: &'a Ctx, stdout: &'a mut dyn Write, stderr: &'a mut dyn Write)
     }
 }
 
-/// [`crate::api::schedule_plist`].
+/// [`crate::schedule::plist`].
 pub fn plist(ctx: &Ctx, interval: GoDuration) -> Result<String, String> {
     let exe = ctx.schedule.executable().map_err(|e| format!("resolve executable: {e}"))?;
     let home = home_dir(ctx).map_err(|e| format!("resolve home directory: {e}"))?;

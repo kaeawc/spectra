@@ -108,7 +108,7 @@ fn unsupported_on_darwin_after_parsing_flags() {
 #[test]
 fn api_refuses_off_linux() {
     let ctx = Ctx { os: Kind::Darwin, ..Ctx::system("v") };
-    assert!(matches!(crate::api::procdiag(&ctx, Options { pid: 1, ..Options::default() }), Err(Error::Unsupported(_))));
+    assert!(matches!(crate::procdiag::collect(&ctx, &Options { pid: 1, ..Options::default() }), Err(Error::Unsupported(_))));
 }
 
 #[test]

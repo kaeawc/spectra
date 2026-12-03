@@ -110,7 +110,7 @@ fn run_exits_non_zero_on_bad_path() {
 #[test]
 fn api_refuses_off_macos_and_list_adds_applications() {
     let ctx = Ctx { os: Kind::Linux, ..Ctx::system("test") };
-    let err = crate::api::inspect(&ctx, Options::default()).expect_err("linux");
+    let err = crate::inspect::collect(&ctx, &Options::default()).expect_err("linux");
     assert_eq!(err.to_string(), "app-bundle inspection: unsupported on host OS (linux)");
     let dir = scratch("list");
     std::fs::create_dir_all(dir.join("Applications/Utilities/U.app")).expect("mkdir");
@@ -120,7 +120,7 @@ fn api_refuses_off_macos_and_list_adds_applications() {
         paths(&ctx, &Options { all: true, paths: vec!["/x.app".into()], ..Options::default() }),
         ["/Applications/B.app", "/Applications/Utilities/U.app", "/x.app"]
     );
-    let report = crate::api::list(&ctx, Options::default()).expect("darwin");
+    let report = crate::inspect::list(&ctx, Options::default()).expect("darwin");
     let names: Vec<&str> = report.results.iter().map(|r| r.path.as_str()).collect();
     assert_eq!(names, ["/Applications/B.app", "/Applications/Utilities/U.app"]);
     std::fs::remove_dir_all(dir).expect("cleanup");

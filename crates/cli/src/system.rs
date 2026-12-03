@@ -18,14 +18,14 @@ use crate::process::truncate;
 
 pub use spectra_host::syslimits::TopHolder;
 
-/// What [`crate::api::system`] reads (the flags of `spectra system limits`).
+/// What [`crate::system::collect`] reads (the flags of `spectra system limits`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// Attribute saturated resources to the processes holding them (a deep process table).
     pub top: bool,
 }
 
-/// What [`crate::api::system`] returns. `--json` prints `limits` alone, or both fields with
+/// What [`crate::system::collect`] returns. `--json` prints `limits` alone, or both fields with
 /// `--top`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Report {
@@ -82,7 +82,7 @@ fn run_limits(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let report = crate::api::system(cli.ctx, Options { top: show_top.get() });
+    let report = collect(cli.ctx, &Options { top: show_top.get() });
     let code = i32::from(report.limits.any_critical());
     if as_json.get() {
         // Go's json.NewEncoder(os.Stdout) with SetIndent("", "  "); the error is ignored there.

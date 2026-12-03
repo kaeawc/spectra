@@ -4,7 +4,7 @@
 //! `process operation=history` asks the running daemon (`history.rs`); the Rust daemon does not
 //! serve `process.history` yet (#809), so against it the call fails like any daemon error.
 //!
-//! `process` collects through `spectra_host::process::collect_all` rather than `api::process`:
+//! `process` collects through `spectra_host::process::collect_all` rather than `spectra_cli::process::collect`:
 //! the tool filters by bundle paths and sorts as Go's handler does, which the CLI's options do
 //! not. `snapshot create` and `triage`'s bundle snapshot capture with the server's policy
 //! (`LiveSnapshot::capture_served`: no detect cache, one footprint cache kept across calls) and

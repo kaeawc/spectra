@@ -74,9 +74,9 @@ pub fn jvm_collectors_with(ctx: &Ctx, resolver: Arc<Resolver>) -> Collectors {
         encode(&infos)
     });
     let c = ctx.clone();
-    let gc_stats: PidFn = Arc::new(move |pid, token| encode(&crate::api::jvm_gc_stats(&bound(&c, token), pid)?));
+    let gc_stats: PidFn = Arc::new(move |pid, token| encode(&crate::jvm::diag::gc_stats(&bound(&c, token), pid)?));
     let c = ctx.clone();
-    let vm_memory: PidFn = Arc::new(move |pid, token| encode(&crate::api::jvm_vm_memory(&bound(&c, token), pid)));
+    let vm_memory: PidFn = Arc::new(move |pid, token| encode(&crate::jvm::diag::vm_memory(&bound(&c, token), pid)));
     let c = ctx.clone();
     let thread_dump: PidFn = Arc::new(move |pid, token| {
         let opts = crate::jvm::ThreadDumpOptions { pid, mode: crate::jvm::DumpMode::Json };
@@ -86,7 +86,7 @@ pub fn jvm_collectors_with(ctx: &Ctx, resolver: Arc<Resolver>) -> Collectors {
     let c = ctx.clone();
     let heap_histogram: HistogramFn = Arc::new(move |pid, suspects, token| {
         let opts = crate::jvm::heap::HistogramOptions { pid, suspects };
-        encode(&crate::api::jvm_heap_histogram(&bound(&c, token), opts)?)
+        encode(&crate::jvm::heap::histogram(&bound(&c, token), opts)?)
     });
     let c = ctx.clone();
     let nmt: NmtFn = Arc::new(move |pid, mode, token| {
@@ -95,7 +95,7 @@ pub fn jvm_collectors_with(ctx: &Ctx, resolver: Arc<Resolver>) -> Collectors {
             "diff" => crate::jvm::nmt::Mode::Diff,
             _ => crate::jvm::nmt::Mode::Summary,
         };
-        encode(&crate::api::jvm_nmt(&bound(&c, token), crate::jvm::nmt::Options { pid, mode })?)
+        encode(&crate::jvm::nmt::read(&bound(&c, token), crate::jvm::nmt::Options { pid, mode })?)
     });
     let c = ctx.clone();
     let explain: ExplainFn = Arc::new(move |req, token| {
@@ -105,7 +105,7 @@ pub fn jvm_collectors_with(ctx: &Ctx, resolver: Arc<Resolver>) -> Collectors {
             interval: GoDuration::from_std(req.interval),
             soft_refs: req.soft_refs,
         };
-        encode(&crate::api::jvm_explain(&bound(&c, token), opts)?)
+        encode(&crate::jvm::diag::explain(&bound(&c, token), &opts)?)
     });
     Collectors {
         list: Some(list),

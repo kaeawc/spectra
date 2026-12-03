@@ -15,7 +15,7 @@ use crate::vmmap::{combined_output, encode, is_permission, parse_pid, require_da
 
 pub const VMREGIONS_BIN: &str = "/usr/bin/vmmap";
 
-/// What [`crate::api::vmregions`] reads.
+/// What [`crate::vmregions::collect`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
@@ -65,7 +65,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             return 2;
         }
     };
-    let comp = match crate::api::vmregions(cli.ctx, Options { pid, top: top.get() }) {
+    let comp = match collect(cli.ctx, &Options { pid, top: top.get() }) {
         Ok(c) => c,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

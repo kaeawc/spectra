@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use rune::TextEdit;
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 use spectra_host::toolchain::{BrewFormula, JdkInstall, RuntimeInstall, Toolchains};
 
 use crate::app::App;
@@ -36,7 +36,7 @@ pub struct Direct(pub Arc<Ctx>);
 impl Source for Direct {
     fn toolchains(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Toolchains, String> {
         direct::call(&self.0, deadline, cancel, |ctx| {
-            api::toolchain(ctx, spectra_cli::toolchain::Options::default())
+            spectra_cli::toolchain::collect(ctx, &spectra_cli::toolchain::Options::default())
         })
         .map_err(direct::ended)
     }

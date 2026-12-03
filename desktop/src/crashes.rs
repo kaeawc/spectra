@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 use spectra_macos::{crashquery, crashreport};
 
 use crate::app::App;
@@ -362,7 +362,7 @@ impl Source for Direct {
     fn signatures(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Signature>, Failure> {
         let opts = self.sweep();
         called(&self.0, "", DEADLINE, cancel, |ctx| {
-            api::crash_signatures(ctx, opts).map_err(first_line)
+            spectra_cli::crash::collect_signatures(ctx, &opts).map_err(first_line)
         })
         .map(|r| r.signatures)
     }
@@ -370,7 +370,7 @@ impl Source for Direct {
     fn list(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::Summary>, Failure> {
         let opts = self.sweep();
         called(&self.0, "", DEADLINE, cancel, |ctx| {
-            api::crash_list(ctx, opts).map_err(first_line)
+            spectra_cli::crash::collect_list(ctx, &opts).map_err(first_line)
         })
         .map(|r| r.summaries)
     }
@@ -378,7 +378,7 @@ impl Source for Direct {
     fn oom(&self, cancel: &AtomicBool) -> Result<Vec<crashquery::OomKill>, Failure> {
         let opts = self.sweep();
         called(&self.0, "", DEADLINE, cancel, |ctx| {
-            api::crash_oom(ctx, opts).map_err(first_line)
+            spectra_cli::crash::collect_oom(ctx, &opts).map_err(first_line)
         })
         .map(|r| r.kills)
     }
@@ -389,7 +389,7 @@ impl Source for Direct {
             source_lines: false,
         };
         called(&self.0, "", INSPECT_DEADLINE, cancel, |ctx| {
-            api::crash_inspect(ctx, opts).map_err(first_line)
+            spectra_cli::crash::collect_inspect(ctx, &opts).map_err(first_line)
         })
     }
 }

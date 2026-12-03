@@ -34,7 +34,7 @@ impl Report {
     }
 }
 
-/// What [`crate::api::pressure`] reads, through `ctx.fs`.
+/// What [`crate::pressure::collect`] reads, through `ctx.fs`.
 #[derive(Clone, Debug)]
 pub struct Options {
     /// Also read this process's cgroup v2 accounting when positive.
@@ -116,7 +116,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let rep = match crate::api::pressure(cli.ctx, Options { pid: pid.get(), ..Options::default() }) {
+    let rep = match collect(cli.ctx, &Options { pid: pid.get(), ..Options::default() }) {
         Ok(r) => r,
         Err(Error::Unsupported(u)) => {
             return crate::unsupported::report(cli, "pressure", &u, "use `spectra memory` on macOS", as_json.get());

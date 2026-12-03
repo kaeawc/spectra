@@ -26,7 +26,7 @@ use crate::command::{Command, Interface};
 pub use create::{CreateOptions, save_named};
 pub use print::{reindent, write_snapshot, write_snapshot_json};
 
-/// What [`crate::api::snapshot`] does.
+/// What [`crate::snapshot::collect()`] does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Options {
     /// Capture a snapshot and, unless told not to, store it (`spectra snapshot [create]`).
@@ -45,7 +45,7 @@ pub enum Options {
     Diff(DiffOptions),
 }
 
-/// What [`crate::api::snapshot`] reports.
+/// What [`crate::snapshot::collect()`] reports.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Report {
     /// The captured snapshot, and why storing it failed (Go's warning) when it did.

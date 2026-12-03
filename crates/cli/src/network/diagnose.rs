@@ -49,7 +49,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         // Go's zero or negative timeout means the default.
         timeout: u64::try_from(timeout.get().0).map_or(Duration::ZERO, Duration::from_nanos),
     };
-    let report = crate::api::network_diagnose(cli.ctx, &opts);
+    let report = collect(cli.ctx, &opts);
     if as_json.get() {
         encode(cli.stdout, &report);
         return 0;

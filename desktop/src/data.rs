@@ -1,5 +1,5 @@
 //! The JVM feed: every running JVM, from Spectra's daemon when it answers `jvm.list`, else read
-//! in-process through the command layer ([`spectra_cli::api::jvm`]), reduced to the numbers the
+//! in-process through the command layer ([`spectra_cli::jvm::collect`]), reduced to the numbers the
 //! app tracks.
 
 use std::process::Command;
@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 
 use crate::direct;
 use crate::run::{self, Ended, RunError};
@@ -149,7 +149,7 @@ impl Source for Direct {
             return Err(direct::ended(Ended::Failed(RunError::Timeout(deadline))));
         }
         match direct::call(&self.0, left, cancel, |ctx| {
-            api::jvm(ctx, spectra_cli::jvm::Options::default())
+            spectra_cli::jvm::collect(ctx, &spectra_cli::jvm::Options::default())
         }) {
             Err(e) => Err(direct::ended(e)),
             Ok(Err(e)) => Err(format!("spectra jvm failed: {e}")),

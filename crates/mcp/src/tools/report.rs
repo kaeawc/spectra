@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use serde_json::value::RawValue;
 use spectra_base::gojson::GoDuration;
-use spectra_cli::api::{self, Ctx};
+use spectra_cli::api::Ctx;
 use spectra_cli::flags::goconv;
 use spectra_cli::{devices, idle, load, orphans, owner, spawns};
 use spectra_host::hostload::{self, resolve, resolve_roots};
@@ -164,7 +164,7 @@ fn load(deps: &Deps, call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     };
     call.step("reading load and memory");
     let ctx = seams::for_call(&deps.cli, call, true);
-    match api::load(&ctx, opts) {
+    match spectra_cli::load::collect(&ctx, &opts) {
         Ok(rep) => finite(&[rep.load1, rep.load_limit, rep.min_free_gb, rep.backoff_free_gb]).unwrap_or_else(|| tool_text(&rep)),
         Err(e) => tool_error(format!("load: {e}")),
     }
@@ -195,7 +195,7 @@ fn orphans(deps: &Deps, _call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         Ok(o) => o,
         Err(e) => return tool_error(e),
     };
-    match api::orphans(&deps.cli, opts) {
+    match spectra_cli::orphans::collect(&deps.cli, &opts) {
         Ok(rep) => tool_text(&rep),
         Err(e) => tool_error(format!("orphans: {e}")),
     }
@@ -212,7 +212,7 @@ fn lineage(deps: &Deps, _call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     if pid <= 0 {
         return tool_error("pid must be a positive integer");
     }
-    match api::lineage(&deps.cli, spectra_cli::lineage::Options { pid }) {
+    match spectra_cli::lineage::collect(&deps.cli, &spectra_cli::lineage::Options { pid }) {
         Ok(res) => tool_text(&res),
         Err(e) => tool_error(format!("lineage: {e}")),
     }
@@ -237,7 +237,7 @@ fn owner(deps: &Deps, _call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         let dirs = spectra_host::owner::abs_dirs(&under, "/");
         opts.under = true;
         opts.args = under;
-        return match api::owner(&deps.cli, opts) {
+        return match spectra_cli::owner::collect(&deps.cli, &opts) {
             // Go's `BuildUnderReport`: the directories fall back to the ones asked about.
             Ok(owner::Answer::Under(mut res)) => {
                 if res.dirs.is_empty() {
@@ -257,7 +257,7 @@ fn owner(deps: &Deps, _call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         return tool_error("owner: a path target must be absolute");
     }
     opts.args = vec![target];
-    match api::owner(&deps.cli, opts) {
+    match spectra_cli::owner::collect(&deps.cli, &opts) {
         Ok(res) => tool_text(&res),
         Err(e) => tool_error(format!("owner: {e}")),
     }
@@ -386,7 +386,7 @@ fn idle(deps: &Deps, call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
             Box::new(|e, total| format!("sampling CPU: {} of {}", go_duration(go_ns(round_100ms(e))), go_duration(go_ns(total)))),
         )
     });
-    let res = api::idle(&ctx, opts);
+    let res = spectra_cli::idle::collect(&ctx, &opts);
     drop(tick);
     match res {
         Ok(rep) => finite(&[rep.max_cpu_pct]).unwrap_or_else(|| tool_text(&rep)),
@@ -413,7 +413,7 @@ fn devices(deps: &Deps, _call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         start_adb: a.bool("start_adb"),
         all_simulators: a.bool("all_simulators"),
     };
-    tool_text(&api::devices(ctx, opts))
+    tool_text(&spectra_cli::devices::collect(ctx, &opts))
 }
 
 #[cfg(test)]

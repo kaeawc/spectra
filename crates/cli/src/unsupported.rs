@@ -55,6 +55,14 @@ pub fn is_help_flag(a: &str) -> bool {
     matches!(a, "-h" | "--help" | "-help")
 }
 
+/// Why `command` cannot run on `os`, when it is macOS-only and `os` is not macOS: the report
+/// `spectra <command> --json` prints there, with its hint.
+pub fn command_report(command: &str, os: Kind) -> Option<spectra_base::hostos::CommandReport> {
+    let os = os.resolve();
+    let d = darwin_only(command)?;
+    (os != Kind::Darwin).then(|| Unsupported::new(d.feature, os).command_report(command, d.hint))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

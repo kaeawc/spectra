@@ -2,7 +2,6 @@
 
 use serde::Serialize;
 use serde_json::value::RawValue;
-use spectra_cli::api;
 use spectra_cli::cache::{Options, Report};
 
 use crate::args::{Arg, Ty};
@@ -37,7 +36,7 @@ pub(super) fn cache(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
 }
 
 fn stats(deps: &Deps) -> ToolResult {
-    let stats = match api::cache(&deps.cli, Options::Stats) {
+    let stats = match spectra_cli::cache::collect(&deps.cli, &Options::Stats) {
         Ok(Report::Stats(s)) => s,
         Ok(_) => Vec::new(),
         Err(e) => return tool_error(e.to_string()),
@@ -47,7 +46,7 @@ fn stats(deps: &Deps) -> ToolResult {
 }
 
 fn clear(deps: &Deps, kind: String) -> ToolResult {
-    if let Err(e) = api::cache(&deps.cli, Options::Clear { kind: kind.clone() }) {
+    if let Err(e) = spectra_cli::cache::collect(&deps.cli, &Options::Clear { kind: kind.clone() }) {
         return tool_error(e.to_string());
     }
     let target = if kind.is_empty() { "all kinds" } else { kind.as_str() };

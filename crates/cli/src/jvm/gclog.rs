@@ -9,7 +9,7 @@ use super::encode;
 use crate::api::{Cli, Ctx};
 use crate::flags::{FlagSet, goconv};
 
-/// What [`crate::api::jvm_gc_log`] reads.
+/// What [`crate::jvm::gclog::parse`] reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// The log file, as given (relative to the working directory or absolute).
@@ -33,7 +33,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let path = fs.arg(0).to_string();
-    let summary = match crate::api::jvm_gc_log(cli.ctx, Options { path: path.clone() }) {
+    let summary = match parse(cli.ctx, &Options { path: path.clone() }) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

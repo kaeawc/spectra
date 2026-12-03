@@ -83,7 +83,7 @@ pub const COMMAND: Command =
 /// Go's `runDevices`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let ctx = cli.ctx;
-    run_with(cli, args, &|opts| crate::api::devices(ctx, opts))
+    run_with(cli, args, &|opts| collect(ctx, &opts))
 }
 
 /// Go's `runDevicesWithIO`: `collect` gathers the report the flags ask for.

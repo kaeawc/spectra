@@ -80,7 +80,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         fs.usage(cli.stderr);
         return 2;
     }
-    let topo = match crate::api::web_processes(cli.ctx, fs.arg(0)) {
+    let topo = match collect(cli.ctx, fs.arg(0)) {
         Ok(t) => t,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

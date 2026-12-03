@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use rune::TextEdit;
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 
 use crate::app::App;
 use crate::direct;
@@ -121,7 +121,7 @@ impl Source for Direct {
         deadline: Duration,
     ) -> Result<Report, String> {
         direct::call(&self.0, deadline, cancel_for(false), |ctx| {
-            api::startup(ctx, opts)
+            spectra_cli::startup::collect(ctx, &opts)
         })
         .map_err(direct::ended)?
         .map_err(|_| "Spectra can't list startup items on this system.".to_owned())
@@ -147,7 +147,10 @@ impl Source for Direct {
         if left.is_zero() {
             return Err(direct::ended(Ended::Failed(RunError::Timeout(deadline))));
         }
-        direct::call(&self.0, left, cancel, |ctx| api::services(ctx, opts)).map_err(direct::ended)
+        direct::call(&self.0, left, cancel, |ctx| {
+            spectra_cli::services::collect(ctx, &opts)
+        })
+        .map_err(direct::ended)
     }
 
     fn change(
@@ -158,7 +161,7 @@ impl Source for Direct {
     ) -> Result<(Change, Option<String>), String> {
         // The caller holds the `Changing` guard from before the worker thread spawns.
         direct::call(&self.0, deadline, cancel_for(true), |ctx| {
-            api::startup_change(ctx, action == Action::Enable, label, USER_SCOPE)
+            spectra_cli::startup::change(ctx, action == Action::Enable, label, USER_SCOPE)
         })
         .map_err(direct::ended)
     }

@@ -28,7 +28,7 @@ use crate::api::{Cli, Ctx, host_arch};
 use crate::command::Command;
 use crate::flags::{FlagSet, Value, goconv};
 
-/// What [`crate::api::jvm`] reads: every JVM, or one pid.
+/// What [`crate::jvm::collect`] reads: every JVM, or one pid.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: Option<i64>,
@@ -85,7 +85,7 @@ pub enum DumpMode {
     Json,
 }
 
-/// What [`crate::api::jvm_thread_dump`] reads.
+/// What [`crate::jvm::thread_dump`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ThreadDumpOptions {
     pub pid: i64,
@@ -187,7 +187,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "invalid PID {}", goconv::quote(&raw));
         return 2;
     };
-    let info = match crate::api::jvm(cli.ctx, Options { pid: Some(pid) }) {
+    let info = match collect(cli.ctx, &Options { pid: Some(pid) }) {
         Ok(mut infos) => infos.remove(0),
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -239,7 +239,7 @@ fn run_thread_dump(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         (false, true) => DumpMode::Summary,
         _ => DumpMode::Raw,
     };
-    let dump = match crate::api::jvm_thread_dump(cli.ctx, ThreadDumpOptions { pid, mode }) {
+    let dump = match thread_dump(cli.ctx, &ThreadDumpOptions { pid, mode }) {
         Ok(d) => d,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

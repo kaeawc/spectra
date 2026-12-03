@@ -6,7 +6,6 @@ use std::path::Path;
 use serde::Serialize;
 use serde_json::value::RawValue;
 use spectra_base::gojson;
-use spectra_cli::api;
 use spectra_cli::inspect::Options;
 use spectra_cli::network::ConnectionsOptions;
 use spectra_host::netstate::{AttributedConnection, ListeningPort, group_connections_by_app};
@@ -152,7 +151,8 @@ pub(super) fn tool(deps: &Deps, ctx: &CallCtx, raw: Option<&RawValue>) -> ToolRe
 
 /// One bundle through the command layer: its result, or the text of the error.
 pub(super) fn inspect_one(deps: &Deps, path: &str, opts: &Options) -> Result<Inspection, String> {
-    let report = api::inspect(&deps.cli, Options { paths: vec![path.to_string()], ..opts.clone() }).map_err(|e| e.to_string())?;
+    let report =
+        spectra_cli::inspect::collect(&deps.cli, &Options { paths: vec![path.to_string()], ..opts.clone() }).map_err(|e| e.to_string())?;
     match report.results.into_iter().next() {
         Some(r) => Ok(r),
         None => Err(report.failures.into_iter().next().map(|f| f.error).unwrap_or_default()),
@@ -172,13 +172,13 @@ fn deep_inspect(deps: &Deps, app_path: &str, app: &Inspection) -> Deep {
     let mut app_procs: Vec<Info> = procs.into_iter().filter(|p| p.app_path == app_path).collect();
     sort_processes(&mut app_procs);
 
-    let conns = api::network_connections(&deps.cli, ConnectionsOptions::default());
+    let conns = spectra_cli::network::collect_connections(&deps.cli, &ConnectionsOptions::default());
     let mut grouped = group_connections_by_app(&conns, &app_procs);
     let mut attributed = grouped.remove(app_path).unwrap_or_default();
     attributed
         .sort_by(|a, b| a.connection.pid.cmp(&b.connection.pid).then_with(|| a.connection.remote_addr.cmp(&b.connection.remote_addr)));
 
-    let state = api::network(&deps.cli);
+    let state = spectra_cli::network::collect(&deps.cli);
     let listening = listening_ports_for_processes(state.listening_ports, app_path, &app_procs);
 
     let mut missing_signals = Vec::new();

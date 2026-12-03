@@ -14,7 +14,7 @@ use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
 
-/// What [`crate::api::bisect`] reads.
+/// What [`crate::bisect::collect`] reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// The host to bisect; empty means the only stored host.
@@ -22,7 +22,7 @@ pub struct Options {
     pub rule_id: String,
 }
 
-/// What [`crate::api::bisect`] reports.
+/// What [`crate::bisect::collect`] reports.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Report {
     pub result: BisectResult,
@@ -192,6 +192,13 @@ fn before_after(c: &CoChange) -> String {
         (false, true) => format!(" -{}", c.before),
         (true, true) => String::new(),
     }
+}
+
+/// What `spectra bisect` reports: the snapshot where `opts.rule_id` first fired on one stored host,
+/// and what changed alongside it (Go's `fleet.BisectSymptom`). `Err` carries Go's exit code.
+pub fn collect(ctx: &Ctx, opts: Options) -> Result<Report, Error> {
+    let load = |host: &str| load_series(ctx, host);
+    collect_with(ctx, &opts, &load)
 }
 
 #[cfg(test)]

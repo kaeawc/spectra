@@ -58,22 +58,22 @@ fn sweep(ctx: &Ctx, cmd: &'static str, run: fn(&Ctx, &SweepOptions) -> HandlerRe
 
 pub fn crash_collectors(ctx: &Ctx) -> Collectors {
     let list = sweep(ctx, "crash list", |c, o| {
-        let r = crate::api::crash_list(c, o.clone()).map_err(HandlerError::internal)?;
+        let r = crate::crash::collect_list(c, o).map_err(HandlerError::internal)?;
         encode(&r.summaries)
     });
     let signatures = sweep(ctx, "crash signatures", |c, o| {
-        let r = crate::api::crash_signatures(c, o.clone()).map_err(HandlerError::internal)?;
+        let r = crate::crash::collect_signatures(c, o).map_err(HandlerError::internal)?;
         encode(&r.signatures)
     });
     let oom = sweep(ctx, "crash oom", |c, o| {
-        let r = crate::api::crash_oom(c, o.clone()).map_err(HandlerError::internal)?;
+        let r = crate::crash::collect_oom(c, o).map_err(HandlerError::internal)?;
         // The CLI prints Go's nil slice, `null`, when there are no kills.
         encode(&crate::crash::Kills(&r.kills))
     });
     let c = ctx.clone();
     let inspect: InspectFn = Arc::new(move |path, source_lines, token| {
         let ctx = bound(&c, token);
-        let report = crate::api::crash_inspect(&ctx, crate::crash::InspectOptions { path: path.to_string(), source_lines })?;
+        let report = crate::crash::collect_inspect(&ctx, &crate::crash::InspectOptions { path: path.to_string(), source_lines })?;
         to_raw(&report).map_err(|e| format!("json: {e}"))
     });
     let c = ctx.clone();
@@ -90,7 +90,7 @@ pub fn crash_collectors(ctx: &Ctx) -> Collectors {
             addresses: req.addresses.clone(),
             full_path: false,
         };
-        encode(&crate::api::symbolicate(&ctx, request).map_err(HandlerError::internal)?)
+        encode(&crate::symbolicate::collect(&ctx, &request).map_err(HandlerError::internal)?)
     });
     Collectors { list: Some(list), signatures: Some(signatures), oom: Some(oom), inspect: Some(inspect), symbolicate: Some(symbolicate) }
 }

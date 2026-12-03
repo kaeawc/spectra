@@ -143,7 +143,7 @@ fn attribute_holders(ctx: &Ctx, res: &mut WatchResult, lookup: HolderLookup<'_>,
     }
 }
 
-/// What [`crate::api::fswatch`] runs: the real tree and owner lookups, no streaming.
+/// What [`crate::fswatch::collect`] runs: the real tree and owner lookups, no streaming.
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<WatchResult, fswatch::TakeError> {
     let tree = FsTree(ctx.fs.as_ref());
     let holders = |p: &str, end| find_holders(ctx, p, end);

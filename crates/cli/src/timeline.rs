@@ -13,7 +13,7 @@ use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
 
-/// What [`crate::api::timeline`] reads.
+/// What [`crate::timeline::collect`] reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Options {
     /// The window reaching back from now; positive.
@@ -26,7 +26,7 @@ impl Default for Options {
     }
 }
 
-/// What [`crate::api::timeline`] reports.
+/// What [`crate::timeline::collect`] reports.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Report {
     pub timeline: Timeline,

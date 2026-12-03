@@ -79,7 +79,7 @@ impl fmt::Display for Mode {
     }
 }
 
-/// What [`crate::api::power`] reads (the flags of `spectra power`).
+/// What [`crate::power::report`] reads (the flags of `spectra power`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Options {
     pub mode: Mode,
@@ -675,7 +675,7 @@ fn run_log(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let report = match crate::api::power_log(cli.ctx) {
+    let report = match collect_log(cli.ctx) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -716,6 +716,12 @@ pub fn write_power_log(w: &mut dyn Write, r: &LogReport, limit: i64) {
     for b in &r.sleep_blockers {
         let _ = writeln!(w, "  {} (pid {}) {}, held {} \u{2014} {}", b.process, b.pid, b.kind, b.held, goconv::quote(&b.reason));
     }
+}
+
+/// What `spectra power` reports: battery, thermal and sleep assertions with the processes behind
+/// them, from the backend `opts.mode` picks (Go's `collectPower`).
+pub fn report(ctx: &Ctx, opts: Options) -> Result<Report, Error> {
+    collect(ctx, &opts).map(|c| c.report)
 }
 
 #[cfg(test)]

@@ -24,7 +24,7 @@ pub struct SymResult {
     pub name: String,
 }
 
-/// What [`crate::api::web_symbolicate`] reads.
+/// What [`crate::web::symbolicate::collect`] reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub map: String,
@@ -64,7 +64,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = Options { map: fs.arg(0).to_string(), positions: fs.args()[1..].to_vec() };
-    let results = match crate::api::web_symbolicate(cli.ctx, opts) {
+    let results = match collect(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{}", e.message);

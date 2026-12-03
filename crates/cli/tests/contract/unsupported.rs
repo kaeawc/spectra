@@ -20,7 +20,7 @@ fn unsupported_json_matches_go_through_dispatch() {
         let input: JsonInput = case.input();
         assert_eq!(input.os, "linux");
         if let Some(cmd) = ungated(&input.command) {
-            assert!(spectra_cli::api::unsupported(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
+            assert!(spectra_cli::unsupported::command_report(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
             continue;
         }
         let ctx = ctx(case, Kind::Linux, "test");
@@ -54,7 +54,7 @@ fn unsupported_text_matches_go_through_dispatch() {
         assert_eq!(input.os, "linux");
         assert!(case.expected_stderr().is_some_and(|e| !e.is_empty()), "{}: no expected.stderr", case.name);
         if let Some(cmd) = input.args.first().and_then(|c| ungated(c)) {
-            assert!(spectra_cli::api::unsupported(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
+            assert!(spectra_cli::unsupported::command_report(cmd, Kind::Linux).is_none(), "{}: {cmd} is gated on Linux again", case.name);
             continue;
         }
         let (code, out, err) = run(&ctx(case, Kind::Linux, "test"), &input.args);

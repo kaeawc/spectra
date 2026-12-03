@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 
 use crate::app::{App, fmt_ago};
 use crate::bundle::nullable;
@@ -64,7 +64,9 @@ pub struct Direct(pub Arc<Ctx>);
 impl Anomalies for Direct {
     fn anomalies(&self, deadline: Duration, cancel: &AtomicBool) -> Result<Vec<Anomaly>, Failure> {
         let opts = spectra_cli::anomalies::Options::default();
-        match direct::call(&self.0, deadline, cancel, |ctx| api::anomalies(ctx, opts)) {
+        match direct::call(&self.0, deadline, cancel, |ctx| {
+            spectra_cli::anomalies::collect(ctx, &opts)
+        }) {
             Ok(Ok(r)) => Ok(r.findings),
             Ok(Err(e)) => Err(Failure::Failed(e.message)),
             Err(Ended::Cancelled) => Err(Failure::Cancelled),

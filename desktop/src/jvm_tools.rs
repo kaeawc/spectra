@@ -16,7 +16,7 @@ use crate::findings::Severity;
 /// The name the page's flight recording goes by, so stopping it touches no one else's.
 pub const RECORDING: &str = "spectra-desktop";
 
-// Thread dump: `api::jvm_thread_dump`.
+// Thread dump: `spectra_cli::jvm::thread_dump`.
 
 pub type ThreadDumpReport = reads::ThreadDumpReport;
 pub type JavaThread = threadinspect::Thread;
@@ -227,7 +227,7 @@ impl ThreadDumpFigures for ThreadDumpReport {
     }
 }
 
-// Heap histogram: `api::jvm_heap_histogram`.
+// Heap histogram: `spectra_cli::jvm::heap::histogram`.
 
 pub type HistogramReport = reads::HeapHistogramReport;
 pub type ClassCount = heap::ClassEntry;
@@ -360,7 +360,7 @@ pub fn class_label(name: &str) -> String {
     format!("{base}{}", "[]".repeat(dims))
 }
 
-// GC stats: `api::jvm_gc_stats`, jstat's `-gc` columns, sizes in KiB.
+// GC stats: `spectra_cli::jvm::diag::gc_stats`, jstat's `-gc` columns, sizes in KiB.
 
 pub type GcReport = spectra_jvm::jvm::GcStats;
 
@@ -470,7 +470,7 @@ pub fn collector_flag(vm_args: &str) -> Option<&'static str> {
     .map(|(_, name)| name)
 }
 
-// Native memory: `api::jvm_nmt` (its summary) and `api::jvm_vm_memory`.
+// Native memory: `spectra_cli::jvm::nmt::read` (its summary) and `spectra_cli::jvm::diag::vm_memory`.
 
 pub type Nmt = nmt::Breakdown;
 pub type NmtCategory = nmt::Category;
@@ -567,7 +567,7 @@ pub fn native_memory(
     }
 }
 
-// Explain: `api::jvm_explain`.
+// Explain: `spectra_cli::jvm::diag::explain`.
 
 pub type ExplainReport = explain::Explanation;
 pub type Observation = explain::Observation;
@@ -596,7 +596,7 @@ impl ExplainFigures for ExplainReport {
     }
 }
 
-// Heap dump: `api::jvm_heap_dump`, then `api::jvm_heap_leaks` and `api::jvm_dominators` of the
+// Heap dump: `spectra_cli::jvm::artifacts::heap_dump`, then `spectra_cli::jvm::heap::leaks` and `spectra_cli::jvm::heap::retained` of the
 // file.
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -650,7 +650,7 @@ impl RootPathFigures for RootPath {
 /// A heap dump's objects and classes by the memory they keep alive.
 pub type DominatorReport = heap::DominatorResult;
 
-// Flight recording: `api::jvm_jfr_control` (start, dump, stop), then `api::jvm_jfr_summary`.
+// Flight recording: `spectra_cli::jvm::jfr::control` (start, dump, stop), then `spectra_cli::jvm::jfr::summary`.
 
 pub type JfrSummary = jfr::Summary;
 pub type JfrEvent = jfr::EventSummary;

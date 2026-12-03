@@ -14,7 +14,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 
 use crate::app::{App, fmt_ago};
 use crate::direct;
@@ -71,7 +71,7 @@ impl Looks for DaemonFirst {
             return Err(direct::ended(Ended::Failed(RunError::Timeout(deadline))));
         }
         direct::call(&self.0, left, cancel, |ctx| {
-            api::whatswrong(ctx, spectra_cli::whatswrong::Options::default())
+            spectra_cli::whatswrong::collect(ctx, spectra_cli::whatswrong::Options::default())
         })
         .map_err(|e| match e {
             Ended::Cancelled => "Stopped.".into(),

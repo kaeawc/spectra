@@ -14,7 +14,7 @@ use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
-/// What [`crate::api::runtime`] reads.
+/// What [`crate::runtime::collect`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
@@ -93,7 +93,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             return 2;
         }
     };
-    let result = match crate::api::runtime(cli.ctx, Options { pid }) {
+    let result = match collect(cli.ctx, &Options { pid }) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

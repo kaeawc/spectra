@@ -12,8 +12,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use spectra_base::gojson::GoDuration;
+use spectra_cli::Ctx;
 use spectra_cli::updates::HistoryOptions;
-use spectra_cli::{Ctx, api};
 use spectra_store::timeline::Severity;
 
 use crate::app::App;
@@ -721,7 +721,7 @@ impl Timelines for Direct {
     ) -> Result<Vec<Event>, Failure> {
         let opts = timeline_options(w);
         ended(direct::call(&self.0, deadline, cancel, |ctx| {
-            api::timeline(ctx, opts)
+            spectra_cli::timeline::collect(ctx, &opts)
         }))
         .map(|r| r.timeline.events)
     }
@@ -734,7 +734,7 @@ impl Timelines for Direct {
     ) -> Result<InstallHistory, Failure> {
         let opts = updates_options(w);
         ended(direct::call(&self.0, deadline, cancel, |ctx| {
-            api::updates_history(ctx, opts)
+            spectra_cli::updates::collect_history(ctx, &opts)
         }))?
         .map_err(|e| Failure::Failed(format!("updates: {}", e.message)))
     }

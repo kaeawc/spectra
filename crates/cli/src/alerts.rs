@@ -179,7 +179,7 @@ pub enum Mode {
     Health,
 }
 
-/// What [`crate::api::alerts`] reads (the arguments of `spectra alerts`).
+/// What [`crate::alerts::collect`] reads (the arguments of `spectra alerts`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     pub mode: Mode,
@@ -207,7 +207,7 @@ impl Default for Options {
     }
 }
 
-/// Why [`crate::api::alerts`] gave no report.
+/// Why [`crate::alerts::collect`] gave no report.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     /// `--no-daemon` or `SPECTRA_NO_DAEMON`.

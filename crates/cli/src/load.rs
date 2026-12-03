@@ -25,7 +25,7 @@ use crate::flags::{FlagSet, Value, goconv};
 
 pub use spectra_host::hostload::ReportOptions as Options;
 
-/// What [`crate::api::load`] returns: the `spectra load --json` document.
+/// What [`crate::load::collect`] returns: the `spectra load --json` document.
 pub type Report = HostReport;
 
 /// Why there is no report.
@@ -221,7 +221,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let from_daemon = if no_daemon.get() || cli.no_daemon { None } else { crate::reports::load_via_daemon(cli.ctx, &opts, cli.stderr) };
     let rep = match from_daemon {
         Some(r) => r,
-        None => match crate::api::load(cli.ctx, opts) {
+        None => match collect(cli.ctx, &opts) {
             Ok(r) => r,
             Err(e) => {
                 let _ = writeln!(cli.stderr, "spectra load: {e}");

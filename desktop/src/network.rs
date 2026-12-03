@@ -9,7 +9,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use spectra_base::gojson::GoDuration;
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 use spectra_host::nettop;
 
 use crate::app::App;
@@ -248,7 +248,7 @@ impl Measure for Direct {
         cancel: &AtomicBool,
     ) -> Result<nettop::Report, Failure> {
         called(&self.0, "network top", deadline, cancel, |ctx| {
-            api::network_top(ctx, opts)
+            spectra_cli::network::top::report(ctx, opts)
         })
     }
 }

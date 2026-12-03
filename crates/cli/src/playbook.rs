@@ -139,7 +139,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return run_list(cli, as_json.get());
     }
     let id = &rest[0];
-    let Some(pb) = crate::api::playbook(id) else {
+    let Some(pb) = get(id) else {
         let _ = writeln!(cli.stderr, "unknown playbook {}", spectra_host::goerr::quote(id));
         let _ = write_usage(cli.stderr);
         return 2;
@@ -160,7 +160,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 }
 
 fn run_fseventsd(cli: &mut Cli<'_>, as_json: bool, flags: RunFlags) -> i32 {
-    let run = crate::api::playbook_fseventsd_leak(cli.ctx);
+    let run = fseventsd_leak(cli.ctx);
     if let Some(e) = &run.log_error {
         let _ = writeln!(cli.stderr, "warning: backupd log query failed: {e}");
     }
@@ -229,7 +229,7 @@ fn auto_fix(cli: &mut Cli<'_>, flags: RunFlags, r: &FseventsdLeakReport) -> i32 
 
 /// Go's `runPlaybookList`.
 fn run_list(cli: &mut Cli<'_>, as_json: bool) -> i32 {
-    let rows = crate::api::playbook_list(cli.ctx.os);
+    let rows = list(cli.ctx.os);
     if as_json {
         let _ = encode(cli.stdout, &rows);
         return 0;

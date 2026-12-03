@@ -1,7 +1,6 @@
 //! `playbook`: the built-in diagnostic playbooks, listed or fetched by id (Go's `toolPlaybook`).
 
 use serde_json::value::RawValue;
-use spectra_cli::api;
 
 use crate::args::{Arg, Ty};
 use crate::result::{ToolResult, tool_error, tool_text};
@@ -17,7 +16,7 @@ pub(super) fn playbook(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
     };
     match a.string("operation").as_str() {
         "list" | "" => {
-            let list = api::playbook_list(deps.os());
+            let list = spectra_cli::playbook::list(deps.os());
             tool_text(&Envelope {
                 summary: format!("found {} diagnostic playbook(s)", list.len()),
                 evidence: Vec::new(),
@@ -31,7 +30,7 @@ pub(super) fn playbook(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
             if id.is_empty() {
                 return tool_error("playbook get requires id");
             }
-            match api::playbook(&id) {
+            match spectra_cli::playbook::get(&id) {
                 Some(pb) => deps.envelope(format!("loaded playbook {id}"), Some(&pb)),
                 None => tool_error(format!("unknown playbook id: {id}")),
             }

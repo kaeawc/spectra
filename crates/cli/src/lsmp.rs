@@ -14,7 +14,7 @@ use crate::vmmap::{combined_output, encode, parse_pid, require_darwin};
 pub const LSMP_BIN: &str = "/usr/bin/lsmp";
 pub const LSMP_SUDO_BIN: &str = "/usr/bin/sudo";
 
-/// What [`crate::api::lsmp`] reads.
+/// What [`crate::lsmp::collect`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
@@ -81,7 +81,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             return 2;
         }
     };
-    let summary = match crate::api::lsmp(cli.ctx, Options { pid, sudo: sudo.get() }) {
+    let summary = match collect(cli.ctx, &Options { pid, sudo: sudo.get() }) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

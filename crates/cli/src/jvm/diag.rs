@@ -24,7 +24,7 @@ pub fn vm_memory(ctx: &Ctx, pid: i64) -> VmMemoryDiagnostics {
     vm_memory::collect_vm_memory_diagnostics(pid, ctx.runner.as_ref())
 }
 
-/// Which `jcmd ManagementAgent` command [`crate::api::jvm_jmx`] runs.
+/// Which `jcmd ManagementAgent` command [`crate::jvm::diag::jmx`] runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum JmxCommand {
     #[default]
@@ -33,7 +33,7 @@ pub enum JmxCommand {
     StartLocal,
 }
 
-/// What [`crate::api::jvm_jmx`] runs.
+/// What [`crate::jvm::diag::jmx`] runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct JmxOptions {
     pub pid: i64,
@@ -49,7 +49,7 @@ pub fn jmx(ctx: &Ctx, opts: &JmxOptions) -> Result<Vec<u8>, String> {
     out.map_err(|e| format!("jmx {sub} failed for PID {}: {e}", opts.pid))
 }
 
-/// What [`crate::api::jvm_explain`] reads.
+/// What [`crate::jvm::diag::explain()`] reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExplainOptions {
     pub pid: i64,
@@ -94,7 +94,7 @@ pub fn run_gc_stats(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(p) => p,
         Err(code) => return code,
     };
-    let stats = match crate::api::jvm_gc_stats(cli.ctx, pid) {
+    let stats = match gc_stats(cli.ctx, pid) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -132,7 +132,7 @@ pub fn run_vm_memory(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         Ok(p) => p,
         Err(code) => return code,
     };
-    let d = crate::api::jvm_vm_memory(cli.ctx, pid);
+    let d = vm_memory(cli.ctx, pid);
     if as_json.get() {
         encode(cli.stdout, &d);
     } else {
@@ -196,7 +196,7 @@ pub fn run_jmx(cli: &mut Cli<'_>, args: &[String]) -> i32 {
             return 2;
         }
     };
-    let out = match crate::api::jvm_jmx(cli.ctx, JmxOptions { pid, command }) {
+    let out = match jmx(cli.ctx, &JmxOptions { pid, command }) {
         Ok(o) => o,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -236,7 +236,7 @@ pub fn run_explain(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     }
     let Some(pid) = parse_pid(cli, fs.arg(0)) else { return 2 };
     let opts = ExplainOptions { pid, samples: samples.get(), interval: interval.get(), soft_refs: soft_refs.get() };
-    let e = match crate::api::jvm_explain(cli.ctx, opts) {
+    let e = match explain(cli.ctx, &opts) {
         Ok(e) => e,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

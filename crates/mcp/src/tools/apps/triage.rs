@@ -9,7 +9,6 @@
 
 use serde::Serialize;
 use serde_json::value::RawValue;
-use spectra_cli::api;
 use spectra_cli::inspect::Options as InspectOptions;
 use spectra_cli::jvm::Options as JvmOptions;
 use spectra_cli::snapshot::collect::{Extras, Options as SnapshotOptions};
@@ -185,7 +184,8 @@ fn triage_pid(deps: &Deps, ctx: &CallCtx, pid: i64, g: &mut Gathered) -> Option<
         }
         None => g.evidence.push(format!("pid {pid} not found in process list")),
     }
-    if let Some(info) = api::jvm(&deps.cli, JvmOptions { pid: Some(pid) }).ok().and_then(|infos| infos.into_iter().next()) {
+    if let Some(info) = spectra_cli::jvm::collect(&deps.cli, &JvmOptions { pid: Some(pid) }).ok().and_then(|infos| infos.into_iter().next())
+    {
         g.evidence.push(summarize_jvm(&info));
         g.raw.jvm = Some(info);
         g.next.push("Use jvm operation=explain for GC/thread/memory interpretation.".to_string());

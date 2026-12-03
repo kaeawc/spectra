@@ -1,5 +1,5 @@
 //! The `db` tool (Go's `toolDB` and `toolDBSample`): read-only discovery and inspection of the
-//! databases apps connect to, through `spectra_cli::api::db_*`.
+//! databases apps connect to, through `spectra_cli::db`.
 //!
 //! Every engine the connector reaches is served (PostgreSQL, MySQL, SQLite, MongoDB, Redis). An
 //! engine whose connector has no client (a build without the `db` feature) answers a tool error
@@ -7,7 +7,6 @@
 
 use serde::Serialize;
 use serde_json::value::RawValue;
-use spectra_cli::api;
 use spectra_store::dbinspect::{Error, Options};
 
 use super::rules::envelope;
@@ -59,7 +58,7 @@ fn tool(deps: &Deps, _: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     let op = a.string("operation");
     match op.as_str() {
         "discover" | "" => {
-            let found = api::db_discover(&deps.cli);
+            let found = spectra_cli::db::discover(&deps.cli);
             let summary = format!(
                 "found {} live database connection(s), {} connection env var(s), and {} open sqlite file(s)",
                 found.connections.len(),
@@ -68,7 +67,7 @@ fn tool(deps: &Deps, _: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
             );
             done(deps, summary, found)
         }
-        "overview" => match api::db_overview(&deps.cli, &dsn, &opts) {
+        "overview" => match spectra_cli::db::overview(&deps.cli, &dsn, &opts) {
             Ok(o) => {
                 let summary = format!(
                     "postgres {} database {}: {} schema(s), {}/{} connections",
@@ -82,15 +81,15 @@ fn tool(deps: &Deps, _: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
             }
             Err(e) => fail(&op, &e),
         },
-        "schema" => match api::db_schema(&deps.cli, &dsn, &schema, &opts) {
+        "schema" => match spectra_cli::db::schema(&deps.cli, &dsn, &schema, &opts) {
             Ok(r) => done(deps, format!("found {} relation(s)", r.tables.as_ref().map_or(0, Vec::len)), r),
             Err(e) => fail(&op, &e),
         },
-        "relations" => match api::db_relations(&deps.cli, &dsn, &schema, &opts) {
+        "relations" => match spectra_cli::db::relations(&deps.cli, &dsn, &schema, &opts) {
             Ok(r) => done(deps, format!("found {} foreign key(s)", r.foreign_keys.as_ref().map_or(0, Vec::len)), r),
             Err(e) => fail(&op, &e),
         },
-        "stats" => match api::db_stats(&deps.cli, &dsn, &schema, &opts) {
+        "stats" => match spectra_cli::db::stats(&deps.cli, &dsn, &schema, &opts) {
             Ok(r) => done(deps, format!("collected stats for {} table(s)", r.tables.as_ref().map_or(0, Vec::len)), r),
             Err(e) => fail(&op, &e),
         },
@@ -109,7 +108,7 @@ fn sample(deps: &Deps, a: &crate::args::Args, dsn: &str, opts: &Options) -> Tool
     if !a.bool("confirm_sensitive") {
         return tool_error("db sample requires {\"confirm_sensitive\": true} because row data may contain secrets and PII");
     }
-    match api::db_sample(&deps.cli, dsn, &table, a.int("limit"), opts) {
+    match spectra_cli::db::sample(&deps.cli, dsn, &table, a.int("limit"), opts) {
         Ok(r) => {
             let summary = format!("sampled {} row(s) from {}.{}", r.rows.as_ref().map_or(0, Vec::len), r.schema, r.table);
             done(deps, summary, r)

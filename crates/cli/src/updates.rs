@@ -14,7 +14,7 @@ use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
-/// What [`crate::api::updates`] reads (the flags of `spectra updates` without `--history`).
+/// What [`crate::updates::collect`] reads (the flags of `spectra updates` without `--history`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// Look back this far; 0 is 30 days.
@@ -25,7 +25,7 @@ pub struct Options {
     pub max_lines: i64,
 }
 
-/// What [`crate::api::updates_history`] reads (the flags of `spectra updates --history`).
+/// What [`crate::updates::collect_history`] reads (the flags of `spectra updates --history`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HistoryOptions {
     /// Look back this far; 0 keeps all history.
@@ -83,7 +83,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let enc = Encoder { indent: true, escape_html: true };
     if history.get() {
         let opts = HistoryOptions { since: since.get(), source: source.get(), grep: grep.get() };
-        return match crate::api::updates_history(cli.ctx, opts) {
+        return match collect_history(cli.ctx, &opts) {
             Err(e) => {
                 let _ = writeln!(cli.stderr, "{}", e.message);
                 e.code
@@ -99,7 +99,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         };
     }
     let opts = Options { since: since.get(), grep: grep.get(), max_lines: max_lines.get() };
-    match crate::api::updates(cli.ctx, opts) {
+    match collect(cli.ctx, &opts) {
         Err(LogError::NeedsFullDiskAccess) => {
             let _ = writeln!(cli.stderr, "{}", updates::FULL_DISK_ACCESS_REMEDIATION);
             1

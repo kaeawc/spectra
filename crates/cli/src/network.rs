@@ -37,13 +37,13 @@ pub fn host(ctx: &Ctx) -> netstate::Host<'_> {
     netstate::Host { os: ctx.os, runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref(), env: ctx.env.as_ref(), kernel: ctx.kernel.as_ref() }
 }
 
-/// What [`crate::api::network`] reports: the network state for `ctx.os` (Go's
+/// What [`crate::network::collect`] reports: the network state for `ctx.os` (Go's
 /// `netstate.Collect`).
 pub fn collect(ctx: &Ctx) -> State {
     netstate::collect(&host(ctx))
 }
 
-/// What [`crate::api::network_connections`] reads (the flags of `spectra network connections`).
+/// What [`crate::network::collect_connections`] reads (the flags of `spectra network connections`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConnectionsOptions {
     /// Only this protocol (`tcp`, `udp`; any case); empty keeps all.
@@ -116,7 +116,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let state = crate::api::network(cli.ctx);
+    let state = collect(cli.ctx);
     if as_json.get() {
         encode(cli.stdout, &state);
         return 0;
@@ -134,7 +134,7 @@ fn run_connections(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let conns = crate::api::network_connections(cli.ctx, ConnectionsOptions { proto: proto.get(), state: state.get() });
+    let conns = collect_connections(cli.ctx, &ConnectionsOptions { proto: proto.get(), state: state.get() });
     if as_json.get() {
         // Go's nil slice when nothing matched.
         encode(cli.stdout, &(!conns.is_empty()).then_some(&conns));

@@ -31,7 +31,7 @@ pub fn analyze(ctx: &Ctx, path: &str, views: &[String]) -> Result<JfrAnalysis, S
     jvmjfr::analyze(path, views, ctx.runner.as_ref()).map_err(|e| format!("jfr analyze failed for {path}: {e}"))
 }
 
-/// Which recording action [`crate::api::jvm_jfr_control`] takes.
+/// Which recording action [`crate::jvm::jfr::control`] takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Action {
     #[default]
@@ -40,7 +40,7 @@ pub enum Action {
     Stop,
 }
 
-/// What [`crate::api::jvm_jfr_control`] does.
+/// What [`crate::jvm::jfr::control`] does.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ControlOptions {
     pub pid: i64,
@@ -132,7 +132,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         }
     };
     let name = name.get();
-    let done = match crate::api::jvm_jfr_control(cli.ctx, ControlOptions { pid, action, name: name.clone(), out: out.get() }) {
+    let done = match control(cli.ctx, &ControlOptions { pid, action, name: name.clone(), out: out.get() }) {
         Ok(d) => d,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -168,7 +168,7 @@ fn run_summary(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra jvm jfr summary [--json] <recording.jfr>");
         return 2;
     }
-    let s = match crate::api::jvm_jfr_summary(cli.ctx, fs.arg(0)) {
+    let s = match summary(cli.ctx, fs.arg(0)) {
         Ok(s) => s,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -216,7 +216,7 @@ fn run_analyze(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra jvm jfr analyze [--json] [--view <name>]... <recording.jfr>");
         return 2;
     }
-    let a = match crate::api::jvm_jfr_analyze(cli.ctx, fs.arg(0), &views.get()) {
+    let a = match analyze(cli.ctx, fs.arg(0), &views.get()) {
         Ok(a) => a,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");
@@ -263,7 +263,7 @@ fn run_view(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra jvm jfr view [--json] <view> <recording.jfr>");
         return 2;
     }
-    let v = match crate::api::jvm_jfr_view(cli.ctx, fs.arg(1), fs.arg(0)) {
+    let v = match view(cli.ctx, fs.arg(1), fs.arg(0)) {
         Ok(v) => v,
         Err(e) => {
             let _ = writeln!(cli.stderr, "{e}");

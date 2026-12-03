@@ -18,7 +18,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
     }
-    let result = match crate::api::network_firewall(cli.ctx) {
+    let result = match collect(cli.ctx) {
         Ok(r) => r,
         Err(e) if e.is_unavailable() => {
             let _ = writeln!(cli.stderr, "{}", super::HELPER_NOT_RUNNING);

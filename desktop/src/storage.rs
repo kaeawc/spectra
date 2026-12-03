@@ -12,7 +12,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use spectra_cli::{Ctx, api};
+use spectra_cli::Ctx;
 
 use crate::app::App;
 use crate::direct;
@@ -181,7 +181,7 @@ pub struct Direct(pub Arc<Ctx>);
 impl Sizer for Direct {
     fn du(&self, path: &str, deadline: Duration, cancel: &AtomicBool) -> Result<Du, String> {
         direct::call(&self.0, deadline, cancel, |ctx| {
-            api::du(ctx, &du_options(path))
+            spectra_cli::du::collect(ctx, &du_options(path))
         })
         .map_err(direct::ended)?
         // What `spectra du` printed on failure.
@@ -202,7 +202,7 @@ pub trait TimeMachineSource: Send + Sync {
 impl TimeMachineSource for Direct {
     fn timemachine(&self, deadline: Duration, cancel: &AtomicBool) -> Result<TimeMachine, String> {
         use spectra_macos::timemachine::{Error, FULL_DISK_ACCESS_REMEDIATION};
-        direct::call(&self.0, deadline, cancel, api::timemachine)
+        direct::call(&self.0, deadline, cancel, spectra_cli::timemachine::collect)
             .map_err(direct::ended)?
             // What `spectra timemachine` printed on failure.
             .map_err(|e| match e {

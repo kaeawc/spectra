@@ -293,7 +293,7 @@ fn run_validate(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra rules validate --rules <rules.yml[,more.yml]>");
         return 2;
     }
-    if let Err(e) = crate::api::rules_validate(cli.ctx, &paths) {
+    if let Err(e) = validate(cli.ctx, &paths) {
         let _ = writeln!(cli.stderr, "rules validate: {e}");
         return 1;
     }
@@ -310,7 +310,7 @@ fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = CatalogOptions { config_path: config.get(), rule_paths: split_rule_paths(cli.ctx, &rule_paths.get()) };
-    let (summary, warnings) = match crate::api::rules_list(cli.ctx, &opts) {
+    let (summary, warnings) = match list(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "rules list: {e}");
@@ -348,7 +348,7 @@ fn run_explain(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = CatalogOptions { config_path: config.get(), rule_paths: split_rule_paths(cli.ctx, &rule_paths.get()) };
-    let (summary, warnings) = match crate::api::rules_list(cli.ctx, &opts) {
+    let (summary, warnings) = match list(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => {
             let _ = writeln!(cli.stderr, "rules explain: {e}");

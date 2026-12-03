@@ -12,7 +12,7 @@ use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
-/// What [`crate::api::services`] reads (the flags of `spectra services`).
+/// What [`crate::services::collect`] reads (the flags of `spectra services`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     /// `system` (the default, also for anything unknown), `user` or `all`.
@@ -44,7 +44,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let opts = Options { domain: domain.get(), filter: Filter { label: label.get(), running: running.get(), on_demand: on_demand.get() } };
-    let inv = crate::api::services(cli.ctx, opts);
+    let inv = collect(cli.ctx, &opts);
     if as_json.get() {
         let _ = (Encoder { indent: true, escape_html: true }).encode(&mut *cli.stdout, &inv);
         return 0;

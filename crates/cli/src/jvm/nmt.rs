@@ -18,7 +18,7 @@ const USAGE: &str = "usage: spectra jvm nmt [--json] [--top N] <pid>
        spectra jvm nmt diff [--json] [--top N] <pid>
        spectra jvm nmt compare [--json] [--top N] <before-file> <after-file>";
 
-/// Which live NMT read [`crate::api::jvm_nmt`] makes.
+/// Which live NMT read [`crate::jvm::nmt::read`] makes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
     #[default]
@@ -38,14 +38,14 @@ impl Mode {
     }
 }
 
-/// What [`crate::api::jvm_nmt`] reads.
+/// What [`crate::jvm::nmt::read`] reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub pid: i64,
     pub mode: Mode,
 }
 
-/// What [`crate::api::jvm_nmt_compare`] reads: two saved summary or detail captures.
+/// What [`crate::jvm::nmt::compare`] reads: two saved summary or detail captures.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CompareOptions {
     pub before: String,
@@ -138,7 +138,7 @@ fn fail(cli: &mut Cli<'_>, e: &str) -> i32 {
 /// Go's `runNMTSummary`, `runNMTDetail` and `runNMTLiveDiff`.
 fn run_read(cli: &mut Cli<'_>, name: &str, mode: Mode, args: &[String]) -> i32 {
     let Some((pid, as_json, top)) = target(cli, name, args) else { return 2 };
-    let r = match crate::api::jvm_nmt(cli.ctx, Options { pid, mode }) {
+    let r = match read(cli.ctx, Options { pid, mode }) {
         Ok(r) => r,
         Err(e) => return fail(cli, &e),
     };
@@ -157,7 +157,7 @@ fn run_read(cli: &mut Cli<'_>, name: &str, mode: Mode, args: &[String]) -> i32 {
 /// Go's `runNMTBaseline`.
 fn run_baseline(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some((pid, _, _)) = target(cli, "baseline", args) else { return 2 };
-    if let Err(e) = crate::api::jvm_nmt_baseline(cli.ctx, pid) {
+    if let Err(e) = baseline(cli.ctx, pid) {
         return fail(cli, &e);
     }
     let _ = writeln!(cli.stdout, "NMT baseline recorded; run `spectra jvm nmt diff <pid>` later to see growth.");
@@ -168,7 +168,7 @@ fn run_baseline(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 fn run_compare(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let Some((fs, as_json, top)) = parse_args(cli, "compare", args, 2) else { return 2 };
     let opts = CompareOptions { before: fs.arg(0).into(), after: fs.arg(1).into() };
-    let report = match crate::api::jvm_nmt_compare(cli.ctx, opts) {
+    let report = match compare(cli.ctx, &opts) {
         Ok(r) => r,
         Err(e) => return fail(cli, &e),
     };

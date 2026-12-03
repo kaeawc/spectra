@@ -16,10 +16,10 @@ use crate::flags::{FlagSet, goconv};
 
 pub use spectra_host::memstate::{PressureLevel, SwapUsage};
 
-/// What [`crate::api::memory`] returns.
+/// What [`crate::memory::collect`] returns.
 pub type Report = MemoryState;
 
-/// What [`crate::api::memory`] reads.
+/// What [`crate::memory::collect`] reads.
 #[derive(Clone, Debug, Default)]
 pub struct Options {
     /// The Linux procfs root, read through `ctx.fs`; empty means `/proc`.
@@ -60,7 +60,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if interval.0 > 0 {
         return run_watch(cli, interval, as_json.get());
     }
-    let state = match crate::api::memory(cli.ctx, Options::default()) {
+    let state = match collect(cli.ctx, &Options::default()) {
         Ok(s) => s,
         Err(e) => return print_err(cli, &e),
     };
@@ -88,7 +88,7 @@ fn run_watch(cli: &mut Cli<'_>, interval: GoDuration, as_json: bool) -> i32 {
     let mut next = clock.now().as_nanosecond() + period;
     let mut prev = MemoryState::default();
     loop {
-        let state = match crate::api::memory(cli.ctx, Options::default()) {
+        let state = match collect(cli.ctx, &Options::default()) {
             Ok(s) => s,
             Err(e) => return print_err(cli, &e),
         };

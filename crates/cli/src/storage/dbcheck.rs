@@ -48,7 +48,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "usage: spectra storage db-check [--json] <path>...  (a SQLite file, or a directory to scan)");
         return 2;
     }
-    let Some(report) = crate::api::storage_db_check(cli.ctx, fs.args()) else {
+    let Some(report) = collect(cli.ctx, fs.args()) else {
         let _ = writeln!(cli.stderr, "no SQLite databases found in the given paths");
         return 1;
     };

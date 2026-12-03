@@ -50,3 +50,10 @@ fn subcommands_text(w: &mut dyn Write) -> std::io::Result<()> {
     }
     Ok(())
 }
+
+/// The help text `spectra help` prints.
+pub fn text() -> String {
+    let mut out = Vec::new();
+    write(&mut out);
+    String::from_utf8_lossy(&out).into_owned()
+}

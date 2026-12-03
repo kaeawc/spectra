@@ -16,7 +16,7 @@ use crate::flags::FlagSet;
 /// How many of the newest aggregates the command reads (Go's `GetAllProcessMetrics` limit).
 const METRIC_ROWS: i64 = 20_000;
 
-/// What [`crate::api::anomalies`] reads (the flags of `spectra anomalies`).
+/// What [`crate::anomalies::collect`] reads (the flags of `spectra anomalies`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Options {
     /// The z-score threshold; positive.
@@ -31,7 +31,7 @@ impl Default for Options {
     }
 }
 
-/// What [`crate::api::anomalies`] reports.
+/// What [`crate::anomalies::collect`] reports.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
     /// Sorted by descending absolute z-score.
