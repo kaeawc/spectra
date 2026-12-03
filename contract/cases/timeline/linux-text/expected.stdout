@@ -1,6 +1,4 @@
 2026-11-21 02:00:00  info   process   init [1] started
-2026-11-21 02:00:00  info   process   kthreadd [2] started
-2026-11-21 02:00:00  info   process   kworker/0:1-events [3] started
 2026-11-21 02:00:04  info   process   cron [103] started
 2026-11-21 03:00:00  info   process   bash [100] started
 2026-11-22 05:13:20  error  log       systemd: Failed to start docker.service - Docker Application Container Engine.

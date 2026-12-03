@@ -209,18 +209,9 @@ pub fn rate(current: u64, previous: u64, seconds: f64) -> f64 {
     (current - previous) as f64 / seconds
 }
 
-/// Go's `memoryBytes`.
+/// Go's `memoryBytes`, with IEC labels (`1.5GiB`).
 pub fn memory_bytes(n: u64) -> String {
-    const K: u64 = 1024;
-    if n >= K * K * K {
-        format!("{:.1}GB", n as f64 / (K * K * K) as f64)
-    } else if n >= K * K {
-        format!("{:.0}MB", n as f64 / (K * K) as f64)
-    } else if n >= K {
-        format!("{:.0}KB", n as f64 / K as f64)
-    } else {
-        format!("{n}B")
-    }
+    crate::units::iec_compact(n)
 }
 
 #[cfg(test)]

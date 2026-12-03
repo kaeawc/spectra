@@ -59,6 +59,7 @@ fn run_with(source: WithDaemon, args: &[&str]) -> String {
     let ctx = Ctx {
         clock: Arc::new(spectra_base::clock::FakeClock::new("2026-09-27T12:00:00Z".parse().expect("now"))),
         whatswrong: Arc::new(source),
+        os: spectra_base::hostos::Kind::Darwin,
         ..Ctx::system("test")
     };
     let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();

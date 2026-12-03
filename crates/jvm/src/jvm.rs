@@ -38,7 +38,7 @@ use spectra_base::gojson;
 use spectra_base::proc::{Cmd, RunError, Runner};
 
 pub use capability::{diagnostics_matrix, parse_java_major, virtual_thread_era};
-pub use collect::{CollectOptions, Seams, attribute_jdks, collect_all, collect_all_status, inspect_pid};
+pub use collect::{CollectOptions, Seams, Unreachable, attribute_jdks, collect_all, collect_all_status, inspect_pid, inspect_pid_why};
 pub use jstat::{ClassStats, GcStats};
 pub use static_cache::StaticCache;
 

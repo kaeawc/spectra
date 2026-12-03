@@ -2,6 +2,6 @@
 volumes (3):
   MOUNT                              TOTAL        USED       AVAIL  PCT
   --------------------------------------------------------------------
-  /                               465.8 GB    190.7 GB    250.8 GB  40%
-  /boot/efi                         511 MB       12 MB      499 MB  2%
-  /mnt/my                           977 MB      244 MB      732 MB  25%
+  /                              465.8 GiB   190.7 GiB   250.8 GiB  44%
+  /boot/efi                        511 MiB      12 MiB     499 MiB  3%
+  /mnt/my                          977 MiB     244 MiB     732 MiB  25%

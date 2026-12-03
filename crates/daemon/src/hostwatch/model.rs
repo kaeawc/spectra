@@ -89,6 +89,9 @@ pub struct Sample {
     pub mem_free_pct: f64,
     pub limits: Option<BTreeMap<String, LimitUsage>>,
     pub data_free_gb: f64,
+    /// The percent of the data disk available to this user, when its size was read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_free_pct: Option<f64>,
     pub thermal_throttled: bool,
     pub kinds: Option<BTreeMap<String, KindStat>>,
     pub top_cpu: Option<Vec<ProcStat>>,

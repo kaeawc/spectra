@@ -259,6 +259,9 @@ impl Collector {
         };
         if let Ok(v) = disk {
             s.data_free_gb = v;
+            if self.overrides.disk.is_none() {
+                s.data_free_pct = self.sys.avail_pct(path).ok();
+            }
         }
         let thermal = match &self.overrides.thermal {
             Some(f) => f(cancel),

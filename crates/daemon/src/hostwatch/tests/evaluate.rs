@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
 
+use spectra_base::hostos::Kind;
+
 use super::at;
 use crate::hostwatch::{Condition, Config, KindStat, LimitUsage, Sample, evaluate};
 
@@ -85,7 +87,7 @@ fn evaluate_rules() {
         ),
     ];
     for (name, w, key, sev, want) in cases {
-        assert_eq!(has(&evaluate(&cfg, &w), key, sev), want, "{name}");
+        assert_eq!(has(&evaluate(&cfg, &w, Kind::Darwin), key, sev), want, "{name}");
     }
 }
 
@@ -98,7 +100,7 @@ fn conditions_are_sorted_by_key_and_texts_match_go() {
         s.memory_pressure = "critical".into();
         s.swap_used_mb = 1536.4;
     });
-    let got = evaluate(&cfg, &w);
+    let got = evaluate(&cfg, &w, Kind::Darwin);
     let keys: Vec<&str> = got.iter().map(|c| c.key.as_str()).collect();
     assert_eq!(keys, ["disk.free", "load.high", "memory.pressure"], "{got:?}");
     let by = |k: &str| got.iter().find(|c| c.key == k).expect(k);
@@ -106,5 +108,42 @@ fn conditions_are_sorted_by_key_and_texts_match_go() {
     assert_eq!(by("disk.free").detail, "4.0 GB free");
     assert_eq!(by("memory.pressure").detail, "swap 1536 MB");
     assert_eq!(by("memory.pressure").title, "Memory pressure is critical");
-    assert!(evaluate(&cfg, &[]).is_empty());
+    assert!(evaluate(&cfg, &[], Kind::Darwin).is_empty());
+}
+
+fn disk(free_gb: f64, pct: Option<f64>, os: Kind) -> Option<Condition> {
+    let w = window(1, |s, _| {
+        s.data_free_gb = free_gb;
+        s.data_free_pct = pct;
+    });
+    evaluate(&Config::default(), &w, os).into_iter().find(|c| c.key == "disk.free")
+}
+
+#[test]
+fn disk_alert_needs_a_low_percent_when_the_size_is_known() {
+    // A 10 GB disk with 4.2 GB (42%) free is not full.
+    assert_eq!(disk(4.2, Some(42.0), Kind::Linux), None);
+    assert_eq!(disk(1.5, Some(15.0), Kind::Linux).map(|c| c.severity), Some("warn".to_string()));
+    let c = disk(0.8, Some(8.0), Kind::Linux).expect("critical");
+    assert_eq!((c.severity.as_str(), c.title.as_str(), c.detail.as_str()), ("critical", "Disk nearly full", "0.8 GB free (8%)"));
+    // A 500 GB disk alerts on the absolute thresholds as before.
+    assert_eq!(disk(4.0, Some(0.8), Kind::Darwin).map(|c| c.severity), Some("critical".to_string()));
+    assert_eq!(disk(19.0, Some(3.8), Kind::Darwin).map(|c| c.severity), Some("warn".to_string()));
+    assert_eq!(disk(30.0, Some(6.0), Kind::Darwin), None);
+}
+
+#[test]
+fn disk_alert_words_the_disk_per_os() {
+    let c = disk(4.0, None, Kind::Darwin).expect("darwin");
+    assert_eq!((c.title.as_str(), c.detail.as_str()), ("Data disk nearly full", "4.0 GB free"));
+    assert_eq!(disk(10.0, None, Kind::Darwin).expect("darwin warn").title, "Data disk low");
+    assert_eq!(disk(4.0, None, Kind::Linux).expect("linux").title, "Disk nearly full");
+    assert_eq!(disk(10.0, None, Kind::Linux).expect("linux warn").title, "Disk low");
+}
+
+#[test]
+fn avail_pct_is_over_the_whole_disk() {
+    use crate::hostwatch::platform::avail_pct_of;
+    assert_eq!(avail_pct_of(30, 100), Some(30.0));
+    assert_eq!(avail_pct_of(0, 0), None);
 }

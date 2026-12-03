@@ -17,7 +17,7 @@ pub(super) fn playbook(deps: &Deps, raw: Option<&RawValue>) -> ToolResult {
     };
     match a.string("operation").as_str() {
         "list" | "" => {
-            let list = api::playbook_list();
+            let list = api::playbook_list(deps.os());
             tool_text(&Envelope {
                 summary: format!("found {} diagnostic playbook(s)", list.len()),
                 evidence: Vec::new(),

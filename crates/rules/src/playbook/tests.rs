@@ -149,3 +149,13 @@ fn formats_bytes_and_error_rates() {
     assert_eq!(format_backupd_error_rate(36, GoDuration(24 * 3_600_000_000_000)), "36 errors / 24h0m0s (= 1.5/h)");
     assert_eq!(format_backupd_error_rate(3, GoDuration(0)), "3 errors");
 }
+
+#[test]
+fn linux_list_leaves_out_the_macos_only_playbooks() {
+    use spectra_base::hostos::Kind;
+    let ids = |os| for_os(default_catalog().list(), os).into_iter().map(|pb| pb.id).collect::<Vec<_>>();
+    assert!(ids(Kind::Darwin).contains(&"fseventsd-leak".to_string()));
+    let linux = ids(Kind::Linux);
+    assert!(!linux.contains(&"fseventsd-leak".to_string()), "{linux:?}");
+    assert_eq!(linux.len() + MACOS_ONLY.len(), ids(Kind::Darwin).len());
+}

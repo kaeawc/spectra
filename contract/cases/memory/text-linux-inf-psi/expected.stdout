@@ -1,2 +1,2 @@
-phys=3.8GB  available=2.9GB(75%)  anon=391MB  file=1.9GB  zswap=98MB(stored=293MB ratio=3.0x)  swap=488MB/1.9GB  psi_some10=+Inf% psi_full10=+Inf%  pressure=Critical
+phys=3.8GiB  available=2.9GiB(75%)  anon=391MiB  file=1.9GiB  zswap=98MiB(stored=293MiB ratio=3.0x)  swap=488MiB/1.9GiB  psi_some10=+Inf% psi_full10=+Inf%  pressure=Critical
 pressure: all tasks stalled on memory +Inf% of the last 10s

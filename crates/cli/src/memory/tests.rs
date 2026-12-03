@@ -38,7 +38,7 @@ fn rates() {
 
 #[test]
 fn memory_bytes_units() {
-    for (n, want) in [(0, "0B"), (1023, "1023B"), (1536, "2KB"), (5 << 20, "5MB"), (3 << 29, "1.5GB")] {
+    for (n, want) in [(0, "0B"), (1023, "1023B"), (1536, "2KiB"), (5 << 20, "5MiB"), (3 << 29, "1.5GiB")] {
         assert_eq!(memory_bytes(n), want, "{n}");
     }
 }
@@ -164,7 +164,7 @@ fn linux_text_prints_the_reason_only_for_the_first_sample() {
     write_state(&mut out, &s, &MemoryState::default());
     assert_eq!(
         String::from_utf8(out).expect("utf8"),
-        "phys=4.0GB  available=1.0GB(25%)  anon=0B  file=0B  swap=0B/0B  pressure=Normal\npressure: 25.0% of memory available\n"
+        "phys=4.0GiB  available=1.0GiB(25%)  anon=0B  file=0B  swap=0B/0B  pressure=Normal\npressure: 25.0% of memory available\n"
     );
     let prev = MemoryState { collected_at: GoTime::utc("2026-11-23T10:00:00Z".parse().expect("time")), swap_ins: 10, ..s.clone() };
     let mut out = Vec::new();

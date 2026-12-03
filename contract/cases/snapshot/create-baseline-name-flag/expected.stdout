@@ -7,8 +7,8 @@ host:           fixture-host
 machine-uuid:   0123456789abcdef0123456789abcdef
 os:             Fixture Linux 24.04
 cpu:            Fixture CPU @ 3.00GHz (2 cores, arm64)
-ram:            3.8 GB
+ram:            3.8 GiB
 uptime:         1d 2h 0m
 spectra:        dev
-memory:         phys=3.8GB  available=2.9GB(75%)  anon=391MB  file=1.9GB  zswap=98MB(stored=293MB ratio=3.0x)  swap=488MB/1.9GB  pressure=Normal
+memory:         phys=3.8GiB  available=2.9GiB(75%)  anon=391MiB  file=1.9GiB  zswap=98MiB(stored=293MiB ratio=3.0x)  swap=488MiB/1.9GiB  pressure=Normal
 pressure: 75.0% of memory available

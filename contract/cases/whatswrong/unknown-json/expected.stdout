@@ -1,5 +1,5 @@
 {
-  "causes": null,
+  "causes": [],
   "signals": {
     "load": {
       "memory_pressure": "unknown",

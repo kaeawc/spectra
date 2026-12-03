@@ -111,3 +111,13 @@ fn rfc3339_in_the_local_zone() {
     assert_eq!(super::rfc3339_local(&at, &tz), "2026-11-23T04:00:00-06:00");
     assert_eq!(super::rfc3339_local(&at, &jiff::tz::TimeZone::UTC), "2026-11-23T10:00:00Z");
 }
+
+#[test]
+fn volume_pct_matches_df() {
+    // 54 used and 39 available of 100 (7 reserved for root): 54% of the total, but df says 59%.
+    assert_eq!(super::df_use_pct(54, 39), 59);
+    assert_eq!(super::df_use_pct(50, 50), 50);
+    assert_eq!(super::df_use_pct(1, 999), 1);
+    assert_eq!(super::df_use_pct(0, 100), 0);
+    assert_eq!(super::df_use_pct(-1, 100), 0);
+}

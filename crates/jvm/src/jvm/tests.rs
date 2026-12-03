@@ -850,3 +850,30 @@ fn proc_scan_skips_jdk_tools_and_non_java() {
         [(13, procscan::ProcJvm { main_class: "Main".into(), exe_dir: "/opt/jdk/bin".into(), uid: None })]
     );
 }
+
+#[test]
+fn inspect_pid_says_why_a_pid_is_unreachable() {
+    use spectra_base::proc::{FakeRunner, match_exact};
+    let fs = MapFs::default();
+    let why = |r: &FakeRunner| inspect_pid_why(&seams(r, &fs), 7, &CollectOptions::default()).expect_err("unreachable");
+    let gone = FakeRunner::new();
+    gone.on(
+        match_exact("jcmd", &["7", "VM.version"]),
+        Output { stdout: b"7:\nNo such process\n".to_vec(), exit_code: 1, ..Output::default() },
+    );
+    assert_eq!(why(&gone), Unreachable::NoProcess);
+    let attach = FakeRunner::new();
+    attach.on(
+        match_exact("jcmd", &["7", "VM.version"]),
+        Output {
+            stdout: b"7:\ncom.sun.tools.attach.AttachNotSupportedException: Unable to open socket file\n".to_vec(),
+            exit_code: 1,
+            ..Output::default()
+        },
+    );
+    assert_eq!(why(&attach), Unreachable::NoAttach);
+    let missing = FakeRunner::new();
+    missing.on_error(match_exact("jcmd", &["7", "VM.version"]), "exec: \"jcmd\": executable file not found in $PATH");
+    assert_eq!(why(&missing), Unreachable::NoJcmd);
+    assert_eq!(Unreachable::NoProcess.to_string(), "process not found");
+}

@@ -1,13 +1,8 @@
 {
-  "files": [
-    {
-      "path": "/Users/user/Downloads/tool.pkg",
-      "error": "xattr /Users/user/Downloads/tool.pkg: exec: \"xattr\": executable file not found in $PATH"
-    }
-  ],
-  "scanned": 1,
-  "quarantined": 0,
-  "provenanced": 0,
-  "with_where_froms": 0,
-  "with_apple_double": 0
+  "command": "xattr-inspect",
+  "error": "unsupported_platform",
+  "feature": "quarantine and provenance attributes (xattr(1))",
+  "os": "linux",
+  "message": "quarantine and provenance attributes (xattr(1)): unsupported on host OS (linux)",
+  "hint": "on Linux, list extended attributes with getfattr -d <path>"
 }

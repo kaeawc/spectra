@@ -7,7 +7,7 @@ host:           fixture-host
 machine-uuid:   00000000-0000-4000-8000-0000000000AA
 os:             macOS 26.1 (25B78)
 cpu:            Apple M99 Pro (12 cores, arm64)
-ram:            32.0 GB
+ram:            32.0 GiB
 uptime:         2d 2h 0m
 spectra:        dev
 kernel:         Darwin Kernel Version 25.1.0: Mon Nov 3 20:00:00 PST 2026; root:xnu-12377.1.9~2/RELEASE_ARM64_T6041
@@ -15,7 +15,7 @@ boot-time:      2026-11-21T02:00:00-06:00
 boot-uuid:      4F2C1D3E-0000-4000-8000-000000000001
 load-average:   2.50 1.75 1.25
 recent-reboots: 2
-memory:         phys=16.0GB  wired=2.3GB  app=5.0GB  compressed=938MB(stored=2.8GB ratio=3.1x)  swap=1.0GB  pressure=Normal  free=42%  pages_free=2%
+memory:         phys=16.0GiB  wired=2.3GiB  app=5.0GiB  compressed=938MiB(stored=2.8GiB ratio=3.1x)  swap=1.0GiB  pressure=Normal  free=42%  pages_free=2%
 time-machine:   destinations=0 local-snapshots=0 scheduler=not loaded
 
 apps:           2 inspected

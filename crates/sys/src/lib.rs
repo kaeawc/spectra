@@ -134,10 +134,20 @@ pub fn self_cpu_nanos() -> std::io::Result<i64> {
     Ok(nanos(ru.ru_utime).saturating_add(nanos(ru.ru_stime)))
 }
 
-/// The blocks available to unprivileged users on the filesystem holding `path` and the block size
-/// (Go's `unix.Statfs`' `Bavail` and `Bsize`).
+/// The block counts of the filesystem holding `path` (Go's `unix.Statfs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StatfsSpace {
+    /// Blocks available to unprivileged users (`f_bavail`).
+    pub avail: u64,
+    /// Total data blocks (`f_blocks`).
+    pub total: u64,
+    /// The block size (`f_bsize`).
+    pub bsize: u64,
+}
+
+/// [`StatfsSpace`] of the filesystem holding `path`.
 #[cfg(unix)]
-pub fn statfs_avail(path: &str) -> std::io::Result<(u64, u64)> {
+pub fn statfs_space(path: &str) -> std::io::Result<StatfsSpace> {
     let cpath = std::ffi::CString::new(path).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
     // SAFETY: an all-zero statfs is a valid value to overwrite.
     let mut st: libc::statfs = unsafe { std::mem::zeroed() };
@@ -145,7 +155,7 @@ pub fn statfs_avail(path: &str) -> std::io::Result<(u64, u64)> {
     if unsafe { libc::statfs(cpath.as_ptr(), &mut st) } != 0 {
         return Err(std::io::Error::last_os_error());
     }
-    Ok((st.f_bavail as u64, st.f_bsize as u64))
+    Ok(StatfsSpace { avail: st.f_bavail as u64, total: st.f_blocks as u64, bsize: st.f_bsize as u64 })
 }
 
 /// The logical CPUs this process may run on (Go's `runtime.NumCPU`): `hw.ncpu` on macOS, the

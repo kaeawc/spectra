@@ -64,6 +64,10 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         let _ = writeln!(cli.stderr, "{USAGE}");
         return 2;
     };
+    if matches!(first.as_str(), "help" | "-h" | "-help" | "--help") {
+        let _ = writeln!(cli.stdout, "{USAGE}");
+        return 0;
+    }
     let Some(run_args) = subcommand_args(cli, args) else { return 2 };
     let paths = match daemon_paths(cli.ctx, cli.os) {
         Ok(p) => p,

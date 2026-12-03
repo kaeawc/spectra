@@ -10,8 +10,8 @@ use spectra_host::pressure::gopath;
 use super::encode;
 use crate::api::{Cli, Ctx};
 use crate::flags::FlagSet;
-use crate::network::top::human_size;
 use crate::process::truncate;
+use crate::units::iec as human_size;
 
 /// Triages `root` through `ctx.fs`; an empty `root` is `~/Library/Caches` under `$HOME`. `Err` is
 /// the text Go prints after `cache-triage: `.

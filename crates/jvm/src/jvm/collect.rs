@@ -130,15 +130,55 @@ fn discover(s: &Seams<'_>) -> (BTreeMap<i64, (String, ToolPaths)>, bool) {
     }
 }
 
+/// Why `jcmd <pid> VM.version` failed, as far as its error and output tell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unreachable {
+    /// jcmd itself is not installed or not on `PATH`.
+    NoJcmd,
+    /// jcmd reported no such process.
+    NoProcess,
+    /// The process exists but jcmd could not attach: not a JVM, another user's, or attach off.
+    NoAttach,
+}
+
+impl std::fmt::Display for Unreachable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Unreachable::NoJcmd => "jcmd unavailable: install a JDK or put its bin directory on PATH",
+            Unreachable::NoProcess => "process not found",
+            Unreachable::NoAttach => "jcmd could not attach: not a JVM, owned by another user, or attach disabled",
+        })
+    }
+}
+
+fn unreachable_of(runner: &dyn Runner, pid: i64) -> Result<(), Unreachable> {
+    match runner.run(&spectra_base::proc::Cmd::new("jcmd", [pid_arg(pid), "VM.version".to_string()])) {
+        Ok(out) if out.exit_code == 0 => Ok(()),
+        Ok(out) if String::from_utf8_lossy(&out.stdout).contains("No such process") => Err(Unreachable::NoProcess),
+        Ok(_) => Err(Unreachable::NoAttach),
+        Err(spectra_base::proc::RunError::Spawn { source, .. })
+            if source.kind() == std::io::ErrorKind::NotFound || source.to_string().contains("executable file not found") =>
+        {
+            Err(Unreachable::NoJcmd)
+        }
+        Err(_) => Err(Unreachable::NoAttach),
+    }
+}
+
 /// Go's `InspectPID`: one pid without jps; `None` when `jcmd <pid> VM.version` fails (no jcmd,
 /// or no such process).
 pub fn inspect_pid(s: &Seams<'_>, pid: i64, opts: &CollectOptions<'_>) -> Option<Info> {
-    super::output(s.runner, "jcmd", &[&pid_arg(pid), "VM.version"]).ok()?;
+    inspect_pid_why(s, pid, opts).ok()
+}
+
+/// [`inspect_pid`], with why the pid could not be inspected.
+pub fn inspect_pid_why(s: &Seams<'_>, pid: i64, opts: &CollectOptions<'_>) -> Result<Info, Unreachable> {
+    unreachable_of(s.runner, pid)?;
     let mut opts = opts.clone();
     if opts.start_times.is_none() {
         opts.start_times = process_start_times(s.runner, &[pid]);
     }
-    Some(collect_one(s, pid, "", &opts))
+    Ok(collect_one(s, pid, "", &opts))
 }
 
 /// Go's `AttributeJDKs`: installed-JDK identity on already-collected JVMs.

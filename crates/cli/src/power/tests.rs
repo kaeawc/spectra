@@ -278,3 +278,8 @@ fn power_log_fails_with_one_when_pmset_does() {
     assert_eq!((code, out.as_str()), (1, ""));
     assert!(err.starts_with("pmset -g log: "), "{err}");
 }
+
+#[test]
+fn rusage_unsupported_names_the_os_it_needs() {
+    assert_eq!(Error::RusageUnsupported.to_string(), "per-pid energy unavailable: requires macOS");
+}

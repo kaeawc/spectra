@@ -3,6 +3,7 @@
 
 use spectra_base::gojson::{Encoder, GoDuration, GoTime};
 use spectra_base::hostos::Kind;
+use spectra_host::classify::is_kernel_thread;
 use spectra_host::process::{self, CollectOptions};
 use spectra_macos::logquery;
 use spectra_macos::updates;
@@ -39,8 +40,7 @@ pub struct Report {
 /// the systemd journal on Linux; install history is macOS only.
 pub fn host_sources<'a>(ctx: &'a Ctx, kind: Kind) -> (Vec<Box<dyn Source + 'a>>, String) {
     let os = kind.resolve();
-    let mut sources: Vec<Box<dyn Source + 'a>> =
-        vec![Box::new(ProcessStartSource { procs: move || process::collect_all(&ctx.process_seams(os), &CollectOptions::default()) })];
+    let mut sources: Vec<Box<dyn Source + 'a>> = vec![Box::new(ProcessStartSource { procs: move || user_processes(ctx, os) })];
     if !matches!(os, Kind::Darwin | Kind::Linux) {
         let note = format!("unified-log errors and install history are macOS-only; showing process starts only ({os})");
         return (sources, note);
@@ -66,6 +66,16 @@ pub fn host_sources<'a>(ctx: &'a Ctx, kind: Kind) -> (Vec<Box<dyn Source + 'a>>,
         },
     }));
     (sources, String::new())
+}
+
+/// The process table without Linux kernel threads, which all "start" at boot and say nothing
+/// about an incident.
+fn user_processes(ctx: &Ctx, os: Kind) -> Vec<process::Info> {
+    let mut procs = process::collect_all(&ctx.process_seams(os), &CollectOptions::default());
+    if os == Kind::Linux {
+        procs.retain(|p| !is_kernel_thread(&p.executable_path, p.pid, p.ppid, &p.full_command_line));
+    }
+    procs
 }
 
 /// Go's `timeline.Report` over `sources`.
