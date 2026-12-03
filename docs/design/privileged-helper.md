@@ -59,6 +59,14 @@ The same policy can be enforced non-interactively with
 signed by a Developer ID Application certificate and passes strict
 `codesign --verify` before it creates or modifies any root-owned files.
 
+Release builds are meant to meet that check. The release workflow's `codesign`
+job runs the same checks (through `scripts/verify-darwin-signature.sh`, which
+adds the hardened runtime and secure timestamp that notarization requires) on
+every binary it signs, and `homebrew-verify` repeats them after `brew install`
+when the release was signed. Until the owner has created the signing secrets,
+releases carry only the linker's ad-hoc signature and `--require-signed`
+correctly refuses them. The check does not yet pin a Team ID (#738).
+
 `SMAppService.daemon` / `SMJobBless` packaging is still future distribution
 work. The current installer remains intentionally explicit and shell-based,
 but the release path now has the signature verification needed before moving
@@ -340,6 +348,14 @@ chain, and submits a zip to Apple notarization when notary credentials are
 present. The script also accepts direct notary credentials through
 `SPECTRA_NOTARY_APPLE_ID`, `SPECTRA_NOTARY_TEAM_ID`, and
 `SPECTRA_NOTARY_PASSWORD`.
+
+Tagged releases are signed and notarized by the release workflow's `codesign`
+job, not by `make release-check`, once the owner has created the signing
+secrets. It signs the darwin binaries with a Developer ID identity, the
+hardened runtime and a secure timestamp, and submits them to Apple's notary
+service, failing unless the result is `Accepted`. Bare binaries cannot be
+stapled, so Gatekeeper checks the notarization ticket online. See
+[Distribution](distribution.md#prebuilt-archives).
 
 Future `SMAppService.daemon` registration should embed the helper in a signed
 app-style release artifact and register it only after checking the helper
