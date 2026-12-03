@@ -8,6 +8,7 @@ mod brew;
 mod env;
 mod jdk;
 mod runtime;
+mod shim;
 
 use serde::{Deserialize, Serialize};
 use spectra_base::env::Env;

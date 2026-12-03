@@ -624,3 +624,135 @@ fn system_go_version_on_linux() {
     let go = linux(&root, Kind::Linux, &runner, "", runtime::discover_go);
     assert_eq!(go[0].version, "1.22.3");
 }
+
+/// Linux seams over a fixture root with extra variables (`PWD`, manager overrides).
+fn linux_env<R>(root: &str, which: &str, vars: &[(&str, &str)], f: impl FnOnce(&Resolved<'_>) -> R) -> R {
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_exact("which", &["node"]), format!("{which}\n"));
+    let mut pairs = vec![("PATH", "/usr/bin"), ("HOME", "/home/u")];
+    pairs.extend_from_slice(vars);
+    let (env, fs) = (MapEnv::new(pairs), RootedFs::new(root));
+    let s = Seams { os: Kind::Linux, arch: "amd64", runner: &runner, env: &env, fs: &fs };
+    let opts = CollectOptions { home: "/home/u".into(), brew_cellars: vec!["/nope/Cellar".into()], ..CollectOptions::default() };
+    f(&resolve(&s, &opts))
+}
+
+/// `(source, version)` of each active row.
+fn active_rows(rows: &[RuntimeInstall]) -> Vec<(String, String)> {
+    rows.iter().filter(|i| i.active).map(|i| (i.source.clone(), i.version.clone())).collect()
+}
+
+fn two_node_installs(root: &str, base: &str) {
+    for v in ["18.19.0", "20.11.0"] {
+        bin(root, &format!("{base}/{v}/bin/node"));
+    }
+}
+
+fn file(root: &str, path: &str, content: &str) {
+    write(&gopath::join(&[root, path]), content, 0o644);
+}
+
+// #1039: an fnm multishell link on PATH marks the version it points at.
+#[test]
+fn fnm_multishell_marks_linked_install() {
+    let root = tmp("shim-fnm");
+    for v in ["v18.19.0", "v20.11.0"] {
+        bin(&root, &format!("home/u/.local/share/fnm/node-versions/{v}/installation/bin/node"));
+    }
+    mkdir(&gopath::join(&[&root, "run/user/1000/fnm_multishells"]));
+    let link = gopath::join(&[&root, "run/user/1000/fnm_multishells/123_456"]);
+    std::os::unix::fs::symlink("/home/u/.local/share/fnm/node-versions/v20.11.0/installation", link).expect("symlink");
+    let node = linux_env(&root, "/run/user/1000/fnm_multishells/123_456/bin/node", &[], runtime::discover_node);
+    assert_eq!(node.len(), 2);
+    assert_eq!(active_rows(&node), [("fnm".to_string(), "v20.11.0".to_string())]);
+}
+
+// #1039: an asdf shim marks the version the nearest .tool-versions names, else the global one.
+#[test]
+fn asdf_shim_marks_tool_versions_install() {
+    let root = tmp("shim-asdf");
+    two_node_installs(&root, "home/u/.asdf/installs/nodejs");
+    bin(&root, "home/u/.asdf/shims/node");
+    file(&root, "home/u/proj/.tool-versions", "# pinned\nruby 3.3.0\nnodejs 20.11.0 18.19.0\n");
+    file(&root, "home/u/.tool-versions", "nodejs 18.19.0\n");
+    let shim = "/home/u/.asdf/shims/node";
+    let node = linux_env(&root, shim, &[("PWD", "/home/u/proj/src")], runtime::discover_node);
+    assert_eq!(active_rows(&node), [("asdf".to_string(), "20.11.0".to_string())]);
+    let node = linux_env(&root, shim, &[], runtime::discover_node);
+    assert_eq!(active_rows(&node), [("asdf".to_string(), "18.19.0".to_string())]);
+    let node = linux_env(&root, shim, &[("PWD", "/home/u/proj"), ("ASDF_NODEJS_VERSION", "18.19.0")], runtime::discover_node);
+    assert_eq!(active_rows(&node), [("asdf".to_string(), "18.19.0".to_string())]);
+}
+
+// #1039: a mise shim marks the version mise.toml names.
+#[test]
+fn mise_shim_marks_mise_toml_install() {
+    let root = tmp("shim-mise");
+    two_node_installs(&root, "home/u/.local/share/mise/installs/node");
+    bin(&root, "home/u/.local/share/mise/shims/node");
+    file(&root, "home/u/proj/mise.toml", "[env]\nnode = \"18.19.0\"\n\n[tools]\npython = \"3.12\"\nnode = \"20.11.0\" # lts\n");
+    file(&root, "home/u/.config/mise/config.toml", "[tools]\nnode = \"18.19.0\"\n");
+    let shim = "/home/u/.local/share/mise/shims/node";
+    let node = linux_env(&root, shim, &[("PWD", "/home/u/proj")], runtime::discover_node);
+    assert_eq!(active_rows(&node), [("mise".to_string(), "20.11.0".to_string())]);
+    // Outside the project the global config decides.
+    let node = linux_env(&root, shim, &[("PWD", "/tmp")], runtime::discover_node);
+    assert_eq!(active_rows(&node), [("mise".to_string(), "18.19.0".to_string())]);
+}
+
+// #1039: the volta shim marks the default platform's node, or a project's volta pin.
+#[test]
+fn volta_shim_marks_platform_install() {
+    let root = tmp("shim-volta");
+    two_node_installs(&root, "home/u/.volta/tools/image/node");
+    bin(&root, "home/u/.volta/bin/node");
+    file(&root, "home/u/.volta/tools/user/platform.json", r#"{"node":{"runtime":"20.11.0","npm":null},"pnpm":null,"yarn":null}"#);
+    file(&root, "home/u/pinned/package.json", r#"{"name":"p","volta":{"node":"18.19.0"}}"#);
+    file(&root, "home/u/plain/package.json", r#"{"name":"q"}"#);
+    let shim = "/home/u/.volta/bin/node";
+    for (pwd, want) in [("/home/u/plain", "20.11.0"), ("/home/u/pinned/src", "18.19.0"), ("", "20.11.0")] {
+        let node = linux_env(&root, shim, &[("PWD", pwd)], runtime::discover_node);
+        assert_eq!(active_rows(&node), [("volta".to_string(), want.to_string())], "PWD={pwd}");
+    }
+}
+
+// #1039: with no readable selection a shim marks nothing rather than guessing.
+#[test]
+fn shim_without_selection_marks_nothing() {
+    let root = tmp("shim-none");
+    two_node_installs(&root, "home/u/.asdf/installs/nodejs");
+    two_node_installs(&root, "home/u/.local/share/mise/installs/node");
+    two_node_installs(&root, "home/u/.volta/tools/image/node");
+    file(&root, "home/u/sys/.tool-versions", "nodejs system\n");
+    for shim in ["/home/u/.asdf/shims/node", "/home/u/.local/share/mise/shims/node", "/home/u/.volta/bin/node"] {
+        let node = linux_env(&root, shim, &[("PWD", "/home/u/proj")], runtime::discover_node);
+        assert_eq!(node.len(), 6);
+        assert!(active_rows(&node).is_empty(), "{shim}");
+        // `system` (or a version with no install) selects no manager row.
+        let node = linux_env(&root, shim, &[("PWD", "/home/u/sys")], runtime::discover_node);
+        assert!(active_rows(&node).is_empty(), "{shim}");
+    }
+}
+
+// #1039 pin: a plain system install on PATH stays active, and no manager row is.
+#[test]
+fn system_node_on_path_stays_active_beside_managers() {
+    let root = tmp("shim-system");
+    two_node_installs(&root, "home/u/.asdf/installs/nodejs");
+    file(&root, "home/u/.tool-versions", "nodejs 20.11.0\n");
+    bin(&root, "usr/bin/node");
+    let node = linux_env(&root, "/usr/bin/node", &[("PWD", "/home/u")], runtime::discover_node);
+    let active: Vec<_> = node.iter().filter(|i| i.active).map(|i| (i.source.as_str(), i.path.as_str())).collect();
+    assert_eq!(active, [("system", "/usr/bin/node")]);
+}
+
+#[test]
+fn manager_config_parsers() {
+    assert_eq!(shim::tool_versions("golang 1.22.3\n", &["golang"]).as_deref(), Some("1.22.3"));
+    assert_eq!(shim::tool_versions("nodejs\n", &["nodejs"]), None);
+    let names = &["node", "nodejs"][..];
+    assert_eq!(shim::mise_toml("[tools]\n\"node\" = ['20', '18']\n", names).as_deref(), Some("20"));
+    assert_eq!(shim::mise_toml("[tools]\nnodejs = { version = \"22.1.0\", os = [\"linux\"] }\n", names).as_deref(), Some("22.1.0"));
+    assert_eq!(shim::mise_toml("[tools.node]\nversion = \"20.11.0\"\n", names).as_deref(), Some("20.11.0"));
+    assert_eq!(shim::mise_toml("[settings]\nnode = \"1\"\n", names), None);
+}
