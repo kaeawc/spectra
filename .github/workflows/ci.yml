@@ -14,6 +14,11 @@ permissions:
   checks: write
   contents: read
 
+# Least-privilege Actions cache access (#1076): every job restores, and only the one job that owns
+# a rust-cache key may save it (`cache-mode: write`, still gated by save-if to main). Jobs that
+# never need the cache get `none`. Scripts and build.rs code in other jobs can't overwrite a key.
+cache-mode: read
+
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
@@ -28,6 +33,7 @@ jobs:
   # published as the `JUnit Test Report` check, then a smoke run against system apps.
   test:
     runs-on: macos-26
+    cache-mode: write
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,14 +44,14 @@ jobs:
         with:
           shared-key: test-macos
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
       - name: cargo clippy (macOS code paths)
-        run: cargo clippy --locked --all-targets --all-features --profile ci -- -D warnings
+        run: ./scripts/cargo-cold-retry.sh cargo clippy --locked --all-targets --all-features --profile ci -- -D warnings
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest
       - name: cargo nextest (with JUnit)
-        run: cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
       - name: Check if test reports were created
         id: junit-reports-exist
         uses: andstor/file-existence-action@558493d6c74bf472d87c84eab196434afc2fa029 # v3.1.0
@@ -68,6 +74,7 @@ jobs:
   # static-analysis.
   test-linux:
     runs-on: ubuntu-latest
+    cache-mode: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,12 +85,12 @@ jobs:
         with:
           shared-key: test-linux
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest
       - name: cargo nextest
-        run: cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -108,6 +115,7 @@ jobs:
   # each linux-distros entry runs them inside its distro. Not a required check by itself.
   linux-distros-build:
     runs-on: ubuntu-latest
+    cache-mode: write
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -122,11 +130,11 @@ jobs:
         with:
           shared-key: linux-distros-musl
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
       - name: Build static spectra + test binaries
         env:
           CC_x86_64_unknown_linux_musl: musl-gcc
-        run: ./scripts/linux-distro-ci.sh build linux-dist.tar
+        run: ./scripts/cargo-cold-retry.sh ./scripts/linux-distro-ci.sh build linux-dist.tar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-dist
@@ -170,6 +178,7 @@ jobs:
 
   linux-systemd:
     runs-on: ubuntu-latest
+    cache-mode: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,11 +189,11 @@ jobs:
         with:
           shared-key: linux-systemd
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
       - name: Build spectra and spectra-helper side by side
         run: |
           # install-helper looks for spectra-helper next to its own executable.
-          cargo build --locked --profile ci --bin spectra --bin spectra-helper
+          ./scripts/cargo-cold-retry.sh cargo build --locked --profile ci --bin spectra --bin spectra-helper
           mkdir -p "$RUNNER_TEMP/bin"
           cp target/ci/spectra target/ci/spectra-helper "$RUNNER_TEMP/bin/"
           echo "SPECTRA=$RUNNER_TEMP/bin/spectra" >> "$GITHUB_ENV"
@@ -271,6 +280,7 @@ jobs:
       matrix:
         runner: ['ubuntu-24.04', 'ubuntu-24.04-arm']
     runs-on: ${{ matrix.runner }}
+    cache-mode: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -281,13 +291,13 @@ jobs:
         with:
           shared-key: mcp-stdio-${{ matrix.runner }}
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest
       - name: Build spectra and spectra-mcp
         run: |
-          cargo build --locked --profile ci --bin spectra --bin spectra-mcp
+          ./scripts/cargo-cold-retry.sh cargo build --locked --profile ci --bin spectra --bin spectra-mcp
           echo "$PWD/target/ci" >> "$GITHUB_PATH"
       # stdio_e2e also holds the live tools/list to mcpcheck's error-severity rules (tool-name
       # collision, destructive tool without a confirmation field, required name not a property).
@@ -337,12 +347,13 @@ jobs:
         with:
           shared-key: static-analysis
           save-if: false
-      - run: cargo clippy --locked --all-targets --all-features --profile ci -- -A clippy::all -D clippy::cognitive_complexity
+      - run: ./scripts/cargo-cold-retry.sh cargo clippy --locked --all-targets --all-features --profile ci -- -A clippy::all -D clippy::cognitive_complexity
 
   # Every lint on Linux (the macOS code paths are linted in test): clippy -D warnings with the
   # workspace lints, including clippy.toml's denied direct std calls that bypass the seams.
   static-analysis:
     runs-on: ubuntu-latest
+    cache-mode: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -353,8 +364,8 @@ jobs:
         with:
           shared-key: static-analysis
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --locked --all-targets --all-features --profile ci -- -D warnings
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
+      - run: ./scripts/cargo-cold-retry.sh cargo clippy --locked --all-targets --all-features --profile ci -- -D warnings
 
   # cargo deny (deny.toml) reads Cargo.lock only: no compilation.
   check-licenses:
@@ -372,6 +383,7 @@ jobs:
   # RustSec advisories, plus the bans (one version per crate, no aws-lc/OpenSSL) and sources.
   security:
     runs-on: ubuntu-latest
+    cache-mode: none
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -385,6 +397,7 @@ jobs:
   # CodeQL over the Rust workspace and the workflows. Rust needs no build (build-mode none).
   codeql-analysis:
     runs-on: ubuntu-latest
+    cache-mode: none
     timeout-minutes: 60
     permissions:
       actions: read
@@ -411,10 +424,14 @@ jobs:
         run: ./scripts/test-validate-workflows.sh
       - name: Test the Hive setup script
         run: ./scripts/test-hive-setup.sh
-      - name: Test the cargo-heal script
+      - name: Test the cargo-heal and cargo-cold-retry scripts
         run: |
           sudo apt-get install -y bats
-          bats scripts/cargo-heal.bats
+          bats scripts/cargo-heal.bats scripts/cargo-cold-retry.bats
+      - name: Test the cache-save check
+        run: ./scripts/test-check-cache-save.sh
+      - name: Caches save only from main or tags
+        run: ./scripts/check-cache-save.sh
       - name: Test the Rust CI scope script
         run: ./scripts/test-rust-ci-scope.sh
       - name: Test the Actions cache prune script

@@ -18,6 +18,10 @@ concurrency:
 permissions:
   contents: read
 
+# Least-privilege Actions cache access (#1076), as in ci.yml: restore everywhere, save only from
+# the job that owns each rust-cache key.
+cache-mode: read
+
 env:
   CARGO_TERM_COLOR: always
   # CI builds from a restored cache, never from incremental state: skip writing it.
@@ -94,6 +98,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: macos-26
+    cache-mode: write
     timeout-minutes: 45
     defaults:
       run:
@@ -108,9 +113,9 @@ jobs:
           workspaces: desktop
           shared-key: desktop-macos
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --locked --profile ci --all-targets -- -D warnings
-      - run: cargo test --locked --profile ci
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
+      - run: ../scripts/cargo-cold-retry.sh cargo clippy --locked --profile ci --all-targets -- -D warnings
+      - run: ../scripts/cargo-cold-retry.sh cargo test --locked --profile ci
 
   # The window and its view tests also build on Linux (the macOS-only parts compile to stubs),
   # so a Linux-only break shows without a Mac. libxkbcommon-dev is what linking the tests needs;
@@ -119,6 +124,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
+    cache-mode: write
     timeout-minutes: 45
     defaults:
       run:
@@ -135,9 +141,9 @@ jobs:
           workspaces: desktop
           shared-key: desktop-linux
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --locked --profile ci --all-targets -- -D warnings
-      - run: cargo test --locked --profile ci
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
+      - run: ../scripts/cargo-cold-retry.sh cargo clippy --locked --profile ci --all-targets -- -D warnings
+      - run: ../scripts/cargo-cold-retry.sh cargo test --locked --profile ci
 
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed
@@ -162,6 +168,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    cache-mode: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,7 +179,7 @@ jobs:
         with:
           shared-key: package
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
       # The repo keeps `publish = false` until the owner confirms crate names and the first
       # version, and cargo won't resolve one unpublishable workspace crate from another. So this
       # job lifts that guard in its own throwaway checkout only; spectra-contract (test-only,
@@ -183,4 +190,4 @@ jobs:
         run: cmp agent/spectra-agent.jar crates/jvm/agent/spectra-agent.jar
       - name: Allow packaging in this checkout only
         run: sed -i 's/^publish = false$/publish = ["crates-io"]/' Cargo.toml
-      - run: cargo package --workspace --locked --allow-dirty --exclude spectra-contract
+      - run: ./scripts/cargo-cold-retry.sh cargo package --workspace --locked --allow-dirty --exclude spectra-contract

@@ -1,0 +1,9 @@
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/save@0000000000000000000000000000000000000000
+        with:
+          path: x
+          key: k

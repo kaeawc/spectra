@@ -1,0 +1,8 @@
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'macOS' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@0000000000000000000000000000000000000000 # vX
+      with:
+        path: x
+        key: k
