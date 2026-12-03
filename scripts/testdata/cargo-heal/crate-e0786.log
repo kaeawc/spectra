@@ -1,0 +1,4 @@
+error[E0786]: found invalid metadata files for crate `regex_syntax`
+ --> src/lib.rs:2:1
+  |
+  = note: invalid metadata version found: target/debug/deps/libregex_syntax-1a2b.rmeta

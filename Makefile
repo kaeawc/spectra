@@ -1,7 +1,7 @@
 .PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary \
 	release-check validate-workflows test-hive-setup \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
-	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-watch rust-tools
+	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 BIN ?= spectra
@@ -106,6 +106,11 @@ rust-deny:        ## dependency policy: duplicates, banned crates, advisories, l
 
 rust-ci: rust-lint rust-deny rust-test ## what the Rust CI workflow runs, locally
 	cargo fmt --all --check
+
+rust-heal:        ## classify a failed cargo log and repair a corrupt cache: make rust-heal LOG=build.log [DRY=1]
+	@test -n "$(LOG)" || { echo "usage: make rust-heal LOG=<cargo output log> [DRY=1]"; exit 64; }
+	@class=$$(bash scripts/cargo-heal.sh classify "$(LOG)"); echo "class: $$class"; \
+	if [ "$$class" = none ]; then echo "not a cache problem"; else bash scripts/cargo-heal.sh repair $(if $(DRY),--dry-run) "$$class"; fi
 
 rust-watch:       ## re-check on save; `bacon test`, `bacon clippy` for other jobs
 	bacon

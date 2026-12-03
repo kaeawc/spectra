@@ -83,3 +83,28 @@ make build VERSION=1.0.0-rc1
 The CLI is fast enough that profiling is rarely needed. For investigating regressions, build
 with `cargo build --profile release` and use the platform profiler, for example
 `samply record target/release/spectra <args>` or Instruments on macOS and `perf` on Linux.
+
+## Corrupt Cargo cache
+
+Lanes killed mid-build (gate timeout, OOM, orchestrator stop) can leave a broken
+`target/`. The errors look like code bugs but are not: rustc "unstable fingerprints" or
+"failed to load dep-graph", `E0460` / `E0463` / `E0786` for a crate that exists, or
+"No space left on device" followed by linker or metadata errors. Lanes and agents run
+this before treating such an error as a code bug:
+
+```bash
+bash scripts/cargo-heal.sh classify build.log   # incremental | crate:<name> | profile | disk | none
+make rust-heal LOG=build.log                    # classify, then repair (DRY=1 prints the plan only)
+```
+
+`repair` walks the ladder cheapest-first, one rung per class: `incremental` removes
+`target/<profile>/incremental`, `crate:<name>` runs `cargo clean -p <name>`, `profile` runs
+`cargo clean --profile <p>`, and `full` runs `cargo clean`. If the build still fails, rerun
+with the next rung. It prints free disk first and stops on `disk` (free space, then
+rebuild). `none` means an ordinary compile error: fix the code.
+
+It only deletes inside the workspace's target directory (`CARGO_TARGET_DIR`, else
+`cargo metadata`), refuses a target directory outside the workspace, and never touches
+`~/.cargo`. A stale binary despite edited sources (mtimes moved backwards by `cp -p`,
+`rsync -a`, `tar` or clock skew) has no log signature; use `repair full`.
+Tests: `bats scripts/cargo-heal.bats`.

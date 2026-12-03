@@ -1,0 +1,6 @@
+   Compiling spectra-core v0.1.0 (/work/crates/spectra-core)
+error: internal compiler error: encountered incremental compilation error with typeck(abc123)
+  |
+  = help: This is a known issue with the compiler. Run `cargo clean -p spectra-core` or `cargo clean` to allow your project to compile
+thread 'rustc' panicked at compiler/rustc_query_system/src/dep_graph/graph.rs:
+Found unstable fingerprints for type_of(DefId(0:12 ~ spectra_core[1a2b]::Foo))
