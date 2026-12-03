@@ -88,8 +88,8 @@ jobs:
       - run: find desktop/src -name '*.rs' -print0 | xargs -0 rustfmt --check --edition 2024
 
   # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
-  # clippy then tests, from desktop/'s own cache. Runs only when a change can reach the desktop
-  # (desktop/, crates/, Cargo.lock, rust-toolchain.toml).
+  # clippy then tests in desktop/'s debuginfo-free `ci` profile, from desktop/'s own cache. Runs
+  # only when a change can reach the desktop (desktop/, crates/, Cargo.lock, rust-toolchain.toml).
   desktop-macos:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
@@ -109,8 +109,8 @@ jobs:
           shared-key: desktop-macos
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      - run: cargo clippy --locked --profile ci --all-targets -- -D warnings
+      - run: cargo test --locked --profile ci
 
   # The window and its view tests also build on Linux (the macOS-only parts compile to stubs),
   # so a Linux-only break shows without a Mac. libxkbcommon-dev is what linking the tests needs;
@@ -136,8 +136,8 @@ jobs:
           shared-key: desktop-linux
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      - run: cargo clippy --locked --profile ci --all-targets -- -D warnings
+      - run: cargo test --locked --profile ci
 
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed
@@ -167,7 +167,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: ./.github/actions/rust-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: package
