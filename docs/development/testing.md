@@ -127,17 +127,19 @@ failure still fails the job immediately.
 
 ### Required checks on main
 
-The `green-main` ruleset blocks a merge to `main` until these checks pass:
-`test`, `JUnit Test Report`, `test-linux`, `linux-distros (ubuntu:24.04)`,
-`linux-distros (debian:12)`, `linux-distros (fedora:41)`,
-`linux-distros (alpine:3.20)`, `linux-systemd`, `complexity`,
-`static-analysis`, `security`, `check-licenses`, `codeql-analysis`,
-`CodeQL`, and `docs`.
+The `green-main` ruleset blocks a merge to `main` until its required checks
+pass. `ci.yml`'s `ci-ok` job is the stable one to require: it needs `test`,
+`test-linux`, every `linux-distros` matrix entry, `linux-systemd`,
+`complexity`, `static-analysis`, `security`, `check-licenses` and
+`codeql-analysis`, and fails unless each of them succeeded (a skip counts as
+a failure). Keep `docs` required on its own, because `scripts/ci-backend.sh`
+moves that check between GitHub and Buildkite. `JUnit Test Report` and
+`CodeQL` are reported by apps, not jobs, so the gate does not cover them.
 
 GitHub matches a required check by its exact name, and a matrix job's name
-includes its matrix value. Renaming a job or changing a `linux-distros`
-image renames the check, and the old name never reports again, so every PR
-blocks on it. Update the ruleset in the same change:
+includes its matrix value. With `ci-ok` required, renaming a job or changing
+a `linux-distros` image no longer strands a check. Adding a job that must
+block merges means adding it to `ci-ok`'s `needs`. To change the ruleset:
 
 ```bash
 gh api repos/kaeawc/spectra/rulesets            # find the green-main id

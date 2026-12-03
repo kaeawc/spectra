@@ -443,6 +443,33 @@ jobs:
       - uses: ./.github/actions/rust-toolchain
       - run: bash scripts/check_no_remote_rust.sh
 
+  # One stable check for the green-main ruleset (#729): it fails unless every job below
+  # succeeded, so renaming a job or a linux-distros matrix value no longer strands a required
+  # check name. A skipped job fails the gate too: required jobs never skip on their own, so a skip
+  # means a job it needs failed. `docs` stays its own required check because
+  # scripts/ci-backend.sh moves it between GitHub and Buildkite.
+  ci-ok:
+    if: always()
+    needs:
+      - check-licenses
+      - codeql-analysis
+      - complexity
+      - linux-distros
+      - linux-systemd
+      - security
+      - static-analysis
+      - test
+      - test-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' >/dev/null
+
   # Runs on Buildkite instead while CI_ON_BUILDKITE is true (see the buildkite job).
   docs:
     if: ${{ !(vars.CI_ON_BUILDKITE == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
