@@ -15,6 +15,7 @@ use spectra_store::snapshot::Snapshot;
 use spectra_store::store;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 use crate::snapshot::RulesLiveOptions;
@@ -193,6 +194,9 @@ fn warn(cli: &mut Cli<'_>, warnings: &[String]) {
         let _ = writeln!(cli.stderr, "warning: {w}");
     }
 }
+
+/// The `rules` command.
+pub const COMMAND: Command = Command::new("rules", 280, "Evaluate recommendations rules against a snapshot", run);
 
 /// Go's `runRules`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

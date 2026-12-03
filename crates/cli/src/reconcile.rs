@@ -11,6 +11,7 @@ use spectra_rules::fleet::{self, ReconcileStep};
 use spectra_store::store::{Db, HostRow};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::fleet::{decode_snapshot, encode_json, open_store};
 
@@ -72,6 +73,9 @@ fn host_toolchains(db: &Db, hr: &HostRow) -> Result<Toolchains, String> {
     let raw = db.get_snapshot_json(&first.id).map_err(|e| format!("load snapshot for {}: {e}", hr.hostname))?.unwrap_or_default();
     decode_snapshot(&raw).map(|s| s.toolchains).map_err(|e| format!("parse snapshot for {}: {e}", hr.hostname))
 }
+
+/// The `reconcile` command.
+pub const COMMAND: Command = Command::new("reconcile", 330, "Print an advisory plan to make one host's toolchain match another's", run);
 
 /// Go's `runReconcileWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

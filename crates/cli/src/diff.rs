@@ -8,7 +8,11 @@ use spectra_store::diff::{Change, ChangeKind, Result as DiffResult};
 use spectra_store::snapshotquery::DiffOptions;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::snapshot::{self, Report};
+
+/// The `diff` command.
+pub const COMMAND: Command = Command::new("diff", 270, "Diff two stored snapshots (alias for snapshot diff)", run);
 
 /// Go's `runSnapshotDiff` registered as `diff`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

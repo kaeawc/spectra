@@ -18,6 +18,7 @@ use spectra_host::process::{self, CollectOptions, Skeleton};
 use spectra_host::spawntrace::{self, Config, Event, KIND_EXIT, LOOP_THRESHOLD, OptionsError, POLLING_NOTE, Summary};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::{FlagSet, goconv};
 
 pub use spectra_host::spawntrace::{Options, TraceError, TraceReport};
@@ -53,6 +54,21 @@ const USAGE_HEAD: &str = "usage: spectra spawns [--interval 250ms] [--duration 1
 
 Trace process starts and exits live by polling the process table.
 ";
+
+/// The `spawns` command.
+pub const COMMAND: Command = Command::new(
+    "spawns",
+    550,
+    "Trace process starts and exits live to catch short-lived children (polling; misses processes shorter than --interval)",
+    run,
+)
+.interfaces(&[Interface::json(
+    140,
+    "spawns",
+    "spectra.spawns",
+    1,
+    &["spawns", "--json", "[--interval <duration>]", "[--duration <duration>]", "[--pid <pid>]"],
+)]);
 
 /// Go's `runSpawns`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -7,6 +7,7 @@ use std::io::{self, Write};
 use spectra_macos::lsmp::{self, Summary};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::vmmap::{combined_output, encode, parse_pid, require_darwin};
 
@@ -56,6 +57,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Summary, String> {
     }
     Ok(summary)
 }
+
+/// The `lsmp` command.
+pub const COMMAND: Command = Command::new("lsmp", 440, "Summarize a process's Mach port table (right counts, leak detection)", run)
+    .macos_only("Mach port tables", "");
 
 /// Go's `runLsmpWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

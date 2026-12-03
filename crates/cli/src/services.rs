@@ -8,6 +8,7 @@ use spectra_base::gojson::Encoder;
 use spectra_macos::services::{self, Deps, Filter, LaunchInventory};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -26,6 +27,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> LaunchInventory {
     let home = ctx.env.var("HOME").unwrap_or_default();
     services::report(&deps, &services::Options { domain: opts.domain.clone(), home, plist_dirs: Vec::new() }, &opts.filter)
 }
+
+/// The `services` command.
+pub const COMMAND: Command = Command::new("services", 170, "Show launchd jobs and plist schedules", run)
+    .macos_only(spectra_macos::services::FEATURE, spectra_macos::services::OFF_DARWIN_HINT);
 
 /// Go's `runServicesWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

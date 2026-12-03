@@ -17,6 +17,7 @@ use spectra_host::orphans::{self, Ancestor, DEFAULT_MIN_AGE, Group, Process, Rep
 use spectra_host::process::{self, CollectOptions, NoDetails};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::{FlagSet, Value, goconv};
 
 pub use spectra_host::orphans::{Report, ReportOptions as Options};
@@ -110,6 +111,17 @@ impl Value for StringList {
         self.0.borrow().join(",")
     }
 }
+
+/// The `orphans` command.
+pub const COMMAND: Command =
+    Command::new("orphans", 240, "Find leftover processes (parent pid 1) whose working directory is under a worktree root", run)
+        .interfaces(&[Interface::json(
+            110,
+            "orphans",
+            "spectra.orphans",
+            1,
+            &["orphans", "--json", "[--root <dir>]...", "[--min-age <duration>]"],
+        )]);
 
 /// Go's `runOrphans`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -20,6 +20,7 @@ use spectra_host::hostload::{
 use spectra_host::process::{self, CollectOptions, Details, ProcessSource};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::{FlagSet, Value, goconv};
 
 pub use spectra_host::hostload::ReportOptions as Options;
@@ -150,6 +151,27 @@ Exit codes:
   1  error
   2  usage
 ";
+
+/// The `load` command.
+pub const COMMAND: Command =
+    Command::new("load", 220, "Admit, hold or back off a new job from load and memory, with per-worktree attribution", run).interfaces(&[
+        Interface::json(
+            100,
+            "load",
+            "spectra.load",
+            1,
+            &[
+                "load",
+                "--json",
+                "[--top <n>]",
+                "[--root <dir>]...",
+                "[--max-load-per-cpu <x>]",
+                "[--min-free-gb <gib>]",
+                "[--backoff-free-gb <gib>]",
+                "[--sample <duration>]",
+            ],
+        ),
+    ]);
 
 /// Go's `runLoad`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

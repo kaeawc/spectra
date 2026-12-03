@@ -14,12 +14,14 @@ mod query;
 pub(crate) use query::{run_baseline, run_diff};
 
 use spectra_base::gojson::Encoder;
+use spectra_protocol::{INTERFACE_SNAPSHOT, SCHEMA_SNAPSHOT};
 use spectra_store::diff::{self as snapshot_diff, Result as DiffResult};
 use spectra_store::snapshot::{KIND_BASELINE, Snapshot};
 use spectra_store::snapshotquery::{self, DiffOptions, Operand};
 use spectra_store::store::{self, AppRow, Db, SnapshotRow};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 
 pub use create::{CreateOptions, save_named};
 pub use print::{reindent, write_snapshot, write_snapshot_json};
@@ -247,6 +249,10 @@ fn operand(ctx: &Ctx, o: Operand) -> Result<Snapshot, Error> {
         Operand::Stored(raw) => snapshotquery::decode_snapshot(&raw).map_err(|e| msg(format!("unmarshal: {e}"))),
     }
 }
+
+/// The `snapshot` command.
+pub const COMMAND: Command = Command::new("snapshot", 30, "Capture a structured snapshot of host + installed apps", run)
+    .interfaces(&[Interface::json(30, INTERFACE_SNAPSHOT, SCHEMA_SNAPSHOT, 1, &["snapshot", "--json", "[--no-apps]"])]);
 
 /// Go's `runSnapshot`: the sub-subcommands, or a capture.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

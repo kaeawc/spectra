@@ -9,10 +9,15 @@ use std::path::Path;
 use spectra_base::gojson::{Encoder, GoDuration};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_macos::detect::{self, Deps, GATEKEEPER_REASON_SEAL_UNCHECKED, LoginItem, NativeModule, Result as Inspection, RustInspection};
+use spectra_protocol::{INTERFACE_INSPECT, SCHEMA_INSPECT};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::FlagSet;
 use crate::process::{format_duration, truncate};
+
+const APP_INSPECTION_HINT: &str =
+    "app inspection reads macOS .app bundles, Mach-O binaries, code signatures, and the TCC database; it has no equivalent on this OS";
 
 /// What [`crate::api::inspect`] reads (the flags and arguments of `spectra inspect`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -102,6 +107,11 @@ fn scan(ctx: &Ctx, paths: &[String], opts: &Options) -> Report {
     report
 }
 
+/// The `inspect` command.
+pub const COMMAND: Command = Command::new("inspect", 10, "Inspect .app bundles (default; runs when no subcommand given)", run)
+    .macos_only("app-bundle inspection", APP_INSPECTION_HINT)
+    .interfaces(&[Interface::json(20, INTERFACE_INSPECT, SCHEMA_INSPECT, 1, &["--json", "<app_path>..."])]);
+
 /// Go's `runInspect`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     let mut fs = FlagSet::new("spectra inspect");
@@ -147,6 +157,10 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     }
     if report.failures.is_empty() { 0 } else { 1 }
 }
+
+/// The `list` command.
+pub const LIST: Command =
+    Command::new("list", 20, "Inspect every .app under /Applications", run_list).macos_only("app-bundle inspection", APP_INSPECTION_HINT);
 
 /// Go's `runList`: `inspect --all` with the same arguments.
 pub fn run_list(cli: &mut Cli<'_>, args: &[String]) -> i32 {

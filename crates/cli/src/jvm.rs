@@ -25,6 +25,7 @@ use spectra_jvm::jvm::{self, CollectOptions, Info, Seams};
 use spectra_jvm::threadinspect::{DeadlockCycle, Summary};
 
 use crate::api::{Cli, Ctx, host_arch};
+use crate::command::Command;
 use crate::flags::{FlagSet, Value, goconv};
 
 /// What [`crate::api::jvm`] reads: every JVM, or one pid.
@@ -141,6 +142,9 @@ fn code_sources(
 fn encode<T: Serialize + ?Sized>(out: &mut dyn Write, v: &T) {
     let _ = Encoder { indent: true, escape_html: true }.encode(out, v);
 }
+
+/// The `jvm` command.
+pub const COMMAND: Command = Command::new("jvm", 40, "List or inspect running JVM processes", run);
 
 /// Go's `runJVM`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

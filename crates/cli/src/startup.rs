@@ -14,6 +14,7 @@ use spectra_base::hostos::Unsupported;
 use spectra_macos::startup::{self, ChangeResult, Deps, Item, Report};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -86,6 +87,27 @@ pub fn change(ctx: &Ctx, enable: bool, label: &str, scope: &str) -> (ChangeResul
     let opts = startup::Options::default();
     if enable { startup::enable(&d, &opts, label, scope) } else { startup::disable(&d, &opts, label, scope) }
 }
+
+/// The `startup` command.
+pub const COMMAND: Command = Command::new("startup", 180, "List what launches at login or boot; disable or enable user launch agents", run)
+    .macos_only("startup items", "")
+    .interfaces(&[
+        Interface::json(
+            170,
+            "startup",
+            "spectra.startup",
+            1,
+            &["startup", "list", "--json", "[--scope user|system|all]", "[--include-apple]"],
+        ),
+        Interface::json(
+            171,
+            "startup.disable",
+            "spectra.startup.change",
+            1,
+            &["startup", "disable", "<label>", "--json", "[--scope user]"],
+        ),
+        Interface::json(172, "startup.enable", "spectra.startup.change", 1, &["startup", "enable", "<label>", "--json", "[--scope user]"]),
+    ]);
 
 /// Go's `runStartupWith`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -13,6 +13,7 @@ use spectra_host::sysinfo::energy_impact::{self, ImpactInput, ImpactWeights};
 use spectra_host::sysinfo::power::{PowerAssertion, collect_assertions};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -126,6 +127,9 @@ fn usage(w: &mut dyn Write, fs: &FlagSet, weights: &ImpactWeights) {
     let _ = writeln!(w);
     let _ = w.write_all(energy_impact::impact_formula_help(weights).as_bytes());
 }
+
+/// The `impact` command.
+pub const COMMAND: Command = Command::new("impact", 100, "Compute the documented per-pid energy impact score from delta records", run);
 
 /// Go's `runImpactWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

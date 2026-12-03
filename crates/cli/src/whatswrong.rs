@@ -18,6 +18,7 @@ use spectra_rules::whatswrong::watch::{Alert, Sample};
 use spectra_rules::whatswrong::{self as ww, Deps, Report, WatchClient};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// Go's `whatswrong.DaemonTimeout`: one budget for connecting and both daemon calls.
@@ -320,6 +321,9 @@ fn probe(ctx: &Ctx, src: &dyn Source) -> (Load, PowerState, Vec<ProcessInfo>) {
         (load.join().unwrap_or_else(|_| unknown()), power.join().unwrap_or_default(), procs.join().unwrap_or_default())
     })
 }
+
+/// The `whatswrong` command.
+pub const COMMAND: Command = Command::new("whatswrong", 620, "Ranked whole-system triage: why is this Mac slow right now?", run);
 
 /// Go's `runWhatswrongWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

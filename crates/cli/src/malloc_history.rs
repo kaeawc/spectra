@@ -10,6 +10,7 @@ use spectra_base::gojson;
 use spectra_macos::mallochistory::{self, AllocSite, Backtrace};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::inspect::human_size;
 use crate::process::truncate;
@@ -82,6 +83,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, String> {
     }
     Ok(report)
 }
+
+/// The `malloc-history` command.
+pub const COMMAND: Command = Command::new("malloc-history", 490, "Attribute allocations to call stacks (requires MallocStackLogging)", run)
+    .macos_only("malloc stack logging", "");
 
 /// Go's `runMallocHistoryWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -11,6 +11,7 @@ use spectra_store::snapshotquery;
 use spectra_store::store::{self, Db, HostRow};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// One `spectra fleet` subcommand.
@@ -141,6 +142,9 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
         }
     }
 }
+
+/// The `fleet` command.
+pub const COMMAND: Command = Command::new("fleet", 310, "Cross-host rollups: which hosts trip a rule, and version-drift matrices", run);
 
 /// Go's `runFleetWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

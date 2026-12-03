@@ -13,6 +13,7 @@ use spectra_macos::detect::gopath;
 use spectra_macos::xattrinspect::{self, Deps, Report};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -108,6 +109,11 @@ fn walk(fs: &dyn Fs, path: &str, kind: FileType, root: &str, files: &mut Vec<Str
 pub fn collect(ctx: &Ctx, opts: &Options) -> Report {
     xattrinspect::inspect(&opts.paths, &CtxDeps { runner: ctx.runner.as_ref(), fs: ctx.fs.as_ref() })
 }
+
+/// The `xattr-inspect` command.
+pub const COMMAND: Command =
+    Command::new("xattr-inspect", 580, "Show quarantine, provenance, where-froms, and AppleDouble state of files", run)
+        .macos_only("quarantine and provenance attributes (xattr(1))", "on Linux, list extended attributes with getfattr -d <path>");
 
 /// Go's `runXattrInspectWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

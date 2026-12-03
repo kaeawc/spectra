@@ -8,6 +8,7 @@ use spectra_host::lineage::{self, Lineage, Node, NotFound};
 use spectra_host::process::{CollectOptions, SystemCollector};
 
 use crate::api::{Cli, Ctx};
+use crate::command::{Command, Interface};
 use crate::flags::{FlagSet, goconv};
 
 /// What [`crate::api::lineage`] returns.
@@ -24,6 +25,11 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, NotFound> {
     let collector = SystemCollector(ctx.process_seams(ctx.os.resolve()));
     lineage::collect(&collector, &CollectOptions::default(), opts.pid)
 }
+
+/// The `lineage` command.
+pub const COMMAND: Command =
+    Command::new("lineage", 480, "Show a process's ancestor chain and descendant subtree with RSS/CPU totals", run)
+        .interfaces(&[Interface::json(130, "lineage", "spectra.lineage", 1, &["lineage", "--json", "<pid>"])]);
 
 /// Go's `runLineageWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

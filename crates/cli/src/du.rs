@@ -7,6 +7,7 @@ use std::io::Write;
 use spectra_host::diskusage::{self, Env, Result as DuResult};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::process::{human_size_bytes, parse_process_size};
 
@@ -34,6 +35,9 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<DuResult, String> {
     let walk = diskusage::Options { top: opts.top, depth: opts.depth, min_size: opts.min_size, cross_mounts: opts.cross_mounts };
     diskusage::walk(&env, &opts.path, &walk)
 }
+
+/// The `du` command.
+pub const COMMAND: Command = Command::new("du", 140, "Show the largest directories and files under a path by allocated size", run);
 
 /// Go's `runDUContext`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

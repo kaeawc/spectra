@@ -9,6 +9,7 @@ use spectra_base::gojson::{Encoder, GoDuration};
 use spectra_host::thermal::{Collector, DEFAULT_WATCH_INTERVAL, Error, Verdict, WatchReport};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// What [`crate::api::thermal`] returns: the report of the worst sample.
@@ -56,6 +57,10 @@ Linux: /sys thermal zones, cooling devices, cpufreq, thermal_throttle).
 Exit codes: 0 nominal, 3 warm, 4 throttled, 1 error, 2 usage.
 
 ";
+
+/// The `thermal` command.
+pub const COMMAND: Command =
+    Command::new("thermal", 90, "Detect thermal throttling and CPU speed limits (exit 0 nominal, 3 warm, 4 throttled)", run);
 
 /// Go's `runThermalWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

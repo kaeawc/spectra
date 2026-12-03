@@ -2,8 +2,16 @@
 
 use std::io::Write;
 
-use crate::dispatch::SUBCOMMANDS;
-use crate::unsupported::darwin_only;
+use crate::api::Cli;
+use crate::command::{self, Command};
+
+/// The `help` command.
+pub const COMMAND: Command = Command::new("help", 660, "Show this help text", run);
+
+fn run(cli: &mut Cli<'_>, _args: &[String]) -> i32 {
+    write(cli.stdout);
+    0
+}
 
 /// Writes the help text. Output errors are ignored, as Go's `fmt.Fprintln` calls are.
 pub fn write(w: &mut dyn Write) {
@@ -35,8 +43,8 @@ pub fn write_subcommands(w: &mut dyn Write) {
 
 fn subcommands_text(w: &mut dyn Write) -> std::io::Result<()> {
     writeln!(w, "Subcommands:")?;
-    for sc in SUBCOMMANDS {
-        let mac_only = if darwin_only(sc.name).is_some() { " [macOS only]" } else { "" };
+    for sc in command::in_help_order() {
+        let mac_only = if sc.darwin_gate().is_some() { " [macOS only]" } else { "" };
         // Go's "%-10s": pad to ten characters, never truncate.
         writeln!(w, "  {:<10} {}{mac_only}", sc.name, sc.desc)?;
     }

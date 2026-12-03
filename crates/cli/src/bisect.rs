@@ -11,6 +11,7 @@ use spectra_store::snapshotquery;
 use spectra_store::store::{Db, HostRow};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// What [`crate::api::bisect`] reads.
@@ -98,6 +99,10 @@ pub fn collect_with(ctx: &Ctx, opts: &Options, load: &SeriesLoader<'_>) -> Resul
     }
     Ok(Report { result: bisect_symptom(&series, &opts.rule_id, &catalog), hostname })
 }
+
+/// The `bisect` command.
+pub const COMMAND: Command =
+    Command::new("bisect", 320, "Find the snapshot where a rule started firing, and what changed alongside it", run);
 
 /// Go's `runBisect`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

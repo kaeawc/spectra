@@ -15,6 +15,7 @@ use spectra_host::helperclient::{self, HelperError};
 use spectra_macos::mutlog::{Log, Mutation};
 
 use crate::api::Cli;
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// Where spectra-helper is installed on macOS.
@@ -283,6 +284,9 @@ impl Source for FixedInstallHelper {
         self.health.clone()
     }
 }
+
+/// The `install-helper` command.
+pub const COMMAND: Command = Command::new("install-helper", 350, "Install the privileged helper daemon (requires sudo)", run);
 
 /// Go's `runInstallHelperCmd`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

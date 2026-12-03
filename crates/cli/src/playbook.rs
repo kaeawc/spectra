@@ -10,6 +10,7 @@ use spectra_rules::playbook::{self as playbook, Catalog, FseventsdLeakReport, Pl
 use spectra_store::snapshot::Snapshot;
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 use crate::rules::encode;
@@ -116,6 +117,9 @@ fn extract_run_flags(args: &[String]) -> (Vec<String>, RunFlags) {
     }
     (out, flags)
 }
+
+/// The `playbook` command.
+pub const COMMAND: Command = Command::new("playbook", 260, "Show diagnostic playbooks and command plans", run);
 
 /// Go's `runPlaybookWith`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

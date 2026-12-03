@@ -12,6 +12,7 @@ use spectra_host::memtrace::{
 use spectra_host::process::{self, CollectOptions, Info, Skeleton};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 /// What `spectra memtrace` traces.
@@ -87,6 +88,10 @@ unreadable means every reading was 0; insufficient means fewer than 5
 samples, so --duration must be at least 4 x --interval.
 
 ";
+
+/// The `memtrace` command.
+pub const COMMAND: Command =
+    Command::new("memtrace", 560, "Sample a process's RSS over time (optionally its whole subtree) and say whether it is growing", run);
 
 /// Go's `runMemtrace`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

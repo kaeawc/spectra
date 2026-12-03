@@ -12,6 +12,7 @@ use spectra_base::proc::CancelToken;
 use spectra_macos::logquery::{self, Error, LogEntry, LogResult, Query};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::process::truncate;
 
@@ -92,6 +93,9 @@ pub fn stream(ctx: &Ctx, opts: &Options, on_entry: &mut dyn FnMut(LogEntry)) -> 
         LogsError { message, code: 1 }
     })
 }
+
+/// The `logs` command.
+pub const COMMAND: Command = Command::new("logs", 190, "Run bounded unified log queries", run);
 
 /// Go's `runLogsWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

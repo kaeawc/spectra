@@ -12,6 +12,7 @@ use spectra_host::process::{self, CollectOptions};
 use spectra_host::syslimits::{self, ResourceUsage, SystemLimits, TopHolders};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 
@@ -57,6 +58,9 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Report {
     };
     Report { limits, top_holders }
 }
+
+/// The `system` command.
+pub const COMMAND: Command = Command::new("system", 210, "Show system resource limits and saturation", run);
 
 /// Go's `runSystem`: `limits` is the one subcommand.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

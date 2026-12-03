@@ -10,6 +10,7 @@ use spectra_base::hostos::{Kind, Unsupported};
 use spectra_macos::schedule::{self, Seams};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 /// The default `--interval`, one hour.
@@ -43,6 +44,10 @@ pub fn plist(ctx: &Ctx, interval: GoDuration) -> Result<String, String> {
     let p = schedule::paths(&home);
     Ok(schedule::launch_agent_plist(&exe, interval.0 / 1_000_000_000, &p.stdout_path, &p.stderr_path))
 }
+
+/// The `schedule` command.
+pub const COMMAND: Command = Command::new("schedule", 360, "Schedule periodic snapshot capture via a launchd agent", run)
+    .macos_only("launchd snapshot scheduling", "run `spectra snapshot` from cron or a systemd timer instead");
 
 /// Go's `runScheduleWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

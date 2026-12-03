@@ -13,6 +13,7 @@ use spectra_base::proc::Cmd;
 use spectra_macos::vmmap::{self, Summary};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 use crate::inspect::human_size;
 use crate::process::truncate;
@@ -91,6 +92,13 @@ pub fn encode(cli: &mut Cli<'_>, value: &impl serde::Serialize) -> i32 {
     }
     0
 }
+
+/// The `vmmap` command.
+pub const COMMAND: Command = Command::new("vmmap", 420, "Summarize a process's memory composition by region (dirty/resident/swapped)", run)
+    .macos_only(
+        "vmmap memory composition",
+        "on Linux, read /proc/<pid>/smaps_rollup; `spectra procdiag <pid>` covers cgroup memory limits",
+    );
 
 /// Go's `runVmmapWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

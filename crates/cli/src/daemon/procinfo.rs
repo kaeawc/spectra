@@ -16,16 +16,17 @@ use spectra_macos::{logquery, services};
 
 use super::collectors::bound;
 use crate::api::Ctx;
+use crate::command::Command;
 
 /// A macOS-only method answered off macOS: the error the CLI reports, with the `spectra <cmd>
 /// --json` unsupported object as its data (Go's `unsupportedError`).
-fn darwin_only(ctx: &Ctx, command: &str, feature: &str, hint: &str) -> Result<(), HandlerError> {
+fn darwin_only(ctx: &Ctx, cmd: &Command) -> Result<(), HandlerError> {
     let os = ctx.os.resolve();
-    if os == Kind::Darwin {
+    let Some(d) = cmd.darwin_gate().filter(|_| os != Kind::Darwin) else {
         return Ok(());
-    }
-    let err = Unsupported::new(feature, os);
-    Err(HandlerError::internal(err.to_string()).with_data(&err.command_report(command, hint)))
+    };
+    let err = Unsupported::new(d.feature, os);
+    Err(HandlerError::internal(err.to_string()).with_data(&err.command_report(cmd.name, d.hint)))
 }
 
 fn encode<T: serde::Serialize>(v: &T) -> HandlerResult {
@@ -59,7 +60,7 @@ fn services_fn(ctx: &Ctx) -> ServicesFn {
             return Err(HandlerError::invalid_params("domain must be system, user, or all"));
         }
         let ctx = bound(&c, token);
-        darwin_only(&ctx, "services", services::FEATURE, services::OFF_DARWIN_HINT)?;
+        darwin_only(&ctx, &crate::services::COMMAND)?;
         let domain = if p.domain.is_empty() { "system".to_string() } else { p.domain.clone() };
         let filter = services::Filter { label: p.label.clone(), running: p.running, on_demand: p.on_demand };
         encode(&crate::api::services(&ctx, crate::services::Options { domain, filter }))

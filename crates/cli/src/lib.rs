@@ -4,84 +4,75 @@
 //! [`Ctx`].
 
 pub mod alerts;
+pub mod anomalies;
 pub mod api;
+pub mod baseline;
+pub mod bisect;
+pub mod cache;
 pub mod capabilities;
+pub mod command;
+pub mod core;
+pub mod crash;
+pub mod daemon;
 pub mod db;
 pub mod devices;
+pub mod diff;
 pub mod dispatch;
 pub mod du;
 pub mod flags;
+pub mod fleet;
 pub mod fswatch;
 pub mod help;
 pub mod idle;
 pub mod impact;
 pub mod inspect;
+pub mod install_helper;
+pub mod issues;
 pub mod jsonerror;
+pub mod jvm;
 pub mod lineage;
 pub mod load;
 pub mod logs;
+pub mod lsmp;
+pub mod malloc_history;
 pub mod memory;
 pub mod memtrace;
+pub mod native;
 pub mod network;
 pub mod orphans;
 pub mod owner;
+pub mod playbook;
 pub mod power;
 pub mod pressure;
 pub mod procdiag;
 pub mod process;
+pub mod reconcile;
 pub mod reports;
+pub mod rules;
+pub mod runtime;
+pub mod schedule;
 pub mod services;
+pub mod snapshot;
 pub mod spawns;
 pub mod startup;
 pub mod storage;
+pub mod symbolicate;
 pub mod system;
 pub mod tabwriter;
 pub mod thermal;
+pub mod timeline;
 pub mod timemachine;
 pub mod toolchain;
+pub mod uninstall;
 pub mod units;
 pub mod unsupported;
 pub mod updates;
-pub mod web;
-pub mod whois;
-pub mod xattr;
-// w5.4: uninstall planning and apply, and launchd snapshot scheduling.
-pub mod schedule;
-pub mod uninstall;
-// w6.1: JVM discovery and thread dumps, and runtime identification.
-pub mod jvm;
-pub mod runtime;
-// w6.3: crash reports and readiness, core files, symbolication.
-pub mod core;
-pub mod crash;
-pub mod symbolicate;
-// w6.5: vmmap, vmregions, Mach ports and malloc history.
-pub mod lsmp;
-pub mod malloc_history;
 pub mod vmmap;
 pub mod vmregions;
-// w6.4: native sampling, flamegraphs, hang classification and spindump.
-pub mod native;
-// w8.1: the per-user daemon.
-pub mod daemon;
-// w7.1: the local store, blob cache and snapshots.
-pub mod cache;
-pub mod snapshot;
-// w7.3: the history views over stored snapshots and metrics.
-pub mod anomalies;
-pub mod baseline;
-pub mod bisect;
-pub mod diff;
-pub mod timeline;
-// w8.3: the privileged helper's install, uninstall and status.
-pub mod install_helper;
-// w7.4: cross-host rollups and the toolchain reconcile plan.
-pub mod fleet;
-pub mod issues;
-pub mod playbook;
-pub mod reconcile;
-pub mod rules;
+pub mod web;
 pub mod whatswrong;
+pub mod whois;
+pub mod xattr;
 
 use std::io::Write;
 

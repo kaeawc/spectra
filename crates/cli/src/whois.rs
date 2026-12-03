@@ -10,6 +10,7 @@ use spectra_host::process::{self, CollectOptions};
 use spectra_macos::xpcattr::{self, Attribution, SOURCE_LSMP};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 /// Added to `--duration` for the process listing and the tools (Go's `whoisSlack`).
@@ -43,6 +44,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Attribution, String> {
     let procs = || process::collect_all(&ctx.process_seams(os), &CollectOptions::default());
     xpcattr::capture(&o, ctx.runner.as_ref(), &procs)
 }
+
+/// The `whois` command.
+pub const COMMAND: Command = Command::new("whois", 450, "Attribute a busy XPC/Mach service to the client processes driving it", run)
+    .macos_only("XPC/Mach service attribution", "");
 
 /// Go's `runWhoisWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

@@ -10,6 +10,7 @@ use spectra_macos::updates;
 use spectra_store::timeline::{self, InstallSource, LogSource, ProcessStartSource, Source, Timeline};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::FlagSet;
 
 /// What [`crate::api::timeline`] reads.
@@ -90,6 +91,10 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Report {
     let refs: Vec<&dyn Source> = sources.iter().map(|s| s.as_ref()).collect();
     Report { note, ..collect_with(ctx, opts, &refs) }
 }
+
+/// The `timeline` command.
+pub const COMMAND: Command =
+    Command::new("timeline", 540, "Chronological incident timeline: process starts, unified-log errors, and installs", run);
 
 /// Go's `runTimeline`: the note about omitted sources comes before anything else, even a flag
 /// error.

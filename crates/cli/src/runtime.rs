@@ -11,6 +11,7 @@ use spectra_host::process::CollectOptions;
 use spectra_jvm::attach::{self, Classification, HostProbes, Probes, Process};
 
 use crate::api::{Cli, Ctx};
+use crate::command::Command;
 use crate::flags::{FlagSet, goconv};
 
 /// What [`crate::api::runtime`] reads.
@@ -66,6 +67,10 @@ impl Probes for CliProbes {
         !path.is_empty() && self.classifier.binary_runtime(path) == Runtime::Bun
     }
 }
+
+/// The `runtime` command.
+pub const COMMAND: Command =
+    Command::new("runtime", 570, "Identify a live PID's language runtime and the diagnostics available for it", run);
 
 /// Go's `runRuntimeWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
