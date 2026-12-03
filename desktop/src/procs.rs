@@ -1011,6 +1011,11 @@ mod tests {
         Ctx {
             os: spectra_base::hostos::Kind::Darwin,
             env: Arc::new(spectra_base::env::MapEnv::default()),
+            // Rows carry `elapsed` (now minus start); a real clock makes two readings differ
+            // whenever a second boundary falls between them.
+            clock: Arc::new(spectra_base::clock::FakeClock::new(
+                "2026-05-03T00:00:00Z".parse().unwrap(),
+            )),
             runner,
             processes: Arc::new(FixedProcesses {
                 details: [(20, details)].into(),
