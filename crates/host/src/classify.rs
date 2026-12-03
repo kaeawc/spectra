@@ -264,6 +264,13 @@ impl Classifier {
     ) -> (Vec<Classification>, Option<Cancelled>) {
         self.engine.classify(inputs, load_argv, cancel)
     }
+
+    /// The runtime the executable's own bytes show (its Mach-O segments or ELF sections and
+    /// markers), without the bundle, signing (`codesign`) or name steps of [`Self::classify`].
+    /// An unreadable file is [`Runtime::Unknown`]. Not cached.
+    pub fn binary_runtime(&self, path: &str) -> Runtime {
+        self.engine.binary_runtime(path)
+    }
 }
 
 /// Whether the executable at `path` carries Go build info (Go's `buildinfo.ReadFile(path)`

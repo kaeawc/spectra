@@ -162,6 +162,14 @@ impl Engine {
         (out, err)
     }
 
+    /// [`super::Classifier::binary_runtime`].
+    pub fn binary_runtime(&self, path: &str) -> Runtime {
+        if path.is_empty() {
+            return Runtime::Unknown;
+        }
+        inspect_binary(self.fs.as_ref(), path, self.max_scan, &self.arch).0.runtime
+    }
+
     /// Go's `locate`: the executable and its bundle, without touching the disk. argv[0] is never
     /// used as a path: any process can set it (`exec -a`).
     fn locate(&self, index: usize, input: &Input) -> Plan {

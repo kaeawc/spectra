@@ -6,8 +6,7 @@ use std::io::{self, Write};
 use std::sync::Arc;
 
 use spectra_base::gojson::Encoder;
-use spectra_base::proc::CancelToken;
-use spectra_host::classify::{Classifier, Input, Runtime};
+use spectra_host::classify::{Classifier, Runtime};
 use spectra_host::process::CollectOptions;
 use spectra_jvm::attach::{self, Classification, HostProbes, Probes, Process};
 
@@ -63,12 +62,8 @@ impl Probes for CliProbes {
     }
 
     fn bun_binary(&self, path: &str) -> bool {
-        if path.is_empty() {
-            return false;
-        }
-        let input = Input { executable_path: path.to_string(), ..Input::default() };
-        let (out, _) = self.classifier.classify(&[input], &|_| Vec::new(), &CancelToken::default());
-        out.first().is_some_and(|c| c.runtime == Runtime::Bun)
+        // Only the executable's bytes: the full classify would also run codesign on Darwin.
+        !path.is_empty() && self.classifier.binary_runtime(path) == Runtime::Bun
     }
 }
 
@@ -186,6 +181,7 @@ mod bun_tests {
 
     use spectra_base::fs::{DirEntry, FileInfo, FileType, Fs};
     use spectra_base::hostos::Kind;
+    use spectra_base::proc::FakeRunner;
 
     use super::*;
 
@@ -254,6 +250,69 @@ mod bun_tests {
             out.extend_from_slice(&0u64.to_le_bytes());
         }
         out
+    }
+
+    /// A minimal 64-bit little-endian arm64 Mach-O with one empty `__BUN` segment.
+    fn macho_with_bun_segment() -> Vec<u8> {
+        let mut out = Vec::new();
+        for v in [0xfeed_facfu32, 0x0100_000c, 0, 2, 1, 72, 0, 0] {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        out.extend_from_slice(&0x19u32.to_le_bytes());
+        out.extend_from_slice(&72u32.to_le_bytes());
+        let mut name = [0u8; 16];
+        name[..5].copy_from_slice(b"__BUN");
+        out.extend_from_slice(&name);
+        out.extend_from_slice(&[0u8; 32]);
+        out.extend_from_slice(&[0u8; 16]);
+        out
+    }
+
+    fn signing_calls(runner: &FakeRunner) -> Vec<String> {
+        runner.calls().into_iter().map(|c| c.name).filter(|n| n.ends_with("codesign") || n.ends_with("spctl")).collect()
+    }
+
+    // #1060: answering "is this bun" reads only the executable; it never runs codesign, which the
+    // full classifier does on Darwin.
+    #[test]
+    fn bun_binary_runs_no_codesign_on_darwin() {
+        let runner = Arc::new(FakeRunner::new());
+        let ctx = Ctx {
+            os: Kind::Darwin,
+            runner: Arc::clone(&runner) as Arc<dyn spectra_base::proc::Runner>,
+            fs: Arc::new(OneFile("/opt/app/App", macho_with_bun_segment())),
+            ..Ctx::system("test")
+        };
+        let probes = CliProbes {
+            host: HostProbes { fs: Arc::clone(&ctx.fs), env: Arc::clone(&ctx.env) },
+            classifier: crate::process::classifier(&ctx, Kind::Darwin),
+        };
+        assert!(probes.bun_binary("/opt/app/App"));
+        assert!(!probes.bun_binary("/nonexistent"));
+        assert_eq!(signing_calls(&runner), Vec::<String>::new());
+        // The full classifier does sign, so the probe above really skipped that step.
+        let input = spectra_host::classify::Input { executable_path: "/opt/app/App".into(), ..Default::default() };
+        let _ = probes.classifier.classify(&[input], &|_| Vec::new(), &spectra_base::proc::CancelToken::default());
+        assert!(!signing_calls(&runner).is_empty(), "{:?}", runner.calls());
+    }
+
+    // #1060: on macOS `runtime` keeps the pre-#1018 rules, which have no bun verdict.
+    #[test]
+    fn bun_macho_is_native_on_darwin() {
+        let runner = Arc::new(FakeRunner::new());
+        let ctx = Ctx {
+            os: Kind::Darwin,
+            runner: Arc::clone(&runner) as Arc<dyn spectra_base::proc::Runner>,
+            fs: Arc::new(OneFile("/opt/app/App", macho_with_bun_segment())),
+            ..Ctx::system("test")
+        };
+        let probes = CliProbes {
+            host: HostProbes { fs: Arc::clone(&ctx.fs), env: Arc::clone(&ctx.env) },
+            classifier: crate::process::classifier(&ctx, Kind::Darwin),
+        };
+        let p = Process { pid: 811, command: "App".into(), executable_path: "/opt/app/App".into(), command_line: "/opt/app/App".into() };
+        assert_eq!(attach::classify(&p, &probes, Kind::Darwin).runtime, "native");
+        assert_eq!(signing_calls(&runner), Vec::<String>::new());
     }
 
     // #1018: `runtime` asks the same classifier as `process --classify`, so an ELF with a `.bun`
