@@ -65,3 +65,11 @@ codegen-units = 1
 incremental = false
 lto = "thin"
 strip = true
+
+# CI (rust.yml's desktop jobs: `cargo clippy --profile ci`, `cargo test --profile ci`): the same
+# settings as the root workspace's `ci` profile. The default dev profile's full debuginfo made
+# each desktop cache entry 1.0-1.5 GB (#1075); CI never reuses incremental state either.
+[profile.ci]
+inherits = "dev"
+debug = false
+incremental = false

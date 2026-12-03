@@ -33,6 +33,18 @@ runs:
         key: ${{ steps.pin.outputs.key }}-${{ hashFiles('rust-toolchain.toml') }}
     - shell: bash
       run: rustup show active-toolchain || rustup toolchain install
+    # Swatinem/rust-cache hashes every installed toolchain into its key, so the runner image's
+    # preinstalled stable (1.100.0 on one image version, 1.100.1 on the next) split each key in
+    # two while images rolled out (#1075). Builds only ever use the pin; drop the rest.
+    - shell: bash
+      run: |
+        channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+        rustup toolchain list | awk '{print $1}' | while read -r tc; do
+          case "$tc" in
+            "$channel"-*) ;;
+            *) rustup toolchain uninstall "$tc" ;;
+          esac
+        done
     - if: runner.os == 'macOS' && steps.restore.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
