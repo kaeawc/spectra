@@ -87,9 +87,13 @@ inactive page cache), `memory_available_bytes` (limit minus used), and
 percentage, v2 only). `effective_cpus` is the smaller of `cpus` and
 `cpu_quota_cpus`; `effective_available_bytes` is the smaller of host and
 cgroup available memory. All of these are omitted when no quota, limit or
-`memory.high` applies, or off Linux. `verdict`, `cpus` and `available_gb` keep their host-wide
-meaning; callers that want admission against the cgroup slice compare
-against the `effective_*` fields themselves. A cgroup path above the
+`memory.high` applies, or off Linux. `cpus` and `available_gb` keep their
+host-wide meaning. `verdict` and `reason` judge memory against
+`effective_available_bytes` when the cgroup leaves less than the host, so a
+container near its memory limit holds or backs off even on an idle host.
+`load_limit` is still `max_load_per_cpu` times the host's `cpus`. The
+separate cgroup CPU check (`cgroup_cpu`: pressure, throttling and quota
+usage) can raise the verdict on its own. A cgroup path above the
 reader's cgroup namespace root (`/..`) is not resolved, so no limits are
 attributed to it.
 
@@ -115,6 +119,12 @@ cgroup.memory_pressure number
 cgroup.memory_used_bytes number
 cgroup.path string
 cgroup.version number
+cgroup_cpu object
+cgroup_cpu.pressure_some_avg10 number
+cgroup_cpu.quota_cpus number
+cgroup_cpu.throttled_ratio number
+cgroup_cpu.usage_ratio number
+cgroup_cpu.verdict string
 cpu_basis string
 cpu_window_ms number
 cpus number
