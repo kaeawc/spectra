@@ -15,7 +15,6 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use spectra_base::hostos::Kind;
-use spectra_base::proc::FakeRunner;
 use spectra_cli::Ctx;
 use spectra_cli::daemon::procinfo::procinfo_collectors;
 use spectra_contract::Case;
@@ -68,8 +67,9 @@ fn replay(case: &Case) {
     static N: AtomicUsize = AtomicUsize::new(0);
     let input: Input = case.input();
     let os = if input.os == "darwin" { Kind::Darwin } else { Kind::Linux };
-    // No command is run: every request is answered before the host is asked anything.
-    let ctx = Ctx { os, runner: Arc::new(FakeRunner::new()), ..Ctx::system("dev") };
+    // A case without `calls.json` runs no command: every request is answered before the host is
+    // asked anything. Linux `logs.query` reads the journal through the recorded journalctl answers.
+    let ctx = Ctx { os, runner: Arc::new(case.runner()), clock: Arc::new(case.clock()), ..Ctx::system("dev") };
     let dir = format!("/tmp/spdi-c-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst));
     std::fs::create_dir_all(&dir).expect("temp dir");
     let _cleanup = Cleanup(dir.clone());

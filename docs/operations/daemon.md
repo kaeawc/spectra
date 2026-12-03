@@ -627,10 +627,12 @@ the error message, with the same text.
 The daemon runs as the caller's user, so processes owned by other users are
 as visible, or as hidden, as they are to the CLI run without `sudo`.
 
-`services.list` and `logs.query` are macOS-only, as are the CLI commands. Off
-macOS they fail (-32603) with the CLI's message, and the error's `data` is the
-object `spectra services|logs --json` prints there, with `command`, `error`
+`services.list` is macOS-only, as is the CLI command. Off macOS it fails
+(-32603) with the CLI's message, and the error's `data` is the object
+`spectra services --json` prints there, with `command`, `error`
 (`"unsupported_platform"`), `feature`, `os`, `message` and `hint` fields.
+`logs.query` reads the systemd journal through `journalctl` on Linux, as
+`spectra logs` does.
 
 ### `lineage.report`
 
