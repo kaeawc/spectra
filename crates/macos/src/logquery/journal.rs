@@ -101,19 +101,27 @@ fn exit_error(code: i32, stderr: &[u8]) -> String {
     }
 }
 
+/// The `Hint:` lines journalctl wrote on stderr, such as the one telling a caller outside
+/// `systemd-journal`/`adm`/`wheel` that other users' and the system's messages are not shown.
+fn hint_notes(stderr: &[u8]) -> Vec<String> {
+    String::from_utf8_lossy(stderr).lines().map(str::trim).filter(|l| l.starts_with("Hint:")).map(String::from).collect()
+}
+
 /// [`super::run`] on Linux: `q` already has its defaults and passed validation. As with
 /// `log show`, a failed run is an error only when nothing was read.
 pub fn run(runner: &dyn Runner, clock: &dyn Clock, q: &Query) -> Result<LogResult, Error> {
     refuse_predicate(q)?;
     let started = clock.now();
-    let (stdout, err) = match runner.run(&Cmd::new(JOURNALCTL, build_args(q, started))) {
+    let (stdout, err, notes) = match runner.run(&Cmd::new(JOURNALCTL, build_args(q, started))) {
         Ok(o) => {
             let err = (o.exit_code != 0).then(|| exit_error(o.exit_code, &o.stderr));
-            (o.stdout, err)
+            let notes = hint_notes(&o.stderr);
+            (o.stdout, err, notes)
         }
-        Err(e) => (Vec::new(), Some(run_error(&e))),
+        Err(e) => (Vec::new(), Some(run_error(&e)), Vec::new()),
     };
     let mut result = parse_json_lines(&stdout, q.max_rows);
+    result.notes = notes;
     let elapsed = clock.now().as_nanosecond() - started.as_nanosecond();
     result.query_duration = GoDuration(i64::try_from(elapsed).unwrap_or(i64::MAX));
     if let Some(e) = err

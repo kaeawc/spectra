@@ -136,6 +136,7 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         }
         Ok(r) => {
             let _ = write_logs(cli.stdout, &r);
+            write_notes(cli.stderr, &r);
             0
         }
     }
@@ -159,6 +160,13 @@ fn run_stream(cli: &mut Cli<'_>, opts: &Options, as_json: bool) -> i32 {
             let _ = writeln!(cli.stderr, "{}", e.message);
             e.code
         }
+    }
+}
+
+/// Each note the backend attached to `r`, as `note: <text>` (the journal's permission hints).
+pub fn write_notes(w: &mut dyn Write, r: &LogResult) {
+    for n in &r.notes {
+        let _ = writeln!(w, "note: {n}");
     }
 }
 

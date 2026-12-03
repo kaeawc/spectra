@@ -138,6 +138,38 @@ fn an_unreadable_journal_reports_its_stderr() {
     assert_eq!(res.entries.map(|e| e.len()), Some(4), "entries read before a failure are kept");
 }
 
+const HINT: &str = "Hint: You are currently not seeing messages from other users and the system.";
+
+#[test]
+fn a_hint_on_stderr_becomes_a_note_next_to_the_entries() {
+    let r = FakeRunner::new();
+    let stderr = format!("{HINT}\n      Users in groups 'adm', 'systemd-journal' can see all messages.\n").into_bytes();
+    journalctl(&r, Output { stdout: ENTRIES.into(), stderr, ..Output::default() });
+    let res = super::super::run(&r, &FakeClock::new(now()), &linux(Query::default())).expect("run");
+    assert_eq!(res.entries.map(|e| e.len()), Some(4));
+    assert_eq!(res.notes, [HINT]);
+}
+
+#[test]
+fn a_hint_with_no_entries_is_a_note_not_an_error() {
+    let r = FakeRunner::new();
+    journalctl(&r, Output { stderr: format!("  {HINT}\n").into_bytes(), ..Output::default() });
+    let res = super::super::run(&r, &FakeClock::new(now()), &linux(Query::default())).expect("run");
+    assert!(res.entries.is_none());
+    assert_eq!(res.notes, [HINT]);
+}
+
+#[test]
+fn no_hint_leaves_notes_empty_and_out_of_the_json() {
+    for stderr in ["", "-- No entries --\n"] {
+        let r = FakeRunner::new();
+        journalctl(&r, Output { stdout: ENTRIES.into(), stderr: stderr.into(), ..Output::default() });
+        let res = super::super::run(&r, &FakeClock::new(now()), &linux(Query::default())).expect("run");
+        assert!(res.notes.is_empty());
+        assert!(!serde_json::to_string(&res).expect("json").contains("notes"));
+    }
+}
+
 #[test]
 fn a_raw_predicate_is_refused_before_journalctl_runs() {
     let r = FakeRunner::new();
