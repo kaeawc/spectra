@@ -1,0 +1,65 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Live processes; by_app and sample are macOS only. Ask: \"What is using memory?\" \"Sample PID 123.\"",
+  "inputSchema": {
+    "properties": {
+      "bundles": {
+        "description": "App paths.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "deep": {
+        "description": "More process detail.",
+        "type": "boolean"
+      },
+      "duration_seconds": {
+        "description": "Duration (process sample and jvm flamegraph: 1..60).",
+        "type": "integer"
+      },
+      "include_raw": {
+        "description": "Return raw data.",
+        "type": "boolean"
+      },
+      "interval_millis": {
+        "description": "Interval.",
+        "type": "integer"
+      },
+      "limit": {
+        "description": "Limit.",
+        "type": "integer"
+      },
+      "operation": {
+        "default": "list",
+        "enum": [
+          "list",
+          "tree",
+          "history",
+          "sample",
+          "by_app"
+        ],
+        "type": "string"
+      },
+      "paths": {
+        "description": "App paths.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "pid": {
+        "description": "PID.",
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "name": "process",
+  "outputSchema": {
+    "type": "object"
+  }
+}

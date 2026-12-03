@@ -1,0 +1,44 @@
+{
+  "description": "Best first tool. Give app_path, pid, bundle_id, or symptom. Returns summary, evidence, next steps. Ask: \"What looks wrong with Slack?\"",
+  "inputSchema": {
+    "properties": {
+      "app_path": {
+        "description": ".app path.",
+        "type": "string"
+      },
+      "bundle_id": {
+        "description": "Bundle ID.",
+        "type": "string"
+      },
+      "include_raw": {
+        "description": "Return raw data.",
+        "type": "boolean"
+      },
+      "network": {
+        "description": "Scan app URLs.",
+        "type": "boolean"
+      },
+      "pid": {
+        "description": "PID.",
+        "type": "integer"
+      },
+      "scope": {
+        "default": "target",
+        "enum": [
+          "target",
+          "global"
+        ],
+        "type": "string"
+      },
+      "symptom": {
+        "description": "Problem to investigate.",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "triage",
+  "outputSchema": {
+    "type": "object"
+  }
+}

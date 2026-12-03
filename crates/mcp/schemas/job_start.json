@@ -1,0 +1,34 @@
+{
+  "description": "Run a slow tool in the background and return its job record (as job_status) at once. process only for operation=sample, jvm only for flamegraph, snapshot only for create or baseline; arguments are checked now. Poll job_status until completed, failed or cancelled, then fetch the result with job_result. Ask: \"Trace spawns for 30s without blocking.\"",
+  "inputSchema": {
+    "properties": {
+      "arguments": {
+        "description": "The wrapped tool's arguments, as for a direct call.",
+        "type": "object"
+      },
+      "tool": {
+        "default": "spawns",
+        "enum": [
+          "diagnose",
+          "idle",
+          "jvm",
+          "load",
+          "orphans",
+          "process",
+          "snapshot",
+          "spawns",
+          "triage"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "tool"
+    ],
+    "type": "object"
+  },
+  "name": "job_start",
+  "outputSchema": {
+    "type": "object"
+  }
+}

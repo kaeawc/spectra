@@ -1,0 +1,36 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Locally stored process metrics and app churn. Ask: \"How has PID 123's memory trended?\"",
+  "inputSchema": {
+    "properties": {
+      "app_path": {
+        "description": "App path filter (churn).",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Max rows (default 60).",
+        "type": "integer"
+      },
+      "operation": {
+        "default": "process",
+        "enum": [
+          "process",
+          "churn"
+        ],
+        "type": "string"
+      },
+      "pid": {
+        "description": "PID filter (process).",
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "name": "metrics",
+  "outputSchema": {
+    "type": "object"
+  }
+}

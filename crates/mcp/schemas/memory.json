@@ -1,0 +1,15 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Memory pressure and swap: VM compressor on macOS; MemAvailable, PSI stalls and zswap on Linux. Ask: \"Is the system under memory pressure?\"",
+  "inputSchema": {
+    "properties": {},
+    "type": "object"
+  },
+  "name": "memory",
+  "outputSchema": {
+    "type": "object"
+  }
+}

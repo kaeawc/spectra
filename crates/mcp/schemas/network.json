@@ -1,0 +1,48 @@
+{
+  "description": "Network state and sockets. Ask: \"What is this app connected to?\"",
+  "inputSchema": {
+    "properties": {
+      "bundles": {
+        "description": "App paths.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "host": {
+        "description": "Host filter.",
+        "type": "string"
+      },
+      "include_raw": {
+        "description": "Return raw data.",
+        "type": "boolean"
+      },
+      "operation": {
+        "default": "state",
+        "enum": [
+          "state",
+          "connections",
+          "by_app",
+          "diagnose"
+        ],
+        "type": "string"
+      },
+      "paths": {
+        "description": "App paths.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "port": {
+        "description": "Port filter.",
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "name": "network",
+  "outputSchema": {
+    "type": "object"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Battery, thermal, and energy impact. Ask: \"Is the machine throttling?\" \"What is draining the battery?\"",
+  "inputSchema": {
+    "properties": {
+      "duration_seconds": {
+        "description": "Energy sampling window for impact (default 1).",
+        "type": "integer"
+      },
+      "limit": {
+        "description": "Max ranked rows for impact.",
+        "type": "integer"
+      },
+      "operation": {
+        "default": "state",
+        "enum": [
+          "state",
+          "impact"
+        ],
+        "type": "string"
+      },
+      "pids": {
+        "description": "PIDs to score (impact). Defaults to all processes.",
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
+  "name": "power",
+  "outputSchema": {
+    "type": "object"
+  }
+}

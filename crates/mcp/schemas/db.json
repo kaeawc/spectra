@@ -1,0 +1,48 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Read-only database inspection (postgres, mysql, sqlite, mongodb, redis). Ask: \"What database does this app use?\" \"Show its schema.\"",
+  "inputSchema": {
+    "properties": {
+      "confirm_sensitive": {
+        "description": "Allow sensitive artifact.",
+        "type": "boolean"
+      },
+      "dsn": {
+        "description": "Database DSN or URL.",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Limit.",
+        "type": "integer"
+      },
+      "operation": {
+        "default": "discover",
+        "enum": [
+          "discover",
+          "overview",
+          "schema",
+          "relations",
+          "stats",
+          "sample"
+        ],
+        "type": "string"
+      },
+      "schema": {
+        "description": "Database schema filter.",
+        "type": "string"
+      },
+      "table": {
+        "description": "Table name, optionally schema-qualified.",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "db",
+  "outputSchema": {
+    "type": "object"
+  }
+}

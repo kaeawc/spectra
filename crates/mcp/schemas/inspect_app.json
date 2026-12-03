@@ -1,0 +1,43 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "macOS only. Inspect .app bundles: runtime, security, helpers, deps, storage, processes. Ask: \"What is this app built with?\"",
+  "inputSchema": {
+    "properties": {
+      "assess_gatekeeper": {
+        "description": "Run spctl's Gatekeeper assessment (slow, 15s cap per app) instead of inferring it from the signature.",
+        "type": "boolean"
+      },
+      "deep": {
+        "description": "Join live process, open-FD/listening-port, and connection state for each app.",
+        "type": "boolean"
+      },
+      "include_raw": {
+        "description": "Return raw data.",
+        "type": "boolean"
+      },
+      "network": {
+        "description": "Scan app URLs.",
+        "type": "boolean"
+      },
+      "paths": {
+        "description": ".app paths. Optional when scan_all=true.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "scan_all": {
+        "description": "Inspect every .app under /Applications instead of listing paths.",
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
+  "name": "inspect_app",
+  "outputSchema": {
+    "type": "object"
+  }
+}

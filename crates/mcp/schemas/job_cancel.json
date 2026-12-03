@@ -1,0 +1,19 @@
+{
+  "description": "Cancel a working job: it becomes cancelled at once, its tool is stopped, and its record is returned.",
+  "inputSchema": {
+    "properties": {
+      "job_id": {
+        "description": "Job ID from job_start or job_list.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "job_id"
+    ],
+    "type": "object"
+  },
+  "name": "job_cancel",
+  "outputSchema": {
+    "type": "object"
+  }
+}

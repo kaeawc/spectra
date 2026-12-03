@@ -1,0 +1,23 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "The wrapped tool's result, exactly as a direct call returns it, once the job is completed or failed. Errors while working.",
+  "inputSchema": {
+    "properties": {
+      "job_id": {
+        "description": "Job ID from job_start or job_list.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "job_id"
+    ],
+    "type": "object"
+  },
+  "name": "job_result",
+  "outputSchema": {
+    "type": "object"
+  }
+}

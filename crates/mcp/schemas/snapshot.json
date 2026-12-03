@@ -1,0 +1,66 @@
+{
+  "description": "Capture, list or diff host state snapshots and baselines. Ask: \"What changed since baseline?\"",
+  "inputSchema": {
+    "properties": {
+      "id": {
+        "description": "Snapshot ID.",
+        "type": "string"
+      },
+      "id_a": {
+        "description": "Diff left ID.",
+        "type": "string"
+      },
+      "id_b": {
+        "description": "Diff right ID.",
+        "type": "string"
+      },
+      "include_raw": {
+        "description": "Return raw data.",
+        "type": "boolean"
+      },
+      "kind": {
+        "description": "live or baseline.",
+        "type": "string"
+      },
+      "limit_summary": {
+        "description": "Summary row limit.",
+        "type": "integer"
+      },
+      "name": {
+        "description": "Baseline name.",
+        "type": "string"
+      },
+      "network": {
+        "description": "Scan app URLs.",
+        "type": "boolean"
+      },
+      "operation": {
+        "default": "create",
+        "enum": [
+          "create",
+          "list",
+          "get",
+          "diff",
+          "baseline"
+        ],
+        "type": "string"
+      },
+      "skip_apps": {
+        "description": "Skip apps.",
+        "type": "boolean"
+      },
+      "store": {
+        "description": "Save snapshot.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "operation"
+    ],
+    "type": "object"
+  },
+  "name": "snapshot",
+  "outputSchema": {
+    "type": "object"
+  }
+}

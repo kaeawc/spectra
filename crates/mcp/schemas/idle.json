@@ -1,0 +1,136 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Long-idle holders: processes under roots or in pids, older than min_age, whose tree stayed under max_cpu over the window. Evidence only, never signals. Same JSON as `spectra idle --json`. Ask: \"Which lane processes are stuck doing nothing?\"",
+  "inputSchema": {
+    "properties": {
+      "max_cpu": {
+        "description": "Idle threshold: tree CPU under this percent of one CPU (default 1).",
+        "type": "number"
+      },
+      "min_age": {
+        "description": "Only processes alive at least this Go duration (default \"10m\").",
+        "type": "string"
+      },
+      "pids": {
+        "description": "PIDs to check (with or instead of roots; one of them is required).",
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "roots": {
+        "description": "Absolute directories whose processes are checked.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "window": {
+        "description": "CPU sample Go duration (100ms..30s, default \"5s\"); the call blocks this long.",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "idle",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "roots": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "string"
+        }
+      },
+      "pids": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "integer"
+        }
+      },
+      "min_age_seconds": {
+        "type": "integer"
+      },
+      "max_cpu_pct": {
+        "type": "number"
+      },
+      "window_ms": {
+        "type": "integer"
+      },
+      "cpu_basis": {
+        "type": "string"
+      },
+      "incomplete": {
+        "type": "boolean"
+      },
+      "hint": {
+        "type": "string"
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "holders": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object"
+            }
+          },
+          "checked": {
+            "type": "integer"
+          },
+          "skipped_young": {
+            "type": "integer"
+          },
+          "skipped_busy": {
+            "type": "integer"
+          },
+          "skipped_unmeasured": {
+            "type": "integer"
+          },
+          "nested": {
+            "type": "integer"
+          },
+          "missing_pids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "limitations": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "min_age_seconds",
+      "max_cpu_pct",
+      "window_ms",
+      "cpu_basis",
+      "result",
+      "limitations"
+    ],
+    "additionalProperties": false
+  }
+}

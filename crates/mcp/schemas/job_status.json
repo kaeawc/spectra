@@ -1,0 +1,96 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "A job's record, with the latest progress its tool reported; ttl and pollInterval are in ms.",
+  "inputSchema": {
+    "properties": {
+      "job_id": {
+        "description": "Job ID from job_start or job_list.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "job_id"
+    ],
+    "type": "object"
+  },
+  "name": "job_status",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "jobId": {
+        "type": "string"
+      },
+      "tool": {
+        "type": "string"
+      },
+      "operation": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "working",
+          "input_required",
+          "completed",
+          "failed",
+          "cancelled"
+        ]
+      },
+      "statusMessage": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "lastUpdatedAt": {
+        "type": "string"
+      },
+      "ttl": {
+        "type": "integer"
+      },
+      "pollInterval": {
+        "type": "integer"
+      },
+      "expiresAt": {
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "progress": {
+        "type": [
+          "null",
+          "object"
+        ],
+        "properties": {
+          "progress": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "resultAvailable": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "jobId",
+      "tool",
+      "status",
+      "createdAt",
+      "lastUpdatedAt",
+      "ttl",
+      "pollInterval",
+      "resultAvailable"
+    ],
+    "additionalProperties": false
+  }
+}

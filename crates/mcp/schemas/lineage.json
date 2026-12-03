@@ -1,0 +1,23 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Ancestors and descendant tree of one pid, with subtree RSS and CPU. Same JSON as `spectra lineage --json`. Ask: \"What started PID 123 and what is under it?\"",
+  "inputSchema": {
+    "properties": {
+      "pid": {
+        "description": "Process ID.",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "pid"
+    ],
+    "type": "object"
+  },
+  "name": "lineage",
+  "outputSchema": {
+    "type": "object"
+  }
+}

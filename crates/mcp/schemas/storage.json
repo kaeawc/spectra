@@ -1,0 +1,27 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Disk volumes and ~/Library storage footprint. Ask: \"What is using all my disk?\"",
+  "inputSchema": {
+    "properties": {
+      "limit": {
+        "description": "How many top apps to report (default 10).",
+        "type": "integer"
+      },
+      "paths": {
+        "description": ".app paths to size for the largest-apps list.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
+  "name": "storage",
+  "outputSchema": {
+    "type": "object"
+  }
+}

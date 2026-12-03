@@ -54,6 +54,13 @@ crates replay them
 function, `spectra_contract::Case::check(layer, got)` (or `assert_stdout`, `assert_stderr`,
 `assert_exit`), for the three layers a case records: stdout, stderr and the exit code.
 
+The MCP tool surface has one golden, `contract/cases/mcp/tools-list`. A case that lists tools
+for another reason (session gating, params handling) sets `"stdout_surface_from":
+"mcp/tools-list"` in its `case.json` and writes `"$surface"` in its `expected.stdout` where the
+`tools` array goes; `Case::expected_stdout` puts that case's array back before comparing. A
+schema change (`crates/mcp/schemas/<name>.json`, one file per tool) re-records only
+`mcp/tools-list`.
+
 `contract/known-divergences.json` lists the cases whose Rust replay may still differ from the
 frozen Go recording. It starts empty. One entry per case, sorted by `case`:
 

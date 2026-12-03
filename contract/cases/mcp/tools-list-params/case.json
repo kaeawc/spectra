@@ -1,4 +1,5 @@
 {
+  "stdout_surface_from": "mcp/tools-list",
   "requests": [
     "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"contract\",\"version\":\"0\"}}}",
     "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",

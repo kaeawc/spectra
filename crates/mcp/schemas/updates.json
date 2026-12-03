@@ -1,0 +1,36 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "macOS only. Install/update history and install.log. Ask: \"When was the last OS update?\"",
+  "inputSchema": {
+    "properties": {
+      "grep": {
+        "description": "Substring filter (log).",
+        "type": "string"
+      },
+      "max_lines": {
+        "description": "Max install.log lines (log).",
+        "type": "integer"
+      },
+      "operation": {
+        "default": "history",
+        "enum": [
+          "history",
+          "log"
+        ],
+        "type": "string"
+      },
+      "process": {
+        "description": "Process filter (log).",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "updates",
+  "outputSchema": {
+    "type": "object"
+  }
+}

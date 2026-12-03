@@ -1,0 +1,155 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Mobile devices in use: Android devices and emulators adb reaches (USB, emulator, adb connect) with each emulator's avd, booted iOS simulators (macOS), and emulator/simulator processes attributed to roots. Same JSON as `spectra devices --json`. Ask: \"Which emulators are booted, and which worktree started them?\"",
+  "inputSchema": {
+    "properties": {
+      "all_simulators": {
+        "description": "Also list simulators that are not booted (ios_simulators.all). macOS only.",
+        "type": "boolean"
+      },
+      "roots": {
+        "description": "Absolute worktree roots to attribute emulator and simulator processes to.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "start_adb": {
+        "description": "Ask adb even if no adb server runs (default: only if one does). Starts a server that keeps running.",
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
+  "name": "devices",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "os": {
+        "type": "string"
+      },
+      "android": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "adb": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "devices": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "ios_simulators": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "booted": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object"
+            }
+          },
+          "all": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "processes": {
+        "type": "object",
+        "properties": {
+          "simulators": {
+            "type": "integer"
+          },
+          "emulators": {
+            "type": "integer"
+          },
+          "booted": {
+            "type": "integer"
+          },
+          "booted_recently": {
+            "type": "integer"
+          },
+          "boot_window_seconds": {
+            "type": "integer"
+          },
+          "by_root": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object"
+            }
+          },
+          "list": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "limitations": {
+        "type": [
+          "null",
+          "array"
+        ],
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "schema",
+      "os",
+      "android",
+      "ios_simulators",
+      "processes",
+      "limitations"
+    ],
+    "additionalProperties": false
+  }
+}

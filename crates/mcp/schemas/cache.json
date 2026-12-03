@@ -1,0 +1,24 @@
+{
+  "description": "Local blob cache: stats or clear. Ask: \"How big is the cache?\"",
+  "inputSchema": {
+    "properties": {
+      "kind": {
+        "description": "Cache kind to clear; empty clears all.",
+        "type": "string"
+      },
+      "operation": {
+        "default": "stats",
+        "enum": [
+          "stats",
+          "clear"
+        ],
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "cache",
+  "outputSchema": {
+    "type": "object"
+  }
+}

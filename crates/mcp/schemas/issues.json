@@ -1,0 +1,60 @@
+{
+  "description": "Persisted findings and fix history. Ask: \"What issues are open?\"",
+  "inputSchema": {
+    "properties": {
+      "applied_by": {
+        "description": "Actor.",
+        "type": "string"
+      },
+      "command": {
+        "description": "Fix command.",
+        "type": "string"
+      },
+      "exit_code": {
+        "description": "Exit code.",
+        "type": "integer"
+      },
+      "id": {
+        "description": "ID.",
+        "type": "string"
+      },
+      "issue_id": {
+        "description": "Issue ID.",
+        "type": "string"
+      },
+      "machine_uuid": {
+        "description": "Machine UUID.",
+        "type": "string"
+      },
+      "operation": {
+        "default": "check",
+        "enum": [
+          "check",
+          "list",
+          "acknowledge",
+          "dismiss",
+          "record_fix",
+          "fix_history"
+        ],
+        "type": "string"
+      },
+      "output": {
+        "description": "Fix output.",
+        "type": "string"
+      },
+      "snapshot_id": {
+        "description": "Snapshot ID.",
+        "type": "string"
+      },
+      "status": {
+        "description": "Issue status.",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "issues",
+  "outputSchema": {
+    "type": "object"
+  }
+}

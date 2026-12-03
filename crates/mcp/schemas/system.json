@@ -1,0 +1,28 @@
+{
+  "annotations": {
+    "idempotentHint": false,
+    "readOnlyHint": true
+  },
+  "description": "Kernel resource limits and saturation; top lists the holders. Ask: \"Are we running out of file descriptors or PTYs?\"",
+  "inputSchema": {
+    "properties": {
+      "limit": {
+        "description": "Top-holder rows per saturated resource (default 10).",
+        "type": "integer"
+      },
+      "operation": {
+        "default": "limits",
+        "enum": [
+          "limits",
+          "top"
+        ],
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "name": "system",
+  "outputSchema": {
+    "type": "object"
+  }
+}
