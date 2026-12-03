@@ -1,5 +1,6 @@
 //! The `spectra load --json` document and the build that fills it (Go's `report.go`).
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::time::Duration;
@@ -10,6 +11,7 @@ use spectra_base::gojson::{self, GoDuration};
 
 use super::analyze::{self, Analysis, Cause, DirUsage, FamilyRow, ProcRow, Root};
 use super::cgroup::{Cgroup, effective_slice};
+use super::cgroupcpu::{self, CgroupCpu, CpuStat, CpuWindow};
 use super::collect::Host;
 use super::devices::{DEFAULT_BOOT_WINDOW, Devices};
 use super::sample::{Baseline, Sampler};
@@ -66,6 +68,9 @@ pub struct Report {
     pub effective_cpus: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effective_available_bytes: Option<u64>,
+    /// The cgroup's own CPU check (cgroup v2 only); its verdict is folded into `verdict`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cgroup_cpu: Option<CgroupCpu>,
 }
 
 /// The load check's inputs (the CLI's flags).
@@ -193,8 +198,33 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         &Thresholds { max_load_per_cpu: opts.max_load_per_cpu, min_free_gb: opts.min_free_gb, backoff_free_gb: opts.backoff_free_gb },
     );
 
-    let sampler = Sampler { host: deps.host, collect: deps.procs, clock: Some(deps.clock), sleeper: deps.sleeper, baseline: deps.baseline };
+    let cpu_src = deps.host.cgroup_cpu_source();
+    let first_stat: Cell<Option<(CpuStat, i128)>> = Cell::new(None);
+    let before_sleep = || {
+        if let Some(src) = &cpu_src {
+            first_stat.set(deps.host.cgroup_cpu_stat(src).map(|st| (st, deps.clock.now().as_nanosecond())));
+        }
+    };
+    let sampler = Sampler {
+        host: deps.host,
+        collect: deps.procs,
+        clock: Some(deps.clock),
+        sleeper: deps.sleeper,
+        baseline: deps.baseline,
+        before_sleep: Some(&before_sleep),
+    };
     let (procs, window, basis) = sampler.sample(opts.sample);
+    let cpu_check = cpu_src.as_ref().and_then(|src| {
+        let window = first_stat.get().and_then(|(before, t0)| {
+            let after = deps.host.cgroup_cpu_stat(src)?;
+            Some(CpuWindow { before, after, nanos: deps.clock.now().as_nanosecond() - t0 })
+        });
+        cgroupcpu::measure(deps.host.cgroup_cpu_pressure(src), src.quota_cpus, window)
+    });
+    let (verdict, reason) = match cpu_check.as_ref() {
+        Some(c) if c.verdict > dec.verdict => (c.verdict, c.reason.clone().unwrap_or_default()),
+        _ => (dec.verdict, dec.reason),
+    };
     let pids: Vec<i64> = procs.iter().map(|p| p.pid).collect();
     let root_list = resolve_roots(&opts.roots, deps.abs, deps.eval_symlinks);
     let cwds: BTreeMap<i64, String> = deps.host.cwds(&pids);
@@ -207,9 +237,9 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
     let elapsed = process::sub_nanos(deps.clock.now().as_nanosecond(), start.as_nanosecond());
     let spotlight = root_spotlight(deps, &cause, &root_list);
     Ok(Report {
-        verdict: dec.verdict.as_str().to_string(),
-        reason: dec.reason,
-        exit_code: dec.verdict.exit_code(),
+        verdict: verdict.as_str().to_string(),
+        reason,
+        exit_code: verdict.exit_code(),
         load1: host.load1,
         load_limit: dec.load_limit,
         cpus: host.cpus,
@@ -232,6 +262,7 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         cgroup,
         effective_cpus,
         effective_available_bytes,
+        cgroup_cpu: cpu_check.map(|c| c.report),
     })
 }
 

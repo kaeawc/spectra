@@ -63,6 +63,9 @@ pub struct Sampler<'a> {
     pub sleeper: Option<&'a dyn Sleeper>,
     /// When it has a reading at least the window old, replaces the first reading and the sleep.
     pub baseline: Option<&'a dyn Fn(Duration) -> Option<Baseline>>,
+    /// Runs just before the sleep, so a caller can take its own first reading of the window.
+    /// It does not run when `baseline` replaces the sleep.
+    pub before_sleep: Option<&'a dyn Fn()>,
 }
 
 impl Sampler<'_> {
@@ -88,6 +91,9 @@ impl Sampler<'_> {
                 };
                 let before = self.read_times(&(self.collect)());
                 let t0 = clock.now();
+                if let Some(f) = self.before_sleep {
+                    f();
+                }
                 sleeper.sleep(interval_d);
                 (before, t0)
             }

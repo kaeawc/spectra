@@ -2,8 +2,8 @@
 
 use std::fmt;
 
-/// The admission decision.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The admission decision, ordered from least to most severe.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Verdict {
     Admit,
     Hold,
@@ -61,6 +61,17 @@ impl Reading {
         }
     }
 }
+
+/// The cgroup's own CPU check (#1032), separate from the host load limit: `cpu.pressure` "some"
+/// avg10, in percent.
+pub const CGROUP_CPU_PRESSURE_HOLD: f64 = 40.0;
+pub const CGROUP_CPU_PRESSURE_BACKOFF: f64 = 80.0;
+/// The share of `cpu.stat` periods throttled over the sample window.
+pub const CGROUP_CPU_THROTTLED_HOLD: f64 = 0.25;
+pub const CGROUP_CPU_THROTTLED_BACKOFF: f64 = 0.50;
+/// `usage_usec` over the window against the quota. Usage alone never backs off: a container
+/// using its whole quota is busy, not failing.
+pub const CGROUP_CPU_USAGE_HOLD: f64 = 0.90;
 
 /// The admission limits.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

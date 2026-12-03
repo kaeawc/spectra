@@ -14,7 +14,8 @@ use std::rc::Rc;
 
 use spectra_base::gojson::{Encoder, GoDuration};
 use spectra_host::hostload::{
-    self, Cgroup, Device, Host, InvalidOptions, ProcRow, Report as HostReport, ReportDeps, RootSpotlight, SpotlightProbe, resolve,
+    self, Cgroup, CgroupCpu, Device, Host, InvalidOptions, ProcRow, Report as HostReport, ReportDeps, RootSpotlight, SpotlightProbe,
+    resolve,
 };
 use spectra_host::process::{self, CollectOptions, Details, ProcessSource};
 
@@ -281,8 +282,30 @@ fn gib(b: u64) -> f64 {
 }
 
 fn write_cgroup(w: &mut dyn Write, r: &Report) {
-    let Some(cg) = &r.cgroup else { return };
-    let _ = writeln!(w, "{}", cgroup_line(cg, r));
+    if let Some(cg) = &r.cgroup {
+        let _ = writeln!(w, "{}", cgroup_line(cg, r));
+    }
+    if let Some(c) = &r.cgroup_cpu {
+        let _ = writeln!(w, "{}", cgroup_cpu_line(c));
+    }
+}
+
+/// The cgroup's own CPU check (#1032), on a second `cgroup` line.
+fn cgroup_cpu_line(c: &CgroupCpu) -> String {
+    let mut line = format!("cgroup   cpu {}", c.verdict.to_uppercase());
+    if let Some(p) = c.pressure_some_avg10 {
+        line += &format!("  psi cpu {p:.2}%");
+    }
+    if let Some(t) = c.throttled_ratio {
+        line += &format!("  throttled {:.0}% of periods", t * 100.0);
+    }
+    if let Some(u) = c.usage_ratio {
+        line += &format!("  usage {:.0}% of quota", u * 100.0);
+    }
+    if let Some(q) = c.quota_cpus {
+        line += &format!("  quota {q:.2}");
+    }
+    line
 }
 
 fn cgroup_line(cg: &Cgroup, r: &Report) -> String {

@@ -218,5 +218,10 @@
     "memory_pressure": 0.25
   },
   "effective_cpus": 2,
-  "effective_available_bytes": 4294967296
+  "effective_available_bytes": 4294967296,
+  "cgroup_cpu": {
+    "pressure_some_avg10": 12.5,
+    "quota_cpus": 2,
+    "verdict": "admit"
+  }
 }

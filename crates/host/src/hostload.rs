@@ -9,11 +9,13 @@
 //! - [`analyze`], [`ci`] and [`devices`]: attribution, CI runner work, booted simulators and
 //!   emulators.
 //! - [`cgroup`]: the slice of the host this process's cgroup allows.
+//! - [`cgroupcpu`]: whether the cgroup itself is CPU-saturated or throttled at its quota.
 //! - [`spotlight`]: whether each `--root` is excluded from indexing.
 //! - [`report`]: the document `spectra load --json` prints.
 
 pub mod analyze;
 pub mod cgroup;
+pub mod cgroupcpu;
 pub mod ci;
 pub mod collect;
 pub mod devices;
@@ -27,7 +29,8 @@ pub mod tracker;
 pub mod verdict;
 
 pub use analyze::{Analysis, Cause, DirUsage, FamilyRow, ProcRow, Root, analyze, match_root, repo_root};
-pub use cgroup::{Cgroup, effective_slice};
+pub use cgroup::{Cgroup, CgroupCpuSource, effective_slice};
+pub use cgroupcpu::{CgroupCpu, CgroupCpuCheck, CpuStat, CpuWindow};
 pub use collect::{Host, parse_lsof_cwd, parse_mem_available, parse_proc_loadavg, parse_sysctl_loadavg, parse_vm_stat_available};
 pub use devices::{DEFAULT_BOOT_WINDOW, Device, Devices, RootDevices, avd_name, collect_devices};
 pub use report::{InvalidOptions, Report, ReportDeps, ReportOptions, build_report, resolve_roots};

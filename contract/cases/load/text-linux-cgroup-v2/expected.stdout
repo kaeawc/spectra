@@ -2,6 +2,7 @@ verdict  HOLD  cgroup available memory 4.0 GiB is below the minimum 8.0 GiB
 load     3.25  8 CPUs, limit 12.00
 memory   16.0 GiB available  min 8.0, backoff 4.0
 cgroup   v2 /agent.slice/job.scope  cpu quota 2.00  memory limit 8.0 GiB (4.0 available)  effective 2.00 CPUs  effective 4.0 GiB available  psi cpu 12.50% memory 0.25%
+cgroup   cpu ADMIT  psi cpu 12.50%  quota 2.00
 cpu      lifetime average (no recent window)
 cause    ci-runner  CI runner (GitHub Actions) work in /home/user/actions-runner/_work/app/app leads the CPU table; top process swift-frontend (pid 201)
 top-cpu     201  500.1% cpu       96 MB  swift-frontend  /home/user/actions-runner/_work/app/app
