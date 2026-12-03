@@ -7,10 +7,12 @@
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 use std::os::unix::net::UnixStream;
+use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use serde_json::value::RawValue;
+use spectra_base::fs::Fs;
 use spectra_daemon::lifecycle::{self, SpawnOptions};
 use spectra_daemon::{Client, Paths};
 use spectra_host::goerr;
@@ -49,6 +51,38 @@ pub struct ReadError {
     pub not_found: bool,
 }
 
+/// What a pid runs: its executable path and argv, as `spectra daemon stop` reads them before
+/// signalling a pid file's pid (#1012: a daemon in its own pid namespace writes a pid that means
+/// another process on the host).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ProcessIdentity {
+    pub exe: String,
+    pub argv: Vec<String>,
+}
+
+impl ProcessIdentity {
+    /// A spectra daemon: the executable's name starts with `spectra` and an argument is `daemon`.
+    pub fn is_spectra_daemon(&self) -> bool {
+        let name = self.exe.rsplit('/').next().unwrap_or_default();
+        name.starts_with("spectra") && self.argv.iter().any(|a| a == "daemon")
+    }
+}
+
+/// `pid`'s identity from `/proc/<pid>/exe` and the NUL-separated `/proc/<pid>/cmdline` (Linux).
+pub fn linux_identity(fs: &dyn Fs, pid: i64) -> Result<ProcessIdentity, String> {
+    if pid <= 0 {
+        return Err(format!("invalid pid {pid}"));
+    }
+    let cmdline_path = format!("/proc/{pid}/cmdline");
+    let cmdline = fs.read(Path::new(&cmdline_path)).map_err(|e| goerr::path_error("open", &cmdline_path, &e))?;
+    let exe_path = format!("/proc/{pid}/exe");
+    let exe = fs.read_link(Path::new(&exe_path)).map_err(|e| goerr::path_error("readlink", &exe_path, &e))?;
+    let body = cmdline.strip_suffix(&[0]).unwrap_or(&cmdline);
+    let argv =
+        if body.is_empty() { Vec::new() } else { body.split(|&b| b == 0).map(|a| String::from_utf8_lossy(a).into_owned()).collect() };
+    Ok(ProcessIdentity { exe: exe.to_string_lossy().into_owned(), argv })
+}
+
 /// `spectra daemon`'s host (Go's `daemonDeps` without `paths`, `home`, `goos` and `uid`, which
 /// come from `ctx.env`, `ctx.os` and `ctx.system`, and `run`/`output`, which are `ctx.runner`).
 /// Errors carry Go's full text.
@@ -67,6 +101,9 @@ pub trait Source: Send + Sync {
     fn signal(&self, pid: i64, sig: Signal) -> Result<(), SignalError>;
     /// Go's `time.Sleep`, between polls.
     fn sleep(&self, d: Duration);
+    /// What `pid` runs; `Err` when it cannot be inspected (gone, or not readable by this user).
+    /// Linux reads `/proc` through `fs`.
+    fn process_identity(&self, pid: i64, fs: &dyn Fs) -> Result<ProcessIdentity, String>;
     /// Go's `daemon.Probe`: whether a daemon holds the lock, and its pid when known.
     fn probe(&self, paths: &Paths) -> Result<(bool, i64), String>;
     /// Go's `daemonclient.Discover`: a client when a daemon answers.
@@ -122,6 +159,23 @@ impl Source for HostDaemon {
         spectra_base::clock::Sleeper::sleep(&spectra_base::clock::SystemSleeper, d);
     }
 
+    #[cfg(target_os = "macos")]
+    fn process_identity(&self, pid: i64, _fs: &dyn Fs) -> Result<ProcessIdentity, String> {
+        use spectra_host::process::{HostProcesses, ProcessSource};
+        let p = i32::try_from(pid).map_err(|e| e.to_string())?;
+        if p <= 0 {
+            return Err(format!("invalid pid {pid}"));
+        }
+        let exe = spectra_sys::darwin::proc_pidpath(p).map_err(|e| format!("proc_pidpath pid {pid}: {}", goerr::errno_text(&e)))?;
+        let argv = HostProcesses.argv(pid)?;
+        Ok(ProcessIdentity { exe, argv })
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn process_identity(&self, pid: i64, fs: &dyn Fs) -> Result<ProcessIdentity, String> {
+        linux_identity(fs, pid)
+    }
+
     fn probe(&self, paths: &Paths) -> Result<(bool, i64), String> {
         lifecycle::probe(paths).map_err(|e| e.to_string())
     }
@@ -170,6 +224,8 @@ pub struct FixedDaemon {
     /// Signals that fail, by [`Signal::as_str`], with an errno name (`ESRCH`, `EPERM`, `EIO`).
     pub signal_errors: BTreeMap<String, String>,
     pub spawn_error: Option<String>,
+    /// What each pid runs; a pid not listed is a spectra daemon (`spectra daemon run`).
+    pub processes: BTreeMap<i64, Result<ProcessIdentity, String>>,
     pub log: Log,
     pub(crate) state: Mutex<FixedState>,
 }
@@ -309,6 +365,12 @@ impl Source for FixedDaemon {
     }
 
     fn sleep(&self, _d: Duration) {}
+
+    fn process_identity(&self, pid: i64, _fs: &dyn Fs) -> Result<ProcessIdentity, String> {
+        self.processes.get(&pid).cloned().unwrap_or_else(|| {
+            Ok(ProcessIdentity { exe: "/usr/local/bin/spectra".into(), argv: vec!["spectra".into(), "daemon".into(), "run".into()] })
+        })
+    }
 
     fn probe(&self, _paths: &Paths) -> Result<(bool, i64), String> {
         let p = next(&self.probes, &mut self.state().probes);

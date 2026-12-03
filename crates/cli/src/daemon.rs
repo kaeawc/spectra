@@ -29,7 +29,9 @@ pub mod procinfo;
 pub mod profile;
 mod source;
 
-pub use source::{FixedDaemon, HostDaemon, LoggingRunner, ProbeAnswer, ReadError, Signal, SignalError, Source};
+pub use source::{
+    FixedDaemon, HostDaemon, LoggingRunner, ProbeAnswer, ProcessIdentity, ReadError, Signal, SignalError, Source, linux_identity,
+};
 
 /// The launchd label (Go's `daemonAgentLabel`).
 pub const AGENT_LABEL: &str = "dev.spectra.daemon";
@@ -277,6 +279,12 @@ fn stop_pid(cli: &mut Cli<'_>, paths: &Paths, pid: i64) -> Result<(), String> {
         }
         return Err(format!("check daemon pid {pid}: {}", e.text));
     }
+    if !verified(cli.ctx, pid) {
+        return Err(format!(
+            "daemon pid {pid} from {} is not a spectra daemon process (pid namespace or stale pid file); not signalling",
+            paths.pid
+        ));
+    }
     src.signal(pid, Signal::Term).map_err(|e| format!("signal daemon pid {pid}: {}", e.text))?;
     for _ in 0..POLLS {
         if src.read_file(&paths.pid).is_err_and(|e| e.not_found) {
@@ -286,6 +294,12 @@ fn stop_pid(cli: &mut Cli<'_>, paths: &Paths, pid: i64) -> Result<(), String> {
         src.sleep(POLL);
     }
     Err(format!("daemon pid {pid} did not stop within 5s"))
+}
+
+/// Whether `pid` is a spectra daemon. A pid file's pid can name another process: one written in
+/// the daemon's own pid namespace (#1012), or a stale file whose pid was reused.
+fn verified(ctx: &Ctx, pid: i64) -> bool {
+    ctx.daemon.process_identity(pid, ctx.fs.as_ref()).is_ok_and(|id| id.is_spectra_daemon())
 }
 
 /// Go's `daemonStopRPC`.
@@ -327,7 +341,8 @@ pub fn query_status(ctx: &Ctx, paths: &Paths) -> Result<protocol::StatusResult, 
         let (running, pid) = src.probe(paths).map_err(|e| format!("probe daemon: {e}"))?;
         return Err(match (running, pid) {
             (true, 0) => "daemon starting (PID unavailable)".into(),
-            (true, pid) => format!("daemon running (pid {pid}), socket unavailable"),
+            (true, pid) if verified(ctx, pid) => format!("daemon running (pid {pid}), socket unavailable"),
+            (true, pid) => format!("daemon running (pid {pid} unverified), socket unavailable"),
             _ => "daemon not running".into(),
         });
     };
