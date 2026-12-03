@@ -7,9 +7,7 @@ use crate::app::App;
 use crate::groups::Nav;
 use crate::sample::sample_scene;
 use crate::system::{Load, Reading};
-use serde_json::Value;
-use spectra_base::gojson::GoTime;
-use spectra_store::timeline::Severity;
+use spectra_store::timeline::Timeline;
 
 use crate::timeline::{Event, InstallHistory, Window, installs, merge};
 
@@ -18,33 +16,10 @@ pub const UPDATES: &str = include_str!("../tests/fixtures/timeline/updates.json"
 pub const EMPTY: &str = include_str!("../tests/fixtures/timeline/timeline-empty.json");
 pub const UPDATES_EMPTY: &str = include_str!("../tests/fixtures/timeline/updates-empty.json");
 
-/// Events in `spectra timeline --json`'s shape as the command layer's; one whose time doesn't
-/// read is left out.
+/// Events in `spectra timeline --json`'s shape as the command layer's.
 pub fn events(json: &str) -> Vec<Event> {
-    let v: Value = serde_json::from_str(json).expect("the timeline sample is JSON");
-    let st = |e: &Value, k: &str| {
-        e.get(k)
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned()
-    };
-    v.get("events")
-        .and_then(Value::as_array)
-        .map_or(&[][..], Vec::as_slice)
-        .iter()
-        .filter_map(|e| {
-            Some(Event {
-                time: GoTime::parse_rfc3339(&st(e, "time")).ok()?,
-                source: st(e, "source"),
-                severity: match st(e, "severity").as_str() {
-                    "error" => Severity::Error,
-                    "warn" => Severity::Warn,
-                    _ => Severity::Info,
-                },
-                summary: st(e, "summary"),
-            })
-        })
-        .collect()
+    let timeline: Timeline = serde_json::from_str(json).expect("the timeline sample reads");
+    timeline.events
 }
 
 /// An install history in `spectra updates --history --json`'s shape.

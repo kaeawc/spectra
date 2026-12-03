@@ -8,7 +8,7 @@
 use std::io::{self, Write};
 
 use jiff::{Timestamp, tz::TimeZone};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{GoDuration, GoTime};
 use spectra_base::proc::CancelToken;
 use spectra_host::process;
@@ -16,7 +16,7 @@ use spectra_macos::logquery::{LogEntry, Query};
 use spectra_macos::updates::InstallEntry;
 
 /// An event's importance (Go's `Severity`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Info,
@@ -35,7 +35,7 @@ impl Severity {
 }
 
 /// One thing that happened at a point in time (Go's `Event`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Event {
     pub time: GoTime,
     pub source: String,
@@ -53,8 +53,10 @@ pub trait Source {
 
 /// Events in chronological order (Go's `Timeline`). `Merge` of nothing prints `null` for Go's nil
 /// slice; every timeline [`collect`] and [`report`] return prints `[]`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Timeline {
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub events: Vec<Event>,
 }
 

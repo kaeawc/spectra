@@ -1,14 +1,15 @@
 //! The hosts, snapshots and snapshot_apps tables.
 
 use rusqlite::{OptionalExtension, Transaction, params};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoTime};
 
 use super::rows::{SnapshotRows, save_granted_perms_tx, save_login_items_tx, save_snapshot_processes_tx};
 use super::{Db, Error, FindingInput, gotime};
 
 /// A lightweight row from the snapshots table (Go's `SnapshotRow`, which has no JSON tags).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SnapshotRow {
     #[serde(rename = "ID")]
     pub id: String,

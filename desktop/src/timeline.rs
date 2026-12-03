@@ -1149,7 +1149,7 @@ pub(crate) mod tests {
         ));
         assert!(ups.is_empty());
         let evs = events(
-            r#"{"events": [{"time": "2026-11-20T06:00:00Z", "source": "process", "summary": "a [1] started"}]}"#,
+            r#"{"events": [{"time": "2026-11-20T06:00:00Z", "source": "process", "severity": "info", "summary": "a [1] started"}]}"#,
         );
         assert_eq!(offset(&evs[0]), None, "UTC");
     }
@@ -1278,7 +1278,7 @@ pub(crate) mod tests {
         assert_eq!(ago(3 * 86_400), "3 days ago");
         let e = |time: &str| {
             events(&format!(
-                r#"{{"events": [{{"time": "{time}", "source": "log", "summary": "x"}}]}}"#
+                r#"{{"events": [{{"time": "{time}", "source": "log", "severity": "info", "summary": "x"}}]}}"#
             ))
             .remove(0)
         };
@@ -1452,7 +1452,7 @@ pub(crate) mod tests {
         assert!(read_zone(rule, |_| None).is_none());
         // A reading with only UTC times still shows the Mac's clock.
         let events = events(
-            r#"{"events": [{"time": "2026-11-20T11:52:00Z", "source": "update", "summary": "installed Slack 4.41.105"}]}"#,
+            r#"{"events": [{"time": "2026-11-20T11:52:00Z", "source": "update", "severity": "info", "summary": "installed Slack 4.41.105"}]}"#,
         );
         let mut s = crate::app::init();
         s.timeline.data = Some((merge(&events, None, 0), Window::Day, NOW));

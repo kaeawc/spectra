@@ -22,7 +22,9 @@ use spectra_store::snapshot::KIND_BASELINE;
 use spectra_store::snapshot::Snapshot;
 use spectra_store::snapshotquery::DiffOptions;
 
-pub use spectra_store::diff::{Change, ChangeKind as Kind, Result as Diff, Section};
+#[cfg(test)]
+pub use spectra_store::diff::Section;
+pub use spectra_store::diff::{Change, ChangeKind as Kind, Result as Diff};
 /// One stored snapshot or baseline.
 pub use spectra_store::store::SnapshotRow as Stored;
 

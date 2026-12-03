@@ -3,7 +3,7 @@
 //! per-process and thermal collectors, so one "why is this machine slow?" triage can rank
 //! causes.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{self, Cmd, Runner};
 
@@ -11,7 +11,8 @@ use crate::goerr::{parse_float, parse_int};
 use crate::memstate::{self, MemoryState, PressureLevel};
 
 /// The machine's current memory-pressure and swap state.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Load {
     /// `normal`, `warn`, `critical`, `unknown`, or `level-<n>` for any other level.
     pub memory_pressure: String,

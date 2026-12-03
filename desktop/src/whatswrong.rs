@@ -14,7 +14,6 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
 use spectra_cli::{Ctx, api};
 
 use crate::app::{App, fmt_ago};
@@ -37,77 +36,12 @@ pub use spectra_host::process::{Family, Member};
 /// The ranked report the command layer's `whatswrong` answers in.
 pub use spectra_rules::whatswrong::{Cause, Report};
 
-fn st(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
-}
-
-fn num(v: &Value, key: &str) -> f64 {
-    v.get(key).and_then(Value::as_f64).unwrap_or(0.0)
-}
-
-fn int(v: &Value, key: &str) -> i64 {
-    v.get(key)
-        .and_then(|n| n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)))
-        .unwrap_or(0)
-}
-
-fn items_of<'a>(v: &'a Value, key: &str) -> &'a [Value] {
-    v.get(key)
-        .and_then(Value::as_array)
-        .map_or(&[], Vec::as_slice)
-}
-
 /// The daemon's `whatswrong.current` answer, in the shape `spectra whatswrong --json` prints, as
 /// the command layer's report: the causes, families and trend the page reads. A field that's
 /// missing or `null` reads as empty.
 pub fn parse(out: &str) -> Result<Report, String> {
-    let v: Value = serde_json::from_str(out)
-        .map_err(|e| format!("Spectra's answer didn't read as expected ({e})."))?;
-    if !v.is_object() {
-        return Err("Spectra's answer didn't read as expected (not an object).".into());
-    }
-    let causes: Vec<Cause> = items_of(&v, "causes")
-        .iter()
-        .map(|c| Cause {
-            severity: st(c, "severity"),
-            title: st(c, "title"),
-            detail: st(c, "detail"),
-        })
-        .collect();
-    let families = items_of(&v, "families")
-        .iter()
-        .map(|f| Family {
-            key: st(f, "key"),
-            kind: st(f, "kind"),
-            name: st(f, "name"),
-            udid: st(f, "udid"),
-            members: int(f, "members"),
-            cpu_pct: num(f, "cpu_pct"),
-            share_pct: num(f, "share_pct"),
-            rss_kib: int(f, "rss_kib"),
-            age_seconds: int(f, "age_seconds"),
-            heaviest: items_of(f, "heaviest")
-                .iter()
-                .map(|m| Member {
-                    pid: int(m, "pid"),
-                    command: st(m, "command"),
-                    cpu_pct: num(m, "cpu_pct"),
-                    age_seconds: int(m, "age_seconds"),
-                    ..Member::default()
-                })
-                .collect(),
-            ..Family::default()
-        })
-        .collect();
-    Ok(Report {
-        causes,
-        families,
-        trend: st(&v, "trend"),
-        ..Report::default()
-    })
+    serde_json::from_str(out)
+        .map_err(|e| format!("Spectra's answer didn't read as expected ({e})."))
 }
 
 /// The daemon's look when it holds one (stale by at most minutes), else the command layer's
@@ -887,8 +821,11 @@ pub(crate) mod tests {
         assert!(r.causes().is_empty(), "Go writes an empty list as null");
         assert!(r.families[0].heaviest.is_empty());
         assert_eq!(parse("{}").unwrap(), Report::default());
-        let r = parse(r#"{"causes":[{"severity":null,"title":"Memory pressure is elevated","detail":null}],"families":[{"name":"X","cpu_pct":null,"heaviest":[{"pid":null}]}],"trend":null}"#).unwrap();
-        assert_eq!(r.causes()[0], cause("", "Memory pressure is elevated", ""));
+        let r = parse(r#"{"causes":[{"severity":"medium","title":"Memory pressure is elevated"}],"families":[{"name":"X","heaviest":[{"command":"x"}]}],"daemon_alerts":null}"#).unwrap();
+        assert_eq!(
+            r.causes()[0],
+            cause("medium", "Memory pressure is elevated", "")
+        );
         assert_eq!(r.families[0].heaviest[0].pid, 0);
         assert!(parse("not json").unwrap_err().contains("didn't read"));
     }

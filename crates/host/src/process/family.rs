@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use jiff::Timestamp;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{self, GoDuration, GoTime};
 
 use super::{Info, duration_seconds, sub_nanos};
@@ -21,7 +21,8 @@ const MAX_ANCESTOR_HOPS: usize = 64;
 const HEAVIEST_MEMBERS: usize = 3;
 
 /// One process inside a [`Family`], for the heaviest-members view.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Member {
     pub pid: i64,
     pub command: String,
@@ -35,7 +36,8 @@ pub struct Member {
 /// A group of related processes (Go's `Family`). `cpu_pct` is in percent of one core;
 /// `share_pct` is the family's share of the CPU used by all listed processes. `age` is the
 /// oldest member's.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Family {
     pub key: String,
     pub kind: String,
@@ -53,7 +55,7 @@ pub struct Family {
     pub age: GoDuration,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub age_seconds: i64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub heaviest: Vec<Member>,
     /// A member is the frontmost app's process.
     #[serde(skip_serializing_if = "gojson::is_empty")]

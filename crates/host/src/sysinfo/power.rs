@@ -35,11 +35,11 @@ pub struct PowerState {
     pub average_cpu_speed_limit_pct: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub percent_thermal_throttled: i64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub cpu_speed_limit_samples: Vec<i64>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub assertions: Vec<PowerAssertion>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub energy_top_users: Vec<EnergyUser>,
 }
 

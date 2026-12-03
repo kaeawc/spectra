@@ -8,7 +8,7 @@
 pub mod watch;
 
 use jiff::Timestamp;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use spectra_base::gojson::{GoDuration, GoTime};
 use spectra_base::hostos::Kind;
 use spectra_host::process::Info as ProcessInfo;
@@ -23,7 +23,8 @@ use watch::{Alert, Sample};
 mod tests;
 
 /// One ranked finding (Go's `Cause`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Cause {
     /// high, medium or low.
     pub severity: String,
@@ -81,7 +82,8 @@ pub struct Deps<'a> {
 }
 
 /// The raw signals echoed so the ranking is auditable (Go's `ReportSignals`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct ReportSignals {
     pub load: Load,
     pub power: PowerState,
@@ -92,13 +94,16 @@ pub struct ReportSignals {
 }
 
 /// The `spectra whatswrong --json` object (Go's `Report`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Report {
-    /// Always an array: a healthy machine has `[]`, never `null` (#1027).
+    /// Always an array: a healthy machine has `[]`, never `null` (#1027). Older answers wrote
+    /// `null`, which reads as empty.
+    #[serde(deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub causes: Vec<Cause>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub families: Vec<Family>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "spectra_base::gojson::null_as_zero")]
     pub daemon_alerts: Vec<Alert>,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub trend: String,
