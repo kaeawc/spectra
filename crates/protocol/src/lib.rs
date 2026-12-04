@@ -7,6 +7,7 @@ mod capabilities;
 mod errors;
 mod framing;
 mod godecode;
+mod goquote_print;
 mod limits;
 mod message;
 pub mod release;

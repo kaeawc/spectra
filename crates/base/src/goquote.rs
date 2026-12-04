@@ -58,26 +58,21 @@ fn escape(out: &mut String, c: char) {
     }
 }
 
-/// `unicode.IsPrint`: letters, marks, numbers, punctuation, symbols and the ASCII space. The
-/// standard library has no category tables, so the rest is listed: controls, spaces, the format
-/// (Cf) characters, private use and noncharacters. Unassigned code points count as printable.
+/// Go 1.26's `unicode.IsPrint`: assigned letters, marks, numbers, punctuation, symbols and the
+/// ASCII space, from a table generated with Go (std has no category tables). Unassigned code
+/// points are not printable.
 pub fn is_print(c: char) -> bool {
     let u = c as u32;
     if u < 0x80 {
         return (0x20..0x7f).contains(&u);
     }
-    !(c.is_control()
-        || c.is_whitespace()
-        || matches!(u, 0xa0 | 0x1680 | 0x2000..=0x200a | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000)
-        || matches!(
-            u,
-            0xad | 0x600..=0x605 | 0x61c | 0x6dd | 0x70f | 0x890 | 0x891 | 0x8e2 | 0x180e | 0x200b..=0x200f | 0x202a..=0x202e
-                | 0x2060..=0x2064 | 0x2066..=0x206f | 0xfeff | 0xfff9..=0xfffb | 0x110bd | 0x110cd | 0x13430..=0x1343f
-                | 0x1bca0..=0x1bca3 | 0x1d173..=0x1d17a | 0xe0001 | 0xe0020..=0xe007f
-        )
-        || matches!(u, 0xe000..=0xf8ff | 0xf0000..=0xffffd | 0x100000..=0x10fffd)
-        || matches!(u, 0xfdd0..=0xfdef)
-        || u & 0xfffe == 0xfffe)
+    print_table_contains(crate::goquote_print::PRINT, u)
+}
+
+/// Whether `u` falls in one of `table`'s sorted, disjoint inclusive ranges.
+fn print_table_contains(table: &[(u32, u32)], u: u32) -> bool {
+    let i = table.partition_point(|&(_, hi)| hi < u);
+    table.get(i).is_some_and(|&(lo, _)| lo <= u)
 }
 
 #[cfg(test)]
@@ -109,6 +104,32 @@ mod tests {
         assert_eq!(quote("\u{600}\u{e000}\u{fdd0}\u{fffe}\u{2028}\u{3000}"), r#""\u0600\ue000\ufdd0\ufffe\u2028\u3000""#);
         assert_eq!(quote("\u{e0001}\u{10fffd}"), r#""\U000e0001\U0010fffd""#);
         assert_eq!(quote("\u{1f600}\u{301}"), "\"\u{1f600}\u{301}\"");
+    }
+
+    #[test]
+    fn unassigned_code_points_are_escaped_as_in_go() {
+        // strconv.Quote under Go 1.26 (Unicode 15.0).
+        assert_eq!(quote("\u{378}"), r#""\u0378""#);
+        assert_eq!(quote("\u{2ebf0}"), r#""\U0002ebf0""#, "assigned only in Unicode 15.1");
+        assert_eq!(quote("a\u{a0}b"), r#""a\u00a0b""#);
+        assert_eq!(quote("\u{e9}\u{263a}\u{1fae8}\u{e01ef}"), "\"\u{e9}\u{263a}\u{1fae8}\u{e01ef}\"");
+        assert_eq!(quote("\u{2028}"), r#""\u2028""#);
+        assert_eq!(quote_rune(char::from(0x07)), r"'\a'");
+        assert_eq!(quote_rune(char::from(0xc3)), "'\u{c3}'");
+        assert_eq!(quote_rune(char::from(0xa0)), r"'\u00a0'");
+    }
+
+    #[test]
+    fn protocol_keeps_the_same_print_table() {
+        assert_eq!(include_str!("goquote_print.rs"), include_str!("../../protocol/src/goquote_print.rs"));
+    }
+
+    #[test]
+    fn the_print_table_is_sorted_and_disjoint() {
+        let t = crate::goquote_print::PRINT;
+        assert!(t.iter().all(|&(lo, hi)| lo <= hi) && t.windows(2).all(|w| w[0].1 + 1 < w[1].0));
+        assert!(!print_table_contains(t, 0x80) && print_table_contains(t, 0xa1) && print_table_contains(t, 0x377));
+        assert!(!print_table_contains(t, 0x378) && !print_table_contains(t, 0x10ffff));
     }
 
     #[test]

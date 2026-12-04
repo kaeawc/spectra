@@ -12,6 +12,7 @@ pub mod gojson;
 pub mod gojsondecode;
 pub mod gopath;
 pub mod goquote;
+mod goquote_print;
 pub mod goregexp;
 pub mod goscan;
 pub mod hostos;
