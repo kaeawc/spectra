@@ -125,6 +125,8 @@ fn the_cli_capture_keeps_its_detect_cache_and_footprint_policy() {
     let rules = caches(&s, &Options::default(), &Extras::rules(vec![7]), None);
     assert!(rules.detect_writer.is_some(), "spectra rules reads and fills the detect cache");
     assert_eq!(rules.policy, FootprintPolicy::AcceptStale);
+    assert!(rules.toolchain_ttl.is_some() && rules.storage_ttl.is_some(), "spectra rules uses the toolchain and storage TTL caches");
+    assert!(plain.toolchain_ttl.is_none() && plain.storage_ttl.is_none(), "only rules does (Go's buildLiveRulesSnapshot)");
 
     let fresh = caches(&s, &Options { fresh: true, ..Options::default() }, &Extras::default(), None);
     assert!(fresh.detect_writer.is_none());
@@ -139,7 +141,13 @@ fn the_cli_capture_keeps_its_detect_cache_and_footprint_policy() {
 fn the_rules_extras_are_the_cli_ones() {
     assert_eq!(
         Extras::rules(vec![7, 9]),
-        Extras { thread_dump_pids: vec![7, 9], footprint: FootprintPolicy::AcceptStale, sample_nmt: true, ..Extras::default() }
+        Extras {
+            thread_dump_pids: vec![7, 9],
+            footprint: FootprintPolicy::AcceptStale,
+            sample_nmt: true,
+            ttl_caches: true,
+            ..Extras::default()
+        }
     );
     assert!(!Extras::default().no_detect_cache);
     assert_eq!(Extras::default().footprint, FootprintPolicy::FreshOnly);
@@ -360,4 +368,30 @@ fn without_a_cache_root_served_captures_share_one_in_memory_footprint() {
         let (fresh, stale) = capture();
         assert_eq!((fresh.library_bytes, stale, walks.calls()), (2, false, 2), "{os:?}");
     }
+}
+
+// Go: collectToolchainCached under `spectra rules`: a second capture inside the 5 min TTL is
+// served from the toolchain store without running a probe; an expired entry collects again, and
+// a capture without the TTL caches always collects live.
+#[test]
+fn rules_serve_toolchains_from_the_ttl_cache_until_it_expires() {
+    let mut s = scratch("toolchain-ttl");
+    let runner = Arc::new(spectra_base::proc::FakeRunner::new());
+    s.ctx.runner = runner.clone();
+    let opts = Options::default();
+    let collect = |extras: &Extras| {
+        let c = caches(&s, &opts, extras, None);
+        let collectors = CtxCollectors { ctx: &s.ctx, opts: &opts, caches: Some(&c), storage_snapshots: false, sample_nmt: false };
+        let before = runner.calls().len();
+        let t = collectors.toolchains();
+        (t, runner.calls().len() - before)
+    };
+    let rules = Extras::rules(vec![]);
+    let (first, probes) = collect(&rules);
+    assert!(probes > 0, "the first capture probes the toolchains");
+    let (second, again) = collect(&rules);
+    assert_eq!((second, again), (first.clone(), 0), "served from the cache");
+    assert!(collect(&Extras::default()).1 > 0, "without the TTL caches every capture probes");
+    s.clock.advance(TOOLCHAIN_CACHE_TTL);
+    assert!(collect(&rules).1 > 0, "an expired entry is collected again");
 }
