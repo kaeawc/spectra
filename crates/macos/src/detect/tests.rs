@@ -1089,7 +1089,8 @@ fn a_refreshed_verdict_serves_a_later_detection() {
 }
 
 // #1140 on a real filesystem: a same-length in-place rewrite keeps the size (and can keep the
-// mtime), but the ctime it bumps still changes the fingerprint.
+// mtime), but the ctime it bumps still changes the fingerprint; an unlistable directory leaves
+// none.
 #[test]
 #[allow(clippy::disallowed_methods)] // an in-place rewrite of a real file is what bumps ctime
 fn a_same_length_rewrite_on_disk_changes_the_bundle_fingerprint() {
@@ -1104,6 +1105,15 @@ fn a_same_length_rewrite_on_disk_changes_the_bundle_fingerprint() {
     std::thread::sleep(std::time::Duration::from_millis(20));
     std::fs::write(res.join("app.js"), "console.log(2)").expect("rewrite");
     let after = bundle_fingerprint(&OsFs, &app);
+    // A directory that can't be listed would hide its files' edits: no fingerprint at all.
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&res, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+    let listable = std::fs::read_dir(&res).is_ok(); // root lists it anyway
+    let hidden = bundle_fingerprint(&OsFs, &app);
+    std::fs::set_permissions(&res, std::fs::Permissions::from_mode(0o755)).expect("chmod back");
     let _ = std::fs::remove_dir_all(&root);
     assert_ne!(after, before, "a same-length edit changes the fingerprint");
+    if !listable {
+        assert_eq!(hidden, "", "an unlistable directory leaves no fingerprint");
+    }
 }

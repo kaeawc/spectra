@@ -117,7 +117,8 @@ pub fn seal_cache_key(app_path: &str, cd_hash: &str, fingerprint: &str) -> Vec<u
 /// SHA-256 (hex) over every non-directory entry under `app_path`, sorted by path: its relative
 /// path, type, size, mtime, ctime and inode. Any write to a file inside the bundle changes its
 /// ctime, which no user can set back, so an edited resource misses the seal cache. Empty when
-/// the bundle root can't be listed, which leaves the seal unremembered.
+/// any directory can't be listed or any entry can't be stat'ed: a partial fingerprint could miss
+/// an edit, so the seal is left unremembered.
 pub fn bundle_fingerprint(fs: &dyn Fs, app_path: &str) -> String {
     let root = app_path.trim_end_matches('/');
     if fs.read_dir(Path::new(root)).is_err() {
@@ -126,10 +127,7 @@ pub fn bundle_fingerprint(fs: &dyn Fs, app_path: &str) -> String {
     let mut rows: Vec<String> = Vec::new();
     let mut stack = vec![root.to_string()];
     while let Some(dir) = stack.pop() {
-        let Ok(children) = fs.read_dir(Path::new(&dir)) else {
-            rows.push(format!("{}\0unreadable", &dir[root.len()..]));
-            continue;
-        };
+        let Ok(children) = fs.read_dir(Path::new(&dir)) else { return String::new() };
         for c in children {
             let p = format!("{dir}/{}", c.name);
             if c.file_type == FileType::Dir {
@@ -137,10 +135,8 @@ pub fn bundle_fingerprint(fs: &dyn Fs, app_path: &str) -> String {
                 continue;
             }
             let rel = &p[root.len()..];
-            rows.push(match fs.symlink_metadata(Path::new(&p)) {
-                Ok(fi) => format!("{rel}\0{:?}\0{}\0{:?}\0{:?}\0{}", fi.file_type, fi.len, fi.modified, fi.ctime, fi.ino),
-                Err(_) => format!("{rel}\0unstatable"),
-            });
+            let Ok(fi) = fs.symlink_metadata(Path::new(&p)) else { return String::new() };
+            rows.push(format!("{rel}\0{:?}\0{}\0{:?}\0{:?}\0{}", fi.file_type, fi.len, fi.modified, fi.ctime, fi.ino));
         }
     }
     rows.sort_unstable();
