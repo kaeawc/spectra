@@ -55,7 +55,7 @@ check `result_schema` before decoding JSON.
 | `GatekeeperLikelyReason` | string | Why a chain that would be likely accepted is not: `resource seal invalid`, `signature invalid: <reason>`, or `seal not checked: <why>` (unknown, not negative); omitted when empty |
 | `GatekeeperMethod` | string | `spctl` when `GatekeeperStatus` is a real verdict, `signature` when only `GatekeeperLikely` / `GatekeeperLikelyReason` is known; omitted when neither |
 | `GatekeeperError` | string | Why a requested assessment gave no verdict: `timeout`, `canceled`, `spctl unavailable`, or `no verdict: <reason>`; omitted when empty |
-| `CDHash` | string | Main executable's code-directory hash from `codesign`; with the bundle path, keys the Gatekeeper verdict and seal caches; omitted when unsigned |
+| `CDHash` | string | Main executable's code-directory hash from `codesign`; with the bundle path, keys the Gatekeeper verdict and seal caches (the seal cache also keys on a stat fingerprint of the bundle's files, so an edited resource is checked again); omitted when unsigned |
 
 !!! note "Change in #657"
     Snapshots taken before #657 recorded `HardenedRuntime=false` for apps whose

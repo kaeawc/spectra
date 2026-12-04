@@ -8,14 +8,20 @@
 //!
 //! Seal checks and real verdicts persist in a [`SealCache`] (Go's on-disk `SealCache`, the `seal`
 //! blob store) when [`super::Options::seal_cache`] is set, keyed by bundle path and CDHash, so a
-//! verdict the daemon's refresher assessed serves a later `inspect` in another process.
+//! verdict the daemon's refresher assessed serves a later `inspect` in another process. A seal
+//! entry is also keyed by a stat fingerprint of the bundle's files: editing a sealed resource
+//! leaves the CDHash alone, and Go's CDHash-only key served the old clean seal for 30 days.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::hostos::Unsupported;
 use spectra_base::proc::{Cmd, RunError};
@@ -40,7 +46,7 @@ const GATEKEEPER_TIMEOUT: Duration = Duration::from_secs(15);
 const SEAL_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How long a `codesign --verify` outcome is remembered (Go's `sealCacheTTL`): it is keyed by
-/// the CDHash, so a re-signed bundle misses anyway.
+/// the CDHash and the bundle's file fingerprint, so a re-signed or edited bundle misses anyway.
 pub const SEAL_CACHE_TTL: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 /// How long a real verdict is remembered (Go's `defaultGatekeeperTTL`).
@@ -102,9 +108,51 @@ fn cache_key(schema: &[u8], app_path: &str, cd_hash: &str) -> Vec<u8> {
     [schema, app_path.as_bytes(), &[0], cd_hash.as_bytes()].concat()
 }
 
-/// The seal entry's key (Go's `sealCacheKey`, schema `seal-v1`).
-pub fn seal_cache_key(app_path: &str, cd_hash: &str) -> Vec<u8> {
-    cache_key(b"seal-v1\0", app_path, cd_hash)
+/// The seal entry's key: Go's `sealCacheKey` preimage with the schema bumped to `seal-v2` and
+/// the bundle's [`bundle_fingerprint`] appended. Go's `seal-v1` entries are never read.
+pub fn seal_cache_key(app_path: &str, cd_hash: &str, fingerprint: &str) -> Vec<u8> {
+    [cache_key(b"seal-v2\0", app_path, cd_hash).as_slice(), &[0], fingerprint.as_bytes()].concat()
+}
+
+/// SHA-256 (hex) over every non-directory entry under `app_path`, sorted by path: its relative
+/// path, type, size, mtime, ctime and inode. Any write to a file inside the bundle changes its
+/// ctime, which no user can set back, so an edited resource misses the seal cache. Empty when
+/// the bundle root can't be listed, which leaves the seal unremembered.
+pub fn bundle_fingerprint(fs: &dyn Fs, app_path: &str) -> String {
+    let root = app_path.trim_end_matches('/');
+    if fs.read_dir(Path::new(root)).is_err() {
+        return String::new();
+    }
+    let mut rows: Vec<String> = Vec::new();
+    let mut stack = vec![root.to_string()];
+    while let Some(dir) = stack.pop() {
+        let Ok(children) = fs.read_dir(Path::new(&dir)) else {
+            rows.push(format!("{}\0unreadable", &dir[root.len()..]));
+            continue;
+        };
+        for c in children {
+            let p = format!("{dir}/{}", c.name);
+            if c.file_type == FileType::Dir {
+                stack.push(p);
+                continue;
+            }
+            let rel = &p[root.len()..];
+            rows.push(match fs.symlink_metadata(Path::new(&p)) {
+                Ok(fi) => format!("{rel}\0{:?}\0{}\0{:?}\0{:?}\0{}", fi.file_type, fi.len, fi.modified, fi.ctime, fi.ino),
+                Err(_) => format!("{rel}\0unstatable"),
+            });
+        }
+    }
+    rows.sort_unstable();
+    let mut h = Sha256::new();
+    for r in &rows {
+        h.update(r.as_bytes());
+        h.update(b"\n");
+    }
+    h.finalize().iter().fold(String::with_capacity(64), |mut out, b| {
+        let _ = write!(out, "{b:02x}");
+        out
+    })
 }
 
 /// The verdict entry's key (Go's `verdictCacheKey`, schema `spctl-v1`).
@@ -305,12 +353,14 @@ impl Detector<'_> {
         Likely { likely: likely.into(), source: source.into(), reason: String::new() }
     }
 
-    /// The remembered seal outcome for `app_path` at `cd_hash`, else `codesign --verify` (Go's
-    /// `verifySeal`). Inconclusive runs (timeout, cancellation, codesign missing) are not
-    /// remembered, nor is a bundle without a CDHash.
+    /// The remembered seal outcome for `app_path` at `cd_hash` and its current file fingerprint,
+    /// else `codesign --verify` (Go's `verifySeal`). Inconclusive runs (timeout, cancellation,
+    /// codesign missing) are not remembered, nor is a bundle without a CDHash or fingerprint.
     pub(crate) fn verify_seal(&self, app_path: &str, cd_hash: &str) -> Seal {
         let store = self.seal_cache.as_deref().filter(|_| !cd_hash.is_empty());
-        let key = seal_cache_key(app_path, cd_hash);
+        let fingerprint = store.map(|_| bundle_fingerprint(self.fs(), app_path)).unwrap_or_default();
+        let store = store.filter(|_| !fingerprint.is_empty());
+        let key = seal_cache_key(app_path, cd_hash, &fingerprint);
         if let Some(blob) = store.and_then(|s| s.get(&key))
             && let Ok(p) = serde_json::from_slice::<PersistedSeal>(&blob)
         {

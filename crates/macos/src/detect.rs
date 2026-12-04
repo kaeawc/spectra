@@ -44,8 +44,8 @@ use spectra_base::proc::{Cmd, Output, Runner};
 pub use gatekeeper::{
     GATEKEEPER_ERROR_CANCELED, GATEKEEPER_ERROR_TIMEOUT, GATEKEEPER_METHOD_SIGNATURE, GATEKEEPER_METHOD_SPCTL,
     GATEKEEPER_REASON_SEAL_INVALID, GATEKEEPER_REASON_SEAL_UNCHECKED, MemSealCache, Refresh as GatekeeperRefresh, SEAL_CACHE_TTL,
-    SealCache, VERDICT_TTL, VerdictCache, parse_signing_output, refresh_gatekeeper, refresh_signature, seal_cache_key, verdict_cache_key,
-    without_gatekeeper_assessment,
+    SealCache, VERDICT_TTL, VerdictCache, bundle_fingerprint, parse_signing_output, refresh_gatekeeper, refresh_signature, seal_cache_key,
+    verdict_cache_key, without_gatekeeper_assessment,
 };
 use markers::MarkerCache;
 use walk::{Flow, Visit};

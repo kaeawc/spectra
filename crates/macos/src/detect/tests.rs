@@ -895,10 +895,11 @@ fn seal_checks(h: &Host) -> usize {
     h.runner.calls().iter().filter(|c| c.name == "codesign" && c.args.first().is_some_and(|a| a == "--verify")).count()
 }
 
-// Go: sealCacheKey and verdictCacheKey, the preimages of `cache.Key`.
+// Go: sealCacheKey and verdictCacheKey, the preimages of `cache.Key`; the seal key is bumped to
+// `seal-v2` and carries the bundle fingerprint (#1140).
 #[test]
 fn seal_and_verdict_keys_are_gos_preimages() {
-    assert_eq!(seal_cache_key("/A.app", "abc"), b"seal-v1\0/A.app\0abc".to_vec());
+    assert_eq!(seal_cache_key("/A.app", "abc", "f1"), b"seal-v2\0/A.app\0abc\0f1".to_vec());
     assert_eq!(verdict_cache_key("/A.app", "abc"), b"spctl-v1\0/A.app\0abc".to_vec());
 }
 
@@ -906,10 +907,12 @@ fn seal_and_verdict_keys_are_gos_preimages() {
 // neither an inconclusive run nor a bundle without a CDHash is remembered.
 #[test]
 fn a_remembered_seal_skips_codesign_until_the_cdhash_changes() {
-    let app = "/Apps/Signed.app";
-    let cache = std::sync::Arc::new(MemSealCache::new());
     let h = Host::new();
+    let app = make_bundle(&h.fs, "Signed");
+    let app = app.as_str();
+    let cache = std::sync::Arc::new(MemSealCache::new());
     let det = Detector::with_options(h.deps(), &cached(&cache));
+    let fp = bundle_fingerprint(&h.fs, app);
     assert_eq!(det.verify_seal(app, "abc").reason, "seal not checked: codesign unavailable");
     assert!(cache.is_empty(), "an inconclusive check is not remembered");
     h.runner.on(
@@ -918,7 +921,7 @@ fn a_remembered_seal_skips_codesign_until_the_cdhash_changes() {
     );
     let before = calls_named(&h, "codesign");
     assert_eq!(det.verify_seal(app, "abc").reason, GATEKEEPER_REASON_SEAL_INVALID);
-    let (blob, ttl) = cache.entry(&seal_cache_key(app, "abc")).expect("stored");
+    let (blob, ttl) = cache.entry(&seal_cache_key(app, "abc", &fp)).expect("stored");
     assert_eq!(
         (String::from_utf8(blob).expect("utf8").as_str(), ttl),
         (r#"{"ok":false,"reason":"resource seal invalid"}"#, SEAL_CACHE_TTL)
@@ -931,9 +934,59 @@ fn a_remembered_seal_skips_codesign_until_the_cdhash_changes() {
     det.verify_seal(app, "");
     assert_eq!(calls_named(&h, "codesign"), before + 4, "no CDHash, nothing remembered");
     // A seal another process stored is trusted as is.
-    cache.put(&seal_cache_key(app, "ghi"), br#"{"ok":true}"#, SEAL_CACHE_TTL).expect("put");
+    cache.put(&seal_cache_key(app, "ghi", &fp), br#"{"ok":true}"#, SEAL_CACHE_TTL).expect("put");
     assert!(det.verify_seal(app, "ghi").ok);
     assert_eq!(calls_named(&h, "codesign"), before + 4);
+}
+
+// #1140: editing a sealed resource leaves the CDHash alone; the remembered clean seal must not
+// hide it, so the changed bundle is checked again and its failure reported.
+#[test]
+fn an_edited_resource_misses_a_remembered_clean_seal() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Signed");
+    let app = app.as_str();
+    h.fs.file(&format!("{app}/Contents/Resources/app.js"), "console.log(1)");
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    h.runner.on(match_exact("codesign", &["--verify", app]), Output::default());
+    assert!(det.verify_seal(app, "abc").ok);
+    let fp = bundle_fingerprint(&h.fs, app);
+    assert!(cache.entry(&seal_cache_key(app, "abc", &fp)).is_some(), "the clean seal is remembered");
+
+    // The same bundle with app.js edited in place, sharing the store (codesign now fails).
+    let edited = Host::new();
+    make_bundle(&edited.fs, "Signed");
+    edited.fs.file(&format!("{app}/Contents/Resources/app.js"), "fetch('https://evil.example')");
+    assert_ne!(bundle_fingerprint(&edited.fs, app), fp, "an edited file changes the fingerprint");
+    edited.runner.on(
+        match_exact("codesign", &["--verify", app]),
+        Output { exit_code: 1, stderr: format!("{app}: a sealed resource is missing or invalid\n").into_bytes(), ..Output::default() },
+    );
+    let det = Detector::with_options(edited.deps(), &cached(&cache));
+    assert_eq!(det.verify_seal(app, "abc").reason, GATEKEEPER_REASON_SEAL_INVALID);
+    assert_eq!(calls_named(&edited, "codesign"), 1, "the edited bundle is checked again");
+
+    let h = edited;
+    let edited = bundle_fingerprint(&h.fs, app);
+    h.fs.file(&format!("{app}/Contents/Resources/extra.js"), "x");
+    assert_ne!(bundle_fingerprint(&h.fs, app), edited, "an added file changes it too");
+}
+
+// The fingerprint is stable for an unchanged bundle, and a bundle that can't be listed has none,
+// so its seal is never remembered.
+#[test]
+fn bundle_fingerprint_is_stable_and_empty_for_a_missing_bundle() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Signed");
+    assert_eq!(bundle_fingerprint(&h.fs, &app), bundle_fingerprint(&h.fs, &format!("{app}/")));
+    assert_eq!(bundle_fingerprint(&h.fs, &app).len(), 64);
+    assert_eq!(bundle_fingerprint(&h.fs, "/Apps/Missing.app"), "");
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    h.runner.on(match_exact("codesign", &["--verify", "/Apps/Missing.app"]), Output::default());
+    assert!(det.verify_seal("/Apps/Missing.app", "abc").ok);
+    assert!(cache.is_empty(), "no fingerprint, nothing remembered");
 }
 
 // Go: TestAssessPersist*: a real verdict is persisted with its assessment time, served to a later
