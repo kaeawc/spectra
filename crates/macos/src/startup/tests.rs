@@ -11,7 +11,8 @@ use spectra_base::proc::{Output, RunError};
 
 use super::btm::parse_dump_btm;
 use super::btmstore::{
-    WELL_KNOWN_UUID_PREFIX, btm_disposition, btm_type_name, btm_uid, check_bplist, decode_btm_store, parse_generated_uid,
+    WELL_KNOWN_UUID_PREFIX, btm_disposition, btm_type_name, btm_uid, check_bplist, decode_btm_store, decode_btm_store_within,
+    parse_generated_uid,
 };
 use super::launchctl::{parse_domain_services, parse_print_disabled};
 use super::plistlabel::{ScanError, scan_plist_label};
@@ -1654,4 +1655,27 @@ fn system_scope_refusal_prints_sudo_commands_and_runs_nothing() {
         system_manual_commands("disable", "com.x", "/p"),
         vec!["sudo launchctl disable system/com.x", "sudo launchctl bootout system/com.x"]
     );
+}
+
+// Go: unmarshalBTM bounds the plist decode; a slow one is abandoned with the context's text.
+#[test]
+fn btm_decode_past_budget_is_abandoned() {
+    let (release, blocked) = std::sync::mpsc::channel::<()>();
+    let err = super::btmstore::unmarshal_with(b"x", std::time::Duration::from_millis(20), move |_| {
+        let _ = blocked.recv();
+        Ok(::plist::Value::Boolean(true))
+    })
+    .expect_err("timeout");
+    assert_eq!(err, "decode abandoned: context deadline exceeded");
+    // The abandoned thread holds nothing the caller needs; letting it go is harmless.
+    drop(release);
+}
+
+#[test]
+fn btm_decode_within_budget_still_succeeds() {
+    let store = fixture_store();
+    let slow = decode_btm_store_within(&store, 16, std::time::Duration::from_secs(10), &test_uid_for).expect("decode");
+    assert_eq!(slow, decode_btm_store(&store, 16, &test_uid_for).expect("decode"));
+    let err = super::btmstore::unmarshal_with(b"x", std::time::Duration::from_secs(10), |_| panic!("boom")).expect_err("panic");
+    assert_eq!(err, "decode panicked");
 }

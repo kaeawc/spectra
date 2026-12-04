@@ -282,6 +282,9 @@ pub struct Options {
     pub app_dirs: Option<Vec<String>>,
     /// The BTM store directory read without root ("" is the system's).
     pub btm_store_dir: String,
+    /// How long the BTM store's plist decode may take; `None` is
+    /// [`btmstore::BTM_DECODE_BUDGET`] (tests shrink it).
+    pub btm_decode_budget: Option<std::time::Duration>,
 }
 
 /// The seams a listing reads through.

@@ -1,4 +1,7 @@
 use std::sync::Mutex;
+use std::time::Duration;
+
+use jiff::Timestamp;
 
 use spectra_base::env::MapEnv;
 use spectra_base::proc::{Output, RunError};
@@ -338,4 +341,51 @@ fn go_run_error_texts() {
     assert_eq!(go_run_error("/usr/bin/sample", &enoent), "fork/exec /usr/bin/sample: no such file or directory");
     let timed = RunError::TimedOut { cmd: "x".into(), after: Duration::from_secs(1) };
     assert_eq!(go_run_error("/usr/bin/lsmp", &timed), "/usr/bin/lsmp: context deadline exceeded");
+}
+
+// Go shares one context deadline across sample and lsmp: the second tool gets what the first left.
+#[test]
+fn capture_shares_one_deadline_across_tools() {
+    use spectra_base::clock::FakeClock;
+    let clock = FakeClock::new(Timestamp::UNIX_EPOCH);
+    let r = runner(|c| {
+        if c.name == "/usr/bin/sample" {
+            clock.advance(Duration::from_secs(8));
+            out(SAMPLE_NO_PID)
+        } else {
+            out(LSMP.as_bytes())
+        }
+    });
+    let o = Options { timeout: Some(Duration::from_secs(10)), ..darwin(17874) };
+    capture_with_clock(&o, &r, &test_procs, &clock).expect("capture");
+    let timeouts: Vec<Option<Duration>> = r.1.lock().expect("lock").iter().map(|c| c.timeout).collect();
+    assert_eq!(timeouts, [Some(Duration::from_secs(10)), Some(Duration::from_secs(2))]);
+}
+
+// A tool started after the deadline never runs and fails with Go's context text.
+#[test]
+fn capture_tool_past_deadline_fails_like_go() {
+    use spectra_base::clock::FakeClock;
+    let clock = FakeClock::new(Timestamp::UNIX_EPOCH);
+    let r = runner(|c| {
+        if c.args.iter().any(|a| a == "/usr/bin/sample") {
+            clock.advance(Duration::from_secs(11));
+            out(SAMPLE_NO_PID)
+        } else {
+            out(LSMP.as_bytes())
+        }
+    });
+    let o = Options { timeout: Some(Duration::from_secs(10)), sudo: true, ..darwin(17874) };
+    let err = capture_with_clock(&o, &r, &test_procs, &clock).expect_err("past deadline");
+    assert_eq!(err, "lsmp pid 17874: /usr/bin/sudo: context deadline exceeded");
+    assert_eq!(r.1.lock().expect("lock").len(), 1);
+    // Without sudo the lsmp failure is swallowed, as for any lsmp error.
+    let r = runner(|c| {
+        clock.advance(Duration::from_secs(11));
+        if c.name == "/usr/bin/sample" { out(SAMPLE_NO_PID) } else { out(LSMP.as_bytes()) }
+    });
+    clock.set(Timestamp::UNIX_EPOCH);
+    let o = Options { timeout: Some(Duration::from_secs(10)), ..darwin(17874) };
+    capture_with_clock(&o, &r, &test_procs, &clock).expect("lsmp error swallowed");
+    assert_eq!(r.1.lock().expect("lock").len(), 1);
 }
