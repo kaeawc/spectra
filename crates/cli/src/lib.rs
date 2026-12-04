@@ -51,6 +51,8 @@ pub mod reports;
 pub mod rules;
 pub mod runtime;
 pub mod schedule;
+#[cfg(test)]
+mod schema_docs;
 pub mod services;
 pub mod snapshot;
 pub mod spawns;

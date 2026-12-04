@@ -14,10 +14,20 @@ A recursive field is listed for its first level only (for example lineage `tree.
 
 ## Stability
 
-The field lists are checked in. They were generated from the Go result types,
-and the Go test that compared them (`TestCommandResultSchemasMatchDocs`) was
-removed with the Go build ([#818](https://github.com/kaeawc/spectra/issues/818));
-until a Rust check replaces it, update the lists by hand when a field is added.
+The field lists are checked in and generated from the Rust result types. The
+test `schema_docs::command_result_schemas_match_docs` in `crates/cli/src/schema_docs.rs`
+serializes a fully filled sample of each schema's result type (every optional
+field set, every list and map holding one element) and fails when a list here
+differs, when a schema a command advertises has no sample or no block here, or
+when a block's version differs from the command's. After adding a field,
+regenerate the lists in place:
+
+```bash
+UPDATE_COMMAND_SCHEMAS=1 cargo test -p kae-spectra --lib schema_docs
+```
+
+A new result schema needs a sample in `crates/cli/src/schema_docs/samples.rs` and
+a `<!-- fields: NAME vN -->` marker followed by an empty `text` fence here.
 
 Removing or renaming a field, or changing its JSON type, is a breaking
 change: bump the version in `crates/cli/src/capabilities.rs` (and the `<!-- fields -->`
@@ -195,9 +205,6 @@ spotlight[].unsupported string
 spotlight[].volume object
 spotlight[].volume.detail string
 spotlight[].volume.mount_point string
-spotlight[].volume.progress object
-spotlight[].volume.progress.percent number
-spotlight[].volume.progress.phase string
 spotlight[].volume.status string
 spotlight[].volume_error string
 top_cpu array

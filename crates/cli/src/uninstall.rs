@@ -171,11 +171,11 @@ fn run_plan(cli: &mut Cli<'_>, args: &[String]) -> i32 {
 
 /// Go's `applyJSON`: the result with the apply error beside it.
 #[derive(Serialize)]
-struct ApplyJson<'a> {
+pub(crate) struct ApplyJson<'a> {
     #[serde(flatten)]
-    result: &'a ApplyResult,
+    pub(crate) result: &'a ApplyResult,
     #[serde(skip_serializing_if = "String::is_empty")]
-    error: String,
+    pub(crate) error: String,
 }
 
 fn run_apply(cli: &mut Cli<'_>, args: &[String]) -> i32 {
