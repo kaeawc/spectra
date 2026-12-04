@@ -95,6 +95,9 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Report, Error> {
                 rep.findings.extend(psi::assess_cgroup(&cg));
                 rep.cgroup = Some(cg);
             }
+            Err(e) if e.is_outside_namespace() => {
+                rep.notes.push(format!("pid {} is outside this cgroup namespace; cgroup accounting skipped", opts.pid));
+            }
             Err(e) if e.is_unavailable() => {
                 rep.notes.push(format!("pid {} is not on a cgroup v2 hierarchy; cgroup accounting skipped", opts.pid));
             }

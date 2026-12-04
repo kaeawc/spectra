@@ -34,15 +34,22 @@ pub const UNAVAILABLE: &str = "pressure data unavailable";
 pub struct Error {
     message: String,
     unavailable: bool,
+    outside_namespace: bool,
 }
 
 impl Error {
     fn new(message: impl Into<String>) -> Error {
-        Error { message: message.into(), unavailable: false }
+        Error { message: message.into(), unavailable: false, outside_namespace: false }
     }
 
     fn unavailable(context: impl fmt::Display) -> Error {
-        Error { message: format!("{context}: {UNAVAILABLE}"), unavailable: true }
+        Error { message: format!("{context}: {UNAVAILABLE}"), unavailable: true, outside_namespace: false }
+    }
+
+    /// Whether the process's cgroup sits above the reader's cgroup namespace root
+    /// (`0::/../..`), so its accounting can't be read from here; also [`Error::is_unavailable`].
+    pub fn is_outside_namespace(&self) -> bool {
+        self.outside_namespace
     }
 
     /// Whether the kernel simply does not expose this data.
@@ -256,7 +263,12 @@ pub fn read_cgroup(fs: &dyn Fs, proc_root: &str, cgroup_root: &str, pid: i64) ->
     let path = join(&[proc_root, &pid.to_string(), "cgroup"]);
     let data = fs.read(Path::new(&path)).map_err(|e| read_error(&format!("read cgroup of pid {pid}"), &path, &e))?;
     let Some(p) = v2_path(&data) else {
-        return Err(Error::unavailable(format_args!("pid {pid} has no cgroup v2 path")));
+        let mut e = Error::unavailable(format_args!("pid {pid} has no cgroup v2 path"));
+        e.outside_namespace = String::from_utf8_lossy(&data)
+            .split('\n')
+            .find_map(|line| line.strip_prefix("0::"))
+            .is_some_and(|p| escapes_root(&format!("/{}", p.trim())));
+        return Err(e);
     };
     read_cgroup_path(fs, cgroup_root, &p)
 }
