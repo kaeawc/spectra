@@ -21,8 +21,10 @@ use spectra_jvm::threadinspect::Snapshot as ThreadSnapshot;
 use spectra_macos::detect::{self, Result as DetectResult};
 use spectra_macos::services::{self, LaunchInventory};
 use spectra_macos::updates::{self, LogResult};
-use spectra_store::cache::{AsyncWriter, Stores, TtlStore};
-use spectra_store::snapshot::cached::{StorageKey, collect_storage_cached};
+use spectra_store::cache::{AsyncWriter, ShardedStore, Stores, TtlStore};
+use spectra_store::snapshot::cached::{
+    StorageKey, TOOLCHAIN_CACHE_TTL, ToolchainKey, collect_storage_cached, toolchain_cache_key, ttl_cached,
+};
 use spectra_store::snapshot::detect_cache::{DetectCache, detect_with_cache};
 use spectra_store::snapshot::footprint_cache::CollectFn;
 use spectra_store::snapshot::host::{HostSeams, collect_host};
@@ -60,6 +62,9 @@ struct Caches {
     seal: Option<Arc<dyn detect::SealCache>>,
     footprint: Arc<FootprintCache>,
     policy: FootprintPolicy,
+    /// Go's `ToolchainCache` and `StorageCache`: set only for [`Extras::ttl_caches`].
+    toolchain_ttl: Option<TtlStore>,
+    storage_ttl: Option<TtlStore>,
 }
 
 /// What `spectra rules` and the playbooks add to [`Options`] (Go's `buildLiveRulesSnapshot`
@@ -83,12 +88,15 @@ pub struct Extras {
     /// `JVMOpts.SampleNMT`): only the captures whose JVMs are saved as history samples set it, so
     /// the native-memory growth rule has a series to read.
     pub sample_nmt: bool,
+    /// Serve toolchains (5 min) and the storage volume state (30 s) from the on-disk TTL caches
+    /// (Go's `ToolchainCache` and `StorageCache`, which only `spectra rules` passed).
+    pub ttl_caches: bool,
 }
 
 impl Extras {
     /// What `spectra rules` adds to a live capture (Go's `buildLiveRulesSnapshot`).
     pub fn rules(thread_dump_pids: Vec<i64>) -> Extras {
-        Extras { thread_dump_pids, footprint: FootprintPolicy::AcceptStale, sample_nmt: true, ..Extras::default() }
+        Extras { thread_dump_pids, footprint: FootprintPolicy::AcceptStale, sample_nmt: true, ttl_caches: true, ..Extras::default() }
     }
 
     /// The capture of a long-lived server (Go's MCP `defaultSnapshotCollector`): no detect cache,
@@ -183,7 +191,15 @@ fn open_caches(ctx: &Ctx, opts: &Options, extras: &Extras, served: Option<&Serve
     let policy = if opts.fresh { FootprintPolicy::Refresh } else { extras.footprint };
     let policy = served.map_or(policy, |s| s.policy(policy));
     let seal = stores.as_ref().map(|stores| crate::cache::seal_store(ctx, stores));
-    Some(Caches { stores, detect_writer, seal, footprint, policy })
+    let ttl = |store: &Arc<ShardedStore>| {
+        let ttl = TtlStore::new(Arc::clone(store), None);
+        ttl.set_clock(Arc::clone(&ctx.clock));
+        ttl
+    };
+    let ttl_stores = stores.as_ref().filter(|_| extras.ttl_caches);
+    let toolchain_ttl = ttl_stores.map(|s| ttl(&s.toolchain));
+    let storage_ttl = ttl_stores.map(|s| ttl(&s.storage));
+    Some(Caches { stores, detect_writer, seal, footprint, policy, toolchain_ttl, storage_ttl })
 }
 
 /// The footprint cache over the storage store (in memory only without one), walking with `walk`.
@@ -284,7 +300,17 @@ impl Collectors for CtxCollectors<'_> {
     }
 
     fn toolchains(&self) -> Toolchains {
-        crate::toolchain::collect(self.ctx, &crate::toolchain::Options::default())
+        let live = || crate::toolchain::collect(self.ctx, &crate::toolchain::Options::default());
+        let Some(ttl) = self.caches.and_then(|c| c.toolchain_ttl.as_ref()) else { return live() };
+        let key = ToolchainKey { home: self.ctx.env.var("HOME").unwrap_or_default(), ..ToolchainKey::default() };
+        ttl_cached(
+            Some(ttl),
+            &toolchain_cache_key(&key),
+            TOOLCHAIN_CACHE_TTL,
+            &|blob| serde_json::from_slice(blob).ok(),
+            &|t| spectra_base::gojson::to_vec(t).ok(),
+            &live,
+        )
     }
 
     fn power(&self) -> PowerState {
@@ -317,8 +343,13 @@ impl Collectors for CtxCollectors<'_> {
 
     fn storage(&self) -> StorageState {
         let Some(c) = self.caches else { return self.storage_live(false) };
-        let key = StorageKey { os: self.os(), home: self.ctx.env.var("HOME").unwrap_or_default(), ..StorageKey::default() };
-        collect_storage_cached(&key, &|skip| self.storage_live(skip), None, Some(&c.footprint), c.policy)
+        let key = StorageKey {
+            os: self.os(),
+            home: self.ctx.env.var("HOME").unwrap_or_default(),
+            include_snapshots: self.storage_snapshots,
+            ..StorageKey::default()
+        };
+        collect_storage_cached(&key, &|skip| self.storage_live(skip), c.storage_ttl.as_ref(), Some(&c.footprint), c.policy)
     }
 
     fn services(&self) -> Result<LaunchInventory, String> {
