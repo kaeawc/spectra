@@ -1405,10 +1405,22 @@ pub fn ip_string(ip: &IpAddr) -> String {
 /// The DER of every `CERTIFICATE` block in PEM `data` (Go's `pem.Decode` loop): blocks of other
 /// types and blocks whose body is not base64 are skipped.
 pub fn pem_certificates(data: &[u8]) -> Vec<Vec<u8>> {
-    pem_blocks(data).into_iter().filter(|(t, _)| t == "CERTIFICATE").map(|(_, der)| der).collect()
+    pem_blocks(data).into_iter().filter(|b| b.kind == "CERTIFICATE").map(|b| b.der).collect()
 }
 
-fn pem_blocks(data: &[u8]) -> Vec<(String, Vec<u8>)> {
+/// The `CERTIFICATE` blocks Go's `CertPool.AppendCertsFromPEM` takes: as [`pem_certificates`],
+/// minus blocks that carry headers (`Proc-Type: ...`), which Go skips.
+pub fn pem_pool_certificates(data: &[u8]) -> Vec<Vec<u8>> {
+    pem_blocks(data).into_iter().filter(|b| b.kind == "CERTIFICATE" && !b.headers).map(|b| b.der).collect()
+}
+
+struct PemBlock {
+    kind: String,
+    headers: bool,
+    der: Vec<u8>,
+}
+
+fn pem_blocks(data: &[u8]) -> Vec<PemBlock> {
     use base64::Engine as _;
     let text = String::from_utf8_lossy(data);
     let mut out = Vec::new();
@@ -1420,12 +1432,13 @@ fn pem_blocks(data: &[u8]) -> Vec<(String, Vec<u8>)> {
         let body_start = &after[type_end + 5..];
         let end_marker = format!("-----END {kind}-----");
         let Some(end) = body_start.find(&end_marker) else { break };
+        let headers = body_start[..end].lines().any(|l| l.contains(':'));
         let body: String =
             body_start[..end].lines().filter(|l| !l.contains(':')).flat_map(|l| l.chars()).filter(|c| !c.is_whitespace()).collect();
         rest = &body_start[end + end_marker.len()..];
         // Go's `pem.Decode` skips a block whose body is not base64 and goes on with the next.
         if let Ok(der) = base64::engine::general_purpose::STANDARD.decode(body.as_bytes()) {
-            out.push((kind, der));
+            out.push(PemBlock { kind, headers, der });
         }
     }
     out

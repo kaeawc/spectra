@@ -9,7 +9,7 @@ use spectra_base::env::Env;
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::goerr::path_error;
 
-use super::x509::{Certificate, pem_certificates};
+use super::x509::{Certificate, pem_pool_certificates};
 
 /// Go's `certFiles` on Linux, in order; the first that reads wins.
 pub const CERT_FILES: &[&str] = &[
@@ -82,7 +82,8 @@ fn is_same_dir_symlink(fs: &dyn Fs, path: &Path) -> bool {
     fs.read_link(path).is_ok_and(|target| !target.to_string_lossy().contains('/'))
 }
 
-/// Go's `CertPool.AppendCertsFromPEM`: certificates that do not parse are skipped.
+/// Go's `CertPool.AppendCertsFromPEM`: blocks with headers and certificates that do not parse
+/// are skipped.
 fn append_pem(roots: &mut Vec<Vec<u8>>, data: &[u8]) {
-    roots.extend(pem_certificates(data).into_iter().filter(|der| Certificate::parse(der).is_ok()));
+    roots.extend(pem_pool_certificates(data).into_iter().filter(|der| Certificate::parse(der).is_ok()));
 }

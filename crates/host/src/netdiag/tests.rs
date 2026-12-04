@@ -465,6 +465,15 @@ fn system_roots_take_the_first_bundle_then_the_directories() {
 }
 
 #[test]
+fn system_roots_skip_pem_blocks_with_headers() {
+    // Go's AppendCertsFromPEM ignores a CERTIFICATE block that carries headers.
+    let headered = pem("old-root").replacen("-----\n", "-----\nProc-Type: 4,ENCRYPTED\n\n", 1);
+    let bundle = format!("{headered}{}", pem("root"));
+    let fs = crate::testfs::MapFs::new([("/etc/ssl/cert.pem", bundle.as_str())]);
+    assert_eq!(sysroots::load(&fs, &spectra_base::env::MapEnv::default()), Ok(vec![cert("root").raw]));
+}
+
+#[test]
 fn system_roots_follow_ssl_cert_file_and_dir() {
     let (root, edge, old) = (pem("root"), pem("edge-root"), pem("old-root"));
     let fs = crate::testfs::MapFs::new([
@@ -504,7 +513,7 @@ fn system_roots_fail_with_the_first_real_error() {
 #[test]
 fn live_linux_verification_uses_go_chain_building_over_system_roots() {
     let bundle: String = ["root", "edge-root", "old-root"].iter().map(|n| pem(n)).collect();
-    let fs = crate::testfs::MapFs::new([("/etc/ssl/certs/ca-certificates.crt", bundle.as_str())]);
+    let fs = crate::testfs::MapFs::new([("/etc/ssl/cert.pem", bundle.as_str())]);
     let roots = sysroots::load(&fs, &spectra_base::env::MapEnv::default());
     let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
     let check = |chain: &[&str], host: &str| {
