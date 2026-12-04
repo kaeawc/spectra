@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Notes Pro                     SwiftUI                   Swift           Sparkle     high
     id: com.notespro.mac  version: 2.0
-    arch: arm64  size: 8 KB
+    arch: arm64  size: 8 KiB
     team: ABCDE12345
     security: hardened-runtime, sandboxed
     entitlements: app-sandbox, network.client
@@ -17,6 +17,6 @@ Notes Pro                     SwiftUI                   Swift           Sparkle 
     xpc services (2): Indexer, Renderer
     plugins (2): Share.appex, Widget.appex
     login items (1): org.helper.notes (daemon, keep-alive)
-    running: 2 processes, 39 MB RSS, uptime 4d4h
-    storage: 5 MB total — containers 5 MB, groupcontainers 12 KB, http 8 KB, prefs 900 B
+    running: 2 processes, 39 MiB RSS, uptime 4d4h
+    storage: 5 MiB total — containers 5 MiB, groupcontainers 12 KiB, http 8 KiB, prefs 900 B
     · links SwiftUI.framework

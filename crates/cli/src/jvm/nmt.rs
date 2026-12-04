@@ -187,8 +187,8 @@ fn first<T>(rows: &[T], top: i64) -> &[T] {
 
 /// Go's `printNMTSummary`.
 pub fn write_summary(w: &mut dyn Write, b: &Breakdown, top: i64) -> io::Result<()> {
-    writeln!(w, "Native memory: reserved {} KB, committed {} KB", b.total_reserved_kib, b.total_committed_kib)?;
-    writeln!(w, "  {:<28} {:>14} {:>14}", "CATEGORY", "RESERVED KB", "COMMITTED KB")?;
+    writeln!(w, "Native memory: reserved {} KiB, committed {} KiB", b.total_reserved_kib, b.total_committed_kib)?;
+    writeln!(w, "  {:<28} {:>14} {:>14}", "CATEGORY", "RESERVED KiB", "COMMITTED KiB")?;
     for c in first(&b.categories, top) {
         writeln!(w, "  {:<28} {:14} {:14}", c.name, c.reserved_kib, c.committed_kib)?;
     }
@@ -202,7 +202,7 @@ pub fn write_sites(w: &mut dyn Write, sites: &[CallSite], top: i64) -> io::Resul
     }
     writeln!(w, "\nTop call sites by committed size ({} total):", sites.len())?;
     for (i, s) in first(sites, top).iter().enumerate() {
-        writeln!(w, "  {:2}. {:<6} {:<20} reserved {} KB, committed {} KB", i + 1, s.kind, s.category, s.reserved_kib, s.committed_kib)?;
+        writeln!(w, "  {:2}. {:<6} {:<20} reserved {} KiB, committed {} KiB", i + 1, s.kind, s.category, s.reserved_kib, s.committed_kib)?;
         write_frames(w, &s.frames)?;
     }
     Ok(())
@@ -219,7 +219,7 @@ fn write_frames(w: &mut dyn Write, frames: &[String]) -> io::Result<()> {
 pub fn write_diff(w: &mut dyn Write, d: &Diff, top: i64) -> io::Result<()> {
     writeln!(
         w,
-        "Native memory change: reserved {:+} KB ({} -> {}), committed {:+} KB ({} -> {})",
+        "Native memory change: reserved {:+} KiB ({} -> {}), committed {:+} KiB ({} -> {})",
         d.delta_reserved_kib,
         d.before_reserved_kib,
         d.after_reserved_kib,
@@ -227,7 +227,7 @@ pub fn write_diff(w: &mut dyn Write, d: &Diff, top: i64) -> io::Result<()> {
         d.before_committed_kib,
         d.after_committed_kib
     )?;
-    writeln!(w, "  {:<28} {:>16} {:>16} {:>14}", "CATEGORY", "+COMMITTED KB", "+RESERVED KB", "COMMITTED KB")?;
+    writeln!(w, "  {:<28} {:>16} {:>16} {:>14}", "CATEGORY", "+COMMITTED KiB", "+RESERVED KiB", "COMMITTED KiB")?;
     for c in first(&d.categories, top) {
         writeln!(w, "  {:<28} {:+16} {:+16} {:14}", c.name, c.delta_committed_kib, c.delta_reserved_kib, c.after_committed_kib)?;
     }
@@ -243,7 +243,7 @@ pub fn write_site_deltas(w: &mut dyn Write, sites: &[CallSiteDelta], top: i64) -
     for (i, s) in first(sites, top).iter().enumerate() {
         writeln!(
             w,
-            "  {:2}. {:<6} {:<20} committed {:+} KB ({} -> {})",
+            "  {:2}. {:<6} {:<20} committed {:+} KiB ({} -> {})",
             i + 1,
             s.kind,
             s.category,

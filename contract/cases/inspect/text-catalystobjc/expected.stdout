@@ -1,5 +1,5 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 CatalystObjC                  MacCatalyst               Swift                       high
-    arch:   size: 8 KB
+    arch:   size: 8 KiB
     · links UIKit from /System/iOSSupport (Catalyst)

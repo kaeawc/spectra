@@ -1,17 +1,17 @@
 Sampling nettop every 1s for 2s (Ctrl-C to stop early)
-    1.0s  in     1.0 MB/s  out    20.6 KB/s  3 active
-    2.0s  in     2.0 MB/s  out    14.6 KB/s  3 active
+    1.0s  in    1.0 MiB/s  out   20.6 KiB/s  3 active
+    2.0s  in    2.0 MiB/s  out   14.6 KiB/s  3 active
 
 Network top over 2.0s (3 samples, basis nettop)
-  total: in 3 MB (avg 1.5 MB/s)  out 35 KB (avg 17.6 KB/s)  peak 2.0 MB/s  4 active process(es)
+  total: in 3 MiB (avg 1.5 MiB/s)  out 35 KiB (avg 17.6 KiB/s)  peak 2.0 MiB/s  4 active process(es)
 
       PID  COMMAND               USER               IN        OUT       AVG IN      AVG OUT      PEAK IN     PEAK OUT  REMOTES (open at end of window)
-      400  Google Chrome H       user             3 MB      29 KB     1.5 MB/s    14.6 KB/s     2.0 MB/s    19.5 KB/s  142.250.80.46:443 142.250.80.47:443
+      400  Google Chrome H       user            3 MiB     29 KiB    1.5 MiB/s   14.6 KiB/s    2.0 MiB/s   19.5 KiB/s  142.250.80.46:443 142.250.80.47:443
            cwd /Users/user/my project
-      401  Google Chrome Helpe…  user             5 KB       5 KB     2.4 KB/s     2.4 KB/s     4.9 KB/s     4.9 KB/s  
-      730  node                  user             3 KB     1000 B     1.5 KB/s      500 B/s     2.9 KB/s     1000 B/s  [2606:4700:4700::1111]:443 104.16.0.1:443
+      401  Google Chrome Helpe…  user            5 KiB      5 KiB    2.4 KiB/s    2.4 KiB/s    4.9 KiB/s    4.9 KiB/s  
+      730  node                  user            3 KiB     1000 B    1.5 KiB/s      500 B/s    2.9 KiB/s     1000 B/s  [2606:4700:4700::1111]:443 104.16.0.1:443
            cwd /Users/user/tools
-      710  java                  user             1 KB      100 B      600 B/s       50 B/s      700 B/s      100 B/s  
+      710  java                  user            1 KiB      100 B      600 B/s       50 B/s      700 B/s      100 B/s  
            cwd /Users/user/app
 
   started using the network after the first interval: Google Chrome H (401)

@@ -30,11 +30,11 @@ fn human() {
     assert_eq!(
         out,
         "=== vmmap composition (pid 4012) ===
-footprint: 2 MB (peak 2 MB)
+footprint: 2 MiB (peak 2 MiB)
   REGION                            VIRTUAL   RESIDENT      DIRTY    SWAPPED
-  MALLOC_SMALL                        40 MB     304 KB     304 KB        0 B
-  Stack                                8 MB      32 KB      32 KB        0 B
-  TOTAL                              929 MB     264 MB       2 MB        0 B
+  MALLOC_SMALL                       40 MiB    304 KiB    304 KiB        0 B
+  Stack                               8 MiB     32 KiB     32 KiB        0 B
+  TOTAL                             929 MiB    264 MiB      2 MiB        0 B
 "
     );
 }

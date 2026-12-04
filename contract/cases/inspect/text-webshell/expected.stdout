@@ -1,6 +1,6 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 WebShell                      WKWebView wrapper         ObjC                        medium
-    arch: x86_64  size: 12 KB
+    arch: x86_64  size: 12 KiB
     · links AppKit + WebKit (Tauri suspect)
     · bundled web assets (index.html) under Resources/

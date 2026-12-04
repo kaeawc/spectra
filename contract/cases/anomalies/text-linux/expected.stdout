@@ -1,3 +1,3 @@
 Process RSS anomalies vs rolling baseline (2):
-  pid 101 (python3) RSS 879 MB is +62904.8σ vs baseline (~24 MB, 7 samples)
-  pid 102 (node) RSS 1 MB is -738.1σ vs baseline (~100 MB, 7 samples)
+  pid 101 (python3) RSS 879 MiB is +62904.8σ vs baseline (~24 MiB, 7 samples)
+  pid 102 (node) RSS 1 MiB is -738.1σ vs baseline (~100 MiB, 7 samples)

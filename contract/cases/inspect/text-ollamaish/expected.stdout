@@ -1,6 +1,6 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 Ollamaish                     Go+WebKit                 Go                          high
-    arch: arm64  size: 8 KB
+    arch: arm64  size: 8 KiB
     · links AppKit + WebKit (Tauri suspect)
     · __go_buildinfo section present

@@ -573,7 +573,7 @@
           {
             "rule_id": "jvm-heap-vs-system",
             "severity": "high",
-            "message": "-Xmx12288MB is 75% of system RAM (16384MB). Swap thrashing likely under GC pressure.",
+            "message": "-Xmx12288MiB is 75% of system RAM (16384MiB). Swap thrashing likely under GC pressure.",
             "fix": "Reduce -Xmx, or if this is intentional ensure sufficient swap headroom.",
             "subject": "PID 101 (com.example.Server)"
           },
@@ -699,21 +699,21 @@
           {
             "rule_id": "jvm-heap-vs-system",
             "severity": "medium",
-            "message": "-Xmx12288MB is 75% of system RAM (16384MB). High but expected for this app; ensure swap headroom.",
+            "message": "-Xmx12288MiB is 75% of system RAM (16384MiB). High but expected for this app; ensure swap headroom.",
             "fix": "Reduce -Xmx, or if this is intentional ensure sufficient swap headroom.",
             "subject": "PID 102 (com.intellij.idea.Main)"
           },
           {
             "rule_id": "jvm-metaspace-pressure",
             "severity": "medium",
-            "message": "Compressed class space is 93% of the -XX:CompressedClassSpaceSize ceiling (2MB); approaching OutOfMemoryError: Compressed class space.",
+            "message": "Compressed class space is 93% of the -XX:CompressedClassSpaceSize ceiling (2MiB); approaching OutOfMemoryError: Compressed class space.",
             "fix": "Raise -XX:CompressedClassSpaceSize, or investigate a classloader leak.",
             "subject": "PID 101 (com.example.Server) (Compressed class space)"
           },
           {
             "rule_id": "jvm-metaspace-pressure",
             "severity": "medium",
-            "message": "Metaspace is 93% of the -XX:MaxMetaspaceSize ceiling (20MB); approaching OutOfMemoryError: Metaspace.",
+            "message": "Metaspace is 93% of the -XX:MaxMetaspaceSize ceiling (20MiB); approaching OutOfMemoryError: Metaspace.",
             "fix": "Raise -XX:MaxMetaspaceSize, or investigate a classloader leak (loaded-class count rising after workload quiescence).",
             "subject": "PID 101 (com.example.Server) (Metaspace)"
           },

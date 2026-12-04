@@ -496,16 +496,7 @@ pub fn truncate_list(items: &[String], n: usize) -> String {
 
 /// Go's `humanSize`.
 pub fn human_size(n: i64) -> String {
-    const K: i64 = 1024;
-    if n >= K * K * K {
-        format!("{:.1} GB", n as f64 / (K * K * K) as f64)
-    } else if n >= K * K {
-        format!("{:.0} MB", n as f64 / (K * K) as f64)
-    } else if n >= K {
-        format!("{:.0} KB", n as f64 / K as f64)
-    } else {
-        format!("{n} B")
-    }
+    crate::units::iec(n)
 }
 
 /// What `spectra list` reports: [`collect`] over every `.app` under `/Applications` and

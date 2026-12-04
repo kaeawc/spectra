@@ -98,7 +98,7 @@ fn renders_causes_and_trend() {
     let out = run_with(WithDaemon(Some(watch())), &[]);
     assert_eq!(
         out,
-        "Why this Mac may be slow right now:\n1) [high] Memory pressure is critical\n     swap in use: 0 MB of 0 MB \u{2014} the machine is out of RAM headroom\n2) [medium] High load\n     busy\nTrend: load 4.00/0.00/0.00; memory pressure elevated in the last 5 min\n"
+        "Why this Mac may be slow right now:\n1) [high] Memory pressure is critical\n     swap in use: 0 MiB of 0 MiB \u{2014} the machine is out of RAM headroom\n2) [medium] High load\n     busy\nTrend: load 4.00/0.00/0.00; memory pressure elevated in the last 5 min\n"
     );
 }
 

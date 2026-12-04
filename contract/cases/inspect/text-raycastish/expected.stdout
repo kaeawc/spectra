@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Raycastish                    Native (Rust)             Rust                        high
     id: com.raycastish.app  version: 
-    arch: arm64  size: 12 KB
+    arch: arm64  size: 12 KiB
     team: ABCDE12345
     security: hardened-runtime
     gatekeeper: likely not accepted: signature invalid: code has no resources but signature indicates they must be present (from signature; not assessed)

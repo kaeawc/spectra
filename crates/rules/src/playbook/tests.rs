@@ -126,7 +126,7 @@ fn analyze_fseventsd_leak_incident() {
     assert_eq!(report.remediation, FSEVENTSD_LEAK_REMEDIATION);
     assert_eq!(
         report.finding,
-        "backup.destinationless_scheduler_leak matched: fseventsd RSS 14.0 GB, swap 47%, TM destinations 0, backupd-auto loaded=true, MSUPrepare snapshot=true, backupd errors=2."
+        "backup.destinationless_scheduler_leak matched: fseventsd RSS 14.0 GiB, swap 47%, TM destinations 0, backupd-auto loaded=true, MSUPrepare snapshot=true, backupd errors=2."
     );
     assert_eq!(report.signals.fs_snapshot_list_failed, 1);
 }
@@ -143,8 +143,8 @@ fn analyze_fseventsd_leak_healthy_exits_at_memory() {
 
 #[test]
 fn formats_bytes_and_error_rates() {
-    assert_eq!(format_bytes(14 * 1024 * 1024 * 1024), "14.0 GB");
-    assert_eq!(format_bytes(300 * 1024 * 1024), "300 MB");
+    assert_eq!(format_bytes(14 * 1024 * 1024 * 1024), "14.0 GiB");
+    assert_eq!(format_bytes(300 * 1024 * 1024), "300 MiB");
     assert_eq!(format_bytes(512), "512 B");
     assert_eq!(format_backupd_error_rate(36, GoDuration(24 * 3_600_000_000_000)), "36 errors / 24h0m0s (= 1.5/h)");
     assert_eq!(format_backupd_error_rate(3, GoDuration(0)), "3 errors");

@@ -1,5 +1,5 @@
 === retained-size analysis: dumps/widget105.hprof ===
-total heap (shallow): 2 KB | reachable: 0 B across 0 objects
+total heap (shallow): 2 KiB | reachable: 0 B across 0 objects
 
 Top objects by retained size:
       RETAINED    %HEAP  CLASS (object id)                       

@@ -208,5 +208,5 @@ pub fn write_topology(w: &mut dyn Write, t: &Topology) -> io::Result<()> {
 }
 
 fn mib(kib: i64) -> String {
-    format!("{} MB", kib / 1024)
+    format!("{} MiB", kib / 1024)
 }

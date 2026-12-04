@@ -3,7 +3,7 @@ Server version  8.4.0
 Database        orders
 User            app@%
 Read-only       true
-Size            50 MB
+Size            50 MiB
 Connections     4 / 151
 
 Schemas:

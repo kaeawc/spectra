@@ -1,7 +1,7 @@
 === leak suspects: dumps/sessions.hprof ===
-reachable heap: 31 KB across 63 objects (threshold 10.0%)
+reachable heap: 31 KiB across 63 objects (threshold 10.0%)
 
-Suspect 1: com.acme.Session — 31 KB (100.0%)
+Suspect 1: com.acme.Session — 31 KiB (100.0%)
   30 instances of com.acme.Session together retain 30.7 KiB (100.0% of the reachable heap); none is dominated by another object, so each is held directly by GC roots or shared referrers. Largest instance path: [jni_global] com.acme.Session (0x64).
   path from GC root [jni_global]:
       com.acme.Session (0x64)

@@ -511,11 +511,11 @@ fn write_refs(w: &mut dyn Write, label: &str, refs: &[Ref]) -> io::Result<()> {
 pub fn human_rate(r: f64) -> String {
     const K: f64 = 1024.0;
     if r >= K * K * K {
-        format!("{:.1} GB/s", r / (K * K * K))
+        format!("{:.1} GiB/s", r / (K * K * K))
     } else if r >= K * K {
-        format!("{:.1} MB/s", r / (K * K))
+        format!("{:.1} MiB/s", r / (K * K))
     } else if r >= K {
-        format!("{:.1} KB/s", r / K)
+        format!("{:.1} KiB/s", r / K)
     } else {
         format!("{r:.0} B/s")
     }
@@ -523,16 +523,7 @@ pub fn human_rate(r: f64) -> String {
 
 /// Go's `humanSize` (`cmd/spectra/inspect.go`).
 pub fn human_size(n: i64) -> String {
-    const K: i64 = 1024;
-    if n >= K * K * K {
-        format!("{:.1} GB", n as f64 / (K * K * K) as f64)
-    } else if n >= K * K {
-        format!("{:.0} MB", n as f64 / (K * K) as f64)
-    } else if n >= K {
-        format!("{:.0} KB", n as f64 / K as f64)
-    } else {
-        format!("{n} B")
-    }
+    crate::units::iec(n)
 }
 
 /// What `spectra network top` reports: processes ranked by the bytes they moved over the window,

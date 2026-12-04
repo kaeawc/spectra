@@ -1,9 +1,9 @@
 === leak suspects: dumps/cache.hprof ===
-reachable heap: 51 KB across 127 objects (threshold 10.0%)
+reachable heap: 51 KiB across 127 objects (threshold 10.0%)
 
-Suspect 1: class com.acme.Cache — 51 KB (99.7%)
+Suspect 1: class com.acme.Cache — 51 KiB (99.7%)
   class com.acme.Cache (0x1) retains 50.8 KiB (99.7% of the reachable heap). Memory accumulates in [Lcom.acme.Entry; (0x65), which retains 50.8 KiB across 50 directly dominated objects. Shortest path from a GC root: [sticky_class] class com.acme.Cache (0x1) → com.acme.Map (0x64) → [Lcom.acme.Entry; (0x65).
-  accumulation point: [Lcom.acme.Entry; (0x65) retains 51 KB, directly dominating 50 objects
+  accumulation point: [Lcom.acme.Entry; (0x65) retains 51 KiB, directly dominating 50 objects
   path from GC root [sticky_class]:
       class com.acme.Cache (0x1)
     → com.acme.Map (0x64)

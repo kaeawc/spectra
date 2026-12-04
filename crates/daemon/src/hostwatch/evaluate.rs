@@ -53,7 +53,7 @@ fn eval_load(c: &Config, w: &[Sample], s: &Sample) -> Vec<Condition> {
 
 fn eval_memory(c: &Config, w: &[Sample], s: &Sample) -> Vec<Condition> {
     let mut out = Vec::new();
-    let swap = format!("swap {:.0} MB", s.swap_used_mb);
+    let swap = format!("swap {:.0} MiB", s.swap_used_mb);
     if s.memory_pressure == "critical" {
         out.push(Condition::new("memory.pressure", "critical", "Memory pressure is critical", swap));
     } else if sustained(w, c.memory.warn_sustain, |x| x.memory_pressure == "warn") {
@@ -68,7 +68,7 @@ fn eval_memory(c: &Config, w: &[Sample], s: &Sample) -> Vec<Condition> {
                 "memory.swap_growth",
                 "warn",
                 "Swap growing quickly",
-                format!("swap grew {:.0} MB", s.swap_used_mb - x.swap_used_mb),
+                format!("swap grew {:.0} MiB", s.swap_used_mb - x.swap_used_mb),
             ));
             break;
         }

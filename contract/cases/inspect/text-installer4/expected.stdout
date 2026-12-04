@@ -1,7 +1,7 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 Installer4                    Swing                     JVM             install4j   high
-    arch:   size: 8 KB
+    arch:   size: 8 KiB
     java jars: 1
     · bundled JVM at Contents/jre
     · install4j launcher

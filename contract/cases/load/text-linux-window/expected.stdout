@@ -5,27 +5,27 @@ cgroup   v2 /agent.slice/job.scope  cpu quota 2.00  memory limit 8.0 GiB (4.0 av
 cgroup   cpu ADMIT  psi cpu 12.50%  quota 2.00
 cpu      measured over a 500 ms window
 cause    roots  worktree lane1 under /home/user/wts leads the CPU table
-top-cpu     101  100.0% cpu       96 MB  go  /home/user/wts/lane1
-top-cpu     201   80.0% cpu       96 MB  swift-frontend  /home/user/actions-runner/_work/app/app
-top-cpu     111   60.0% cpu       96 MB  qemu-system-x86_64  /
-top-cpu     102   40.0% cpu       96 MB  node  /home/user/wts/lane2
-top-cpu     110    4.0% cpu       96 MB  emulator  /
-top-rss       1    0.0% cpu       96 MB  init  /
-top-rss     100    2.0% cpu       96 MB  bash  /home/user/wts/lane1
-top-rss     101  100.0% cpu       96 MB  go  /home/user/wts/lane1
-top-rss     102   40.0% cpu       96 MB  node  /home/user/wts/lane2
-top-rss     110    4.0% cpu       96 MB  emulator  /
-family   100.0% cpu       96 MB    1 procs  go (other)
-family    80.0% cpu      192 MB    2 procs  GitHub Actions runner (ci-runner)
-family    64.0% cpu      192 MB    2 procs  Emulator (qemu) (emulator)
-family    40.0% cpu       96 MB    1 procs  node (other)
-family     2.0% cpu       96 MB    1 procs  bash (other)
-dir      102.0% cpu      192 MB    2 procs  /home/user/wts/lane1
-dir       80.0% cpu       96 MB    1 procs  /home/user/actions-runner/_work/app/app
-dir       64.0% cpu      288 MB    3 procs  /
-dir       40.0% cpu       96 MB    1 procs  /home/user/wts/lane2
-dir        0.0% cpu       96 MB    1 procs  /home/user/actions-runner
-dir        0.0% cpu       96 MB    1 procs  unknown (cwd unreadable)
+top-cpu     101  100.0% cpu       96 MiB  go  /home/user/wts/lane1
+top-cpu     201   80.0% cpu       96 MiB  swift-frontend  /home/user/actions-runner/_work/app/app
+top-cpu     111   60.0% cpu       96 MiB  qemu-system-x86_64  /
+top-cpu     102   40.0% cpu       96 MiB  node  /home/user/wts/lane2
+top-cpu     110    4.0% cpu       96 MiB  emulator  /
+top-rss       1    0.0% cpu       96 MiB  init  /
+top-rss     100    2.0% cpu       96 MiB  bash  /home/user/wts/lane1
+top-rss     101  100.0% cpu       96 MiB  go  /home/user/wts/lane1
+top-rss     102   40.0% cpu       96 MiB  node  /home/user/wts/lane2
+top-rss     110    4.0% cpu       96 MiB  emulator  /
+family   100.0% cpu       96 MiB    1 procs  go (other)
+family    80.0% cpu      192 MiB    2 procs  GitHub Actions runner (ci-runner)
+family    64.0% cpu      192 MiB    2 procs  Emulator (qemu) (emulator)
+family    40.0% cpu       96 MiB    1 procs  node (other)
+family     2.0% cpu       96 MiB    1 procs  bash (other)
+dir      102.0% cpu      192 MiB    2 procs  /home/user/wts/lane1
+dir       80.0% cpu       96 MiB    1 procs  /home/user/actions-runner/_work/app/app
+dir       64.0% cpu      288 MiB    3 procs  /
+dir       40.0% cpu       96 MiB    1 procs  /home/user/wts/lane2
+dir        0.0% cpu       96 MiB    1 procs  /home/user/actions-runner
+dir        0.0% cpu       96 MiB    1 procs  unknown (cwd unreadable)
 devices  1 booted (0 simulators, 1 emulators), 0 in the last 5m0s
 device   emulator  Pixel_7  pid 111    2 procs   64.0% cpu  age 5h33m20s  root /home/user/wts
 devices  /home/user/wts: 1 booted, 0 recently

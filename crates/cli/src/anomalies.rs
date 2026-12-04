@@ -172,7 +172,7 @@ fn label(key: &str, names: &BTreeMap<i64, String>) -> String {
 /// Go's `mibFromKiB`: whole megabytes, or gigabytes with a decimal from 1024 MB up.
 fn mib_from_kib(kib: f64) -> String {
     let mb = kib / 1024.0;
-    if mb >= 1024.0 { format!("{:.1} GB", mb / 1024.0) } else { format!("{mb:.0} MB") }
+    if mb >= 1024.0 { format!("{:.1} GiB", mb / 1024.0) } else { format!("{mb:.0} MiB") }
 }
 
 #[cfg(test)]

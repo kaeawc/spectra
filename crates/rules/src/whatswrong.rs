@@ -199,13 +199,13 @@ fn append_memory_causes(causes: &mut Vec<Cause>, l: &Load) {
         "critical" => causes.push(cause(
             "high",
             "Memory pressure is critical",
-            format!("swap in use: {:.0} MB of {:.0} MB \u{2014} the machine is out of RAM headroom", l.swap_used_mb, l.swap_total_mb),
+            format!("swap in use: {:.0} MiB of {:.0} MiB \u{2014} the machine is out of RAM headroom", l.swap_used_mb, l.swap_total_mb),
         )),
-        "warn" => causes.push(cause("medium", "Memory pressure is elevated", format!("swap in use: {:.0} MB", l.swap_used_mb))),
+        "warn" => causes.push(cause("medium", "Memory pressure is elevated", format!("swap in use: {:.0} MiB", l.swap_used_mb))),
         _ if l.swap_used_mb >= 2048.0 => causes.push(cause(
             "medium",
             "Heavy swap usage",
-            format!("{:.0} MB swapped \u{2014} the machine is over-committed on RAM", l.swap_used_mb),
+            format!("{:.0} MiB swapped \u{2014} the machine is over-committed on RAM", l.swap_used_mb),
         )),
         _ => {}
     }
@@ -231,7 +231,7 @@ fn append_process_causes(causes: &mut Vec<Cause>, procs: &[ProcessInfo]) {
         causes.push(cause(
             "low",
             "A process is holding a lot of memory",
-            format!("{} (pid {}) at {:.1} GB RSS", p.command, p.pid, p.rss_kib as f64 / 1024.0 / 1024.0),
+            format!("{} (pid {}) at {:.1} GiB RSS", p.command, p.pid, p.rss_kib as f64 / 1024.0 / 1024.0),
         ));
     }
 }

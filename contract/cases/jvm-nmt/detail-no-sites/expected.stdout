@@ -1,4 +1,4 @@
-Native memory: reserved 10 KB, committed 5 KB
-  CATEGORY                        RESERVED KB   COMMITTED KB
+Native memory: reserved 10 KiB, committed 5 KiB
+  CATEGORY                       RESERVED KiB  COMMITTED KiB
 
 No call sites (restart the JVM with -XX:NativeMemoryTracking=detail).

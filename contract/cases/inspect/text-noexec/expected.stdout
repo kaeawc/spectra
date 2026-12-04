@@ -1,7 +1,7 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 NoExec                        ReactNative               Hermes/JSC                  high
-    arch:   size: 8 KB
+    arch:   size: 8 KiB
     frameworks (1): React
     · could not resolve main executable: CFBundleExecutable empty or unreadable in /Applications/NoExec.app/Contents/Info.plist
     · React.framework or hermes.framework

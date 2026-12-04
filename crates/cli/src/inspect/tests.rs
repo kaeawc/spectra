@@ -129,9 +129,9 @@ fn api_refuses_off_macos_and_list_adds_applications() {
 #[test]
 fn text_helpers_match_go() {
     assert_eq!(human_size(0), "0 B");
-    assert_eq!(human_size(1536), "2 KB");
-    assert_eq!(human_size(3 * 1024 * 1024 + 1), "3 MB");
-    assert_eq!(human_size(5 * 1024 * 1024 * 1024 / 2), "2.5 GB");
+    assert_eq!(human_size(1536), "2 KiB");
+    assert_eq!(human_size(3 * 1024 * 1024 + 1), "3 MiB");
+    assert_eq!(human_size(5 * 1024 * 1024 * 1024 / 2), "2.5 GiB");
     let items: Vec<String> = (1..=7).map(|i| i.to_string()).collect();
     assert_eq!(truncate_list(&items, 6), "1, 2, 3, 4, 5, 6, … +1 more");
     assert_eq!(truncate_list(&items[..2], 6), "1, 2");

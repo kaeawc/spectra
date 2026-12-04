@@ -1,5 +1,5 @@
 === vmmap composition (pid 4012) ===
-footprint: 15 KB
+footprint: 15 KiB
   REGION                            VIRTUAL   RESIDENT      DIRTY    SWAPPED
   Odd                                   7 B       12 B        3 B        0 B
-  TOTAL                                1 KB       1 KB       1 KB       1 KB
+  TOTAL                               1 KiB      1 KiB      1 KiB      1 KiB

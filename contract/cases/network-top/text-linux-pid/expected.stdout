@@ -1,17 +1,17 @@
 Sampling ss every 500ms for 2s (Ctrl-C to stop early)
   --pid: per-interval lines count the target and the descendants alive at the start; the summary also counts descendants alive at the end, so a child that started and exited inside the window is not included
-    0.5s  in   984.6 KB/s  out     2.1 KB/s  2 active
-    1.0s  in     1.4 MB/s  out     2.0 KB/s  2 active
+    0.5s  in  984.6 KiB/s  out    2.1 KiB/s  2 active
+    1.0s  in    1.4 MiB/s  out    2.0 KiB/s  2 active
     1.5s  in        0 B/s  out        0 B/s  0 active
     2.0s  in        0 B/s  out        0 B/s  0 active
 
 Network top over 2.0s (5 samples, basis ss-tcp), pid 100 and descendants
-  total: in 1 MB (avg 592.4 KB/s)  out 2 KB (avg 1.0 KB/s)  peak 1.4 MB/s  2 active process(es)
+  total: in 1 MiB (avg 592.4 KiB/s)  out 2 KiB (avg 1.0 KiB/s)  peak 1.4 MiB/s  2 active process(es)
 
       PID  COMMAND               USER               IN        OUT       AVG IN      AVG OUT      PEAK IN     PEAK OUT  REMOTES
-      101  python3               user             1 MB       2 KB   590.3 KB/s     1002 B/s     1.4 MB/s     2.0 KB/s  140.82.112.3:443 151.101.1.69:443
+      101  python3               user            1 MiB      2 KiB  590.3 KiB/s     1002 B/s    1.4 MiB/s    2.0 KiB/s  140.82.112.3:443 151.101.1.69:443
            cwd /home/user/app
-      102  node                  user             4 KB       60 B     2.0 KB/s       30 B/s     8.0 KB/s      100 B/s  [2606:4700::1]:443
+      102  node                  user            4 KiB       60 B    2.0 KiB/s       30 B/s    8.0 KiB/s      100 B/s  [2606:4700::1]:443
            cwd /home/user/my tools
 
   stopped using the network before the last interval: python3 (101), node (102)

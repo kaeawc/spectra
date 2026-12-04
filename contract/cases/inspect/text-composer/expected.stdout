@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Composer                      ComposeDesktop            JVM                         high
     id: org.example.composer  version: 
-    arch:   size: 24 KB
+    arch:   size: 24 KiB
     java jars: 2
     · bundled JVM at Contents/runtime
     · libskiko-macos-*.dylib

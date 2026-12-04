@@ -32,7 +32,7 @@ fn all_by_size() {
     assert_eq!(args_of(&runner), ["4012", "-allBySize"]);
     assert_eq!(
         out,
-        "=== malloc-history pid 4012 — top allocation sites ===\n  256 KB in 16 calls  operator new\n  128 KB in 8 calls  malloc\n"
+        "=== malloc-history pid 4012 — top allocation sites ===\n  256 KiB in 16 calls  operator new\n  128 KiB in 8 calls  malloc\n"
     );
 }
 

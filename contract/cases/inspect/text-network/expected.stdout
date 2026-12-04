@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Chatter                       Electron                  Node+Chromium   Squirrel    high
     id: com.chatter.desktop  version: 4.41.0 (build 441000)
-    arch: arm64,x86_64  size: 60 KB
+    arch: arm64,x86_64  size: 60 KiB
     electron: 31.2.0
     team: ABCDE12345
     security: hardened-runtime
@@ -15,8 +15,8 @@ Chatter                       Electron                  Node+Chromium   Squirrel
     hosts (3): api.chatter.example, cdn.chatter-static.example, updates.chatter.example
     helpers (3): Chatter Helper, Chatter Helper (GPU), Chatter Helper (Renderer)
     login items (2): com.chatter.desktop.ShipIt (run-at-load), com.chatter.updater (system, run-at-load, keep-alive)
-    running: 3 processes, 350 MB RSS, uptime 2h30m
-    storage: 4 MB total — appsupport 884 KB, caches 3 MB, logs 40 KB, prefs 1 KB
+    running: 3 processes, 350 MiB RSS, uptime 2h30m
+    storage: 4 MiB total — appsupport 884 KiB, caches 3 MiB, logs 40 KiB, prefs 1 KiB
     · Frameworks/Electron Framework.framework
     · Resources/app.asar
     native modules:

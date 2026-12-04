@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Pixelate                      Tauri                     Rust                        high
     id: io.pixelate.app  version: 1.6.0
-    arch: arm64  size: 12 KB
+    arch: arm64  size: 12 KiB
     team: ABCDE12345
     security: hardened-runtime
     gatekeeper: likely not accepted: resource seal invalid (from signature; not assessed)

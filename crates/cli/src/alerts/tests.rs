@@ -394,6 +394,6 @@ fn health_text_sorts_kinds_by_cpu() {
     .expect("print");
     assert_eq!(
         String::from_utf8(out).expect("utf8"),
-        "Load: 1.00 / 2.00 / 3.00 across 8 cores\nMemory: normal, swap 12 MB, free 41.2%\nDisk free: 100.0 GB\nTop kinds by CPU:\n  go 80.0%\n  node 12.5%\nTop processes:\n  gopls (pid 7) 80.0% CPU, 512 MB RSS\nActive alerts: 1\n  [warn] T: D\n"
+        "Load: 1.00 / 2.00 / 3.00 across 8 cores\nMemory: normal, swap 12 MiB, free 41.2%\nDisk free: 100.0 GB\nTop kinds by CPU:\n  go 80.0%\n  node 12.5%\nTop processes:\n  gopls (pid 7) 80.0% CPU, 512 MiB RSS\nActive alerts: 1\n  [warn] T: D\n"
     );
 }

@@ -1,6 +1,6 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 SwingApp                      Swing/JavaFX (JVM)        JVM                         medium
-    arch:   size: 34 MB
+    arch:   size: 34 MiB
     java jars: 1
     · bundled JVM at Contents/Java/lib/server

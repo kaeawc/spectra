@@ -7,10 +7,10 @@
   "thermal_pressure": "nominal",
   "thermal_throttled": false,
   "top_by_rss": [
-    "proc-12 878MB",
-    "proc-02 878MB",
-    "proc-03 878MB",
-    "proc-18 878MB",
-    "proc-05 878MB"
+    "proc-12 878MiB",
+    "proc-02 878MiB",
+    "proc-03 878MiB",
+    "proc-18 878MiB",
+    "proc-05 878MiB"
   ]
 }

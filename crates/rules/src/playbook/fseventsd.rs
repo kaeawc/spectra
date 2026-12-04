@@ -212,10 +212,10 @@ pub fn format_bytes(bytes: i64) -> String {
     const GIB: i64 = 1024 * 1024 * 1024;
     const MIB: i64 = 1024 * 1024;
     if bytes >= GIB {
-        return format!("{:.1} GB", bytes as f64 / GIB as f64);
+        return format!("{:.1} GiB", bytes as f64 / GIB as f64);
     }
     if bytes >= MIB {
-        return format!("{:.0} MB", bytes as f64 / MIB as f64);
+        return format!("{:.0} MiB", bytes as f64 / MIB as f64);
     }
     format!("{bytes} B")
 }

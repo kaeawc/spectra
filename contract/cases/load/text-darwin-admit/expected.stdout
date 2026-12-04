@@ -3,27 +3,27 @@ load     3.25  8 CPUs, limit 12.00
 memory   24.0 GiB available  min 8.0, backoff 4.0
 cpu      recent average (ps decaying average)
 cause    other  directory /Users/user/wts/lane1 leads the CPU table; top process go (pid 710)
-top-cpu     710   80.5% cpu     1758 MB  go  /Users/user/wts/lane1
-top-cpu     801   62.8% cpu     2832 MB  qemu-system-aarch64  /
-top-cpu     730   45.2% cpu      392 MB  node  /Users/user/wts/lane2
-top-cpu     720   31.2% cpu       51 MB  clang  /Users/user/wts/lane1
-top-cpu     510   28.4% cpu      295 MB  xcodebuild  /Users/user/other/app
-top-rss     801   62.8% cpu     2832 MB  qemu-system-aarch64  /
-top-rss     710   80.5% cpu     1758 MB  go  /Users/user/wts/lane1
-top-rss     730   45.2% cpu      392 MB  node  /Users/user/wts/lane2
-top-rss     510   28.4% cpu      295 MB  xcodebuild  /Users/user/other/app
-top-rss     610   18.1% cpu      200 MB  SpringBoard  unknown
-family    80.5% cpu     1758 MB    1 procs  go (other)
-family    64.3% cpu     2841 MB    2 procs  Emulator (qemu) (emulator)
-family    45.2% cpu      392 MB    1 procs  node (other)
-family    31.2% cpu       51 MB    1 procs  clang (other)
-family    28.4% cpu      295 MB    1 procs  Xcode (xcode)
-dir      111.9% cpu     1815 MB    3 procs  /Users/user/wts/lane1
-dir       64.9% cpu     2861 MB    3 procs  /
-dir       45.2% cpu      392 MB    1 procs  /Users/user/wts/lane2
-dir       28.4% cpu      295 MB    1 procs  /Users/user/other/app
-dir        1.1% cpu       96 MB    1 procs  /Users/user
-dir       21.5% cpu      245 MB    3 procs  unknown (cwd unreadable)
+top-cpu     710   80.5% cpu     1758 MiB  go  /Users/user/wts/lane1
+top-cpu     801   62.8% cpu     2832 MiB  qemu-system-aarch64  /
+top-cpu     730   45.2% cpu      392 MiB  node  /Users/user/wts/lane2
+top-cpu     720   31.2% cpu       51 MiB  clang  /Users/user/wts/lane1
+top-cpu     510   28.4% cpu      295 MiB  xcodebuild  /Users/user/other/app
+top-rss     801   62.8% cpu     2832 MiB  qemu-system-aarch64  /
+top-rss     710   80.5% cpu     1758 MiB  go  /Users/user/wts/lane1
+top-rss     730   45.2% cpu      392 MiB  node  /Users/user/wts/lane2
+top-rss     510   28.4% cpu      295 MiB  xcodebuild  /Users/user/other/app
+top-rss     610   18.1% cpu      200 MiB  SpringBoard  unknown
+family    80.5% cpu     1758 MiB    1 procs  go (other)
+family    64.3% cpu     2841 MiB    2 procs  Emulator (qemu) (emulator)
+family    45.2% cpu      392 MiB    1 procs  node (other)
+family    31.2% cpu       51 MiB    1 procs  clang (other)
+family    28.4% cpu      295 MiB    1 procs  Xcode (xcode)
+dir      111.9% cpu     1815 MiB    3 procs  /Users/user/wts/lane1
+dir       64.9% cpu     2861 MiB    3 procs  /
+dir       45.2% cpu      392 MiB    1 procs  /Users/user/wts/lane2
+dir       28.4% cpu      295 MiB    1 procs  /Users/user/other/app
+dir        1.1% cpu       96 MiB    1 procs  /Users/user
+dir       21.5% cpu      245 MiB    3 procs  unknown (cwd unreadable)
 devices  2 booted (1 simulators, 1 emulators), 1 in the last 5m0s
 device   simulator 0A1B2C3D-1111-2222-3333-444455556666  pid 600    2 procs   21.4% cpu  age 3m0s  recent
 device   emulator  Pixel_7  pid 801    2 procs   64.3% cpu  age 2h0m0s

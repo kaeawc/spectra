@@ -1,4 +1,4 @@
 TABLE                                      SIZE       LIVE       DEAD    SEQSCAN    IDXSCAN  LAST VACUUM
 --------------------------------------------------------------------------------------------------------------
-orders.very_long_table_name_for_the…     1.5 GB          3          0          0          0  -
-orders.invoices                            4 MB       1200          0          0          0  -
+orders.very_long_table_name_for_the…    1.5 GiB          3          0          0          0  -
+orders.invoices                           4 MiB       1200          0          0          0  -

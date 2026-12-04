@@ -1,7 +1,7 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 NetBeansy                     NetBeansPlatform          JVM                         high
-    arch:   size: 8 KB
+    arch:   size: 8 KiB
     java jars: 1
     plugins (1): jdk
     · bundled JVM at Contents/PlugIns/jdk

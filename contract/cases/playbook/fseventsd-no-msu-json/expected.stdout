@@ -32,7 +32,7 @@
         "--json"
       ],
       "passed": true,
-      "summary": "fseventsd RSS: 14.0 GB"
+      "summary": "fseventsd RSS: 14.0 GiB"
     },
     {
       "id": "timemachine",

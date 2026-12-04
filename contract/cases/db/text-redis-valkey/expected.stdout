@@ -3,5 +3,5 @@ Server version  8.0.1 (valkey)
 Database        db10
 User            -
 Read-only       true
-Size            8589934592.0 GB
+Size            8589934592.0 GiB
 Connections     0 / 0

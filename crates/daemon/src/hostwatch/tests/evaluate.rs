@@ -106,7 +106,7 @@ fn conditions_are_sorted_by_key_and_texts_match_go() {
     let by = |k: &str| got.iter().find(|c| c.key == k).expect(k);
     assert_eq!(by("load.high").detail, "1-minute load 13.0 across 4 CPUs");
     assert_eq!(by("disk.free").detail, "4.0 GB free");
-    assert_eq!(by("memory.pressure").detail, "swap 1536 MB");
+    assert_eq!(by("memory.pressure").detail, "swap 1536 MiB");
     assert_eq!(by("memory.pressure").title, "Memory pressure is critical");
     assert!(evaluate(&cfg, &[], Kind::Darwin).is_empty());
 }
@@ -121,12 +121,12 @@ fn disk(free_gb: f64, pct: Option<f64>, os: Kind) -> Option<Condition> {
 
 #[test]
 fn disk_alert_needs_a_low_percent_when_the_size_is_known() {
-    // A 10 GB disk with 4.2 GB (42%) free is not full.
+    // A 10 GiB disk with 4.2 GiB (42%) free is not full.
     assert_eq!(disk(4.2, Some(42.0), Kind::Linux), None);
     assert_eq!(disk(1.5, Some(15.0), Kind::Linux).map(|c| c.severity), Some("warn".to_string()));
     let c = disk(0.8, Some(8.0), Kind::Linux).expect("critical");
     assert_eq!((c.severity.as_str(), c.title.as_str(), c.detail.as_str()), ("critical", "Disk nearly full", "0.8 GB free (8%)"));
-    // A 500 GB disk alerts on the absolute thresholds as before.
+    // A 500 GiB disk alerts on the absolute thresholds as before.
     assert_eq!(disk(4.0, Some(0.8), Kind::Darwin).map(|c| c.severity), Some("critical".to_string()));
     assert_eq!(disk(19.0, Some(3.8), Kind::Darwin).map(|c| c.severity), Some("warn".to_string()));
     assert_eq!(disk(30.0, Some(6.0), Kind::Darwin), None);

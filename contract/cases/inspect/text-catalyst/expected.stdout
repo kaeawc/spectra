@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Catalyst                      MacCatalyst+SwiftUI       Swift                       high
     id: com.catalyst.ipad  version: 
-    arch:   size: 8 KB
+    arch:   size: 8 KiB
     swift runtime: libswiftUIKit.dylib
     swift capabilities: SwiftUI
     apple frameworks (2): SwiftUI.framework, UIKit.framework

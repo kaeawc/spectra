@@ -1,5 +1,5 @@
-Native memory: reserved 5755998 KB, committed 340142 KB
-  CATEGORY                        RESERVED KB   COMMITTED KB
+Native memory: reserved 5755998 KiB, committed 340142 KiB
+  CATEGORY                       RESERVED KiB  COMMITTED KiB
   Java Heap                           4194304         262144
   GC                                   206214          59482
   Other                                 24608          24608
@@ -11,25 +11,25 @@ Native memory: reserved 5755998 KB, committed 340142 KB
   Internal                                543            543
 
 Top call sites by committed size (5 total):
-   1. mmap   Java Heap            reserved 4194304 KB, committed 262144 KB
+   1. mmap   Java Heap            reserved 4194304 KiB, committed 262144 KiB
         ReservedHeapSpace::ReservedHeapSpace(unsigned long, unsigned long, unsigned long, char const*)+0x255
         Universe::reserve_heap(unsigned long, unsigned long)+0x83
         universe_init()+0x96
         init_globals()+0x31
-   2. malloc Other                reserved 24576 KB, committed 24576 KB
+   2. malloc Other                reserved 24576 KiB, committed 24576 KiB
         Unsafe_AllocateMemory0+0x84
         <unknown>
-   3. malloc GC                   reserved 16384 KB, committed 16384 KB
+   3. malloc GC                   reserved 16384 KiB, committed 16384 KiB
         G1CardSetMemoryManager::G1CardSetMemoryManager(G1CardSetConfiguration*, G1CardSetFreePool*)+0x52
         G1CollectedHeap::initialize()+0x6e0
         universe_init()+0x274
         init_globals()+0x31
-   4. mmap   Class                reserved 1048576 KB, committed 4864 KB
+   4. mmap   Class                reserved 1048576 KiB, committed 4864 KiB
         ReservedSpace::ReservedSpace(unsigned long, unsigned long, unsigned long)+0x92
         Metaspace::global_initialize()+0x2b2
         universe_init()+0x10d
         init_globals()+0x31
-   5. malloc Thread               reserved 12 KB, committed 12 KB
+   5. malloc Thread               reserved 12 KiB, committed 12 KiB
         Thread::allocate(unsigned long, bool, MEMFLAGS)+0x175
         JavaThread::JavaThread(void (*)(JavaThread*, JavaThread*), unsigned long)+0x14
         JVM_StartThread+0x112

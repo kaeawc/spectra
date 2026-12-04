@@ -1,6 +1,6 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 Reactor                       ReactNative               Hermes/JSC                  high
-    arch:   size: 8 KB
+    arch:   size: 8 KiB
     frameworks (1): hermes
     · React.framework or hermes.framework

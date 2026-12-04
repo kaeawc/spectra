@@ -8,51 +8,51 @@ launchd  com.foo.app.daemon
 launchd  com.foo.app.privhelper
 launchd  com.vendor.updater
 
-Moved to the Trash by apply: 15 items, 3 MB
-  bundle                 3 MB  /Applications/Foo.app  [bundle_id]
-  support               12 KB  /Users/user/Library/Application Support/com.foo.app  [bundle_id]
-  cache                 76 KB  /Users/user/Library/Caches/com.foo.app  [bundle_id]
-  cache                  4 KB  /Users/user/Library/Caches/com.foo.app.helper  [helper_of_bundle]
-  container              8 KB  /Users/user/Library/Containers/com.foo.app  [bundle_id]
-  group_container        4 KB  /Users/user/Library/Group Containers/ABCDE12345.com.foo.app  [team_id]
-  group_container        4 KB  /Users/user/Library/Group Containers/group.com.foo.app  [entitlement_group]
-  http_storage           4 KB  /Users/user/Library/HTTPStorages/com.foo.app.binarycookies  [bundle_id]
-  launch_agent           4 KB  /Users/user/Library/LaunchAgents/com.foo.app.agent.plist  [launchd_program_in_bundle]
-  launch_agent           4 KB  /Users/user/Library/LaunchAgents/whatever.plist  [launchd_program_in_bundle]
-  logs                   4 KB  /Users/user/Library/Logs/com.foo.app  [bundle_id]
-  preferences            4 KB  /Users/user/Library/Preferences/ByHost/com.foo.app.0123456789AB-CDEF.plist  [bundle_id]
-  preferences            4 KB  /Users/user/Library/Preferences/com.foo.app.plist  [bundle_id]
-  saved_state            4 KB  /Users/user/Library/Saved Application State/com.foo.app.savedState  [bundle_id]
-  webkit                 4 KB  /Users/user/Library/WebKit/com.foo.app  [bundle_id]
+Moved to the Trash by apply: 15 items, 3 MiB
+  bundle                3 MiB  /Applications/Foo.app  [bundle_id]
+  support              12 KiB  /Users/user/Library/Application Support/com.foo.app  [bundle_id]
+  cache                76 KiB  /Users/user/Library/Caches/com.foo.app  [bundle_id]
+  cache                 4 KiB  /Users/user/Library/Caches/com.foo.app.helper  [helper_of_bundle]
+  container             8 KiB  /Users/user/Library/Containers/com.foo.app  [bundle_id]
+  group_container       4 KiB  /Users/user/Library/Group Containers/ABCDE12345.com.foo.app  [team_id]
+  group_container       4 KiB  /Users/user/Library/Group Containers/group.com.foo.app  [entitlement_group]
+  http_storage          4 KiB  /Users/user/Library/HTTPStorages/com.foo.app.binarycookies  [bundle_id]
+  launch_agent          4 KiB  /Users/user/Library/LaunchAgents/com.foo.app.agent.plist  [launchd_program_in_bundle]
+  launch_agent          4 KiB  /Users/user/Library/LaunchAgents/whatever.plist  [launchd_program_in_bundle]
+  logs                  4 KiB  /Users/user/Library/Logs/com.foo.app  [bundle_id]
+  preferences           4 KiB  /Users/user/Library/Preferences/ByHost/com.foo.app.0123456789AB-CDEF.plist  [bundle_id]
+  preferences           4 KiB  /Users/user/Library/Preferences/com.foo.app.plist  [bundle_id]
+  saved_state           4 KiB  /Users/user/Library/Saved Application State/com.foo.app.savedState  [bundle_id]
+  webkit                4 KiB  /Users/user/Library/WebKit/com.foo.app  [bundle_id]
 
-Needs root (apply prints the command, never runs it): 6 items, 24 KB
-  support                4 KB  /Library/Application Support/com.foo.app  [bundle_id]
+Needs root (apply prints the command, never runs it): 6 items, 24 KiB
+  support               4 KiB  /Library/Application Support/com.foo.app  [bundle_id]
       sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'
-  launch_daemon          4 KB  /Library/LaunchDaemons/com.foo.app.daemon.plist  [bundle_id]
+  launch_daemon         4 KiB  /Library/LaunchDaemons/com.foo.app.daemon.plist  [bundle_id]
       sudo launchctl bootout system/'com.foo.app.daemon' ; sudo mv -n -- '/Library/LaunchDaemons/com.foo.app.daemon.plist' '/Users/user/.Trash/'
-  launch_daemon          4 KB  /Library/LaunchDaemons/com.foo.app.privhelper.plist  [helper_of_bundle]
+  launch_daemon         4 KiB  /Library/LaunchDaemons/com.foo.app.privhelper.plist  [helper_of_bundle]
       sudo launchctl bootout system/'com.foo.app.privhelper' ; sudo mv -n -- '/Library/LaunchDaemons/com.foo.app.privhelper.plist' '/Users/user/.Trash/'
-  privileged_helper      4 KB  /Library/PrivilegedHelperTools/com.foo.app.privhelper  [helper_of_bundle]
+  privileged_helper     4 KiB  /Library/PrivilegedHelperTools/com.foo.app.privhelper  [helper_of_bundle]
       sudo mv -n -- '/Library/PrivilegedHelperTools/com.foo.app.privhelper' '/Users/user/.Trash/'
-  receipt                4 KB  /var/db/receipts/com.foo.pkg.bom  [receipt]
+  receipt               4 KiB  /var/db/receipts/com.foo.pkg.bom  [receipt]
       sudo pkgutil --forget 'com.foo.pkg'
-  receipt                4 KB  /var/db/receipts/com.foo.pkg.plist  [receipt]
+  receipt               4 KiB  /var/db/receipts/com.foo.pkg.plist  [receipt]
       handled by the command shown for /var/db/receipts/com.foo.pkg.bom
 
-Reported only (shared, receipt-installed or low confidence): 6 items, 24 KB
-  receipt_file           4 KB  /Library/Foo/tool  [receipt]
+Reported only (shared, receipt-installed or low confidence): 6 items, 24 KiB
+  receipt_file          4 KiB  /Library/Foo/tool  [receipt]
       installed by receipt com.foo.pkg; check that no other tool replaced it, then remove it yourself
       pkgutil --file-info '/Library/Foo/tool'
-  receipt_file           4 KB  /Library/Shared/lib.dylib  [receipt]
+  receipt_file          4 KiB  /Library/Shared/lib.dylib  [receipt]
       listed by more than one receipt, or ownership unknown
       pkgutil --file-info '/Library/Shared/lib.dylib'
-  support                4 KB  /Users/user/Library/Application Support/Foo  [name]
+  support               4 KiB  /Users/user/Library/Application Support/Foo  [name]
       matched by folder name only
-  group_container        4 KB  /Users/user/Library/Group Containers/ABCDE12345.suite  [team_id]
+  group_container       4 KiB  /Users/user/Library/Group Containers/ABCDE12345.suite  [team_id]
       another installed app lists this app group
-  group_container        4 KB  /Users/user/Library/Group Containers/ABCDE12345.unlisted  [team_id]
+  group_container       4 KiB  /Users/user/Library/Group Containers/ABCDE12345.unlisted  [team_id]
       same team id, but this app's entitlements do not list the group
-  group_container        4 KB  /Users/user/Library/Group Containers/group.com.foo  [entitlement_group]
+  group_container       4 KiB  /Users/user/Library/Group Containers/group.com.foo  [entitlement_group]
       the entitlements list this group, but it is not group.<bundle id> or <verified team id>.*
 
 Save with: spectra uninstall plan -json '/Applications/Foo.app' > plan.json
