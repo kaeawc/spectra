@@ -43,8 +43,9 @@ use spectra_base::proc::{Cmd, Output, Runner};
 
 pub use gatekeeper::{
     GATEKEEPER_ERROR_CANCELED, GATEKEEPER_ERROR_TIMEOUT, GATEKEEPER_METHOD_SIGNATURE, GATEKEEPER_METHOD_SPCTL,
-    GATEKEEPER_REASON_SEAL_INVALID, GATEKEEPER_REASON_SEAL_UNCHECKED, Refresh as GatekeeperRefresh, VerdictCache, parse_signing_output,
-    refresh_gatekeeper, refresh_signature, without_gatekeeper_assessment,
+    GATEKEEPER_REASON_SEAL_INVALID, GATEKEEPER_REASON_SEAL_UNCHECKED, MemSealCache, Refresh as GatekeeperRefresh, SEAL_CACHE_TTL,
+    SealCache, VERDICT_TTL, VerdictCache, parse_signing_output, refresh_gatekeeper, refresh_signature, seal_cache_key, verdict_cache_key,
+    without_gatekeeper_assessment,
 };
 use markers::MarkerCache;
 use walk::{Flow, Visit};
@@ -371,8 +372,9 @@ pub struct RustInspection {
     pub follow_ups: Vec<String>,
 }
 
-/// The optional, more expensive sub-detections, and the OS to behave as.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// The optional, more expensive sub-detections, the OS to behave as, and the persistent cache
+/// signing checks are remembered in.
+#[derive(Clone, Default)]
 pub struct Options {
     /// Scan the binary and `app.asar` for embedded URL hosts.
     pub scan_network: bool,
@@ -381,6 +383,21 @@ pub struct Options {
     pub assess_gatekeeper: bool,
     /// [`Kind::Unknown`] means the host. Bundle inspection is macOS-only.
     pub os: Kind,
+    /// Where `codesign --verify` outcomes and real `spctl` verdicts persist across processes (Go's
+    /// `SealCache`), so a verdict the daemon's refresher computed serves a later `inspect`;
+    /// `None` checks again every time.
+    pub seal_cache: Option<std::sync::Arc<dyn SealCache>>,
+}
+
+impl fmt::Debug for Options {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Options")
+            .field("scan_network", &self.scan_network)
+            .field("assess_gatekeeper", &self.assess_gatekeeper)
+            .field("os", &self.os)
+            .field("seal_cache", &self.seal_cache.is_some())
+            .finish()
+    }
 }
 
 /// What detection reads: files, tools, the environment (`HOME`, and what `ps` inherits), the
@@ -425,11 +442,18 @@ pub(crate) struct Detector<'a> {
     plists: Mutex<HashMap<String, Option<PlistDict>>>,
     /// Successful `plutil -convert xml1` conversions of launchd plists.
     launch: Mutex<HashMap<String, Vec<u8>>>,
+    /// [`Options::seal_cache`].
+    seal_cache: Option<std::sync::Arc<dyn SealCache>>,
 }
 
 impl<'a> Detector<'a> {
     pub(crate) fn new(d: Deps<'a>) -> Self {
-        Detector { d, plists: Mutex::new(HashMap::new()), launch: Mutex::new(HashMap::new()) }
+        Detector { d, plists: Mutex::new(HashMap::new()), launch: Mutex::new(HashMap::new()), seal_cache: None }
+    }
+
+    /// The detector remembering signing checks in `opts.seal_cache`.
+    pub(crate) fn with_options(d: Deps<'a>, opts: &Options) -> Self {
+        Detector { seal_cache: opts.seal_cache.clone(), ..Detector::new(d) }
     }
 
     pub(crate) fn fs(&self) -> &'a dyn Fs {
@@ -522,7 +546,7 @@ pub fn detect_with(app_path: &str, opts: &Options, deps: &Deps<'_>) -> std::resu
     if info.file_type != FileType::Dir || !app_path.ends_with(".app") {
         return Err(Error::NotBundle(app_path.to_string()));
     }
-    let det = Detector::new(*deps);
+    let det = Detector::with_options(*deps, opts);
     Ok(det.detect(app_path, opts, r))
 }
 

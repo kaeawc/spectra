@@ -174,6 +174,8 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         idle_timeout: nanos(idle.get()),
         ..server::Options::default()
     });
+    // The refresher writes through the on-disk seal cache `inspect` reads.
+    let (gatekeeper_apps, gatekeeper_refresh) = gatekeeper::gatekeeper_collectors(ctx);
     let env = ServiceEnv {
         paths: paths.clone(),
         version: ctx.version.clone(),
@@ -197,10 +199,8 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         jvm: jvm::jvm_collectors(ctx),
         crash: crash::crash_collectors(ctx),
         toolchain: Some(collectors::toolchain_collector(ctx)),
-        // `--assess-gatekeeper` stays inert until the on-disk verdict cache `inspect` reads exists
-        // (#932): the refresher's verdicts would reach no one, and its scans would be wasted.
-        gatekeeper_apps: None,
-        gatekeeper_refresh: None,
+        gatekeeper_apps: Some(gatekeeper_apps),
+        gatekeeper_refresh: Some(gatekeeper_refresh),
         timeline: Some(collectors::timeline_collector(ctx)),
         snapshot_diff: Some(collectors::snapshot_diff_collector(ctx)),
         profile: profile::profile_collectors(ctx),
