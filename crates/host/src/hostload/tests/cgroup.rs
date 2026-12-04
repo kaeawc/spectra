@@ -138,6 +138,20 @@ fn host_cgroup() {
             r#"{"version":1,"path":"/kubepods/burstable/pod1/ctr","memory_limit_bytes":2048,"memory_used_bytes":1024,"memory_available_bytes":1024}"#,
         ),
         (
+            "v1 cpu quota on an ancestor is the tightest",
+            Kind::Linux,
+            vec![
+                ("/proc/self/cgroup".into(), "4:cpu,cpuacct:/kubepods/pod1/ctr\n"),
+                ("/sys/fs/cgroup/cpu,cpuacct/kubepods/pod1/ctr/cpu.cfs_quota_us".into(), "-1\n"),
+                ("/sys/fs/cgroup/cpu,cpuacct/kubepods/pod1/ctr/cpu.cfs_period_us".into(), "100000\n"),
+                ("/sys/fs/cgroup/cpu,cpuacct/kubepods/pod1/cpu.cfs_quota_us".into(), "50000\n"),
+                ("/sys/fs/cgroup/cpu,cpuacct/kubepods/pod1/cpu.cfs_period_us".into(), "100000\n"),
+                ("/sys/fs/cgroup/cpu,cpuacct/kubepods/cpu.cfs_quota_us".into(), "400000\n"),
+                ("/sys/fs/cgroup/cpu,cpuacct/kubepods/cpu.cfs_period_us".into(), "100000\n"),
+            ],
+            r#"{"version":1,"path":"/kubepods/pod1/ctr","cpu_quota_cpus":0.5}"#,
+        ),
+        (
             "v1 path above the cgroup namespace root",
             Kind::Linux,
             vec![("/proc/self/cgroup".into(), "12:memory:/../x\n"), ("/sys/fs/cgroup/x/memory.limit_in_bytes".into(), "4096\n")],

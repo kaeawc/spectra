@@ -44,6 +44,12 @@ fn match_segment(seg: &str, parent: Option<&str>, ancestors: &[&str]) -> Option<
     {
         return found("podman", id);
     }
+    // CRI-O's cgroupfs driver: `.../pod<uid>/crio-<id>`.
+    if parent.is_some_and(|p| p.starts_with("pod"))
+        && let Some(id) = seg.strip_prefix("crio-").filter(|id| is_id(id))
+    {
+        return found("cri-o", id);
+    }
     if !is_id(seg) {
         return None;
     }
@@ -87,6 +93,7 @@ mod tests {
                 Some(("docker", ID)),
             ),
             (format!("/kubepods/burstable/pod1a2b-3c4d/{ID}"), Some(("kubernetes", ID))),
+            (format!("/kubepods/besteffort/pod1a2b-3c4d/crio-{ID}"), Some(("cri-o", ID))),
             ("/lxc/web01".to_string(), Some(("lxc", "web01"))),
             ("/lxc.payload.web01".to_string(), Some(("lxc", "web01"))),
             ("/lxc.payload.web01/system.slice/cron.service".to_string(), Some(("lxc", "web01"))),
@@ -108,6 +115,7 @@ mod tests {
             "/system.slice/docker.service",
             format!("/machine.slice/libpod-conmon-{ID}.scope").as_str(),
             format!("/libpod_parent/libpod-conmon-{ID}").as_str(),
+            format!("/kubepods/besteffort/pod1a2b/crio-conmon-{ID}").as_str(),
             format!("/system.slice/{ID}").as_str(),
             "/kubepods/burstable/pod1a2b",
             "/lxc.monitor.web01",

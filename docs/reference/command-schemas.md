@@ -85,8 +85,9 @@ Spotlight indexing state per `--root`.
 
 On Linux, when the process's cgroup (v2, or v1 `cpu`/`memory` controllers)
 has a CPU quota, a memory limit or a finite `memory.high`, `cgroup` reports it: `version`, `path`,
-`cpu_quota_cpus` (quota / period of the tightest `cpu.max` on the cgroup or
-an ancestor; absent when `max`), `memory_limit_bytes` (tightest hard
+`cpu_quota_cpus` (quota / period of the tightest `cpu.max`, or v1
+`cpu.cfs_quota_us` / `cpu.cfs_period_us`, on the cgroup or an ancestor;
+absent when `max`), `memory_limit_bytes` (tightest hard
 limit, `memory.max` or v1 `memory.limit_in_bytes`, on the cgroup or an
 ancestor; absent when unlimited), `memory_high_bytes` (tightest
 `memory.high` on the cgroup or an ancestor, v2 only: a throttle the kernel

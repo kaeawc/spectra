@@ -133,6 +133,7 @@ fn a_path_above_the_namespace_root_is_unavailable() {
     let err = read_cgroup(&fs, "/proc", "/cg", 43).expect_err("escaping path");
     assert!(err.is_unavailable());
     assert_eq!(err.to_string(), "pid 43 has no cgroup v2 path: pressure data unavailable");
+    assert!(err.is_outside_namespace());
 }
 
 #[test]
@@ -153,10 +154,10 @@ fn a_container_cgroup_names_its_runtime() {
 
 // Go: TestReadCgroupV1Unavailable.
 #[test]
-fn cgroup_v1_is_unavailable() {
+fn cgroup_v1_is_unavailable_but_not_outside_the_namespace() {
     let fs = MapFs::new([("/proc/7/cgroup", "4:memory:/a\n"), ("/proc/8/cgroup", "0::/x\n")]);
     let err = read_cgroup(&fs, "/proc", "/cg", 7).expect_err("v1");
-    assert!(err.is_unavailable());
+    assert!(err.is_unavailable() && !err.is_outside_namespace());
     assert_eq!(err.to_string(), "pid 7 has no cgroup v2 path: pressure data unavailable");
     let err = read_cgroup(&fs, "/proc", "/cg", 8).expect_err("hybrid with no controllers");
     assert!(err.is_unavailable());

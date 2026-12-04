@@ -196,8 +196,8 @@ impl Host<'_> {
         quota_cpus(f[0], f[1])
     }
 
-    /// Reads the cpu and memory controllers of a v1 (or hybrid) host: the CPU quota of the
-    /// process's own cgroup, and the tightest memory limit on it or an ancestor.
+    /// Reads the cpu and memory controllers of a v1 (or hybrid) host: the tightest CPU quota and
+    /// memory limit on the process's cgroup or an ancestor.
     fn cgroup_v1(&self, proc_cgroup: &str) -> Option<Cgroup> {
         let d = v1_dirs(proc_cgroup);
         if d.cpu_dir.is_empty() && d.mem_dir.is_empty() {
@@ -208,9 +208,7 @@ impl Host<'_> {
             cg.path = d.cpu_path.clone();
         }
         if let Some(dir) = self.existing_dir(&d.cpu_dir, "cpu.cfs_period_us") {
-            let q = self.read_file(&format!("{dir}/cpu.cfs_quota_us")).unwrap_or_default();
-            let p = self.read_file(&format!("{dir}/cpu.cfs_period_us")).unwrap_or_default();
-            cg.cpu_quota_cpus = quota_cpus(String::from_utf8_lossy(&q).trim(), String::from_utf8_lossy(&p).trim());
+            cg.cpu_quota_cpus = self.v1_tightest_quota(&dir);
         }
         if let Some(dir) = self.existing_dir(&d.mem_dir, "memory.limit_in_bytes")
             && let Some((v, at)) = self.v1_tightest_memory(&dir)
@@ -219,6 +217,27 @@ impl Host<'_> {
             self.fill_memory_use(&mut cg, &format!("{at}/memory.usage_in_bytes"), &format!("{at}/memory.stat"), V1_FILE_KEYS);
         }
         Some(cg)
+    }
+
+    /// The smallest `cpu.cfs_quota_us / cpu.cfs_period_us` on `leaf` or an ancestor up to its
+    /// controller mount, as [`Host::v2_tightest_quota`] walks `cpu.max`.
+    fn v1_tightest_quota(&self, leaf: &str) -> Option<f64> {
+        let mount = v1_mount(leaf);
+        let mut tightest: Option<f64> = None;
+        let mut dir = leaf.to_string();
+        loop {
+            let read = |f: &str| self.read_file(&format!("{dir}/{f}")).map(|b| String::from_utf8_lossy(&b).trim().to_string());
+            if let (Ok(q), Ok(p)) = (read("cpu.cfs_quota_us"), read("cpu.cfs_period_us"))
+                && let Some(cpus) = quota_cpus(&q, &p)
+                && tightest.is_none_or(|t| cpus < t)
+            {
+                tightest = Some(cpus);
+            }
+            if dir == mount || !dir.starts_with(&mount) {
+                return tightest;
+            }
+            dir = gopath::dir(&dir);
+        }
     }
 
     /// The smallest `memory.limit_in_bytes` below [`V1_UNLIMITED`] on `leaf` or an ancestor up to

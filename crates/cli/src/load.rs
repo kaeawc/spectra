@@ -349,6 +349,9 @@ fn cgroup_line(cg: &Cgroup, r: &Report) -> String {
             line += &format!(" ({:.1} available)", gib(avail));
         }
     }
+    if let Some(high) = cg.memory_high_bytes {
+        line += &format!("  memory high {:.1} GiB", gib(high));
+    }
     if let Some(c) = r.effective_cpus {
         line += &format!("  effective {c:.2} CPUs");
     }
