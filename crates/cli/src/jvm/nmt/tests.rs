@@ -51,7 +51,7 @@ fn run_nmt(ctx: &Ctx, args: &[&str]) -> (i32, String, String) {
 fn summary() {
     let (code, out, _) = run_nmt(&nmt_ctx("summary", SUMMARY_AFTER, &[]), &["123"]);
     assert_eq!(code, 0);
-    assert!(out.contains("committed 1400 KB") && out.contains("Other"), "{out}");
+    assert!(out.contains("committed 1400 KiB") && out.contains("Other"), "{out}");
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn compare_files() {
     let (code, out, _) = run_nmt(&ctx, &["compare", "/n/before.txt", "/n/after.txt"]);
     assert_eq!(code, 0);
     let lines: Vec<&str> = out.split('\n').collect();
-    assert!(lines[0].contains("committed +900 KB"), "{}", lines[0]);
+    assert!(lines[0].contains("committed +900 KiB"), "{}", lines[0]);
     assert!(lines[2].contains("Other") && lines[2].contains("+800"), "{out}");
     let report = compare(&ctx, &CompareOptions { before: "/n/before.txt".into(), after: "/n/after.txt".into() }).expect("compare");
     assert_eq!(report.summary.categories[0].name, "Other");
@@ -122,7 +122,7 @@ fn compare_detail_both_shows_sites() {
     let ctx = nmt_ctx("summary", "", &[("/n/before.txt", &before), ("/n/after.txt", &after)]);
     let (code, out, _) = run_nmt(&ctx, &["compare", "/n/before.txt", "/n/after.txt"]);
     assert_eq!(code, 0);
-    assert!(out.contains("Call sites by committed growth") && out.contains("+512 KB"), "{out}");
+    assert!(out.contains("Call sites by committed growth") && out.contains("+512 KiB"), "{out}");
 }
 
 #[test]

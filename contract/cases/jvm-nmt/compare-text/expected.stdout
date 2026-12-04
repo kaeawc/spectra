@@ -1,5 +1,5 @@
-Native memory change: reserved +900 KB (1000 -> 1900), committed +900 KB (500 -> 1400)
-  CATEGORY                        +COMMITTED KB     +RESERVED KB   COMMITTED KB
+Native memory change: reserved +900 KiB (1000 -> 1900), committed +900 KiB (500 -> 1400)
+  CATEGORY                       +COMMITTED KiB    +RESERVED KiB  COMMITTED KiB
   Other                                    +800             +800            900
   Thread                                   +100             +100            200
   Java Heap                                  +0               +0            300

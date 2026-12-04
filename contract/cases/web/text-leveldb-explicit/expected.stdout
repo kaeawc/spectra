@@ -5,7 +5,7 @@
   /Users/user/missing
     error: read /Users/user/missing: open /Users/user/missing: no such file or directory
   /Users/user/Library/Application Support/Chatter/Session Storage
-    tables=0 (0 B) logs=2 (120 MB) manifest=none total=120 MB
+    tables=0 (0 B) logs=2 (120 MiB) manifest=none total=120 MiB
       - empty CURRENT file
   /Users/user/Library/Application Support/Chatter/Locked
     error: read /Users/user/Library/Application Support/Chatter/Locked: open /Users/user/Library/Application Support/Chatter/Locked: permission denied

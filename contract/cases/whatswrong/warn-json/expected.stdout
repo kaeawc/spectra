@@ -3,7 +3,7 @@
     {
       "severity": "medium",
       "title": "Memory pressure is elevated",
-      "detail": "swap in use: 3000 MB"
+      "detail": "swap in use: 3000 MiB"
     },
     {
       "severity": "medium",
@@ -18,7 +18,7 @@
     {
       "severity": "low",
       "title": "A process is holding a lot of memory",
-      "detail": "node (pid 5) at 4.0 GB RSS"
+      "detail": "node (pid 5) at 4.0 GiB RSS"
     }
   ],
   "signals": {

@@ -3,7 +3,7 @@ Server version  7.2.4
 Database        db0
 User            -
 Read-only       false
-Size            1 MB
+Size            1 MiB
 Connections     3 / 10000
 
 Schemas:

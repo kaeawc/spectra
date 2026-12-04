@@ -1,14 +1,14 @@
 === retained-size analysis: dumps/cache4.hprof ===
-total heap (shallow): 51 KB | reachable: 51 KB across 127 objects
+total heap (shallow): 51 KiB | reachable: 51 KiB across 127 objects
 
 Top classes by retained size:
       RETAINED    %HEAP       SHALLOW   INSTANCES  CLASS
-         51 KB    99.7%          24 B           1  com.acme.Map
-         51 KB    99.7%           0 B           5  java.lang.Class
-         51 KB    99.6%         216 B           1  [Lcom.acme.Entry;
+        51 KiB    99.7%          24 B           1  com.acme.Map
+        51 KiB    99.7%           0 B           5  java.lang.Class
+        51 KiB    99.6%         216 B           1  [Lcom.acme.Entry;
 
 Top objects by retained size:
       RETAINED    %HEAP  CLASS (object id)                       
-         51 KB    99.7%  class com.acme.Cache (0x1)
-         51 KB    99.7%  com.acme.Map (0x64)
-         51 KB    99.6%  [Lcom.acme.Entry; (0x65)
+        51 KiB    99.7%  class com.acme.Cache (0x1)
+        51 KiB    99.7%  com.acme.Map (0x64)
+        51 KiB    99.6%  [Lcom.acme.Entry; (0x65)

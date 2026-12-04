@@ -129,7 +129,8 @@ fn top_n_by_rss(procs: &[ProcessInfo], n: usize) -> Vec<&ProcessInfo> {
 
 /// Go's `buildCrashStateOutput`.
 pub fn output(s: &State) -> Output {
-    let top: Vec<String> = top_n_by_rss(&s.snapshot.processes, 5).iter().map(|p| format!("{} {}MB", p.command, p.rss_kib / 1024)).collect();
+    let top: Vec<String> =
+        top_n_by_rss(&s.snapshot.processes, 5).iter().map(|p| format!("{} {}MiB", p.command, p.rss_kib / 1024)).collect();
     Output {
         process: s.report.process.clone(),
         exception: s.report.exception.clone(),
@@ -196,7 +197,7 @@ pub fn write_text(w: &mut dyn Write, s: &State) -> io::Result<()> {
     if !top.is_empty() {
         writeln!(w, "  top processes by RSS:")?;
         for p in top {
-            writeln!(w, "    {:<28} {}MB", truncate(&p.command, 28), p.rss_kib / 1024)?;
+            writeln!(w, "    {:<28} {}MiB", truncate(&p.command, 28), p.rss_kib / 1024)?;
         }
     }
     Ok(())

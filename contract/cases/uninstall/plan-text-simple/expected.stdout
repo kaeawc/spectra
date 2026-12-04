@@ -2,15 +2,15 @@ Foo (com.foo.app) 1.0
 /Applications/Foo.app
 launchd  com.foo.app.agent
 
-Moved to the Trash by apply: 5 items, 44 KB
-  bundle                20 KB  /Applications/Foo.app  [bundle_id]
-  support               12 KB  /Users/user/Library/Application Support/com.foo.app  [bundle_id]
-  cache                  4 KB  /Users/user/Library/Caches/com.foo.app  [bundle_id]
-  launch_agent           4 KB  /Users/user/Library/LaunchAgents/com.foo.app.agent.plist  [launchd_program_in_bundle]
-  preferences            4 KB  /Users/user/Library/Preferences/com.foo.app.plist  [bundle_id]
+Moved to the Trash by apply: 5 items, 44 KiB
+  bundle               20 KiB  /Applications/Foo.app  [bundle_id]
+  support              12 KiB  /Users/user/Library/Application Support/com.foo.app  [bundle_id]
+  cache                 4 KiB  /Users/user/Library/Caches/com.foo.app  [bundle_id]
+  launch_agent          4 KiB  /Users/user/Library/LaunchAgents/com.foo.app.agent.plist  [launchd_program_in_bundle]
+  preferences           4 KiB  /Users/user/Library/Preferences/com.foo.app.plist  [bundle_id]
 
-Needs root (apply prints the command, never runs it): 1 items, 4 KB
-  support                4 KB  /Library/Application Support/com.foo.app  [bundle_id]
+Needs root (apply prints the command, never runs it): 1 items, 4 KiB
+  support               4 KiB  /Library/Application Support/com.foo.app  [bundle_id]
       sudo mv -n -- '/Library/Application Support/com.foo.app' '/Users/user/.Trash/'
 
 Save with: spectra uninstall plan -json '/Applications/Foo.app' > plan.json

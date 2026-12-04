@@ -19,7 +19,7 @@ fn rows(pid: i64, values: &[i64]) -> Vec<ProcessMetricRow> {
         .collect()
 }
 
-/// A noisy ~600 MB baseline, then a spike to ~2.1 GB (in KiB).
+/// A noisy ~600 MiB baseline, then a spike to ~2.1 GiB (in KiB).
 fn spike() -> Vec<ProcessMetricRow> {
     rows(8123, &[600_000, 610_000, 595_000, 605_000, 600_000, 615_000, 590_000, 2_100_000])
 }
@@ -41,8 +41,8 @@ fn flags_a_spike() {
     let (code, out, err) = run_anomalies(&[], Ok(spike()), &[(8123, "com.corp.helper")]);
     assert_eq!((code, err.as_str()), (0, ""));
     assert!(out.starts_with("Process RSS anomalies vs rolling baseline (1):\n"), "{out}");
-    assert!(out.contains("pid 8123 (com.corp.helper) RSS 2.0 GB is +"), "{out}");
-    assert!(out.contains("\u{3c3} vs baseline (~") && out.contains(" MB, 7 samples)"), "{out}");
+    assert!(out.contains("pid 8123 (com.corp.helper) RSS 2.0 GiB is +"), "{out}");
+    assert!(out.contains("\u{3c3} vs baseline (~") && out.contains(" MiB, 7 samples)"), "{out}");
 }
 
 #[test]
@@ -116,9 +116,9 @@ fn series_are_one_per_pid_in_pid_order() {
 
 #[test]
 fn size_text() {
-    assert_eq!(mib_from_kib(512.0), "0 MB");
-    assert_eq!(mib_from_kib(1536.0), "2 MB");
-    assert_eq!(mib_from_kib(2.5 * 1024.0), "2 MB", "half rounds to even, as Go's %.0f does");
-    assert_eq!(mib_from_kib(1024.0 * 1024.0), "1.0 GB");
-    assert_eq!(mib_from_kib(1_500_000.0), "1.4 GB");
+    assert_eq!(mib_from_kib(512.0), "0 MiB");
+    assert_eq!(mib_from_kib(1536.0), "2 MiB");
+    assert_eq!(mib_from_kib(2.5 * 1024.0), "2 MiB", "half rounds to even, as Go's %.0f does");
+    assert_eq!(mib_from_kib(1024.0 * 1024.0), "1.0 GiB");
+    assert_eq!(mib_from_kib(1_500_000.0), "1.4 GiB");
 }

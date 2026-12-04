@@ -200,7 +200,7 @@ mod tests {
         write_stats(&mut out, &stats).expect("write");
         let want = "KIND           ENTRIES         BYTES  LAST WRITE\n".to_string()
             + &"-".repeat(56)
-            + "\nclassify             0           0 B  -\ndetect              12          5 MB  2026-11-23 04:05:06Z\n";
+            + "\nclassify             0           0 B  -\ndetect              12         5 MiB  2026-11-23 04:05:06Z\n";
         assert_eq!(String::from_utf8(out).expect("utf8"), want);
     }
 }

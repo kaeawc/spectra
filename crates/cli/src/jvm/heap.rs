@@ -672,15 +672,9 @@ pub fn write_growth(w: &mut dyn Write, suspects: &[Suspect]) -> io::Result<()> {
     Ok(())
 }
 
-/// Go's `humanSize`: `512 B`, `12 KB`, `3 MB`, `1.5 GB`.
+/// Go's `humanSize` with IEC labels: `512 B`, `12 KiB`, `3 MiB`, `1.5 GiB`.
 pub fn human_size(n: i64) -> String {
-    const K: i64 = 1024;
-    match n {
-        n if n >= K * K * K => format!("{:.1} GB", n as f64 / (K * K * K) as f64),
-        n if n >= K * K => format!("{:.0} MB", n as f64 / (K * K) as f64),
-        n if n >= K => format!("{:.0} KB", n as f64 / K as f64),
-        n => format!("{n} B"),
-    }
+    crate::units::iec(n)
 }
 
 /// Go's `printDominators`.

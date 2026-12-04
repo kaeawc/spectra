@@ -1,5 +1,5 @@
-/Users/user/other  (root /Users/user/other)  1 processes  6 MB incl. descendants
-     860  user          4h0m0s        6 MB    0.0% cpu  /bin/sleep 1000  /Users/user/other  +0 descendants, 6 MB
+/Users/user/other  (root /Users/user/other)  1 processes  6 MiB incl. descendants
+     860  user          4h0m0s        6 MiB    0.0% cpu  /bin/sleep 1000  /Users/user/other  +0 descendants, 6 MiB
 1 candidate processes, 1 skipped (cwd unreadable)
 note: PPID 1 is a heuristic: per-user launchd/systemd services, tools that daemonize on purpose, and anything started with nohup/disown also have PPID 1.
 note: This list is evidence, not a kill list: a candidate with descendants may be the parent of live work.

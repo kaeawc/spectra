@@ -223,16 +223,7 @@ fn parse_last_reboot_line(line: &str, now: GoTime, tz: &TimeZone) -> Option<GoTi
 
 /// Go's `humanBytes`.
 pub fn human_bytes(n: u64) -> String {
-    const K: u64 = 1024;
-    #[allow(clippy::cast_precision_loss)]
-    let f = |d: u64| n as f64 / d as f64;
-    match n {
-        _ if n >= K * K * K * K => format!("{:.1} TB", f(K * K * K * K)),
-        _ if n >= K * K * K => format!("{:.1} GB", f(K * K * K)),
-        _ if n >= K * K => format!("{:.0} MB", f(K * K)),
-        _ if n >= K => format!("{:.0} KB", f(K)),
-        _ => format!("{n} B"),
-    }
+    spectra_base::units::iec_tib(n)
 }
 
 /// Go's `humanDuration`: `1d 2h 3m`, `2h 3m` or `3m`.

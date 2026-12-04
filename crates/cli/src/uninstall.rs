@@ -245,16 +245,7 @@ fn read_plan(ctx: &Ctx, path: &str) -> Result<Plan, String> {
 
 /// Go's `humanSizeUint`.
 fn human_size_uint(n: u64) -> String {
-    const K: u64 = 1024;
-    if n >= K * K * K {
-        format!("{:.1} GB", n as f64 / (K * K * K) as f64)
-    } else if n >= K * K {
-        format!("{:.0} MB", n as f64 / (K * K) as f64)
-    } else if n >= K {
-        format!("{:.0} KB", n as f64 / K as f64)
-    } else {
-        format!("{n} B")
-    }
+    crate::units::iec_u64(n)
 }
 
 /// Go's `writeUninstallPlan`.

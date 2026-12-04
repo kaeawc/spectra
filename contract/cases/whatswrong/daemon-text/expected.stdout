@@ -1,6 +1,6 @@
 Why this Mac may be slow right now:
 1) [high] Memory pressure is critical
-     swap in use: 6000 MB of 8192 MB — the machine is out of RAM headroom
+     swap in use: 6000 MiB of 8192 MiB — the machine is out of RAM headroom
 2) [high] Data disk nearly full
      4.0 GB free
 3) [medium] Load is high

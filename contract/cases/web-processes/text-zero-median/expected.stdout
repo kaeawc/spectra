@@ -1,12 +1,12 @@
-Elec Chat — Chromium process topology (10 processes, 906 MB)
-  browser    1 proc      300 MB
-  zygote     1 proc      300 MB
-  gpu        1 proc      200 MB
-  utility    2 proc      100 MB
+Elec Chat — Chromium process topology (10 processes, 906 MiB)
+  browser    1 proc     300 MiB
+  zygote     1 proc     300 MiB
+  gpu        1 proc     200 MiB
+  utility    2 proc     100 MiB
                           pid 502 network.mojom.NetworkService
                           pid 503 storage.mojom.StorageService
-  renderer   4 proc        4 MB
+  renderer   4 proc       4 MiB
                           pid 600 client-id 4
                           pid 602 client-id 6
                           pid 603 client-id 7
-  crashpad-handler  1 proc        2 MB
+  crashpad-handler  1 proc       2 MiB

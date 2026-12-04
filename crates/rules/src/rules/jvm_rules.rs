@@ -81,10 +81,10 @@ pub(crate) fn jvm_heap_vs_system_ram() -> Rule {
             let (severity, message) = if has_tag(match_profile(j, &profiles), tags::LARGE_HEAP_EXPECTED) {
                 (
                     Severity::Medium,
-                    format!("-Xmx{xmx_mb}MB is {pct}% of system RAM ({ram_mb}MB). High but expected for this app; ensure swap headroom."),
+                    format!("-Xmx{xmx_mb}MiB is {pct}% of system RAM ({ram_mb}MiB). High but expected for this app; ensure swap headroom."),
                 )
             } else {
-                (Severity::High, format!("-Xmx{xmx_mb}MB is {pct}% of system RAM ({ram_mb}MB). Swap thrashing likely under GC pressure."))
+                (Severity::High, format!("-Xmx{xmx_mb}MiB is {pct}% of system RAM ({ram_mb}MiB). Swap thrashing likely under GC pressure."))
             };
             out.push(finding(
                 "jvm-heap-vs-system",
@@ -150,7 +150,7 @@ pub(crate) fn jvm_metaspace_pressure() -> Rule {
                     Severity::Medium,
                     format!("{subject} (Metaspace)"),
                     format!(
-                        "Metaspace is {}% of the -XX:MaxMetaspaceSize ceiling ({}MB); approaching OutOfMemoryError: Metaspace.",
+                        "Metaspace is {}% of the -XX:MaxMetaspaceSize ceiling ({}MiB); approaching OutOfMemoryError: Metaspace.",
                         fixed(pct, 0),
                         f.max_metaspace_size_bytes / (1024 * 1024)
                     ),
@@ -164,7 +164,7 @@ pub(crate) fn jvm_metaspace_pressure() -> Rule {
                     Severity::Medium,
                     format!("{subject} (Compressed class space)"),
                     format!(
-                        "Compressed class space is {}% of the -XX:CompressedClassSpaceSize ceiling ({}MB); approaching OutOfMemoryError: Compressed class space.",
+                        "Compressed class space is {}% of the -XX:CompressedClassSpaceSize ceiling ({}MiB); approaching OutOfMemoryError: Compressed class space.",
                         fixed(pct, 0),
                         f.compressed_class_space_size_bytes / (1024 * 1024)
                     ),

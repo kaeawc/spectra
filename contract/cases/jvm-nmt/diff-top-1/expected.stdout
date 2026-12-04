@@ -1,3 +1,3 @@
-Native memory change: reserved +34816 KB (5755998 -> 5790814), committed +4100 KB (340142 -> 344242)
-  CATEGORY                        +COMMITTED KB     +RESERVED KB   COMMITTED KB
+Native memory change: reserved +34816 KiB (5755998 -> 5790814), committed +4100 KiB (340142 -> 344242)
+  CATEGORY                       +COMMITTED KiB    +RESERVED KiB  COMMITTED KiB
   Thread                                  +2100           +32816           3204

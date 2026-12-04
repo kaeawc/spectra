@@ -3,7 +3,7 @@
     {
       "severity": "medium",
       "title": "Heavy swap usage",
-      "detail": "2048 MB swapped — the machine is over-committed on RAM"
+      "detail": "2048 MiB swapped — the machine is over-committed on RAM"
     }
   ],
   "families": [

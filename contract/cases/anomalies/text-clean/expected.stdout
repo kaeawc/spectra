@@ -1,2 +1,2 @@
 Process RSS anomalies vs rolling baseline (1):
-  pid 9001 (exited) RSS 117 MB is +2660.8σ vs baseline (~2 MB, 7 samples)
+  pid 9001 (exited) RSS 117 MiB is +2660.8σ vs baseline (~2 MiB, 7 samples)

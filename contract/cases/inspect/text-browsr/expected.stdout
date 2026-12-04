@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Browsr                        AppKit                    ObjC                        medium
     id: com.browsr.app  version: 
-    arch:   size: 16 KB
+    arch:   size: 16 KiB
     frameworks (3): Browsr Framework, Other, Sparkle
     objc frameworks (2): AppKit, Metal
     · shim launcher → Browsr Framework.framework

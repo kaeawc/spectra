@@ -1,5 +1,5 @@
 === LevelDB health (1 scanned, 1 with problems) ===
   /Users/user/Library/Application Support/Chatter/Local Storage/leveldb/
-    tables=1 (10 B) logs=2 (210 MB) manifest=MANIFEST-000009 (MISSING) total=210 MB
+    tables=1 (10 B) logs=2 (210 MiB) manifest=MANIFEST-000009 (MISSING) total=210 MiB
       - CURRENT points to missing manifest MANIFEST-000009
       - write-ahead log bloat: a log file is 157286400 bytes (220200960 total across 2 log(s))

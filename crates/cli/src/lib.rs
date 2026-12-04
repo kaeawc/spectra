@@ -66,7 +66,7 @@ pub mod timeline;
 pub mod timemachine;
 pub mod toolchain;
 pub mod uninstall;
-pub mod units;
+pub use spectra_base::units;
 pub mod unsupported;
 pub mod updates;
 pub mod vmmap;

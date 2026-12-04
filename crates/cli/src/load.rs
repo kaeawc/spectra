@@ -287,7 +287,7 @@ pub fn write_text(w: &mut dyn Write, r: &Report) {
     for fam in &r.families {
         let _ = writeln!(
             w,
-            "family   {:5.1}% cpu  {:7.0} MB  {:3} procs  {} ({})",
+            "family   {:5.1}% cpu  {:7.0} MiB  {:3} procs  {} ({})",
             fam.cpu_pct,
             mb(fam.rss_kib),
             fam.members,
@@ -296,11 +296,11 @@ pub fn write_text(w: &mut dyn Write, r: &Report) {
         );
     }
     for d in &r.dirs {
-        let _ = writeln!(w, "dir      {:5.1}% cpu  {:7.0} MB  {:3} procs  {}", d.cpu_pct, mb(d.rss_kib), d.procs, d.dir);
+        let _ = writeln!(w, "dir      {:5.1}% cpu  {:7.0} MiB  {:3} procs  {}", d.cpu_pct, mb(d.rss_kib), d.procs, d.dir);
     }
     if r.unknown.procs > 0 {
         let u = &r.unknown;
-        let _ = writeln!(w, "dir      {:5.1}% cpu  {:7.0} MB  {:3} procs  {} (cwd unreadable)", u.cpu_pct, mb(u.rss_kib), u.procs, u.dir);
+        let _ = writeln!(w, "dir      {:5.1}% cpu  {:7.0} MiB  {:3} procs  {} (cwd unreadable)", u.cpu_pct, mb(u.rss_kib), u.procs, u.dir);
     }
     write_devices(w, &r.devices);
     write_spotlight(w, &r.spotlight);
@@ -423,7 +423,7 @@ fn write_spotlight(w: &mut dyn Write, roots: &[RootSpotlight]) {
 
 fn write_rows(w: &mut dyn Write, label: &str, rows: &[ProcRow]) {
     for p in rows {
-        let _ = writeln!(w, "{:<8} {:6}  {:5.1}% cpu  {:7.0} MB  {}  {}", label, p.pid, p.cpu_pct, mb(p.rss_kib), p.command, p.dir);
+        let _ = writeln!(w, "{:<8} {:6}  {:5.1}% cpu  {:7.0} MiB  {}  {}", label, p.pid, p.cpu_pct, mb(p.rss_kib), p.command, p.dir);
     }
 }
 

@@ -1,7 +1,7 @@
 APP                           UI                        RUNTIME         PACKAGING   CONFIDENCE
 ------------------------------------------------------------------------------------------------
 Analyzer                      EclipseRCP                JVM                         high
-    arch:   size: 8 KB
+    arch:   size: 8 KiB
     java jars: 7
     · 7 .jar files in bundle (no embedded JVM)
     · org.eclipse.osgi plugin

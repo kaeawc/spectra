@@ -1,14 +1,14 @@
-Native memory: reserved 1772146 KB, committed 187214 KB
-  CATEGORY                        RESERVED KB   COMMITTED KB
+Native memory: reserved 1772146 KiB, committed 187214 KiB
+  CATEGORY                       RESERVED KiB  COMMITTED KiB
   Java Heap                            524288          65536
   Internal                              40242          40242
 
 Top call sites by committed size (3 total):
-   1. mmap   Java Heap            reserved 524288 KB, committed 65536 KB
+   1. mmap   Java Heap            reserved 524288 KiB, committed 65536 KiB
         ReservedHeapSpace::try_reserve_heap(unsigned long, unsigned long, unsigned long, char*, bool)+0x1b8
         ReservedHeapSpace::initialize_compressed_heap(unsigned long, unsigned long, bool)+0x5a4
         ReservedHeapSpace::ReservedHeapSpace(unsigned long, unsigned long, unsigned long)+0x1a8
         Universe::reserve_heap(unsigned long, unsigned long)+0x80
-   2. malloc Internal             reserved 32768 KB, committed 32768 KB
+   2. malloc Internal             reserved 32768 KiB, committed 32768 KiB
         Unsafe_AllocateMemory0+0x8c
         <unknown>

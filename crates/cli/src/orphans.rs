@@ -231,7 +231,7 @@ fn write_group(ew: &mut dyn Write, g: &Group, tz: &jiff::tz::TimeZone) {
     let removed = if g.worktree_removed { "  [worktree removed]" } else { "" };
     let _ = writeln!(
         ew,
-        "{}{removed}  (root {})  {} processes  {:.0} MB incl. descendants",
+        "{}{removed}  (root {})  {} processes  {:.0} MiB incl. descendants",
         g.worktree,
         g.root,
         rows.len(),
@@ -280,7 +280,7 @@ fn write_row(ew: &mut dyn Write, p: &Process, tz: &jiff::tz::TimeZone) {
     };
     let _ = writeln!(
         ew,
-        "  {:6}  {:<10}  {:>8}  {:7.0} MB  {:5.1}% cpu  {}  {}  +{} descendants, {:.0} MB{flag}",
+        "  {:6}  {:<10}  {:>8}  {:7.0} MiB  {:5.1}% cpu  {}  {}  +{} descendants, {:.0} MiB{flag}",
         p.pid,
         p.user,
         age(p.age_seconds),

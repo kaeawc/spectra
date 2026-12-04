@@ -3,8 +3,8 @@ Nearest snapshot on build-mac: snap-ties at 2026-11-22 08:57:30 (2m40s before th
 Machine context at that snapshot (correlational, bounded by capture cadence):
   thermal: nominal
   top processes by RSS:
-    proc-12                      878MB
-    proc-02                      878MB
-    proc-03                      878MB
-    proc-18                      878MB
-    proc-05                      878MB
+    proc-12                      878MiB
+    proc-02                      878MiB
+    proc-03                      878MiB
+    proc-18                      878MiB
+    proc-05                      878MiB

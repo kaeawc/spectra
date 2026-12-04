@@ -27,7 +27,7 @@ fn rank_critical_memory_first() {
     let causes = rank_causes(&sig);
     assert!(causes.len() >= 2, "{causes:?}");
     assert_eq!((causes[0].severity.as_str(), causes[0].title.as_str()), ("high", "Memory pressure is critical"));
-    assert_eq!(causes[0].detail, "swap in use: 9200 MB of 10240 MB \u{2014} the machine is out of RAM headroom");
+    assert_eq!(causes[0].detail, "swap in use: 9200 MiB of 10240 MiB \u{2014} the machine is out of RAM headroom");
 }
 
 #[test]

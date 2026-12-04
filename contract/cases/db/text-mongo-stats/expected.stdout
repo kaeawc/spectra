@@ -1,5 +1,5 @@
 TABLE                                      SIZE       LIVE       DEAD    SEQSCAN    IDXSCAN  LAST VACUUM
 --------------------------------------------------------------------------------------------------------------
-app.orders                                 8 MB       1500          0          0          0  -
-app.users                                 16 KB          3          0          0          0  -
+app.orders                                8 MiB       1500          0          0          0  -
+app.users                                16 KiB          3          0          0          0  -
 app.legacy                                  0 B          0          0          0          0  -

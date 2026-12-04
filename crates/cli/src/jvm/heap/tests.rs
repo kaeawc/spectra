@@ -430,7 +430,7 @@ fn parse_uint_base0_matches_go() {
 
 #[test]
 fn human_size_matches_go() {
-    for (n, want) in [(0, "0 B"), (1023, "1023 B"), (1536, "2 KB"), (5 << 20, "5 MB"), (3 << 29, "1.5 GB"), (-5, "-5 B")] {
+    for (n, want) in [(0, "0 B"), (1023, "1023 B"), (1536, "2 KiB"), (5 << 20, "5 MiB"), (3 << 29, "1.5 GiB"), (-5, "-5 B")] {
         assert_eq!(human_size(n), want, "{n}");
     }
 }

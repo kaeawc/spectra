@@ -92,12 +92,12 @@ fn host_info_string() {
         ..HostInfo::default()
     };
     let s = h.summary();
-    for want in ["test.local", "macOS 15.6.1", "24G90", "Apple M99", "12 cores", "arm64", "64.0 GB", "1h 1m", "v0.1.0"] {
+    for want in ["test.local", "macOS 15.6.1", "24G90", "Apple M99", "12 cores", "arm64", "64.0 GiB", "1h 1m", "v0.1.0"] {
         assert!(s.contains(want), "summary missing {want:?}:\n{s}");
     }
     assert_eq!(
         s,
-        "host:           test.local\nos:             macOS 15.6.1 (24G90)\ncpu:            Apple M99 (12 cores, arm64)\nram:            64.0 GB\nuptime:         1h 1m\nspectra:        v0.1.0\n"
+        "host:           test.local\nos:             macOS 15.6.1 (24G90)\ncpu:            Apple M99 (12 cores, arm64)\nram:            64.0 GiB\nuptime:         1h 1m\nspectra:        v0.1.0\n"
     );
 }
 
@@ -218,7 +218,7 @@ fn reboot_after_now_is_last_year() {
 
 #[test]
 fn human_bytes_and_duration() {
-    for (n, want) in [(512, "512 B"), (2048, "2 KB"), (2 << 20, "2 MB"), (3 << 30, "3.0 GB"), (2 << 40, "2.0 TB")] {
+    for (n, want) in [(512, "512 B"), (2048, "2 KiB"), (2 << 20, "2 MiB"), (3 << 30, "3.0 GiB"), (2 << 40, "2.0 TiB")] {
         assert_eq!(human_bytes(n), want);
     }
     for (s, want) in [(60, "1m"), (120, "2m"), (3600, "1h 0m"), (3 * 3600, "3h 0m"), (3 * 3600 + 25 * 60, "3h 25m"), (90000, "1d 1h 0m")] {

@@ -24,14 +24,14 @@ fn human() {
     assert_eq!(
         out,
         "=== vmregions composition (pid 4012) ===
-  resident: 1 MB   dirty: 512 KB
+  resident: 1 MiB   dirty: 512 KiB
   shared-resident: 0 B
-  dirty: file-backed 0 B | anonymous 512 KB
-  resident: writable 512 KB | executable 1 MB
+  dirty: file-backed 0 B | anonymous 512 KiB
+  resident: writable 512 KiB | executable 1 MiB
   ! 1 RWX region(s) (writable + executable — W^X violation):
       JIT region 400000000-400100000 rwx 
   top regions by dirty:
-        512 KB  JIT region             rwx 
+       512 KiB  JIT region             rwx 
            0 B  __TEXT                 r-x /bin/zsh
 "
     );

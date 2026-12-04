@@ -86,7 +86,7 @@ fn fseventsd_auto_fix_confirms_from_stdin() {
     let (code, out, err) = run_playbook(&ctx, &["fseventsd-leak", "--auto-fix"]);
     assert_eq!(code, 0);
     assert_eq!(err, "warning: backupd log query failed: log: not supported on linux\n");
-    assert!(out.starts_with("=> Match: backup.destinationless_scheduler_leak\n   - fseventsd RSS: 4.0 GB\n"), "{out}");
+    assert!(out.starts_with("=> Match: backup.destinationless_scheduler_leak\n   - fseventsd RSS: 4.0 GiB\n"), "{out}");
     assert!(out.ends_with("Apply remediation through spectra-helper? [y/N] confirmed remediation commands:\n   sudo tmutil disable\n   sudo killall backupd\n   sudo killall -HUP fseventsd\n"), "{out}");
     let ctx = ctx_with(Arc::new(matching_source()), b"n\n");
     let (_, out, _) = run_playbook(&ctx, &["fseventsd-leak", "--auto-fix"]);

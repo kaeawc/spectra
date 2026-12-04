@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Chatter                       Electron                  Node+Chromium   Squirrel    high
     id: com.chatter.desktop  version: 4.41.0 (build 441000)
-    arch: arm64,x86_64  size: 60 KB
+    arch: arm64,x86_64  size: 60 KiB
     electron: 31.2.0
     team: ABCDE12345
     security: hardened-runtime
@@ -14,8 +14,8 @@ Chatter                       Electron                  Node+Chromium   Squirrel
     npm pkgs (5): @scope/pkg, keytar, node-pty, plain, rustmod
     helpers (3): Chatter Helper, Chatter Helper (GPU), Chatter Helper (Renderer)
     login items (2): com.chatter.desktop.ShipIt (run-at-load), com.chatter.updater (system, run-at-load, keep-alive)
-    running: 3 processes, 350 MB RSS, uptime 2h30m
-    storage: 4 MB total — appsupport 884 KB, caches 3 MB, logs 40 KB, prefs 1 KB
+    running: 3 processes, 350 MiB RSS, uptime 2h30m
+    storage: 4 MiB total — appsupport 884 KiB, caches 3 MiB, logs 40 KiB, prefs 1 KiB
     · Frameworks/Electron Framework.framework
     · Resources/app.asar
     native modules:
@@ -40,7 +40,7 @@ Chatter                       Electron                  Node+Chromium   Squirrel
     rust follow-ups: inspect native modules, inspect sidecar dylibs, inspect linked Apple frameworks
 Ledger                        AppKit                    ObjC                        medium
     id: com.ledger.books  version: 5.1 (build 510)
-    arch: arm64,x86_64  size: 12 KB
+    arch: arm64,x86_64  size: 12 KiB
     team: ABCDE12345 [Mac App Store]
     security: sandboxed
     gatekeeper: likely accepted (Mac App Store, from signature; not assessed); spctl: spctl unavailable
@@ -52,7 +52,7 @@ Ledger                        AppKit                    ObjC                    
     · links AppKit/Cocoa, no Swift dylibs
 Notes Pro                     SwiftUI                   Swift           Sparkle     high
     id: com.notespro.mac  version: 2.0
-    arch: arm64  size: 8 KB
+    arch: arm64  size: 8 KiB
     team: ABCDE12345
     security: hardened-runtime, sandboxed
     gatekeeper: spctl: spctl unavailable
@@ -68,12 +68,12 @@ Notes Pro                     SwiftUI                   Swift           Sparkle 
     xpc services (2): Indexer, Renderer
     plugins (2): Share.appex, Widget.appex
     login items (1): org.helper.notes (daemon, keep-alive)
-    running: 2 processes, 39 MB RSS, uptime 4d4h
-    storage: 5 MB total — containers 5 MB, groupcontainers 12 KB, http 8 KB, prefs 900 B
+    running: 2 processes, 39 MiB RSS, uptime 4d4h
+    storage: 5 MiB total — containers 5 MiB, groupcontainers 12 KiB, http 8 KiB, prefs 900 B
     · links SwiftUI.framework
 Pixelate                      Tauri                     Rust                        high
     id: io.pixelate.app  version: 1.6.0
-    arch: arm64  size: 12 KB
+    arch: arm64  size: 12 KiB
     team: ABCDE12345
     security: hardened-runtime
     gatekeeper: rejected (Notarized Developer ID)
@@ -84,7 +84,7 @@ Pixelate                      Tauri                     Rust                    
     rust follow-ups: inspect WebKit usage, inspect custom protocols, inspect local resources, inspect network endpoints
 Raycastish                    Native (Rust)             Rust                        high
     id: com.raycastish.app  version: 
-    arch: arm64  size: 12 KB
+    arch: arm64  size: 12 KiB
     team: ABCDE12345
     security: hardened-runtime
     gatekeeper: likely not accepted: signature invalid: code has no resources but signature indicates they must be present (from signature; not assessed); spctl: no verdict: a sealed resource is missing or invalid
@@ -92,7 +92,7 @@ Raycastish                    Native (Rust)             Rust                    
     rust: native  binary=Contents/MacOS/main  panic_strings=150
     rust follow-ups: inspect code signing, inspect entitlements, inspect helpers, inspect storage, inspect network endpoints
 Wailsy                        Wails                     Go                          high
-    arch: x86_64  size: 8 KB
+    arch: x86_64  size: 8 KiB
     gatekeeper: spctl: spctl unavailable
     · links AppKit + WebKit (Tauri suspect)
     · wailsapp/wails import in binary

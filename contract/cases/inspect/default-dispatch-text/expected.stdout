@@ -2,7 +2,7 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Ledger                        AppKit                    ObjC                        medium
     id: com.ledger.books  version: 5.1 (build 510)
-    arch: arm64,x86_64  size: 12 KB
+    arch: arm64,x86_64  size: 12 KiB
     team: ABCDE12345 [Mac App Store]
     security: sandboxed
     gatekeeper: likely accepted (Mac App Store, from signature; not assessed)

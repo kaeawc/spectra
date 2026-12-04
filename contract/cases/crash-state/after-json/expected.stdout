@@ -6,7 +6,7 @@
   "thermal_pressure": "nominal",
   "thermal_throttled": false,
   "top_by_rss": [
-    "MyApp 1228MB",
-    "a-very-long-process-name-that-is-cut-at-28 878MB"
+    "MyApp 1228MiB",
+    "a-very-long-process-name-that-is-cut-at-28 878MiB"
   ]
 }

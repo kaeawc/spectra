@@ -3,7 +3,7 @@ Server version  16.3 (Debian 16.3-1.pgdg120+1)
 Database        orders
 User            app_ro
 Read-only       true
-Size            50 MB
+Size            50 MiB
 Connections     7 / 100
 
 Schemas:

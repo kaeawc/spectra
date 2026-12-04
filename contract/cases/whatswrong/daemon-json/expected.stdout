@@ -3,7 +3,7 @@
     {
       "severity": "high",
       "title": "Memory pressure is critical",
-      "detail": "swap in use: 6000 MB of 8192 MB — the machine is out of RAM headroom"
+      "detail": "swap in use: 6000 MiB of 8192 MiB — the machine is out of RAM headroom"
     },
     {
       "severity": "high",

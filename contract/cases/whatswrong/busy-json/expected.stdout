@@ -3,7 +3,7 @@
     {
       "severity": "high",
       "title": "Memory pressure is critical",
-      "detail": "swap in use: 9216 MB of 10240 MB — the machine is out of RAM headroom"
+      "detail": "swap in use: 9216 MiB of 10240 MiB — the machine is out of RAM headroom"
     },
     {
       "severity": "high",
@@ -23,7 +23,7 @@
     {
       "severity": "low",
       "title": "A process is holding a lot of memory",
-      "detail": "kernel_task (pid 77) at 5.0 GB RSS"
+      "detail": "kernel_task (pid 77) at 5.0 GiB RSS"
     }
   ],
   "families": [

@@ -1,15 +1,15 @@
 === retained-size analysis: dumps/leak.hprof ===
-total heap (shallow): 1 KB | reachable: 1 KB across 4 objects
+total heap (shallow): 1 KiB | reachable: 1 KiB across 4 objects
 
 Top classes by retained size:
       RETAINED    %HEAP       SHALLOW   INSTANCES  CLASS
-          1 KB   100.0%          16 B           1  com.acme.Holder
-          1 KB   100.0%           0 B           2  java.lang.Class
+         1 KiB   100.0%          16 B           1  com.acme.Holder
+         1 KiB   100.0%           0 B           2  java.lang.Class
         1016 B    98.4%        1016 B           1  [B
 
 Top objects by retained size:
       RETAINED    %HEAP  CLASS (object id)                       
-          1 KB   100.0%  class com.acme.Cache (0x1)
-          1 KB   100.0%  com.acme.Holder (0x64)
+         1 KiB   100.0%  class com.acme.Cache (0x1)
+         1 KiB   100.0%  com.acme.Holder (0x64)
         1016 B    98.4%  [B (0x65)
            0 B     0.0%  class com.acme.Holder (0x2)

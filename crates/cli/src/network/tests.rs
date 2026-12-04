@@ -426,15 +426,15 @@ fn human_rate() {
     for (r, want) in [
         (0.0, "0 B/s"),
         (999.0, "999 B/s"),
-        (2048.0, "2.0 KB/s"),
-        (f64::from(3 << 20), "3.0 MB/s"),
-        (5.0 * 1024.0 * 1024.0 * 1024.0, "5.0 GB/s"),
+        (2048.0, "2.0 KiB/s"),
+        (f64::from(3 << 20), "3.0 MiB/s"),
+        (5.0 * 1024.0 * 1024.0 * 1024.0, "5.0 GiB/s"),
     ] {
         assert_eq!(super::top::human_rate(r), want);
     }
     assert_eq!(super::top::human_rate(0.5), "0 B/s", "Go rounds half to even");
     assert_eq!(super::top::human_rate(2.5), "2 B/s");
-    assert_eq!(super::top::human_size(1536 * 1024), "2 MB");
+    assert_eq!(super::top::human_size(1536 * 1024), "2 MiB");
 }
 
 // Go: TestTruncateByRune.

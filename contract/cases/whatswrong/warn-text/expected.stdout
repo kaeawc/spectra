@@ -1,9 +1,9 @@
 Why this machine may be slow right now:
 1) [medium] Memory pressure is elevated
-     swap in use: 3000 MB
+     swap in use: 3000 MiB
 2) [medium] Thermal pressure is critical
      the system may begin throttling
 3) [medium] A process is using heavy CPU
      node (pid 5) at 86% CPU
 4) [low] A process is holding a lot of memory
-     node (pid 5) at 4.0 GB RSS
+     node (pid 5) at 4.0 GiB RSS

@@ -2,6 +2,6 @@ APP                           UI                        RUNTIME         PACKAGIN
 ------------------------------------------------------------------------------------------------
 Fluttery                      Flutter                   Dart                        high
     id: com.fluttery.app  version: 
-    arch:   size: 12 KB
+    arch:   size: 12 KiB
     frameworks (1): FlutterMacOS
     · Frameworks/FlutterMacOS.framework

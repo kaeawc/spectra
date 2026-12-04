@@ -476,7 +476,7 @@ pub fn print_health(out: &mut dyn Write, h: &Health, as_json: bool) -> io::Resul
     };
     write!(
         out,
-        "Load: {:.2} / {:.2} / {:.2} across {} cores\nMemory: {}, swap {:.0} MB, free {:.1}%\nDisk free: {:.1} GB\n",
+        "Load: {:.2} / {:.2} / {:.2} across {} cores\nMemory: {}, swap {:.0} MiB, free {:.1}%\nDisk free: {:.1} GB\n",
         s.load1, s.load5, s.load15, s.ncpu, s.memory_pressure, s.swap_used_mb, s.mem_free_pct, s.data_free_gb
     )?;
     print_spawn_health(out, s.spawn.as_ref(), active)?;
@@ -488,7 +488,7 @@ pub fn print_health(out: &mut dyn Write, h: &Health, as_json: bool) -> io::Resul
     }
     writeln!(out, "Top processes:")?;
     for p in s.top_cpu.iter().flatten().take(5) {
-        writeln!(out, "  {} (pid {}) {:.1}% CPU, {:.0} MB RSS", p.name, p.pid, p.cpu_pct, p.rss_mb)?;
+        writeln!(out, "  {} (pid {}) {:.1}% CPU, {:.0} MiB RSS", p.name, p.pid, p.cpu_pct, p.rss_mb)?;
     }
     writeln!(out, "Active alerts: {}", active.len())?;
     for a in active {

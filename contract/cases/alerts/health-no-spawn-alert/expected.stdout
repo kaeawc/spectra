@@ -1,5 +1,5 @@
 Load: 3.46 / 2.50 / 1.25 across 8 cores
-Memory: warn, swap 1537 MB, free 12.3%
+Memory: warn, swap 1537 MiB, free 12.3%
 Disk free: 100.0 GB
 Processes: 912 total (uid 501: 480/10666, 4%) · spawn 3/s
 Top kinds by CPU:
@@ -9,10 +9,10 @@ Top kinds by CPU:
   node 12.5%
   other 5.5%
 Top processes:
-  gopls (pid 11) 80.0% CPU, 512 MB RSS
-  claude (pid 12) 60.0% CPU, 400 MB RSS
-  java (pid 13) 33.3% CPU, 700 MB RSS
-  node (pid 14) 12.5% CPU, 50 MB RSS
-  mds (pid 15) 5.5% CPU, 20 MB RSS
+  gopls (pid 11) 80.0% CPU, 512 MiB RSS
+  claude (pid 12) 60.0% CPU, 400 MiB RSS
+  java (pid 13) 33.3% CPU, 700 MiB RSS
+  node (pid 14) 12.5% CPU, 50 MiB RSS
+  mds (pid 15) 5.5% CPU, 20 MiB RSS
 Active alerts: 1
   [warn] Host load is high: x
