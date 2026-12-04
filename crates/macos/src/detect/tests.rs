@@ -1087,3 +1087,23 @@ fn a_refreshed_verdict_serves_a_later_detection() {
     assert_eq!(v.status, "accepted");
     assert_eq!(calls_named(&h, "spctl"), 1);
 }
+
+// #1140 on a real filesystem: a same-length in-place rewrite keeps the size (and can keep the
+// mtime), but the ctime it bumps still changes the fingerprint.
+#[test]
+#[allow(clippy::disallowed_methods)] // an in-place rewrite of a real file is what bumps ctime
+fn a_same_length_rewrite_on_disk_changes_the_bundle_fingerprint() {
+    use spectra_base::fs::OsFs;
+    let root = std::env::temp_dir().join(format!("spectra-fp-{}-{}", std::process::id(), line!()));
+    let res = root.join("A.app/Contents/Resources");
+    std::fs::create_dir_all(&res).expect("mkdir");
+    std::fs::write(res.join("app.js"), "console.log(1)").expect("write");
+    let app = root.join("A.app").to_string_lossy().into_owned();
+    let before = bundle_fingerprint(&OsFs, &app);
+    assert_eq!(bundle_fingerprint(&OsFs, &app), before, "stable while unchanged");
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(res.join("app.js"), "console.log(2)").expect("rewrite");
+    let after = bundle_fingerprint(&OsFs, &app);
+    let _ = std::fs::remove_dir_all(&root);
+    assert_ne!(after, before, "a same-length edit changes the fingerprint");
+}
