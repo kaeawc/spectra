@@ -15,13 +15,10 @@
 //! alternations are not prefix-factored and class rune counts are not tracked, so the size limit
 //! can trip at a slightly different point than Go's, and the 32M-rune class limit is not checked.
 //!
-//! Two more gaps, both from leaning on the crate after Go's checks pass:
-//!
-//! - Class and case-fold membership comes from the crate's Unicode tables (16.0), not Go 1.26's
-//!   (15.0): `\p{Han}`, `\P{Assigned}` and `(?i)` differ on code points assigned since 15.0.
-//! - Each Go group is a crate group, and the crate refuses more than 4000 of them
-//!   nested. Go builds no node for a non-capturing group, so it takes, say, 4001 nested `(?:`
-//!   that the crate refuses (reported as `invalid regexp`).
+//! One more gap, from leaning on the crate after Go's checks pass: class and case-fold membership
+//! comes from the crate's Unicode tables (16.0), not Go 1.26's (15.0). `\p{Han}`, `\P{Assigned}`
+//! and `(?i)` differ on code points assigned since 15.0: `\p{Han}` matches U+2EBF0 and `(?i)ɤ`
+//! matches U+A7CB here, and neither does in Go (#984).
 
 pub use regex::Regex;
 use regex::RegexBuilder;
@@ -37,8 +34,10 @@ const MAX_HEIGHT: usize = 1000;
 const MAX_SIZE: i64 = (128 << 20) / 40;
 /// The crate's compiled-size budget, Go's 128 MB.
 const CRATE_SIZE_LIMIT: usize = 128 << 20;
-/// Go nests up to [`MAX_HEIGHT`]; the crate counts a level for each group and repetition.
-const CRATE_NEST_LIMIT: u32 = 4 * MAX_HEIGHT as u32;
+/// Off: [`translate`] already applied Go's [`MAX_HEIGHT`]. The crate counts a level for each
+/// group, but Go builds no node for a non-capturing group and takes them nested to any depth.
+/// They leave no node in the crate's compiled tree either, so its depth stays bounded by Go's.
+const CRATE_NEST_LIMIT: u32 = u32::MAX;
 
 /// Go's `syntax.Error`: `code` is the `ErrorCode` text, `expr` the offending expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1377,6 +1376,51 @@ mod tests {
             assert!(re.is_match(hit), "{pattern} misses {hit:?}");
             assert!(miss.is_empty() || !re.is_match(miss), "{pattern} matches {miss:?}");
         }
+    }
+
+    #[test]
+    fn unicode_tables_are_the_crates_not_gos() {
+        // Go 1.26 matches neither (Unicode 15.0); the crate's 16.0 tables match both. If a crate
+        // bump changes this, update the module docs and the Rust port design's note (#984).
+        for (pattern, hit) in [(r"\p{Han}", "\u{2EBF0}"), ("(?i)\u{264}", "\u{A7CB}")] {
+            let re = compile(pattern).unwrap_or_else(|e| panic!("{pattern}: {e}"));
+            assert!(re.is_match(hit), "{pattern} misses {hit:?}");
+        }
+    }
+
+    #[test]
+    fn non_capturing_groups_nest_as_deep_as_go_takes() {
+        let wrap = |open: &str, inner: &str, close: &str, n: usize| format!("{}{inner}{}", open.repeat(n), close.repeat(n));
+        for (pattern, hit) in [
+            (wrap("(?:", "a", ")", 4001), "a".to_string()),
+            (wrap("(?:", "a", ")", 100_000), "a".to_string()),
+            (wrap("(?i:", "a", ")", 4001), "A".to_string()),
+            (wrap("(?:x", "a", ")", 4001), format!("{}a", "x".repeat(4001))),
+            (wrap("(?:x|", "a", ")", 4001), "a".to_string()),
+            (wrap("(?:", "(a)?", ")", 4001), "a".to_string()),
+        ] {
+            let head = &pattern[..8];
+            let re = compile(&pattern).unwrap_or_else(|e| panic!("{head}...: {}", &e[..80]));
+            assert!(re.is_match(&hit), "{head}... misses");
+        }
+        let deep = wrap("(?:", "a", ")*", 4001);
+        assert_eq!(go_err(&deep), Some(format!("error parsing regexp: expression nests too deeply: `{deep}`")));
+    }
+
+    #[test]
+    fn largest_unicode_repeats_compile_as_in_go() {
+        for (pattern, hit) in [
+            (r"\pL{1000}", "a".repeat(1000)),
+            (r"(?i)\pL{1000}", "A".repeat(1000)),
+            (r"\PL{1000}", "1".repeat(1000)),
+            (r"(?s).{1000}", "\n".repeat(1000)),
+            (r"\pL{1000}\pL{1000}\pL{1000}", "a".repeat(3000)),
+        ] {
+            let re = compile(pattern).unwrap_or_else(|e| panic!("{pattern}: {e}"));
+            assert!(re.is_match(&hit), "{pattern} misses");
+            assert!(!re.is_match(&hit[1..]), "{pattern} matches one short");
+        }
+        assert_eq!(go_err(r"(?:\pL{1000}){2}").as_deref(), Some("error parsing regexp: invalid repeat count: `{2}`"));
     }
 
     #[test]
