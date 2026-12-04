@@ -68,6 +68,8 @@ fn ctx(sample: Result<Output, String>) -> (Ctx, Arc<Recording>) {
         fs: Arc::new(MemFs::default()),
         runner: r.clone(),
         processes: Arc::new(FixedProcesses::default()),
+        // A stopped clock, so the whole timeout budget is what `sample` gets.
+        clock: Arc::new(spectra_base::clock::FakeClock::new(jiff::Timestamp::UNIX_EPOCH)),
         ..Ctx::system("test")
     };
     (ctx, r)

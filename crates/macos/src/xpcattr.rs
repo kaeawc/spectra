@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use serde::Serialize;
+use spectra_base::clock::{Clock, SystemClock};
 use spectra_base::env::Env;
 use spectra_base::gojson::{self, GoDuration};
 use spectra_base::hostos::{Kind, Unsupported};
@@ -252,7 +253,8 @@ pub struct Options {
     pub sudo: bool,
     /// [`Kind::Unknown`] means the host.
     pub os: Kind,
-    /// How long each tool may run (Go's context deadline); `None` is no limit.
+    /// The whole capture's budget (Go's one `context.WithTimeout`, shared by `sample` and `lsmp`):
+    /// each tool gets what is left of it; `None` is no limit.
     pub timeout: Option<Duration>,
     /// The `sample` and `lsmp` binaries an unprivileged run uses instead of [`SAMPLE_BIN`] and
     /// [`LSMP_BIN`]; empty keeps the default. See [`Options::with_tool_overrides`].
@@ -286,6 +288,17 @@ impl Options {
 /// ports) and resolves the clients against `procs`, which is taken before sampling. macOS only.
 /// The error is Go's text.
 pub fn capture(o: &Options, runner: &dyn Runner, procs: &dyn Fn() -> Vec<Info>) -> Result<Attribution, String> {
+    capture_with_clock(o, runner, procs, &SystemClock)
+}
+
+/// [`capture`] measuring [`Options::timeout`] on `clock`.
+pub fn capture_with_clock(
+    o: &Options,
+    runner: &dyn Runner,
+    procs: &dyn Fn() -> Vec<Info>,
+    clock: &dyn Clock,
+) -> Result<Attribution, String> {
+    let budget = Budget { total: o.timeout, start: clock.now(), clock };
     let os = o.os.resolve();
     if os != Kind::Darwin {
         return Err(Unsupported::new("XPC client attribution (sample/lsmp)", os).to_string());
@@ -300,11 +313,17 @@ pub fn capture(o: &Options, runner: &dyn Runner, procs: &dyn Fn() -> Vec<Info>) 
     let table = procs();
     let pid = o.pid.to_string();
     // -file /dev/stdout stops sample from also leaving a report in /tmp.
-    let sample_out =
-        run_tool(o, runner, "sample", o.tool_path(&o.sample_bin, SAMPLE_BIN), &[&pid, &secs.to_string(), "10", "-file", "/dev/stdout"])?;
+    let sample_out = run_tool(
+        o,
+        runner,
+        &budget,
+        "sample",
+        o.tool_path(&o.sample_bin, SAMPLE_BIN),
+        &[&pid, &secs.to_string(), "10", "-file", "/dev/stdout"],
+    )?;
     let mut lsmp_out = Vec::new();
     if parse_queue_clients(&sample_out).is_empty() {
-        match run_tool(o, runner, "lsmp", o.tool_path(&o.lsmp_bin, LSMP_BIN), &["-p", &pid]) {
+        match run_tool(o, runner, &budget, "lsmp", o.tool_path(&o.lsmp_bin, LSMP_BIN), &["-p", &pid]) {
             Ok(out) => lsmp_out = out,
             Err(e) if o.sudo => return Err(e),
             Err(_) => {}
@@ -322,23 +341,43 @@ fn round_second(d: i64) -> i64 {
 
 /// Go's `run`: the tool under `sudo -n` when asked, its stdout, or an error naming the tool and,
 /// where the cause is known, what to do about it.
-fn run_tool(o: &Options, runner: &dyn Runner, tool: &str, path: &str, args: &[&str]) -> Result<Vec<u8>, String> {
-    let mut cmd = if o.sudo {
+fn run_tool(o: &Options, runner: &dyn Runner, budget: &Budget<'_>, tool: &str, path: &str, args: &[&str]) -> Result<Vec<u8>, String> {
+    let cmd = if o.sudo {
         let mut a = vec!["-n", path];
         a.extend_from_slice(args);
         Cmd::new("/usr/bin/sudo", a)
     } else {
         Cmd::new(path, args.iter().copied())
     };
-    if let Some(t) = o.timeout {
-        cmd = cmd.timeout(t);
-    }
-    let out = runner.run(&cmd).map_err(|e| format!("{tool} pid {}: {}", o.pid, go_run_error(&cmd.name, &e)))?;
+    let run = match budget.remaining() {
+        // Go's exec.CommandContext refuses to start under an expired context.
+        Some(left) if left.is_zero() => Err(RunError::TimedOut { cmd: cmd.display(), after: Duration::ZERO }),
+        Some(left) => runner.run(&cmd.clone().timeout(left)),
+        None => runner.run(&cmd),
+    };
+    let out = run.map_err(|e| format!("{tool} pid {}: {}", o.pid, go_run_error(&cmd.name, &e)))?;
     if out.exit_code != 0 {
         let msg = crate::leveldbcheck::go_trim_space(&go_string(&out.stderr)).to_string();
         return Err(format!("{tool} pid {}: exit {}: {msg}{}", o.pid, out.exit_code, hint(&msg, o.sudo)));
     }
     Ok(out.stdout)
+}
+
+/// The time a capture has left: Go's one context deadline, started when `capture` began.
+struct Budget<'a> {
+    total: Option<Duration>,
+    start: jiff::Timestamp,
+    clock: &'a dyn Clock,
+}
+
+impl Budget<'_> {
+    /// `None` without a limit; else the rest of the budget (zero once spent).
+    fn remaining(&self) -> Option<Duration> {
+        let total = self.total?;
+        let spent = self.clock.now().duration_since(self.start);
+        let spent = Duration::try_from(spent).unwrap_or(Duration::ZERO);
+        Some(total.saturating_sub(spent))
+    }
 }
 
 /// Go's text for a command `proc.OS` could not run: `exec`'s start errors, or the context's.

@@ -42,7 +42,7 @@ pub fn collect(ctx: &Ctx, opts: &Options) -> Result<Attribution, String> {
     }
     .with_tool_overrides(ctx.env.as_ref());
     let procs = || process::collect_all(&ctx.process_seams(os), &CollectOptions::default());
-    xpcattr::capture(&o, ctx.runner.as_ref(), &procs)
+    xpcattr::capture_with_clock(&o, ctx.runner.as_ref(), &procs, ctx.clock.as_ref())
 }
 
 /// The `whois` command.

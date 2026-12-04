@@ -5,6 +5,8 @@
 use crate::gostrings::go_equal_fold;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::mpsc;
+use std::time::Duration;
 
 use ::plist::Value as P;
 
@@ -31,6 +33,9 @@ const DISP_NOTIFIED: i64 = 0x8;
 /// Limits on what reaches the plist decoder.
 const MAX_BTM_OBJECTS: u64 = 16384;
 const BPLIST_TRAILER: usize = 32;
+/// How long the plist decode may take before the listing stops waiting for it (Go's
+/// `btmDecodeBudget`).
+pub const BTM_DECODE_BUDGET: Duration = Duration::from_secs(10);
 
 /// One read of the store: what the listing reports and merges.
 pub(super) struct StoreRead {
@@ -48,7 +53,9 @@ impl Env<'_> {
         }
         let me = self.user_uuid().map_err(|e| format!("generated uuid of uid {}: {e}", self.uid))?;
         let data = self.read_limited(&path, MAX_BTM_STORE).map_err(|e| format!("read {base}: {e}"))?;
-        let items = decode_btm_store(&data, version, &|key| self.btm_uid(key, &me)).map_err(|e| format!("decode {base}: {e}"))?;
+        let budget = self.opts.btm_decode_budget.unwrap_or(BTM_DECODE_BUDGET);
+        let items =
+            decode_btm_store_within(&data, version, budget, &|key| self.btm_uid(key, &me)).map_err(|e| format!("decode {base}: {e}"))?;
         Ok(StoreRead {
             status: SourceStatus {
                 name: SOURCE_BTM_STORE.into(),
@@ -142,7 +149,17 @@ pub fn parse_generated_uid(out: &[u8]) -> Result<String, String> {
 /// user UUID to an array of ItemRecord, mapped to the rows `sfltool dumpbtm` prints, minus
 /// developer group headers.
 pub fn decode_btm_store(data: &[u8], version: i64, uid_for: &dyn Fn(&str) -> Option<i64>) -> Result<Vec<BtmItem>, String> {
-    let (objects, top) = open_archive(data, version)?;
+    decode_btm_store_within(data, version, BTM_DECODE_BUDGET, uid_for)
+}
+
+/// [`decode_btm_store`] giving up on the plist decode after `budget`.
+pub fn decode_btm_store_within(
+    data: &[u8],
+    version: i64,
+    budget: Duration,
+    uid_for: &dyn Fn(&str) -> Option<i64>,
+) -> Result<Vec<BtmItem>, String> {
+    let (objects, top) = open_archive(data, version, budget)?;
     let a = Archive { objects: &objects };
     let store = a.object(top.get("store"), &["Storage"])?;
     let (keys, vals) = a.dict(store.get("itemsByUserIdentifier")).map_err(|e| format!("itemsByUserIdentifier: {e}"))?;
@@ -164,8 +181,8 @@ pub fn decode_btm_store(data: &[u8], version: i64, uid_for: &dyn Fn(&str) -> Opt
 type Dict = ::plist::Dictionary;
 
 /// The archive's `$objects` and `$top`, checked against the file's version.
-fn open_archive(data: &[u8], version: i64) -> Result<(Vec<P>, Dict), String> {
-    let P::Dictionary(mut root) = unmarshal(data)? else { return Err("not an NSKeyedArchiver archive".into()) };
+fn open_archive(data: &[u8], version: i64, budget: Duration) -> Result<(Vec<P>, Dict), String> {
+    let P::Dictionary(mut root) = unmarshal(data, budget)? else { return Err("not an NSKeyedArchiver archive".into()) };
     if root.get("$archiver").and_then(P::as_string) != Some("NSKeyedArchiver") {
         return Err("not an NSKeyedArchiver archive".into());
     }
@@ -209,13 +226,41 @@ pub fn check_bplist(data: &[u8]) -> Result<(), String> {
 }
 
 /// Decodes the vetted store; a decoder panic becomes an error, not a crash of the listing.
-fn unmarshal(data: &[u8]) -> Result<P, String> {
+fn unmarshal(data: &[u8], budget: Duration) -> Result<P, String> {
     check_bplist(data)?;
+    unmarshal_with(data, budget, decode_plist)
+}
+
+fn decode_plist(data: &[u8]) -> Result<P, String> {
     let decoded = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| P::from_reader(std::io::Cursor::new(data))));
     match decoded {
         Ok(Ok(v)) => Ok(v),
         Ok(Err(e)) => Err(format!("plist: error parsing binary property list: {e}")),
         Err(_) => Err("decode panicked".into()),
+    }
+}
+
+/// Runs `decode` on its own thread so a slow decode, which cannot be interrupted, does not hold
+/// up the listing (Go's `unmarshalBTM`). After `budget` the thread is abandoned, as Go's
+/// goroutine was: it owns a copy of `data` and shares no lock, so it finishes (or not) on its own
+/// and its result is dropped.
+pub(crate) fn unmarshal_with(
+    data: &[u8],
+    budget: Duration,
+    decode: impl FnOnce(&[u8]) -> Result<P, String> + Send + 'static,
+) -> Result<P, String> {
+    let (tx, rx) = mpsc::channel();
+    let owned = data.to_vec();
+    std::thread::Builder::new()
+        .name("btm-decode".into())
+        .spawn(move || {
+            let _ = tx.send(decode(&owned));
+        })
+        .map_err(|e| format!("decode: {e}"))?;
+    match rx.recv_timeout(budget) {
+        Ok(r) => r,
+        Err(mpsc::RecvTimeoutError::Timeout) => Err("decode abandoned: context deadline exceeded".into()),
+        Err(mpsc::RecvTimeoutError::Disconnected) => Err("decode panicked".into()),
     }
 }
 
