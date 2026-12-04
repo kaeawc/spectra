@@ -170,6 +170,8 @@ the design: [Cutover gate audit](cutover-gate.md#3-proposal-the-known-divergence
 
 Divergences no case shows:
 
+- Linux system roots (`netdiag::sysroots`) skip certificate files whose names aren't valid
+  UTF-8, since `Fs::read_dir` returns `String` names; Go's `os.ReadDir` reads them (#1137).
 - Go-syntax patterns (`spectra_base::goregexp`) take Unicode classes and case folding from the
   `regex` crate's Unicode 16.0 tables, not Go 1.26's 15.0. They differ only on code points
   assigned since 15.0, such as U+2EBF0 for `\p{Han}`. A unit test pins two examples (#984).
