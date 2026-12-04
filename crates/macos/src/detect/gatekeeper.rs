@@ -376,7 +376,11 @@ impl Detector<'_> {
             return (v, false);
         }
         let v = self.run_spctl(app_path);
-        self.remember_verdict(app_path, cd_hash, &v, memory);
+        // Only remember the verdict under the identity spctl assessed: a bundle replaced while
+        // this call queued for the lock would otherwise be cached under the old CDHash.
+        if !v.status.is_empty() && !cd_hash.is_empty() && self.read_signing(app_path).cd_hash == cd_hash {
+            self.remember_verdict(app_path, cd_hash, &v, memory);
+        }
         (v, true)
     }
 

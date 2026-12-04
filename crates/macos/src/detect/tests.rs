@@ -971,6 +971,28 @@ fn a_persisted_verdict_skips_spctl_until_it_is_stale() {
     assert_eq!(calls_named(&h, "spctl"), 2, "a day-old verdict is stale");
 }
 
+// A bundle replaced while the call queued for spctl: the verdict is for the new bundle, so it is
+// not stored under the CDHash read before the wait.
+#[test]
+fn a_verdict_for_a_replaced_bundle_is_not_stored_under_the_old_cdhash() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Replaced");
+    h.runner.on(
+        match_exact("codesign", &["-dv", "--verbose=4", &app]),
+        Output { stderr: signing("TEAM", &DEV_ID, true).into_bytes(), ..Output::default() },
+    );
+    h.runner.on(
+        match_exact("spctl", &["--assess", "-v", "--type", "exec", &app]),
+        Output { stderr: format!("{app}: accepted\nsource=Notarized Developer ID\n").into_bytes(), ..Output::default() },
+    );
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    assert_eq!(det.assess_gatekeeper(&app, "old999").status, "accepted");
+    assert!(cache.get(&verdict_cache_key(&app, "old999")).is_none(), "assessed a different bundle");
+    assert_eq!(det.assess_gatekeeper(&app, "abc123").status, "accepted");
+    assert!(cache.get(&verdict_cache_key(&app, "abc123")).is_some(), "the identity still matches");
+}
+
 // Go: persistedVerdict as another process wrote it (local offset, fractional seconds) is read,
 // and one without a status is not trusted.
 #[test]
