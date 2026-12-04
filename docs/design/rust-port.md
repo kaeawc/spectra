@@ -167,3 +167,9 @@ entry that names no existing case, lacks an issue or a one-line reason, is a dup
 order, and a list longer than its checked-in `CEILING`. The list is empty today: every case
 passes. Rules and examples: [Testing](../development/testing.md#contract-cases-and-known-divergences);
 the design: [Cutover gate audit](cutover-gate.md#3-proposal-the-known-divergence-mechanism-step-3).
+
+Divergences no case shows:
+
+- Go-syntax patterns (`spectra_base::goregexp`) take Unicode classes and case folding from the
+  `regex` crate's Unicode 16.0 tables, not Go 1.26's 15.0. They differ only on code points
+  assigned since 15.0, such as U+2EBF0 for `\p{Han}`. A unit test pins two examples (#984).
