@@ -108,3 +108,22 @@ It only deletes inside the workspace's target directory (`CARGO_TARGET_DIR`, els
 `~/.cargo`. A stale binary despite edited sources (mtimes moved backwards by `cp -p`,
 `rsync -a`, `tar` or clock skew) has no log signature; use `repair full`.
 Tests: `bats scripts/cargo-heal.bats`.
+
+### In CI
+
+CI restores each job's target directory with `Swatinem/rust-cache`, so a corrupt entry
+fails every run that restores it. The cached cargo steps run through
+`scripts/cargo-cold-retry.sh <command>`: when the command fails with one of the signatures
+`cargo-heal.sh classify` knows, it prints a `Cold retry` notice, runs `cargo clean`, runs
+the command once more, and sets `CARGO_COLD_RETRY=true` for the job. Every `save-if` reads
+`github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true'`, and rust-cache
+evaluates it again in its post step, so a run that needed the retry saves nothing.
+Tests: `bats scripts/cargo-cold-retry.bats`.
+
+Cache access is least privilege (`cache-mode`): `ci.yml` and `rust.yml` declare `read`
+for the workflow, the one job that owns a rust-cache key declares `write`, and
+`app-broker.yml`, `security`, `codeql-analysis` and the release signing and publishing jobs
+declare `none`. `scripts/check-cache-save.sh`, run by the `validate-workflows` job, fails
+when a `Swatinem/rust-cache` step has no `save-if` limited to main or tags, when an
+`actions/cache/save` step has no `if:` limited the same way, or when a step uses the
+combined `actions/cache`.

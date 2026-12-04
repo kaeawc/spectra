@@ -60,6 +60,8 @@ build() {
 	# would let a failed test compile pass with a short (or empty) manifest.
 	# shellcheck disable=SC2086 # pkgs is a word list of flags.
 	cargo test --locked --profile ci --target "$TARGET" $pkgs --no-run --message-format=json >"$MANIFEST.json" || {
+		# Print the compiler's messages so the log (and cargo-cold-retry.sh) sees the error.
+		jq -r 'select(.reason == "compiler-message") | .message.rendered' "$MANIFEST.json" >&2 || true
 		echo "cargo test --no-run failed; refusing to pack a partial test set" >&2
 		exit 1
 	}

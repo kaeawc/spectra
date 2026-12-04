@@ -57,6 +57,9 @@ permissions:
   pull-requests: read
   statuses: read
 
+# The broker restores and saves nothing (#1076).
+cache-mode: none
+
 concurrency:
   group: app-broker-${{ github.event.inputs.pr || github.event.client_payload.pr }}
   cancel-in-progress: false
