@@ -1,7 +1,4 @@
-//! The JVM history sampler (Go's `jvmsampler_test.go`). Go's end-to-end claim that the stored
-//! history makes `jvm-native-memory-growth` fire (`TestJVMSamplerBuildsHistoryForTrendRules`) needs
-//! the rules engine, which lives in `spectra-rules`; the history is checked here by what the store
-//! returns.
+//! The JVM history sampler (Go's `jvmsampler_test.go`).
 
 #![allow(clippy::disallowed_methods)] // real threads and waits
 
@@ -503,4 +500,40 @@ fn run_waits_for_a_persist_in_flight_before_returning() {
     stop.stop();
     rrx.recv_timeout(Duration::from_secs(10)).expect("Run did not return").expect("run");
     assert!(done.load(Ordering::SeqCst), "Run returned while a store write was still in flight");
+}
+
+// Go: TestJVMSamplerBuildsHistoryForTrendRules.
+#[test]
+fn stored_history_makes_the_native_memory_growth_rule_fire() {
+    use spectra_base::clock::Clock;
+    let f = fixture(|_| {});
+    for i in 0..5 {
+        f.state.lock().expect("lock").internal_kib = (100 + 20 * i) * 1024;
+        f.tick();
+        f.clk.advance(Duration::from_secs(300));
+    }
+    let latest = f.hist.lock().expect("lock").last().cloned().expect("a recorded history");
+    assert!(spectra_rules::rules::has_trend_for(&latest, 77), "history too short for a trend: {} samples", latest.len());
+    let snap = Snapshot {
+        taken_at: GoTime::utc(f.clk.now()),
+        jvms: vec![spectra_jvm::jvm::Info {
+            pid: 77,
+            main_class: "leaky.App".into(),
+            vm_args: NMT_ARGS.into(),
+            ..spectra_jvm::jvm::Info::default()
+        }],
+        jvm_history: latest,
+        ..Snapshot::default()
+    };
+    // An empty in-memory filesystem and the fixture's clock: only the snapshot decides the result.
+    let seams = spectra_rules::rules::Seams {
+        fs: Arc::new(FnFs(Box::new(|_: &str| Err(std::io::ErrorKind::NotFound.into())))),
+        home: String::new(),
+        clock: f.clk.clone(),
+    };
+    let findings = spectra_rules::rules::evaluate(&snap, &spectra_rules::rules::builtins(&seams));
+    assert!(
+        findings.iter().any(|x| x.rule_id == "jvm-native-memory-growth" && x.subject.contains("Internal")),
+        "no native-memory-growth finding on Internal: {findings:?}"
+    );
 }

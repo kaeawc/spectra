@@ -567,6 +567,7 @@ dependencies = [
  "kae-spectra-base",
  "kae-spectra-host",
  "kae-spectra-jvm",
+ "kae-spectra-rules",
  "kae-spectra-store",
  "kae-spectra-sys",
  "regex",

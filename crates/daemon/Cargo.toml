@@ -36,6 +36,8 @@ tokio = { workspace = true }
 [dev-dependencies]
 # The Go build's recorded RPC cases.
 spectra-contract = { workspace = true }
+# The end-to-end trend check evaluates the built-in rules over the stored history.
+spectra-rules = { workspace = true }
 
 [lints]
 workspace = true
