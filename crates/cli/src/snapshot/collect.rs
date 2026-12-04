@@ -56,6 +56,8 @@ struct Caches {
     /// an in-memory footprint cache and no detect cache.
     stores: Option<Stores>,
     detect_writer: Option<AsyncWriter>,
+    /// Go's `sealCache()`, used even when the detect cache is bypassed.
+    seal: Option<Arc<dyn detect::SealCache>>,
     footprint: Arc<FootprintCache>,
     policy: FootprintPolicy,
 }
@@ -180,7 +182,8 @@ fn open_caches(ctx: &Ctx, opts: &Options, extras: &Extras, served: Option<&Serve
     };
     let policy = if opts.fresh { FootprintPolicy::Refresh } else { extras.footprint };
     let policy = served.map_or(policy, |s| s.policy(policy));
-    Some(Caches { stores, detect_writer, footprint, policy })
+    let seal = stores.as_ref().map(|stores| crate::cache::seal_store(ctx, stores));
+    Some(Caches { stores, detect_writer, seal, footprint, policy })
 }
 
 /// The footprint cache over the storage store (in memory only without one), walking with `walk`.
@@ -262,7 +265,12 @@ impl Collectors for CtxCollectors<'_> {
         let ctx = self.ctx;
         let deps =
             detect::Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), env: ctx.env.as_ref(), tz: &ctx.tz, now: ctx.clock.now() };
-        let dopts = detect::Options { scan_network: self.opts.scan_network, assess_gatekeeper: self.opts.assess_gatekeeper, os: ctx.os };
+        let dopts = detect::Options {
+            scan_network: self.opts.scan_network,
+            assess_gatekeeper: self.opts.assess_gatekeeper,
+            os: ctx.os,
+            seal_cache: self.caches.and_then(|c| c.seal.clone()),
+        };
         let live = || detect::detect_with(app_path, &dopts, &deps).map_err(|e| e.to_string());
         let cache = self.caches.and_then(|c| {
             c.stores.as_ref().zip(c.detect_writer.as_ref()).map(|(stores, w)| DetectCache {

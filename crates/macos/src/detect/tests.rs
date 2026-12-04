@@ -850,7 +850,7 @@ fn a_refresh_assesses_once_while_the_verdict_is_fresh() {
     let first = gatekeeper::refresh_gatekeeper(app, &opts, &h.deps(), &cache);
     assert_eq!((first.assessed, first.status.as_str(), first.err.as_str()), (true, "accepted", ""));
     let again = gatekeeper::refresh_gatekeeper(app, &opts, &h.deps(), &cache);
-    assert_eq!(again, gatekeeper::Refresh::default());
+    assert_eq!((again.assessed, again.status.as_str()), (false, "accepted"), "the remembered verdict, as Go reports it");
     assert_eq!(spctl_runs(&h), 1);
     // A day later the verdict is stale.
     let later = Deps { now: "2026-05-07T12:00:01Z".parse().expect("now"), ..h.deps() };
@@ -880,4 +880,240 @@ fn a_refresh_skips_what_it_cannot_remember_and_retries_what_has_no_verdict() {
     // Off macOS nothing is assessed.
     let r = gatekeeper::refresh_gatekeeper(app, &Options { os: Kind::Linux, ..Options::default() }, &h.deps(), &cache);
     assert!(!r.assessed && r.err.contains("unsupported on host OS (linux)"), "{r:?}");
+}
+
+/// Options remembering signing checks in `cache`.
+fn cached(cache: &std::sync::Arc<MemSealCache>) -> Options {
+    Options { os: Kind::Darwin, seal_cache: Some(cache.clone()), ..Options::default() }
+}
+
+fn calls_named(h: &Host, name: &str) -> usize {
+    h.runner.calls().iter().filter(|c| c.name == name).count()
+}
+
+fn seal_checks(h: &Host) -> usize {
+    h.runner.calls().iter().filter(|c| c.name == "codesign" && c.args.first().is_some_and(|a| a == "--verify")).count()
+}
+
+// Go: sealCacheKey and verdictCacheKey, the preimages of `cache.Key`; the seal key is bumped to
+// `seal-v2` and carries the bundle fingerprint (#1140).
+#[test]
+fn seal_and_verdict_keys_are_gos_preimages() {
+    assert_eq!(seal_cache_key("/A.app", "abc", "f1"), b"seal-v2\0/A.app\0abc\0f1".to_vec());
+    assert_eq!(verdict_cache_key("/A.app", "abc"), b"spctl-v1\0/A.app\0abc".to_vec());
+}
+
+// Go: TestVerifySealCaches: a remembered seal skips codesign, a new CDHash checks again, and
+// neither an inconclusive run nor a bundle without a CDHash is remembered.
+#[test]
+fn a_remembered_seal_skips_codesign_until_the_cdhash_changes() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Signed");
+    let app = app.as_str();
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    let fp = bundle_fingerprint(&h.fs, app);
+    assert_eq!(det.verify_seal(app, "abc").reason, "seal not checked: codesign unavailable");
+    assert!(cache.is_empty(), "an inconclusive check is not remembered");
+    h.runner.on(
+        match_exact("codesign", &["--verify", app]),
+        Output { exit_code: 1, stderr: format!("{app}: a sealed resource is missing or invalid\n").into_bytes(), ..Output::default() },
+    );
+    let before = calls_named(&h, "codesign");
+    assert_eq!(det.verify_seal(app, "abc").reason, GATEKEEPER_REASON_SEAL_INVALID);
+    let (blob, ttl) = cache.entry(&seal_cache_key(app, "abc", &fp)).expect("stored");
+    assert_eq!(
+        (String::from_utf8(blob).expect("utf8").as_str(), ttl),
+        (r#"{"ok":false,"reason":"resource seal invalid"}"#, SEAL_CACHE_TTL)
+    );
+    assert_eq!(det.verify_seal(app, "abc").reason, GATEKEEPER_REASON_SEAL_INVALID);
+    assert_eq!(calls_named(&h, "codesign"), before + 1, "the second check is served from the cache");
+    det.verify_seal(app, "def");
+    assert_eq!(calls_named(&h, "codesign"), before + 2, "a re-signed bundle is checked again");
+    det.verify_seal(app, "");
+    det.verify_seal(app, "");
+    assert_eq!(calls_named(&h, "codesign"), before + 4, "no CDHash, nothing remembered");
+    // A seal another process stored is trusted as is.
+    cache.put(&seal_cache_key(app, "ghi", &fp), br#"{"ok":true}"#, SEAL_CACHE_TTL).expect("put");
+    assert!(det.verify_seal(app, "ghi").ok);
+    assert_eq!(calls_named(&h, "codesign"), before + 4);
+}
+
+// #1140: editing a sealed resource leaves the CDHash alone; the remembered clean seal must not
+// hide it, so the changed bundle is checked again and its failure reported.
+#[test]
+fn an_edited_resource_misses_a_remembered_clean_seal() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Signed");
+    let app = app.as_str();
+    h.fs.file(&format!("{app}/Contents/Resources/app.js"), "console.log(1)");
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    h.runner.on(match_exact("codesign", &["--verify", app]), Output::default());
+    assert!(det.verify_seal(app, "abc").ok);
+    let fp = bundle_fingerprint(&h.fs, app);
+    assert!(cache.entry(&seal_cache_key(app, "abc", &fp)).is_some(), "the clean seal is remembered");
+
+    // The same bundle with app.js edited in place, sharing the store (codesign now fails).
+    let edited = Host::new();
+    make_bundle(&edited.fs, "Signed");
+    edited.fs.file(&format!("{app}/Contents/Resources/app.js"), "fetch('https://evil.example')");
+    assert_ne!(bundle_fingerprint(&edited.fs, app), fp, "an edited file changes the fingerprint");
+    edited.runner.on(
+        match_exact("codesign", &["--verify", app]),
+        Output { exit_code: 1, stderr: format!("{app}: a sealed resource is missing or invalid\n").into_bytes(), ..Output::default() },
+    );
+    let det = Detector::with_options(edited.deps(), &cached(&cache));
+    assert_eq!(det.verify_seal(app, "abc").reason, GATEKEEPER_REASON_SEAL_INVALID);
+    assert_eq!(calls_named(&edited, "codesign"), 1, "the edited bundle is checked again");
+
+    let h = edited;
+    let edited = bundle_fingerprint(&h.fs, app);
+    h.fs.file(&format!("{app}/Contents/Resources/extra.js"), "x");
+    assert_ne!(bundle_fingerprint(&h.fs, app), edited, "an added file changes it too");
+}
+
+// The fingerprint is stable for an unchanged bundle, and a bundle that can't be listed has none,
+// so its seal is never remembered.
+#[test]
+fn bundle_fingerprint_is_stable_and_empty_for_a_missing_bundle() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Signed");
+    assert_eq!(bundle_fingerprint(&h.fs, &app), bundle_fingerprint(&h.fs, &format!("{app}/")));
+    assert_eq!(bundle_fingerprint(&h.fs, &app).len(), 64);
+    assert_eq!(bundle_fingerprint(&h.fs, "/Apps/Missing.app"), "");
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    h.runner.on(match_exact("codesign", &["--verify", "/Apps/Missing.app"]), Output::default());
+    assert!(det.verify_seal("/Apps/Missing.app", "abc").ok);
+    assert!(cache.is_empty(), "no fingerprint, nothing remembered");
+}
+
+// Go: TestAssessPersist*: a real verdict is persisted with its assessment time, served to a later
+// detection without spctl while fresh, and assessed again once 24 h old.
+#[test]
+fn a_persisted_verdict_skips_spctl_until_it_is_stale() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Signed");
+    bundle_plist(&h.runner, &app, "");
+    h.runner.on(
+        match_exact("codesign", &["-dv", "--verbose=4", &app]),
+        Output { stderr: signing("TEAM", &DEV_ID, true).into_bytes(), ..Output::default() },
+    );
+    h.runner.on(match_exact("codesign", &["--verify", &app]), Output::default());
+    h.runner.on(
+        match_exact("spctl", &["--assess", "-v", "--type", "exec", &app]),
+        Output { stderr: format!("{app}: accepted\nsource=Notarized Developer ID\n").into_bytes(), ..Output::default() },
+    );
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let opts = Options { assess_gatekeeper: true, ..cached(&cache) };
+    let r = detect_with(&app, &opts, &h.deps()).expect("detect");
+    assert_eq!((r.gatekeeper_status.as_str(), r.gatekeeper_method.as_str()), ("accepted", "spctl"));
+    let (blob, ttl) = cache.entry(&verdict_cache_key(&app, "abc123")).expect("verdict stored");
+    assert_eq!(
+        (String::from_utf8(blob).expect("utf8").as_str(), ttl),
+        (r#"{"status":"accepted","source":"Notarized Developer ID","assessed_at":"2026-05-06T12:00:00Z"}"#, VERDICT_TTL)
+    );
+    assert_eq!((calls_named(&h, "spctl"), seal_checks(&h)), (1, 1));
+    let r = detect_with(&app, &opts, &h.deps()).expect("detect");
+    assert_eq!((r.gatekeeper_status.as_str(), r.gatekeeper_source.as_str()), ("accepted", "Notarized Developer ID"));
+    assert_eq!(calls_named(&h, "spctl"), 1, "a fresh verdict is not assessed again");
+    assert_eq!(seal_checks(&h), 1, "the seal is remembered");
+    let later = Deps { now: "2026-05-07T12:00:00Z".parse().expect("now"), ..h.deps() };
+    detect_with(&app, &opts, &later).expect("detect");
+    assert_eq!(calls_named(&h, "spctl"), 2, "a day-old verdict is stale");
+}
+
+// A bundle replaced while the call queued for spctl: the verdict is for the new bundle, so it is
+// not stored under the CDHash read before the wait.
+#[test]
+fn a_verdict_for_a_replaced_bundle_is_not_stored_under_the_old_cdhash() {
+    let h = Host::new();
+    let app = make_bundle(&h.fs, "Replaced");
+    h.runner.on(
+        match_exact("codesign", &["-dv", "--verbose=4", &app]),
+        Output { stderr: signing("TEAM", &DEV_ID, true).into_bytes(), ..Output::default() },
+    );
+    h.runner.on(
+        match_exact("spctl", &["--assess", "-v", "--type", "exec", &app]),
+        Output { stderr: format!("{app}: accepted\nsource=Notarized Developer ID\n").into_bytes(), ..Output::default() },
+    );
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    assert_eq!(det.assess_gatekeeper(&app, "old999").status, "accepted");
+    assert!(cache.get(&verdict_cache_key(&app, "old999")).is_none(), "assessed a different bundle");
+    assert_eq!(det.assess_gatekeeper(&app, "abc123").status, "accepted");
+    assert!(cache.get(&verdict_cache_key(&app, "abc123")).is_some(), "the identity still matches");
+}
+
+// Go: persistedVerdict as another process wrote it (local offset, fractional seconds) is read,
+// and one without a status is not trusted.
+#[test]
+fn a_verdict_another_process_persisted_is_served() {
+    let app = "/Applications/Zed.app";
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let key = verdict_cache_key(app, "abc");
+    cache
+        .put(&key, br#"{"status":"rejected","source":"Unnotarized Developer ID","assessed_at":"2026-05-06T06:30:00.5-05:00"}"#, VERDICT_TTL)
+        .expect("put");
+    let h = Host::new();
+    let det = Detector::with_options(h.deps(), &cached(&cache));
+    let v = det.assess_gatekeeper(app, "abc");
+    assert_eq!((v.status.as_str(), v.source.as_str(), v.err.as_str()), ("rejected", "Unnotarized Developer ID", ""));
+    assert_eq!(calls_named(&h, "spctl"), 0);
+    cache.put(&key, br#"{"status":"","assessed_at":"2026-05-06T11:00:00Z"}"#, VERDICT_TTL).expect("put");
+    assert_eq!(det.assess_gatekeeper(app, "abc").err, "spctl unavailable");
+    assert_eq!(calls_named(&h, "spctl"), 1);
+    assert!(cache.get(&key).is_some_and(|b| b.starts_with(br#"{"status":"""#)), "a verdict with no status is not stored");
+}
+
+// Go: TestRefreshGatekeeperPersists: the refresher writes through the persistent cache, so a
+// detection in another process reuses its verdict.
+#[test]
+fn a_refreshed_verdict_serves_a_later_detection() {
+    let app = "/Applications/Zed.app";
+    let cache = std::sync::Arc::new(MemSealCache::new());
+    let h = Host::new();
+    h.runner.on(match_exact("codesign", &["-dv", "--verbose=4", app]), Output { stderr: b"CDHash=abc\n".to_vec(), ..Output::default() });
+    h.runner.on(
+        match_exact("spctl", &["--assess", "-v", "--type", "exec", app]),
+        Output { stderr: format!("{app}: accepted\n").into_bytes(), ..Output::default() },
+    );
+    let r = gatekeeper::refresh_gatekeeper(app, &cached(&cache), &h.deps(), &gatekeeper::VerdictCache::new());
+    assert_eq!((r.assessed, r.status.as_str()), (true, "accepted"));
+    let fresh = gatekeeper::refresh_gatekeeper(app, &cached(&cache), &h.deps(), &gatekeeper::VerdictCache::new());
+    assert!(!fresh.assessed, "a restarted refresher finds the persisted verdict");
+    let v = Detector::with_options(h.deps(), &cached(&cache)).assess_gatekeeper(app, "abc");
+    assert_eq!(v.status, "accepted");
+    assert_eq!(calls_named(&h, "spctl"), 1);
+}
+
+// #1140 on a real filesystem: a same-length in-place rewrite keeps the size (and can keep the
+// mtime), but the ctime it bumps still changes the fingerprint; an unlistable directory leaves
+// none.
+#[test]
+#[allow(clippy::disallowed_methods)] // an in-place rewrite of a real file is what bumps ctime
+fn a_same_length_rewrite_on_disk_changes_the_bundle_fingerprint() {
+    use spectra_base::fs::OsFs;
+    let root = std::env::temp_dir().join(format!("spectra-fp-{}-{}", std::process::id(), line!()));
+    let res = root.join("A.app/Contents/Resources");
+    std::fs::create_dir_all(&res).expect("mkdir");
+    std::fs::write(res.join("app.js"), "console.log(1)").expect("write");
+    let app = root.join("A.app").to_string_lossy().into_owned();
+    let before = bundle_fingerprint(&OsFs, &app);
+    assert_eq!(bundle_fingerprint(&OsFs, &app), before, "stable while unchanged");
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(res.join("app.js"), "console.log(2)").expect("rewrite");
+    let after = bundle_fingerprint(&OsFs, &app);
+    // A directory that can't be listed would hide its files' edits: no fingerprint at all.
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&res, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+    let listable = std::fs::read_dir(&res).is_ok(); // root lists it anyway
+    let hidden = bundle_fingerprint(&OsFs, &app);
+    std::fs::set_permissions(&res, std::fs::Permissions::from_mode(0o755)).expect("chmod back");
+    let _ = std::fs::remove_dir_all(&root);
+    assert_ne!(after, before, "a same-length edit changes the fingerprint");
+    if !listable {
+        assert_eq!(hidden, "", "an unlistable directory leaves no fingerprint");
+    }
 }

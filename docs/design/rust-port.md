@@ -173,3 +173,7 @@ Divergences no case shows:
 - Go-syntax patterns (`spectra_base::goregexp`) take Unicode classes and case folding from the
   `regex` crate's Unicode 16.0 tables, not Go 1.26's 15.0. They differ only on code points
   assigned since 15.0, such as U+2EBF0 for `\p{Han}`. A unit test pins two examples (#984).
+- The Gatekeeper seal cache keys each `codesign --verify` outcome on the bundle path, CDHash
+  and a stat fingerprint of the bundle's files (schema `seal-v2`), not Go's path and CDHash
+  (`seal-v1`): editing a sealed resource leaves the CDHash unchanged, and Go served the old
+  clean seal for up to 30 days. Go's `seal-v1` entries are never read (#1140).

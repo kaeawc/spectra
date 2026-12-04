@@ -12,6 +12,7 @@
 mod async_writer;
 mod kinds;
 mod registry;
+mod seal;
 mod sha256;
 mod sharded;
 mod ttl;
@@ -30,6 +31,7 @@ pub use kinds::{
     KIND_TOOLCHAIN, SEAL_MAX_AGE, Stores,
 };
 pub use registry::Registry;
+pub use seal::SealStore;
 pub use sharded::{ShardedStore, StoreStats};
 pub use ttl::TtlStore;
 

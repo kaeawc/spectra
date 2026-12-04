@@ -144,7 +144,7 @@ pub fn collect_readiness(ctx: &Ctx, app: &str) -> Result<crashready::Report, Rea
     let mut debug = None;
     if !app.is_empty() {
         let deps = Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), env: ctx.env.as_ref(), tz: &ctx.tz, now: ctx.clock.now() };
-        let opts = detect::Options { scan_network: false, assess_gatekeeper: false, os: Kind::Darwin };
+        let opts = detect::Options { os: Kind::Darwin, ..detect::Options::default() };
         let res = detect::detect_with(app, &opts, &deps).map_err(|e| ReadinessError::Inspect(format!("inspect {app}: {e}")))?;
         let base = gopath::base(&res.path);
         debug = Some(AppDebug {

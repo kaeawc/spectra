@@ -77,7 +77,12 @@ pub(crate) fn scan_app_dir(ctx: &Ctx, dir: &str) -> Vec<String> {
 fn scan(ctx: &Ctx, paths: &[String], opts: &Options) -> Report {
     let now = ctx.clock.now();
     let deps = Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), env: ctx.env.as_ref(), tz: &ctx.tz, now };
-    let dopts = detect::Options { scan_network: opts.scan_network, assess_gatekeeper: opts.assess_gatekeeper, os: Kind::Darwin };
+    let dopts = detect::Options {
+        scan_network: opts.scan_network,
+        assess_gatekeeper: opts.assess_gatekeeper,
+        os: Kind::Darwin,
+        seal_cache: crate::cache::seal_cache(ctx),
+    };
     let workers = std::thread::available_parallelism().map_or(1, usize::from).clamp(1, paths.len().max(1));
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut done: Vec<(usize, std::result::Result<Inspection, detect::Error>)> = std::thread::scope(|s| {

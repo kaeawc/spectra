@@ -405,3 +405,23 @@ fn sharded_store_is_a_classify_store() {
     s.put(&k, b"v").expect("put");
     assert_eq!(s.get(&k).expect("get").as_deref(), Some(&b"v"[..]));
 }
+
+// Go: sealCache() is a TTLStore over the seal kind, addressed by `cache.Key(schema, path, 0,
+// cdHash, 0, fingerprint)`: the detector's preimage lands at its SHA-256 and expires with its TTL.
+#[test]
+fn seal_store_hashes_the_detectors_key_and_expires_entries() {
+    use spectra_macos::detect::{SEAL_CACHE_TTL, SealCache, seal_cache_key};
+    let sharded = Arc::new(ShardedStore::new(&temp_dir(), KIND_SEAL, os_fs()).with_max_age(SEAL_MAX_AGE));
+    let clock = Arc::new(FakeClock::new(Timestamp::from_second(1_700_000_000).expect("ts")));
+    let ttl = TtlStore::new(Arc::clone(&sharded), None);
+    ttl.set_clock(clock.clone());
+    let seal = SealStore(ttl);
+    let k = seal_cache_key("/Applications/Zed.app", "abc", "f1");
+    seal.put(&k, br#"{"ok":true}"#, SEAL_CACHE_TTL).expect("put");
+    assert!(sharded.path(&key(&[b"seal-v2\0", b"/Applications/Zed.app", b"\0", b"abc", b"\0", b"f1"])).exists(), "Go's cache.Key path");
+    assert_eq!(seal.get(&k).as_deref(), Some(&br#"{"ok":true}"#[..]));
+    clock.advance(SEAL_CACHE_TTL - Duration::from_secs(1));
+    assert!(seal.get(&k).is_some());
+    clock.advance(Duration::from_secs(1));
+    assert_eq!(seal.get(&k), None, "a 30-day-old seal is checked again");
+}

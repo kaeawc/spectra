@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use spectra_base::fs::{Fs, OsFs};
 use spectra_base::gojson::{Encoder, GoTime};
-use spectra_store::cache::{self, Registry, StoreStats, Stores};
+use spectra_store::cache::{self, Registry, SealStore, StoreStats, Stores, TtlStore};
 
 use crate::api::{Cli, Ctx};
 use crate::command::Command;
@@ -58,6 +58,20 @@ pub fn open(ctx: &Ctx) -> Result<(Stores, Registry), String> {
     let reg = Registry::new();
     let stores = Stores::new(&root, &fs, &reg);
     Ok((stores, reg))
+}
+
+/// Go's `sealCache()`: the on-disk store detection remembers seal checks and spctl verdicts in,
+/// shared by `inspect`, `snapshot`, `issues check`, `rules` and the daemon's Gatekeeper
+/// refresher, on `ctx.clock`; `None` when the cache root cannot be resolved.
+pub fn seal_cache(ctx: &Ctx) -> Option<Arc<dyn spectra_macos::detect::SealCache>> {
+    open(ctx).ok().map(|(stores, _)| seal_store(ctx, &stores))
+}
+
+/// [`seal_cache`] over stores already open.
+pub fn seal_store(ctx: &Ctx, stores: &Stores) -> Arc<dyn spectra_macos::detect::SealCache> {
+    let ttl = TtlStore::new(Arc::clone(&stores.seal), None);
+    ttl.set_clock(Arc::clone(&ctx.clock));
+    Arc::new(SealStore(ttl))
 }
 
 /// Runs `opts` against the cache.

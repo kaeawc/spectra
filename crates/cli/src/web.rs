@@ -131,7 +131,8 @@ pub fn build_asar_payload(ctx: &Ctx, app_path: &str) -> Result<AsarPayload, Stri
     let asar_path = gopath::join(&[app_path, "Contents", "Resources", "app.asar"]);
     let archive = asar::parse_file(ctx.fs.as_ref(), &asar_path).map_err(|e| format!("{app_path}: {e}"))?;
     let deps = Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), env: ctx.env.as_ref(), tz: &ctx.tz, now: ctx.clock.now() };
-    let dopts = detect::Options { scan_network: true, assess_gatekeeper: false, os: ctx.os.resolve() };
+    let dopts =
+        detect::Options { scan_network: true, assess_gatekeeper: false, os: ctx.os.resolve(), seal_cache: crate::cache::seal_cache(ctx) };
     let res = detect::detect_with(app_path, &dopts, &deps).map_err(|e| format!("inspect {app_path}: {e}"))?;
     Ok(AsarPayload {
         app: app_name(app_path),
