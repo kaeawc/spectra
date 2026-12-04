@@ -51,29 +51,38 @@ pub fn load(fs: &dyn Fs, env: &dyn Env) -> Result<Vec<Vec<u8>>, String> {
         }
     }
     for dir in dirs {
-        let entries = match fs.read_dir(Path::new(dir)) {
-            Ok(entries) => entries,
-            Err(e) => {
-                if e.kind() != ErrorKind::NotFound {
-                    first_err.get_or_insert_with(|| path_error("open", dir, &e));
-                }
-                continue;
-            }
-        };
-        for entry in entries {
-            let path = Path::new(dir).join(&entry.name);
-            if entry.file_type == FileType::Symlink && is_same_dir_symlink(fs, &path) {
-                continue;
-            }
-            if let Ok(data) = fs.read(&path) {
-                append_pem(&mut roots, &data);
-            }
+        if let Err(e) = append_dir(fs, &mut roots, dir) {
+            first_err.get_or_insert(e);
         }
     }
     match first_err {
         Some(e) if roots.is_empty() => Err(e),
         _ => Ok(roots),
     }
+}
+
+/// Every file of the certificate directory `dir` (Go's `readUniqueDirectoryEntries` loop); the
+/// error is Go's `os.PathError` text, `None` for a missing directory.
+fn append_dir(fs: &dyn Fs, roots: &mut Vec<Vec<u8>>, dir: &str) -> Result<(), String> {
+    let entries = match fs.read_dir(Path::new(dir)) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(e) => {
+            // `os.ReadDir` opens, then lists: a file opens and fails at getdents.
+            let op = if e.kind() == ErrorKind::NotADirectory { "readdirent" } else { "open" };
+            return Err(path_error(op, dir, &e));
+        }
+    };
+    for entry in entries {
+        let path = Path::new(dir).join(&entry.name);
+        if entry.file_type == FileType::Symlink && is_same_dir_symlink(fs, &path) {
+            continue;
+        }
+        if let Ok(data) = fs.read(&path) {
+            append_pem(roots, &data);
+        }
+    }
+    Ok(())
 }
 
 /// Go's `isSameDirSymlink`: a link whose target has no slash names a file the listing already

@@ -490,6 +490,51 @@ fn system_roots_follow_ssl_cert_file_and_dir() {
     assert_eq!(sysroots::load(&fs, &env), Ok(vec![cert("root").raw]));
 }
 
+/// Go's `isSameDirSymlink`: a hashed link to a file in the same directory is not read twice; a
+/// link elsewhere is followed.
+#[test]
+fn system_roots_skip_same_directory_symlinks() {
+    struct FollowFs(crate::testfs::MapFs);
+    impl spectra_base::fs::Fs for FollowFs {
+        fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+            match self.0.read_link(path) {
+                Ok(t) => self.0.read(&path.parent().expect("parent").join(t)),
+                Err(_) => self.0.read(path),
+            }
+        }
+        fn read_dir(&self, path: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+            self.0.read_dir(path)
+        }
+        fn metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+            self.0.metadata(path)
+        }
+        fn symlink_metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+            self.0.symlink_metadata(path)
+        }
+        fn read_link(&self, path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+            self.0.read_link(path)
+        }
+    }
+    let (root, edge) = (pem("root"), pem("edge-root"));
+    let files = crate::testfs::MapFs::new([("/certs/a.pem", root.as_str()), ("/elsewhere/edge.pem", edge.as_str())])
+        .with_links([("/certs/h.0", "a.pem"), ("/certs/x.0", "/elsewhere/edge.pem")]);
+    let env = spectra_base::env::MapEnv::new([("SSL_CERT_FILE", "/missing.pem"), ("SSL_CERT_DIR", "/certs")]);
+    assert_eq!(sysroots::load(&FollowFs(files), &env), Ok(vec![cert("root").raw, cert("edge-root").raw]));
+}
+
+/// Go's `os.ReadDir` on a file opens it and fails listing it: `readdirent`, not `open`.
+#[test]
+#[allow(clippy::disallowed_methods)] // a real file, so the OS reports ENOTDIR
+fn system_roots_name_readdirent_for_a_cert_dir_that_is_a_file() {
+    let file = std::env::temp_dir().join(format!("spectra-sysroots-{}", std::process::id()));
+    std::fs::write(&file, "not a directory").expect("write");
+    let path = file.to_string_lossy().into_owned();
+    let env = spectra_base::env::MapEnv::new([("SSL_CERT_FILE", "/nonexistent/bundle.pem"), ("SSL_CERT_DIR", path.as_str())]);
+    let got = sysroots::load(&spectra_base::fs::OsFs, &env);
+    let _ = std::fs::remove_file(&file);
+    assert_eq!(got, Err(format!("readdirent {path}: not a directory")));
+}
+
 /// The load fails only when nothing loaded and a path failed for a reason other than absence.
 #[test]
 fn system_roots_fail_with_the_first_real_error() {
