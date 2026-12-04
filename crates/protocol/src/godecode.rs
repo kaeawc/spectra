@@ -220,35 +220,15 @@ pub(crate) fn params_object(raw: &str) -> Result<bool, String> {
     }
 }
 
-/// Unicode format characters (category Cf, Unicode 16) that Go's `strconv.Quote` escapes.
-/// Unassigned code points are not escaped (there is no full Unicode table here).
-const FORMAT_CHARS: &[(u32, u32)] = &[
-    (0x00AD, 0x00AD),
-    (0x0600, 0x0605),
-    (0x061C, 0x061C),
-    (0x06DD, 0x06DD),
-    (0x070F, 0x070F),
-    (0x0890, 0x0891),
-    (0x08E2, 0x08E2),
-    (0x180E, 0x180E),
-    (0x200B, 0x200F),
-    (0x202A, 0x202E),
-    (0x2060, 0x2064),
-    (0x2066, 0x206F),
-    (0xFEFF, 0xFEFF),
-    (0xFFF9, 0xFFFB),
-    (0x110BD, 0x110BD),
-    (0x110CD, 0x110CD),
-    (0x13430, 0x1343F),
-    (0x1BCA0, 0x1BCA3),
-    (0x1D173, 0x1D17A),
-    (0xE0001, 0xE0001),
-    (0xE0020, 0xE007F),
-];
-
-fn is_format_char(c: char) -> bool {
+/// Go 1.26's `unicode.IsPrint` (the same generated table as `spectra_base::goquote`).
+fn is_print(c: char) -> bool {
     let u = c as u32;
-    FORMAT_CHARS.iter().any(|&(lo, hi)| (lo..=hi).contains(&u))
+    if u < 0x80 {
+        return (0x20..0x7f).contains(&u);
+    }
+    let t = crate::goquote_print::PRINT;
+    let i = t.partition_point(|&(_, hi)| hi < u);
+    t.get(i).is_some_and(|&(lo, _)| lo <= u)
 }
 
 /// Go's `strconv.Quote` for the text an error names: printable characters as they are, the rest
@@ -267,8 +247,7 @@ pub fn go_quote(s: &str) -> String {
             '\u{c}' => out.push_str("\\f"),
             '\u{b}' => out.push_str("\\v"),
             c if (c as u32) < 0x20 || c == '\u{7f}' => out.push_str(&format!("\\x{:02x}", c as u32)),
-            c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c if is_format_char(c) => {
+            c if !is_print(c) => {
                 if (c as u32) > 0xffff {
                     out.push_str(&format!("\\U{:08x}", c as u32));
                 } else {
@@ -464,6 +443,16 @@ pub(crate) use go_deserialize;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // strconv.Quote under Go 1.26 (Unicode 15.0), as spectra_base::goquote quotes them (#1124).
+    #[test]
+    fn go_quote_escapes_what_go_escapes() {
+        assert_eq!(go_quote("a\u{a0}b"), r#""a\u00a0b""#);
+        assert_eq!(go_quote("\u{378}"), r#""\u0378""#);
+        assert_eq!(go_quote("\u{2ebf0}"), r#""\U0002ebf0""#);
+        assert_eq!(go_quote("\u{2028}\u{200b}\u{85}"), r#""\u2028\u200b\u0085""#);
+        assert_eq!(go_quote("\u{e9}\u{263a}\u{1fae8}\u{e01ef}"), "\"\u{e9}\u{263a}\u{1fae8}\u{e01ef}\"");
+    }
 
     #[derive(Default, Debug, PartialEq)]
     struct Pair {

@@ -220,20 +220,7 @@ pub(crate) fn go_syntax_error(e: &serde_json::Error, seen: &[u8]) -> String {
     } else {
         return msg;
     };
-    format!("invalid character {} {context}", go_quote_char(bad))
-}
-
-/// `%q` of the byte as Go's scanner quotes it (`'x'`, with `'` and `\` escaped).
-fn go_quote_char(b: u8) -> String {
-    match b {
-        b'\'' => "'\\''".to_string(),
-        b'\\' => "'\\\\'".to_string(),
-        b'\n' => "'\\n'".to_string(),
-        b'\t' => "'\\t'".to_string(),
-        b'\r' => "'\\r'".to_string(),
-        0x20..=0x7e => format!("'{}'", char::from(b)),
-        _ => format!("'\\x{b:02x}'"),
-    }
+    format!("invalid character {} {context}", spectra_base::gojsondecode::quote_byte(bad))
 }
 
 /// Go's `FromRusage`: a rusage delta (nanojoules, separate read and write bytes) as the
