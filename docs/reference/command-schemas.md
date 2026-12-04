@@ -425,8 +425,11 @@ tree.user string
 `spectra spawns --json` emits newline-delimited JSON: one `event` record per
 process start or exit seen while polling (`event` is `start` or `exit`;
 `lifetime_ms` and `lifetime_max_error_ms` appear on exits only), then one
-`summary` record, recognised by `"type": "summary"`. Field lines below are
-prefixed with their record kind.
+`summary` record, recognised by `"type": "summary"`. With `--eslogger` the
+records come from the privileged helper's Endpoint Security window instead: one
+`eslogger event` per exec, fork or exit (`type`), then one `eslogger summary`,
+recognised by `"source": "eslogger"`. Field lines below are prefixed with their
+record kind.
 
 <!-- fields: spectra.spawns v1 -->
 ```text
@@ -469,6 +472,30 @@ summary: shortest_lived[].pid number
 summary: skipped_ticks number
 summary: starts number
 summary: type string
+eslogger event: args array
+eslogger event: args[] string
+eslogger event: cdhash string
+eslogger event: child_pid number
+eslogger event: cwd string
+eslogger event: path string
+eslogger event: pid number
+eslogger event: platform_binary bool
+eslogger event: ppid number
+eslogger event: seq number
+eslogger event: signing_id string
+eslogger event: status number
+eslogger event: team_id string
+eslogger event: time string
+eslogger event: type string
+eslogger event: uid number
+eslogger summary: eslogger_error string
+eslogger summary: events number
+eslogger summary: oversize number
+eslogger summary: schema_versions array
+eslogger summary: schema_versions[] number
+eslogger summary: source string
+eslogger summary: stop_reason string
+eslogger summary: unparsed number
 ```
 
 ## spectra.devices

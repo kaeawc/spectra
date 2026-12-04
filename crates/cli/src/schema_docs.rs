@@ -84,6 +84,15 @@ fn derive_lines(schema: &str) -> Result<Vec<String>, String> {
         for sample in &rec.samples {
             shape.add(sample);
         }
+        for flat in &rec.flattened {
+            let mut shape = shape::Shape::default();
+            shape.add(flat);
+            shape.lines("", rec.recursive).map_err(|unfilled| {
+                format!(
+                    "a flattened struct in the {schema} sample leaves these paths empty, so they would vanish from the list; fill them in schema_docs::samples: {unfilled:?}"
+                )
+            })?;
+        }
         let lines = shape.lines(rec.prefix, rec.recursive).map_err(|unfilled| {
             format!(
                 "the {schema} sample leaves these paths empty, so their shape is unknown; fill them in schema_docs::samples: {unfilled:?}"
@@ -237,4 +246,27 @@ fn update_rewrites_blocks_in_place() {
     out.replace_range(b.start..b.end, &render_block("spectra.x", 2, &["a number".to_string(), "b bool".to_string()]));
     assert_eq!(blocks.len(), 1);
     assert_eq!(out, "intro `<!-- fields: NAME vN -->`\n<!-- fields: spectra.x v2 -->\n```text\na number\nb bool\n```\ntail\n");
+}
+
+/// serde's flatten path drops a skipped field without calling `skip_field`, which is why
+/// [`samples::Record::flattened`] serializes flattened structs on their own.
+#[test]
+fn a_flattened_struct_hides_its_skipped_fields_unless_checked_alone() {
+    #[derive(serde::Serialize)]
+    struct Inner {
+        #[serde(skip_serializing_if = "String::is_empty")]
+        note: String,
+    }
+    #[derive(serde::Serialize)]
+    struct Outer<'a> {
+        #[serde(flatten)]
+        inner: &'a Inner,
+    }
+    let inner = Inner { note: String::new() };
+    let mut outer = shape::Shape::default();
+    outer.add(&shape::to_value(&Outer { inner: &inner }));
+    assert_eq!(outer.lines("", &[]), Ok(Vec::new()), "the empty field vanished without a trace");
+    let mut alone = shape::Shape::default();
+    alone.add(&shape::to_value(&inner));
+    assert_eq!(alone.lines("", &[]), Err(vec!["note".to_string()]));
 }
