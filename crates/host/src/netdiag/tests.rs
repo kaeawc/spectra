@@ -413,3 +413,126 @@ fn serial_length_is_capped() {
     let err = Certificate::parse(&with_serial(&der, &big)).expect_err("60 KB serial is refused");
     assert_eq!(err, "x509: serial number too long");
 }
+
+/// A filesystem where `denied` cannot be opened (`EACCES`) and the rest reads from `files`.
+struct DeniedFs {
+    files: crate::testfs::MapFs,
+    denied: &'static str,
+}
+
+impl spectra_base::fs::Fs for DeniedFs {
+    fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        if path == std::path::Path::new(self.denied) {
+            return Err(std::io::Error::from_raw_os_error(13));
+        }
+        self.files.read(path)
+    }
+    fn read_dir(&self, path: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        self.files.read_dir(path)
+    }
+    fn metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.files.metadata(path)
+    }
+    fn symlink_metadata(&self, path: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        self.files.symlink_metadata(path)
+    }
+    fn read_link(&self, path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        self.files.read_link(path)
+    }
+}
+
+fn pem(name: &str) -> String {
+    certs().remove(name).unwrap_or_else(|| panic!("no certificate {name}"))
+}
+
+/// Go's `loadOnDiskRoots`: the first bundle that reads, then every file of every default
+/// directory, in that order (a bundle inside a directory is read again; the pool dedupes).
+#[test]
+fn system_roots_take_the_first_bundle_then_the_directories() {
+    let (root, edge, old) = (pem("root"), pem("edge-root"), pem("old-root"));
+    let both = format!("{root}{edge}");
+    let fs = crate::testfs::MapFs::new([
+        ("/etc/pki/tls/certs/ca-bundle.crt", both.as_str()),
+        ("/etc/ssl/cert.pem", old.as_str()),
+        ("/etc/ssl/certs/a.pem", old.as_str()),
+        ("/etc/ssl/certs/notes.txt", "not a certificate"),
+    ]);
+    let env = spectra_base::env::MapEnv::default();
+    let want: Vec<Vec<u8>> = ["root", "edge-root", "old-root", "root", "edge-root"].iter().map(|n| cert(n).raw).collect();
+    assert_eq!(sysroots::load(&fs, &env), Ok(want));
+    // Nothing on disk is an empty pool, not an error, as in Go.
+    assert_eq!(sysroots::load(&crate::testfs::MapFs::new([]), &env), Ok(Vec::new()));
+}
+
+#[test]
+fn system_roots_follow_ssl_cert_file_and_dir() {
+    let (root, edge, old) = (pem("root"), pem("edge-root"), pem("old-root"));
+    let fs = crate::testfs::MapFs::new([
+        ("/etc/ssl/certs/ca-certificates.crt", root.as_str()),
+        ("/custom/bundle.pem", edge.as_str()),
+        ("/certs-a/x.pem", old.as_str()),
+        ("/certs-b/y.pem", root.as_str()),
+    ]);
+    let env = spectra_base::env::MapEnv::new([("SSL_CERT_FILE", "/custom/bundle.pem"), ("SSL_CERT_DIR", "/certs-a::/certs-b")]);
+    let want: Vec<Vec<u8>> = ["edge-root", "old-root", "root"].iter().map(|n| cert(n).raw).collect();
+    assert_eq!(sysroots::load(&fs, &env), Ok(want));
+    // SSL_CERT_FILE names the only bundle tried; the default directories still count.
+    let env = spectra_base::env::MapEnv::new([("SSL_CERT_FILE", "/missing.pem")]);
+    assert_eq!(sysroots::load(&fs, &env), Ok(vec![cert("root").raw]));
+}
+
+/// The load fails only when nothing loaded and a path failed for a reason other than absence.
+#[test]
+fn system_roots_fail_with_the_first_real_error() {
+    let env = spectra_base::env::MapEnv::default();
+    let denied = DeniedFs { files: crate::testfs::MapFs::new([]), denied: sysroots::CERT_FILES[0] };
+    let err = "open /etc/ssl/certs/ca-certificates.crt: permission denied".to_string();
+    assert_eq!(sysroots::load(&denied, &env), Err(err.clone()));
+    let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
+    assert_eq!(
+        probe::verify_system(&sysroots::load(&denied, &env), &[cert("api")], "api.example.test", now(), &tz),
+        Err(format!("x509: failed to load system roots and no roots provided; {err}"))
+    );
+    let root = pem("root");
+    let files = crate::testfs::MapFs::new([("/etc/pki/tls/certs/extra.pem", root.as_str())]);
+    let partial = DeniedFs { files, denied: sysroots::CERT_FILES[0] };
+    assert_eq!(sysroots::load(&partial, &env), Ok(vec![cert("root").raw]));
+}
+
+/// Live verification off macOS runs Go's chain building over the on-disk roots, so an expired
+/// root is rejected (WebPKI trust anchors carry no validity period) and a CA leaf is accepted.
+#[test]
+fn live_linux_verification_uses_go_chain_building_over_system_roots() {
+    let bundle: String = ["root", "edge-root", "old-root"].iter().map(|n| pem(n)).collect();
+    let fs = crate::testfs::MapFs::new([("/etc/ssl/certs/ca-certificates.crt", bundle.as_str())]);
+    let roots = sysroots::load(&fs, &spectra_base::env::MapEnv::default());
+    let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
+    let check = |chain: &[&str], host: &str| {
+        let chain: Vec<Certificate> = chain.iter().map(|n| cert(n)).collect();
+        probe::verify_system(&roots, &chain, host, now(), &tz)
+    };
+    assert_eq!(
+        check(&["old-leaf"], "oldroot.example.test"),
+        Err("x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2025-06-01T12:00:00Z"
+            .into())
+    );
+    assert_eq!(check(&["caleaf"], "caleaf.example.test"), Ok(()));
+    assert_eq!(check(&["api", "issuing"], "api.example.test"), Ok(()));
+    assert_eq!(check(&[], "x.test"), Err("x509: missing ASN.1 contents; use ParseCertificate".into()));
+    let empty = sysroots::load(&crate::testfs::MapFs::new([]), &spectra_base::env::MapEnv::default());
+    let chain = [cert("api"), cert("issuing")];
+    assert_eq!(
+        probe::verify_system(&empty, &chain, "api.example.test", now(), &tz),
+        Err("x509: certificate signed by unknown authority".into())
+    );
+}
+
+/// macOS keeps Security.framework: an expired leaf reads as Go's `systemVerify` texts there
+/// (no expiry detail), never `gochain`'s.
+#[cfg(target_os = "macos")]
+#[test]
+fn live_darwin_verification_stays_on_the_platform_verifier() {
+    let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
+    let got = HostProbes.verify(Kind::Darwin, &[cert("old"), cert("issuing")], "old.example.test", now(), &tz);
+    assert!(got.as_ref().is_err_and(|e| !e.contains("current time")), "{got:?}");
+}

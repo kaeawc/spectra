@@ -2,16 +2,16 @@
 //! TCP dials, TLS handshakes, and chain verification against a trust store.
 //!
 //! [`HostProbes`] dials with `std::net`, handshakes with rustls (ring provider; TLS 1.2 and
-//! 1.3, as Go's `MinVersion: tls.VersionTLS12`), and verifies through
-//! `rustls-platform-verifier`: Security.framework on macOS, the system store and WebPKI on
-//! Linux. Errors are mapped to Go's texts by hand where Go's are known; the rest keep rustls's
+//! 1.3, as Go's `MinVersion: tls.VersionTLS12`), and verifies through Security.framework
+//! (`rustls-platform-verifier`) on macOS; on Linux it loads the on-disk system roots as Go does
+//! (`sysroots`) and builds the chain the way Go's `Certificate.Verify` does (`gochain`). Errors are mapped to Go's texts by hand where Go's are known; the rest keep rustls's
 //! or the OS's wording. [`FixedProbes`] answers from a recording and verifies against recorded
 //! roots the way Go's `Certificate.Verify` does (`gochain`).
 
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use jiff::Timestamp;
@@ -20,10 +20,12 @@ use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, Server
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{AlertDescription, DigitallySignedStruct, SignatureScheme};
 use spectra_base::clock::Clock;
+use spectra_base::env::SystemEnv;
+use spectra_base::fs::OsFs;
 use spectra_base::hostos::Kind;
 
-use super::verify;
 use super::x509::Certificate;
+use super::{sysroots, verify};
 
 /// What one TLS handshake attempt observed (Go's `netdiag.TLSHandshake`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -108,15 +110,36 @@ impl Probes for HostProbes {
     }
 
     fn verify(&self, os: Kind, chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZone) -> Result<(), String> {
+        if os.resolve() != Kind::Darwin {
+            // Go loads the system roots once per process.
+            static SYSTEM_ROOTS: OnceLock<Result<Vec<Vec<u8>>, String>> = OnceLock::new();
+            let roots = SYSTEM_ROOTS.get_or_init(|| sysroots::load(&OsFs, &SystemEnv));
+            return verify_system(roots, chain, host, now, tz);
+        }
         let verifier = match platform_verifier() {
             Ok(v) => v,
             Err(e) => return Err(format!("x509: failed to load system roots and no roots provided; {e}")),
         };
-        if os.resolve() == Kind::Darwin {
-            let Some(leaf) = chain.first() else { return Err("x509: missing ASN.1 contents; use ParseCertificate".into()) };
-            return verify::verify_with(&verifier, chain, host, now).map_err(|e| verify::darwin_text(e, leaf, host));
-        }
-        verify::go_verify(chain, host, now, tz, &|c, h, t| verify::verify_with(&verifier, c, h, t))
+        let Some(leaf) = chain.first() else { return Err("x509: missing ASN.1 contents; use ParseCertificate".into()) };
+        verify::verify_with(&verifier, chain, host, now).map_err(|e| verify::darwin_text(e, leaf, host))
+    }
+}
+
+/// Go's `Certificate.Verify` with nil `Roots` off macOS: the system roots (`sysroots::load`'s
+/// outcome), then Go's chain building over them.
+pub(super) fn verify_system(
+    roots: &Result<Vec<Vec<u8>>, String>,
+    chain: &[Certificate],
+    host: &str,
+    now: Timestamp,
+    tz: &TimeZone,
+) -> Result<(), String> {
+    if chain.is_empty() {
+        return Err("x509: missing ASN.1 contents; use ParseCertificate".into());
+    }
+    match roots {
+        Ok(roots) => super::gochain::verify(roots, chain, host, now, tz),
+        Err(e) => Err(format!("x509: failed to load system roots and no roots provided; {e}")),
     }
 }
 
