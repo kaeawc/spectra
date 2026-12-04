@@ -9,6 +9,7 @@
 
 use serde_json::Value;
 use spectra_base::gojson::GoTime;
+use spectra_host::helperclient::{EsEvent, EsSample};
 use spectra_host::{devices, hostload, idle, lineage, orphans, owner, spawntrace};
 use spectra_macos::{startup, uninstall};
 
@@ -21,10 +22,14 @@ pub(super) struct Record {
     pub(super) samples: Vec<Value>,
     /// Paths a recursive type leaves empty below its first level.
     pub(super) recursive: &'static [&'static str],
+    /// Each `#[serde(flatten)]` struct inside the samples, serialized on its own: serde's flatten
+    /// path never calls `skip_field`, so an omitempty field left empty there would vanish from
+    /// the shape unnoticed. Their own skipped fields are checked; their lines come from `samples`.
+    pub(super) flattened: Vec<Value>,
 }
 
 fn single(sample: Value) -> Vec<Record> {
-    vec![Record { prefix: "", samples: vec![sample], recursive: &[] }]
+    vec![Record { prefix: "", samples: vec![sample], recursive: &[], flattened: Vec::new() }]
 }
 
 /// The records `schema`'s command emits, or `None` for a schema with no sample here.
@@ -35,15 +40,29 @@ pub(super) fn records(schema: &str) -> Option<Vec<Record>> {
         "spectra.owner" => single(to_value(&crate::owner::Answer::Target(f()))),
         "spectra.owner.under" => single(to_value(&crate::owner::Answer::Under(f()))),
         "spectra.lineage" => {
-            vec![Record { prefix: "", samples: vec![to_value(&f::<lineage::Lineage>())], recursive: &["tree.children[].children"] }]
+            vec![Record {
+                prefix: "",
+                samples: vec![to_value(&f::<lineage::Lineage>())],
+                recursive: &["tree.children[].children"],
+                flattened: Vec::new(),
+            }]
         }
         "spectra.spawns" => vec![
             Record {
                 prefix: "event: ",
                 samples: vec![to_value(&event(spawntrace::KIND_START)), to_value(&event(spawntrace::KIND_EXIT))],
                 recursive: &[],
+                flattened: Vec::new(),
             },
-            Record { prefix: "summary: ", samples: vec![to_value(&summary())], recursive: &[] },
+            Record { prefix: "summary: ", samples: vec![to_value(&summary())], recursive: &[], flattened: Vec::new() },
+            // `--eslogger --json`: the helper's events, then its own summary.
+            Record { prefix: "eslogger event: ", samples: vec![to_value(&f::<EsEvent>())], recursive: &[], flattened: Vec::new() },
+            Record {
+                prefix: "eslogger summary: ",
+                samples: vec![to_value(&crate::spawns::es_summary(&f::<EsSample>()))],
+                recursive: &[],
+                flattened: Vec::new(),
+            },
         ],
         "spectra.devices" => single(to_value(&f::<devices::Report>())),
         "spectra.idle" => single(to_value(&f::<idle::Report>())),
@@ -51,8 +70,13 @@ pub(super) fn records(schema: &str) -> Option<Vec<Record>> {
         "spectra.startup.change" => single(to_value(&f::<startup::ChangeResult>())),
         "spectra.uninstall.plan" => single(to_value(&f::<uninstall::Plan>())),
         "spectra.uninstall.apply" => {
-            let result = f();
-            single(to_value(&crate::uninstall::ApplyJson { result: &result, error: f() }))
+            let result: uninstall::ApplyResult = f();
+            vec![Record {
+                prefix: "",
+                samples: vec![to_value(&crate::uninstall::ApplyJson { result: &result, error: f() })],
+                recursive: &[],
+                flattened: vec![to_value(&result)],
+            }]
         }
         _ => return None,
     })
@@ -89,7 +113,7 @@ macro_rules! filled_numbers {
     };
 }
 
-filled_numbers!(i32 = 1, i64 = 1, u64 = 1, usize = 1, f64 = 1.5);
+filled_numbers!(i32 = 1, i64 = 1, u32 = 1, u64 = 1, usize = 1, f64 = 1.5);
 
 impl Filled for GoTime {
     fn filled() -> Self {
@@ -244,6 +268,8 @@ fn summary() -> spawntrace::Summary {
 }
 
 filled! {
+    EsEvent { kind, time, seq, pid, ppid, uid, path, args, cwd, signing_id, team_id, cdhash, platform_binary, child_pid, status }
+    EsSample { duration_ms, max_events, stop_reason, events, unparsed, oversize, schema_versions, eslogger_error }
     spawntrace::Count { name, count }
     spawntrace::Lived { pid, command, lifetime }
     spawntrace::Loop { parent, command, count }

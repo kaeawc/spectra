@@ -251,8 +251,9 @@ fn await_sample(ctx: &Ctx, duration_ms: i64) -> Result<EsSample, Option<HelperEr
     }
 }
 
+/// The `--eslogger --json` summary record, recognised by `"source": "eslogger"`.
 #[derive(serde::Serialize)]
-struct EsSummary<'a> {
+pub(crate) struct EsSummary<'a> {
     source: &'static str,
     events: usize,
     stop_reason: &'a str,
@@ -264,6 +265,18 @@ struct EsSummary<'a> {
     eslogger_error: &'a str,
 }
 
+pub(crate) fn es_summary(s: &EsSample) -> EsSummary<'_> {
+    EsSummary {
+        source: "eslogger",
+        events: s.events.len(),
+        stop_reason: &s.stop_reason,
+        unparsed: s.unparsed,
+        oversize: s.oversize,
+        schema_versions: &s.schema_versions,
+        eslogger_error: &s.eslogger_error,
+    }
+}
+
 /// One JSON object per event and a summary object, or one line per event and a summary line.
 pub fn write_sample(out: &mut dyn std::io::Write, s: &EsSample, as_json: bool) -> std::io::Result<()> {
     for e in &s.events {
@@ -273,15 +286,7 @@ pub fn write_sample(out: &mut dyn std::io::Write, s: &EsSample, as_json: bool) -
             writeln!(out, "{}", format_es_event(e))?;
         }
     }
-    let sum = EsSummary {
-        source: "eslogger",
-        events: s.events.len(),
-        stop_reason: &s.stop_reason,
-        unparsed: s.unparsed,
-        oversize: s.oversize,
-        schema_versions: &s.schema_versions,
-        eslogger_error: &s.eslogger_error,
-    };
+    let sum = es_summary(s);
     if as_json {
         return json_line(out, &sum);
     }
