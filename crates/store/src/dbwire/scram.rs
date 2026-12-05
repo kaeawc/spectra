@@ -62,7 +62,7 @@ impl Mechanism {
 }
 
 /// MongoDB's SCRAM-SHA-1 password: `hex(MD5(user:mongo:password))`. SCRAM-SHA-256 uses the
-/// password itself (SASLprep is the identity for the ASCII passwords this client sends as is).
+/// password as given; the caller SASLpreps it first (`mongo::sasl_prep`).
 pub fn mongo_password(mech: Mechanism, user: &str, password: &str) -> String {
     match mech {
         Mechanism::Sha1 => Md5::digest(format!("{user}:mongo:{password}").as_bytes()).iter().map(|b| format!("{b:02x}")).collect(),

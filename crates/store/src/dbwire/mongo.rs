@@ -280,7 +280,8 @@ impl Client {
 
     fn authenticate(&mut self, mech: Mechanism, user: &str, password: &str, source: &str) -> Result<(), String> {
         let nonce = base64::engine::general_purpose::STANDARD.encode(super::random_bytes::<24>()?);
-        let mut sc = scram::Client::new(mech, user, scram::mongo_password(mech, user, password), nonce);
+        let password = if mech == Mechanism::Sha256 { sasl_prep(password)? } else { password.to_string() };
+        let mut sc = scram::Client::new(mech, user, scram::mongo_password(mech, user, &password), nonce);
         let start = Doc(vec![
             ("saslStart".into(), Bson::Int32(1)),
             ("mechanism".into(), Bson::String(mech.name().into())),
@@ -490,3 +491,13 @@ impl MongoRunner for Client {
 
 #[cfg(test)]
 mod tests;
+
+/// SASLprep (RFC 4013) of a SCRAM-SHA-256 password, as Go's driver runs it; SCRAM-SHA-1 digests the
+/// password as given. Go's error quotes the password; this one names neither it nor the character.
+pub(crate) fn sasl_prep(s: &str) -> Result<String, String> {
+    stringprep::saslprep(s).map(std::borrow::Cow::into_owned).map_err(|e| {
+        let e = e.to_string();
+        let why = if e.starts_with("prohibited character") { "prohibited character" } else { e.as_str() };
+        format!("error SASLprepping password '[redacted]': {why}")
+    })
+}

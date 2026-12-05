@@ -392,3 +392,20 @@ fn serve_without_mechs(log: mpsc::Sender<Doc>) -> u16 {
     });
     port
 }
+
+// RFC 4013 section 3's examples.
+#[test]
+fn sasl_prep_maps_normalizes_and_rejects_like_rfc_4013() {
+    use super::sasl_prep;
+    assert_eq!(sasl_prep("I\u{00AD}X").as_deref(), Ok("IX")); // soft hyphen maps to nothing
+    assert_eq!(sasl_prep("user").as_deref(), Ok("user"));
+    assert_eq!(sasl_prep("").as_deref(), Ok(""));
+    assert_eq!(sasl_prep("\u{00AA}").as_deref(), Ok("a")); // NFKC
+    assert_eq!(sasl_prep("\u{2168}").as_deref(), Ok("IX"));
+    assert_eq!(sasl_prep("a\u{00A0}b").as_deref(), Ok("a b")); // non-ASCII space maps to space
+    for bad in ["\u{0007}", "\u{0627}1"] {
+        let e = sasl_prep(bad).expect_err("prohibited");
+        assert!(e.starts_with("error SASLprepping password '[redacted]': prohibited "), "{e}");
+        assert!(!e.contains(bad), "nothing of the input may leak: {e}");
+    }
+}
