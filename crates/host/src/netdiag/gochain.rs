@@ -5,11 +5,11 @@
 //! rejected here and has no validity in a WebPKI trust anchor, a CA certificate may be the leaf,
 //! and a candidate issuer with the right name and the wrong key is named in the error.
 //!
-//! Not mapped: certificate policy validation (`policiesValid`), and name constraints on email
-//! addresses and URIs (their SANs are not checked).
+//! Not mapped: certificate policy validation (`policiesValid`), and the re-escaping
+//! `URL.String` applies to a URI SAN quoted in a constraint error (only its scheme is lowercased).
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -407,6 +407,103 @@ impl IpConstraints {
     }
 }
 
+/// Go's `rfc2821Mailbox`: the local part and the domain.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Mailbox {
+    local: String,
+    domain: String,
+}
+
+impl Mailbox {
+    fn text(&self) -> String {
+        format!("{}@{}", self.local, self.domain)
+    }
+}
+
+/// Go's `emailConstraints`: exact mailboxes (domain lowercased) and the domain constraints.
+struct EmailConstraints {
+    full: BTreeSet<Mailbox>,
+    dns: Option<DnsConstraints>,
+}
+
+impl EmailConstraints {
+    fn new(list: &[String], permitted: bool) -> Option<EmailConstraints> {
+        if list.is_empty() {
+            return None;
+        }
+        let mut full = BTreeSet::new();
+        let mut domains = Vec::new();
+        for c in list {
+            if !c.contains('@') {
+                domains.push(c.clone());
+            } else if let Some((local, domain)) = super::x509::parse_rfc2821_mailbox(c.as_bytes()) {
+                full.insert(Mailbox { local, domain: domain.to_lowercase() });
+            }
+        }
+        Some(EmailConstraints { full, dns: DnsConstraints::new(&domains, permitted) })
+    }
+
+    fn query(&self, m: &Mailbox) -> Option<String> {
+        if self.full.contains(m) {
+            return Some(m.text());
+        }
+        self.dns.as_ref()?.query(&m.domain)
+    }
+}
+
+/// Go's `parsedURI`: the URI as `URL.String` prints it and the host the constraints match.
+struct ParsedUri {
+    text: String,
+    domain: String,
+}
+
+/// Go's `parseURIs`.
+fn parse_uris(uris: &[String]) -> Result<Vec<ParsedUri>, String> {
+    uris.iter().map(|raw| parse_uri(raw)).collect()
+}
+
+fn parse_uri(raw: &str) -> Result<ParsedUri, String> {
+    let text = super::gourl::uri_string(raw);
+    let host_bytes = super::gourl::uri_host(raw)?;
+    let uri_host = String::from_utf8_lossy(&host_bytes).into_owned();
+    let mut host = uri_host.to_lowercase();
+    if host.is_empty() {
+        return Err(format!("URI with empty host ({}) cannot be matched against constraints", quote(&text)));
+    }
+    if host.contains(':') && !host.ends_with(']') {
+        // Go splits the host as written, not the lowercased one.
+        host =
+            super::gourl::split_host_port(&uri_host).map_err(|e| format!("cannot parse URI host {}: {e}", quote(&uri_host)))?.to_string();
+    }
+    if super::gourl::is_ip_addr(&host) || (host.starts_with('[') && host.ends_with(']')) {
+        return Err(format!("URI with IP ({}) cannot be matched against constraints", quote(&text)));
+    }
+    Ok(ParsedUri { text, domain: host })
+}
+
+/// Go's `parseMailboxes`.
+fn parse_mailboxes(emails: &[String]) -> Result<Vec<Mailbox>, String> {
+    emails
+        .iter()
+        .map(|e| match super::x509::parse_rfc2821_mailbox(e.as_bytes()) {
+            Some((local, domain)) => Ok(Mailbox { local, domain: domain.to_lowercase() }),
+            None => Err(format!("cannot parse rfc822Name {}", quote(e))),
+        })
+        .collect()
+}
+
+/// Go's `checkConstraints` once the sets are queried: `permitted` is the permitted set's match
+/// (`None` without a set), `excluded` the excluded one's.
+fn check_constraints(kind: &str, shown: &str, permitted: Option<Option<String>>, excluded: Option<Option<String>>) -> Result<(), String> {
+    if let Some(None) = permitted {
+        return Err(format!("{kind} {} is not permitted by any constraint", quote(shown)));
+    }
+    if let Some(Some(c)) = excluded {
+        return Err(format!("{kind} {} is excluded by constraint {}", quote(shown), quote(&c)));
+    }
+    Ok(())
+}
+
 /// One CA's constraints and its position in the chain.
 struct ChainConstraints {
     index: usize,
@@ -414,11 +511,68 @@ struct ChainConstraints {
     ip_excluded: Option<IpConstraints>,
     dns_permitted: Option<DnsConstraints>,
     dns_excluded: Option<DnsConstraints>,
+    uri_permitted: Option<DnsConstraints>,
+    uri_excluded: Option<DnsConstraints>,
+    email_permitted: Option<EmailConstraints>,
+    email_excluded: Option<EmailConstraints>,
+}
+
+/// One certificate's names as `chainConstraints.check` takes them.
+struct Names<'a> {
+    dns: &'a [String],
+    uris: &'a [ParsedUri],
+    emails: &'a [Mailbox],
+    ips: &'a [std::net::IpAddr],
 }
 
 impl ChainConstraints {
-    /// Go's `chainConstraints.check` for one certificate's DNS names and addresses.
-    fn check(&self, dns: &[String], ips: &[std::net::IpAddr]) -> Result<(), String> {
+    fn new(index: usize, c: &Certificate) -> ChainConstraints {
+        ChainConstraints {
+            index,
+            ip_permitted: IpConstraints::new(&c.permitted_ip_ranges),
+            ip_excluded: IpConstraints::new(&c.excluded_ip_ranges),
+            dns_permitted: DnsConstraints::new(&c.permitted_dns_domains, true),
+            dns_excluded: DnsConstraints::new(&c.excluded_dns_domains, false),
+            uri_permitted: DnsConstraints::new(&c.permitted_uri_domains, true),
+            uri_excluded: DnsConstraints::new(&c.excluded_uri_domains, false),
+            email_permitted: EmailConstraints::new(&c.permitted_email_addresses, true),
+            email_excluded: EmailConstraints::new(&c.excluded_email_addresses, false),
+        }
+    }
+
+    /// Go's `chainConstraints.check`: addresses, DNS names, URIs, then email addresses.
+    fn check(&self, names: &Names<'_>) -> Result<(), String> {
+        self.check_ips(names.ips)?;
+        self.check_dns(names.dns)?;
+        self.check_uris(names.uris)?;
+        self.check_emails(names.emails)
+    }
+
+    fn check_uris(&self, uris: &[ParsedUri]) -> Result<(), String> {
+        for u in uris {
+            if !super::x509::domain_name_valid(&u.domain, false) {
+                return Err(format!("x509: internal error: URI SAN {} failed to parse", quote(&u.text)));
+            }
+            let permitted = self.uri_permitted.as_ref().map(|s| s.query(&u.domain));
+            let excluded = self.uri_excluded.as_ref().map(|s| s.query(&u.domain));
+            check_constraints("URI", &u.text, permitted, excluded)?;
+        }
+        Ok(())
+    }
+
+    fn check_emails(&self, emails: &[Mailbox]) -> Result<(), String> {
+        for e in emails {
+            if !super::x509::domain_name_valid(&e.domain, false) {
+                return Err(format!("x509: cannot parse rfc822Name {}", quote(&e.text())));
+            }
+            let permitted = self.email_permitted.as_ref().map(|s| s.query(e));
+            let excluded = self.email_excluded.as_ref().map(|s| s.query(e));
+            check_constraints("email address", &e.text(), permitted, excluded)?;
+        }
+        Ok(())
+    }
+
+    fn check_ips(&self, ips: &[std::net::IpAddr]) -> Result<(), String> {
         for ip in ips {
             let bytes = match ip {
                 std::net::IpAddr::V4(v4) => v4.octets().to_vec(),
@@ -436,6 +590,10 @@ impl ChainConstraints {
                 return Err(format!("IP address {name} is excluded by constraint {}", quote(&c.go_string())));
             }
         }
+        Ok(())
+    }
+
+    fn check_dns(&self, dns: &[String]) -> Result<(), String> {
         for d in dns {
             if !super::x509::domain_name_valid(d, false) {
                 return Err(format!("x509: cannot parse dnsName {}", quote(d)));
@@ -458,18 +616,8 @@ impl ChainConstraints {
 /// Go's `checkChainConstraints`: the names of each certificate against the constraints of the
 /// CAs above it.
 fn check_chain_constraints(chain: &[&Certificate]) -> Result<(), String> {
-    let all: Vec<ChainConstraints> = chain
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| c.has_name_constraints)
-        .map(|(index, c)| ChainConstraints {
-            index,
-            ip_permitted: IpConstraints::new(&c.permitted_ip_ranges),
-            ip_excluded: IpConstraints::new(&c.excluded_ip_ranges),
-            dns_permitted: DnsConstraints::new(&c.permitted_dns_domains, true),
-            dns_excluded: DnsConstraints::new(&c.excluded_dns_domains, false),
-        })
-        .collect();
+    let all: Vec<ChainConstraints> =
+        chain.iter().enumerate().filter(|(_, c)| c.has_name_constraints).map(|(index, c)| ChainConstraints::new(index, c)).collect();
     if all.is_empty() {
         return Ok(());
     }
@@ -487,8 +635,11 @@ fn check_chain_constraints(chain: &[&Certificate]) -> Result<(), String> {
                 current += 1;
             }
         }
+        let uris = parse_uris(&c.uris)?;
+        let emails = parse_mailboxes(&c.email_addresses)?;
+        let names = Names { dns: &c.dns_names, uris: &uris, emails: &emails, ips: &c.ip_addresses };
         for n in &all[current..] {
-            n.check(&c.dns_names, &c.ip_addresses)?;
+            n.check(&names)?;
         }
     }
     Ok(())
@@ -520,13 +671,17 @@ mod tests {
             ip_excluded: IpConstraints::new(&nets(excluded_ips)),
             dns_permitted: DnsConstraints::new(&strings(permitted_dns), true),
             dns_excluded: DnsConstraints::new(&strings(excluded_dns), false),
+            uri_permitted: None,
+            uri_excluded: None,
+            email_permitted: None,
+            email_excluded: None,
         }
     }
 
     fn check(c: &ChainConstraints, dns: &[&str], ips: &[&str]) -> Result<(), String> {
         let dns: Vec<String> = dns.iter().map(|s| s.to_string()).collect();
         let ips: Vec<std::net::IpAddr> = ips.iter().map(|s| s.parse().expect("ip")).collect();
-        c.check(&dns, &ips)
+        c.check(&Names { dns: &dns, uris: &[], emails: &[], ips: &ips })
     }
 
     /// The expected results are what Go's `Certificate.Verify` returned for a CA with these
