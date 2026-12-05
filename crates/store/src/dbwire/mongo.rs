@@ -167,6 +167,9 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
             (true, _) => "admin".into(),
         };
     }
+    if cfg.mechanism == Some(Auth::Plain) && cfg.user.is_none() {
+        return Err(VALIDATION_PLAIN_USER.to_string());
+    }
     if cfg.tls == Some(Verify::Skip) && !query.to_ascii_lowercase().contains("tls=true") && !query.to_ascii_lowercase().contains("ssl=true")
     {
         // tlsInsecure alone does not turn TLS on.
@@ -175,10 +178,17 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
     Ok(cfg)
 }
 
+/// Go's URI validation error for PLAIN without a username (reported as `error validating uri`,
+/// not `error parsing uri`).
+const VALIDATION_PLAIN_USER: &str = "error validating uri: username required for PLAIN";
+
 /// Go's `ConnectMongo`: parse (`connect` errors), then select a server, prefer a secondary,
 /// and authenticate (`ping` errors).
 pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn MongoRunner>, Error> {
-    let cfg = parse_uri(dsn).map_err(|e| format!("dbinspect: connect {}: error parsing uri: {e}", redact_dsn(dsn)))?;
+    let cfg = parse_uri(dsn).map_err(|e| {
+        let what = if e.starts_with("error validating uri: ") { "" } else { "error parsing uri: " };
+        format!("dbinspect: connect {}: {what}{e}", redact_dsn(dsn))
+    })?;
     let client = Client::connect(&cfg, timeout.min(IO_TIMEOUT)).map_err(|e| format!("dbinspect: ping {}: {e}", redact_dsn(dsn)))?;
     Ok(Box::new(client))
 }
@@ -314,10 +324,23 @@ impl Client {
         }
     }
 
+    /// Whether credentials sent on this connection stay private: TLS, a Unix socket, or loopback TCP.
+    fn private_channel(&self) -> bool {
+        match &self.stream {
+            Stream::Tcp(s) => s.peer_addr().is_ok_and(|a| a.ip().is_loopback()),
+            _ => true,
+        }
+    }
+
     /// Go's `PlainAuthenticator`: one `saslStart` carrying `\0user\0password`, then empty
     /// `saslContinue`s until the server says it is done.
     fn authenticate_plain(&mut self, user: &str, password: &str, source: &str) -> Result<(), String> {
         let name = Auth::Plain.name();
+        if !self.private_channel() {
+            // Go's driver would send it anyway; a PLAIN password on the wire in clear text is
+            // readable by anyone on the path, so this client fails closed.
+            return Err(sasl_named(name, "refusing to send the password in clear text: use tls=true or a Unix socket"));
+        }
         let mut data = Vec::with_capacity(2 + user.len() + password.len());
         data.push(0);
         data.extend_from_slice(user.as_bytes());

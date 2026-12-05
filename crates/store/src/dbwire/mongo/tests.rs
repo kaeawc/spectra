@@ -305,6 +305,12 @@ fn plain_auth_source_defaults_like_go() {
     assert_eq!(src("mongodb://u:p@h/?authSource=ldap&authMechanism=PLAIN"), "ldap");
     assert_eq!(parse_uri("mongodb://u:p@h/?authMechanism=PLAIN").expect("a value").mechanism, Some(Auth::Plain));
     assert_eq!(src("mongodb://u:p@h/?authMechanism=SCRAM-SHA-256"), "admin");
+    // Go rejects PLAIN without a username at validation, before dialing.
+    assert_eq!(parse_uri("mongodb://h/?authMechanism=PLAIN").err().as_deref(), Some("error validating uri: username required for PLAIN"));
+    let e = connect("mongodb://h/?authMechanism=PLAIN", Duration::from_secs(1)).err().expect("rejected");
+    assert_eq!(e.to_string(), "dbinspect: connect mongodb://h/?authMechanism=PLAIN: error validating uri: username required for PLAIN");
+    // Without a user, the other mechanisms still skip authentication.
+    assert!(parse_uri("mongodb://h/?authMechanism=SCRAM-SHA-256").is_ok());
 }
 
 /// A server that answers `saslStart` for PLAIN with `reply`.
@@ -320,6 +326,7 @@ fn serve_plain(reply: Doc, log: mpsc::Sender<Doc>) -> u16 {
                 "hello" => ok(vec![("isWritablePrimary", Bson::Bool(true))]),
                 "saslStart" => reply.clone(),
                 "buildInfo" => ok(vec![("version", s("7.0.12"))]),
+                "saslContinue" => ok(vec![("conversationId", Bson::Int32(7)), ("done", Bson::Bool(true))]),
                 _ => ok(vec![]),
             };
             f.write(id, &r);
@@ -349,7 +356,7 @@ fn authenticates_with_plain() {
 fn plain_continues_with_an_empty_payload_until_done() {
     let (tx, rx) = mpsc::channel();
     let port = serve_plain(ok(vec![("conversationId", Bson::Int32(7)), ("done", Bson::Bool(false))]), tx);
-    let _ = connect(&format!("mongodb://ops:pw@127.0.0.1:{port}/app?authMechanism=PLAIN"), Duration::from_secs(5));
+    connect(&format!("mongodb://ops:pw@127.0.0.1:{port}/app?authMechanism=PLAIN"), Duration::from_secs(5)).expect("authenticated");
     let sent: Vec<Doc> = rx.try_iter().collect();
     let start = sent.iter().find(|d| d.0[0].0 == "saslStart").expect("saslStart");
     assert_eq!(start.get("$db"), Some(&s("app")));
