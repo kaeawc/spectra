@@ -566,7 +566,7 @@ impl Client {
             return Err(format!("dbwire: {name} is not a read command this client sends"));
         }
         cmd.0.push(("$db".into(), Bson::String(db.into())));
-        if self.read_pref && !matches!(name.as_str(), "hello" | "isMaster" | "saslStart" | "saslContinue") {
+        if self.read_pref && !matches!(name.as_str(), "hello" | "isMaster" | "saslStart" | "saslContinue" | "authenticate") {
             cmd.0.push(("$readPreference".into(), Bson::Doc(Doc::command("mode", Bson::String("secondaryPreferred".into())))));
         }
         let id = self.send(&cmd)?;
