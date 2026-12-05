@@ -1,0 +1,1 @@
+error: x509: cannot parse URI "http://example.test/#%z": parse "http://example.test/#%z": invalid URL escape "%z"

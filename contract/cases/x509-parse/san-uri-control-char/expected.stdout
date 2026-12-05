@@ -1,0 +1,1 @@
+error: x509: cannot parse URI "http://example.test/\t": parse "http://example.test/\t": net/url: invalid control character in URL

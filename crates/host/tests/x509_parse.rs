@@ -86,7 +86,7 @@ fn describe(c: &Certificate) -> String {
 #[test]
 fn parse_accepts_and_rejects_what_go_does() {
     let cases = spectra_contract::cases("x509-parse");
-    assert_eq!(cases.len(), 154, "x509-parse cases");
+    assert_eq!(cases.len(), 183, "x509-parse cases");
     let mut failed = Vec::new();
     for case in &cases {
         let input: Input = case.input();

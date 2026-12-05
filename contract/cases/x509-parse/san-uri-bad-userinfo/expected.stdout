@@ -1,0 +1,1 @@
+error: x509: cannot parse URI "http://a b@example.test/": parse "http://a b@example.test/": net/url: invalid userinfo
