@@ -587,6 +587,8 @@ fn tls_files() -> MapFs {
         ("/mismatched.pem", mismatched.into()),
         ("/encrypted.pem", b"-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----\n".to_vec()),
         ("/empty.pem", b"not a certificate".to_vec()),
+        // The pg fixtures' CA, which did not sign the mongo test server.
+        ("/other-ca.pem", include_str!("../../dbinspect/testdata/pgtls/ca.pem").into()),
     ])
 }
 
@@ -631,11 +633,11 @@ fn loads_client_certificate_files_with_gos_errors() {
 
 #[test]
 fn a_missing_ca_file_is_a_connect_error() {
-    let e = connect("mongodb://u:hunter2@h/?tlsCAFile=/nonexistent/spectra-ca.pem", Duration::from_secs(1))
+    let e = connect_fs("mongodb://u:hunter2@h/?tlsCAFile=/missing.pem", Duration::from_secs(1), &tls_files())
         .err()
         .expect("rejected")
         .to_string();
-    assert_eq!(e, "dbinspect: connect mongodb://u:[redacted]@h/?tlsCAFile=/nonexistent/spectra-ca.pem: failed to read the TLS CA file");
+    assert_eq!(e, "dbinspect: connect mongodb://u:[redacted]@h/?tlsCAFile=/missing.pem: failed to read the TLS CA file");
 }
 
 /// A TLS mongod on loopback that requires a client certificate from the test CA and answers
@@ -678,20 +680,12 @@ fn serve_tls(auth: Doc, log: mpsc::Sender<Doc>) -> u16 {
     port
 }
 
-fn fixture(name: &str) -> String {
-    format!("{}/src/dbwire/testdata/mongotls/{name}", env!("CARGO_MANIFEST_DIR"))
-}
-
 #[test]
 fn authenticates_with_x509_over_mutual_tls() {
     let (tx, rx) = mpsc::channel();
     let port = serve_tls(ok(vec![("user", s("CN=spectra,OU=ops,O=spectra test"))]), tx);
-    let dsn = format!(
-        "mongodb://127.0.0.1:{port}/?authMechanism=MONGODB-X509&tlsCAFile={}&tlsCertificateKeyFile={}",
-        fixture("ca.pem"),
-        fixture("client.pem")
-    );
-    connect(&dsn, Duration::from_secs(5)).expect("authenticated");
+    let dsn = format!("mongodb://127.0.0.1:{port}/?authMechanism=MONGODB-X509&tlsCAFile=/ca.pem&tlsCertificateKeyFile=/client.pem");
+    connect_fs(&dsn, Duration::from_secs(5), &tls_files()).expect("authenticated");
     let sent: Vec<Doc> = rx.try_iter().collect();
     let names: Vec<&str> = sent.iter().map(|d| d.0[0].0.as_str()).collect();
     assert_eq!(names, ["hello", "authenticate"]);
@@ -711,12 +705,8 @@ fn an_x509_rejection_reads_like_go() {
         ("codeName".into(), s("AuthenticationFailed")),
     ]);
     let port = serve_tls(fail, tx);
-    let dsn = format!(
-        "mongodb://127.0.0.1:{port}/?authMechanism=MONGODB-X509&tlsCAFile={}&tlsCertificateKeyFile={}",
-        fixture("ca.pem"),
-        fixture("client.pem")
-    );
-    let e = connect(&dsn, Duration::from_secs(5)).err().expect("rejected").to_string();
+    let dsn = format!("mongodb://127.0.0.1:{port}/?authMechanism=MONGODB-X509&tlsCAFile=/ca.pem&tlsCertificateKeyFile=/client.pem");
+    let e = connect_fs(&dsn, Duration::from_secs(5), &tls_files()).err().expect("rejected").to_string();
     assert!(e.ends_with(": auth error: round trip error: (AuthenticationFailed) No verified subject name available from client"), "{e}");
 }
 
@@ -724,9 +714,7 @@ fn an_x509_rejection_reads_like_go() {
 fn a_ca_file_that_does_not_sign_the_server_fails_the_handshake() {
     let (tx, _rx) = mpsc::channel();
     let port = serve_tls(ok(vec![]), tx);
-    // The pg fixtures' CA did not sign this server's certificate.
-    let other_ca = format!("{}/src/dbinspect/testdata/pgtls/ca.pem", env!("CARGO_MANIFEST_DIR"));
-    let dsn = format!("mongodb://127.0.0.1:{port}/?tlsCAFile={other_ca}&tlsCertificateKeyFile={}", fixture("client.pem"));
-    let e = connect(&dsn, Duration::from_secs(5)).err().expect("untrusted").to_string();
+    let dsn = format!("mongodb://127.0.0.1:{port}/?tlsCAFile=/other-ca.pem&tlsCertificateKeyFile=/client.pem");
+    let e = connect_fs(&dsn, Duration::from_secs(5), &tls_files()).err().expect("untrusted").to_string();
     assert!(e.contains("tls: invalid peer certificate"), "{e}");
 }

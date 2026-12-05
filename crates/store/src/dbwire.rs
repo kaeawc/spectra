@@ -176,8 +176,8 @@ pub(crate) fn client_identity(pem: &[u8], has_passphrase: bool) -> Result<Client
     let mut chain = Vec::new();
     let mut key = None;
     for section in <(SectionKind, Vec<u8>)>::pem_slice_iter(pem) {
-        // Go's pem.Decode stops at the first block it can't read.
-        let Ok((kind, der)) = section else { break };
+        // Like Go.s pem.Decode, a block that fails to decode is skipped and the next is read.
+        let Ok((kind, der)) = section else { continue };
         match kind {
             SectionKind::Certificate => chain.push(CertificateDer::from(der)),
             SectionKind::PrivateKey if key.is_none() => key = Some(PrivateKeyDer::Pkcs8(der.into())),

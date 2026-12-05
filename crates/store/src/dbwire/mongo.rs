@@ -288,12 +288,17 @@ const VALIDATION_X509_PASSWORD: &str = "error validating uri: password cannot be
 /// Go's `ConnectMongo`: parse (`connect` errors), then select a server, prefer a secondary,
 /// and authenticate (`ping` errors).
 pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn MongoRunner>, Error> {
+    connect_fs(dsn, timeout, &OsFs)
+}
+
+/// [`connect`] with the TLS files read through `fs`.
+pub fn connect_fs(dsn: &str, timeout: Duration, fs: &dyn Fs) -> Result<Box<dyn MongoRunner>, Error> {
     let cfg = parse_uri(dsn).map_err(|e| {
         let what = if e.starts_with("error validating uri: ") { "" } else { "error parsing uri: " };
         format!("dbinspect: connect {}: {what}{e}", redact_dsn(dsn))
     })?;
     // Go builds the TLS config in ApplyURI, so a bad file is a connect error, not a parse error.
-    let tls = tls_client_config(&cfg, &OsFs).map_err(|e| format!("dbinspect: connect {}: {e}", redact_dsn(dsn)))?;
+    let tls = tls_client_config(&cfg, fs).map_err(|e| format!("dbinspect: connect {}: {e}", redact_dsn(dsn)))?;
     let client = Client::connect_with(&cfg, tls.as_ref(), timeout.min(IO_TIMEOUT))
         .map_err(|e| format!("dbinspect: ping {}: {e}", redact_dsn(dsn)))?;
     Ok(Box::new(client))
