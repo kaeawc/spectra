@@ -69,6 +69,16 @@ fn a_walk_reads_rows_in_pid_order_with_ps_units() {
 }
 
 #[test]
+fn proc_uptime_keeps_a_young_process_age_fractional() {
+    // Started 9,999.5s after boot; uptime 10,000.0s: half a second old, with 0.5s of CPU.
+    let young = ("/proc/3/stat", stat_line(3, "cc", "R", 1, (50, 0), 999_950, 1));
+    let with_uptime = [young.clone(), ("/proc/uptime", "10000.00 1.00\n".to_string())];
+    assert_eq!(walk(proc_fs(&with_uptime, &[]).as_ref(), now(), 4096).expect("walk").rows[0].cpu_pct, 100.0);
+    // Without /proc/uptime the age falls back to whole seconds since btime.
+    assert_eq!(walk(proc_fs(&[young], &[]).as_ref(), now(), 4096).expect("walk").rows[0].cpu_pct, 100.0);
+}
+
+#[test]
 fn a_comm_with_spaces_and_parentheses_is_taken_up_to_the_last_paren() {
     let rows = [stat(42, "Web (Content) x)", 1, 50, 0, 1)];
     let w = walk(proc_fs(&files(&rows), &[]).as_ref(), now(), 4096).expect("walk");
@@ -92,13 +102,15 @@ fn a_pid_that_vanishes_between_listing_and_read_is_left_out() {
 #[test]
 fn lifetime_cpu_matches_procps_pcpu() {
     // (utime+stime)/CLK_TCK over whole elapsed seconds, in tenths of a percent, truncated.
-    assert_eq!(lifetime_pct(2500, 100), 25.0);
-    assert_eq!(lifetime_pct(125, 10), 12.5);
-    assert_eq!(lifetime_pct(1, 1000), 0.0); // 0.01% truncates to 0.0
-    assert_eq!(lifetime_pct(999, 100), 9.9);
-    assert_eq!(lifetime_pct(35_049, 100), 350.0); // past 99.9% ps prints whole percents
-    assert_eq!(lifetime_pct(100, 0), 0.0);
-    assert_eq!(lifetime_pct(100, -5), 0.0);
+    assert_eq!(lifetime_pct(2500, 10_000.0), 25.0);
+    assert_eq!(lifetime_pct(125, 1_000.0), 12.5);
+    assert_eq!(lifetime_pct(1, 100_000.0), 0.0); // 0.01% truncates to 0.0
+    assert_eq!(lifetime_pct(999, 10_000.0), 9.9);
+    assert_eq!(lifetime_pct(35_049, 10_000.0), 350.0); // past 99.9% ps prints whole percents
+    assert_eq!(lifetime_pct(100, 0.0), 0.0);
+    assert_eq!(lifetime_pct(100, -500.0), 0.0);
+    // procps 4 keeps the age fractional: half a second old with half a second of CPU is 100%.
+    assert_eq!(lifetime_pct(50, 50.0), 100.0);
     // Without a boot time there is no elapsed time, so no CPU and no start.
     let fs = Arc::new(ProcFnFs {
         read: Box::new(|p| match p {
