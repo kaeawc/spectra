@@ -68,7 +68,7 @@ Subcommands:
   core       Inspect crashed-process core files and suggest offline analyzers
   crash      Audit post-mortem readiness (can this machine produce a debuggable crash?)
   web        Diff an Electron app's app.asar payload between two versions
-  whatswrong Ranked whole-system triage: why is this Mac slow right now?
+  whatswrong Ranked whole-system triage: why is this machine slow right now?
   cache      Manage the local blob cache (stats, clear)
   version    Print Spectra version and exit
   capabilities Describe the machine-readable interfaces this build supports
