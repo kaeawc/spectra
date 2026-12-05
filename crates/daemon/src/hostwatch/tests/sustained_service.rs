@@ -15,7 +15,7 @@ use spectra_base::idgen::Sequence;
 use spectra_base::logger::{Capture, Level};
 use spectra_base::proc::CancelToken;
 
-use super::common::{FnFs, ScriptRunner, SequenceCollector, TestStore, script_host, test_db, wait_for};
+use super::common::{FnFs, ProcFnFs, ScriptRunner, SequenceCollector, TestStore, script_host, stat_line, test_db, wait_for};
 use crate::hostwatch::{Alert, Config, Event, ProcObs, Sample, Service, ServiceOptions, SustainedFinding, sustained_detail};
 
 const MINUTE_NS: i64 = 60_000_000_000;
@@ -268,27 +268,25 @@ impl LinuxHost {
         self.ticks.load(Ordering::SeqCst) as f64 / 100.0 / secs * 100.0
     }
 
-    fn fs(&self) -> Arc<FnFs> {
-        let (ticks, failing) = (Arc::clone(&self.ticks), Arc::clone(&self.failing));
-        Arc::new(FnFs(Box::new(move |p| {
-            if failing.load(Ordering::SeqCst) || p != "/proc/412/stat" {
-                return Err(std::io::Error::other("no such file"));
-            }
-            Ok(format!("412 (diagnosticd) S 1 0 0 0 0 0 0 0 0 0 {} 0 0 0", ticks.load(Ordering::SeqCst)).into_bytes())
-        })))
+    /// `/proc` lists pid 412 throughout; its `stat` read fails while `failing`. Boot was 1000s
+    /// before the process started.
+    fn fs(&self) -> Arc<ProcFnFs> {
+        let (ticks, failing, start) = (Arc::clone(&self.ticks), Arc::clone(&self.failing), self.start);
+        Arc::new(ProcFnFs {
+            read: Box::new(move |p| match p {
+                "/proc/stat" => Ok(format!("cpu  1 2 3\nbtime {}\n", start.as_second() - 1000).into_bytes()),
+                "/proc/412/stat" if !failing.load(Ordering::SeqCst) => {
+                    Ok(stat_line(412, "diagnosticd", "S", 1, (ticks.load(Ordering::SeqCst), 0), 1000 * 100, 100).into_bytes())
+                }
+                _ => Err(std::io::Error::other("no such file")),
+            }),
+            pids: Box::new(|| vec![412]),
+        })
     }
 
+    /// Answers only the one-shot thread look: the process list comes from `/proc`.
     fn runner(&self) -> Arc<ScriptRunner> {
-        let (now, start, ticks) = (Arc::clone(&self.now), self.start, Arc::clone(&self.ticks));
-        ScriptRunner::new(move || {
-            // %cpu is the lifetime average, deliberately misleading.
-            let secs = since(&now, start) as f64 / 1e9;
-            format!(
-                "412 1 {:.1} {} diagnosticd\n",
-                ticks.load(Ordering::SeqCst) as f64 / 100.0 / secs * 100.0,
-                fmt_etime(since(&now, start))
-            )
-        })
+        ScriptRunner::new(|| panic!("the Linux probe ran ps for its process list"))
     }
 
     fn service(&self, db: Arc<TestStore>) -> Arc<Service> {

@@ -16,10 +16,13 @@ use spectra_host::pressure::gopath;
 use super::classify::classify;
 use super::model::{LimitUsage, ProcStat, Sample, SpawnState, usage};
 use super::platform::HostSys;
+use super::proctable;
 use crate::metrics;
 
 /// How many of the busiest processes a sample keeps.
 const TOP_CPU_COUNT: usize = 5;
+/// How many java processes a sample reads the arguments of.
+const MAX_JAVA_ARGUMENTS: usize = 64;
 
 /// Gives the sampler the latest spawn probe (Go's `Collector.Spawn`).
 pub type SpawnSource = Arc<dyn Fn() -> Option<SpawnState> + Send + Sync>;
@@ -61,7 +64,8 @@ struct SelfCpu {
     cpu: i64,
 }
 
-/// The real sampler (Go's `Collector`): `ps` for the processes, `/proc` or sysctl for the rest.
+/// The real sampler (Go's `Collector`): `ps` (macOS) or `/proc` (Linux) for the processes, `/proc`
+/// or sysctl for the rest.
 pub struct Collector {
     pub os: Kind,
     pub runner: Arc<dyn Runner>,
@@ -119,11 +123,28 @@ impl Collector {
     }
 
     fn collect_ps(&self, kind: Kind, cancel: &CancelToken, s: &mut Sample) -> Result<i64, String> {
-        let flag = if kind == Kind::Linux { "-eo" } else { "-Ao" };
-        let out = proc::output(self.runner.as_ref(), &self.cmd(&[flag, "pid=,ppid=,rss=,%cpu=,comm="], cancel))
+        if kind == Kind::Linux {
+            return self.collect_proc(s);
+        }
+        let out = proc::output(self.runner.as_ref(), &self.cmd(&["-Ao", "pid=,ppid=,rss=,%cpu=,comm="], cancel))
             .map_err(|e| format!("hostwatch ps: {e}"))?;
         let java = self.java_arguments(&out, cancel);
         Ok(parse_processes(&out, &java, s, self.metrics.as_deref()))
+    }
+
+    /// The Linux process sample from one walk of `/proc`, with the same rows `ps -eo` gave.
+    fn collect_proc(&self, s: &mut Sample) -> Result<i64, String> {
+        let walk = proctable::walk(self.fs.as_ref(), s.at.instant, self.sys.page_size()).map_err(|e| format!("hostwatch proc: {e}"))?;
+        let java: BTreeMap<i64, String> = walk
+            .rows
+            .iter()
+            .filter(|r| is_java(&r.comm))
+            .take(MAX_JAVA_ARGUMENTS)
+            .filter_map(|r| proctable::cmdline(self.fs.as_ref(), r.pid).map(|a| (r.pid, a)))
+            .collect();
+        let rows: Vec<PsRow> =
+            walk.rows.into_iter().map(|r| PsRow { pid: r.pid, rss_kib: r.rss_kib, cpu_pct: r.cpu_pct, command: r.comm }).collect();
+        Ok(fold_processes(&rows, &java, s, self.metrics.as_deref()))
     }
 
     fn java_arguments(&self, out: &[u8], cancel: &CancelToken) -> BTreeMap<i64, String> {
@@ -131,13 +152,13 @@ impl Collector {
         let mut pids: Vec<&str> = Vec::new();
         for line in text.split('\n') {
             let f: Vec<&str> = line.split_whitespace().collect();
-            if f.len() < 5 || gopath::base(&f[4..].join(" ")).to_lowercase() != "java" {
+            if f.len() < 5 || !is_java(&f[4..].join(" ")) {
                 continue;
             }
             if f[0].parse::<i64>().is_ok_and(|p| p > 0) {
                 pids.push(f[0]);
             }
-            if pids.len() == 64 {
+            if pids.len() == MAX_JAVA_ARGUMENTS {
                 break;
             }
         }
@@ -353,32 +374,50 @@ pub(super) fn thermal_throttled(out: &str) -> bool {
     false
 }
 
+/// One process of a sample: pid, resident KiB, `%cpu` and the command name.
+pub(super) struct PsRow {
+    pid: i64,
+    rss_kib: i64,
+    cpu_pct: f64,
+    command: String,
+}
+
+fn is_java(command: &str) -> bool {
+    gopath::base(command).to_lowercase() == "java"
+}
+
 /// Folds `ps -o pid=,ppid=,rss=,%cpu=,comm=` output into `s`' kinds and top processes, feeding
 /// `m` as it goes; returns the process count (Go's `parseProcesses`).
 pub(super) fn parse_processes(out: &[u8], java_args: &BTreeMap<i64, String>, s: &mut Sample, m: Option<&metrics::Collector>) -> i64 {
-    let mut top: Vec<ProcStat> = Vec::with_capacity(TOP_CPU_COUNT);
-    let mut count = 0;
-    let kinds = s.kinds.get_or_insert_with(BTreeMap::new);
+    let mut rows = Vec::new();
     for line in String::from_utf8_lossy(out).split('\n') {
         let f: Vec<&str> = line.split_whitespace().collect();
         if f.len() < 5 {
             continue;
         }
-        let (Ok(pid), Ok(rss), Ok(cpu)) = (f[0].parse::<i64>(), f[2].parse::<i64>(), f[3].replace(',', ".").parse::<f64>()) else {
+        let (Ok(pid), Ok(rss_kib), Ok(cpu_pct)) = (f[0].parse::<i64>(), f[2].parse::<i64>(), f[3].replace(',', ".").parse::<f64>()) else {
             continue;
         };
-        if pid <= 0 {
-            continue;
-        }
+        rows.push(PsRow { pid, rss_kib, cpu_pct, command: f[4..].join(" ") });
+    }
+    fold_processes(&rows, java_args, s, m)
+}
+
+/// Folds process rows into `s`' kinds and top processes, feeding `m` as it goes; returns the
+/// process count.
+fn fold_processes(rows: &[PsRow], java_args: &BTreeMap<i64, String>, s: &mut Sample, m: Option<&metrics::Collector>) -> i64 {
+    let mut top: Vec<ProcStat> = Vec::with_capacity(TOP_CPU_COUNT);
+    let mut count = 0;
+    let kinds = s.kinds.get_or_insert_with(BTreeMap::new);
+    for r in rows.iter().filter(|r| r.pid > 0) {
         count += 1;
-        let command = f[4..].join(" ");
-        let name = gopath::base(&command);
-        let kind = classify(&command, java_args.get(&pid).map_or("", String::as_str));
+        let (pid, rss, cpu) = (r.pid, r.rss_kib, r.cpu_pct);
+        let kind = classify(&r.command, java_args.get(&pid).map_or("", String::as_str));
         let k = kinds.entry(kind.to_string()).or_default();
         k.count += 1;
         k.cpu_pct += cpu;
         k.rss_mb += rss as f64 / 1024.0;
-        insert_top(&mut top, ProcStat { pid, name, cpu_pct: cpu, rss_mb: rss as f64 / 1024.0 }, TOP_CPU_COUNT);
+        insert_top(&mut top, ProcStat { pid, name: gopath::base(&r.command), cpu_pct: cpu, rss_mb: rss as f64 / 1024.0 }, TOP_CPU_COUNT);
         if let Some(m) = m {
             m.add(metrics::Sample { taken_at: s.at, pid, rss_kib: rss, cpu_pct: cpu, vsize_kib: 0 });
         }

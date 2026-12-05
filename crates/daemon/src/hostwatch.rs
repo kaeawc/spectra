@@ -12,6 +12,7 @@ mod jvmsource;
 mod model;
 mod notify;
 mod platform;
+mod proctable;
 mod rpc;
 mod sample;
 mod service;

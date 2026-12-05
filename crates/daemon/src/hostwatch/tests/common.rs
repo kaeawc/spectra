@@ -384,6 +384,43 @@ impl spectra_base::fs::Fs for FnFs {
     }
 }
 
+/// A `/proc` answered by closures: reads over the path, and the pids the `/proc` listing shows.
+pub struct ProcFnFs {
+    pub read: ReadFn,
+    pub pids: Box<dyn Fn() -> Vec<i64> + Send + Sync>,
+}
+
+impl spectra_base::fs::Fs for ProcFnFs {
+    fn read(&self, p: &std::path::Path) -> std::io::Result<Vec<u8>> {
+        (self.read)(&p.to_string_lossy())
+    }
+    fn read_dir(&self, p: &std::path::Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        if p != std::path::Path::new("/proc") {
+            return Err(std::io::ErrorKind::NotFound.into());
+        }
+        let file_type = spectra_base::fs::FileType::Dir;
+        Ok((self.pids)().into_iter().map(|pid| spectra_base::fs::DirEntry { name: pid.to_string(), file_type }).collect())
+    }
+    fn metadata(&self, _: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+    fn symlink_metadata(&self, _: &std::path::Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+    fn read_link(&self, _: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+}
+
+/// A full `/proc/<pid>/stat` line with the fields the sampler reads: state, ppid, utime, stime,
+/// starttime (clock ticks after boot) and rss (pages).
+pub fn stat_line(pid: i64, comm: &str, state: &str, ppid: i64, cpu: (i64, i64), starttime: i64, rss_pages: i64) -> String {
+    format!(
+        "{pid} ({comm}) {state} {ppid} {pid} {pid} 0 -1 4194304 100 0 0 0 {} {} 0 0 20 0 1 0 {starttime} 1000000 {rss_pages} 18446744073709551615 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+        cpu.0, cpu.1
+    )
+}
+
 /// A host answering `ps` and `/proc` from a script.
 pub fn script_host(
     os: spectra_base::hostos::Kind,

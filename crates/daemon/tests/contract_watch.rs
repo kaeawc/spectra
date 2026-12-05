@@ -1,6 +1,6 @@
 //! The host-watch RPC methods against the Go build's recorded cases
 //! (`contract/cases/daemon-watch/`, `internal/hostwatch/contract_test.go`): a scripted host feeds
-//! the service `ps` output and `/proc` files, probes and clock moves, requests go to a real
+//! the service `ps` output (served as `/proc` on Linux) and `/proc` files, probes and clock moves, requests go to a real
 //! daemon socket, and every response line (and notification) must equal Go's byte for byte.
 
 #![allow(clippy::disallowed_methods)] // a real socket, temp database and waits
@@ -172,19 +172,103 @@ impl Runner for ScriptRunner {
     }
 }
 
-/// `/proc` files from the script.
-struct ScriptFs(Shared);
+/// `/proc` files from the script. On Linux the daemon reads processes from `/proc`, not `ps`,
+/// so the recorded `ps` rows (or, for the sustained probe, the `etime` rows with the case's own
+/// `stat` CPU times) are served as the `/proc` tree that yields the same rows, and `ps_args` as
+/// `cmdline` files. A case with neither has no `/proc` listing, as `ps` failed for it.
+struct ScriptFs {
+    script: Shared,
+    clock: Arc<FakeClock>,
+    /// The scripted host's boot time, in Unix seconds.
+    btime: i64,
+}
+
+/// The age every synthesized `ps` row gets, so `%cpu` maps to whole clock ticks.
+const PS_AGE_SECS: i64 = 1000;
+
+impl ScriptFs {
+    /// The synthesized `/proc/<pid>/stat` lines by pid, `None` without a process script.
+    fn stats(&self) -> Option<BTreeMap<i64, String>> {
+        let s = lock(&self.script);
+        let now = self.clock.now().as_second();
+        assert!(s.ps.is_none() || s.etime.is_none(), "a case scripts both ps and etime, which one /proc cannot show");
+        if let Some(ps) = &s.ps {
+            return Some(rows(ps).filter_map(|f| self.ps_stat(&f, now)).collect());
+        }
+        let etime = s.etime.as_ref()?;
+        Some(rows(etime).filter_map(|f| self.etime_stat(&f, now, &s.proc)).collect())
+    }
+
+    /// `pid ppid rss %cpu comm`: started `PS_AGE_SECS` ago, with the CPU ticks procps turns back
+    /// into the same `%cpu`.
+    fn ps_stat(&self, f: &[&str], now: i64) -> Option<(i64, String)> {
+        if f.len() < 5 {
+            return None;
+        }
+        let (pid, ppid, rss) = (f[0].parse().ok()?, f[1].parse().ok()?, f[2].parse::<i64>().ok()?);
+        assert_eq!(rss % 4, 0, "rss {rss} KiB is not whole 4 KiB pages");
+        let permille = (f[3].parse::<f64>().ok()? * 10.0).round() as i64;
+        let start = (now - self.btime - PS_AGE_SECS) * 100;
+        Some((pid, stat_line(pid, &f[4..].join(" "), ppid, (permille * PS_AGE_SECS / 10, 0), start, rss / 4)))
+    }
+
+    /// `pid ppid %cpu etime comm` with the CPU times of the case's own `/proc/<pid>/stat`; no
+    /// line when the case has none (a failed read).
+    fn etime_stat(&self, f: &[&str], now: i64, proc: &BTreeMap<String, String>) -> Option<(i64, String)> {
+        if f.len() < 5 {
+            return None;
+        }
+        let (pid, ppid): (i64, i64) = (f[0].parse().ok()?, f[1].parse().ok()?);
+        let recorded = proc.get(&format!("/proc/{pid}/stat"))?;
+        let after: Vec<&str> = recorded[recorded.rfind(')')? + 1..].split_whitespace().collect();
+        let cpu = (after.get(11)?.parse().ok()?, after.get(12)?.parse().ok()?);
+        let start = (now - etime_secs(f[3])? - self.btime) * 100;
+        Some((pid, stat_line(pid, &f[4..].join(" "), ppid, cpu, start, 1)))
+    }
+
+    fn cmdline(&self, pid: i64) -> Option<String> {
+        let s = lock(&self.script);
+        let f = rows(s.ps_args.as_ref()?).find(|f| f[0].parse::<i64>().ok() == Some(pid))?;
+        Some(f[1..].iter().map(|a| format!("{a}\0")).collect())
+    }
+}
+
+/// The whitespace-split lines of `ps` output that have a pid and at least one more column.
+fn rows(out: &str) -> impl Iterator<Item = Vec<&str>> {
+    out.split('\n').map(|l| l.split_whitespace().collect::<Vec<_>>()).filter(|f| f.len() >= 2)
+}
+
+/// `ps` etime (`[[dd-]hh:]mm:ss`) in seconds.
+fn etime_secs(v: &str) -> Option<i64> {
+    let (days, rest) = v.split_once('-').map_or(Some((0, v)), |(d, r)| d.parse::<i64>().ok().map(|d| (d, r)))?;
+    let secs = rest.split(':').try_fold(0_i64, |acc, p| p.parse::<i64>().ok().map(|n| acc * 60 + n))?;
+    Some(days * 86_400 + secs)
+}
+
+fn stat_line(pid: i64, comm: &str, ppid: i64, cpu: (i64, i64), starttime: i64, rss_pages: i64) -> String {
+    format!("{pid} ({comm}) S {ppid} 0 0 0 -1 0 0 0 0 0 {} {} 0 0 20 0 1 0 {starttime} 0 {rss_pages} 0\n", cpu.0, cpu.1)
+}
 
 impl Fs for ScriptFs {
     fn read(&self, p: &Path) -> std::io::Result<Vec<u8>> {
-        lock(&self.0)
-            .proc
-            .get(p.to_string_lossy().as_ref())
-            .map(|t| t.clone().into_bytes())
-            .ok_or_else(|| std::io::ErrorKind::NotFound.into())
+        let path = p.to_string_lossy();
+        let pid = path.strip_prefix("/proc/").and_then(|r| r.split_once('/')).and_then(|(n, f)| n.parse::<i64>().ok().map(|n| (n, f)));
+        let synthesized = match pid {
+            Some((pid, "stat")) => self.stats().map(|m| m.get(&pid).cloned()),
+            Some((pid, "cmdline")) => Some(self.cmdline(pid)),
+            _ if path == "/proc/stat" => Some(Some(format!("btime {}\n", self.btime))),
+            _ => None,
+        };
+        let found = match synthesized {
+            Some(v) => v,
+            None => lock(&self.script).proc.get(path.as_ref()).cloned(),
+        };
+        found.map(String::into_bytes).ok_or_else(|| std::io::ErrorKind::NotFound.into())
     }
-    fn read_dir(&self, _: &Path) -> std::io::Result<Vec<DirEntry>> {
-        Err(std::io::ErrorKind::Unsupported.into())
+    fn read_dir(&self, p: &Path) -> std::io::Result<Vec<DirEntry>> {
+        let stats = self.stats().filter(|_| p == Path::new("/proc")).ok_or(std::io::ErrorKind::NotFound)?;
+        let file_type = spectra_base::fs::FileType::Dir;
+        Ok(stats.keys().map(|pid| DirEntry { name: pid.to_string(), file_type }).collect())
     }
     fn metadata(&self, _: &Path) -> std::io::Result<FileInfo> {
         Err(std::io::ErrorKind::Unsupported.into())
@@ -311,7 +395,8 @@ fn replay(case: &Case) {
     };
     let metrics = Arc::new(metrics::Collector::new());
     let runner: Arc<dyn Runner> = Arc::new(ScriptRunner(Arc::clone(&script)));
-    let fs: Arc<dyn Fs> = Arc::new(ScriptFs(Arc::clone(&script)));
+    let btime = clock.now().as_second() - 10_000_000; // older than any recorded etime
+    let fs: Arc<dyn Fs> = Arc::new(ScriptFs { script: Arc::clone(&script), clock: clock.clone(), btime });
     let sys = FixedSys { nproc_limit: Some(input.nproc_limit), ..FixedSys::default() };
     let logger = logger::discard();
     let mut overrides = Overrides {

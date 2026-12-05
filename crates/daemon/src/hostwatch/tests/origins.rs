@@ -298,11 +298,13 @@ fn the_linux_collector_reads_loadavg_meminfo_and_limits_from_proc() {
     std::fs::write(root.join("proc/sys/fs/file-nr"), "1000\t0\t9000\n").expect("write");
     std::fs::write(root.join("proc/sys/fs/file-max"), "100000\n").expect("write");
     std::fs::write(root.join("proc/sys/kernel/pid_max"), "32768\n").expect("write");
+    for (pid, line) in [(1, "1 (init) S 0"), (2, "2 (kthreadd) S 1")] {
+        std::fs::create_dir_all(root.join(format!("proc/{pid}"))).expect("mkdir");
+        let rest = " 0 0 0 -1 0 0 0 0 0 10 5 0 0 20 0 1 0 100 0 512 0\n";
+        std::fs::write(root.join(format!("proc/{pid}/stat")), format!("{line}{rest}")).expect("write");
+    }
+    // No `ps` rule: the Linux collector must not run it.
     let runner = Arc::new(FakeRunner::new());
-    runner.on(
-        spectra_base::proc::match_exact("ps", &["-eo", "pid=,ppid=,rss=,%cpu=,comm="]),
-        spectra_base::proc::Output { stdout: b"1 0 2048 1.5 /sbin/init\n2 1 1024 0.5 kthreadd\n".to_vec(), ..Default::default() },
-    );
     let sys = FixedSys {
         ncpu: 4,
         nproc_limit: Some(2000),
@@ -312,13 +314,14 @@ fn the_linux_collector_reads_loadavg_meminfo_and_limits_from_proc() {
     };
     let c = Collector::new(
         Kind::Linux,
-        runner,
+        runner.clone(),
         Arc::new(FakeClock::new(t0())),
         Arc::new(spectra_base::fs::RootedFs::new(&root)),
         Arc::new(sys),
         Arc::new(Capture::new(Level::Debug)),
     );
     let s = c.collect(&CancelToken::new()).expect("collect");
+    assert!(runner.calls().is_empty(), "{:?}", runner.calls());
     assert_eq!((s.load1, s.load5, s.load15), (0.5, 1.25, 2.0));
     assert_eq!((s.memory_pressure.as_str(), s.swap_used_mb, s.mem_free_pct), ("warn", 3.0, 10.0));
     let limits = s.limits.expect("limits");

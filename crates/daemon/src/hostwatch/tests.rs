@@ -6,6 +6,7 @@ mod evaluate;
 mod jvm;
 mod notify;
 mod origins;
+mod proctable;
 mod service;
 mod spawn;
 mod subqueue;
