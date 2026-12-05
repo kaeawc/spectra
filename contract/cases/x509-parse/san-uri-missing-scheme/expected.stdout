@@ -1,0 +1,1 @@
+error: x509: cannot parse URI "://example.test": parse "://example.test": missing protocol scheme

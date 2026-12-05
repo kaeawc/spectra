@@ -1,0 +1,1 @@
+error: x509: cannot parse URI "http://[::1::2]/": parse "http://[::1::2]/": invalid host: ParseAddr("::1::2"): multiple :: in address (at ":2")

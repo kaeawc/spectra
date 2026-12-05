@@ -14,6 +14,7 @@ mod chain;
 mod der;
 mod ecdsa;
 mod gochain;
+mod gourl;
 mod probe;
 mod sysroots;
 mod truststore;

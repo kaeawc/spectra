@@ -837,6 +837,76 @@ pub(crate) fn domain_name_valid(s: &str, constraint: bool) -> bool {
     s.split('.').all(|label| !label.is_empty())
 }
 
+/// The checks `parseSANExtension` makes on an IA5 URI: `url.Parse`, then the host's domain.
+fn check_uri_san(v: &[u8]) -> Result<(), String> {
+    let host = super::gourl::uri_host(&lossy(v)).map_err(|e| format!("x509: cannot parse URI {}: {e}", q(v)))?;
+    if !host.is_empty() && !domain_name_valid(&lossy(&host), false) {
+        return Err(format!("x509: cannot parse URI {}: invalid domain", q(v)));
+    }
+    Ok(())
+}
+
+/// An rfc822Name constraint: an exact mailbox when it holds `@`, otherwise a domain.
+fn email_constraint_valid(v: &[u8]) -> bool {
+    if v.contains(&b'@') { rfc2821_mailbox_valid(v) } else { domain_name_valid(&lossy(v), true) }
+}
+
+/// Whether Go's `parseRFC2821Mailbox` accepts `s`.
+fn rfc2821_mailbox_valid(s: &[u8]) -> bool {
+    let rest = match s.split_first() {
+        None => return false,
+        Some((b'"', quoted)) => quoted_local_part(quoted),
+        Some(_) => atom_local_part(s),
+    };
+    match rest {
+        Some([b'@', domain @ ..]) => reverse_labels_valid(domain),
+        _ => false,
+    }
+}
+
+/// A quoted-string local part after its opening quote; returns what follows the closing one.
+fn quoted_local_part(mut s: &[u8]) -> Option<&[u8]> {
+    loop {
+        let (&c, rest) = s.split_first()?;
+        s = rest;
+        match c {
+            b'"' => return Some(s),
+            b'\\' => {
+                let (&n, rest) = s.split_first()?;
+                if !matches!(n, 1..=9 | 11 | 12 | 14..=127) {
+                    return None;
+                }
+                s = rest;
+            }
+            1..=8 | 11 | 12 | 14..=31 | 32 | 33 | 35..=91 | 93..=127 => {}
+            _ => return None,
+        }
+    }
+}
+
+/// A dot-atom local part (a backslash escapes the next byte); returns what follows it.
+fn atom_local_part(mut s: &[u8]) -> Option<&[u8]> {
+    let mut local = Vec::new();
+    while let Some(&c) = s.first() {
+        if c == b'\\' {
+            s = &s[1..];
+            local.push(*s.first()?);
+        } else if c.is_ascii_alphanumeric() || b"!#$%&'*+-/=?^_`{|}~.".contains(&c) {
+            local.push(c);
+        } else {
+            break;
+        }
+        s = &s[1..];
+    }
+    let dots = local.first() == Some(&b'.') || local.last() == Some(&b'.') || local.windows(2).any(|w| w == b"..");
+    (!local.is_empty() && !dots).then_some(s)
+}
+
+/// Go's `domainToReverseLabels` succeeding: no empty label and no byte outside 33..=126.
+fn reverse_labels_valid(domain: &[u8]) -> bool {
+    domain.is_empty() || domain.split(|&b| b == b'.').all(|label| !label.is_empty() && label.iter().all(|b| (33..=126).contains(b)))
+}
+
 fn parse_key_usage(v: &[u8]) -> Result<u16, String> {
     let (bytes, bits) = Reader::new(v)
         .read()
@@ -896,6 +966,7 @@ fn parse_san(v: &[u8], out: &mut Extensions) -> Result<(), String> {
                 if !is_ia5(gn.value) {
                     return Err("x509: SAN uniformResourceIdentifier is malformed".into());
                 }
+                check_uri_san(gn.value)?;
             }
             7 => match ip_from_bytes(gn.value) {
                 Some(ip) => out.ip_addresses.push(ip),
@@ -980,8 +1051,7 @@ fn parse_name_constraints(v: &[u8], out: &mut Extensions) -> Result<bool, String
                     if !is_ia5(value.value) {
                         return Err(format!("x509: invalid constraint value: {}", ia5_error(value.value)));
                     }
-                    let constraint = lossy(value.value);
-                    if !constraint.contains('@') && !domain_name_valid(&constraint, true) {
+                    if !email_constraint_valid(value.value) {
                         return Err(format!("x509: failed to parse rfc822Name constraint {}", q(value.value)));
                     }
                 }
