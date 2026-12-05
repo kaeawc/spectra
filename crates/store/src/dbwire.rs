@@ -171,7 +171,7 @@ pub(crate) struct ClientIdentity {
 /// Go's `addClientCertFromBytes`: every `CERTIFICATE` block is the chain and the first
 /// `PRIVATE KEY` block its key, with Go's texts for a file that lacks either. Encrypted keys are
 /// not decrypted: `password` says whether one was given, which picks the error.
-pub(crate) fn client_identity(pem: &[u8], password: bool) -> Result<ClientIdentity, String> {
+pub(crate) fn client_identity(pem: &[u8], has_passphrase: bool) -> Result<ClientIdentity, String> {
     use rustls::pki_types::pem::{PemObject as _, SectionKind};
     let mut chain = Vec::new();
     let mut key = None;
@@ -190,7 +190,7 @@ pub(crate) fn client_identity(pem: &[u8], password: bool) -> Result<ClientIdenti
     // `Proc-Type: 4,ENCRYPTED` key is a header it doesn't read either.
     let text = String::from_utf8_lossy(pem);
     if text.contains("-----BEGIN ENCRYPTED PRIVATE KEY-----") || text.contains("Proc-Type: 4,ENCRYPTED") {
-        return Err(if password {
+        return Err(if has_passphrase {
             "encrypted private keys are not supported by this build yet".into()
         } else {
             "no password provided to decrypt private key".into()

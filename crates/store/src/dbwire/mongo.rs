@@ -84,7 +84,7 @@ pub struct Config {
     /// `tlsPrivateKeyFile`.
     pub client_cert: Option<ClientCert>,
     /// Whether `tlsCertificateKeyFilePassword` was given (its value is never kept).
-    pub key_password: bool,
+    pub has_key_passphrase: bool,
     pub direct: bool,
 }
 
@@ -182,7 +182,7 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
                 ssl = true;
                 key_file = Some(v);
             }
-            "tlscertificatekeyfilepassword" | "sslclientcertificatekeypassword" => cfg.key_password = true,
+            "tlscertificatekeyfilepassword" | "sslclientcertificatekeypassword" => cfg.has_key_passphrase = true,
             _ => {}
         }
     }
@@ -265,7 +265,7 @@ pub fn tls_client_config(cfg: &Config, fs: &dyn Fs) -> Result<Option<Arc<ClientC
     };
     let identity = match &cfg.client_cert {
         None => None,
-        Some(ClientCert::Combined(file)) => Some(client_identity(&read(file, "client certificate key file")?, cfg.key_password)?),
+        Some(ClientCert::Combined(file)) => Some(client_identity(&read(file, "client certificate key file")?, cfg.has_key_passphrase)?),
         // Go passes these two to addClientCertFromSeparateFiles in swapped order, so the texts are
         // swapped too; the PEM is the two files joined either way.
         Some(ClientCert::Separate { cert, key }) => {
@@ -273,7 +273,7 @@ pub fn tls_client_config(cfg: &Config, fs: &dyn Fs) -> Result<Option<Arc<ClientC
             let key = read(key, "client certificate file")?;
             pem.push(b'\n');
             pem.extend_from_slice(&key);
-            Some(client_identity(&pem, cfg.key_password)?)
+            Some(client_identity(&pem, cfg.has_key_passphrase)?)
         }
     };
     tls_config_with(verifier, identity).map(Some)

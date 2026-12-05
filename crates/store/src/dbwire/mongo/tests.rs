@@ -24,7 +24,7 @@ fn parses_connection_strings() {
             tls: Some(Verify::Skip),
             ca_file: None,
             client_cert: None,
-            key_password: false,
+            has_key_passphrase: false,
             direct: false,
         }
     );
@@ -511,7 +511,7 @@ fn tls_file_options_turn_tls_on_like_go() {
     assert_eq!((c.tls, c.ca_file.as_deref(), c.client_cert), (Some(Verify::Skip), Some("/ca"), Some(ClientCert::Combined("/c".into()))));
     let c = parse_uri("mongodb://h/?tlsCertificateFile=/c&tlsPrivateKeyFile=/k&tlsCertificateKeyFilePassword=x").expect("a value");
     assert_eq!(c.client_cert, Some(ClientCert::Separate { cert: "/c".into(), key: "/k".into() }));
-    assert!(c.key_password);
+    assert!(c.has_key_passphrase);
     // A later tls=false wins, as in Go, and drops the files with it.
     let c = parse_uri("mongodb://h/?tlsCAFile=/ca&tls=false").expect("a value");
     assert_eq!((c.tls, c.ca_file), (None, None));
