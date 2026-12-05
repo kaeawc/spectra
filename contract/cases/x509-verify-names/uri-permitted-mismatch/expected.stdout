@@ -1,0 +1,1 @@
+error: x509: a root or intermediate certificate is not authorized to sign for this name: URI "https://Other.test/a?b#c" is not permitted by any constraint

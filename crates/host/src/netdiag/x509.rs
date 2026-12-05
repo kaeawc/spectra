@@ -60,6 +60,14 @@ pub struct Certificate {
     pub excluded_dns_domains: Vec<String>,
     pub permitted_ip_ranges: Vec<IpNet>,
     pub excluded_ip_ranges: Vec<IpNet>,
+    pub permitted_email_addresses: Vec<String>,
+    pub excluded_email_addresses: Vec<String>,
+    pub permitted_uri_domains: Vec<String>,
+    pub excluded_uri_domains: Vec<String>,
+    /// The rfc822Name SANs, as written (Go checks only that they are IA5 when parsing).
+    pub email_addresses: Vec<String>,
+    /// The URI SANs, as written (each one parsed when the certificate was).
+    pub uris: Vec<String>,
     /// A critical extension Go's parser does not handle.
     pub unhandled_critical: bool,
     pub public_key: PublicKey,
@@ -791,18 +799,27 @@ struct Extensions {
     max_path_len: i64,
     dns_names: Vec<String>,
     ip_addresses: Vec<IpAddr>,
+    email_addresses: Vec<String>,
+    uris: Vec<String>,
     has_san: bool,
     san_value: Vec<u8>,
     has_name_constraints: bool,
-    permitted_dns: Vec<String>,
-    excluded_dns: Vec<String>,
-    permitted_ips: Vec<IpNet>,
-    excluded_ips: Vec<IpNet>,
+    permitted: Subtrees,
+    excluded: Subtrees,
     ext_key_usage: Vec<ExtKeyUsage>,
     unknown_ext_key_usage: usize,
     subject_key_id: Vec<u8>,
     authority_key_id: Vec<u8>,
     unhandled_critical: bool,
+}
+
+/// One side (permitted or excluded) of a nameConstraints extension.
+#[derive(Default)]
+struct Subtrees {
+    dns: Vec<String>,
+    ips: Vec<IpNet>,
+    emails: Vec<String>,
+    uri_domains: Vec<String>,
 }
 
 /// Go's `isIA5String`: ASCII only.
@@ -853,39 +870,47 @@ fn email_constraint_valid(v: &[u8]) -> bool {
 
 /// Whether Go's `parseRFC2821Mailbox` accepts `s`.
 fn rfc2821_mailbox_valid(s: &[u8]) -> bool {
-    let rest = match s.split_first() {
-        None => return false,
-        Some((b'"', quoted)) => quoted_local_part(quoted),
-        Some(_) => atom_local_part(s),
+    parse_rfc2821_mailbox(s).is_some()
+}
+
+/// Go's `parseRFC2821Mailbox`: the local part (unquoted and unescaped) and the domain as written.
+pub(crate) fn parse_rfc2821_mailbox(s: &[u8]) -> Option<(String, String)> {
+    let (local, rest) = match s.split_first() {
+        None => return None,
+        Some((b'"', quoted)) => quoted_local_part(quoted)?,
+        Some(_) => atom_local_part(s)?,
     };
     match rest {
-        Some([b'@', domain @ ..]) => reverse_labels_valid(domain),
-        _ => false,
+        [b'@', domain @ ..] if reverse_labels_valid(domain) => Some((lossy(&local), lossy(domain))),
+        _ => None,
     }
 }
 
-/// A quoted-string local part after its opening quote; returns what follows the closing one.
-fn quoted_local_part(mut s: &[u8]) -> Option<&[u8]> {
+/// A quoted-string local part after its opening quote: its content, and what follows the
+/// closing quote.
+fn quoted_local_part(mut s: &[u8]) -> Option<(Vec<u8>, &[u8])> {
+    let mut local = Vec::new();
     loop {
         let (&c, rest) = s.split_first()?;
         s = rest;
         match c {
-            b'"' => return Some(s),
+            b'"' => return Some((local, s)),
             b'\\' => {
                 let (&n, rest) = s.split_first()?;
                 if !matches!(n, 1..=9 | 11 | 12 | 14..=127) {
                     return None;
                 }
+                local.push(n);
                 s = rest;
             }
-            1..=8 | 11 | 12 | 14..=31 | 32 | 33 | 35..=91 | 93..=127 => {}
+            1..=8 | 11 | 12 | 14..=31 | 32 | 33 | 35..=91 | 93..=127 => local.push(c),
             _ => return None,
         }
     }
 }
 
-/// A dot-atom local part (a backslash escapes the next byte); returns what follows it.
-fn atom_local_part(mut s: &[u8]) -> Option<&[u8]> {
+/// A dot-atom local part (a backslash escapes the next byte): its bytes, and what follows it.
+fn atom_local_part(mut s: &[u8]) -> Option<(Vec<u8>, &[u8])> {
     let mut local = Vec::new();
     while let Some(&c) = s.first() {
         if c == b'\\' {
@@ -899,7 +924,7 @@ fn atom_local_part(mut s: &[u8]) -> Option<&[u8]> {
         s = &s[1..];
     }
     let dots = local.first() == Some(&b'.') || local.last() == Some(&b'.') || local.windows(2).any(|w| w == b"..");
-    (!local.is_empty() && !dots).then_some(s)
+    (!local.is_empty() && !dots).then_some((local, s))
 }
 
 /// Go's `domainToReverseLabels` succeeding: no empty label and no byte outside 33..=126.
@@ -955,6 +980,7 @@ fn parse_san(v: &[u8], out: &mut Extensions) -> Result<(), String> {
                 if !is_ia5(gn.value) {
                     return Err("x509: SAN rfc822Name is malformed".into());
                 }
+                out.email_addresses.push(lossy(gn.value));
             }
             2 => {
                 if !is_ia5(gn.value) {
@@ -967,6 +993,7 @@ fn parse_san(v: &[u8], out: &mut Extensions) -> Result<(), String> {
                     return Err("x509: SAN uniformResourceIdentifier is malformed".into());
                 }
                 check_uri_san(gn.value)?;
+                out.uris.push(lossy(gn.value));
             }
             7 => match ip_from_bytes(gn.value) {
                 Some(ip) => out.ip_addresses.push(ip),
@@ -1018,8 +1045,8 @@ fn parse_name_constraints(v: &[u8], out: &mut Extensions) -> Result<bool, String
         return Err("x509: empty name constraints extension".into());
     }
     let mut unhandled = false;
-    let mut values = |subtrees: Option<Tlv<'_>>| -> Result<(Vec<String>, Vec<IpNet>), String> {
-        let (mut dns, mut ips) = (Vec::new(), Vec::new());
+    let mut values = |subtrees: Option<Tlv<'_>>| -> Result<Subtrees, String> {
+        let mut out = Subtrees::default();
         let mut r = Reader::new(subtrees.map_or(&[][..], |t| t.value));
         while !r.is_empty() {
             let mut seq = Reader::new(r.expect(der::SEQUENCE).ok_or(INVALID)?.value);
@@ -1033,7 +1060,7 @@ fn parse_name_constraints(v: &[u8], out: &mut Extensions) -> Result<bool, String
                     if !domain_name_valid(&domain, true) {
                         return Err(format!("x509: failed to parse dnsName constraint {}", q(value.value)));
                     }
-                    dns.push(domain);
+                    out.dns.push(domain);
                 }
                 0x87 => {
                     let v = value.value;
@@ -1045,7 +1072,7 @@ fn parse_name_constraints(v: &[u8], out: &mut Extensions) -> Result<bool, String
                     if !is_valid_ip_mask(mask) {
                         return Err(format!("x509: IP constraint contained invalid mask {}", hex(mask)));
                     }
-                    ips.push(IpNet { ip: ip.to_vec(), mask: mask.to_vec() });
+                    out.ips.push(IpNet { ip: ip.to_vec(), mask: mask.to_vec() });
                 }
                 0x81 => {
                     if !is_ia5(value.value) {
@@ -1054,6 +1081,7 @@ fn parse_name_constraints(v: &[u8], out: &mut Extensions) -> Result<bool, String
                     if !email_constraint_valid(value.value) {
                         return Err(format!("x509: failed to parse rfc822Name constraint {}", q(value.value)));
                     }
+                    out.emails.push(lossy(value.value));
                 }
                 0x86 => {
                     if !is_ia5(value.value) {
@@ -1066,14 +1094,15 @@ fn parse_name_constraints(v: &[u8], out: &mut Extensions) -> Result<bool, String
                     if !domain_name_valid(&domain, true) {
                         return Err(format!("x509: failed to parse URI constraint {}", q(value.value)));
                     }
+                    out.uri_domains.push(domain);
                 }
                 _ => unhandled = true,
             }
         }
-        Ok((dns, ips))
+        Ok(out)
     };
-    (out.permitted_dns, out.permitted_ips) = values(permitted)?;
-    (out.excluded_dns, out.excluded_ips) = values(excluded)?;
+    out.permitted = values(permitted)?;
+    out.excluded = values(excluded)?;
     Ok(unhandled)
 }
 
@@ -1364,10 +1393,16 @@ impl Certificate {
             has_san: ext.has_san,
             san_value: ext.san_value,
             has_name_constraints: ext.has_name_constraints,
-            permitted_dns_domains: ext.permitted_dns,
-            excluded_dns_domains: ext.excluded_dns,
-            permitted_ip_ranges: ext.permitted_ips,
-            excluded_ip_ranges: ext.excluded_ips,
+            permitted_dns_domains: ext.permitted.dns,
+            excluded_dns_domains: ext.excluded.dns,
+            permitted_ip_ranges: ext.permitted.ips,
+            excluded_ip_ranges: ext.excluded.ips,
+            permitted_email_addresses: ext.permitted.emails,
+            excluded_email_addresses: ext.excluded.emails,
+            permitted_uri_domains: ext.permitted.uri_domains,
+            excluded_uri_domains: ext.excluded.uri_domains,
+            email_addresses: ext.email_addresses,
+            uris: ext.uris,
             unhandled_critical: ext.unhandled_critical,
             public_key,
         })
