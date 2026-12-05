@@ -91,13 +91,30 @@ pub fn dial_tcp(host: &str, port: u16, timeout: Duration) -> io::Result<Stream> 
     Err(last)
 }
 
-/// A Unix-socket connection with the same deadlines as [`dial_tcp`].
+/// A Unix-socket connection with the same deadlines as [`dial_tcp`], the connect included.
 #[cfg(unix)]
 pub fn dial_unix(path: &str, timeout: Duration) -> io::Result<Stream> {
-    let s = UnixStream::connect(path)?;
+    let path = path.to_string();
+    let s = within(timeout, move || UnixStream::connect(path))?;
     s.set_read_timeout(Some(timeout))?;
     s.set_write_timeout(Some(timeout))?;
     Ok(Stream::Unix(s))
+}
+
+/// Runs a blocking connect with a deadline, as Go's `net.Dialer{Timeout}` bounds it: std has no
+/// `UnixStream::connect_timeout`, and a listener with a full backlog can stall `connect` for good.
+/// On timeout the connect thread is left to finish on its own; what it returns is dropped.
+#[cfg(unix)]
+fn within<T: Send + 'static>(timeout: Duration, connect: impl FnOnce() -> io::Result<T> + Send + 'static) -> io::Result<T> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    std::thread::Builder::new().name("dbwire-dial-unix".into()).spawn(move || {
+        let _ = tx.send(connect());
+    })?;
+    match rx.recv_timeout(timeout) {
+        Ok(r) => r,
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(io::Error::new(io::ErrorKind::TimedOut, "i/o timeout")),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Err(io::Error::other("connect thread panicked")),
+    }
 }
 
 /// A Unix-socket connection (none off Unix).
@@ -191,5 +208,48 @@ pub(crate) fn io_text(op: &str, addr: &str, e: &io::Error) -> String {
         io::ErrorKind::ConnectionRefused => format!("{op} tcp {addr}: connect: connection refused"),
         io::ErrorKind::UnexpectedEof => "EOF".into(),
         _ => format!("{op} tcp {addr}: {e}"),
+    }
+}
+
+#[cfg(all(test, unix))]
+mod dial_tests {
+    use std::io;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use super::within;
+
+    #[test]
+    fn a_connect_that_never_returns_times_out_like_go() {
+        let (hold_tx, hold_rx) = mpsc::channel::<()>();
+        let e = within(Duration::from_millis(50), move || {
+            let _ = hold_rx.recv(); // blocks until the test ends
+            Ok(())
+        })
+        .expect_err("timed out");
+        assert_eq!((e.kind(), e.to_string()), (io::ErrorKind::TimedOut, "i/o timeout".to_string()));
+        drop(hold_tx);
+    }
+
+    #[test]
+    fn a_prompt_connect_returns_its_own_result() {
+        assert_eq!(within(Duration::from_secs(5), || Ok(7)).expect("connected"), 7);
+        let e = within(Duration::from_secs(5), || Err::<(), _>(io::Error::from(io::ErrorKind::ConnectionRefused))).expect_err("refused");
+        assert_eq!(e.kind(), io::ErrorKind::ConnectionRefused);
+    }
+
+    #[test]
+    fn dial_unix_still_reaches_a_listening_socket_and_reports_a_missing_one() {
+        let dir = std::env::temp_dir().join(format!("dbwire-dial-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let sock = dir.join("s");
+        let _ = std::fs::remove_file(&sock);
+        let listener = std::os::unix::net::UnixListener::bind(&sock).expect("bind");
+        assert!(super::dial_unix(&sock.to_string_lossy(), Duration::from_secs(5)).is_ok());
+        drop(listener);
+        let _ = std::fs::remove_file(&sock);
+        let e = super::dial_unix(&sock.to_string_lossy(), Duration::from_secs(5)).err().expect("no socket");
+        assert_eq!(e.kind(), io::ErrorKind::NotFound);
+        let _ = std::fs::remove_dir(&dir);
     }
 }
