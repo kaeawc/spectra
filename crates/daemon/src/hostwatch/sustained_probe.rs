@@ -1,5 +1,5 @@
 //! The service's half of the sustained-CPU detector (Go's `sustained_probe.go`): reads process
-//! CPU through `ps` (and `/proc` on Linux), feeds the tracker, renders alerts with a one-shot
+//! CPU through `ps` (macOS) or `/proc` (Linux), feeds the tracker, renders alerts with a one-shot
 //! look at where the CPU goes, and keeps their stored rows fresh.
 
 use std::collections::BTreeMap;
@@ -18,6 +18,7 @@ use spectra_host::process::{OsReportFiles, run_sample_report};
 
 use super::config::SustainedConfig;
 use super::model::{Alert, Condition, Event};
+use super::proctable;
 use super::service::{Host, Notification, Service, lock, to_row};
 use super::spawn::{LINUX_CLOCK_TICKS, truncate_runes};
 use super::sustained::{
@@ -60,7 +61,12 @@ pub(super) struct SustainedState {
     summaries: BTreeMap<String, SampleSummary>,
     persisted: BTreeMap<String, Timestamp>,
     prev: BTreeMap<i64, CpuSnap>,
-    /// Consecutive failed `ps` probes.
+    /// Cumulative CPU nanoseconds by pid from this tick's `/proc` walk (Linux).
+    walk_cpu: BTreeMap<i64, i64>,
+    /// The previous `/proc` walk's processes (Linux), so one whose `stat` read fails this tick
+    /// stays listed with no reading instead of looking exited.
+    last_seen: BTreeMap<i64, ProcObs>,
+    /// Consecutive failed process probes.
     failures: i64,
 }
 
@@ -74,11 +80,13 @@ impl SustainedState {
             summaries: BTreeMap::new(),
             persisted: BTreeMap::new(),
             prev: BTreeMap::new(),
+            walk_cpu: BTreeMap::new(),
+            last_seen: BTreeMap::new(),
             failures: 0,
         }
     }
 
-    /// Turns a process snapshot into tracker input. On Linux `ps` reports lifetime-average CPU, so
+    /// Turns a process snapshot into tracker input. On Linux `%cpu` is the lifetime average, so
     /// usage is the delta of cumulative CPU time between successive samples of the same pid and
     /// start time; a first sighting yields no observation. On macOS `ps` `%cpu` is a decayed
     /// recent value and is used as is.
@@ -88,10 +96,13 @@ impl SustainedState {
         }
         let mut out = Vec::with_capacity(procs.len());
         let mut next = BTreeMap::new();
+        let walked = std::mem::take(&mut self.walk_cpu);
         for mut p in procs {
-            let Some(cpu) = read_linux_cpu(self.fs.as_ref(), p.pid) else {
-                // `ps` still lists the process: keep its tracker state and its previous snapshot
-                // so the next tick can still produce a delta.
+            // A pid the walk did not read (a snapshot from elsewhere) is read on its own.
+            let cpu = if p.skip { None } else { walked.get(&p.pid).copied().or_else(|| read_linux_cpu(self.fs.as_ref(), p.pid)) };
+            let Some(cpu) = cpu else {
+                // `/proc` still lists the process: keep its tracker state and its previous
+                // snapshot so the next tick can still produce a delta.
                 if let Some(prev) = self.prev.remove(&p.pid) {
                     next.insert(p.pid, prev);
                 }
@@ -143,9 +154,13 @@ pub(super) fn read_linux_cpu(fs: &dyn Fs, pid: i64) -> Option<i64> {
         return None;
     }
     let (utime, stime) = (f[11].parse::<i64>().ok()?, f[12].parse::<i64>().ok()?);
-    // Scale by the exact per-tick duration (10ms): multiplying by a second before dividing
-    // overflows after about a thousand CPU-days.
-    Some((utime + stime) * (1_000_000_000 / LINUX_CLOCK_TICKS))
+    Some(ticks_to_nanos(utime + stime))
+}
+
+/// Scales by the exact per-tick duration (10ms): multiplying by a second before dividing
+/// overflows after about a thousand CPU-days.
+fn ticks_to_nanos(ticks: i64) -> i64 {
+    ticks * (1_000_000_000 / LINUX_CLOCK_TICKS)
 }
 
 /// Go's `parseEtime`: `ps` etime (`[[dd-]hh:]mm:ss`) as nanoseconds.
@@ -189,11 +204,31 @@ pub(super) fn parse_proc_obs(out: &[u8], at: Timestamp) -> Vec<ProcObs> {
     procs
 }
 
-fn list_proc_obs(runner: &dyn Runner, kind: Kind, cancel: &CancelToken, at: Timestamp) -> Result<Vec<ProcObs>, String> {
-    let flag = if kind == Kind::Linux { "-eo" } else { "-Ao" };
-    let cmd = Cmd::new("ps", [flag, "pid=,ppid=,%cpu=,etime=,comm="]).cancel(cancel.clone());
+fn list_proc_obs(runner: &dyn Runner, cancel: &CancelToken, at: Timestamp) -> Result<Vec<ProcObs>, String> {
+    let cmd = Cmd::new("ps", ["-Ao", "pid=,ppid=,%cpu=,etime=,comm="]).cancel(cancel.clone());
     let out = proc::output(runner, &cmd).map_err(|e| format!("sustained ps: {e}"))?;
     Ok(parse_proc_obs(&out, at))
+}
+
+impl SustainedState {
+    /// The process snapshot at `at`: `ps` on macOS, one walk of `/proc` on Linux.
+    fn list(&mut self, cancel: &CancelToken, at: Timestamp) -> Result<Vec<ProcObs>, String> {
+        if self.os != Kind::Linux {
+            return list_proc_obs(self.runner.as_ref(), cancel, at);
+        }
+        // The page size only scales rss, which this probe does not use.
+        let walk = proctable::walk(self.fs.as_ref(), at, 4096).map_err(|e| format!("sustained proc: {e}"))?;
+        self.walk_cpu = walk.rows.iter().map(|r| (r.pid, ticks_to_nanos(r.cpu_ticks))).collect();
+        let mut procs: Vec<ProcObs> = walk
+            .rows
+            .into_iter()
+            .map(|r| ProcObs { pid: r.pid, ppid: r.ppid, name: r.comm, cpu_pct: r.cpu_pct, started: r.started, skip: false })
+            .collect();
+        procs.extend(walk.unreadable.iter().filter_map(|pid| self.last_seen.get(pid)).map(|p| ProcObs { skip: true, ..p.clone() }));
+        procs.sort_by_key(|p| p.pid);
+        self.last_seen = procs.iter().map(|p| (p.pid, p.clone())).collect();
+        Ok(procs)
+    }
 }
 
 /// A one-shot, bounded look at where a process is spending CPU: `sample` on macOS, per-thread CPU
@@ -274,7 +309,7 @@ fn sustained_key(f: &SustainedFinding) -> String {
 }
 
 impl Service {
-    /// Enables the probe when the service has a host to run `ps` on (Go's `initSustained`).
+    /// Enables the probe when the service has a host to read processes from (Go's `initSustained`).
     pub(super) fn init_sustained(&mut self, host: Option<&Host>) {
         let Some(host) = host else { return };
         if self.cfg.sustained.window.0 <= 0 {
@@ -295,7 +330,7 @@ impl Service {
     /// sample summary is collected once per alert (failures are retried after a long backoff) and
     /// reused for the life of the alert.
     fn sustained_conditions(&self, st: &mut SustainedState, cancel: &CancelToken, at: Timestamp) -> Option<Vec<Condition>> {
-        let procs = match list_proc_obs(st.runner.as_ref(), st.os, cancel, at) {
+        let procs = match st.list(cancel, at) {
             Ok(p) => p,
             Err(e) => {
                 st.failures += 1;

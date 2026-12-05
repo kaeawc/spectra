@@ -28,10 +28,10 @@ fn opts(store: Arc<TestStore>, collector: Arc<dyn Sampler>) -> ServiceOptions {
     ServiceOptions { store: Some(store), collector: Some(collector), ..ServiceOptions::default() }
 }
 
-fn fixed_collector(runner: Arc<FakeRunner>, logger: Arc<Capture>) -> Collector {
+fn fixed_collector(kind: Kind, runner: Arc<FakeRunner>, logger: Arc<Capture>) -> Collector {
     let sys = FixedSys { ncpu: 8, avail_gb: Some(100.0), cpu_nanos: Default::default(), ..FixedSys::default() };
     let c = Collector::new(
-        Kind::Linux,
+        kind,
         runner,
         Arc::new(FakeClock::new("2026-01-01T00:00:00Z".parse().expect("timestamp"))),
         Arc::new(RootedFs::new("/nonexistent-root")),
@@ -66,16 +66,16 @@ fn the_current_answer_nests_spawn_only_inside_the_sample() {
     assert!(r.get().contains("\"limits\":null,\"data_free_gb\":0") && r.get().contains("\"kinds\":null,\"top_cpu\":null"), "{}", r.get());
 }
 
-// Go: TestCollectorSinglePSAndProcessMetrics.
+// Go: TestCollectorSinglePSAndProcessMetrics (macOS: Linux reads /proc, see tests/proctable.rs).
 #[test]
 fn the_collector_runs_ps_once_and_feeds_the_metrics() {
     let m = Arc::new(metrics::Collector::new());
     let runner = Arc::new(FakeRunner::new());
     runner.on(
-        match_exact("ps", &["-eo", "pid=,ppid=,rss=,%cpu=,comm="]),
+        match_exact("ps", &["-Ao", "pid=,ppid=,rss=,%cpu=,comm="]),
         Output { stdout: b"42 1 1024 95.0 /usr/bin/gradle\n43 1 2048 5.0 node\n".to_vec(), ..Output::default() },
     );
-    let c = fixed_collector(runner.clone(), capture()).with_metrics(Arc::clone(&m));
+    let c = fixed_collector(Kind::Darwin, runner.clone(), capture()).with_metrics(Arc::clone(&m));
     let s = c.collect(&CancelToken::new()).expect("collect");
     assert_eq!(runner.calls().len(), 1);
     assert_eq!(s.kinds.as_ref().expect("kinds")["gradle"].count, 1);
@@ -94,9 +94,9 @@ fn java_arguments_split_gradle_kotlin_and_plain_java() {
         "42 {java} org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.7.1\n43 {java} org.jetbrains.kotlin.daemon.KotlinCompileDaemon\n44 {java} org.gradle.wrapper.GradleWrapperMain\n45 {java} -jar app.jar\n"
     );
     let runner = Arc::new(FakeRunner::new());
-    runner.on(match_exact("ps", &["-eo", "pid=,ppid=,rss=,%cpu=,comm="]), Output { stdout: bulk.into_bytes(), ..Output::default() });
+    runner.on(match_exact("ps", &["-Ao", "pid=,ppid=,rss=,%cpu=,comm="]), Output { stdout: bulk.into_bytes(), ..Output::default() });
     runner.on(match_exact("ps", &["-o", "pid=,args=", "-p", "42,43,44,45"]), Output { stdout: argv.into_bytes(), ..Output::default() });
-    let c = fixed_collector(runner.clone(), capture());
+    let c = fixed_collector(Kind::Darwin, runner.clone(), capture());
     let s = c.collect(&CancelToken::new()).expect("collect");
     let kinds = s.kinds.expect("kinds");
     assert_eq!(runner.calls().len(), 2);
@@ -108,11 +108,11 @@ fn java_arguments_split_gradle_kotlin_and_plain_java() {
 fn a_failed_java_arguments_read_falls_back_to_plain_java() {
     let runner = Arc::new(FakeRunner::new());
     runner.on(
-        match_exact("ps", &["-eo", "pid=,ppid=,rss=,%cpu=,comm="]),
+        match_exact("ps", &["-Ao", "pid=,ppid=,rss=,%cpu=,comm="]),
         Output { stdout: b"42 1 1024 5.0 /usr/bin/java\n".to_vec(), ..Output::default() },
     );
     let log = capture();
-    let c = fixed_collector(runner, log.clone());
+    let c = fixed_collector(Kind::Darwin, runner, log.clone());
     let s = c.collect(&CancelToken::new()).expect("collect");
     assert_eq!(s.kinds.expect("kinds")["java"].count, 1);
     assert!(log.has_message("java arguments unavailable"), "{:?}", log.records());
@@ -122,7 +122,7 @@ fn a_failed_java_arguments_read_falls_back_to_plain_java() {
 #[test]
 fn host_signals_survive_an_unavailable_ps() {
     let log = capture();
-    let c = fixed_collector(Arc::new(FakeRunner::new()), log.clone());
+    let c = fixed_collector(Kind::Linux, Arc::new(FakeRunner::new()), log.clone());
     let sys = FixedSys { ncpu: 8, avail_gb: Some(50.0), ..FixedSys::default() };
     let c = Collector::new(Kind::Linux, c.runner.clone(), c.clock.clone(), c.fs.clone(), Arc::new(sys), log.clone()).with_overrides(
         crate::hostwatch::Overrides {

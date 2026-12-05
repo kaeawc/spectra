@@ -37,6 +37,11 @@ pub trait HostSys: Send + Sync {
     fn darwin_procargs2(&self, pid: i64) -> Result<Vec<u8>, String>;
     /// `kern.maxprocperuid` and `kern.maxproc` (macOS); zero when unreadable.
     fn darwin_proc_limits(&self) -> (i64, i64);
+    /// The memory page size in bytes, the unit of the `rss` field of `/proc/<pid>/stat` (Linux).
+    /// A recorded host uses 4096.
+    fn page_size(&self) -> u64 {
+        4096
+    }
 }
 
 /// One row of a macOS process list. A process whose details could not be read (`known` false)
@@ -70,6 +75,10 @@ pub struct RealSys;
 impl HostSys for RealSys {
     fn ncpu(&self) -> usize {
         spectra_sys::num_cpus()
+    }
+
+    fn page_size(&self) -> u64 {
+        spectra_sys::page_size()
     }
 
     #[cfg(target_os = "macos")]
