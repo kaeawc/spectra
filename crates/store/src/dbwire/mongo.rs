@@ -1,5 +1,6 @@
 //! A minimal read-only MongoDB client: OP_MSG, `hello` (falling back to `isMaster`),
-//! SCRAM-SHA-256/SHA-1 authentication, optional TLS, and only the commands Go's `MongoRunner`
+//! SCRAM-SHA-256/SHA-1, PLAIN and MONGODB-X509 authentication, optional TLS (with Go's
+//! `tlsCAFile` roots and client certificates), and only the commands Go's `MongoRunner`
 //! issues (buildInfo, serverStatus, dbStats, collStats, listDatabases, listCollections,
 //! listIndexes, find and the cursor commands that page them). Like Go's driver setup it prefers
 //! a secondary (`secondaryPreferred`), names itself `spectra-dbinspect`, and bounds every call
@@ -7,12 +8,16 @@
 //! the command allowlist every request passes before it is sent.
 
 use std::io::{Read, Write};
+use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
+use rustls::ClientConfig;
+use spectra_base::fs::{Fs, OsFs};
 
 use super::scram::{self, Mechanism};
-use super::{Stream, Verify, bson, dial_tcp, dial_unix, io_text, start_tls};
+use super::{Stream, Verify, bson, client_identity, dial_tcp, dial_unix, io_text, server_verifier, start_tls_with, tls_config_with};
 use crate::dbinspect::{Bson, Doc, Error, MongoRunner, redact_dsn};
 
 /// Go's driver timeouts in `ConnectMongo`.
@@ -29,6 +34,7 @@ const ALLOWED: &[&str] = &[
     "isMaster",
     "saslStart",
     "saslContinue",
+    "authenticate",
     "ping",
     "buildInfo",
     "serverStatus",
@@ -48,6 +54,8 @@ pub enum Auth {
     Scram(Mechanism),
     /// PLAIN (LDAP): the credentials go in one `saslStart`, with no SASLprep, as Go's `plain.go` does.
     Plain,
+    /// MONGODB-X509: the TLS client certificate is the credential; one `authenticate` on `$external`.
+    X509,
 }
 
 impl Auth {
@@ -55,6 +63,7 @@ impl Auth {
         match self {
             Auth::Scram(m) => m.name(),
             Auth::Plain => "PLAIN",
+            Auth::X509 => "MONGODB-X509",
         }
     }
 }
@@ -69,7 +78,23 @@ pub struct Config {
     pub auth_source: String,
     pub mechanism: Option<Auth>,
     pub tls: Option<Verify>,
+    /// `tlsCAFile`: PEM roots trusted instead of the OS store.
+    pub ca_file: Option<String>,
+    /// The client certificate and key: `tlsCertificateKeyFile`, or `tlsCertificateFile` plus
+    /// `tlsPrivateKeyFile`.
+    pub client_cert: Option<ClientCert>,
+    /// Whether `tlsCertificateKeyFilePassword` was given (its value is never kept).
+    pub key_password: bool,
     pub direct: bool,
+}
+
+/// Where the client certificate and its key are.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ClientCert {
+    /// One PEM file with both (`tlsCertificateKeyFile`).
+    Combined(String),
+    /// `tlsCertificateFile` and `tlsPrivateKeyFile`.
+    Separate { cert: String, key: String },
 }
 
 fn opt_bool(v: &str) -> Result<bool, String> {
@@ -117,6 +142,9 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
     }
     let db = unescape(db)?;
     let mut explicit_source = false;
+    // Go's SSL and SSLInsecure flags, combined into `cfg.tls` at the end.
+    let (mut ssl, mut insecure) = (false, false);
+    let (mut combined, mut cert_file, mut key_file) = (None, None, None);
     for kv in query.split(['&', ';']).filter(|kv| !kv.is_empty()) {
         let (k, v) = kv.split_once('=').ok_or_else(|| "invalid option".to_string())?;
         let v = unescape(v)?;
@@ -130,36 +158,42 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
                     "SCRAM-SHA-1" => Auth::Scram(Mechanism::Sha1),
                     "SCRAM-SHA-256" => Auth::Scram(Mechanism::Sha256),
                     "PLAIN" => Auth::Plain,
+                    "MONGODB-X509" => Auth::X509,
                     other => return Err(format!("authentication mechanism {other:?} is not supported by this build")),
                 })
             }
-            "tls" | "ssl" => {
-                if opt_bool(&v)? {
-                    cfg.tls.get_or_insert(Verify::Full);
-                } else {
-                    cfg.tls = None;
-                }
-            }
-            "tlsinsecure" | "tlsallowinvalidcertificates" | "sslallowinvalidcertificates" => {
-                if opt_bool(&v)? {
-                    cfg.tls = Some(Verify::Skip);
-                }
-            }
+            "tls" | "ssl" => ssl = opt_bool(&v)?,
+            "tlsinsecure" | "sslinsecure" | "tlsallowinvalidcertificates" | "sslallowinvalidcertificates" => insecure = opt_bool(&v)?,
             "directconnection" => cfg.direct = opt_bool(&v)?,
-            // Go turns TLS on for these. A custom CA or client certificate can't be honored yet, so
-            // fail closed rather than dial in plaintext.
-            "tlscafile"
-            | "sslcertificateauthorityfile"
-            | "tlscertificatekeyfile"
-            | "tlscertificatefile"
-            | "tlsprivatekeyfile"
-            | "sslclientcertificatekeyfile" => {
-                return Err(format!("{k} is not supported by this build yet"));
+            // Go turns TLS on for each of these.
+            "tlscafile" | "sslcertificateauthorityfile" => {
+                ssl = true;
+                cfg.ca_file = Some(v);
             }
+            "tlscertificatekeyfile" | "sslclientcertificatekeyfile" => {
+                ssl = true;
+                combined = Some(v);
+            }
+            "tlscertificatefile" => {
+                ssl = true;
+                cert_file = Some(v);
+            }
+            "tlsprivatekeyfile" => {
+                ssl = true;
+                key_file = Some(v);
+            }
+            "tlscertificatekeyfilepassword" | "sslclientcertificatekeypassword" => cfg.key_password = true,
             _ => {}
         }
     }
-    if !explicit_source {
+    if cfg.mechanism == Some(Auth::X509) {
+        // Go's setDefaultAuthParams: X.509 authenticates on $external and nowhere else.
+        if !explicit_source {
+            cfg.auth_source = "$external".into();
+        } else if cfg.auth_source != "$external" {
+            return Err("auth source must be $external".into());
+        }
+    } else if !explicit_source {
         // Go: PLAIN defaults to the URI database, else "$external"; SCRAM to the database, else "admin".
         cfg.auth_source = match (db.is_empty(), cfg.mechanism) {
             (false, _) => db,
@@ -167,20 +201,89 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
             (true, _) => "admin".into(),
         };
     }
+    // Go's validateAuth, then validateSSL.
     if cfg.mechanism == Some(Auth::Plain) && cfg.user.is_none() {
         return Err(VALIDATION_PLAIN_USER.to_string());
     }
-    if cfg.tls == Some(Verify::Skip) && !query.to_ascii_lowercase().contains("tls=true") && !query.to_ascii_lowercase().contains("ssl=true")
-    {
+    if cfg.mechanism == Some(Auth::X509) && !cfg.password.is_empty() {
+        return Err(VALIDATION_X509_PASSWORD.to_string());
+    }
+    if ssl {
+        cfg.client_cert = client_cert(combined, cert_file, key_file)?;
         // tlsInsecure alone does not turn TLS on.
-        cfg.tls = None;
+        cfg.tls = Some(if insecure { Verify::Skip } else { Verify::Full });
+    } else {
+        cfg.ca_file = None;
     }
     Ok(cfg)
+}
+
+/// Go's validateSSL for the client-certificate options.
+fn client_cert(combined: Option<String>, cert: Option<String>, key: Option<String>) -> Result<Option<ClientCert>, String> {
+    Ok(match (combined, cert, key) {
+        (Some(_), Some(_), _) | (Some(_), _, Some(_)) => {
+            return Err("error validating uri: the sslClientCertificateKeyFile/tlsCertificateKeyFile URI option cannot be provided \
+                        along with tlsCertificateFile or tlsPrivateKeyFile"
+                .into());
+        }
+        (Some(file), None, None) => Some(ClientCert::Combined(file)),
+        (None, Some(_), None) => {
+            return Err(
+                "error validating uri: the tlsPrivateKeyFile URI option must be provided if the tlsCertificateFile option is specified"
+                    .into(),
+            );
+        }
+        (None, None, Some(_)) => {
+            return Err(
+                "error validating uri: the tlsCertificateFile URI option must be provided if the tlsPrivateKeyFile option is specified"
+                    .into(),
+            );
+        }
+        (None, Some(cert), Some(key)) => Some(ClientCert::Separate { cert, key }),
+        (None, None, None) => None,
+    })
+}
+
+/// Go's `ApplyURI` TLS setup: the `tlsCAFile` roots (else the OS store, or no checks under
+/// `tlsInsecure`) and the client certificate, read through `fs`. `None` without TLS.
+pub fn tls_client_config(cfg: &Config, fs: &dyn Fs) -> Result<Option<Arc<ClientConfig>>, String> {
+    let Some(verify) = cfg.tls else { return Ok(None) };
+    let read = |path: &str, what: &str| fs.read(Path::new(path)).map_err(|_| format!("failed to read the TLS {what}"));
+    let mut verifier = None;
+    if let Some(path) = &cfg.ca_file {
+        // Go reads and checks the file even when tlsInsecure then ignores it.
+        let pem = read(path, "CA file")?;
+        let roots = crate::dbinspect::pem_roots_verifier(&pem)?
+            .ok_or_else(|| "the specified CA file does not contain any valid certificates".to_string())?;
+        if verify == Verify::Full {
+            verifier = Some(roots);
+        }
+    }
+    let verifier = match verifier {
+        Some(v) => v,
+        None => server_verifier(verify)?,
+    };
+    let identity = match &cfg.client_cert {
+        None => None,
+        Some(ClientCert::Combined(file)) => Some(client_identity(&read(file, "client certificate key file")?, cfg.key_password)?),
+        // Go passes these two to addClientCertFromSeparateFiles in swapped order, so the texts are
+        // swapped too; the PEM is the two files joined either way.
+        Some(ClientCert::Separate { cert, key }) => {
+            let mut pem = read(cert, "client certificate key file")?;
+            let key = read(key, "client certificate file")?;
+            pem.push(b'\n');
+            pem.extend_from_slice(&key);
+            Some(client_identity(&pem, cfg.key_password)?)
+        }
+    };
+    tls_config_with(verifier, identity).map(Some)
 }
 
 /// Go's URI validation error for PLAIN without a username (reported as `error validating uri`,
 /// not `error parsing uri`).
 const VALIDATION_PLAIN_USER: &str = "error validating uri: username required for PLAIN";
+/// Go's validateAuth text, which names the mechanism "MONGO-X509".
+const VALIDATION_X509_PASSWORD: &str = "error validating uri: password cannot be specified for MONGO-X509";
 
 /// Go's `ConnectMongo`: parse (`connect` errors), then select a server, prefer a secondary,
 /// and authenticate (`ping` errors).
@@ -189,7 +292,10 @@ pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn MongoRunner>, Err
         let what = if e.starts_with("error validating uri: ") { "" } else { "error parsing uri: " };
         format!("dbinspect: connect {}: {what}{e}", redact_dsn(dsn))
     })?;
-    let client = Client::connect(&cfg, timeout.min(IO_TIMEOUT)).map_err(|e| format!("dbinspect: ping {}: {e}", redact_dsn(dsn)))?;
+    // Go builds the TLS config in ApplyURI, so a bad file is a connect error, not a parse error.
+    let tls = tls_client_config(&cfg, &OsFs).map_err(|e| format!("dbinspect: connect {}: {e}", redact_dsn(dsn)))?;
+    let client = Client::connect_with(&cfg, tls.as_ref(), timeout.min(IO_TIMEOUT))
+        .map_err(|e| format!("dbinspect: ping {}: {e}", redact_dsn(dsn)))?;
     Ok(Box::new(client))
 }
 
@@ -228,24 +334,29 @@ fn role(reply: &Doc) -> Role {
 }
 
 impl Client {
-    fn dial(addr: &str, cfg: &Config, timeout: Duration) -> Result<Client, String> {
+    fn dial(addr: &str, tls: Option<&Arc<ClientConfig>>, timeout: Duration) -> Result<Client, String> {
         let stream = if addr.starts_with('/') {
             dial_unix(addr, timeout).map_err(|e| format!("dial unix {addr}: {e}"))?
         } else {
             let (host, port) = crate::dbinspect::url::Url::host_port(addr);
             let port: u16 = port.as_deref().unwrap_or("27017").parse().map_err(|_| format!("dial tcp {addr}: invalid port"))?;
             let s = dial_tcp(&host, port, timeout).map_err(|e| io_text("dial", addr, &e))?;
-            match cfg.tls {
-                Some(v) => start_tls(s, &host, v)?,
+            match tls {
+                Some(config) => start_tls_with(s, &host, config.clone())?,
                 None => s,
             }
         };
         Ok(Client { stream, addr: addr.to_string(), request_id: 0, read_pref: false })
     }
 
-    /// Server selection: the seeds in order, then the members a replica set reports, keeping
-    /// the first secondary or else the first server that answered.
+    /// [`Client::connect_with`] on the TLS settings of `cfg`, its files read from the real filesystem.
     pub fn connect(cfg: &Config, timeout: Duration) -> Result<Client, String> {
+        Client::connect_with(cfg, tls_client_config(cfg, &OsFs)?.as_ref(), timeout)
+    }
+
+    /// Server selection: the seeds in order, then the members a replica set reports, keeping
+    /// the first secondary or else the first server that answered. `tls` wraps every TCP dial.
+    pub fn connect_with(cfg: &Config, tls: Option<&Arc<ClientConfig>>, timeout: Duration) -> Result<Client, String> {
         let mut queue: Vec<String> = cfg.hosts.clone();
         let mut fallback: Option<(Client, Role)> = None;
         let mut last_err = String::from("server selection error: no servers");
@@ -253,7 +364,7 @@ impl Client {
         while tried < queue.len() && tried < MAX_SERVERS {
             let addr = queue[tried].clone();
             tried += 1;
-            let attempt = Client::dial(&addr, cfg, timeout).and_then(|mut c| c.hello(cfg).map(|r| (c, role(&r))));
+            let attempt = Client::dial(&addr, tls, timeout).and_then(|mut c| c.hello(cfg).map(|r| (c, role(&r))));
             match attempt {
                 Ok((c, r)) if r.secondary || cfg.direct || (!r.set_name && fallback.is_none() && cfg.hosts.len() == 1) => {
                     return c.finish(r, cfg);
@@ -277,7 +388,9 @@ impl Client {
 
     fn finish(mut self, r: Role, cfg: &Config) -> Result<Client, String> {
         self.read_pref = r.set_name || r.mongos;
-        if let Some(user) = &cfg.user {
+        if cfg.mechanism == Some(Auth::X509) {
+            self.authenticate_x509().map_err(|e| format!("auth error: {e}"))?;
+        } else if let Some(user) = &cfg.user {
             // Go's DefaultAuthenticator: SCRAM-SHA-256 only when the server lists it.
             let auth = cfg.mechanism.unwrap_or(Auth::Scram(if r.mechs.iter().any(|m| m == "SCRAM-SHA-256") {
                 Mechanism::Sha256
@@ -287,6 +400,7 @@ impl Client {
             let done = match auth {
                 Auth::Scram(mech) => self.authenticate(mech, user, &cfg.password, &cfg.auth_source),
                 Auth::Plain => self.authenticate_plain(user, &cfg.password, &cfg.auth_source),
+                Auth::X509 => unreachable!("X.509 is handled above"),
             };
             done.map_err(|e| format!("auth error: {e}"))?;
         }
@@ -312,7 +426,8 @@ impl Client {
                 ])),
             ),
         ];
-        if let Some(user) = &cfg.user {
+        // Go asks for the user's SASL mechanisms only to pick a default one.
+        if let (Some(user), None) = (&cfg.user, cfg.mechanism) {
             fields.push(("saslSupportedMechs".into(), Bson::String(format!("{}.{user}", cfg.auth_source))));
         }
         match self.command("admin", Doc(fields.clone())) {
@@ -330,6 +445,12 @@ impl Client {
             Stream::Tcp(s) => s.peer_addr().is_ok_and(|a| a.ip().is_loopback()),
             _ => true,
         }
+    }
+
+    /// Go's `MongoDBX509Authenticator`: one `authenticate` on `$external`. Go's v2 driver sends no
+    /// `user`, leaving the server to take it from the client certificate.
+    fn authenticate_x509(&mut self) -> Result<(), String> {
+        self.command("$external", x509_command()).map(drop).map_err(|e| format!("round trip error: {e}"))
     }
 
     /// Go's `PlainAuthenticator`: one `saslStart` carrying `\0user\0password`, then empty
@@ -487,6 +608,11 @@ impl Client {
         }
         Ok(docs)
     }
+}
+
+/// Go's `createFirstX509Message`.
+fn x509_command() -> Doc {
+    Doc(vec![("authenticate".into(), Bson::Int32(1)), ("mechanism".into(), Bson::String(Auth::X509.name().into()))])
 }
 
 fn sasl(mech: Mechanism, e: &str) -> String {

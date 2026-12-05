@@ -3,6 +3,10 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc;
 use std::thread;
 
+use std::path::Path;
+
+use spectra_base::fs::Fs;
+
 use super::*;
 use crate::dbinspect::{self, Cell, HostConnector, Options};
 
@@ -18,6 +22,9 @@ fn parses_connection_strings() {
             auth_source: "admin".into(),
             mechanism: None,
             tls: Some(Verify::Skip),
+            ca_file: None,
+            client_cert: None,
+            key_password: false,
             direct: false,
         }
     );
@@ -27,21 +34,11 @@ fn parses_connection_strings() {
     assert_eq!(parse_uri("mongodb://%2Ftmp%2Fmongodb-27017.sock").expect("a value").hosts, ["/tmp/mongodb-27017.sock"]);
     assert_eq!(parse_uri("mongodb://h/?tlsInsecure=true").expect("a value").tls, None, "tlsInsecure alone doesn't turn TLS on");
     assert!(parse_uri("mongodb+srv://u:pw@cluster0.example.net/").expect_err("an error").contains("not supported"));
-    for m in ["MONGODB-X509", "GSSAPI", "MONGODB-AWS"] {
+    for m in ["GSSAPI", "MONGODB-AWS"] {
         let e = parse_uri(&format!("mongodb://u:pw@h/?authMechanism={m}")).expect_err("unsupported");
         assert_eq!(e, format!("authentication mechanism \"{m}\" is not supported by this build"));
     }
     assert!(parse_uri("mongodb:///app").is_err());
-    for opt in [
-        "tlsCAFile=/ca.pem",
-        "tlsCertificateKeyFile=/c.pem",
-        "tlsCertificateFile=/c",
-        "tlsPrivateKeyFile=/k",
-        "sslCertificateAuthorityFile=/ca",
-    ] {
-        let e = parse_uri(&format!("mongodb://u:pw@h/?{opt}")).expect_err("fails closed instead of plaintext");
-        assert!(e.ends_with("is not supported by this build yet"), "{e}");
-    }
     let e = connect("mongodb://u:hunter2@h/?tls=maybe", Duration::from_secs(1)).err().expect("a value").to_string();
     assert_eq!(e, "dbinspect: connect mongodb://u:[redacted]@h/?tls=maybe: error parsing uri: invalid value for boolean option: maybe");
 }
@@ -66,11 +63,11 @@ fn formats_command_errors_like_the_driver() {
 }
 
 /// A fake mongod: reads OP_MSG requests and answers with `reply(cmd)`.
-struct Fake {
-    s: TcpStream,
+struct Fake<S: Read + Write = TcpStream> {
+    s: S,
 }
 
-impl Fake {
+impl<S: Read + Write> Fake<S> {
     fn read(&mut self) -> Option<(i32, Doc)> {
         let mut head = [0u8; 16];
         self.s.read_exact(&mut head).ok()?;
@@ -452,8 +449,7 @@ fn a_negative_or_oversized_body_length_is_an_error_not_a_panic() {
         m.extend_from_slice(&doc_len.to_le_bytes());
         m.extend_from_slice(&[0, 0, 0, 0]);
         let port = hostile(m);
-        let cfg = parse_uri(&format!("mongodb://127.0.0.1:{port}")).expect("uri");
-        let mut c = Client::dial(&format!("127.0.0.1:{port}"), &cfg, Duration::from_secs(5)).expect("dial");
+        let mut c = Client::dial(&format!("127.0.0.1:{port}"), None, Duration::from_secs(5)).expect("dial");
         assert_eq!(c.command("admin", Doc::command("ping", Bson::Int32(1))).expect_err("malformed"), "malformed reply body", "{doc_len}");
     }
 }
@@ -502,4 +498,235 @@ fn sasl_prep_maps_normalizes_and_rejects_like_rfc_4013() {
         assert!(e.starts_with("error SASLprepping password '[redacted]': prohibited "), "{e}");
         assert!(!e.contains(bad), "nothing of the input may leak: {e}");
     }
+}
+
+#[test]
+fn tls_file_options_turn_tls_on_like_go() {
+    let c = parse_uri("mongodb://h/?tlsCAFile=%2Fca.pem&tlsCertificateKeyFile=/c.pem").expect("a value");
+    assert_eq!(
+        (c.tls, c.ca_file.as_deref(), c.client_cert),
+        (Some(Verify::Full), Some("/ca.pem"), Some(ClientCert::Combined("/c.pem".into())))
+    );
+    let c = parse_uri("mongodb://h/?sslCertificateAuthorityFile=/ca&sslClientCertificateKeyFile=/c&tlsInsecure=true").expect("a value");
+    assert_eq!((c.tls, c.ca_file.as_deref(), c.client_cert), (Some(Verify::Skip), Some("/ca"), Some(ClientCert::Combined("/c".into()))));
+    let c = parse_uri("mongodb://h/?tlsCertificateFile=/c&tlsPrivateKeyFile=/k&tlsCertificateKeyFilePassword=x").expect("a value");
+    assert_eq!(c.client_cert, Some(ClientCert::Separate { cert: "/c".into(), key: "/k".into() }));
+    assert!(c.key_password);
+    // A later tls=false wins, as in Go, and drops the files with it.
+    let c = parse_uri("mongodb://h/?tlsCAFile=/ca&tls=false").expect("a value");
+    assert_eq!((c.tls, c.ca_file), (None, None));
+    for (q, want) in [
+        ("tlsCertificateKeyFile=/c&tlsCertificateFile=/c", "cannot be provided along with tlsCertificateFile or tlsPrivateKeyFile"),
+        ("tlsCertificateFile=/c", "the tlsPrivateKeyFile URI option must be provided if the tlsCertificateFile option is specified"),
+        ("tlsPrivateKeyFile=/k", "the tlsCertificateFile URI option must be provided if the tlsPrivateKeyFile option is specified"),
+    ] {
+        let e = parse_uri(&format!("mongodb://h/?{q}")).expect_err("invalid");
+        assert!(e.starts_with("error validating uri: the ") && e.ends_with(want), "{e}");
+    }
+}
+
+#[test]
+fn x509_auth_source_and_password_rules_match_go() {
+    let c = parse_uri("mongodb://h/app?authMechanism=MONGODB-X509&tlsCertificateKeyFile=/c.pem").expect("a value");
+    assert_eq!((c.mechanism, c.auth_source.as_str(), c.user, c.tls), (Some(Auth::X509), "$external", None, Some(Verify::Full)));
+    let c = parse_uri("mongodb://CN%3Dops@h/?authMechanism=mongodb-x509&authSource=$external").expect("a value");
+    assert_eq!((c.user.as_deref(), c.auth_source.as_str()), (Some("CN=ops"), "$external"));
+    assert_eq!(
+        parse_uri("mongodb://h/?authMechanism=MONGODB-X509&authSource=admin").err().as_deref(),
+        Some("auth source must be $external")
+    );
+    let e = connect("mongodb://u:hunter2@h/?authMechanism=MONGODB-X509", Duration::from_secs(1)).err().expect("rejected").to_string();
+    assert_eq!(
+        e,
+        "dbinspect: connect mongodb://u:[redacted]@h/?authMechanism=MONGODB-X509: error validating uri: password cannot be specified for MONGO-X509"
+    );
+    let e =
+        connect("mongodb://h/?authMechanism=MONGODB-X509&authSource=admin", Duration::from_secs(1)).err().expect("rejected").to_string();
+    assert_eq!(
+        e,
+        "dbinspect: connect mongodb://h/?authMechanism=MONGODB-X509&authSource=admin: error parsing uri: auth source must be $external"
+    );
+    assert_eq!(x509_command(), Doc(vec![("authenticate".into(), Bson::Int32(1)), ("mechanism".into(), s("MONGODB-X509"))]));
+}
+
+const TLS_CA: &str = include_str!("../testdata/mongotls/ca.pem");
+const TLS_SERVER: (&str, &str) = (include_str!("../testdata/mongotls/server.pem"), include_str!("../testdata/mongotls/server.key.pem"));
+const TLS_CLIENT: &str = include_str!("../testdata/mongotls/client.pem");
+
+/// Files by path, for the TLS loader.
+struct MapFs(Vec<(&'static str, Vec<u8>)>);
+
+impl Fs for MapFs {
+    fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+        let p = path.to_str().unwrap_or_default();
+        self.0.iter().find(|(k, _)| *k == p).map(|(_, v)| v.clone()).ok_or_else(|| std::io::ErrorKind::NotFound.into())
+    }
+    fn read_dir(&self, _: &Path) -> std::io::Result<Vec<spectra_base::fs::DirEntry>> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+    fn metadata(&self, _: &Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+    fn symlink_metadata(&self, _: &Path) -> std::io::Result<spectra_base::fs::FileInfo> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+    fn read_link(&self, _: &Path) -> std::io::Result<std::path::PathBuf> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+}
+
+fn tls_files() -> MapFs {
+    let key_only = TLS_CLIENT[TLS_CLIENT.find("-----BEGIN PRIVATE KEY").expect("key")..].to_string();
+    let cert_only = TLS_CLIENT[..TLS_CLIENT.find("-----BEGIN PRIVATE KEY").expect("key")].to_string();
+    let mismatched = format!("{}{}", TLS_SERVER.0, key_only);
+    MapFs(vec![
+        ("/ca.pem", TLS_CA.into()),
+        ("/client.pem", TLS_CLIENT.into()),
+        ("/cert.pem", cert_only.into()),
+        ("/key.pem", key_only.into()),
+        ("/mismatched.pem", mismatched.into()),
+        ("/encrypted.pem", b"-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----\n".to_vec()),
+        ("/empty.pem", b"not a certificate".to_vec()),
+    ])
+}
+
+fn tls_load(q: &str) -> Result<bool, String> {
+    let cfg = parse_uri(&format!("mongodb://h/?{q}")).expect("uri");
+    tls_client_config(&cfg, &tls_files()).map(|c| c.is_some_and(|c| c.client_auth_cert_resolver.has_certs()))
+}
+
+#[test]
+fn loads_ca_files_with_gos_errors() {
+    assert_eq!(tls_load("tls=true"), Ok(false));
+    assert_eq!(tls_load("tlsCAFile=/ca.pem"), Ok(false));
+    assert_eq!(tls_load("tlsCAFile=/ca.pem&tlsCertificateKeyFile=/client.pem"), Ok(true));
+    assert_eq!(tls_load("tlsCertificateFile=/cert.pem&tlsPrivateKeyFile=/key.pem"), Ok(true));
+    assert_eq!(tls_load("tlsCAFile=/missing.pem").err().as_deref(), Some("failed to read the TLS CA file"));
+    assert_eq!(tls_load("tlsCAFile=/empty.pem").err().as_deref(), Some("the specified CA file does not contain any valid certificates"));
+    // Go reads the CA file even when tlsInsecure then ignores it.
+    assert!(tls_load("tlsCAFile=/missing.pem&tls=true&tlsInsecure=true").is_err());
+}
+
+#[test]
+fn loads_client_certificate_files_with_gos_errors() {
+    assert_eq!(tls_load("tlsCertificateKeyFile=/missing.pem").err().as_deref(), Some("failed to read the TLS client certificate key file"));
+    assert_eq!(tls_load("tlsCertificateKeyFile=/cert.pem").err().as_deref(), Some("failed to find PRIVATE KEY"));
+    assert_eq!(tls_load("tlsCertificateKeyFile=/key.pem").err().as_deref(), Some("failed to find CERTIFICATE"));
+    assert_eq!(tls_load("tlsCertificateKeyFile=/encrypted.pem").err().as_deref(), Some("no password provided to decrypt private key"));
+    assert_eq!(
+        tls_load("tlsCertificateKeyFile=/encrypted.pem&tlsCertificateKeyFilePassword=pw").err().as_deref(),
+        Some("encrypted private keys are not supported by this build yet")
+    );
+    assert_eq!(tls_load("tlsCertificateKeyFile=/mismatched.pem").err().as_deref(), Some("tls: private key does not match public key"));
+    // Go's addClientCertFromSeparateFiles swaps its two file arguments, and so its texts.
+    assert_eq!(
+        tls_load("tlsCertificateFile=/missing.pem&tlsPrivateKeyFile=/key.pem").err().as_deref(),
+        Some("failed to read the TLS client certificate key file")
+    );
+    assert_eq!(
+        tls_load("tlsCertificateFile=/cert.pem&tlsPrivateKeyFile=/missing.pem").err().as_deref(),
+        Some("failed to read the TLS client certificate file")
+    );
+}
+
+#[test]
+fn a_missing_ca_file_is_a_connect_error() {
+    let e = connect("mongodb://u:hunter2@h/?tlsCAFile=/nonexistent/spectra-ca.pem", Duration::from_secs(1))
+        .err()
+        .expect("rejected")
+        .to_string();
+    assert_eq!(e, "dbinspect: connect mongodb://u:[redacted]@h/?tlsCAFile=/nonexistent/spectra-ca.pem: failed to read the TLS CA file");
+}
+
+/// A TLS mongod on loopback that requires a client certificate from the test CA and answers
+/// `authenticate` with `auth`.
+fn serve_tls(auth: Doc, log: mpsc::Sender<Doc>) -> u16 {
+    use rustls::pki_types::pem::PemObject as _;
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+    let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+    let mut roots = rustls::RootCertStore::empty();
+    roots.add(CertificateDer::from_pem_slice(TLS_CA.as_bytes()).expect("ca")).expect("root");
+    let client_verifier = rustls::server::WebPkiClientVerifier::builder_with_provider(std::sync::Arc::new(roots), provider.clone())
+        .build()
+        .expect("verifier");
+    let config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .expect("versions")
+        .with_client_cert_verifier(client_verifier)
+        .with_single_cert(
+            vec![CertificateDer::from_pem_slice(TLS_SERVER.0.as_bytes()).expect("cert")],
+            PrivateKeyDer::from_pem_slice(TLS_SERVER.1.as_bytes()).expect("key"),
+        )
+        .expect("server config");
+    let config = std::sync::Arc::new(config);
+    let l = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = l.local_addr().expect("addr").port();
+    thread::spawn(move || {
+        let Ok((sock, _)) = l.accept() else { return };
+        let conn = rustls::ServerConnection::new(config).expect("conn");
+        let mut f = Fake { s: rustls::StreamOwned::new(conn, sock) };
+        while let Some((id, cmd)) = f.read() {
+            let _ = log.send(cmd.clone());
+            let r = match cmd.0[0].0.as_str() {
+                "hello" => ok(vec![("isWritablePrimary", Bson::Bool(true))]),
+                "authenticate" => auth.clone(),
+                _ => ok(vec![]),
+            };
+            f.write(id, &r);
+        }
+    });
+    port
+}
+
+fn fixture(name: &str) -> String {
+    format!("{}/src/dbwire/testdata/mongotls/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
+#[test]
+fn authenticates_with_x509_over_mutual_tls() {
+    let (tx, rx) = mpsc::channel();
+    let port = serve_tls(ok(vec![("user", s("CN=spectra,OU=ops,O=spectra test"))]), tx);
+    let dsn = format!(
+        "mongodb://127.0.0.1:{port}/?authMechanism=MONGODB-X509&tlsCAFile={}&tlsCertificateKeyFile={}",
+        fixture("ca.pem"),
+        fixture("client.pem")
+    );
+    connect(&dsn, Duration::from_secs(5)).expect("authenticated");
+    let sent: Vec<Doc> = rx.try_iter().collect();
+    let names: Vec<&str> = sent.iter().map(|d| d.0[0].0.as_str()).collect();
+    assert_eq!(names, ["hello", "authenticate"]);
+    assert_eq!(sent[0].get("saslSupportedMechs"), None, "an explicit mechanism needs no negotiation");
+    assert_eq!(
+        sent[1],
+        Doc(vec![("authenticate".into(), Bson::Int32(1)), ("mechanism".into(), s("MONGODB-X509")), ("$db".into(), s("$external"))])
+    );
+}
+
+#[test]
+fn an_x509_rejection_reads_like_go() {
+    let (tx, _rx) = mpsc::channel();
+    let fail = Doc(vec![
+        ("ok".into(), Bson::Double(0.0)),
+        ("errmsg".into(), s("No verified subject name available from client")),
+        ("codeName".into(), s("AuthenticationFailed")),
+    ]);
+    let port = serve_tls(fail, tx);
+    let dsn = format!(
+        "mongodb://127.0.0.1:{port}/?authMechanism=MONGODB-X509&tlsCAFile={}&tlsCertificateKeyFile={}",
+        fixture("ca.pem"),
+        fixture("client.pem")
+    );
+    let e = connect(&dsn, Duration::from_secs(5)).err().expect("rejected").to_string();
+    assert!(e.ends_with(": auth error: round trip error: (AuthenticationFailed) No verified subject name available from client"), "{e}");
+}
+
+#[test]
+fn a_ca_file_that_does_not_sign_the_server_fails_the_handshake() {
+    let (tx, _rx) = mpsc::channel();
+    let port = serve_tls(ok(vec![]), tx);
+    // The pg fixtures' CA did not sign this server's certificate.
+    let other_ca = format!("{}/src/dbinspect/testdata/pgtls/ca.pem", env!("CARGO_MANIFEST_DIR"));
+    let dsn = format!("mongodb://127.0.0.1:{port}/?tlsCAFile={other_ca}&tlsCertificateKeyFile={}", fixture("client.pem"));
+    let e = connect(&dsn, Duration::from_secs(5)).err().expect("untrusted").to_string();
+    assert!(e.contains("tls: invalid peer certificate"), "{e}");
 }

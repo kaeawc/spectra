@@ -51,6 +51,8 @@ pub use discover::{
     Candidate, Discovery, EnvHint, FileCandidate, discover_connections, discover_env, discover_sqlite_files, parse_lsof_sqlite_files,
 };
 pub use mongo::{Bson, Doc, MongoRunner, display_bson};
+#[cfg(feature = "db")]
+pub(crate) use pg_tls::pem_roots_verifier;
 pub use redact::redact_dsn;
 pub use redis::{RedisRunner, RedisValue};
 pub use sqlite::{SqlitePaths, connect_sqlite, sqlite_path};
