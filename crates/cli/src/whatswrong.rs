@@ -323,7 +323,7 @@ fn probe(ctx: &Ctx, src: &dyn Source) -> (Load, PowerState, Vec<ProcessInfo>) {
 }
 
 /// The `whatswrong` command.
-pub const COMMAND: Command = Command::new("whatswrong", 620, "Ranked whole-system triage: why is this Mac slow right now?", run);
+pub const COMMAND: Command = Command::new("whatswrong", 620, "Ranked whole-system triage: why is this machine slow right now?", run);
 
 /// Go's `runWhatswrongWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
