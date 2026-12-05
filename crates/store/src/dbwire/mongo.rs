@@ -42,6 +42,23 @@ const ALLOWED: &[&str] = &[
     "killCursors",
 ];
 
+/// An explicit `authMechanism`. Kept apart from `scram::Mechanism` so the SCRAM code stays SCRAM-only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Auth {
+    Scram(Mechanism),
+    /// PLAIN (LDAP): the credentials go in one `saslStart`, with no SASLprep, as Go's `plain.go` does.
+    Plain,
+}
+
+impl Auth {
+    fn name(self) -> &'static str {
+        match self {
+            Auth::Scram(m) => m.name(),
+            Auth::Plain => "PLAIN",
+        }
+    }
+}
+
 /// A parsed connection string: the fields this client uses.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Config {
@@ -50,7 +67,7 @@ pub struct Config {
     pub user: Option<String>,
     pub password: String,
     pub auth_source: String,
-    pub mechanism: Option<Mechanism>,
+    pub mechanism: Option<Auth>,
     pub tls: Option<Verify>,
     pub direct: bool,
 }
@@ -99,16 +116,20 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
         }
     }
     let db = unescape(db)?;
-    cfg.auth_source = if db.is_empty() { "admin".into() } else { db };
+    let mut explicit_source = false;
     for kv in query.split(['&', ';']).filter(|kv| !kv.is_empty()) {
         let (k, v) = kv.split_once('=').ok_or_else(|| "invalid option".to_string())?;
         let v = unescape(v)?;
         match k.to_ascii_lowercase().as_str() {
-            "authsource" => cfg.auth_source = v,
+            "authsource" => {
+                cfg.auth_source = v;
+                explicit_source = true;
+            }
             "authmechanism" => {
                 cfg.mechanism = Some(match v.to_ascii_uppercase().as_str() {
-                    "SCRAM-SHA-1" => Mechanism::Sha1,
-                    "SCRAM-SHA-256" => Mechanism::Sha256,
+                    "SCRAM-SHA-1" => Auth::Scram(Mechanism::Sha1),
+                    "SCRAM-SHA-256" => Auth::Scram(Mechanism::Sha256),
+                    "PLAIN" => Auth::Plain,
                     other => return Err(format!("authentication mechanism {other:?} is not supported by this build")),
                 })
             }
@@ -137,6 +158,14 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
             }
             _ => {}
         }
+    }
+    if !explicit_source {
+        // Go: PLAIN defaults to the URI database, else "$external"; SCRAM to the database, else "admin".
+        cfg.auth_source = match (db.is_empty(), cfg.mechanism) {
+            (false, _) => db,
+            (true, Some(Auth::Plain)) => "$external".into(),
+            (true, _) => "admin".into(),
+        };
     }
     if cfg.tls == Some(Verify::Skip) && !query.to_ascii_lowercase().contains("tls=true") && !query.to_ascii_lowercase().contains("ssl=true")
     {
@@ -240,9 +269,16 @@ impl Client {
         self.read_pref = r.set_name || r.mongos;
         if let Some(user) = &cfg.user {
             // Go's DefaultAuthenticator: SCRAM-SHA-256 only when the server lists it.
-            let mech =
-                cfg.mechanism.unwrap_or(if r.mechs.iter().any(|m| m == "SCRAM-SHA-256") { Mechanism::Sha256 } else { Mechanism::Sha1 });
-            self.authenticate(mech, user, &cfg.password, &cfg.auth_source).map_err(|e| format!("auth error: {e}"))?;
+            let auth = cfg.mechanism.unwrap_or(Auth::Scram(if r.mechs.iter().any(|m| m == "SCRAM-SHA-256") {
+                Mechanism::Sha256
+            } else {
+                Mechanism::Sha1
+            }));
+            let done = match auth {
+                Auth::Scram(mech) => self.authenticate(mech, user, &cfg.password, &cfg.auth_source),
+                Auth::Plain => self.authenticate_plain(user, &cfg.password, &cfg.auth_source),
+            };
+            done.map_err(|e| format!("auth error: {e}"))?;
         }
         Ok(self)
     }
@@ -276,6 +312,34 @@ impl Client {
             }
             r => r,
         }
+    }
+
+    /// Go's `PlainAuthenticator`: one `saslStart` carrying `\0user\0password`, then empty
+    /// `saslContinue`s until the server says it is done.
+    fn authenticate_plain(&mut self, user: &str, password: &str, source: &str) -> Result<(), String> {
+        let name = Auth::Plain.name();
+        let mut data = Vec::with_capacity(2 + user.len() + password.len());
+        data.push(0);
+        data.extend_from_slice(user.as_bytes());
+        data.push(0);
+        data.extend_from_slice(password.as_bytes());
+        let start = Doc(vec![
+            ("saslStart".into(), Bson::Int32(1)),
+            ("mechanism".into(), Bson::String(name.into())),
+            ("payload".into(), Bson::Binary { subtype: 0, data }),
+            ("autoAuthorize".into(), Bson::Int32(1)),
+        ]);
+        let mut reply = self.command(source, start).map_err(|e| sasl_named(name, &e))?;
+        let conv = reply.get("conversationId").cloned().unwrap_or(Bson::Int32(1));
+        let mut rounds = 0;
+        while !matches!(reply.get("done"), Some(Bson::Bool(true))) {
+            rounds += 1;
+            if rounds > 2 {
+                return Err(sasl_named(name, "conversation did not finish"));
+            }
+            reply = self.command(source, sasl_continue(&conv, Vec::new())).map_err(|e| sasl_named(name, &e))?;
+        }
+        Ok(())
     }
 
     fn authenticate(&mut self, mech: Mechanism, user: &str, password: &str, source: &str) -> Result<(), String> {
@@ -403,7 +467,11 @@ impl Client {
 }
 
 fn sasl(mech: Mechanism, e: &str) -> String {
-    format!("unable to authenticate using mechanism \"{}\": {e}", mech.name())
+    sasl_named(mech.name(), e)
+}
+
+fn sasl_named(name: &str, e: &str) -> String {
+    format!("unable to authenticate using mechanism \"{name}\": {e}")
 }
 
 fn sasl_continue(conv: &Bson, payload: Vec<u8>) -> Doc {

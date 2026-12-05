@@ -22,12 +22,15 @@ fn parses_connection_strings() {
         }
     );
     let c = parse_uri("mongodb://h/app?authMechanism=SCRAM-SHA-1&directConnection=true").expect("a value");
-    assert_eq!((c.auth_source.as_str(), c.mechanism, c.direct, c.user), ("app", Some(Mechanism::Sha1), true, None));
+    assert_eq!((c.auth_source.as_str(), c.mechanism, c.direct, c.user), ("app", Some(Auth::Scram(Mechanism::Sha1)), true, None));
     assert_eq!(parse_uri("mongodb://h").expect("a value").auth_source, "admin");
     assert_eq!(parse_uri("mongodb://%2Ftmp%2Fmongodb-27017.sock").expect("a value").hosts, ["/tmp/mongodb-27017.sock"]);
     assert_eq!(parse_uri("mongodb://h/?tlsInsecure=true").expect("a value").tls, None, "tlsInsecure alone doesn't turn TLS on");
     assert!(parse_uri("mongodb+srv://u:pw@cluster0.example.net/").expect_err("an error").contains("not supported"));
-    assert!(parse_uri("mongodb://u:pw@h/?authMechanism=PLAIN").is_err());
+    for m in ["MONGODB-X509", "GSSAPI", "MONGODB-AWS"] {
+        let e = parse_uri(&format!("mongodb://u:pw@h/?authMechanism={m}")).expect_err("unsupported");
+        assert_eq!(e, format!("authentication mechanism \"{m}\" is not supported by this build"));
+    }
     assert!(parse_uri("mongodb:///app").is_err());
     for opt in [
         "tlsCAFile=/ca.pem",
@@ -291,6 +294,90 @@ fn authenticates_with_scram_and_runs_the_collectors() {
     let more = sent.iter().rfind(|d| d.0[0].0 == "getMore").expect("a value");
     assert_eq!(more.get("batchSize"), Some(&Bson::Int64(1)));
     assert!(sent.iter().any(|d| d.0[0].0 == "killCursors"), "a cursor left open past the limit is killed");
+}
+
+#[test]
+fn plain_auth_source_defaults_like_go() {
+    let src = |u: &str| parse_uri(u).expect("a value").auth_source;
+    assert_eq!(src("mongodb://u:p@h/?authMechanism=plain"), "$external");
+    assert_eq!(src("mongodb://u:p@h/app?authMechanism=PLAIN"), "app");
+    assert_eq!(src("mongodb://u:p@h/app?authMechanism=PLAIN&authSource=ldap"), "ldap");
+    assert_eq!(src("mongodb://u:p@h/?authSource=ldap&authMechanism=PLAIN"), "ldap");
+    assert_eq!(parse_uri("mongodb://u:p@h/?authMechanism=PLAIN").expect("a value").mechanism, Some(Auth::Plain));
+    assert_eq!(src("mongodb://u:p@h/?authMechanism=SCRAM-SHA-256"), "admin");
+}
+
+/// A server that answers `saslStart` for PLAIN with `reply`.
+fn serve_plain(reply: Doc, log: mpsc::Sender<Doc>) -> u16 {
+    let l = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = l.local_addr().expect("addr").port();
+    thread::spawn(move || {
+        let Ok((sock, _)) = l.accept() else { return };
+        let mut f = Fake { s: sock };
+        while let Some((id, cmd)) = f.read() {
+            let _ = log.send(cmd.clone());
+            let r = match cmd.0[0].0.as_str() {
+                "hello" => ok(vec![("isWritablePrimary", Bson::Bool(true))]),
+                "saslStart" => reply.clone(),
+                "buildInfo" => ok(vec![("version", s("7.0.12"))]),
+                _ => ok(vec![]),
+            };
+            f.write(id, &r);
+        }
+    });
+    port
+}
+
+#[test]
+fn authenticates_with_plain() {
+    let (tx, rx) = mpsc::channel();
+    let port = serve_plain(
+        ok(vec![("conversationId", Bson::Int32(1)), ("done", Bson::Bool(true)), ("payload", Bson::Binary { subtype: 0, data: vec![] })]),
+        tx,
+    );
+    connect(&format!("mongodb://ops:p%40ss@127.0.0.1:{port}/?authMechanism=PLAIN"), Duration::from_secs(5)).expect("authenticated");
+    let sent: Vec<Doc> = rx.try_iter().collect();
+    let start = sent.iter().find(|d| d.0[0].0 == "saslStart").expect("saslStart");
+    assert_eq!(start.get("mechanism"), Some(&s("PLAIN")));
+    assert_eq!(start.get("payload"), Some(&Bson::Binary { subtype: 0, data: b"\0ops\0p@ss".to_vec() }));
+    assert_eq!(start.get("autoAuthorize"), Some(&Bson::Int32(1)));
+    assert_eq!(start.get("$db"), Some(&s("$external")));
+    assert!(!sent.iter().any(|d| d.0[0].0 == "saslContinue"), "done on the first reply needs no continue");
+}
+
+#[test]
+fn plain_continues_with_an_empty_payload_until_done() {
+    let (tx, rx) = mpsc::channel();
+    let port = serve_plain(ok(vec![("conversationId", Bson::Int32(7)), ("done", Bson::Bool(false))]), tx);
+    let _ = connect(&format!("mongodb://ops:pw@127.0.0.1:{port}/app?authMechanism=PLAIN"), Duration::from_secs(5));
+    let sent: Vec<Doc> = rx.try_iter().collect();
+    let start = sent.iter().find(|d| d.0[0].0 == "saslStart").expect("saslStart");
+    assert_eq!(start.get("$db"), Some(&s("app")));
+    let cont = sent.iter().find(|d| d.0[0].0 == "saslContinue").expect("saslContinue");
+    assert_eq!(cont.get("conversationId"), Some(&Bson::Int32(7)));
+    assert_eq!(cont.get("payload"), Some(&Bson::Binary { subtype: 0, data: vec![] }));
+}
+
+#[test]
+fn a_plain_failure_hides_the_password() {
+    let (tx, _rx) = mpsc::channel();
+    let fail = Doc(vec![
+        ("ok".into(), Bson::Double(0.0)),
+        ("errmsg".into(), s("Authentication failed.")),
+        ("code".into(), Bson::Int32(18)),
+        ("codeName".into(), s("AuthenticationFailed")),
+    ]);
+    let port = serve_plain(fail, tx);
+    let e = connect(&format!("mongodb://ops:hunter2@127.0.0.1:{port}/?authMechanism=PLAIN"), Duration::from_secs(5))
+        .err()
+        .expect("a value")
+        .to_string();
+    assert_eq!(
+        e,
+        format!(
+            "dbinspect: ping mongodb://ops:[redacted]@127.0.0.1:{port}/?authMechanism=PLAIN: auth error: unable to authenticate using mechanism \"PLAIN\": (AuthenticationFailed) Authentication failed."
+        )
+    );
 }
 
 #[test]
