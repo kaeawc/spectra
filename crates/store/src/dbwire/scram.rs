@@ -62,11 +62,17 @@ impl Mechanism {
 }
 
 /// MongoDB's SCRAM-SHA-1 password: `hex(MD5(user:mongo:password))`. SCRAM-SHA-256 uses the
-/// password itself (SASLprep is the identity for the ASCII passwords this client sends as is).
-pub fn mongo_password(mech: Mechanism, user: &str, password: &str) -> String {
+/// password after SASLprep (RFC 4013), as Go's driver does; a password SASLprep rejects is an
+/// error. Go's message quotes the password; this one does not.
+pub fn mongo_password(mech: Mechanism, user: &str, password: &str) -> Result<String, String> {
     match mech {
-        Mechanism::Sha1 => Md5::digest(format!("{user}:mongo:{password}").as_bytes()).iter().map(|b| format!("{b:02x}")).collect(),
-        Mechanism::Sha256 => password.to_string(),
+        Mechanism::Sha1 => Ok(Md5::digest(format!("{user}:mongo:{password}").as_bytes()).iter().map(|b| format!("{b:02x}")).collect()),
+        Mechanism::Sha256 => stringprep::saslprep(password).map(std::borrow::Cow::into_owned).map_err(|e| {
+            // The crate's text quotes the offending character, a piece of the password.
+            let e = e.to_string();
+            let why = if e.starts_with("prohibited character") { "prohibited character" } else { e.as_str() };
+            format!("error SASLprepping password '[redacted]': {why}")
+        }),
     }
 }
 
@@ -178,7 +184,27 @@ mod tests {
 
     #[test]
     fn mongo_sha1_password_is_the_md5_digest() {
-        assert_eq!(mongo_password(Mechanism::Sha1, "user", "pencil"), "1c33006ec1ffd90f9cadcbcc0e118200");
+        assert_eq!(mongo_password(Mechanism::Sha1, "user", "pencil").as_deref(), Ok("1c33006ec1ffd90f9cadcbcc0e118200"));
         assert_eq!(escape_user("a=b,c"), "a=3Db=2Cc");
+    }
+
+    // RFC 4013 section 3's examples.
+    #[test]
+    fn sha256_passwords_go_through_saslprep() {
+        let prep = |p: &str| mongo_password(Mechanism::Sha256, "u", p);
+        assert_eq!(prep("I\u{00AD}X").as_deref(), Ok("IX")); // soft hyphen maps to nothing
+        assert_eq!(prep("user").as_deref(), Ok("user"));
+        assert_eq!(prep("").as_deref(), Ok(""));
+        assert_eq!(prep("USER").as_deref(), Ok("USER"));
+        assert_eq!(prep("\u{00AA}").as_deref(), Ok("a")); // NFKC
+        assert_eq!(prep("\u{2168}").as_deref(), Ok("IX"));
+        assert_eq!(prep("a\u{00A0}b").as_deref(), Ok("a b")); // non-ASCII space maps to space
+        for bad in ["\u{0007}", "\u{0627}1"] {
+            let e = prep(bad).expect_err("prohibited");
+            assert!(e.starts_with("error SASLprepping password '[redacted]': prohibited "), "{e}");
+            assert!(!e.contains(bad), "the password must not leak: {e}");
+        }
+        // SCRAM-SHA-1 digests the password as given, as Go's driver does.
+        assert_ne!(mongo_password(Mechanism::Sha1, "u", "I\u{00AD}X"), mongo_password(Mechanism::Sha1, "u", "IX"));
     }
 }

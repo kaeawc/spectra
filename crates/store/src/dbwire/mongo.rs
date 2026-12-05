@@ -280,7 +280,7 @@ impl Client {
 
     fn authenticate(&mut self, mech: Mechanism, user: &str, password: &str, source: &str) -> Result<(), String> {
         let nonce = base64::engine::general_purpose::STANDARD.encode(super::random_bytes::<24>()?);
-        let mut sc = scram::Client::new(mech, user, scram::mongo_password(mech, user, password), nonce);
+        let mut sc = scram::Client::new(mech, user, scram::mongo_password(mech, user, password)?, nonce);
         let start = Doc(vec![
             ("saslStart".into(), Bson::Int32(1)),
             ("mechanism".into(), Bson::String(mech.name().into())),

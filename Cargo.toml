@@ -78,6 +78,9 @@ sha1 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
 hmac = { version = "0.13", default-features = false }
 md-5 = { version = "0.11", default-features = false }
+# SASLprep of SCRAM-SHA-256 passwords (RFC 4013), as Go's MongoDB driver does; already in the lock
+# through postgres-protocol.
+stringprep = { version = "0.1", default-features = false }
 getrandom = { version = "0.4", default-features = false }
 
 [workspace.lints.rust]
