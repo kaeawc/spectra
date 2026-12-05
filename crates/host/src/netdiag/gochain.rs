@@ -1,12 +1,17 @@
-//! Go's `Certificate.Verify` over given roots, for the server-auth usage and no certificate
-//! policies: `isValid`, `buildChains` with its candidate order and the hint behind "possibly
+//! Go's `Certificate.Verify` over given roots, for the server-auth usage and no requested
+//! certificate policies: `isValid`, `buildChains` with its candidate order and the hint behind "possibly
 //! because of", the extended-key-usage nesting rule and name constraints. Chain building is
 //! Go's own, not WebPKI's, because the two disagree on verdicts and texts: an expired root is
 //! rejected here and has no validity in a WebPKI trust anchor, a CA certificate may be the leaf,
 //! and a candidate issuer with the right name and the wrong key is named in the error.
 //!
-//! Not mapped: certificate policy validation (`policiesValid`), and the re-escaping
-//! `URL.String` applies to a URI SAN quoted in a constraint error (only its scheme is lowercased).
+//! Certificate policies are checked as Go's `policiesValid` does with no requested policies
+//! (the RFC 9618 policy graph, mappings and the explicit-policy, policy-mapping and
+//! inhibit-anyPolicy constraints); a chain that fails them is dropped and counted in "no valid
+//! chains built".
+//!
+//! Not mapped: the re-escaping `URL.String` applies to a URI SAN quoted in a constraint error
+//! (only its scheme is lowercased).
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,7 +20,7 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 
 use super::verify::{error_host, hostname_error, rfc3339, verify_hostname};
-use super::x509::{Certificate, ExtKeyUsage, IpNet, PublicKey, Written, ip_string};
+use super::x509::{Certificate, ExtKeyUsage, IpNet, PolicyMapping, PublicKey, Written, ip_string};
 use crate::goerr::quote;
 
 /// Go's `maxChainSignatureChecks`.
@@ -85,9 +90,13 @@ pub fn verify(roots: &[Vec<u8>], chain: &[Certificate], host: &str, now: Timesta
         }
     };
 
-    let mut incompatible = 0;
+    let (mut invalid_policies, mut incompatible) = (0, 0);
     let mut constraints_hint: Option<String> = None;
     candidates.retain(|chain| {
+        if !policies_valid(chain) {
+            invalid_policies += 1;
+            return false;
+        }
         if !check_chain_for_key_usage(chain) {
             incompatible += 1;
             return false;
@@ -103,13 +112,27 @@ pub fn verify(roots: &[Vec<u8>], chain: &[Certificate], host: &str, now: Timesta
         if let Some(hint) = constraints_hint {
             return Err(hint);
         }
-        return Err(if incompatible > 0 {
-            "x509: certificate specifies an incompatible key usage".into()
-        } else {
-            "x509: no valid chains built".into()
-        });
+        return Err(no_valid_chains(incompatible, invalid_policies));
     }
     Ok(())
+}
+
+/// The error `Verify` returns when every candidate chain failed its key usage or its policies.
+fn no_valid_chains(incompatible: usize, invalid_policies: usize) -> String {
+    if incompatible > 0 && invalid_policies == 0 {
+        return "x509: certificate specifies an incompatible key usage".into();
+    }
+    let mut details = Vec::new();
+    if incompatible > 0 {
+        details.push(format!("{incompatible} candidate chains with incompatible key usage"));
+    }
+    if invalid_policies > 0 {
+        details.push(format!("{invalid_policies} candidate chains with invalid policies"));
+    }
+    if details.is_empty() {
+        return "x509: no valid chains built".into();
+    }
+    format!("x509: no valid chains built: {}", details.join(", "))
 }
 
 /// The certificates of a pool: each once, in order (Go's `CertPool` keeps one per SHA-224).
@@ -266,6 +289,261 @@ fn check_chain_for_key_usage(chain: &[&Certificate]) -> bool {
         (cert.ext_key_usage.is_empty() && cert.unknown_ext_key_usage == 0)
             || cert.ext_key_usage.iter().any(|u| matches!(u, ExtKeyUsage::Any | ExtKeyUsage::ServerAuth))
     })
+}
+
+// ---- certificate policies --------------------------------------------------------------------
+
+/// anyPolicy (2.5.29.32.0), as OID content octets.
+const ANY_POLICY: &[u8] = &[0x55, 0x1d, 0x20, 0x00];
+
+/// A node of Go's `policyGraph` (RFC 9618), held in [`PolicyGraph::nodes`] by index.
+struct PolicyNode {
+    valid: Vec<u8>,
+    expected: Vec<Vec<u8>>,
+    parents: BTreeSet<usize>,
+    children: BTreeSet<usize>,
+}
+
+/// Go's `policyGraph`: nodes by depth, each depth keyed by valid policy.
+struct PolicyGraph {
+    nodes: Vec<PolicyNode>,
+    strata: Vec<BTreeMap<Vec<u8>, usize>>,
+    /// Policy to the nodes one depth up with it in their expected set.
+    parent_index: BTreeMap<Vec<u8>, Vec<usize>>,
+    depth: usize,
+}
+
+impl PolicyGraph {
+    fn new() -> PolicyGraph {
+        let mut pg = PolicyGraph { nodes: Vec::new(), strata: vec![BTreeMap::new()], parent_index: BTreeMap::new(), depth: 0 };
+        let root = pg.node(ANY_POLICY.to_vec(), &[]);
+        pg.insert(root);
+        pg
+    }
+
+    /// Go's `newPolicyGraphNode`: a node expecting its own policy, linked to `parents`.
+    fn node(&mut self, valid: Vec<u8>, parents: &[usize]) -> usize {
+        let id = self.nodes.len();
+        for &p in parents {
+            self.nodes[p].children.insert(id);
+        }
+        self.nodes.push(PolicyNode {
+            expected: vec![valid.clone()],
+            valid,
+            parents: parents.iter().copied().collect(),
+            children: BTreeSet::new(),
+        });
+        id
+    }
+
+    fn insert(&mut self, id: usize) {
+        let key = self.nodes[id].valid.clone();
+        self.strata[self.depth].insert(key, id);
+    }
+
+    fn parents_with_expected(&self, expected: &[u8]) -> Vec<usize> {
+        if self.depth == 0 {
+            return Vec::new();
+        }
+        self.parent_index.get(expected).cloned().unwrap_or_default()
+    }
+
+    fn parent_with_any_policy(&self) -> Option<usize> {
+        if self.depth == 0 {
+            return None;
+        }
+        self.strata[self.depth - 1].get(ANY_POLICY).copied()
+    }
+
+    fn leaf_with_policy(&self, policy: &[u8]) -> Option<usize> {
+        self.strata[self.depth].get(policy).copied()
+    }
+
+    fn delete_leaf(&mut self, policy: &[u8]) {
+        let Some(id) = self.strata[self.depth].remove(policy) else { return };
+        for p in std::mem::take(&mut self.nodes[id].parents) {
+            self.nodes[p].children.remove(&id);
+        }
+        for c in std::mem::take(&mut self.nodes[id].children) {
+            self.nodes[c].parents.remove(&id);
+        }
+    }
+
+    /// The nodes, other than anyPolicy ones, whose one parent is an anyPolicy node.
+    fn valid_policy_nodes(&self) -> Vec<usize> {
+        let is_any = |id: &usize| self.nodes[*id].valid == ANY_POLICY;
+        self.strata
+            .iter()
+            .rev()
+            .flat_map(|stratum| stratum.values().copied())
+            .filter(|id| !is_any(id))
+            .filter(|&id| self.nodes[id].parents.len() == 1 && self.nodes[id].parents.iter().all(is_any))
+            .collect()
+    }
+
+    /// Drops childless nodes below the leaves, deepest first, keeping the root.
+    fn prune(&mut self) {
+        for i in (1..self.depth).rev() {
+            let childless: Vec<(Vec<u8>, usize)> =
+                self.strata[i].iter().filter(|(_, id)| self.nodes[**id].children.is_empty()).map(|(k, id)| (k.clone(), *id)).collect();
+            for (key, id) in childless {
+                for p in self.nodes[id].parents.clone() {
+                    self.nodes[p].children.remove(&id);
+                }
+                self.strata[i].remove(&key);
+            }
+        }
+    }
+
+    fn incr_depth(&mut self) {
+        self.parent_index.clear();
+        for &id in self.strata[self.depth].values() {
+            for e in &self.nodes[id].expected {
+                self.parent_index.entry(e.clone()).or_default().push(id);
+            }
+        }
+        self.depth += 1;
+        self.strata.push(BTreeMap::new());
+    }
+
+    /// 6.1.3 (d) (1): a node for each of the certificate's policies that has a parent.
+    fn add_policies(&mut self, policies: &[Vec<u8>]) {
+        for policy in policies.iter().filter(|p| p.as_slice() != ANY_POLICY) {
+            let mut parents = self.parents_with_expected(policy);
+            if parents.is_empty()
+                && let Some(any) = self.parent_with_any_policy()
+            {
+                parents = vec![any];
+            }
+            if !parents.is_empty() {
+                let id = self.node(policy.clone(), &parents);
+                self.insert(id);
+            }
+        }
+    }
+
+    /// 6.1.3 (d) (2): for anyPolicy, a leaf for every expected policy one depth up that has none.
+    fn add_any_policy_children(&mut self) {
+        let mut missing: BTreeMap<Vec<u8>, Vec<usize>> = BTreeMap::new();
+        for &p in self.strata[self.depth - 1].values() {
+            for expected in &self.nodes[p].expected {
+                if !self.strata[self.depth].contains_key(expected) {
+                    missing.entry(expected.clone()).or_default().push(p);
+                }
+            }
+        }
+        for (policy, parents) in missing {
+            let id = self.node(policy, &parents);
+            self.insert(id);
+        }
+    }
+
+    /// 6.1.4 (b): the certificate's policy mappings; false for a mapping to or from anyPolicy
+    /// while mapping is allowed.
+    fn apply_mappings(&mut self, mappings: &[PolicyMapping], allowed: bool) -> bool {
+        let mut by_issuer: BTreeMap<Vec<u8>, Vec<Vec<u8>>> = BTreeMap::new();
+        for m in mappings {
+            if !allowed {
+                self.delete_leaf(&m.issuer_domain_policy);
+            } else if m.issuer_domain_policy == ANY_POLICY || m.subject_domain_policy == ANY_POLICY {
+                return false;
+            } else {
+                by_issuer.entry(m.issuer_domain_policy.clone()).or_default().push(m.subject_domain_policy.clone());
+            }
+        }
+        self.prune();
+        for (issuer, subjects) in by_issuer {
+            if let Some(id) = self.leaf_with_policy(&issuer) {
+                self.nodes[id].expected = subjects;
+            } else if let Some(any) = self.leaf_with_policy(ANY_POLICY) {
+                let id = self.node(issuer, &[any]);
+                self.nodes[id].expected = subjects;
+                self.insert(id);
+            }
+        }
+        true
+    }
+}
+
+/// The explicit-policy, policy-mapping and inhibit-anyPolicy counters of RFC 5280 6.1.
+struct PolicyCounters {
+    explicit: i64,
+    mapping: i64,
+    any: i64,
+}
+
+impl PolicyCounters {
+    /// 6.1.4 (h), (i) and (j) for the non-leaf certificate `cert`.
+    fn step(&mut self, cert: &Certificate) {
+        if cert.raw_issuer != cert.raw_subject {
+            for counter in [&mut self.explicit, &mut self.mapping, &mut self.any] {
+                if *counter > 0 {
+                    *counter -= 1;
+                }
+            }
+        }
+        lower(&mut self.explicit, cert.require_explicit_policy, cert.require_explicit_policy_zero);
+        lower(&mut self.mapping, cert.inhibit_policy_mapping, cert.inhibit_policy_mapping_zero);
+        lower(&mut self.any, cert.inhibit_any_policy, cert.inhibit_any_policy_zero);
+    }
+}
+
+/// Lowers `counter` to a constraint that is present (positive, or zero as written).
+fn lower(counter: &mut i64, value: i64, zero: bool) {
+    if (value > 0 || zero) && value < *counter {
+        *counter = value;
+    }
+}
+
+/// One certificate's step through the policy graph (6.1.3 (d) and 6.1.4 (b)); false when a
+/// policy mapping is invalid.
+fn policy_graph_step(pg: &mut PolicyGraph, cert: &Certificate, counters: &PolicyCounters, leaf: bool) -> bool {
+    pg.incr_depth();
+    pg.add_policies(&cert.policies);
+    let self_issued = cert.raw_issuer == cert.raw_subject;
+    if cert.policies.iter().any(|p| p == ANY_POLICY) && (counters.any > 0 || (!leaf && self_issued)) {
+        pg.add_any_policy_children();
+    }
+    pg.prune();
+    leaf || cert.policy_mappings.is_empty() || pg.apply_mappings(&cert.policy_mappings, counters.mapping > 0)
+}
+
+/// Go's `policiesValid` (RFC 5280 6.1 as updated by RFC 9618) with no requested policies, so
+/// the initial user policy set is anyPolicy: `chain` (leaf first) fails only on an invalid
+/// mapping, or when an explicit policy is required and no policy is valid.
+fn policies_valid(chain: &[&Certificate]) -> bool {
+    if chain.len() == 1 {
+        return true;
+    }
+    let n = chain.len() - 1;
+    let start = n as i64 + 1;
+    let mut counters = PolicyCounters { explicit: start, mapping: start, any: start };
+    let mut graph = Some(PolicyGraph::new());
+    for i in (0..n).rev() {
+        let cert = chain[i];
+        if cert.policies.is_empty() {
+            graph = None;
+        }
+        if counters.explicit == 0 && graph.is_none() {
+            return false;
+        }
+        if let Some(pg) = graph.as_mut()
+            && !policy_graph_step(pg, cert, &counters, i == 0)
+        {
+            return false;
+        }
+        if i != 0 {
+            counters.step(cert);
+        }
+    }
+    if counters.explicit > 0 {
+        counters.explicit -= 1;
+    }
+    if chain[0].require_explicit_policy_zero {
+        counters.explicit = 0;
+    }
+    let any_valid = graph.is_some_and(|pg| !pg.valid_policy_nodes().is_empty() || pg.leaf_with_policy(ANY_POLICY).is_some());
+    counters.explicit != 0 || any_valid
 }
 
 // ---- name constraints ------------------------------------------------------------------------

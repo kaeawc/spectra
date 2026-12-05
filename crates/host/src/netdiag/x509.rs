@@ -70,7 +70,25 @@ pub struct Certificate {
     pub uris: Vec<String>,
     /// A critical extension Go's parser does not handle.
     pub unhandled_critical: bool,
+    /// certificatePolicies policy identifiers, as OID content octets.
+    pub policies: Vec<Vec<u8>>,
+    pub policy_mappings: Vec<PolicyMapping>,
+    /// policyConstraints requireExplicitPolicy, and whether it was present and zero (Go's
+    /// `RequireExplicitPolicyZero`); likewise inhibitPolicyMapping and inhibitAnyPolicy.
+    pub require_explicit_policy: i64,
+    pub require_explicit_policy_zero: bool,
+    pub inhibit_policy_mapping: i64,
+    pub inhibit_policy_mapping_zero: bool,
+    pub inhibit_any_policy: i64,
+    pub inhibit_any_policy_zero: bool,
     pub public_key: PublicKey,
+}
+
+/// A policyMappings entry, as OID content octets (Go keeps them unvalidated).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PolicyMapping {
+    pub issuer_domain_policy: Vec<u8>,
+    pub subject_domain_policy: Vec<u8>,
 }
 
 /// A parsed certificate time as it was written.
@@ -811,6 +829,11 @@ struct Extensions {
     subject_key_id: Vec<u8>,
     authority_key_id: Vec<u8>,
     unhandled_critical: bool,
+    policies: Vec<Vec<u8>>,
+    policy_mappings: Vec<PolicyMapping>,
+    require_explicit_policy: Option<i64>,
+    inhibit_policy_mapping: Option<i64>,
+    inhibit_any_policy: Option<i64>,
 }
 
 /// One side (permitted or excluded) of a nameConstraints extension.
@@ -1139,7 +1162,7 @@ fn process_extensions(exts: &[Extension<'_>], out: &mut Extensions) -> Result<()
                     out.authority_key_id = akid.read().ok_or("x509: invalid authority key identifier")?.value.to_vec();
                 }
             }
-            [2, 5, 29, 36] => check_policy_constraints(e.value)?,
+            [2, 5, 29, 36] => (out.require_explicit_policy, out.inhibit_policy_mapping) = parse_policy_constraints(e.value)?,
             [2, 5, 29, 37] => {
                 let mut r = Reader::new(Reader::new(e.value).expect(der::SEQUENCE).ok_or("x509: invalid extended key usages")?.value);
                 while !r.is_empty() {
@@ -1157,19 +1180,12 @@ fn process_extensions(exts: &[Extension<'_>], out: &mut Extensions) -> Result<()
                 out.subject_key_id =
                     Reader::new(e.value).expect(der::OCTET_STRING).ok_or("x509: invalid subject key identifier")?.value.to_vec();
             }
-            [2, 5, 29, 32] => check_certificate_policies(e.value)?,
-            [2, 5, 29, 33] => {
-                let mut r = Reader::new(Reader::new(e.value).expect(der::SEQUENCE).ok_or("x509: invalid policy mappings extension")?.value);
-                while !r.is_empty() {
-                    let mut s = Reader::new(r.expect(der::SEQUENCE).ok_or("x509: invalid policy mappings extension")?.value);
-                    for _ in 0..2 {
-                        s.expect(der::OID).ok_or("x509: invalid policy mappings extension")?;
-                    }
-                }
-            }
+            [2, 5, 29, 32] => out.policies = parse_certificate_policies(e.value)?,
+            [2, 5, 29, 33] => out.policy_mappings.extend(parse_policy_mappings(e.value)?),
             [2, 5, 29, 54] => {
                 let t = Reader::new(e.value).read().filter(|t| t.tag == der::INTEGER);
-                t.and_then(|t| der::integer_i64(t.value)).ok_or("x509: invalid inhibit any policy extension")?;
+                out.inhibit_any_policy =
+                    Some(t.and_then(|t| der::integer_i64(t.value)).ok_or("x509: invalid inhibit any policy extension")?);
             }
             [1, 3, 6, 1, 5, 5, 7, 1, 1] => check_authority_info_access(e)?,
             _ => unhandled = true,
@@ -1209,30 +1225,47 @@ fn check_crl_distribution_points(v: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn check_policy_constraints(v: &[u8]) -> Result<(), String> {
+/// policyConstraints: requireExplicitPolicy and inhibitPolicyMapping, each when present.
+fn parse_policy_constraints(v: &[u8]) -> Result<(Option<i64>, Option<i64>), String> {
     const INVALID: &str = "x509: invalid policy constraints extension";
     let mut val = Reader::new(Reader::new(v).expect(der::SEQUENCE).ok_or(INVALID)?.value);
-    for tag in [0x80, 0x81] {
+    let mut out = [None, None];
+    for (slot, tag) in out.iter_mut().zip([0x80, 0x81]) {
         if val.peek_tag() == Some(tag) {
-            der::integer_i64(val.read().ok_or(INVALID)?.value).ok_or(INVALID)?;
+            *slot = Some(der::integer_i64(val.read().ok_or(INVALID)?.value).ok_or(INVALID)?);
         }
     }
-    Ok(())
+    Ok((out[0], out[1]))
 }
 
-fn check_certificate_policies(v: &[u8]) -> Result<(), String> {
+/// certificatePolicies: the policy identifiers, each once.
+fn parse_certificate_policies(v: &[u8]) -> Result<Vec<Vec<u8>>, String> {
     const INVALID: &str = "x509: invalid certificate policies";
     let mut r = Reader::new(Reader::new(v).expect(der::SEQUENCE).ok_or(INVALID)?.value);
-    let mut seen: Vec<&[u8]> = Vec::new();
+    let mut seen: Vec<Vec<u8>> = Vec::new();
     while !r.is_empty() {
         let mut cp = Reader::new(r.expect(der::SEQUENCE).ok_or(INVALID)?.value);
         let oid = cp.expect(der::OID).ok_or(INVALID)?.value;
-        if seen.contains(&oid) || der::oid_arcs(oid).is_none() {
+        if seen.iter().any(|s| s == oid) || der::oid_arcs(oid).is_none() {
             return Err(INVALID.into());
         }
-        seen.push(oid);
+        seen.push(oid.to_vec());
     }
-    Ok(())
+    Ok(seen)
+}
+
+/// policyMappings: issuer and subject domain policies, read but not validated as OIDs.
+fn parse_policy_mappings(v: &[u8]) -> Result<Vec<PolicyMapping>, String> {
+    const INVALID: &str = "x509: invalid policy mappings extension";
+    let mut r = Reader::new(Reader::new(v).expect(der::SEQUENCE).ok_or(INVALID)?.value);
+    let mut out = Vec::new();
+    while !r.is_empty() {
+        let mut s = Reader::new(r.expect(der::SEQUENCE).ok_or(INVALID)?.value);
+        let issuer = s.expect(der::OID).ok_or(INVALID)?.value.to_vec();
+        let subject = s.expect(der::OID).ok_or(INVALID)?.value.to_vec();
+        out.push(PolicyMapping { issuer_domain_policy: issuer, subject_domain_policy: subject });
+    }
+    Ok(out)
 }
 
 fn check_authority_info_access(e: &Extension<'_>) -> Result<(), String> {
@@ -1404,6 +1437,14 @@ impl Certificate {
             email_addresses: ext.email_addresses,
             uris: ext.uris,
             unhandled_critical: ext.unhandled_critical,
+            policies: ext.policies,
+            policy_mappings: ext.policy_mappings,
+            require_explicit_policy: ext.require_explicit_policy.unwrap_or(0),
+            require_explicit_policy_zero: ext.require_explicit_policy == Some(0),
+            inhibit_policy_mapping: ext.inhibit_policy_mapping.unwrap_or(0),
+            inhibit_policy_mapping_zero: ext.inhibit_policy_mapping == Some(0),
+            inhibit_any_policy: ext.inhibit_any_policy.unwrap_or(0),
+            inhibit_any_policy_zero: ext.inhibit_any_policy == Some(0),
             public_key,
         })
     }
