@@ -161,7 +161,10 @@ pub fn webpki_verify(roots: &[Vec<u8>], chain: &[Certificate], host: &str, now: 
     let leaf_der = CertificateDer::from(leaf.raw.as_slice());
     let text = |e: webpki::Error| webpki_text(&e, host, now, tz);
     let ee = EndEntityCert::try_from(&leaf_der).map_err(text)?;
-    let at = UnixTime::since_unix_epoch(std::time::Duration::from_secs(u64::try_from(now.as_second()).unwrap_or(0)));
+    let Ok(secs) = u64::try_from(now.as_second()) else {
+        return Err(format!("x509: cannot verify at {now}: before the Unix epoch"));
+    };
+    let at = UnixTime::since_unix_epoch(std::time::Duration::from_secs(secs));
     ee.verify_for_usage(webpki::ALL_VERIFICATION_ALGS, &anchors, &intermediates, at, KeyUsage::server_auth(), None, None).map_err(|e| {
         if leaf_rejected_before_anchor(&e) && !reaches_root(chain, roots) { text(webpki::Error::UnknownIssuer) } else { text(e) }
     })?;
@@ -189,20 +192,21 @@ fn leaf_rejected_before_anchor(e: &webpki::Error) -> bool {
 /// matches and whose signature verifies, ends at one of `roots` (a root itself, or issued by one).
 pub(super) fn reaches_root(chain: &[Certificate], roots: &[Vec<u8>]) -> bool {
     let roots: Vec<Certificate> = roots.iter().filter_map(|r| Certificate::parse(r).ok()).collect();
-    let Some(mut current) = chain.first() else { return false };
     let mut used = vec![false; chain.len()];
-    used[0] = true;
-    for _ in 0..chain.len() {
-        if roots.iter().any(|r| r.raw == current.raw || issued_by(current, r)) {
-            return true;
-        }
-        let Some(i) = (0..chain.len()).find(|&i| !used[i] && issued_by(current, &chain[i])) else {
-            return false;
-        };
-        used[i] = true;
-        current = &chain[i];
+    chain.first().is_some_and(|_| path_reaches_root(chain, &roots, 0, &mut used))
+}
+
+/// Depth-first over every issuer candidate, so a cross-signed intermediate that leads nowhere
+/// does not hide one that reaches a root; `used` keeps a certificate off its own path.
+fn path_reaches_root(chain: &[Certificate], roots: &[Certificate], at: usize, used: &mut [bool]) -> bool {
+    let Some(current) = chain.get(at) else { return false };
+    if roots.iter().any(|r| r.raw == current.raw || issued_by(current, r)) {
+        return true;
     }
-    false
+    used[at] = true;
+    let found = (0..chain.len()).any(|i| !used[i] && issued_by(current, &chain[i]) && path_reaches_root(chain, roots, i, used));
+    used[at] = false;
+    found
 }
 
 fn issued_by(c: &Certificate, issuer: &Certificate) -> bool {

@@ -121,6 +121,16 @@ fn webpki_verdicts_and_texts() {
     assert_eq!(webpki_chain(&[], "x.test"), Err("x509: no certificates to verify".into()));
 }
 
+/// A time before 1970 cannot be given to webpki; it is refused rather than checked at the epoch.
+#[test]
+fn webpki_refuses_pre_epoch_time() {
+    let roots: Vec<Vec<u8>> = ["root"].iter().map(|n| cert(n).raw).collect();
+    let chain: Vec<Certificate> = ["api", "issuing"].iter().map(|n| cert(n)).collect();
+    let before: Timestamp = "1969-12-31T23:59:59Z".parse().expect("time");
+    let got = verify::webpki_verify(&roots, &chain, "api.example.test", before, &TimeZone::UTC);
+    assert_eq!(got, Err("x509: cannot verify at 1969-12-31T23:59:59Z: before the Unix epoch".into()));
+}
+
 /// Where webpki's verdict differs from Go's `Certificate.Verify` (the edge-case certificates
 /// minted for #885).
 #[test]
