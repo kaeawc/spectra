@@ -1,8 +1,8 @@
-//! Go's `Certificate.Verify` over the `x509-verify-policies` contract cases
-//! (scripts/record_x509verify_policies.go): chains whose certificates carry certificatePolicies,
-//! policyMappings, policyConstraints and inhibitAnyPolicy, verified for server auth with no
-//! requested policies at a fixed time with no host name, so Go's `policiesValid` decides which
-//! candidate chains survive; the recording is "ok" or the text Go rejected the chain with.
+//! Chain verification (rustls-webpki) over the `x509-verify-policies` contract cases (first
+//! minted by scripts/record_x509verify_policies.go): chains whose certificates carry
+//! certificatePolicies, policyMappings, policyConstraints and inhibitAnyPolicy, verified for
+//! server auth at a fixed time with no host name. webpki does not process certificate policies,
+//! so each chain's verdict rests on its path alone; the recording is "ok" or the rejection text.
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -22,9 +22,9 @@ fn unhex(s: &str) -> Vec<u8> {
     (0..s.len() / 2).map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).expect("hex")).collect()
 }
 
-/// Every chain verifies, or fails with Go's text, as Go's `Certificate.Verify` did.
+/// Every chain verifies, or fails with the recorded text.
 #[test]
-fn certificate_policies_verify_as_go_does() {
+fn certificate_policies_verify_as_recorded() {
     let cases = spectra_contract::cases("x509-verify-policies");
     assert_eq!(cases.len(), 28, "x509-verify-policies cases");
     let mut failed = Vec::new();
@@ -44,5 +44,11 @@ fn certificate_policies_verify_as_go_does() {
             failed.push(e);
         }
     }
-    assert!(failed.is_empty(), "{} of {} x509-verify-policies cases differ from Go:\n{}", failed.len(), cases.len(), failed.join("\n"));
+    assert!(
+        failed.is_empty(),
+        "{} of {} x509-verify-policies cases differ from the recording:\n{}",
+        failed.len(),
+        cases.len(),
+        failed.join("\n")
+    );
 }

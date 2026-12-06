@@ -1,20 +1,18 @@
-//! Chain verification with Go's `crypto/x509` error texts.
+//! Chain verification and its error texts.
 //!
-//! [`go_verify`] is Go's pure-Go `Certificate.Verify` order (used on Linux, and wherever roots
-//! are given): the leaf's critical extensions and validity period, then the hostname, then the
-//! chain, which a [`ChainBuilder`] (WebPKI over the system or given roots) checks. Its outcome
-//! maps back to Go's error types by hand. [`darwin_text`] maps the macOS platform verifier's
+//! [`webpki_verify`] checks a chain against given roots (recorded cases, and the Linux system
+//! roots) with rustls-webpki for server auth, then the host name, and [`webpki_text`] turns
+//! webpki's error into one readable line. [`darwin_text`] maps the macOS platform verifier's
 //! outcome to the texts Go's `systemVerify` gives there.
 
 use std::net::IpAddr;
-use std::sync::Arc;
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use rustls::client::WebPkiServerVerifier;
+use rustls::CertificateError;
 use rustls::client::danger::ServerCertVerifier;
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
-use rustls::{CertificateError, RootCertStore};
+use webpki::{EndEntityCert, KeyUsage, anchor_from_trusted_cert};
 
 use super::x509::{Certificate, ip_string};
 
@@ -37,9 +35,6 @@ pub enum ChainError {
     Other(String),
 }
 
-/// Builds and checks the chain from the leaf (first) through the presented intermediates.
-pub type ChainBuilder<'a> = &'a dyn Fn(&[Certificate], &str, Timestamp) -> Result<(), ChainError>;
-
 /// Go's `time.Time.Format(time.RFC3339)` of `t` in `tz`.
 pub(crate) fn rfc3339(t: Timestamp, tz: &TimeZone) -> String {
     let offset = tz.to_offset(t);
@@ -56,45 +51,6 @@ pub(crate) fn rfc3339(t: Timestamp, tz: &TimeZone) -> String {
 }
 
 const EXPIRED: &str = "x509: certificate has expired or is not yet valid: ";
-
-/// Go's `CertificateInvalidError{Reason: Expired}` text for a validity check at `now`.
-fn expiry_text(now: Timestamp, tz: &TimeZone, bound: &str, after: bool) -> String {
-    let rel = if after { "after" } else { "before" };
-    format!("{EXPIRED}current time {} is {rel} {bound}", rfc3339(now, tz))
-}
-
-/// Go's `Certificate.Verify` with `DNSName: host` and `CurrentTime: now` (shown in `tz`),
-/// building the chain with `build`. `Err` is Go's error text.
-pub fn go_verify(chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZone, build: ChainBuilder<'_>) -> Result<(), String> {
-    let Some(leaf) = chain.first() else {
-        return Err("x509: missing ASN.1 contents; use ParseCertificate".into());
-    };
-    if leaf.unhandled_critical {
-        return Err("x509: unhandled critical extension".into());
-    }
-    if now < leaf.not_before {
-        return Err(expiry_text(now, tz, &leaf.not_before_written.rfc3339(), false));
-    }
-    if now > leaf.not_after {
-        return Err(expiry_text(now, tz, &leaf.not_after_written.rfc3339(), true));
-    }
-    if !host.is_empty() && !verify_hostname(leaf, host) {
-        return Err(hostname_error(leaf, error_host(host)));
-    }
-    build(chain, host, now).map_err(|e| chain_text(e, leaf, host, now, tz))
-}
-
-fn chain_text(e: ChainError, leaf: &Certificate, host: &str, now: Timestamp, tz: &TimeZone) -> String {
-    match e {
-        ChainError::UnknownAuthority => "x509: certificate signed by unknown authority".into(),
-        ChainError::Expired { not_after } => expiry_text(now, tz, &rfc3339(not_after, &TimeZone::UTC), true),
-        ChainError::NotYetValid { not_before } => expiry_text(now, tz, &rfc3339(not_before, &TimeZone::UTC), false),
-        ChainError::Hostname => hostname_error(leaf, error_host(host)),
-        ChainError::IncompatibleUsage => "x509: certificate specifies an incompatible key usage".into(),
-        ChainError::NotAuthorizedToSign => "x509: certificate is not authorized to sign other certificates".into(),
-        ChainError::Other(s) => s,
-    }
-}
 
 /// The macOS platform verifier's outcome in the texts Go's `systemVerify` gives. Apple's own
 /// expiry detail is not available through rustls, so an expired chain ends at the colon.
@@ -114,58 +70,9 @@ fn host_candidate(h: &str) -> &str {
     if h.len() >= 3 && h.starts_with('[') && h.ends_with(']') { &h[1..h.len() - 1] } else { h }
 }
 
-/// The host a `HostnameError` names: an IP without its brackets, a name as given.
-pub(crate) fn error_host(h: &str) -> &str {
-    let ip = host_candidate(h);
-    if parse_ip(ip).is_some() { ip } else { h }
-}
-
 /// Go's `net.ParseIP` (no zones).
 pub(crate) fn parse_ip(s: &str) -> Option<IpAddr> {
     s.parse().ok()
-}
-
-/// Go's `Certificate.VerifyHostname`.
-pub fn verify_hostname(c: &Certificate, h: &str) -> bool {
-    if let Some(ip) = parse_ip(host_candidate(h)) {
-        return c.ip_addresses.iter().any(|cand| ip_equal(cand, &ip));
-    }
-    let name = h.to_ascii_lowercase();
-    let valid_input = valid_hostname(&name, false);
-    let parts = split_hostname(&name);
-    c.dns_names.iter().any(|m| if valid_input && valid_hostname(m, true) { match_hostnames(m, &parts) } else { match_exactly(m, &name) })
-}
-
-/// Go's `net.IP.Equal`: an IPv4 address equals its IPv4-mapped form.
-fn ip_equal(a: &IpAddr, b: &IpAddr) -> bool {
-    let norm = |ip: &IpAddr| match ip {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(*ip, IpAddr::V4),
-        IpAddr::V4(_) => *ip,
-    };
-    norm(a) == norm(b)
-}
-
-fn valid_hostname(host: &str, pattern: bool) -> bool {
-    let host = if pattern { host } else { host.strip_suffix('.').unwrap_or(host) };
-    if host.is_empty() || host == "*" {
-        return false;
-    }
-    host.split('.').enumerate().all(|(i, part)| {
-        if part.is_empty() {
-            return false;
-        }
-        if pattern && i == 0 && part == "*" {
-            return true;
-        }
-        part.char_indices().all(|(j, c)| c.is_ascii_alphanumeric() || (c == '-' && j != 0) || c == '_')
-    })
-}
-
-fn match_exactly(a: &str, b: &str) -> bool {
-    if a.is_empty() || a == "." || b.is_empty() || b == "." {
-        return false;
-    }
-    a.eq_ignore_ascii_case(b)
 }
 
 /// Go's `splitHostname`: the lowercase labels of a name without its trailing dot.
@@ -241,21 +148,89 @@ pub fn verify_with(verifier: &dyn ServerCertVerifier, chain: &[Certificate], hos
         .map_err(|e| chain_error(&e))
 }
 
-/// A WebPKI chain check against `roots` (DER): Go's chain building when roots are given. A leaf
-/// that is itself a root is trusted, as Go's `CertPool.contains` makes it.
-pub fn webpki_chain(roots: &[Vec<u8>], chain: &[Certificate], host: &str, now: Timestamp) -> Result<(), ChainError> {
-    if chain.first().is_some_and(|leaf| roots.contains(&leaf.raw)) {
+/// Verifies `chain` (leaf first, the rest the presented intermediates) against `roots` (DER) at
+/// `now` with rustls-webpki, for server auth and, when `host` is not empty, for that name. `Err`
+/// is [`webpki_text`]'s line, with times shown in `tz`.
+pub fn webpki_verify(roots: &[Vec<u8>], chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZone) -> Result<(), String> {
+    let Some((leaf, rest)) = chain.split_first() else {
+        return Err("x509: no certificates to verify".into());
+    };
+    let root_ders: Vec<CertificateDer<'_>> = roots.iter().map(|r| CertificateDer::from(r.as_slice())).collect();
+    let anchors: Vec<_> = root_ders.iter().filter_map(|r| anchor_from_trusted_cert(r).ok()).collect();
+    let intermediates: Vec<CertificateDer<'_>> = rest.iter().map(|c| CertificateDer::from(c.raw.as_slice())).collect();
+    let leaf_der = CertificateDer::from(leaf.raw.as_slice());
+    let text = |e: webpki::Error| webpki_text(&e, host, now, tz);
+    let ee = EndEntityCert::try_from(&leaf_der).map_err(text)?;
+    let at = UnixTime::since_unix_epoch(std::time::Duration::from_secs(u64::try_from(now.as_second()).unwrap_or(0)));
+    ee.verify_for_usage(webpki::ALL_VERIFICATION_ALGS, &anchors, &intermediates, at, KeyUsage::server_auth(), None, None).map_err(text)?;
+    if host.is_empty() {
         return Ok(());
     }
-    let mut store = RootCertStore::empty();
-    for r in roots {
-        let _ = store.add(CertificateDer::from(r.clone()));
+    let name = ServerName::try_from(host_candidate(host))
+        .map_err(|_| format!("x509: cannot verify for {host}: not a DNS name or an IP address"))?;
+    ee.verify_is_valid_for_subject_name(&name).map_err(text)
+}
+
+/// webpki's verification error as one line; `now` (the verification time) shows in `tz`, a
+/// certificate's validity bound in UTC.
+#[allow(deprecated)] // webpki still returns the context-free variants in places
+pub fn webpki_text(e: &webpki::Error, host: &str, now: Timestamp, tz: &TimeZone) -> String {
+    use webpki::Error as E;
+    let utc = |t: &UnixTime| rfc3339(Timestamp::from_second(t.as_secs() as i64).unwrap_or(Timestamp::UNIX_EPOCH), &TimeZone::UTC);
+    let text = match e {
+        E::UnknownIssuer => "certificate signed by unknown authority".into(),
+        E::CertExpired { not_after, .. } => {
+            format!("certificate has expired: current time {} is after {}", rfc3339(now, tz), utc(not_after))
+        }
+        E::CertNotValidYet { not_before, .. } => {
+            format!("certificate is not yet valid: current time {} is before {}", rfc3339(now, tz), utc(not_before))
+        }
+        E::CertNotValidForName(ctx) if ctx.presented.is_empty() => {
+            format!("certificate is not valid for any names, but wanted to match {}", host_candidate(host))
+        }
+        E::CertNotValidForName(ctx) => {
+            let names: Vec<&str> = ctx.presented.iter().map(|n| presented_name(n)).collect();
+            format!("certificate is valid for {}, not {}", names.join(", "), host_candidate(host))
+        }
+        // An issuer matched by name whose key does not verify the signature: still no trusted path.
+        E::InvalidSignatureForPublicKey => {
+            "certificate signed by unknown authority (its signature does not verify with the issuer's key)".into()
+        }
+        E::RequiredEkuNotFound | E::RequiredEkuNotFoundContext(_) | E::EmptyEkuExtension => {
+            "certificate specifies an incompatible key usage".into()
+        }
+        E::NameConstraintViolation => "a root or intermediate certificate is not authorized to sign for this name".into(),
+        E::PathLenConstraintViolated => "too many intermediates for path length constraint".into(),
+        E::CaUsedAsEndEntity => "a CA certificate is used as the leaf".into(),
+        E::EndEntityUsedAsCa => "certificate is not authorized to sign other certificates".into(),
+        E::UnsupportedCriticalExtension => "unhandled critical extension".into(),
+        E::UnsupportedSignatureAlgorithm | E::UnsupportedSignatureAlgorithmContext(_) => "unsupported signature algorithm".into(),
+        E::UnsupportedSignatureAlgorithmForPublicKey | E::UnsupportedSignatureAlgorithmForPublicKeyContext(_) => {
+            "signature algorithm does not match the issuer's public key".into()
+        }
+        other => variant_words(other),
+    };
+    format!("x509: {text}")
+}
+
+/// webpki's `DnsName("a.test")` / `IpAddress(192.0.2.1)` → `a.test` / `192.0.2.1`.
+fn presented_name(n: &str) -> &str {
+    match (n.find('('), n.rfind(')')) {
+        (Some(open), Some(close)) if open < close => n[open + 1..close].trim_matches('"'),
+        _ => n,
     }
-    if store.is_empty() {
-        return Err(ChainError::UnknownAuthority);
+}
+
+/// `MalformedExtensions` → `malformed extensions`: a webpki error with no text of its own.
+fn variant_words(e: &webpki::Error) -> String {
+    let debug = format!("{e:?}");
+    let name = debug.split(['(', ' ', '{']).next().unwrap_or_default();
+    let mut out = String::new();
+    for c in name.chars() {
+        if c.is_ascii_uppercase() && !out.is_empty() {
+            out.push(' ');
+        }
+        out.push(c.to_ascii_lowercase());
     }
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let verifier =
-        WebPkiServerVerifier::builder_with_provider(Arc::new(store), provider).build().map_err(|e| ChainError::Other(e.to_string()))?;
-    verify_with(verifier.as_ref(), chain, host, now)
+    out
 }

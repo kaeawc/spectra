@@ -4,9 +4,10 @@
 //! [`HostProbes`] dials with `std::net`, handshakes with rustls (ring provider; TLS 1.2 and
 //! 1.3, as Go's `MinVersion: tls.VersionTLS12`), and verifies through Security.framework
 //! (`rustls-platform-verifier`) on macOS; on Linux it loads the on-disk system roots as Go does
-//! (`sysroots`) and builds the chain the way Go's `Certificate.Verify` does (`gochain`). Errors are mapped to Go's texts by hand where Go's are known; the rest keep rustls's
-//! or the OS's wording. [`FixedProbes`] answers from a recording and verifies against recorded
-//! roots the way Go's `Certificate.Verify` does (`gochain`).
+//! (`sysroots`) and verifies the chain against them with rustls-webpki. Dial and handshake errors
+//! are mapped to Go's texts by hand where Go's are known; verification errors are webpki's, in
+//! the words of `verify::webpki_text`. [`FixedProbes`] answers from a recording and verifies
+//! against recorded roots with rustls-webpki.
 
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
@@ -51,8 +52,8 @@ pub trait Probes: Send + Sync {
     fn dial(&self, host: &str, port: i64, timeout: Duration, clock: &dyn Clock) -> Result<(), String>;
     /// Handshakes with `host:port`, timing the connect with `clock`.
     fn handshake(&self, host: &str, port: i64, timeout: Duration, clock: &dyn Clock) -> Handshake;
-    /// Verifies `chain` (leaf first) for `host` at `now` against the trust store, as Go's
-    /// `Certificate.Verify` does on `os`; times in errors show in `tz`.
+    /// Verifies `chain` (leaf first) for `host` at `now` against the trust store of `os`; times
+    /// in errors show in `tz`.
     fn verify(&self, os: Kind, chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZone) -> Result<(), String>;
 }
 
@@ -62,7 +63,7 @@ pub fn join_host_port(host: &str, port: i64) -> String {
 }
 
 /// A recording: dial errors by `host:port` (absent or empty means connected), handshakes by
-/// `host:port`, and the roots chains verify against (DER), in Go's pure-Go order.
+/// `host:port`, and the roots chains verify against (DER).
 #[derive(Clone, Debug, Default)]
 pub struct FixedProbes {
     pub dials: BTreeMap<String, String>,
@@ -86,7 +87,7 @@ impl Probes for FixedProbes {
     }
 
     fn verify(&self, _os: Kind, chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZone) -> Result<(), String> {
-        super::gochain::verify(&self.roots, chain, host, now, tz)
+        verify::webpki_verify(&self.roots, chain, host, now, tz)
     }
 }
 
@@ -125,8 +126,8 @@ impl Probes for HostProbes {
     }
 }
 
-/// Go's `Certificate.Verify` with nil `Roots` off macOS: the system roots (`sysroots::load`'s
-/// outcome), then Go's chain building over them.
+/// Verification off macOS: the system roots (`sysroots::load`'s outcome), then rustls-webpki
+/// over them.
 pub(super) fn verify_system(
     roots: &Result<Vec<Vec<u8>>, String>,
     chain: &[Certificate],
@@ -134,11 +135,8 @@ pub(super) fn verify_system(
     now: Timestamp,
     tz: &TimeZone,
 ) -> Result<(), String> {
-    if chain.is_empty() {
-        return Err("x509: missing ASN.1 contents; use ParseCertificate".into());
-    }
     match roots {
-        Ok(roots) => super::gochain::verify(roots, chain, host, now, tz),
+        Ok(roots) => verify::webpki_verify(roots, chain, host, now, tz),
         Err(e) => Err(format!("x509: failed to load system roots and no roots provided; {e}")),
     }
 }

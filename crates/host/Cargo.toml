@@ -27,6 +27,8 @@ spectra-sys = { workspace = true }
 ring = { workspace = true }
 rustls = { workspace = true }
 rustls-platform-verifier = { workspace = true }
+# Chain verification against given roots (recorded cases, Linux system roots).
+rustls-webpki = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

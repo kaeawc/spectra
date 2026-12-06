@@ -68,14 +68,9 @@ fn keys_algorithms_and_self_signatures() {
 }
 
 #[test]
-fn hostnames_follow_go_rules() {
+fn hostname_errors_follow_go_texts() {
+    // The macOS platform verifier's name failures still read as Go's `HostnameError`.
     let api = cert("api");
-    for ok in ["api.example.test", "API.Example.Test", "api.example.test.", "edge.cdn.example.test", "192.0.2.10", "[2001:db8::10]"] {
-        assert!(verify_hostname(&api, ok), "{ok}");
-    }
-    for bad in ["cdn.example.test", "a.b.cdn.example.test", "192.0.2.11", "example.test"] {
-        assert!(!verify_hostname(&api, bad), "{bad}");
-    }
     assert_eq!(hostname_error(&api, "x.test"), "x509: certificate is valid for api.example.test, *.cdn.example.test, not x.test");
     assert_eq!(hostname_error(&api, "10.0.0.1"), "x509: certificate is valid for 192.0.2.10, 2001:db8::10, not 10.0.0.1");
     assert_eq!(
@@ -88,42 +83,9 @@ fn hostnames_follow_go_rules() {
     );
 }
 
-#[test]
-fn verification_follows_go_order_and_texts() {
-    let roots = vec![cert("root").raw];
-    let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
-    let check = |chain: &[&str], host: &str| {
-        let chain: Vec<Certificate> = chain.iter().map(|n| cert(n)).collect();
-        go_verify(&chain, host, now(), &tz, &|c, h, t| webpki_chain(&roots, c, h, t))
-    };
-    assert_eq!(check(&["api", "issuing"], "api.example.test"), Ok(()));
-    assert_eq!(check(&["api", "issuing", "root"], "edge.cdn.example.test"), Ok(()));
-    assert_eq!(check(&["api"], "api.example.test"), Err("x509: certificate signed by unknown authority".into()));
-    assert_eq!(
-        check(&["old", "issuing"], "old.example.test"),
-        Err("x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2026-10-01T12:00:00Z"
-            .into())
-    );
-    assert_eq!(
-        check(&["future", "issuing"], "future.example.test"),
-        Err("x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is before 2027-01-01T12:00:00Z"
-            .into())
-    );
-    // The leaf is fine; its issuer expired.
-    assert_eq!(
-        check(&["legacy", "old-issuing"], "legacy.example.test"),
-        Err("x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2026-06-01T12:00:00Z"
-            .into())
-    );
-    // The validity period is checked before the hostname, as Go does.
-    assert!(check(&["old", "issuing"], "wrong.test").is_err_and(|e| e.contains("expired")));
-    // A trusted root presented as the leaf is trusted.
-    assert_eq!(go_verify(&[cert("root")], "", now(), &tz, &|c, h, t| webpki_chain(&roots, c, h, t)), Ok(()));
-}
-
-/// Verifies the named chain with Go's chain building at the contract cases' clock and zone, against
-/// the roots the sweep trusts.
-fn go_chain(chain: &[&str], host: &str) -> Result<(), String> {
+/// Verifies the named chain with rustls-webpki at the contract cases' clock and zone, against the
+/// roots the sweep trusts.
+fn webpki_chain(chain: &[&str], host: &str) -> Result<(), String> {
     let roots: Vec<Vec<u8>> = ["root", "edge-root", "old-root"].iter().map(|n| cert(n).raw).collect();
     let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
     let probes = FixedProbes { roots, ..FixedProbes::default() };
@@ -131,63 +93,74 @@ fn go_chain(chain: &[&str], host: &str) -> Result<(), String> {
     probes.verify(Kind::Linux, &chain, host, now(), &tz)
 }
 
-/// Where Go's chain building and WebPKI disagree on the verdict or the text; every expected text is
-/// what `Certificate.Verify` returned for the same chain, roots and clock (the edge-case
-/// certificates minted for #885).
 #[test]
-fn chain_building_matches_go_where_webpki_disagrees() {
-    let unknown = |hint: &str, cert: &str| {
-        Err(format!(
-            "x509: certificate signed by unknown authority (possibly because of \"{hint}\" while trying to verify candidate authority certificate \"{cert}\")"
-        ))
-    };
-    // WebPKI trust anchors carry no validity period; Go's roots do.
+fn webpki_verdicts_and_texts() {
+    let expired = |bound: &str| Err(format!("x509: certificate has expired: current time 2026-11-23T04:00:00-06:00 is after {bound}"));
+    assert_eq!(webpki_chain(&["api", "issuing"], "api.example.test"), Ok(()));
+    assert_eq!(webpki_chain(&["api", "issuing"], "API.Example.Test."), Ok(()));
+    assert_eq!(webpki_chain(&["api", "issuing"], "[2001:db8::10]"), Ok(()));
+    assert_eq!(webpki_chain(&["api", "issuing", "root"], "edge.cdn.example.test"), Ok(()));
+    assert_eq!(webpki_chain(&["api"], "api.example.test"), Err("x509: certificate signed by unknown authority".into()));
+    assert_eq!(webpki_chain(&["old", "issuing"], "old.example.test"), expired("2026-10-01T12:00:00Z"));
     assert_eq!(
-        go_chain(&["old-leaf"], "oldroot.example.test"),
-        Err("x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2025-06-01T12:00:00Z"
-            .into())
+        webpki_chain(&["future", "issuing"], "future.example.test"),
+        Err("x509: certificate is not yet valid: current time 2026-11-23T04:00:00-06:00 is before 2027-01-01T12:00:00Z".into())
     );
-    // A CA certificate may be the leaf.
-    assert_eq!(go_chain(&["caleaf"], "caleaf.example.test"), Ok(()));
-    // The candidate issuer with the right name and the wrong key is named.
+    // The leaf is fine; its issuer expired.
+    assert_eq!(webpki_chain(&["legacy", "old-issuing"], "legacy.example.test"), expired("2026-06-01T12:00:00Z"));
+    // The path is checked before the name.
+    assert_eq!(webpki_chain(&["old", "issuing"], "wrong.test"), expired("2026-10-01T12:00:00Z"));
     assert_eq!(
-        go_chain(&["wrongkey", "edge-ca-fake"], "wrongkey.example.test"),
-        unknown("x509: ECDSA verification failure", "Spectra Edge CA")
+        webpki_chain(&["api", "issuing"], "x.test"),
+        Err("x509: certificate is valid for api.example.test, *.cdn.example.test, 192.0.2.10, 2001:db8::10, not x.test".into())
     );
-    assert_eq!(go_chain(&["api", "issuing-fake"], "x.cdn.example.test"), unknown("crypto/rsa: verification error", "Spectra Test"));
-    assert_eq!(
-        go_chain(&["api", "issuing-fake-ec"], "x.cdn.example.test"),
-        unknown("x509: signature algorithm specifies an RSA public key, but have public key of type *ecdsa.PublicKey", "Spectra Test")
-    );
-    // Chains Go builds the same way WebPKI does.
-    assert_eq!(go_chain(&["api", "issuing"], "api.example.test"), Ok(()));
-    assert_eq!(go_chain(&["api"], "api.example.test"), Err("x509: certificate signed by unknown authority".into()));
-    // A trusted root presented as the leaf, and an empty chain.
-    assert_eq!(go_chain(&["root"], ""), Ok(()));
-    assert_eq!(go_chain(&[], "x.test"), Err("x509: missing ASN.1 contents; use ParseCertificate".into()));
+    assert_eq!(webpki_chain(&[], "x.test"), Err("x509: no certificates to verify".into()));
 }
 
-/// Name constraints, the path length limit and extended key usage nesting, which WebPKI maps to
-/// other texts.
+/// Where webpki's verdict differs from Go's `Certificate.Verify` (the edge-case certificates
+/// minted for #885).
 #[test]
-fn constraints_and_usages_match_go() {
-    let not_authorized =
-        |why: &str| Err(format!("x509: a root or intermediate certificate is not authorized to sign for this name: {why}"));
-    assert_eq!(go_chain(&["nc-fine", "nc-ca"], "fine.ok.example.test"), Ok(()));
+fn webpki_differs_from_go_on_edge_chains() {
+    // Trust anchors carry no validity period, so a leaf under an expired root verifies.
+    assert_eq!(webpki_chain(&["old-leaf"], "oldroot.example.test"), Ok(()));
+    // A CA certificate is never the leaf, even a trusted root presented on its own.
+    assert_eq!(webpki_chain(&["caleaf"], "caleaf.example.test"), Err("x509: a CA certificate is used as the leaf".into()));
+    assert_eq!(webpki_chain(&["root"], ""), Err("x509: a CA certificate is used as the leaf".into()));
+    // A candidate issuer with the right name and the wrong key is not named.
     assert_eq!(
-        go_chain(&["nc-elsewhere", "nc-ca"], "elsewhere.example.test"),
-        not_authorized("DNS name \"elsewhere.example.test\" is not permitted by any constraint")
+        webpki_chain(&["wrongkey", "edge-ca-fake"], "wrongkey.example.test"),
+        Err("x509: certificate signed by unknown authority (its signature does not verify with the issuer's key)".into())
     );
+    assert_eq!(webpki_chain(&["api", "issuing-fake"], "x.cdn.example.test"), Err("x509: certificate signed by unknown authority".into()));
     assert_eq!(
-        go_chain(&["nc-blocked", "nc-ca"], "blocked.ok.example.test"),
-        not_authorized("DNS name \"blocked.ok.example.test\" is excluded by constraint \"blocked.ok.example.test\"")
+        webpki_chain(&["api", "issuing-fake-ec"], "x.cdn.example.test"),
+        Err("x509: certificate signed by unknown authority".into())
     );
+}
+
+/// Name constraints, the path length limit and extended key usage nesting.
+#[test]
+fn constraints_and_usages() {
+    let not_authorized = || Err("x509: a root or intermediate certificate is not authorized to sign for this name".into());
+    assert_eq!(webpki_chain(&["nc-fine", "nc-ca"], "fine.ok.example.test"), Ok(()));
+    assert_eq!(webpki_chain(&["nc-elsewhere", "nc-ca"], "elsewhere.example.test"), not_authorized());
+    assert_eq!(webpki_chain(&["nc-blocked", "nc-ca"], "blocked.ok.example.test"), not_authorized());
     assert_eq!(
-        go_chain(&["pl-leaf", "pl-sub", "pl-ca"], "pathlen.example.test"),
+        webpki_chain(&["pl-leaf", "pl-sub", "pl-ca"], "pathlen.example.test"),
         Err("x509: too many intermediates for path length constraint".into())
     );
-    assert_eq!(go_chain(&["eku-ok-leaf", "eku-ok-ca"], "ekuok.example.test"), Ok(()));
-    assert_eq!(go_chain(&["eku-leaf", "eku-ca"], "eku.example.test"), Err("x509: certificate specifies an incompatible key usage".into()));
+    assert_eq!(webpki_chain(&["eku-ok-leaf", "eku-ok-ca"], "ekuok.example.test"), Ok(()));
+    assert_eq!(
+        webpki_chain(&["eku-leaf", "eku-ca"], "eku.example.test"),
+        Err("x509: certificate specifies an incompatible key usage".into())
+    );
+}
+
+#[test]
+fn webpki_errors_without_text_of_their_own_read_as_words() {
+    let tz = TimeZone::UTC;
+    assert_eq!(webpki_text(&webpki::Error::MalformedExtensions, "", now(), &tz), "x509: malformed extensions");
+    assert_eq!(webpki_text(&webpki::Error::TrailingData(webpki::DerTypeId::Certificate), "", now(), &tz), "x509: trailing data");
 }
 
 /// ring has no P-224, P-521 or ECDSA-SHA512 verification; the curve code does, so a self-signed
@@ -553,10 +526,10 @@ fn system_roots_fail_with_the_first_real_error() {
     assert_eq!(sysroots::load(&partial, &env), Ok(vec![cert("root").raw]));
 }
 
-/// Live verification off macOS runs Go's chain building over the on-disk roots, so an expired
-/// root is rejected (WebPKI trust anchors carry no validity period) and a CA leaf is accepted.
+/// Live verification off macOS runs rustls-webpki over the on-disk roots: an expired root still
+/// anchors (trust anchors carry no validity period) and a CA leaf is refused.
 #[test]
-fn live_linux_verification_uses_go_chain_building_over_system_roots() {
+fn live_linux_verification_uses_webpki_over_system_roots() {
     let bundle: String = ["root", "edge-root", "old-root"].iter().map(|n| pem(n)).collect();
     let fs = crate::testfs::MapFs::new([("/etc/ssl/cert.pem", bundle.as_str())]);
     let roots = sysroots::load(&fs, &spectra_base::env::MapEnv::default());
@@ -565,14 +538,10 @@ fn live_linux_verification_uses_go_chain_building_over_system_roots() {
         let chain: Vec<Certificate> = chain.iter().map(|n| cert(n)).collect();
         probe::verify_system(&roots, &chain, host, now(), &tz)
     };
-    assert_eq!(
-        check(&["old-leaf"], "oldroot.example.test"),
-        Err("x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2025-06-01T12:00:00Z"
-            .into())
-    );
-    assert_eq!(check(&["caleaf"], "caleaf.example.test"), Ok(()));
+    assert_eq!(check(&["old-leaf"], "oldroot.example.test"), Ok(()));
+    assert_eq!(check(&["caleaf"], "caleaf.example.test"), Err("x509: a CA certificate is used as the leaf".into()));
     assert_eq!(check(&["api", "issuing"], "api.example.test"), Ok(()));
-    assert_eq!(check(&[], "x.test"), Err("x509: missing ASN.1 contents; use ParseCertificate".into()));
+    assert_eq!(check(&[], "x.test"), Err("x509: no certificates to verify".into()));
     let empty = sysroots::load(&crate::testfs::MapFs::new([]), &spectra_base::env::MapEnv::default());
     let chain = [cert("api"), cert("issuing")];
     assert_eq!(
@@ -582,7 +551,7 @@ fn live_linux_verification_uses_go_chain_building_over_system_roots() {
 }
 
 /// macOS keeps Security.framework: an expired leaf reads as Go's `systemVerify` texts there
-/// (no expiry detail), never `gochain`'s.
+/// (no expiry detail), never webpki's.
 #[cfg(target_os = "macos")]
 #[test]
 fn live_darwin_verification_stays_on_the_platform_verifier() {
