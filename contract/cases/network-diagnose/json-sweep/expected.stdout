@@ -2192,7 +2192,7 @@
             "server_name": "soon.example.test",
             "version": "TLS 1.2",
             "issuer": "OU=Issuing,O=Spectra Test",
-            "subject": "CN=soon.example.test,O=Soon Org,1.2.840.113549.1.9.1=#0c106f7073406578616d706c652e74657374",
+            "subject": "O=Soon Org,EMAIL=ops@example.test,CN=soon.example.test",
             "dns_names": [
               "soon.example.test"
             ],

@@ -1,1 +1,1 @@
-error: x509: invalid authority key identifier
+error: x509: malformed authority key identifier extension

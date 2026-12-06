@@ -1,1 +1,20 @@
-error: x509: failed to parse rfc822Name constraint "user@example..test"
+version: 3
+serial: 01
+signature_algorithm: ECDSA-SHA256
+issuer: CN=Spectra Parse Issuer
+subject: CN=parse.example.test
+not_before: 2026-01-01T00:00:00Z
+not_after: 2027-01-01T00:00:00Z
+public_key: ECDSA 256
+basic_constraints: valid=false ca=false max_path_len=-1
+key_usage: 0
+ext_key_usage: 
+unknown_ext_key_usage: 0
+subject_key_id: 
+authority_key_id: 
+dns_names: 
+ip_addresses: 
+has_san: false
+email_addresses: 
+uris: 
+unhandled_critical: false

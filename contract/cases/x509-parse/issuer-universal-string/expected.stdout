@@ -1,1 +1,1 @@
-error: x509: invalid RDNSequence: invalid attribute value: unsupported string type: 28
+error: x509: unknown tag 0x1c

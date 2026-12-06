@@ -1,1 +1,1 @@
-error: x509: wrong Ed25519 public key size
+error: x509: invalid Ed25519 public key

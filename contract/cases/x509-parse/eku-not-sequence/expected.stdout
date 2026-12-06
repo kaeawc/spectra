@@ -1,1 +1,1 @@
-error: x509: invalid extended key usages
+error: x509: malformed extended key usage extension

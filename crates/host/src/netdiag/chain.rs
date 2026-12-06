@@ -73,8 +73,8 @@ pub fn probe_from_handshake(host: &str, h: &Handshake, verify: Verify<'_>, now: 
         probe.alpn = h.alpn.clone();
     }
     if let Some(cert) = certs.first() {
-        probe.subject = cert.subject.go_string();
-        probe.issuer = cert.issuer.go_string();
+        probe.subject = cert.subject.to_string();
+        probe.issuer = cert.issuer.to_string();
         probe.dns_names = cert.dns_names.clone();
         probe.zscaler_hint = probe.issuer.to_lowercase().contains("zscaler") || probe.subject.to_lowercase().contains("zscaler");
     }
@@ -102,8 +102,8 @@ fn analyze_chain(probe: &mut TlsProbe, certs: &[Certificate], verify: Verify<'_>
         probe.chain.push(CertInfo {
             subject: cert_name(&c.subject),
             issuer: cert_name(&c.issuer),
-            not_before: c.not_before_written.utc_rfc3339(),
-            not_after: c.not_after_written.utc_rfc3339(),
+            not_before: c.not_before_written.rfc3339(),
+            not_after: c.not_after_written.rfc3339(),
             is_ca: c.is_ca,
             days_to_expiry: days_until(c.not_after, now),
             spki_pin: spki_pin(c),
@@ -122,7 +122,7 @@ fn analyze_chain(probe: &mut TlsProbe, certs: &[Certificate], verify: Verify<'_>
 
 /// Go's `interceptionSignal`.
 fn interception_signal(leaf: &Certificate, trust_valid: bool, trust_err: &str) -> (bool, String) {
-    let (issuer, subject) = (leaf.issuer.go_string(), leaf.subject.go_string());
+    let (issuer, subject) = (leaf.issuer.to_string(), leaf.subject.to_string());
     let hay = format!("{issuer} {subject}").to_lowercase();
     if let Some(v) = INTERCEPTION_VENDORS.iter().find(|v| hay.contains(*v)) {
         return (true, format!("issuer matches known interception vendor: {v}"));
@@ -148,7 +148,7 @@ pub fn sha256_hex(der: &[u8]) -> String {
 
 /// Go's `certName`: the common name, else the whole name.
 fn cert_name(n: &super::x509::Name) -> String {
-    if n.common_name.is_empty() { n.go_string() } else { n.common_name.clone() }
+    if n.common_name.is_empty() { n.to_string() } else { n.common_name.clone() }
 }
 
 /// Go's `int(t.Sub(now).Hours() / 24)`, with `Sub` saturating at Go's `Duration` range.

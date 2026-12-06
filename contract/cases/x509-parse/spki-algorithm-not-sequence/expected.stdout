@@ -1,1 +1,1 @@
-error: x509: malformed public key algorithm identifier
+error: x509: unexpected SET, want SEQUENCE

@@ -1,1 +1,1 @@
-error: x509: invalid version
+error: x509: malformed INTEGER
