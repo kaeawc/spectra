@@ -1,1 +1,1 @@
-error: x509: a root or intermediate certificate is not authorized to sign for this name: cannot parse rfc822Name "not-an-email"
+error: x509: a root or intermediate certificate is not authorized to sign for this name

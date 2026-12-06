@@ -180,3 +180,9 @@ Divergences no case shows:
   and a stat fingerprint of the bundle's files (schema `seal-v2`), not Go's path and CDHash
   (`seal-v1`): editing a sealed resource leaves the CDHash unchanged, and Go served the old
   clean seal for up to 30 days. Go's `seal-v1` entries are never read (#1140).
+- `network diagnose` verifies a TLS chain against recorded roots, and against the Linux system
+  roots, with rustls-webpki instead of a port of Go's `Certificate.Verify` (#1153, #987); macOS
+  keeps the platform verifier. The verdicts and `trust_error` texts the `network-diagnose`,
+  `x509-verify-names` and `x509-verify-policies` cases record are webpki's: the path is checked
+  before the host name, an expired root still anchors, a CA certificate is never the leaf,
+  certificate policies are not evaluated, and email and URI name constraints fail closed.
