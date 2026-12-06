@@ -6,14 +6,11 @@
 //! The network sits behind [`Probes`]: [`HostProbes`] is the real one (rustls with the ring
 //! provider; `rustls-platform-verifier` on macOS, Go's on-disk system roots verified with
 //! rustls-webpki on Linux); [`FixedProbes`] replays a recording and verifies against recorded
-//! roots with rustls-webpki. Certificates are decoded by hand ([`x509`]), with Go's parser checks
-//! and error texts, so names, keys and parse errors print as Go's `crypto/x509` and `pkix.Name`
-//! print them.
+//! roots with rustls-webpki. Certificates are decoded with `x509-cert` ([`x509`]); names print
+//! as RFC 4514 strings.
 
 mod chain;
-mod der;
 mod ecdsa;
-mod gourl;
 mod probe;
 mod sysroots;
 mod truststore;

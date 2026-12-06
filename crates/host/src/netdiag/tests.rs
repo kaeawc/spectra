@@ -1,6 +1,6 @@
-// Go: internal/netdiag/{netdiag,chain,affectedca,truststore}_test.go, plus the hand-written
-// certificate reader and Go's x509 texts. The certificates come from the recorded contract
-// cases (minted by Go), so the parser is checked against Go's own encoder.
+// Go: internal/netdiag/{netdiag,chain,affectedca,truststore}_test.go, plus the certificate
+// fields and signature checks. The certificates come from the recorded contract cases (minted by
+// Go's encoder).
 
 use std::net::TcpListener;
 use std::time::Duration;
@@ -34,18 +34,16 @@ fn now() -> Timestamp {
 }
 
 #[test]
-fn name_strings_match_go_pkix() {
-    // Escaping, multi-valued RDNs, field order and a non-ASCII locality.
+fn name_strings_are_rfc4514() {
+    // Escaping, multi-valued RDNs, reverse encoding order and a non-ASCII locality.
     assert_eq!(
-        cert("api").subject.go_string(),
+        cert("api").subject.to_string(),
         "SERIALNUMBER=SN-42,CN=api.example.test,OU=\\#Edge,O=Second\\+Org+O=Example\\, Inc.,POSTALCODE=12345,STREET=\\ Main St\\ ,L=Zürich,ST=Ohio,C=US"
     );
-    // An attribute without a named field prints last, as #hex of its DER (UTF8String: `@`).
-    assert_eq!(
-        cert("soon").subject.go_string(),
-        "CN=soon.example.test,O=Soon Org,1.2.840.113549.1.9.1=#0c106f7073406578616d706c652e74657374"
-    );
-    assert_eq!(cert("issuing").subject.go_string(), "OU=Issuing,O=Spectra Test");
+    // Every attribute prints in place, emailAddress by its short name.
+    assert_eq!(cert("soon").subject.to_string(), "O=Soon Org,EMAIL=ops@example.test,CN=soon.example.test");
+    assert_eq!(cert("soon").subject.common_name, "soon.example.test");
+    assert_eq!(cert("issuing").subject.to_string(), "OU=Issuing,O=Spectra Test");
     assert!(cert("issuing").subject.common_name.is_empty());
 }
 
@@ -429,15 +427,16 @@ fn serial_length_is_capped() {
     let pem = certs().remove(&name).expect("pem");
     let der = pem_certificates(pem.as_bytes()).remove(0);
 
-    let mut ok = vec![0x7f];
-    ok.extend(std::iter::repeat_n(0xff, 255));
-    let parsed = Certificate::parse(&with_serial(&der, &ok)).expect("256-octet serial parses");
-    assert!(parsed.serial.starts_with("1"), "{}", parsed.serial);
+    // RFC 5280's 20 octets, plus the sign octet a 20-octet magnitude with its top bit set needs.
+    let mut ok = vec![0x00];
+    ok.extend(std::iter::repeat_n(0xff, 20));
+    let parsed = Certificate::parse(&with_serial(&der, &ok)).expect("21-octet serial parses");
+    assert_eq!(parsed.serial, format!("00{}", "ff".repeat(20)));
 
     let mut big = vec![0x7f];
-    big.extend(std::iter::repeat_n(0xff, 60_000));
-    let err = Certificate::parse(&with_serial(&der, &big)).expect_err("60 KB serial is refused");
-    assert_eq!(err, "x509: serial number too long");
+    big.extend(std::iter::repeat_n(0xff, 21));
+    let err = Certificate::parse(&with_serial(&der, &big)).expect_err("22-octet serial is refused");
+    assert_eq!(err, "x509: malformed INTEGER");
 }
 
 /// A filesystem where `denied` cannot be opened (`EACCES`) and the rest reads from `files`.

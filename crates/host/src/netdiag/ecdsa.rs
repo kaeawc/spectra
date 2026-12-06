@@ -29,17 +29,6 @@ struct Params {
 }
 
 impl Curve {
-    /// The curve for a `namedCurve` OID's arcs.
-    pub fn from_oid(oid: &[u64]) -> Option<Curve> {
-        match oid {
-            [1, 3, 132, 0, 33] => Some(Curve::P224),
-            [1, 2, 840, 10045, 3, 1, 7] => Some(Curve::P256),
-            [1, 3, 132, 0, 34] => Some(Curve::P384),
-            [1, 3, 132, 0, 35] => Some(Curve::P521),
-            _ => None,
-        }
-    }
-
     /// The size of the field in bits (Go's `Params().BitSize`).
     pub fn bits(self) -> i64 {
         match self {
@@ -440,7 +429,7 @@ pub fn verify_asn1(curve: Curve, point: &[u8], hash: &[u8], sig: &[u8]) -> bool 
     }
     let Some((r, s)) = parse_signature(sig) else { return false };
     let n = from_hex(prm.n, l);
-    let (Some(r), Some(s)) = (from_be(r, l), from_be(s, l)) else { return false };
+    let (Some(r), Some(s)) = (from_be(&r, l), from_be(&s, l)) else { return false };
     let lt_n = |v: &[u64]| cmp(v, &n) == std::cmp::Ordering::Less;
     if is_zero(&r) || is_zero(&s) || !lt_n(&r) || !lt_n(&s) {
         return false;
@@ -496,28 +485,15 @@ fn shift_right(a: &[u64], bits: usize) -> Vec<u64> {
     out
 }
 
-/// Go's `parseSignature`: a SEQUENCE of two positive INTEGERs and nothing else, as big-endian
-/// bytes.
-fn parse_signature(sig: &[u8]) -> Option<(&[u8], &[u8])> {
-    use super::der::{self, Reader};
-    let mut input = Reader::new(sig);
-    let seq = input.expect(der::SEQUENCE)?;
-    if !input.is_empty() {
-        return None;
+/// Go's `parseSignature`: a SEQUENCE of two non-negative, minimally encoded INTEGERs and nothing
+/// else, as big-endian magnitudes.
+fn parse_signature(sig: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
+    use x509_cert::der::{Decode, asn1::Uint};
+    let ints = Vec::<Uint>::from_der(sig).ok()?;
+    match ints.as_slice() {
+        [r, s] => Some((r.as_bytes().to_vec(), s.as_bytes().to_vec())),
+        _ => None,
     }
-    let mut inner = Reader::new(seq.value);
-    let r = positive_integer(inner.expect(der::INTEGER)?.value)?;
-    let s = positive_integer(inner.expect(der::INTEGER)?.value)?;
-    inner.is_empty().then_some((r, s))
-}
-
-/// An INTEGER's contents as a minimal non-negative magnitude (`cryptobyte`'s `[]byte` read).
-fn positive_integer(v: &[u8]) -> Option<&[u8]> {
-    if !super::der::integer_is_minimal(v) || v[0] & 0x80 != 0 {
-        return None;
-    }
-    let first = v.iter().position(|&b| b != 0).unwrap_or(v.len() - 1);
-    Some(&v[first..])
 }
 
 #[cfg(test)]
