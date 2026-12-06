@@ -211,7 +211,9 @@ fn cancellation_waits_for_the_tick_in_flight() {
     }));
     let log = capture();
     let svc = Service::new(ServiceOptions {
-        interval: Duration::from_millis(10),
+        // Long enough that the tick deadline cannot pass before the test stops the service on a
+        // slow runner (#854); the first tick runs at once regardless.
+        interval: Duration::from_secs(10),
         logger: Some(log.clone()),
         ..opts(store.clone(), Arc::new(SequenceCollector::new(vec![base_sample(0)])))
     });
