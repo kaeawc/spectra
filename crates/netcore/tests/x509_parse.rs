@@ -7,7 +7,7 @@
 use std::fmt::Write as _;
 
 use serde::Deserialize;
-use spectra_host::netdiag::x509::{Certificate, ExtKeyUsage, PublicKey, ip_string};
+use spectra_netcore::x509::{Certificate, ExtKeyUsage, PublicKey, ip_string};
 
 #[derive(Deserialize)]
 struct Input {

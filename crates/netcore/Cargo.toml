@@ -1,0 +1,39 @@
+[package]
+name = "kae-spectra-netcore"
+description = "Spectra's network analysis without I/O: X.509 decoding and signature checks, chain verification against given roots, chain analysis, and DNS/TLS/HTTP metadata parsers. Builds for Android and iOS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_netcore"
+doctest = false
+
+[dependencies]
+# PEM bodies and SPKI pins.
+base64 = { workspace = true }
+jiff = { workspace = true }
+# The signature and digest primitives of the certificate signature check.
+ring = { workspace = true }
+# Chain verification against given roots, and the certificate and time types it takes.
+rustls-pki-types = { workspace = true }
+rustls-webpki = { workspace = true }
+serde = { workspace = true }
+# The shipped affected-CA table.
+serde_json = { workspace = true }
+# gojson (the report types' omitempty) and goerr (Go's integer-parse texts).
+spectra-base = { workspace = true }
+# Certificate decoding.
+x509-cert = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+# The x509-parse parity cases (the certificate reader's accept/reject set).
+spectra-contract = { workspace = true }
+
+[lints]
+workspace = true

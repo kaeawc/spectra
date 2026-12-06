@@ -3,11 +3,10 @@
 
 use base64::Engine as _;
 use jiff::Timestamp;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use spectra_base::gojson;
 
-use super::probe::Handshake;
-use super::x509::{Certificate, hex};
-use super::{CertInfo, TlsProbe};
+use crate::x509::{Certificate, hex};
 
 /// Days before the leaf's NotAfter at which it counts as expiring soon.
 const EXPIRY_SOON_DAYS: i64 = 21;
@@ -26,9 +25,93 @@ const INTERCEPTION_VENDORS: &[&str] = &[
     "cisco umbrella",
 ];
 
+/// What one TLS handshake attempt observed (Go's `netdiag.TLSHandshake`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Handshake {
+    /// The TCP connect time before the handshake.
+    pub duration_ms: i64,
+    /// A dial or handshake failure before the certificate stage (Go's text); empty otherwise.
+    pub error: String,
+    /// The handshake stopped at certificate verification: the endpoint speaks TLS but its chain
+    /// did not validate, so the version is unknown.
+    pub unverified: bool,
+    /// The negotiated version (`0x0303`, `0x0304`).
+    pub version: u16,
+    pub alpn: String,
+    /// The presented chain (DER), leaf first.
+    pub chain: Vec<Vec<u8>>,
+}
+
+/// What a TLS handshake and its presented chain showed.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct TlsProbe {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub duration_ms: i64,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub server_name: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub version: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub issuer: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub subject: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub alpn: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub dns_names: Vec<String>,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub zscaler_hint: bool,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub error: String,
+    /// The presented chain, leaf first.
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub chain: Vec<CertInfo>,
+    /// The base64 SHA-256 of the leaf SubjectPublicKeyInfo.
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub leaf_spki_pin: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub signature_algorithm: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub key_type: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub key_bits: i64,
+    pub trust_valid: bool,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub trust_error: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub intercepted: bool,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub interception_reason: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub leaf_expires_in_days: i64,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub expiring_soon: bool,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub compromised_ca: bool,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub compromised_ca_detail: String,
+}
+
+/// One certificate of a presented chain.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct CertInfo {
+    pub subject: String,
+    pub issuer: String,
+    pub not_before: String,
+    pub not_after: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub is_ca: bool,
+    pub days_to_expiry: i64,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub spki_pin: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub compromised_ca: bool,
+}
+
 /// One certificate known to be affected by a CA key compromise (Go's `AffectedCA`), matched by
 /// its SHA-256 fingerprint and/or its SPKI pin.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct AffectedCa {
     pub name: String,
@@ -41,7 +124,7 @@ pub struct AffectedCa {
     pub as_of: String,
 }
 
-/// The shipped table (`internal/netdiag/affected_cas.json`).
+/// The shipped table (`affected_cas.json`, from Go's `internal/netdiag`).
 pub const AFFECTED_CAS_JSON: &str = include_str!("affected_cas.json");
 
 /// The shipped affected-CA table. It is compiled in, so a parse failure is a build defect.
@@ -147,7 +230,7 @@ pub fn sha256_hex(der: &[u8]) -> String {
 }
 
 /// Go's `certName`: the common name, else the whole name.
-fn cert_name(n: &super::x509::Name) -> String {
+fn cert_name(n: &crate::x509::Name) -> String {
     if n.common_name.is_empty() { n.to_string() } else { n.common_name.clone() }
 }
 

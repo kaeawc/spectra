@@ -10,10 +10,10 @@ use std::time::Duration;
 use spectra_base::fs::Fs;
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{Cmd, Runner};
+use spectra_netcore::chain::{AffectedCa, sha256_hex};
+use spectra_netcore::x509::pem_certificates;
 
 use super::Finding;
-use super::chain::{AffectedCa, sha256_hex};
-use super::x509::pem_certificates;
 
 /// The concatenated PEM bundles the major distribution families ship.
 pub const LINUX_CA_BUNDLES: &[&str] = &["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/cert.pem"];

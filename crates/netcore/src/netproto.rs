@@ -381,7 +381,7 @@ fn parse_http_start_line(line: &str) -> Result<HttpMessage, String> {
         if parts.len() < 2 {
             return Err("malformed http response line".into());
         }
-        let code = crate::goerr::parse_int(parts[1]).map_err(|e| format!("malformed http status code: {}", atoi_text(&e)))?;
+        let code = spectra_base::goerr::parse_int(parts[1]).map_err(|e| format!("malformed http status code: {}", atoi_text(&e)))?;
         return Ok(HttpMessage {
             version: parts[0].to_string(),
             status_code: code,
@@ -402,7 +402,7 @@ fn parse_http_start_line(line: &str) -> Result<HttpMessage, String> {
 }
 
 /// `strconv.Atoi`'s error text (it reports itself as `Atoi`).
-fn atoi_text(e: &crate::goerr::NumError<i64>) -> String {
+fn atoi_text(e: &spectra_base::goerr::NumError<i64>) -> String {
     e.to_string().replacen("strconv.ParseInt", "strconv.Atoi", 1)
 }
 

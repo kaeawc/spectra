@@ -14,27 +14,21 @@ name = "spectra_host"
 doctest = false
 
 [dependencies]
-# PEM bodies and SPKI pins (netdiag).
-base64 = { workspace = true }
 jiff = { workspace = true }
 serde = { workspace = true }
 # The classify disk cache entries are JSON (Go's exeEntry).
 serde_json = { workspace = true }
 spectra-base = { workspace = true }
+# The certificate reader, given-roots verification, chain analysis and protocol parsers.
+spectra-netcore = { workspace = true }
 spectra-sys = { workspace = true }
-# `network diagnose` (netdiag): TLS handshakes, OS trust-store verification, and the
-# signature and digest primitives of the certificate signature check.
-ring = { workspace = true }
+# `network diagnose` (netdiag): TLS handshakes (ring provider) and OS trust-store verification.
 rustls = { workspace = true }
 rustls-platform-verifier = { workspace = true }
-# Chain verification against given roots (recorded cases, Linux system roots).
-rustls-webpki = { workspace = true }
-# Certificate decoding (netdiag x509).
-x509-cert = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-# The x509-parse parity cases (the certificate reader's accept/reject set).
+# The x509-verify-* parity cases replayed through FixedProbes.
 spectra-contract = { workspace = true }
 
 [lints]

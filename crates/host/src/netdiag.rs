@@ -7,15 +7,15 @@
 //! provider; `rustls-platform-verifier` on macOS, Go's on-disk system roots verified with
 //! rustls-webpki on Linux); [`FixedProbes`] replays a recording and verifies against recorded
 //! roots with rustls-webpki. Certificates are decoded with `x509-cert` ([`x509`]); names print
-//! as RFC 4514 strings.
+//! as RFC 4514 strings. The certificate reader, the given-roots verification and the chain
+//! analysis do no I/O and live in `kae-spectra-netcore` (re-exported here); this module keeps the
+//! sockets, the platform verifier, the trust stores and the commands.
 
-mod chain;
-mod ecdsa;
 mod probe;
 mod sysroots;
 mod truststore;
 mod verify;
-pub mod x509;
+pub use spectra_netcore::x509;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -25,12 +25,15 @@ use serde::Serialize;
 use spectra_base::clock::Clock;
 use spectra_base::gojson;
 
-pub use chain::{AFFECTED_CAS_JSON, AffectedCa, affected_cas, probe_from_handshake, sha256_hex, spki_pin};
-pub use probe::{FixedProbes, Handshake, HostProbes, Probes, join_host_port};
+pub use probe::{FixedProbes, HostProbes, Probes};
+pub use spectra_netcore::chain::{
+    AFFECTED_CAS_JSON, AffectedCa, CertInfo, Handshake, TlsProbe, affected_cas, probe_from_handshake, sha256_hex, spki_pin,
+};
+pub use spectra_netcore::hostport::join_host_port;
+pub use spectra_netcore::verify::{ChainError, hostname_error, webpki_text, webpki_verify};
 pub use truststore::{
     DARWIN_SYSTEM_ROOTS, LINUX_CA_BUNDLES, TrustStoreError, TrustStoreResult, check_trust_store, host_trust_findings, trust_store_findings,
 };
-pub use verify::{ChainError, hostname_error, webpki_text, webpki_verify};
 
 use crate::cmdrun;
 use crate::gosort;
@@ -153,73 +156,6 @@ pub struct TcpProbe {
     pub duration_ms: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub error: String,
-}
-
-/// What a TLS handshake and its presented chain showed.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-pub struct TlsProbe {
-    pub ok: bool,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub duration_ms: i64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub server_name: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub version: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub issuer: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub subject: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub alpn: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub dns_names: Vec<String>,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub zscaler_hint: bool,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub error: String,
-    /// The presented chain, leaf first.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub chain: Vec<CertInfo>,
-    /// The base64 SHA-256 of the leaf SubjectPublicKeyInfo.
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub leaf_spki_pin: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub signature_algorithm: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub key_type: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub key_bits: i64,
-    pub trust_valid: bool,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub trust_error: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub intercepted: bool,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub interception_reason: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub leaf_expires_in_days: i64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub expiring_soon: bool,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub compromised_ca: bool,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub compromised_ca_detail: String,
-}
-
-/// One certificate of a presented chain.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-pub struct CertInfo {
-    pub subject: String,
-    pub issuer: String,
-    pub not_before: String,
-    pub not_after: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub is_ca: bool,
-    pub days_to_expiry: i64,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub spki_pin: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
-    pub compromised_ca: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -539,7 +475,7 @@ fn parse_dig_query_ms(line: &str) -> i64 {
 }
 
 fn first_ip_field(line: &str) -> Option<String> {
-    line.split_whitespace().find(|f| verify::parse_ip(f).is_some()).map(str::to_string)
+    line.split_whitespace().find(|f| spectra_netcore::verify::parse_ip(f).is_some()).map(str::to_string)
 }
 
 fn probe_tcp(s: &Seams<'_>, host: &str, port: i64, timeout: Duration) -> TcpProbe {
@@ -576,7 +512,7 @@ pub fn parse_traceroute(out: &[u8]) -> Vec<TraceHop> {
         }
         let mut hop = TraceHop { ttl, timeout: line.contains('*'), ..TraceHop::default() };
         for f in &fields[1..] {
-            if verify::parse_ip(f).is_some() {
+            if spectra_netcore::verify::parse_ip(f).is_some() {
                 hop.hosts.push((*f).to_string());
             } else if f.ends_with("ms") {
                 hop.latency = (*f).to_string();

@@ -3,7 +3,7 @@
 //!   recorded macOS tools, Linux `/proc`, `/sys` and `/etc` trees, probe responses, scripted
 //!   `nettop`/`ss` runs (replayed in order, advancing the clock), pcap files, and recorded TCP
 //!   dials and TLS handshakes verified against recorded roots (the certificate reader's own
-//!   accept and reject set, `x509-parse/`, replays in `crates/host/tests/x509_parse.rs`, and
+//!   accept and reject set, `x509-parse/`, replays in `crates/netcore/tests/x509_parse.rs`, and
 //!   rustls-webpki's verdicts on email and URI name constraints, `x509-verify-names/`, in
 //!   `crates/host/tests/x509_verify_names.rs`, and on certificate policies,
 //!   `x509-verify-policies/`, in `crates/host/tests/x509_verify_policies.rs`).

@@ -640,18 +640,15 @@ dependencies = [
 name = "kae-spectra-host"
 version = "0.3.0"
 dependencies = [
- "base64 0.23.1",
  "jiff",
  "kae-spectra-base",
+ "kae-spectra-netcore",
  "kae-spectra-sys",
- "ring",
  "rustls",
  "rustls-platform-verifier",
- "rustls-webpki",
  "serde",
  "serde_json",
  "spectra-contract",
- "x509-cert",
 ]
 
 [[package]]
@@ -701,6 +698,22 @@ dependencies = [
  "serde",
  "serde_json",
  "spectra-contract",
+]
+
+[[package]]
+name = "kae-spectra-netcore"
+version = "0.3.0"
+dependencies = [
+ "base64 0.23.1",
+ "jiff",
+ "kae-spectra-base",
+ "ring",
+ "rustls-pki-types",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "spectra-contract",
+ "x509-cert",
 ]
 
 [[package]]
