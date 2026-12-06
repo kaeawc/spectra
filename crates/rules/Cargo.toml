@@ -27,6 +27,8 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 spectra-base = { workspace = true }
 spectra-host = { workspace = true }
+# Tracker and SDK lookups (the tracker facts adapter).
+spectra-intel = { workspace = true }
 spectra-jvm = { workspace = true }
 spectra-macos = { workspace = true }
 # The snapshot model rules evaluate, and its history and duration helpers.
