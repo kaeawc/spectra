@@ -42,6 +42,7 @@ jobs:
       rust: ${{ steps.scope.outputs.rust }}
       desktop: ${{ steps.scope.outputs.desktop }}
       flow: ${{ steps.scope.outputs.flow }}
+      mobile: ${{ steps.scope.outputs.mobile }}
     steps:
       # A pull request's checkout is its merge commit; its first parent is the base branch. A
       # rename lists both paths (--no-renames), so moving a file the workspace reads counts.
@@ -59,7 +60,7 @@ jobs:
           fi
           if ! scope > scope.txt; then
             echo "::warning::rust-ci-scope.sh failed: running every job"
-            printf 'rust=true\ndesktop=true\nflow=true\n' > scope.txt
+            printf 'rust=true\ndesktop=true\nflow=true\nmobile=true\n' > scope.txt
           fi
           cat scope.txt
           cat scope.txt >> "$GITHUB_OUTPUT"
@@ -180,12 +181,61 @@ jobs:
             echo "::endgroup::"
           done
 
+  # The mobile core (#1162) links kae-spectra-store without its default `db` feature (no
+  # PostgreSQL, MySQL, MongoDB or Redis clients): check that it builds for Android and iOS. A
+  # check, not a build, so no linker is needed; the C compiler builds the bundled SQLite and
+  # ring. Android uses the runner image's NDK clang, iOS Xcode's. Runs only when a change can
+  # reach the store's dependency closure.
+  store-mobile:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            os: ubuntu-latest
+          - target: aarch64-apple-ios
+            os: macos-26
+    name: store-mobile (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    cache-mode: write
+    timeout-minutes: 30
+    # A warning (dead code behind the feature, say) fails the check, as clippy -D warnings does.
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: rustup target add "$TARGET"
+      - name: Point cc at the NDK's clang
+        if: matrix.target == 'aarch64-linux-android'
+        run: |
+          ndk=${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:?no Android NDK on this runner}}
+          bin=$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin
+          {
+            echo "CC_aarch64_linux_android=$bin/aarch64-linux-android24-clang"
+            echo "AR_aarch64_linux_android=$bin/llvm-ar"
+          } >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: store-${{ matrix.target }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-store --no-default-features --target "$TARGET"
+
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux, fuzz-flow]
+    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux, fuzz-flow, store-mobile]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
