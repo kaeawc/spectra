@@ -1,0 +1,64 @@
+# cargo-fuzz targets for kae-spectra-flow, one per parser plus the whole flow table. Their own
+# workspace keeps libfuzzer-sys and the nightly toolchain out of the root workspace, its lock
+# and `cargo deny`. Run one: `cargo +nightly fuzz run dns` (from this directory).
+[package]
+name = "kae-spectra-flow-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+spectra-flow = { package = "kae-spectra-flow", path = ".." }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "ip"
+path = "fuzz_targets/ip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "transport"
+path = "fuzz_targets/transport.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dns"
+path = "fuzz_targets/dns.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tls"
+path = "fuzz_targets/tls.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pcap"
+path = "fuzz_targets/pcap.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "flow_table"
+path = "fuzz_targets/flow_table.rs"
+test = false
+doc = false
+bench = false
+

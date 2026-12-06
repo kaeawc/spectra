@@ -100,6 +100,7 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 | `crates/jvm/` | `kae-spectra-jvm` | JVM discovery, thread dumps, heap, GC, attach; embeds the agent jar |
 | `crates/store/` | `kae-spectra-store` | SQLite store, snapshots, blob cache, diffs, database inspection |
 | `crates/rules/` | `kae-spectra-rules` | Recommendation rules (CEL, YAML), issues, playbooks, fleet |
+| `crates/flow/` | `kae-spectra-flow` | Raw IP packets to flows: IPv4/IPv6, TCP/UDP, DNS names, TLS SNI/ALPN/JA4, pcap reader; no I/O. Fuzz targets in `fuzz/` (own workspace) |
 | `crates/daemon/` | `kae-spectra-daemon` | Per-user Unix-socket JSON-RPC daemon, typed client, hostwatch, peer UID checks |
 | `crates/helper/` | `kae-spectra-helper` | Privileged helper (`spectra-helper`), kept small |
 | `crates/release/` | `kae-spectra-release` | `spectra-release`: writes, signs and verifies the release manifest (release tooling, not shipped) |

@@ -41,6 +41,7 @@ jobs:
     outputs:
       rust: ${{ steps.scope.outputs.rust }}
       desktop: ${{ steps.scope.outputs.desktop }}
+      flow: ${{ steps.scope.outputs.flow }}
     steps:
       # A pull request's checkout is its merge commit; its first parent is the base branch. A
       # rename lists both paths (--no-renames), so moving a file the workspace reads counts.
@@ -58,7 +59,7 @@ jobs:
           fi
           if ! scope > scope.txt; then
             echo "::warning::rust-ci-scope.sh failed: running every job"
-            printf 'rust=true\ndesktop=true\n' > scope.txt
+            printf 'rust=true\ndesktop=true\nflow=true\n' > scope.txt
           fi
           cat scope.txt
           cat scope.txt >> "$GITHUB_OUTPUT"
@@ -145,12 +146,46 @@ jobs:
       - run: ../scripts/cargo-cold-retry.sh cargo clippy --locked --profile ci --all-targets -- -D warnings
       - run: ../scripts/cargo-cold-retry.sh cargo test --locked --profile ci
 
+  # crates/flow parses untrusted packets: each cargo-fuzz target (crates/flow/fuzz, its own
+  # workspace) runs for a bounded time on nightly, which cargo-fuzz's sanitizer flags need.
+  # Runs only when a change can reach the crate. Nightly comes from rustup on the runner image;
+  # the rust-toolchain action is not used because it uninstalls every toolchain but the pin.
+  # The pcap target starts from the committed captures. A crash fails the job; its input is in
+  # the log (libFuzzer prints it base64-encoded).
+  fuzz-flow:
+    needs: changes
+    if: needs.changes.outputs.flow == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: crates/flow/fuzz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install nightly --profile minimal --no-self-update
+      # Built from source at a pinned version: install-action has no cargo-fuzz manifest and its
+      # binstall fallback fetches a musl build, which defaults fuzz builds to a target without
+      # nightly's std or the sanitizers.
+      - run: cargo +nightly install cargo-fuzz --locked --version 0.13.2
+      - run: cargo +nightly fuzz build
+      - name: Run each target for 60 s
+        run: |
+          mkdir -p corpus/pcap
+          cp ../testdata/*.pcap corpus/pcap/
+          for target in $(cargo +nightly fuzz list); do
+            echo "::group::$target"
+            cargo +nightly fuzz run "$target" -- -max_total_time=60
+            echo "::endgroup::"
+          done
+
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux]
+    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux, fuzz-flow]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

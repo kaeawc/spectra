@@ -579,6 +579,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kae-spectra-flow"
+version = "0.3.0"
+dependencies = [
+ "sha2",
+]
+
+[[package]]
 name = "kae-spectra-helper"
 version = "0.3.0"
 dependencies = [
