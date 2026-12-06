@@ -20,7 +20,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
-use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use rustls::{ClientConfig, ClientConnection, DigitallySignedStruct, SignatureScheme, StreamOwned};
 
 /// A connection to a server: TCP, a Unix socket, or TLS over either.
@@ -127,24 +127,89 @@ fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
 
+/// The server-certificate verifier for `verify`: the OS trust store, or none.
+pub(crate) fn server_verifier(verify: Verify) -> Result<Arc<dyn ServerCertVerifier>, String> {
+    Ok(match verify {
+        Verify::Full => Arc::new(rustls_platform_verifier::Verifier::new(provider()).map_err(|e| format!("tls: {e}"))?),
+        Verify::Skip => Arc::new(NoVerify(provider())),
+    })
+}
+
 /// The rustls client configuration for `verify`, TLS 1.2 and 1.3 on ring.
 pub fn tls_config(verify: Verify) -> Result<Arc<ClientConfig>, String> {
+    tls_config_with(server_verifier(verify)?, None)
+}
+
+/// A TLS client configuration that checks the server with `verifier` and, given `identity`,
+/// presents that client certificate when the server asks for one.
+pub(crate) fn tls_config_with(
+    verifier: Arc<dyn ServerCertVerifier>,
+    identity: Option<ClientIdentity>,
+) -> Result<Arc<ClientConfig>, String> {
     let builder = ClientConfig::builder_with_provider(provider())
         .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
-        .map_err(|e| format!("tls: {e}"))?;
-    let config = match verify {
-        Verify::Full => {
-            let v = rustls_platform_verifier::Verifier::new(provider()).map_err(|e| format!("tls: {e}"))?;
-            builder.dangerous().with_custom_certificate_verifier(Arc::new(v)).with_no_client_auth()
-        }
-        Verify::Skip => builder.dangerous().with_custom_certificate_verifier(Arc::new(NoVerify(provider()))).with_no_client_auth(),
+        .map_err(|e| format!("tls: {e}"))?
+        .dangerous()
+        .with_custom_certificate_verifier(verifier);
+    let config = match identity {
+        None => builder.with_no_client_auth(),
+        // Go's tls.X509KeyPair texts for a key it can't use.
+        Some(id) => builder.with_client_auth_cert(id.chain, id.key).map_err(|e| match e {
+            rustls::Error::InconsistentKeys(_) => "tls: private key does not match public key".to_string(),
+            _ => "tls: failed to parse private key".to_string(),
+        })?,
     };
     Ok(Arc::new(config))
 }
 
+/// A client certificate chain and its private key.
+pub(crate) struct ClientIdentity {
+    chain: Vec<CertificateDer<'static>>,
+    key: PrivateKeyDer<'static>,
+}
+
+/// Go's `addClientCertFromBytes`: every `CERTIFICATE` block is the chain and the first
+/// `PRIVATE KEY` block its key, with Go's texts for a file that lacks either. Encrypted keys are
+/// not decrypted: `password` says whether one was given, which picks the error.
+pub(crate) fn client_identity(pem: &[u8], has_passphrase: bool) -> Result<ClientIdentity, String> {
+    use rustls::pki_types::pem::{PemObject as _, SectionKind};
+    let mut chain = Vec::new();
+    let mut key = None;
+    for section in <(SectionKind, Vec<u8>)>::pem_slice_iter(pem) {
+        // Like Go.s pem.Decode, a block that fails to decode is skipped and the next is read.
+        let Ok((kind, der)) = section else { continue };
+        match kind {
+            SectionKind::Certificate => chain.push(CertificateDer::from(der)),
+            SectionKind::PrivateKey if key.is_none() => key = Some(PrivateKeyDer::Pkcs8(der.into())),
+            SectionKind::RsaPrivateKey if key.is_none() => key = Some(PrivateKeyDer::Pkcs1(der.into())),
+            SectionKind::EcPrivateKey if key.is_none() => key = Some(PrivateKeyDer::Sec1(der.into())),
+            _ => {}
+        }
+    }
+    // pki-types skips the labels it doesn't know, which include `ENCRYPTED PRIVATE KEY`; a legacy
+    // `Proc-Type: 4,ENCRYPTED` key is a header it doesn't read either.
+    let text = String::from_utf8_lossy(pem);
+    if text.contains("-----BEGIN ENCRYPTED PRIVATE KEY-----") || text.contains("Proc-Type: 4,ENCRYPTED") {
+        return Err(if has_passphrase {
+            "encrypted private keys are not supported by this build yet".into()
+        } else {
+            "no password provided to decrypt private key".into()
+        });
+    }
+    if chain.is_empty() {
+        return Err("failed to find CERTIFICATE".into());
+    }
+    let key = key.ok_or("failed to find PRIVATE KEY")?;
+    Ok(ClientIdentity { chain, key })
+}
+
 /// Wraps `stream` in TLS to `host` and completes the handshake.
 pub fn start_tls(stream: Stream, host: &str, verify: Verify) -> Result<Stream, String> {
-    let config = tls_config(verify)?;
+    start_tls_with(stream, host, tls_config(verify)?)
+}
+
+/// Wraps `stream` in TLS to `host` with `config` and completes the handshake.
+pub(crate) fn start_tls_with(stream: Stream, host: &str, config: Arc<ClientConfig>) -> Result<Stream, String> {
     let name = ServerName::try_from(host.to_string()).map_err(|e| format!("tls: {e}"))?;
     let conn = ClientConnection::new(config, name).map_err(|e| format!("tls: {e}"))?;
     let mut tls = StreamOwned::new(conn, stream);

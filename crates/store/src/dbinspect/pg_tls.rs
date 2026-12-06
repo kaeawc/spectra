@@ -207,28 +207,37 @@ pub(crate) fn verifier_for_tests(path: &str) -> Arc<dyn ServerCertVerifier> {
 
 /// The certificate verifier for `check` against `roots`.
 fn verifier(roots: Option<&Roots>, check: Check) -> Result<Arc<dyn ServerCertVerifier>, String> {
-    let (mut verifier, pinned): (Arc<dyn ServerCertVerifier>, Vec<Vec<u8>>) = match roots {
-        None | Some(Roots::System) => (
-            Arc::new(
-                rustls_platform_verifier::Verifier::new(provider()).map_err(|e| format!("unable to load system certificate pool: {e}"))?,
-            ),
-            Vec::new(),
+    let verifier: Arc<dyn ServerCertVerifier> = match roots {
+        None | Some(Roots::System) => Arc::new(
+            rustls_platform_verifier::Verifier::new(provider()).map_err(|e| format!("unable to load system certificate pool: {e}"))?,
         ),
         Some(Roots::File(path)) => {
             let (store, ders) = read_roots(path)?;
-            let inner = WebPkiServerVerifier::builder_with_provider(Arc::new(store), provider())
-                .build()
-                .map_err(|e| format!("unable to add CA to cert pool: {e}"))?;
-            (inner, ders)
+            return roots_verifier(store, ders, check).map_err(|e| format!("unable to add CA to cert pool: {e}"));
         }
     };
+    Ok(if check == Check::Chain { Arc::new(ChainOnly(verifier)) } else { verifier })
+}
+
+/// A verifier on `store` (whose certificates are `ders`) for `check`, accepting a server
+/// certificate that is itself one of the roots as Go's `x509` does.
+fn roots_verifier(store: RootCertStore, ders: Vec<Vec<u8>>, check: Check) -> Result<Arc<dyn ServerCertVerifier>, String> {
+    let mut verifier: Arc<dyn ServerCertVerifier> =
+        WebPkiServerVerifier::builder_with_provider(Arc::new(store), provider()).build().map_err(|e| e.to_string())?;
     if check == Check::Chain {
         verifier = Arc::new(ChainOnly(verifier));
     }
-    if !pinned.is_empty() {
-        verifier = Arc::new(TrustedLeaf { roots: pinned, check_name: check == Check::ChainAndName, inner: verifier });
+    Ok(Arc::new(TrustedLeaf { roots: ders, check_name: check == Check::ChainAndName, inner: verifier }))
+}
+
+/// A chain-and-host-name verifier on the roots in `pem`, as a Go `tls.Config` with `RootCAs`
+/// from `AppendCertsFromPEM` checks a server; `None` when `pem` holds no usable certificate.
+/// Shared with the MongoDB client's `tlsCAFile`.
+pub(crate) fn pem_roots_verifier(pem: &[u8]) -> Result<Option<Arc<dyn ServerCertVerifier>>, String> {
+    match parse_roots(&String::from_utf8_lossy(pem)) {
+        Some((store, ders)) => roots_verifier(store, ders, Check::ChainAndName).map(Some).map_err(|e| format!("tls: {e}")),
+        None => Ok(None),
     }
-    Ok(verifier)
 }
 
 /// Go's `os.ReadFile` plus `AppendCertsFromPEM`, with their error texts.
@@ -241,18 +250,19 @@ fn read_roots(path: &str) -> Result<(RootCertStore, Vec<Vec<u8>>), String> {
         };
         format!("unable to read CA file: open {path}: {why}")
     })?;
+    parse_roots(&pem).ok_or_else(|| "unable to add CA to cert pool".to_string())
+}
+
+/// Go's `AppendCertsFromPEM`: a block it cannot parse is skipped, and `None` means none was added.
+fn parse_roots(pem: &str) -> Option<(RootCertStore, Vec<Vec<u8>>)> {
     let mut store = RootCertStore::empty();
     let mut added = Vec::new();
-    for der in pem_certificates(&pem) {
-        // Go's pool skips a block it cannot parse, and fails only when none was added.
+    for der in pem_certificates(pem) {
         if store.add(CertificateDer::from(der.clone())).is_ok() {
             added.push(der);
         }
     }
-    if added.is_empty() {
-        return Err("unable to add CA to cert pool".into());
-    }
-    Ok((store, added))
+    (!added.is_empty()).then_some((store, added))
 }
 
 /// The DER bodies of the `CERTIFICATE` blocks in `pem`.
