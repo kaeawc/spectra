@@ -1,1 +1,1 @@
-error: x509: invalid RDNSequence
+error: x509: unexpected SEQUENCE, want SET

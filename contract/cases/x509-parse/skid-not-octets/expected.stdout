@@ -1,1 +1,1 @@
-error: x509: invalid subject key identifier
+error: x509: malformed subject key identifier extension

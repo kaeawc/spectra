@@ -1,1 +1,1 @@
-error: x509: SAN dNSName is malformed
+error: x509: malformed subject alternative name extension

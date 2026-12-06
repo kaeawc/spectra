@@ -187,3 +187,14 @@ Divergences no case shows:
   before the host name, an expired root still anchors, a CA certificate is never the leaf (a
   chain that reaches no trusted root still reads as an unknown authority), certificate
   policies are not evaluated, and email and URI name constraints fail closed.
+- `network diagnose` decodes certificates with RustCrypto's `x509-cert` instead of a port of
+  Go's `x509.ParseCertificate` (#1153). Names print as `x509-cert`'s RFC 4514 text: every
+  attribute in reverse encoding order, by its short name (`EMAIL=`), where Go grouped its named
+  fields and printed the rest as `oid=#hex`. Parse errors are short `der` texts (`x509: unexpected
+  SET, want SEQUENCE`, `x509: malformed basic constraints extension`). The `x509-parse` cases
+  record the new verdicts: DER times must be `Z`-only with seconds, and UTCTime before 1970 is
+  refused; serials over 21 octets and EKU OIDs `const-oid` cannot hold are refused; negative
+  serials, string attributes with bad contents, URI SANs that are not URLs, and malformed name
+  constraints, policies, CRL distribution points and AIA (and the criticality Go checked on SKI,
+  AKI and AIA) are accepted, since only chain verification (webpki) acts on them. Duplicate
+  extensions, inner and outer algorithm mismatches and trailing data are still refused.

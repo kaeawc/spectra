@@ -1,1 +1,1 @@
-error: x509: Ed25519 key encoded with illegal parameters
+error: x509: invalid Ed25519 public key

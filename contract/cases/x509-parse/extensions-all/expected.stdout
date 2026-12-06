@@ -1,5 +1,5 @@
 version: 3
-serial: 1
+serial: 01
 signature_algorithm: ECDSA-SHA256
 issuer: CN=Spectra Parse Issuer
 subject: CN=parse.example.test
@@ -15,9 +15,6 @@ authority_key_id: 040506
 dns_names: a.example.test
 ip_addresses: 192.0.2.1,::
 has_san: true
-has_name_constraints: false
+email_addresses: x@example.test
+uris: https://example.test/
 unhandled_critical: false
-permitted_dns: 
-excluded_dns: 
-permitted_ips: 
-excluded_ips: 

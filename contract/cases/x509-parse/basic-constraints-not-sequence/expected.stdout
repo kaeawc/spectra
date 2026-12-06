@@ -1,1 +1,1 @@
-error: x509: invalid basic constraints
+error: x509: malformed basic constraints extension

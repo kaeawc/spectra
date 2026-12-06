@@ -1,1 +1,1 @@
-error: x509: RSA modulus is not a positive number
+error: x509: invalid RSA public key

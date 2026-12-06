@@ -2,6 +2,9 @@
 // (san-uri-*, name-constraints-email-mailbox-*), with the DER assembly and rendering of the removed
 // cmd/spectra/contract_x509parse_test.go. Run with Go 1.26 (its default urlstrictcolons=1 for
 // http/https): go run scripts/record_x509parse_names.go contract/cases/x509-parse
+//
+// It minted the inputs (case.json). Since #1153 the expected files record the Rust parser
+// (x509-cert), not Go: re-record them from crates/host/tests/x509_parse.rs, never from this script.
 package main
 
 import (

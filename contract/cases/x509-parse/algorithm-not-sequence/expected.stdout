@@ -1,1 +1,1 @@
-error: x509: malformed signature algorithm identifier
+error: x509: unexpected SET, want SEQUENCE

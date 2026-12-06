@@ -1,1 +1,1 @@
-error: x509: invalid subject alternative name
+error: x509: malformed subject alternative name extension

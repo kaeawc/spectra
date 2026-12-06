@@ -1,1 +1,1 @@
-error: x509: malformed extension critical field
+error: x509: BOOLEAN is not DER-encoded
