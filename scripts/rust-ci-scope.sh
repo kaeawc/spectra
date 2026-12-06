@@ -6,7 +6,8 @@
 #
 # Prints `rust=true|false`: whether any changed path can affect the Rust workspace's formatting
 # or packaging; and `desktop=true|false`: whether one can reach the desktop app (desktop/, its
-# own workspace, which path-depends on crates/). A docs-only or other-workflow change skips those
+# own workspace, which path-depends on crates/); and `flow=true|false`: whether one can reach
+# crates/flow and its fuzz targets (the fuzz-flow job). A docs-only or other-workflow change skips those
 # jobs, so it doesn't take a macOS runner it doesn't need. Pushes to main and manual runs pass
 # --all. The workflow fails safe: if this script fails, every job runs.
 set -euo pipefail
@@ -32,9 +33,20 @@ affects_desktop() {
   esac
 }
 
+# Paths the flow crate's fuzz targets read: the crate (and its fuzz workspace), the workspace
+# manifest and lock it builds from, and this workflow.
+affects_flow() {
+  case $1 in
+    crates/flow/*) return 0 ;;
+    Cargo.toml | Cargo.lock | .github/workflows/rust.yml | scripts/rust-ci-scope.sh) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 if [[ ${1:-} == --all ]]; then
   echo rust=true
   echo desktop=true
+  echo flow=true
   exit 0
 fi
 if [[ $# -gt 0 ]]; then
@@ -44,6 +56,7 @@ fi
 
 rust=false
 desktop=false
+flow=false
 while IFS= read -r path; do
   [[ -n $path ]] || continue
   if affects_rust "$path"; then
@@ -52,6 +65,10 @@ while IFS= read -r path; do
   if affects_desktop "$path"; then
     desktop=true
   fi
+  if affects_flow "$path"; then
+    flow=true
+  fi
 done
 echo "rust=$rust"
 echo "desktop=$desktop"
+echo "flow=$flow"
