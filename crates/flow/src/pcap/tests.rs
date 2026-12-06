@@ -48,3 +48,12 @@ fn link_layers() {
     assert_eq!(ip_payload(LinkType::Ethernet, &[0; 13]), Err(PcapError::Truncated("Ethernet header")));
     assert_eq!(ip_payload(LinkType::Null, &[2, 0]), Err(PcapError::Truncated("loopback header")));
 }
+
+#[test]
+fn fcs_bits_do_not_hide_the_link_type() {
+    // 0x24000001: Ethernet with the FCS-present flag and a four-byte FCS length.
+    let bytes = capture(false, false, 0x2400_0001);
+    assert_eq!(PcapReader::new(&bytes).expect("header").link_type(), LinkType::Ethernet);
+    let bytes = capture(true, false, 0x2400_0001);
+    assert_eq!(PcapReader::new(&bytes).expect("header").link_type(), LinkType::Ethernet);
+}

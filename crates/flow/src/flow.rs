@@ -7,7 +7,7 @@ use std::net::IpAddr;
 use crate::dns::{parse_dns, parse_dns_tcp};
 use crate::names::NameCache;
 use crate::packet::{DecodeError, PROTO_TCP, PROTO_UDP, Packet, TcpFlags, Transport, decode_ip};
-use crate::tls::{ClientHello, Ja4Transport, handshake_record_len, ja4, parse_client_hello_record};
+use crate::tls::{ClientHello, Ja4Transport, Records, handshake_from_records, ja4, parse_client_hello};
 
 const DNS_PORT: u16 = 53;
 /// Out-of-order segments a ClientHello reassembly tolerates before giving up.
@@ -140,9 +140,12 @@ impl Flow {
         };
     }
 
+    /// Makes the other endpoint the initiator. The responder's DNS name belonged to the old
+    /// responder, so it is dropped for the next lookup to fill.
     fn swap_direction(&mut self) {
         std::mem::swap(&mut self.initiator, &mut self.responder);
         std::mem::swap(&mut self.from_initiator, &mut self.from_responder);
+        self.dns_name = None;
     }
 }
 
@@ -193,9 +196,10 @@ pub struct Ingested {
 enum Hello {
     #[default]
     Waiting,
+    /// The initiator's stream so far (at most `max_hello_bytes`), and the sequence number of
+    /// the byte after it.
     Buffering {
         buf: Vec<u8>,
-        need: usize,
         next_seq: u32,
         misses: u8,
     },
@@ -267,7 +271,10 @@ impl FlowTable {
         let max_hello = self.config.max_hello_bytes;
         let mut tls = None;
         if let Some(entry) = self.flows.get_mut(&key) {
-            update(&mut entry.flow, &view, packet.ip_len, now);
+            if update(&mut entry.flow, &view, packet.ip_len, now) {
+                // The ClientHello state followed the old initiator.
+                entry.hello = Hello::Waiting;
+            }
             tls = hello_step(entry, &view, max_hello);
             let dns_name = entry.flow.dns_name.is_none().then(|| self.names.get(&entry.flow.responder.addr)).flatten();
             if let Some(name) = dns_name {
@@ -385,74 +392,78 @@ fn view<'a>(packet: &Packet<'a>) -> Option<View<'a>> {
     Some(View { protocol, src: ep(packet.src, sport), dst: ep(packet.dst, dport), tcp, payload })
 }
 
-fn update(flow: &mut Flow, view: &View<'_>, ip_len: usize, now: u64) {
-    if let Some((flags, _)) = view.tcp {
-        tcp_hints(flow, view.src, flags);
-    }
+/// Accounts a packet to its flow; returns whether a SYN reversed the flow's direction.
+fn update(flow: &mut Flow, view: &View<'_>, ip_len: usize, now: u64) -> bool {
+    let swapped = view.tcp.is_some_and(|(flags, _)| tcp_hints(flow, view.src, flags));
     let counters = if view.src == flow.initiator { &mut flow.from_initiator } else { &mut flow.from_responder };
     counters.packets += 1;
     counters.bytes += ip_len as u64;
     flow.last_seen = flow.last_seen.max(now);
+    swapped
 }
 
-fn tcp_hints(flow: &mut Flow, src: Endpoint, flags: TcpFlags) {
+/// Records the TCP flags; returns whether a SYN from the responder reversed the direction.
+fn tcp_hints(flow: &mut Flow, src: Endpoint, flags: TcpFlags) -> bool {
     let pure_syn = flags.syn() && !flags.ack();
-    if pure_syn && !flow.tcp.syn && src != flow.initiator {
+    let swap = pure_syn && !flow.tcp.syn && src != flow.initiator;
+    if swap {
         flow.swap_direction();
     }
     flow.tcp.syn |= pure_syn;
     flow.tcp.syn_ack |= flags.syn() && flags.ack();
     flow.tcp.fin |= flags.fin();
     flow.tcp.rst |= flags.rst();
+    swap
 }
 
 /// Advances ClientHello reassembly with a TCP segment from the initiator. Returns the parse
-/// outcome once a whole record is in hand.
+/// outcome once a whole handshake message is in hand.
 fn hello_step(entry: &mut Entry, view: &View<'_>, max: usize) -> Option<Result<TlsInfo, ()>> {
-    let (_, seq) = view.tcp?;
+    let (flags, seq) = view.tcp?;
     if view.src != entry.flow.initiator || view.payload.is_empty() {
         return None;
     }
+    // A SYN takes one sequence number before its payload.
+    let seq = if flags.syn() { seq.wrapping_add(1) } else { seq };
     let (next, outcome) = match std::mem::take(&mut entry.hello) {
-        Hello::Waiting => hello_start(view.payload, seq, max),
-        Hello::Buffering { buf, need, next_seq, misses } => hello_more(buf, need, next_seq, misses, view.payload, seq),
+        Hello::Waiting => hello_check(view.payload.to_vec(), seq, 0, max, true),
+        Hello::Buffering { buf, next_seq, misses } => hello_more(buf, next_seq, misses, view.payload, seq, max),
         Hello::Done => (Hello::Done, None),
     };
     entry.hello = next;
     outcome
 }
 
-fn hello_start(payload: &[u8], seq: u32, max: usize) -> (Hello, Option<Result<TlsInfo, ()>>) {
-    let Some(need) = handshake_record_len(payload) else {
-        return (Hello::Done, None);
-    };
-    if payload.len() >= need {
-        return (Hello::Done, Some(parse_hello(payload)));
-    }
-    if need > max {
-        return (Hello::Done, Some(Err(())));
-    }
-    let next_seq = seq.wrapping_add(payload.len() as u32);
-    (Hello::Buffering { buf: payload.to_vec(), need, next_seq, misses: 0 }, None)
-}
-
-fn hello_more(mut buf: Vec<u8>, need: usize, next_seq: u32, misses: u8, payload: &[u8], seq: u32) -> (Hello, Option<Result<TlsInfo, ()>>) {
+fn hello_more(mut buf: Vec<u8>, next_seq: u32, misses: u8, payload: &[u8], seq: u32, max: usize) -> (Hello, Option<Result<TlsInfo, ()>>) {
     if seq != next_seq {
         if misses >= MAX_REASSEMBLY_MISSES {
             return (Hello::Done, Some(Err(())));
         }
-        return (Hello::Buffering { buf, need, next_seq, misses: misses + 1 }, None);
+        return (Hello::Buffering { buf, next_seq, misses: misses + 1 }, None);
     }
-    let take = payload.get(..need.saturating_sub(buf.len())).unwrap_or(payload);
-    buf.extend_from_slice(take);
-    if buf.len() >= need {
-        return (Hello::Done, Some(parse_hello(&buf)));
-    }
-    (Hello::Buffering { buf, need, next_seq: next_seq.wrapping_add(payload.len() as u32), misses }, None)
+    let start = next_seq.wrapping_sub(buf.len() as u32);
+    buf.extend_from_slice(payload);
+    hello_check(buf, start, misses, max, false)
 }
 
-fn parse_hello(record: &[u8]) -> Result<TlsInfo, ()> {
-    parse_client_hello_record(record).map(|h| TlsInfo::from_hello(&h, Ja4Transport::Tcp)).map_err(|_| ())
+/// Decides on the stream `buf`, which starts at sequence number `start`: parse a whole
+/// ClientHello, keep buffering while it fits `max`, or give up. A ClientHello whole in the
+/// `first` segment is parsed whatever its size; reassembled ones must fit `max`.
+fn hello_check(buf: Vec<u8>, start: u32, misses: u8, max: usize, first: bool) -> (Hello, Option<Result<TlsInfo, ()>>) {
+    match handshake_from_records(&buf) {
+        Records::Complete(handshake, used) if first || used <= max => (Hello::Done, Some(parse_hello(&handshake))),
+        Records::Complete(..) => (Hello::Done, Some(Err(()))),
+        Records::NotHandshake => (Hello::Done, None),
+        Records::Partial(need) if need > max || buf.len() > max => (Hello::Done, Some(Err(()))),
+        Records::Partial(_) => {
+            let next_seq = start.wrapping_add(buf.len() as u32);
+            (Hello::Buffering { buf, next_seq, misses }, None)
+        }
+    }
+}
+
+fn parse_hello(handshake: &[u8]) -> Result<TlsInfo, ()> {
+    parse_client_hello(handshake).map(|h| TlsInfo::from_hello(&h, Ja4Transport::Tcp)).map_err(|_| ())
 }
 
 #[cfg(test)]

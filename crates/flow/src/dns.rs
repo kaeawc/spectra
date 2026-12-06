@@ -26,6 +26,8 @@ pub enum DnsError {
     NameTooLong,
     /// A label type other than a plain label or a pointer (EDNS0 extended labels).
     BadLabel,
+    /// A record's data does not fill exactly its RDLENGTH (a CNAME name shorter or longer).
+    RdataLength,
 }
 
 impl fmt::Display for DnsError {
@@ -35,6 +37,7 @@ impl fmt::Display for DnsError {
             Self::PointerLoop => f.write_str("DNS compression pointer loop"),
             Self::NameTooLong => f.write_str("DNS name longer than 255 octets"),
             Self::BadLabel => f.write_str("unsupported DNS label type"),
+            Self::RdataLength => f.write_str("DNS record data does not match its length"),
         }
     }
 }
@@ -136,9 +139,19 @@ fn rdata(msg: &[u8], rtype: u16, at: usize, len: usize) -> Result<DnsData, DnsEr
     Ok(match (rtype, len) {
         (TYPE_A, 4) => array::<4>(msg, at).map_or(DnsData::Other, |a| DnsData::A(a.into())),
         (TYPE_AAAA, 16) => array::<16>(msg, at).map_or(DnsData::Other, |a| DnsData::Aaaa(a.into())),
-        (TYPE_CNAME, _) => DnsData::Cname(read_name(msg, at)?.0),
+        (TYPE_CNAME, _) => DnsData::Cname(cname(msg, at, len)?),
         _ => DnsData::Other,
     })
+}
+
+/// A CNAME's target, which must end exactly at the end of its record data. Pointers may still
+/// reach anywhere earlier in the message.
+fn cname(msg: &[u8], at: usize, len: usize) -> Result<String, DnsError> {
+    let (name, end) = read_name(msg, at)?;
+    if end != at + len {
+        return Err(DnsError::RdataLength);
+    }
+    Ok(name)
 }
 
 /// Reads a possibly compressed name at `pos`; returns it and the offset just past it in the
@@ -177,7 +190,8 @@ fn append_label(msg: &[u8], at: usize, name: &mut String, wire: &mut usize) -> R
     let mut r = Reader::new(msg.get(at..).ok_or(DnsError::Truncated("name"))?);
     let label = r.vec8().ok_or(DnsError::Truncated("label"))?;
     *wire += label.len() + 1;
-    if *wire > MAX_NAME_WIRE {
+    // One octet stays reserved for the root label that ends the name.
+    if *wire >= MAX_NAME_WIRE {
         return Err(DnsError::NameTooLong);
     }
     if !name.is_empty() {

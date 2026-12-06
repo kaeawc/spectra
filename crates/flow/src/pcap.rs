@@ -9,6 +9,7 @@ const MAGIC_MICROS: u32 = 0xa1b2_c3d4;
 const MAGIC_NANOS: u32 = 0xa1b2_3c4d;
 const FILE_HEADER: usize = 24;
 const RECORD_HEADER: usize = 16;
+const LINK_TYPE_MASK: u32 = 0xffff;
 
 const ETHERTYPE_IPV4: u16 = 0x0800;
 const ETHERTYPE_IPV6: u16 = 0x86dd;
@@ -101,7 +102,8 @@ impl<'a> PcapReader<'a> {
         };
         let mut r = Self { data, pos: FILE_HEADER, big_endian, nanos, link_type: LinkType::Null };
         let code = r.u32_at(20).ok_or(PcapError::Truncated("file header"))?;
-        r.link_type = LinkType::from_code(code);
+        // The low 16 bits are the link type; the bits above carry FCS information.
+        r.link_type = LinkType::from_code(code & LINK_TYPE_MASK);
         Ok(r)
     }
 

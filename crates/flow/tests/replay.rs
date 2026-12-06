@@ -6,7 +6,8 @@ mod support;
 use std::net::IpAddr;
 
 use spectra_flow::{
-    Endpoint, Flow, FlowName, FlowTable, LinkType, PcapReader, TcpHints, Transport, decode_ip, ip_payload, parse_client_hello_record,
+    Endpoint, Flow, FlowConfig, FlowName, FlowTable, LinkType, PcapReader, TcpHints, Transport, decode_ip, ip_payload,
+    parse_client_hello_record,
 };
 
 const TLS_TCP: &[u8] = include_bytes!("../testdata/tls_tcp_le.pcap");
@@ -162,21 +163,40 @@ fn garbage_is_rejected_or_tolerated_without_panicking() {
     assert_eq!(table.stats().packets, 2_000);
 }
 
-/// The crate documentation's example, compiled and run here (doctests are off workspace-wide).
+/// The crate documentation's example (doctests are off workspace-wide).
+fn names(capture: &[u8]) -> Result<Vec<FlowName>, spectra_flow::PcapError> {
+    let reader = PcapReader::new(capture)?;
+    let link = reader.link_type();
+    let mut table = FlowTable::default();
+    let mut finished = Vec::new();
+    for record in reader {
+        let record = record?;
+        // A packet that does not decode is counted in the table's stats and skipped.
+        if let Ok(ingested) = table.ingest(ip_payload(link, record.data)?, record.ts_micros) {
+            // A flow evicted to make room for a new one.
+            finished.extend(ingested.evicted);
+        }
+        // Flows idle for 60 s leave the table.
+        finished.extend(table.expire(record.ts_micros, 60_000_000));
+    }
+    finished.extend(table.drain());
+    Ok(finished.into_iter().map(|f| f.name).collect())
+}
+
 #[test]
 fn crate_doc_example() {
-    fn names(capture: &[u8]) -> Result<Vec<FlowName>, spectra_flow::PcapError> {
-        let reader = PcapReader::new(capture)?;
-        let link = reader.link_type();
-        let mut table = FlowTable::default();
-        let mut finished = Vec::new();
-        for record in reader {
-            let record = record?;
-            let _ = table.ingest(ip_payload(link, record.data)?, record.ts_micros);
-            finished.extend(table.expire(record.ts_micros, 60_000_000));
-        }
-        finished.extend(table.drain());
-        Ok(finished.into_iter().map(|f| f.name).collect())
-    }
     assert_eq!(names(DNS_ETHERNET).expect("names"), vec![FlowName::Unknown, FlowName::Dns("www.example.com".into())]);
+}
+
+/// One flow more than the default table holds, all within a second: the evicted flow is still
+/// in the example's result.
+#[test]
+fn crate_doc_example_keeps_evicted_flows() {
+    let flows = FlowConfig::default().max_flows + 1;
+    let mut p = support::Pcap::new(false, false, 101);
+    for i in 0..flows {
+        let port = 1024 + i as u16;
+        p.record(i as u64, &support::udp4((support::CLIENT, port), (support::TLS_SERVER, 9), b"x"));
+    }
+    assert_eq!(names(&p.finish()).expect("names").len(), flows);
 }

@@ -190,3 +190,95 @@ fn decode_errors_and_fragments_are_counted() {
     let s = t.stats();
     assert_eq!((s.packets, s.decode_errors, s.fragments), (2, 1, 1));
 }
+
+fn client_seg(seq: u32, flags: u8, data: &[u8]) -> Vec<u8> {
+    support::tcp4((CLIENT, 40000), (TLS_SERVER, 443), seq, 1, flags, data)
+}
+
+#[test]
+fn a_hello_on_a_syn_starts_one_sequence_number_later() {
+    let hello = support::chrome_hello("www.example.com", &["h2"], false);
+    let mut t = FlowTable::default();
+    // TCP Fast Open: the first 100 bytes ride on the SYN at sequence 100.
+    t.ingest(&client_seg(100, SYN, &hello[..100]), 1).expect("ingest");
+    t.ingest(&client_seg(201, ACK, &hello[100..]), 2).expect("ingest");
+    assert_eq!(t.flows().next().expect("flow").name, FlowName::Sni("www.example.com".into()));
+}
+
+#[test]
+fn a_record_header_split_across_segments_is_buffered() {
+    let hello = support::chrome_hello("www.example.com", &["h2"], false);
+    let mut t = FlowTable::default();
+    t.ingest(&client_seg(1, ACK, &hello[..2]), 1).expect("ingest");
+    t.ingest(&client_seg(3, ACK, &hello[2..]), 2).expect("ingest");
+    assert_eq!(t.flows().next().expect("flow").name, FlowName::Sni("www.example.com".into()));
+    assert_eq!(t.stats().tls_client_hellos, 1);
+}
+
+#[test]
+fn bytes_that_cannot_start_a_handshake_are_dropped_at_once() {
+    let mut t = FlowTable::default();
+    t.ingest(&client_seg(1, ACK, &[0x16, 0x02]), 1).expect("ingest");
+    t.ingest(&client_seg(3, ACK, b"GET / HTTP/1.1\r\n"), 2).expect("ingest");
+    assert!(t.flows().next().expect("flow").tls.is_none());
+    assert_eq!(t.stats().tls_errors, 0);
+}
+
+/// Re-frames a one-record ClientHello as two handshake records split at `at` bytes of the
+/// handshake message.
+fn two_records(record: &[u8], at: usize) -> Vec<u8> {
+    let (a, b) = record[5..].split_at(at);
+    let mut out = Vec::new();
+    for part in [a, b] {
+        out.extend_from_slice(&[0x16, 0x03, 0x01]);
+        out.extend_from_slice(&(part.len() as u16).to_be_bytes());
+        out.extend_from_slice(part);
+    }
+    out
+}
+
+#[test]
+fn a_hello_split_across_records_is_reassembled() {
+    let stream = two_records(&support::chrome_hello("www.example.com", &["h2"], false), 60);
+    // Both records in one segment.
+    let mut t = FlowTable::default();
+    t.ingest(&client_seg(1, ACK, &stream), 1).expect("ingest");
+    assert_eq!(t.flows().next().expect("flow").name, FlowName::Sni("www.example.com".into()));
+    // And across segments, cut inside the second record's header.
+    let mut t = FlowTable::default();
+    t.ingest(&client_seg(1, ACK, &stream[..67]), 1).expect("ingest");
+    t.ingest(&client_seg(68, ACK, &stream[67..]), 2).expect("ingest");
+    assert_eq!(t.flows().next().expect("flow").name, FlowName::Sni("www.example.com".into()));
+    // The byte budget still bounds the stream.
+    let mut small = FlowTable::new(FlowConfig { max_hello_bytes: 100, ..FlowConfig::default() });
+    small.ingest(&client_seg(1, ACK, &stream[..67]), 1).expect("ingest");
+    small.ingest(&client_seg(68, ACK, &stream[67..]), 2).expect("ingest");
+    assert!(small.flows().next().expect("flow").tls.is_none());
+    assert_eq!(small.stats().tls_errors, 1);
+}
+
+#[test]
+fn a_late_syn_resets_the_hello_state() {
+    let mut t = FlowTable::default();
+    // The server's bytes come first, so they are taken for the initiator's and rejected.
+    t.ingest(&support::tcp4((TLS_SERVER, 443), (CLIENT, 40000), 1, 1, PSH | ACK, &[0x16, 0x03, 0x03, 0, 1, 2]), 1).expect("ingest");
+    t.ingest(&client_seg(9, SYN, &[]), 2).expect("ingest");
+    let hello = support::chrome_hello("www.example.com", &["h2"], false);
+    t.ingest(&client_seg(10, PSH | ACK, &hello), 3).expect("ingest");
+    assert_eq!(t.flows().next().expect("flow").name, FlowName::Sni("www.example.com".into()));
+}
+
+#[test]
+fn a_late_syn_drops_the_old_responders_dns_name() {
+    let mut t = FlowTable::default();
+    let resolver = Ipv4Addr::new(192, 0, 2, 53);
+    let answer = support::dns_cname_answer(1, "client.example.com", "host.example.net", CLIENT);
+    t.ingest(&support::udp4((resolver, 53), (TLS_SERVER, 5353), &answer), 1).expect("ingest");
+    // A stray RST from the server makes the client the responder, named from the cache.
+    t.ingest(&support::tcp4((TLS_SERVER, 443), (CLIENT, 40000), 1, 0, RST, &[]), 2).expect("ingest");
+    t.ingest(&client_seg(9, SYN, &[]), 3).expect("ingest");
+    let f = t.flows().find(|f| f.key.protocol == PROTO_TCP).expect("flow");
+    assert_eq!(f.responder, ep(TLS_SERVER, 443));
+    assert_eq!(f.dns_name, None);
+    assert_eq!(f.name, FlowName::Unknown);
+}

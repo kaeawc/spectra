@@ -1,9 +1,9 @@
 //! A bounded address-to-name cache filled from DNS answers.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::IpAddr;
 
-use crate::dns::{DnsData, DnsMessage};
+use crate::dns::{DnsData, DnsMessage, DnsRecord};
 
 /// Maps an address to the name that was asked for when it was answered. Full means the oldest
 /// insertion goes (first in, first out); answering an address again updates its name in place.
@@ -48,15 +48,17 @@ impl NameCache {
         self.order.push_back(addr);
     }
 
-    /// Records every A and AAAA answer of a response under the first question's name, so an
-    /// address reached through a CNAME chain is labelled with the name the client asked for.
-    /// Returns how many addresses were recorded.
+    /// Records the A and AAAA answers for the first question's name, or for a name its CNAME
+    /// chain reaches, under the question's name, so an address reached through a CNAME is
+    /// labelled with the name the client asked for. Answers for other owners (an AXFR's zone
+    /// records, say) are skipped. Returns how many addresses were recorded.
     pub fn record(&mut self, msg: &DnsMessage) -> usize {
         let Some(asked) = msg.questions.first().filter(|_| msg.is_response && msg.rcode == 0) else {
             return 0;
         };
+        let owners = cname_chain(&asked.name, &msg.answers);
         let mut n = 0;
-        for answer in &msg.answers {
+        for answer in msg.answers.iter().filter(|a| owners.contains(a.name.as_str())) {
             let addr: IpAddr = match answer.data {
                 DnsData::A(a) => a.into(),
                 DnsData::Aaaa(a) => a.into(),
@@ -68,3 +70,26 @@ impl NameCache {
         n
     }
 }
+
+/// `asked` and every name its CNAME records reach, in any answer order.
+fn cname_chain<'a>(asked: &'a str, answers: &'a [DnsRecord]) -> HashSet<&'a str> {
+    let mut targets: HashMap<&str, Vec<&str>> = HashMap::new();
+    for a in answers {
+        if let DnsData::Cname(t) = &a.data {
+            targets.entry(a.name.as_str()).or_default().push(t.as_str());
+        }
+    }
+    let mut seen = HashSet::from([asked]);
+    let mut todo = vec![asked];
+    while let Some(name) = todo.pop() {
+        for &t in targets.get(name).into_iter().flatten() {
+            if seen.insert(t) {
+                todo.push(t);
+            }
+        }
+    }
+    seen
+}
+
+#[cfg(test)]
+mod tests;

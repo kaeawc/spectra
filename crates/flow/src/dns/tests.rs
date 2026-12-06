@@ -81,3 +81,45 @@ fn every_prefix_is_safe() {
         assert!(parse_dns(&m[..n]).is_err(), "prefix {n} parsed");
     }
 }
+
+fn name_of(labels: &[usize]) -> Vec<u8> {
+    let mut m = header(1);
+    for &n in labels {
+        m.push(n as u8);
+        m.extend(std::iter::repeat_n(b'a', n));
+    }
+    m.extend_from_slice(&[0, 0, 1, 0, 1]);
+    m
+}
+
+#[test]
+fn the_name_limit_counts_the_root_label() {
+    // 64 * 3 + 62 + the root octet = 255: the longest legal name.
+    assert!(parse_dns(&name_of(&[63, 63, 63, 61])).is_ok());
+    // 256 octets with the root.
+    assert_eq!(parse_dns(&name_of(&[63, 63, 63, 62])), Err(DnsError::NameTooLong));
+}
+
+/// A response with one question and `records` (already encoded) as its answers.
+fn response(answers: u16, records: &[u8]) -> Vec<u8> {
+    let mut m = vec![0, 1, 0x81, 0x80, 0, 1];
+    m.extend_from_slice(&answers.to_be_bytes());
+    m.extend_from_slice(&[0, 0, 0, 0]);
+    m.extend_from_slice(&[1, b'a', 0, 0, 1, 0, 1]);
+    m.extend_from_slice(records);
+    m
+}
+
+#[test]
+fn a_cname_must_fill_its_rdlength() {
+    // A zero-length CNAME followed by an A record: the name would be read from the A's owner.
+    let mut rr = vec![0xc0, 12, 0, 5, 0, 1, 0, 0, 0, 1, 0, 0];
+    rr.extend_from_slice(&[1, b'b', 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 4, 192, 0, 2, 1]);
+    assert_eq!(parse_dns(&response(2, &rr)), Err(DnsError::RdataLength));
+    // RDLENGTH longer than the name.
+    let rr = [0xc0, 12, 0, 5, 0, 1, 0, 0, 0, 1, 0, 4, 1, b'b', 0, 0];
+    assert_eq!(parse_dns(&response(1, &rr)), Err(DnsError::RdataLength));
+    // Exact, and a pointer to the question is still allowed.
+    let rr = [0xc0, 12, 0, 5, 0, 1, 0, 0, 0, 1, 0, 2, 0xc0, 12];
+    assert_eq!(parse_dns(&response(1, &rr)).expect("parse").answers[0].data, DnsData::Cname("a".into()));
+}

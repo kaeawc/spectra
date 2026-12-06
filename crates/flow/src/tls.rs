@@ -76,6 +76,51 @@ pub fn handshake_record_len(payload: &[u8]) -> Option<usize> {
     Some(5 + usize::from(be16(payload, 3)?))
 }
 
+/// How far a byte stream of TLS records gets towards one whole handshake message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Records {
+    /// The stream so far could still hold a handshake; it needs at least this many bytes.
+    Partial(usize),
+    /// The handshake message (type, 24-bit length, body), gathered from one or more records,
+    /// and the stream bytes those records took.
+    Complete(Vec<u8>, usize),
+    /// The stream is not handshake records.
+    NotHandshake,
+}
+
+/// Gathers the first handshake message from a stream of handshake records, which may split it
+/// across records (RFC 8446 5.1). A record header cut short by the end of the stream is
+/// `Partial`, not `NotHandshake`.
+pub(crate) fn handshake_from_records(stream: &[u8]) -> Records {
+    let mut handshake = Vec::new();
+    let mut at = 0;
+    while !handshake_complete(&handshake) {
+        let rest = stream.get(at..).unwrap_or_default();
+        if !may_start_record(rest) {
+            return Records::NotHandshake;
+        }
+        let Some(len) = handshake_record_len(rest) else {
+            return Records::Partial(at + 5);
+        };
+        let Some(body) = rest.get(5..len) else {
+            return Records::Partial(at + len);
+        };
+        handshake.extend_from_slice(body);
+        at += len;
+    }
+    Records::Complete(handshake, at)
+}
+
+fn may_start_record(rest: &[u8]) -> bool {
+    rest.first().is_none_or(|&t| t == CONTENT_HANDSHAKE) && rest.get(1).is_none_or(|&v| v == 3)
+}
+
+fn handshake_complete(handshake: &[u8]) -> bool {
+    let Some(len) = handshake.get(1..4) else { return false };
+    let len = usize::from(len[0]) << 16 | usize::from(len[1]) << 8 | usize::from(len[2]);
+    handshake.len() >= 4 + len
+}
+
 /// Parses a ClientHello from a TLS record (content type, version, length, then the handshake).
 pub fn parse_client_hello_record(record: &[u8]) -> Result<ClientHello, TlsError> {
     let len = handshake_record_len(record).ok_or(TlsError::NotClientHello)?;
