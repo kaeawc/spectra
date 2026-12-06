@@ -3,7 +3,7 @@
 // Ed25519 from fixed seeds (deterministic signatures), serials and times are fixed, and the
 // leaf's subjectAltName is written by hand so it can hold what crypto/x509 would not emit.
 // It writes case inputs (case.json) only. The expected output (expected.stdout/expected.exit) is
-// what the Rust replay prints (crates/cli/tests/contract/network.rs, verifying with rustls-webpki
+// what the Rust replay prints (crates/host/tests/x509_verify_names.rs, verifying with rustls-webpki
 // since #1153); re-record those from the replay, not from Go's verifier.
 // Run with Go 1.26: go run scripts/record_x509verify_names.go contract/cases/x509-verify-names
 package main

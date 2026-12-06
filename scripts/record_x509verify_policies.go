@@ -3,7 +3,7 @@
 // Keys are Ed25519 from fixed seeds (deterministic signatures), serials and times are fixed, and
 // the extensions crypto/x509 does not emit are written by hand.
 // It writes case inputs (case.json) only. The expected output (expected.stdout/expected.exit) is
-// what the Rust replay prints (crates/cli/tests/contract/network.rs, verifying with rustls-webpki
+// what the Rust replay prints (crates/host/tests/x509_verify_policies.rs, verifying with rustls-webpki
 // since #1153); re-record those from the replay, not from Go's verifier.
 // Run with Go 1.26: go run scripts/record_x509verify_policies.go contract/cases/x509-verify-policies
 package main
