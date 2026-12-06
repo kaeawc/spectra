@@ -300,6 +300,7 @@ pub(crate) fn scan_keywords(dsn: &str) -> Vec<KeywordToken<'_>> {
 }
 
 /// A keyword value as libpq reads it: quotes dropped and backslash escapes resolved.
+#[cfg(feature = "db")]
 pub(crate) fn unquote_keyword_value(raw: &str) -> String {
     let (quoted, body) = match raw.strip_prefix('\'') {
         Some(rest) => (true, rest),
