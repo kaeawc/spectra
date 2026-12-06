@@ -120,6 +120,9 @@ pub struct Packet<'a> {
 }
 
 /// Decodes a raw IPv4 or IPv6 packet. Trailing bytes past the header's length are ignored.
+///
+/// The whole packet must be present: a pcap record cut short by its snaplen fails with
+/// [`DecodeError::Truncated`], so replay captures taken without a snaplen limit (`tcpdump -s 0`).
 pub fn decode_ip(bytes: &[u8]) -> Result<Packet<'_>, DecodeError> {
     let first = u8_at(bytes, 0).ok_or(DecodeError::Empty)?;
     match first >> 4 {
@@ -163,7 +166,8 @@ fn decode_ipv6(b: &[u8]) -> Result<Packet<'_>, DecodeError> {
 
 /// Follows the extension-header chain to the upper-layer header.
 fn ipv6_chain(mut next: u8, mut rest: &[u8]) -> Result<Transport<'_>, DecodeError> {
-    for _ in 0..MAX_EXTENSION_HEADERS {
+    // One pass per extension header, plus the pass that reaches the upper-layer header.
+    for _ in 0..=MAX_EXTENSION_HEADERS {
         match next {
             IPV6_HOP_BY_HOP | IPV6_ROUTING | IPV6_DEST_OPTS | IPV6_AUTH => {
                 (next, rest) = ipv6_skip(next, rest)?;

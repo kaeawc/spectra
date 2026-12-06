@@ -64,6 +64,15 @@ fn ipv6_extension_chain_is_bounded() {
 }
 
 #[test]
+fn ipv6_eight_extension_headers_are_followed() {
+    let mut rest: Vec<u8> = (0..7).flat_map(|_| [60u8, 0, 1, 4, 0, 0, 0, 0]).collect();
+    rest.extend_from_slice(&[59, 0, 1, 4, 0, 0, 0, 0]);
+    rest.extend_from_slice(b"x");
+    let pkt = support::ipv6(V6_CLIENT, V6_SERVER, 60, &rest);
+    assert_eq!(decode_ip(&pkt).expect("decode").transport, Transport::Other { protocol: 59, payload: b"x" });
+}
+
+#[test]
 fn errors_not_panics() {
     assert_eq!(decode_ip(&[]), Err(DecodeError::Empty));
     assert_eq!(decode_ip(&[0x50]), Err(DecodeError::UnknownVersion(5)));
