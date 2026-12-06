@@ -473,12 +473,15 @@ jobs:
       - check-licenses
       - codeql-analysis
       - complexity
+      - core-boundary
       - linux-distros
       - linux-systemd
+      - mcp-stdio-linux
       - security
       - static-analysis
       - test
       - test-linux
+      - validate-workflows
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

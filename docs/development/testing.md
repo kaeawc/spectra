@@ -137,9 +137,10 @@ failure still fails the job immediately.
 The `green-main` ruleset blocks a merge to `main` until its required checks
 pass. `ci.yml`'s `ci-ok` job is the stable one to require: it needs `test`,
 `test-linux`, every `linux-distros` matrix entry, `linux-systemd`,
-`complexity`, `static-analysis`, `security`, `check-licenses` and
-`codeql-analysis`, and fails unless each of them succeeded (a skip counts as
-a failure). Keep `docs` required on its own, because `scripts/ci-backend.sh`
+`complexity`, `static-analysis`, `security`, `check-licenses`,
+`codeql-analysis`, `core-boundary`, `validate-workflows` and every
+`mcp-stdio-linux` matrix entry, and fails unless each of them succeeded (a
+skip counts as a failure). Keep `docs` required on its own, because `scripts/ci-backend.sh`
 moves that check between GitHub and Buildkite. `JUnit Test Report` and
 `CodeQL` are reported by apps, not jobs, so the gate does not cover them.
 
