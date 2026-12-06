@@ -217,3 +217,56 @@ fn documented_example_host_matches() {
     assert!(!d.trackers_for_domain("googleads.g.doubleclick.net").is_empty());
     assert!(d.trackers_for_domain("googleads.g.doubleclick.net.attacker.example").is_empty());
 }
+
+#[test]
+fn lookups_return_id_order_for_unsorted_input() {
+    let json = r#"[
+{"id":9,"name":"Nine","categories":["Analytics"],"website":"","code_signature":"","network_signature":"shared\\.example","creation_date":"2020-01-01"},
+{"id":2,"name":"Two","categories":["Analytics"],"website":"","code_signature":"","network_signature":"shared\\.example","creation_date":"2020-01-01"}
+]"#;
+    let d = match Dataset::parse(json, FIXTURE_PROVENANCE) {
+        Ok(d) => d,
+        Err(e) => panic!("parse: {e}"),
+    };
+    assert_eq!(ids(&d.trackers_for_domain("shared.example")), [2, 9]);
+}
+
+#[test]
+fn a_default_package_descriptor_normalizes() {
+    assert_eq!(normalize_class("LFoo;").as_deref(), Some("Foo"));
+    assert_eq!(normalize_class("Lcom/example/Foo;").as_deref(), Some("com.example.Foo"));
+    assert_eq!(normalize_class("Lcom.example.Foo").as_deref(), Some("Lcom.example.Foo"));
+    assert_eq!(normalize_class("LFoo").as_deref(), Some("LFoo"));
+}
+
+#[test]
+fn code_signature_dots_are_literal() {
+    let d = fixture();
+    assert_eq!(ids(&d.trackers_for_classes(["com.example.ads.Banner"])), [1]);
+    // `com.example.ads.` ends in a package dot, not any character.
+    assert!(d.trackers_for_classes(["com.example.adsfoo.Banner"]).is_empty());
+    // Inner dots are literal too.
+    assert!(d.trackers_for_classes(["comXexampleXads.Banner"]).is_empty());
+}
+
+#[test]
+fn network_signature_dots_between_labels_are_literal() {
+    let json = r#"[
+{"id":1,"name":"Prebid","categories":["Advertisement"],"website":"","code_signature":"","network_signature":".prebid.org|api.factual.com","creation_date":"2020-01-01"}
+]"#;
+    let d = match Dataset::parse(json, FIXTURE_PROVENANCE) {
+        Ok(d) => d,
+        Err(e) => panic!("parse: {e}"),
+    };
+    assert_eq!(ids(&d.trackers_for_domain("prebid.org")), [1]);
+    assert_eq!(ids(&d.trackers_for_domain("cdn.prebid.org")), [1]);
+    assert_eq!(ids(&d.trackers_for_domain("api.factual.com")), [1]);
+    assert!(d.trackers_for_domain("prebidXorg").is_empty());
+    assert!(d.trackers_for_domain("apiXfactual.com").is_empty());
+}
+
+#[test]
+fn alternatives_split_outside_nested_classes() {
+    assert_eq!(split_alternatives(r"[a[b]|c]|ok\.example"), [r"[a[b]|c]", r"ok\.example"]);
+    assert_eq!(split_alternatives(r"a\|b|c"), [r"a\|b", "c"]);
+}
