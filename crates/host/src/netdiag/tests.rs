@@ -86,7 +86,11 @@ fn hostname_errors_follow_go_texts() {
 /// Verifies the named chain with rustls-webpki at the contract cases' clock and zone, against the
 /// roots the sweep trusts.
 fn webpki_chain(chain: &[&str], host: &str) -> Result<(), String> {
-    let roots: Vec<Vec<u8>> = ["root", "edge-root", "old-root"].iter().map(|n| cert(n).raw).collect();
+    webpki_chain_under(&["root", "edge-root", "old-root"], chain, host)
+}
+
+fn webpki_chain_under(roots: &[&str], chain: &[&str], host: &str) -> Result<(), String> {
+    let roots: Vec<Vec<u8>> = roots.iter().map(|n| cert(n).raw).collect();
     let tz = TimeZone::fixed(Offset::from_seconds(-21600).expect("offset"));
     let probes = FixedProbes { roots, ..FixedProbes::default() };
     let chain: Vec<Certificate> = chain.iter().map(|n| cert(n)).collect();
@@ -136,6 +140,45 @@ fn webpki_differs_from_go_on_edge_chains() {
         webpki_chain(&["api", "issuing-fake-ec"], "x.cdn.example.test"),
         Err("x509: certificate signed by unknown authority".into())
     );
+}
+
+/// webpki rejects a CA leaf or a leaf without serverAuth before it looks for an anchor; when the
+/// chain reaches no trusted root it is still an unknown authority, so interception is flagged.
+#[test]
+fn untrusted_leaf_failures_read_as_unknown_authority() {
+    let unknown = || Err("x509: certificate signed by unknown authority".into());
+    // A self-signed CA:TRUE leaf (`openssl req -x509`) nobody trusts.
+    assert_eq!(webpki_chain(&["zscaler-root"], "intercept.example.test"), unknown());
+    assert_eq!(webpki_chain_under(&["root"], &["caleaf"], "caleaf.example.test"), unknown());
+    // A leaf without serverAuth under an untrusted issuer.
+    assert_eq!(webpki_chain_under(&["root", "old-root"], &["eku-leaf", "eku-ca"], "eku.example.test"), unknown());
+    // Reaching a trusted root keeps webpki's own reason.
+    assert_eq!(webpki_chain(&["caleaf"], "caleaf.example.test"), Err("x509: a CA certificate is used as the leaf".into()));
+    assert_eq!(
+        webpki_chain(&["eku-leaf", "eku-ca"], "eku.example.test"),
+        Err("x509: certificate specifies an incompatible key usage".into())
+    );
+    let roots: Vec<Vec<u8>> = ["root", "edge-root", "old-root"].iter().map(|n| cert(n).raw).collect();
+    assert!(verify::reaches_root(&[cert("caleaf")], &roots));
+    assert!(verify::reaches_root(&[cert("root")], &roots));
+    // An issuer name alone is not enough: the signature has to verify under the root's key.
+    let mut forged = cert("caleaf");
+    *forged.signature.last_mut().expect("signature") ^= 1;
+    assert!(!verify::reaches_root(&[forged], &roots));
+}
+
+#[test]
+fn name_mismatch_lists_the_leafs_own_sans() {
+    let mut leaf = cert("api");
+    leaf.ip_addresses = vec!["2001:db8:0:0:1:0:0:1".parse().expect("ip"), "2001:db8::".parse().expect("ip"), "::1".parse().expect("ip")];
+    leaf.email_addresses = vec!["ops@example.test".into()];
+    assert_eq!(
+        verify::name_mismatch(&leaf, "x.test"),
+        "x509: certificate is valid for api.example.test, *.cdn.example.test, 2001:db8::1:0:0:1, 2001:db8::, ::1, not x.test"
+    );
+    leaf.dns_names.clear();
+    leaf.ip_addresses.clear();
+    assert_eq!(verify::name_mismatch(&leaf, "[::1]"), "x509: certificate is not valid for any names, but wanted to match ::1");
 }
 
 /// Name constraints, the path length limit and extended key usage nesting.

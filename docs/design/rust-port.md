@@ -184,5 +184,6 @@ Divergences no case shows:
   roots, with rustls-webpki instead of a port of Go's `Certificate.Verify` (#1153, #987); macOS
   keeps the platform verifier. The verdicts and `trust_error` texts the `network-diagnose`,
   `x509-verify-names` and `x509-verify-policies` cases record are webpki's: the path is checked
-  before the host name, an expired root still anchors, a CA certificate is never the leaf,
-  certificate policies are not evaluated, and email and URI name constraints fail closed.
+  before the host name, an expired root still anchors, a CA certificate is never the leaf (a
+  chain that reaches no trusted root still reads as an unknown authority), certificate
+  policies are not evaluated, and email and URI name constraints fail closed.

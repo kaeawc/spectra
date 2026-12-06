@@ -14,7 +14,7 @@ use rustls::client::danger::ServerCertVerifier;
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use webpki::{EndEntityCert, KeyUsage, anchor_from_trusted_cert};
 
-use super::x509::{Certificate, ip_string};
+use super::x509::{Certificate, check_signature, ip_string};
 
 /// Why a chain did not build.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,13 +162,61 @@ pub fn webpki_verify(roots: &[Vec<u8>], chain: &[Certificate], host: &str, now: 
     let text = |e: webpki::Error| webpki_text(&e, host, now, tz);
     let ee = EndEntityCert::try_from(&leaf_der).map_err(text)?;
     let at = UnixTime::since_unix_epoch(std::time::Duration::from_secs(u64::try_from(now.as_second()).unwrap_or(0)));
-    ee.verify_for_usage(webpki::ALL_VERIFICATION_ALGS, &anchors, &intermediates, at, KeyUsage::server_auth(), None, None).map_err(text)?;
+    ee.verify_for_usage(webpki::ALL_VERIFICATION_ALGS, &anchors, &intermediates, at, KeyUsage::server_auth(), None, None).map_err(|e| {
+        if leaf_rejected_before_anchor(&e) && !reaches_root(chain, roots) { text(webpki::Error::UnknownIssuer) } else { text(e) }
+    })?;
     if host.is_empty() {
         return Ok(());
     }
     let name = ServerName::try_from(host_candidate(host))
         .map_err(|_| format!("x509: cannot verify for {host}: not a DNS name or an IP address"))?;
-    ee.verify_is_valid_for_subject_name(&name).map_err(text)
+    ee.verify_is_valid_for_subject_name(&name).map_err(|e| match e {
+        webpki::Error::CertNotValidForName(_) => name_mismatch(leaf, host),
+        e => text(e),
+    })
+}
+
+/// The leaf checks webpki makes before it looks for a trust anchor, and Go made only on a built
+/// chain (extended key usage) or not at all (a CA as the leaf). On an untrusted chain they would
+/// hide that no root was reached.
+#[allow(deprecated)] // webpki still returns the context-free EKU variant in places
+fn leaf_rejected_before_anchor(e: &webpki::Error) -> bool {
+    use webpki::Error as E;
+    matches!(e, E::CaUsedAsEndEntity | E::RequiredEkuNotFound | E::RequiredEkuNotFoundContext(_) | E::EmptyEkuExtension)
+}
+
+/// Whether the presented chain, followed from the leaf through certificates whose issuer name
+/// matches and whose signature verifies, ends at one of `roots` (a root itself, or issued by one).
+pub(super) fn reaches_root(chain: &[Certificate], roots: &[Vec<u8>]) -> bool {
+    let roots: Vec<Certificate> = roots.iter().filter_map(|r| Certificate::parse(r).ok()).collect();
+    let Some(mut current) = chain.first() else { return false };
+    let mut used = vec![false; chain.len()];
+    used[0] = true;
+    for _ in 0..chain.len() {
+        if roots.iter().any(|r| r.raw == current.raw || issued_by(current, r)) {
+            return true;
+        }
+        let Some(i) = (0..chain.len()).find(|&i| !used[i] && issued_by(current, &chain[i])) else {
+            return false;
+        };
+        used[i] = true;
+        current = &chain[i];
+    }
+    false
+}
+
+fn issued_by(c: &Certificate, issuer: &Certificate) -> bool {
+    c.raw_issuer == issuer.raw_subject
+        && check_signature(c.signature_algorithm, &c.raw_tbs, &c.signature, &issuer.public_key, false).is_ok()
+}
+
+/// The leaf is not for `host`: its DNS and IP SANs, as the leaf itself holds them.
+pub(super) fn name_mismatch(leaf: &Certificate, host: &str) -> String {
+    let names: Vec<String> = leaf.dns_names.iter().cloned().chain(leaf.ip_addresses.iter().map(ip_string)).collect();
+    if names.is_empty() {
+        return format!("x509: certificate is not valid for any names, but wanted to match {}", host_candidate(host));
+    }
+    format!("x509: certificate is valid for {}, not {}", names.join(", "), host_candidate(host))
 }
 
 /// webpki's verification error as one line; `now` (the verification time) shows in `tz`, a
@@ -185,13 +233,8 @@ pub fn webpki_text(e: &webpki::Error, host: &str, now: Timestamp, tz: &TimeZone)
         E::CertNotValidYet { not_before, .. } => {
             format!("certificate is not yet valid: current time {} is before {}", rfc3339(now, tz), utc(not_before))
         }
-        E::CertNotValidForName(ctx) if ctx.presented.is_empty() => {
-            format!("certificate is not valid for any names, but wanted to match {}", host_candidate(host))
-        }
-        E::CertNotValidForName(ctx) => {
-            let names: Vec<&str> = ctx.presented.iter().map(|n| presented_name(n)).collect();
-            format!("certificate is valid for {}, not {}", names.join(", "), host_candidate(host))
-        }
+        // webpki_verify names the leaf's SANs; without the leaf, only the host.
+        E::CertNotValidForName(_) => format!("certificate is not valid for {}", host_candidate(host)),
         // An issuer matched by name whose key does not verify the signature: still no trusted path.
         E::InvalidSignatureForPublicKey => {
             "certificate signed by unknown authority (its signature does not verify with the issuer's key)".into()
@@ -211,14 +254,6 @@ pub fn webpki_text(e: &webpki::Error, host: &str, now: Timestamp, tz: &TimeZone)
         other => variant_words(other),
     };
     format!("x509: {text}")
-}
-
-/// webpki's `DnsName("a.test")` / `IpAddress(192.0.2.1)` → `a.test` / `192.0.2.1`.
-fn presented_name(n: &str) -> &str {
-    match (n.find('('), n.rfind(')')) {
-        (Some(open), Some(close)) if open < close => n[open + 1..close].trim_matches('"'),
-        _ => n,
-    }
 }
 
 /// `MalformedExtensions` → `malformed extensions`: a webpki error with no text of its own.
