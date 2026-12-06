@@ -297,6 +297,25 @@ fn a_trusted_self_signed_certificate_must_be_within_its_validity_period() {
 }
 
 #[test]
+fn pinned_leaf_must_allow_server_auth() {
+    use rustls::pki_types::{ServerName, UnixTime};
+
+    let name = ServerName::try_from("127.0.0.1").expect("name");
+    let now = UnixTime::since_unix_epoch(Duration::from_secs(1_900_000_000));
+    let check = |label: &str, pem: &str| {
+        let root = CaFile::with(label, pem);
+        let verifier = super::pg_tls::verifier_for_tests(root.path());
+        verifier.verify_server_cert(&CertificateDer::from(der(pem)), &[], &name, &[], now).map(|_| ())
+    };
+    let client = include_str!("testdata/pgtls/selfclientAuth.pem");
+    let server = include_str!("testdata/pgtls/selfserverAuth.pem");
+    assert!(matches!(check("eku-client", client), Err(rustls::Error::InvalidCertificate(rustls::CertificateError::InvalidPurpose))));
+    assert!(check("eku-server", server).is_ok());
+    // No ExtendedKeyUsage extension allows any use.
+    assert!(check("eku-none", SELF_SIGNED.0).is_ok());
+}
+
+#[test]
 fn disable_never_sends_an_ssl_request() {
     assert_eq!(select_one(Fake::default(), "sslmode=disable").expect("disable connects").len(), 1);
 }
