@@ -12,8 +12,8 @@ description = "Diagnosis-first JVM desktop app for Spectra, built with Rune"
 publish = false
 
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276", features = ["tooling"] }
-rune-kit = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276", default-features = false }
+rune = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55", features = ["tooling"] }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55", default-features = false }
 # The command layer (crates/cli), called in-process instead of running `spectra <command> --json`,
 # and the host collectors' types it answers in. Their dependencies resolve against the root
 # workspace, which excludes desktop/.
@@ -48,14 +48,14 @@ kae-spectra-sys = { path = "../crates/sys" }
 # Rune's vendored forks; Cargo doesn't inherit patches from a dependency. Keep every rev equal
 # to the rune rev above.
 [patch.crates-io]
-winit = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-parley_engine = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
-naga = { git = "https://github.com/anomalyco/rune", rev = "dacf5d89ba56939c5ff2565c7e6a2983f7f7e276" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d3654453f2eef44dc3a12bb22eae55" }
 
 # What ships (the release archives): slowest to build, smallest and fastest binary. The same
 # settings as the root workspace's `dist` profile, so a desktop archive is built like a CLI one.
