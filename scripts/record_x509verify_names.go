@@ -1,7 +1,10 @@
-// Records the x509-verify-names contract cases (#987): Certificate.Verify over a root, an
+// Records the x509-verify-names contract case inputs (#987): a root, an
 // intermediate with email and URI name constraints, and a leaf with email and URI SANs. Keys are
 // Ed25519 from fixed seeds (deterministic signatures), serials and times are fixed, and the
 // leaf's subjectAltName is written by hand so it can hold what crypto/x509 would not emit.
+// It writes case inputs (case.json) only. The expected output (expected.stdout/expected.exit) is
+// what the Rust replay prints (crates/cli/tests/contract/network.rs, verifying with rustls-webpki
+// since #1153); re-record those from the replay, not from Go's verifier.
 // Run with Go 1.26: go run scripts/record_x509verify_names.go contract/cases/x509-verify-names
 package main
 
@@ -139,14 +142,6 @@ func main() {
 		}
 		leaf := create(lt, inter, leafKey.Public().(ed25519.PublicKey), interKey)
 
-		roots, inters := x509.NewCertPool(), x509.NewCertPool()
-		roots.AddCert(root)
-		inters.AddCert(inter)
-		_, err := leaf.Verify(x509.VerifyOptions{Roots: roots, Intermediates: inters, CurrentTime: now, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}})
-		stdout, exit := "ok\n", "0\n"
-		if err != nil {
-			stdout, exit = "error: "+err.Error()+"\n", "1\n"
-		}
 		in, err := json.MarshalIndent(map[string]any{
 			"roots": []string{hex.EncodeToString(root.Raw)},
 			"chain": []string{hex.EncodeToString(leaf.Raw), hex.EncodeToString(inter.Raw)},
@@ -156,7 +151,5 @@ func main() {
 		caseDir := filepath.Join(dir, c.name)
 		must(os.MkdirAll(caseDir, 0o755))
 		must(os.WriteFile(filepath.Join(caseDir, "case.json"), append(in, '\n'), 0o644))
-		must(os.WriteFile(filepath.Join(caseDir, "expected.stdout"), []byte(stdout), 0o644))
-		must(os.WriteFile(filepath.Join(caseDir, "expected.exit"), []byte(exit), 0o644))
 	}
 }

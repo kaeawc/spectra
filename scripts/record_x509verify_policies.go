@@ -1,8 +1,10 @@
-// Records the x509-verify-policies contract cases (#987): Certificate.Verify for server auth
-// with no requested policies over chains whose certificates carry certificatePolicies,
-// policyMappings, policyConstraints and inhibitAnyPolicy, so policiesValid decides the verdict.
+// Records the x509-verify-policies contract case inputs (#987): chains whose certificates carry
+// certificatePolicies, policyMappings, policyConstraints and inhibitAnyPolicy.
 // Keys are Ed25519 from fixed seeds (deterministic signatures), serials and times are fixed, and
 // the extensions crypto/x509 does not emit are written by hand.
+// It writes case inputs (case.json) only. The expected output (expected.stdout/expected.exit) is
+// what the Rust replay prints (crates/cli/tests/contract/network.rs, verifying with rustls-webpki
+// since #1153); re-record those from the replay, not from Go's verifier.
 // Run with Go 1.26: go run scripts/record_x509verify_policies.go contract/cases/x509-verify-policies
 package main
 
@@ -241,29 +243,17 @@ func main() {
 			with(func(s *spec) { s.eku = []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth} })),
 	}
 	for _, c := range cases {
-		roots, inters := x509.NewCertPool(), x509.NewCertPool()
 		var rootHex, chainHex []string
 		for _, r := range c.roots {
-			roots.AddCert(r)
 			rootHex = append(rootHex, hex.EncodeToString(r.Raw))
 		}
-		for i, ch := range c.chain {
-			if i > 0 {
-				inters.AddCert(ch)
-			}
+		for _, ch := range c.chain {
 			chainHex = append(chainHex, hex.EncodeToString(ch.Raw))
-		}
-		_, err := c.chain[0].Verify(x509.VerifyOptions{Roots: roots, Intermediates: inters, CurrentTime: now, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}})
-		stdout, exit := "ok\n", "0\n"
-		if err != nil {
-			stdout, exit = "error: "+err.Error()+"\n", "1\n"
 		}
 		in, err := json.MarshalIndent(map[string]any{"roots": rootHex, "chain": chainHex, "now": now.Format(time.RFC3339)}, "", "  ")
 		must(err)
 		caseDir := filepath.Join(dir, c.name)
 		must(os.MkdirAll(caseDir, 0o755))
 		must(os.WriteFile(filepath.Join(caseDir, "case.json"), append(in, '\n'), 0o644))
-		must(os.WriteFile(filepath.Join(caseDir, "expected.stdout"), []byte(stdout), 0o644))
-		must(os.WriteFile(filepath.Join(caseDir, "expected.exit"), []byte(exit), 0o644))
 	}
 }
