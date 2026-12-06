@@ -17,7 +17,8 @@ use super::data::Data;
 ///
 /// - `count`: distinct trackers (Go `int`).
 /// - `names`: their names, in Exodus id order.
-/// - `categories`: Exodus category to distinct-tracker count (`Advertisement`: the ad networks).
+/// - `categories`: every Exodus category in the dataset to its distinct-tracker count, 0 when
+///   none matched (`Advertisement`: the ad networks).
 /// - `dataset_version`: the tracker list's version, for the finding's evidence.
 pub fn tracker_facts<'a, 'b>(
     dataset: &Dataset,
@@ -26,7 +27,10 @@ pub fn tracker_facts<'a, 'b>(
 ) -> Data {
     let summary = dataset.summarize(hosts, classes);
     let names = summary.trackers.iter().map(|t| Data::str(&t.name)).collect();
-    let categories = summary.category_counts().into_iter().map(|(k, n)| (k.to_string(), Data::Int(n as i64))).collect::<BTreeMap<_, _>>();
+    // Every category in the dataset is present, 0 when none match, so a rule comparing one never
+    // reads a missing key.
+    let categories =
+        dataset.categories().into_iter().map(|k| (k.to_string(), Data::Int(summary.count(k) as i64))).collect::<BTreeMap<_, _>>();
     let mut m = BTreeMap::new();
     m.insert("count".to_string(), Data::Int(summary.trackers.len() as i64));
     m.insert("names".to_string(), Data::List(names, "string"));

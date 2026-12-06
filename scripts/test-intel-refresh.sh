@@ -46,4 +46,20 @@ if bash "$HERE/intel-refresh.sh" --input "$FIX/trackers.json" --date 2026-01-02 
   echo "FAIL: a date without a time should fail"
   fail=1
 fi
+for bad in 2026-99-99T99:99:99Z 2026-02-30T00:00:00Z 2026-13-01T00:00:00Z 2025-02-29T00:00:00Z 2026-01-02T24:00:00Z 2026-01-02T03:60:05Z 2026-00-10T00:00:00Z; do
+  if bash "$HERE/intel-refresh.sh" --input "$FIX/trackers.json" --date "$bad" --out "$OUT" >/dev/null 2>&1; then
+    echo "FAIL: invalid date $bad should fail"
+    fail=1
+  else
+    echo "PASS: rejects $bad"
+  fi
+done
+for good in 2024-02-29T23:59:59Z 2026-12-31T00:00:00Z; do
+  if bash "$HERE/intel-refresh.sh" --input "$FIX/trackers.json" --date "$good" --out "$OUT" >/dev/null 2>&1; then
+    echo "PASS: accepts $good"
+  else
+    echo "FAIL: valid date $good should pass"
+    fail=1
+  fi
+done
 exit "$fail"

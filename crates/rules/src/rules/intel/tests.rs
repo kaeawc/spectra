@@ -57,3 +57,21 @@ fn a_cel_match_reads_the_facts() {
     let item = Data::Map([("trackers".to_string(), facts)].into_iter().collect(), "interface {}");
     assert_eq!(eval_bool(&m, &Activation::new(&BTreeMap::new()), Some(&item)), Some(true));
 }
+
+#[test]
+fn absent_categories_are_zero_not_missing() {
+    let d = dataset();
+    let facts = tracker_facts(&d, ["stats.example"], []);
+    let item = Data::Map([("trackers".to_string(), facts)].into_iter().collect(), "interface {}");
+    for (expr, want) in [
+        (r#"item.trackers.categories["Advertisement"] >= 4"#, false),
+        (r#"!(item.trackers.categories["Advertisement"] >= 4)"#, true),
+        (r#"item.trackers.categories["Analytics"] == 1"#, true),
+    ] {
+        let m = match compile(expr) {
+            Ok(m) => m,
+            Err(e) => panic!("compile: {e}"),
+        };
+        assert_eq!(eval_bool(&m, &Activation::new(&BTreeMap::new()), Some(&item)), Some(want), "{expr}");
+    }
+}

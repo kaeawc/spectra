@@ -34,6 +34,21 @@ case $date in
   [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z) ;;
   *) echo "intel-refresh: --date must be UTC RFC 3339 (YYYY-MM-DDTHH:MM:SSZ), got $date" >&2; exit 2 ;;
 esac
+valid_date() {
+  awk -v d="$1" 'BEGIN {
+    y = substr(d, 1, 4) + 0; m = substr(d, 6, 2) + 0; day = substr(d, 9, 2) + 0
+    h = substr(d, 12, 2) + 0; mi = substr(d, 15, 2) + 0; s = substr(d, 18, 2) + 0
+    dim = 31
+    if (m == 4 || m == 6 || m == 9 || m == 11) dim = 30
+    if (m == 2) dim = ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) ? 29 : 28
+    ok = m >= 1 && m <= 12 && day >= 1 && day <= dim && h <= 23 && mi <= 59 && s <= 60
+    exit ok ? 0 : 1
+  }'
+}
+if ! valid_date "$date"; then
+  echo "intel-refresh: --date is not a real calendar date and time, got $date" >&2
+  exit 2
+fi
 version=$(printf '%s' "${date%%T*}" | tr '-' '.')
 
 sha256() {

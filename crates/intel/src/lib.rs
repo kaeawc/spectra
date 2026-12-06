@@ -197,7 +197,9 @@ impl Dataset {
     }
 
     /// Compiles the signatures of `trackers`.
-    pub fn from_parts(trackers: Vec<Tracker>, provenance: Provenance) -> Dataset {
+    pub fn from_parts(mut trackers: Vec<Tracker>, provenance: Provenance) -> Dataset {
+        // Matcher owners are vector indices, so the order here is the id order lookups return.
+        trackers.sort_by_key(|t| t.id);
         let mut skipped = 0;
         let mut network = Vec::new();
         let mut code = Vec::new();
@@ -231,6 +233,14 @@ impl Dataset {
     /// Every tracker, in id order.
     pub fn trackers(&self) -> &[Tracker] {
         &self.trackers
+    }
+
+    /// Every category any tracker in the dataset has, sorted.
+    pub fn categories(&self) -> Vec<&str> {
+        let mut all: Vec<&str> = self.trackers.iter().flat_map(|t| t.categories.iter().map(String::as_str)).collect();
+        all.sort_unstable();
+        all.dedup();
+        all
     }
 
     /// Signature alternatives in the source that are not valid regular expressions, left out.
@@ -313,11 +323,12 @@ fn normalize_host(host: &str) -> Option<String> {
     (!h.is_empty()).then_some(h)
 }
 
-/// Dotted: `Lcom/example/Foo;` and `com/example/Foo` become `com.example.Foo`.
+/// Dotted: `Lcom/example/Foo;` and `com/example/Foo` become `com.example.Foo`; a default-package
+/// descriptor `LFoo;` becomes `Foo`. A dotted name is never a descriptor.
 fn normalize_class(class: &str) -> Option<String> {
     let c = class.trim();
     let c = match c.strip_prefix('L').and_then(|r| r.strip_suffix(';')) {
-        Some(inner) if inner.contains('/') => inner,
+        Some(inner) if !inner.is_empty() && !inner.contains('.') => inner,
         _ => c,
     };
     (!c.is_empty()).then(|| c.replace('/', "."))
@@ -333,6 +344,8 @@ fn ends_open(alt: &str) -> bool {
 /// leading bare `.` (`.chartbeat\.com`) is Exodus's "this domain or a subdomain", not a regex
 /// any-char; `.*`, `\.` and `^` starts are kept as written.
 fn anchor_network(alt: &str) -> String {
+    let alt = literal_dots(alt, false);
+    let alt = alt.as_str();
     let (left, alt) = match alt.strip_prefix('.') {
         Some(rest) if !rest.starts_with(['*', '+', '?']) => (r"(?:^|\.)", rest),
         _ if alt.starts_with("\\.") || alt.starts_with('.') || alt.starts_with('^') => ("", alt),
@@ -346,9 +359,40 @@ fn anchor_network(alt: &str) -> String {
 /// or `;`), except those starting with `.` (a package segment anywhere in the name). One that
 /// ends open or in `.` is already bounded.
 fn anchor_code(alt: &str) -> String {
+    let alt = literal_dots(alt, true);
+    let alt = alt.as_str();
     let left = if alt.starts_with('.') || alt.starts_with('^') { "" } else { "^" };
     let right = if ends_open(alt) { "" } else { r"(?:$|[.$;])" };
     format!("{left}(?:{alt}){right}")
+}
+
+/// Makes an unescaped `.` that Exodus means as a separator a literal dot: one outside a
+/// character class that follows a name character and is followed by another (`prebid.org`), or,
+/// with `terminal`, ends the alternative (`com.appsflyer.`). `.*`, `.+`, `.?`, a leading `.` and
+/// escaped dots are left as written. In the shipped data no code signature uses `.` as a
+/// wildcard.
+fn literal_dots(alt: &str, terminal: bool) -> String {
+    let chars: Vec<char> = alt.chars().collect();
+    let name = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
+    let (mut out, mut class_depth, mut escaped) = (String::with_capacity(alt.len() + 4), 0usize, false);
+    for (i, &ch) in chars.iter().enumerate() {
+        let literal =
+            ch == '.' && !escaped && class_depth == 0 && i > 0 && name(chars[i - 1]) && chars.get(i + 1).map_or(terminal, |n| name(*n));
+        if literal {
+            out.push('\\');
+        }
+        out.push(ch);
+        if escaped {
+            escaped = false;
+        } else if ch == '\\' {
+            escaped = true;
+        } else if ch == '[' {
+            class_depth += 1;
+        } else if ch == ']' {
+            class_depth = class_depth.saturating_sub(1);
+        }
+    }
+    out
 }
 
 /// Names a signature must not match all of: a pattern that does is match-everything.
@@ -377,10 +421,10 @@ fn matches_everything(re: &Regex) -> bool {
     re.is_match("") || PROBES.iter().all(|p| re.is_match(p))
 }
 
-/// Splits on `|` outside groups, character classes and escapes.
+/// Splits on `|` outside groups, character classes (which nest) and escapes.
 fn split_alternatives(signature: &str) -> Vec<&str> {
     let mut out = Vec::new();
-    let (mut depth, mut in_class, mut escaped, mut start) = (0usize, false, false, 0);
+    let (mut depth, mut class_depth, mut escaped, mut start) = (0usize, 0usize, false, 0);
     for (i, ch) in signature.char_indices() {
         if escaped {
             escaped = false;
@@ -388,11 +432,11 @@ fn split_alternatives(signature: &str) -> Vec<&str> {
         }
         match ch {
             '\\' => escaped = true,
-            '[' if !in_class => in_class = true,
-            ']' if in_class => in_class = false,
-            '(' if !in_class => depth += 1,
-            ')' if !in_class => depth = depth.saturating_sub(1),
-            '|' if !in_class && depth == 0 => {
+            '[' => class_depth += 1,
+            ']' => class_depth = class_depth.saturating_sub(1),
+            '(' if class_depth == 0 => depth += 1,
+            ')' if class_depth == 0 => depth = depth.saturating_sub(1),
+            '|' if class_depth == 0 && depth == 0 => {
                 out.push(signature[start..i].trim());
                 start = i + 1;
             }
