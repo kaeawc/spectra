@@ -1,0 +1,40 @@
+name: Cache prune
+
+# Deletes the Actions cache entries a newer save of the same key prefix on the same ref has
+# replaced (scripts/actions-cache-prune.sh, #1075), so superseded rust-cache copies do not push the
+# release-dist-* keys out of the 10 GB quota. Runs after each CI and Rust run on main (the only
+# runs that save), daily as a backstop, and on demand.
+on:
+  workflow_run:
+    workflows: [CI, Rust]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+# One at a time; a newer run waits for the running one rather than racing its deletes.
+concurrency:
+  group: cache-prune
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  prune:
+    # A pull request's run (even one from a fork's main) saves no cache entries.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write # deletes cache entries; nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/actions-cache-prune.sh
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/actions-cache-prune.sh --apply --repo "${{ github.repository }}"
