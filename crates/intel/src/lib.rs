@@ -15,20 +15,24 @@
 //! # Matching
 //!
 //! Exodus signatures are regular expressions, several joined with `|`. Each top-level
-//! alternative is compiled on its own; one that does not compile, or that matches the empty
-//! string (and so every name), is skipped and counted in [`Dataset::skipped_signatures`]. An
-//! empty alternative (a stray `|`) is ignored.
+//! alternative is compiled on its own; one that does not compile, or that matches every name
+//! (the empty string, or a set of probe names: `.`, `.+`, `.*`), is skipped and counted in
+//! [`Dataset::skipped_signatures`]. An empty alternative (a stray `|`) is ignored.
 //!
-//! Network signatures are matched against the lowercased hostname (a trailing dot dropped) on
-//! label boundaries: an alternative must start at the start of the hostname or just after a dot,
-//! and end at its end or just before a dot. So `example\.com` matches `example.com` and
-//! `cdn.example.com` but not `notexample.com` or `example.community`. An alternative that states
-//! its own boundary keeps it: one starting with `.`, `\.` or `^` gets no left anchor (`.*\.x\.com`,
-//! `\.x\.com`), and one ending with `.`, `*` or `$` gets no right anchor (`app-measurement\.`,
-//! `adservice\.google\..*`). An empty network signature matches no hostname.
+//! Network signatures name domains. They are matched against the lowercased hostname (a trailing
+//! dot dropped): an alternative must start at the start of the hostname or just after a dot, and
+//! end at the end of the hostname. So `example\.com` matches `example.com` and `cdn.example.com`
+//! but not `notexample.com`, `example.community` or `example.com.attacker.example`. An alternative
+//! that states its own boundary keeps it: one starting with `\.`, `.*` or `^` gets no left anchor
+//! (`.*\.x\.com`, `\.x\.com`), and one ending with `.`, `*`, `+` or `$` gets no right anchor
+//! (`alimama\.`, `adservice\.google\..*`). A leading bare `.` (`.chartbeat\.com`) means "this
+//! domain or a subdomain": it matches `chartbeat.com` and `x.chartbeat.com`, not
+//! `notchartbeat.com`. An empty network signature matches no hostname.
 //!
 //! Code signatures are package prefixes (`com.google.firebase.analytics.`), matched from the
-//! start of a dotted class name; an alternative starting with `.` (`.tealium.`) is searched
+//! start of a dotted class name and ending at a package boundary (the end of the name, `.`, `$`
+//! or `;`) unless the signature itself ends open or in `.`: `com.tune` matches `com.tune.Foo`
+//! but not `com.tunein.radio`. An alternative starting with `.` (`.tealium.`) is searched
 //! anywhere in the name, as Exodus writes those to match a package segment. Class names may be
 //! given dotted (`com.example.Foo`), slashed (`com/example/Foo`) or as dex descriptors
 //! (`Lcom/example/Foo;`).
@@ -125,8 +129,8 @@ impl<'d> Summary<'d> {
 #[derive(Debug, Default)]
 struct Matcher {
     set: Option<RegexSet>,
-    /// The same patterns one by one, used when the combined set would not build.
-    each: Vec<Regex>,
+    /// The same patterns one by one with their owners, used when the combined set would not build.
+    each: Vec<(Regex, usize)>,
     owners: Vec<usize>,
 }
 
@@ -136,8 +140,9 @@ impl Matcher {
         let each = if set.is_some() {
             Vec::new()
         } else {
-            // Every pattern compiled on its own already (`compile_alternatives`).
-            patterns.iter().filter_map(|(_, p)| Regex::new(p).ok()).collect()
+            // Every pattern compiled on its own already (`compile_alternatives`); a failure here
+            // drops the pattern together with its owner.
+            patterns.iter().filter_map(|(owner, p)| Regex::new(p).ok().map(|re| (re, *owner))).collect()
         };
         Matcher { set, each, owners: patterns.into_iter().map(|(i, _)| i).collect() }
     }
@@ -151,9 +156,9 @@ impl Matcher {
                 }
             }
             None => {
-                for (re, &owner) in self.each.iter().zip(&self.owners) {
-                    if !hit[owner] && re.is_match(subject) {
-                        hit[owner] = true;
+                for (re, owner) in &self.each {
+                    if !hit[*owner] && re.is_match(subject) {
+                        hit[*owner] = true;
                     }
                 }
             }
@@ -318,18 +323,36 @@ fn normalize_class(class: &str) -> Option<String> {
     (!c.is_empty()).then(|| c.replace('/', "."))
 }
 
-/// Network alternatives match on hostname label boundaries unless they state their own.
+/// Whether `alt` ends open (a trailing `.`, `*`, `+` or `$` keeps what follows unconstrained).
+fn ends_open(alt: &str) -> bool {
+    alt.ends_with('.') || alt.ends_with('*') || alt.ends_with('+') || alt.ends_with('$')
+}
+
+/// Network signatures name whole domains: an alternative starts at the start of the hostname or
+/// just after a dot, and ends at the end of the hostname, unless it states its own boundary. A
+/// leading bare `.` (`.chartbeat\.com`) is Exodus's "this domain or a subdomain", not a regex
+/// any-char; `.*`, `\.` and `^` starts are kept as written.
 fn anchor_network(alt: &str) -> String {
-    let left = if alt.starts_with('.') || alt.starts_with("\\.") || alt.starts_with('^') { "" } else { r"(?:^|\.)" };
-    let right = if alt.ends_with('.') || alt.ends_with('*') || alt.ends_with('$') { "" } else { r"(?:$|\.)" };
+    let (left, alt) = match alt.strip_prefix('.') {
+        Some(rest) if !rest.starts_with(['*', '+', '?']) => (r"(?:^|\.)", rest),
+        _ if alt.starts_with("\\.") || alt.starts_with('.') || alt.starts_with('^') => ("", alt),
+        _ => (r"(?:^|\.)", alt),
+    };
+    let right = if ends_open(alt) { "" } else { "$" };
     format!("(?i){left}(?:{alt}){right}")
 }
 
-/// Code alternatives are package prefixes, except those starting with `.` (a package segment
-/// anywhere in the name).
+/// Code alternatives are package prefixes ending at a package boundary (end of name, `.`, `$`
+/// or `;`), except those starting with `.` (a package segment anywhere in the name). One that
+/// ends open or in `.` is already bounded.
 fn anchor_code(alt: &str) -> String {
-    if alt.starts_with('.') || alt.starts_with('^') { format!("(?:{alt})") } else { format!("^(?:{alt})") }
+    let left = if alt.starts_with('.') || alt.starts_with('^') { "" } else { "^" };
+    let right = if ends_open(alt) { "" } else { r"(?:$|[.$;])" };
+    format!("{left}(?:{alt}){right}")
 }
+
+/// Names a signature must not match all of: a pattern that does is match-everything.
+const PROBES: [&str; 3] = ["a", "zz.example", "com.x.y"];
 
 /// The valid, non-empty alternatives of `signature`, each anchored, joined into one pattern;
 /// `None` when none is left. Invalid and match-everything alternatives are counted in `skipped`.
@@ -340,13 +363,18 @@ fn compile_alternatives(signature: &str, anchor: fn(&str) -> String, skipped: &m
             continue;
         }
         let pattern = anchor(alt);
-        // One that matches the empty string would match every name: as useless as invalid.
+        // One that matches the empty string, or every probe name, would match every name: as
+        // useless as invalid.
         match Regex::new(&pattern) {
-            Ok(re) if !re.is_match("") => kept.push(pattern),
+            Ok(re) if !matches_everything(&re) => kept.push(pattern),
             _ => *skipped += 1,
         }
     }
     (!kept.is_empty()).then(|| kept.join("|"))
+}
+
+fn matches_everything(re: &Regex) -> bool {
+    re.is_match("") || PROBES.iter().all(|p| re.is_match(p))
 }
 
 /// Splits on `|` outside groups, character classes and escapes.

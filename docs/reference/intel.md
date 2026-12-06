@@ -56,7 +56,7 @@ use spectra_intel::{Dataset, category};
 let data = Dataset::embedded(); // parsed and compiled once
 data.version();                 // "2026.12.06"
 data.provenance();              // source, licences, attribution, checksum
-data.trackers_for_domain("app-measurement.com");
+data.trackers_for_domain("googleads.g.doubleclick.net");
 data.trackers_for_classes(["com.google.firebase.analytics.FirebaseAnalytics"]);
 let s = data.summarize(hosts, classes);
 s.count(category::ADVERTISEMENT); // distinct ad networks
@@ -66,15 +66,21 @@ data.skipped_signatures();        // source regexes that did not compile
 
 Matching:
 
-- **Hostnames** are lowercased and matched against each network signature alternative on label
-  boundaries: `example\.com` matches `example.com` and `cdn.example.com`, not `notexample.com`
-  or `example.community`. An alternative that states its own boundary keeps it (`\.x\.com`,
-  `.*\.x\.com`, `adservice\.google\..*`). An empty network signature matches nothing.
+- **Hostnames** are lowercased and matched against each network signature alternative: it must
+  start at the start of the hostname or just after a dot, and end at the end of the hostname.
+  `example\.com` matches `example.com` and `cdn.example.com`, not `notexample.com`,
+  `example.community` or `example.com.attacker.example`. An alternative that states its own
+  boundary keeps it (`\.x\.com`, `.*\.x\.com`, `adservice\.google\..*`; a trailing `.`, `*`,
+  `+` or `$` leaves the end open). A leading bare `.` (`.chartbeat\.com`) means "this domain or a
+  subdomain", not a regex any-char. An empty network signature matches nothing.
 - **Class names** (dotted, slashed or dex descriptors) are matched against code signatures as
-  package prefixes from the start of the name; an alternative starting with `.` matches a package
-  segment anywhere. Parsing dex files is out of scope.
-- A signature alternative that is not a valid regular expression, or that matches the empty
-  string, is skipped and counted in `skipped_signatures()`; loading never panics.
+  package prefixes from the start of the name, ending at a package boundary (end of name, `.`,
+  `$`, `;`) unless the signature ends in `.`: `com.tune` matches `com.tune.Foo`, not
+  `com.tunein.radio`. An alternative starting with `.` matches a package segment anywhere. Parsing
+  dex files is out of scope.
+- A signature alternative that is not a valid regular expression, or that matches every name (the
+  empty string, or `.`, `.+`, `.*` alone), is skipped and counted in `skipped_signatures()`;
+  loading never panics.
 
 ## Rules
 

@@ -144,3 +144,76 @@ fn embedded_dataset_finds_well_known_sdks() {
     let ads = d.trackers_for_domain("googleads.g.doubleclick.net");
     assert!(ads.iter().any(|t| t.has_category(category::ADVERTISEMENT)), "{ads:?}");
 }
+
+fn one(net: &str, code: &str) -> Dataset {
+    let t = Tracker {
+        id: 1,
+        name: "T".into(),
+        categories: vec![],
+        website: String::new(),
+        code_signature: code.into(),
+        network_signature: net.into(),
+        creation_date: String::new(),
+    };
+    Dataset::from_parts(vec![t], Provenance::default())
+}
+
+#[test]
+fn leading_bare_dot_is_a_domain_boundary() {
+    let d = one(r".chartbeat\.com|.prebid.org", "");
+    assert_eq!(d.skipped_signatures(), 0);
+    assert_eq!(d.trackers_for_domain("chartbeat.com").len(), 1);
+    assert_eq!(d.trackers_for_domain("x.chartbeat.com").len(), 1);
+    assert_eq!(d.trackers_for_domain("prebid.org").len(), 1);
+    assert!(d.trackers_for_domain("notchartbeat.com").is_empty());
+}
+
+#[test]
+fn network_match_must_end_at_the_end_of_the_host() {
+    let d = one(r"googleads\.g\.doubleclick\.net|adservice\.google\..*|\.alimama\.", "");
+    assert_eq!(d.trackers_for_domain("googleads.g.doubleclick.net").len(), 1);
+    assert_eq!(d.trackers_for_domain("a.googleads.g.doubleclick.net").len(), 1);
+    assert!(d.trackers_for_domain("googleads.g.doubleclick.net.attacker.example").is_empty());
+    // Alternatives that end open stay open.
+    assert_eq!(d.trackers_for_domain("adservice.google.co.uk").len(), 1);
+    assert_eq!(d.trackers_for_domain("x.alimama.com").len(), 1);
+}
+
+#[test]
+fn code_prefix_ends_at_a_package_boundary() {
+    let d = one("", "com.tune|com.dotted.");
+    assert_eq!(d.trackers_for_classes(["com.tune"]).len(), 1);
+    assert_eq!(d.trackers_for_classes(["com.tune.Foo"]).len(), 1);
+    assert_eq!(d.trackers_for_classes(["com/tune/Foo$Inner"]).len(), 1);
+    assert_eq!(d.trackers_for_classes(["Lcom/tune;"]).len(), 1);
+    assert!(d.trackers_for_classes(["com.tunein.radio"]).is_empty());
+    assert_eq!(d.trackers_for_classes(["com.dotted.X"]).len(), 1);
+}
+
+#[test]
+fn bare_wildcards_are_skipped_as_match_everything() {
+    let d = one(r".|.+|.*|ok\.example", r".|.+|.*|com.ok");
+    assert_eq!(d.skipped_signatures(), 6);
+    assert!(d.trackers_for_domain("a").is_empty());
+    assert_eq!(d.trackers_for_domain("ok.example").len(), 1);
+    assert!(d.trackers_for_classes(["com.x.y"]).is_empty());
+    assert_eq!(d.trackers_for_classes(["com.ok.Y"]).len(), 1);
+}
+
+#[test]
+fn fallback_matcher_keeps_each_pattern_with_its_owner() {
+    // The invalid pattern keeps the combined set from building; the fallback drops it and must
+    // not shift the owners of the patterns after it.
+    let m = Matcher::build(vec![(0, "(".into()), (1, "a".into()), (2, "b".into())]);
+    assert!(m.set.is_none());
+    let mut hit = [false; 3];
+    m.mark("b", &mut hit);
+    assert_eq!(hit, [false, false, true]);
+}
+
+#[test]
+fn documented_example_host_matches() {
+    let d = Dataset::embedded();
+    assert!(!d.trackers_for_domain("googleads.g.doubleclick.net").is_empty());
+    assert!(d.trackers_for_domain("googleads.g.doubleclick.net.attacker.example").is_empty());
+}
