@@ -385,7 +385,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate is valid for 192.0.2.10, 2001:db8::10, not 192.0.2.11",
+            "trust_error": "x509: certificate is valid for api.example.test, *.cdn.example.test, 192.0.2.10, 2001:db8::10, not 192.0.2.11",
             "leaf_expires_in_days": 159
           }
         }
@@ -537,7 +537,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: a root or intermediate certificate is not authorized to sign for this name: DNS name \"blocked.ok.example.test\" is excluded by constraint \"blocked.ok.example.test\"",
+            "trust_error": "x509: a root or intermediate certificate is not authorized to sign for this name",
             "leaf_expires_in_days": 2961
           }
         }
@@ -604,7 +604,8 @@
             "signature_algorithm": "ECDSA-SHA256",
             "key_type": "ECDSA",
             "key_bits": 256,
-            "trust_valid": true,
+            "trust_valid": false,
+            "trust_error": "x509: a CA certificate is used as the leaf",
             "leaf_expires_in_days": 2961
           }
         }
@@ -676,7 +677,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate relies on legacy Common Name field, use SANs instead",
+            "trust_error": "x509: certificate is not valid for any names, but wanted to match cn-only.example.test",
             "leaf_expires_in_days": 190
           }
         }
@@ -752,7 +753,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate signed by unknown authority (possibly because of \"x509: signature algorithm specifies an RSA public key, but have public key of type *ecdsa.PublicKey\" while trying to verify candidate authority certificate \"Spectra Test\")",
+            "trust_error": "x509: certificate signed by unknown authority",
             "intercepted": true,
             "interception_reason": "chain does not validate to a trusted root",
             "leaf_expires_in_days": 159
@@ -1064,7 +1065,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: a root or intermediate certificate is not authorized to sign for this name: DNS name \"elsewhere.example.test\" is not permitted by any constraint",
+            "trust_error": "x509: a root or intermediate certificate is not authorized to sign for this name",
             "leaf_expires_in_days": 2961
           }
         }
@@ -1214,7 +1215,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is before 2027-01-01T12:00:00Z",
+            "trust_error": "x509: certificate is not yet valid: current time 2026-11-23T04:00:00-06:00 is before 2027-01-01T12:00:00Z",
             "leaf_expires_in_days": 404
           }
         }
@@ -1399,7 +1400,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2026-06-01T12:00:00Z",
+            "trust_error": "x509: certificate has expired: current time 2026-11-23T04:00:00-06:00 is after 2026-06-01T12:00:00Z",
             "leaf_expires_in_days": 98
           }
         }
@@ -1475,7 +1476,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate is valid for api.example.test, *.cdn.example.test, not mismatch.example.test",
+            "trust_error": "x509: certificate is valid for api.example.test, *.cdn.example.test, 192.0.2.10, 2001:db8::10, not mismatch.example.test",
             "leaf_expires_in_days": 159
           }
         }
@@ -1660,7 +1661,7 @@
             "key_type": "Ed25519",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2026-10-01T12:00:00Z",
+            "trust_error": "x509: certificate has expired: current time 2026-11-23T04:00:00-06:00 is after 2026-10-01T12:00:00Z",
             "leaf_expires_in_days": -52,
             "expiring_soon": true
           }
@@ -1726,8 +1727,7 @@
             "signature_algorithm": "ECDSA-SHA256",
             "key_type": "ECDSA",
             "key_bits": 256,
-            "trust_valid": false,
-            "trust_error": "x509: certificate has expired or is not yet valid: current time 2026-11-23T04:00:00-06:00 is after 2025-06-01T12:00:00Z",
+            "trust_valid": true,
             "leaf_expires_in_days": 2961
           }
         }
@@ -1794,7 +1794,9 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate is valid for api.example.test, *.cdn.example.test, not orphan.example.test",
+            "trust_error": "x509: certificate signed by unknown authority",
+            "intercepted": true,
+            "interception_reason": "chain does not validate to a trusted root",
             "leaf_expires_in_days": 159
           }
         }
@@ -2034,7 +2036,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate signed by unknown authority (possibly because of \"crypto/rsa: verification error\" while trying to verify candidate authority certificate \"Spectra Test\")",
+            "trust_error": "x509: certificate signed by unknown authority",
             "intercepted": true,
             "interception_reason": "chain does not validate to a trusted root",
             "leaf_expires_in_days": 159
@@ -2497,7 +2499,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate signed by unknown authority (possibly because of \"x509: ECDSA verification failure\" while trying to verify candidate authority certificate \"Spectra Edge CA\")",
+            "trust_error": "x509: certificate signed by unknown authority (its signature does not verify with the issuer's key)",
             "intercepted": true,
             "interception_reason": "chain does not validate to a trusted root",
             "leaf_expires_in_days": 2961

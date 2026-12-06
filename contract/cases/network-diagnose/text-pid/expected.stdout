@@ -27,7 +27,7 @@ endpoint probes (2):
   104.16.0.1 dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=fail(dial tcp 104.16.0.1:443: i/o timeout) tls=fail(EOF)
   2606:4700:4700::1111 dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler In… trust=UNTRUSTED trust_error=x509: cannot validate certificate for 2606:4700:4700::1111 … expires_in=7d intercepted=issuer matches known interception vendor: zscal…
+    tcp/443=ok tls=ok issuer=CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler In… trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority expires_in=7d intercepted=issuer matches known interception vendor: zscal…
 
 findings (6):
   [info] other process dominates current network throughput: pid=905 curl total=300500 B/s diagnosed_app_total=1000 B/s

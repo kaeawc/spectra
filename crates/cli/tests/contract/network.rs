@@ -4,7 +4,7 @@
 //!   `nettop`/`ss` runs (replayed in order, advancing the clock), pcap files, and recorded TCP
 //!   dials and TLS handshakes verified against recorded roots (the certificate reader's own
 //!   accept and reject set, `x509-parse/`, replays in `crates/host/tests/x509_parse.rs`, and
-//!   Go's verdicts on email and URI name constraints, `x509-verify-names/`, in
+//!   rustls-webpki's verdicts on email and URI name constraints, `x509-verify-names/`, in
 //!   `crates/host/tests/x509_verify_names.rs`, and on certificate policies,
 //!   `x509-verify-policies/`, in `crates/host/tests/x509_verify_policies.rs`).
 //! - `network-firewall/`, `network-capture-helper/` and `startup-system/`: the commands that go

@@ -1,1 +1,1 @@
-error: x509: a root or intermediate certificate is not authorized to sign for this name: URI with IP ("https://[2001:db8::1]:443/") cannot be matched against constraints
+error: x509: a root or intermediate certificate is not authorized to sign for this name

@@ -37,17 +37,17 @@ endpoint probes (33):
   192.0.2.10 dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=valid
   192.0.2.11 dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for 192.0.2.10, 2001:db8::10, no…
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for api.example.test, *.cdn.exam…
   api.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=valid
   blocked.ok.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=CN=Spectra Constrained CA,O=Spectra Test trust=UNTRUSTED trust_error=x509: a root or intermediate certificate is not authorized …
   caleaf.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=CN=Spectra Edge Root,O=Spectra Test trust=valid
+    tcp/443=ok tls=ok issuer=CN=Spectra Edge Root,O=Spectra Test trust=UNTRUSTED trust_error=x509: a CA certificate is used as the leaf
   cn-only.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate relies on legacy Common Name field, use S…
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is not valid for any names, but wanted to…
   ec-imposter.cdn.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority (possibly bec… intercepted=chain does not validate to a trusted root
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority intercepted=chain does not validate to a trusted root
   edge.cdn.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=valid
   eku.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
@@ -59,13 +59,13 @@ endpoint probes (33):
   fine.ok.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=CN=Spectra Constrained CA,O=Spectra Test trust=valid
   future.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired or is not yet valid: current …
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is not yet valid: current time 2026-11-23…
   handshake.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=0
     tcp/443=ok tls=fail(remote error: tls: handshake failure)
   intercept.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=CN=Zscaler Root CA,OU=Zscaler Inc.,O=Zscaler In… trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority expires_in=7d intercepted=issuer matches known interception vendor: zscal…
   legacy.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=CN=Spectra Old Issuing CA,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired or is not yet valid: current …
+    tcp/443=ok tls=ok issuer=CN=Spectra Old Issuing CA,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired: current time 2026-11-23T04:0…
   mismatch.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for api.example.test, *.cdn.exam…
   nodns.example.test dns=fail(dns status NXDOMAIN) status=NXDOMAIN dns_ms=4 trace_hops=2
@@ -73,11 +73,11 @@ endpoint probes (33):
   nonames.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is not valid for any names, but wanted to…
   old.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired or is not yet valid: current … expires_in=-52d
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired: current time 2026-11-23T04:0… expires_in=-52d
   oldroot.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=CN=Spectra Old Root,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate has expired or is not yet valid: current …
+    tcp/443=ok tls=ok issuer=CN=Spectra Old Root,O=Spectra Test trust=valid
   orphan.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate is valid for api.example.test, *.cdn.exam…
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority intercepted=chain does not validate to a trusted root
   pathlen.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=CN=Spectra PathLen Sub CA,O=Spectra Test trust=UNTRUSTED trust_error=x509: too many intermediates for path length constraint
   plain.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
@@ -85,7 +85,7 @@ endpoint probes (33):
   refused.example.test dns=fail(exit status 10) trace_hops=2
     tcp/443=fail(dial tcp 192.0.2.50:443: connect: conne…) tls=fail(dial tcp 192.0.2.50:443: connect: conne…)
   rsa-imposter.cdn.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority (possibly bec… intercepted=chain does not validate to a trusted root
+    tcp/443=ok tls=ok issuer=OU=Issuing,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority intercepted=chain does not validate to a trusted root
   selfsigned.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=CN=selfsigned.example.test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority intercepted=leaf certificate is self-signed
   slow.example.test dns=ok status=NOERROR dns_ms=812 trace_hops=2
@@ -99,7 +99,7 @@ endpoint probes (33):
   ss-sha512.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
     tcp/443=ok tls=ok issuer=CN=ss-sha512.example.test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority intercepted=leaf certificate is self-signed
   wrongkey.example.test dns=ok status=NOERROR dns_ms=23 trace_hops=2
-    tcp/443=ok tls=ok issuer=CN=Spectra Edge CA,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority (possibly bec… intercepted=chain does not validate to a trusted root
+    tcp/443=ok tls=ok issuer=CN=Spectra Edge CA,O=Spectra Test trust=UNTRUSTED trust_error=x509: certificate signed by unknown authority (its signatur… intercepted=chain does not validate to a trusted root
 
 findings (15):
   [info] matched app has no active network sockets

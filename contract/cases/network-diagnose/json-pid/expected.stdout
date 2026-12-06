@@ -301,7 +301,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: cannot validate certificate for 2606:4700:4700::1111 because it doesn't contain any IP SANs",
+            "trust_error": "x509: certificate signed by unknown authority",
             "intercepted": true,
             "interception_reason": "issuer matches known interception vendor: zscaler",
             "leaf_expires_in_days": 7,

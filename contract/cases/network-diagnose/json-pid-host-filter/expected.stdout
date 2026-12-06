@@ -259,7 +259,7 @@
             "key_type": "ECDSA",
             "key_bits": 256,
             "trust_valid": false,
-            "trust_error": "x509: certificate is valid for 192.0.2.10, 2001:db8::10, not 142.250.80.47",
+            "trust_error": "x509: certificate is valid for api.example.test, *.cdn.example.test, 192.0.2.10, 2001:db8::10, not 142.250.80.47",
             "leaf_expires_in_days": 159
           }
         }

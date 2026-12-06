@@ -4,16 +4,15 @@
 //! trust-store check for affected CAs.
 //!
 //! The network sits behind [`Probes`]: [`HostProbes`] is the real one (rustls with the ring
-//! provider; `rustls-platform-verifier` on macOS, Go's on-disk system roots and `gochain` on
-//! Linux); [`FixedProbes`] replays a recording and verifies
-//! against recorded roots with Go's own chain building (`gochain`). Certificates are decoded by
-//! hand ([`x509`]), with Go's parser checks and error texts, so names, keys and errors print as
-//! Go's `crypto/x509` and `pkix.Name` print them.
+//! provider; `rustls-platform-verifier` on macOS, Go's on-disk system roots verified with
+//! rustls-webpki on Linux); [`FixedProbes`] replays a recording and verifies against recorded
+//! roots with rustls-webpki. Certificates are decoded by hand ([`x509`]), with Go's parser checks
+//! and error texts, so names, keys and parse errors print as Go's `crypto/x509` and `pkix.Name`
+//! print them.
 
 mod chain;
 mod der;
 mod ecdsa;
-mod gochain;
 mod gourl;
 mod probe;
 mod sysroots;
@@ -34,7 +33,7 @@ pub use probe::{FixedProbes, Handshake, HostProbes, Probes, join_host_port};
 pub use truststore::{
     DARWIN_SYSTEM_ROOTS, LINUX_CA_BUNDLES, TrustStoreError, TrustStoreResult, check_trust_store, host_trust_findings, trust_store_findings,
 };
-pub use verify::{ChainError, go_verify, hostname_error, verify_hostname, webpki_chain};
+pub use verify::{ChainError, hostname_error, webpki_text, webpki_verify};
 
 use crate::cmdrun;
 use crate::gosort;

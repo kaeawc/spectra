@@ -612,6 +612,7 @@ dependencies = [
  "ring",
  "rustls",
  "rustls-platform-verifier",
+ "rustls-webpki",
  "serde",
  "serde_json",
  "spectra-contract",

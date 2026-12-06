@@ -22,49 +22,6 @@ pub(super) fn uri_host(raw: &str) -> Result<Vec<u8>, String> {
     Ok(host)
 }
 
-/// `URL.String()` of a URI that `url.Parse` accepted, as far as it differs from the input for
-/// a certificate's URI: the scheme lowercased. The re-escaping of the other parts is not mapped.
-pub(super) fn uri_string(raw: &str) -> String {
-    match get_scheme(raw) {
-        Ok((scheme, rest)) if !scheme.is_empty() => format!("{}:{rest}", scheme.to_ascii_lowercase()),
-        _ => raw.to_string(),
-    }
-}
-
-/// Whether `netip.ParseAddr(s)` succeeds.
-pub(super) fn is_ip_addr(s: &str) -> bool {
-    parse_addr(s.as_bytes()).is_ok()
-}
-
-/// `net.SplitHostPort(hostport)`: the host, or the `*net.AddrError` text.
-pub(super) fn split_host_port(hostport: &str) -> Result<&str, String> {
-    let err = |why: &str| Err(format!("address {hostport}: {why}"));
-    let Some(i) = hostport.rfind(':') else { return err("missing port in address") };
-    let (host, j, k) = if hostport.starts_with('[') {
-        let Some(end) = hostport.find(']') else { return err("missing ']' in address") };
-        if end + 1 == hostport.len() {
-            return err("missing port in address");
-        }
-        if end + 1 != i {
-            return err(if hostport.as_bytes()[end + 1] == b':' { "too many colons in address" } else { "missing port in address" });
-        }
-        (&hostport[1..end], 1, end + 1)
-    } else {
-        let host = &hostport[..i];
-        if host.contains(':') {
-            return err("too many colons in address");
-        }
-        (host, 0, 0)
-    };
-    if hostport[j..].contains('[') {
-        return err("unexpected '[' in address");
-    }
-    if hostport[k..].contains(']') {
-        return err("unexpected ']' in address");
-    }
-    Ok(host)
-}
-
 fn parse(raw: &str) -> Result<Vec<u8>, String> {
     if raw.bytes().any(|b| b < b' ' || b == 0x7f) {
         return Err("net/url: invalid control character in URL".into());
@@ -392,19 +349,6 @@ mod tests {
         assert_eq!(uri_host("//h/p").as_deref(), Ok(&b"h"[..]));
         assert_eq!(uri_host("ftp://a:1:2/").as_deref(), Ok(&b"a:1:2"[..]));
         assert_eq!(uri_host("http://[fe80::1%25en0]:1/").as_deref(), Ok(&b"[fe80::1%en0]:1"[..]));
-    }
-
-    #[test]
-    fn split_host_port_matches_go() {
-        assert_eq!(split_host_port("a:1"), Ok("a"));
-        assert_eq!(split_host_port("a:"), Ok("a"));
-        assert_eq!(split_host_port("[::1]:80"), Ok("::1"));
-        assert_eq!(split_host_port("a:b:1"), Err("address a:b:1: too many colons in address".into()));
-        assert_eq!(split_host_port("[::1]x:1"), Err("address [::1]x:1: missing port in address".into()));
-        assert_eq!(split_host_port("[::1]:1:2"), Err("address [::1]:1:2: too many colons in address".into()));
-        assert_eq!(split_host_port("a]:1"), Err("address a]:1: unexpected ']' in address".into()));
-        assert_eq!(uri_string("HTTPS://Example.test/p"), "https://Example.test/p");
-        assert_eq!(uri_string("*"), "*");
     }
 
     #[test]

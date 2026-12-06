@@ -70,6 +70,8 @@ saphyr-parser = { version = "0.4", default-features = false }
 # the hand-written certificate reader needs (crates/host netdiag).
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier = { version = "0.7", default-features = false }
+# Chain verification of recorded chains and Linux system roots (the same rustls-webpki rustls uses).
+rustls-webpki = { version = "0.103", default-features = false, features = ["ring", "alloc"] }
 ring = { version = "0.17", default-features = false }
 # `spectra db`'s own read-only wire clients for MySQL, MongoDB and Redis (crates/store dbwire, `db`
 # feature): SCRAM-SHA-1/256, mysql_native_password, caching_sha2_password and the MongoDB MD5
