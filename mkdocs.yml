@@ -165,6 +165,7 @@ nav:
       - Capabilities: reference/capabilities.md
       - Command result schemas: reference/command-schemas.md
       - Result schema: reference/result-schema.md
+      - Tracker intelligence: reference/intel.md
       - Glossary: reference/glossary.md
   - Development:
       - Building: development/building.md

@@ -102,6 +102,7 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 | `crates/rules/` | `kae-spectra-rules` | Recommendation rules (CEL, YAML), issues, playbooks, fleet |
 | `crates/flow/` | `kae-spectra-flow` | Raw IP packets to flows: IPv4/IPv6, TCP/UDP, DNS names, TLS SNI/ALPN/JA4, pcap reader; no I/O. Fuzz targets in `fuzz/` (own workspace) |
 | `crates/netcore/` | `kae-spectra-netcore` | Network analysis without I/O: X.509 reader, given-roots chain verification, chain analysis, DNS/TLS/HTTP parsers; builds for Android and iOS. `host::netdiag` and `host::netproto` re-export it |
+| `crates/intel/` | `kae-spectra-intel` | Tracker and SDK intelligence: the embedded Exodus Privacy tracker list (data is ODbL 1.0, see `data/PROVENANCE.json`), hostname and class-name lookups, category summaries; no I/O, builds for Android and iOS. Refresh with `scripts/intel-refresh.sh` |
 | `crates/daemon/` | `kae-spectra-daemon` | Per-user Unix-socket JSON-RPC daemon, typed client, hostwatch, peer UID checks |
 | `crates/helper/` | `kae-spectra-helper` | Privileged helper (`spectra-helper`), kept small |
 | `crates/release/` | `kae-spectra-release` | `spectra-release`: writes, signs and verifies the release manifest (release tooling, not shipped) |

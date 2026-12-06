@@ -1,0 +1,18 @@
+exodus-trackers.json in this directory is derived from the Exodus Privacy tracker database
+(https://exodus-privacy.eu.org, fetched from https://reports.exodus-privacy.eu.org/api/trackers;
+the retrieval time and checksum are in PROVENANCE.json).
+
+The database is made available under the Open Database License (ODbL) v1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Any rights in individual contents of the database are licensed under the Database Contents
+License (DbCL) v1.0:
+https://opendatacommons.org/licenses/dbcl/1-0/
+
+This file is a notice, not the licence text; the full texts are at the URLs above. The derived
+database (exodus-trackers.json, a normalized subset of the source fields) is offered under the
+same licence, ODbL 1.0. The rest of Spectra, including the code that reads this file, is MIT.
+
+Attribution: Tracker data from Exodus Privacy (https://exodus-privacy.eu.org), made available
+under the Open Database License (ODbL) 1.0; individual contents under the Database Contents
+License (DbCL) 1.0.

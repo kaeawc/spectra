@@ -1,0 +1,15 @@
+{
+  "dataset_version": "2026.12.06",
+  "source": "Exodus Privacy",
+  "url": "https://reports.exodus-privacy.eu.org/api/trackers",
+  "retrieved_at": "2026-12-06T23:00:24Z",
+  "licenses": [
+    "ODbL-1.0",
+    "DbCL-1.0"
+  ],
+  "license_file": "LICENSE-ODbL",
+  "attribution": "Tracker data from Exodus Privacy (https://exodus-privacy.eu.org), made available under the Open Database License (ODbL) 1.0; individual contents under the Database Contents License (DbCL) 1.0.",
+  "file": "exodus-trackers.json",
+  "tracker_count": 432,
+  "sha256": "104954e10cdc211053506b8a21d3f2c0ac476df538286c0d72245f488da0dd14"
+}

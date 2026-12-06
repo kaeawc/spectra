@@ -35,6 +35,7 @@ spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", versi
 spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0" }
 spectra-flow = { package = "kae-spectra-flow", path = "crates/flow", version = "0.3.0" }
 spectra-netcore = { package = "kae-spectra-netcore", path = "crates/netcore", version = "0.3.0" }
+spectra-intel = { package = "kae-spectra-intel", path = "crates/intel", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
