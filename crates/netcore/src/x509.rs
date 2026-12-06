@@ -17,7 +17,7 @@ use x509_cert::ext::pkix::{AuthorityKeyIdentifier, BasicConstraints, ExtendedKey
 use x509_cert::spki::AlgorithmIdentifierOwned;
 use x509_cert::time::Time;
 
-use super::ecdsa::{self, Curve, Hash};
+use crate::ecdsa::{self, Curve, Hash};
 
 /// A parsed certificate.
 #[derive(Clone, Debug)]

@@ -69,7 +69,7 @@ pub mod memtrace;
 pub mod mkdirall;
 pub mod netcap;
 pub mod netdiag;
-pub mod netproto;
+pub use spectra_netcore::netproto;
 pub mod netstate;
 pub mod nettop;
 pub mod orphans;

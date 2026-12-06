@@ -42,6 +42,8 @@ expect true true true false crates/flow/src/lib.rs
 expect true true true false crates/flow/fuzz/fuzz_targets/dns.rs
 expect true false true true Cargo.toml
 expect true true false true crates/store/src/lib.rs
+expect true true false true crates/netcore/src/x509.rs
+expect true true false true crates/netcore/Cargo.toml
 expect true true false true crates/macos/src/detect.rs
 expect true true false false crates/cli/src/lib.rs
 expect true true false false crates/protocol/src/lib.rs

@@ -34,6 +34,7 @@ spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3
 spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", version = "0.3.0" }
 spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0" }
 spectra-flow = { package = "kae-spectra-flow", path = "crates/flow", version = "0.3.0" }
+spectra-netcore = { package = "kae-spectra-netcore", path = "crates/netcore", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
@@ -73,6 +74,8 @@ rustls-platform-verifier = { version = "0.7", default-features = false }
 # Chain verification of recorded chains and Linux system roots (the same rustls-webpki rustls uses).
 rustls-webpki = { version = "0.103", default-features = false, features = ["ring", "alloc"] }
 ring = { version = "0.17", default-features = false }
+# The certificate, server-name and time types rustls-webpki takes (crates/netcore), without rustls.
+rustls-pki-types = { version = "1.16", default-features = false }
 # X.509 certificate decoding for `spectra network diagnose` (crates/host netdiag): RustCrypto's
 # DER types, on the const-oid the digest crates already bring.
 x509-cert = { version = "0.3", default-features = false }

@@ -59,7 +59,7 @@ The finding means the presented chain includes an affected CA. It does not
 mean the host is compromised. Fix: update the OS and browser trust stores, and
 reissue the certificate from an unaffected CA.
 
-The table is `internal/netdiag/affected_cas.json`, embedded at build time. Each
+The table is `crates/netcore/src/affected_cas.json`, embedded at build time. Each
 entry has a name, a certificate SHA-256 (`cert_sha256`, hex) and/or an SPKI pin
 (`spki_pin`, base64, same format as `leaf_spki_pin`), a role (`root` or
 `intermediate`), a primary-source URL, and the as-of date of that source. To

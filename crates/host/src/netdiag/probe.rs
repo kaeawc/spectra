@@ -24,26 +24,11 @@ use spectra_base::clock::Clock;
 use spectra_base::env::SystemEnv;
 use spectra_base::fs::OsFs;
 use spectra_base::hostos::Kind;
+use spectra_netcore::chain::Handshake;
+use spectra_netcore::hostport::join_host_port;
+use spectra_netcore::x509::Certificate;
 
-use super::x509::Certificate;
 use super::{sysroots, verify};
-
-/// What one TLS handshake attempt observed (Go's `netdiag.TLSHandshake`).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Handshake {
-    /// The TCP connect time before the handshake.
-    pub duration_ms: i64,
-    /// A dial or handshake failure before the certificate stage (Go's text); empty otherwise.
-    pub error: String,
-    /// The handshake stopped at certificate verification: the endpoint speaks TLS but its chain
-    /// did not validate, so the version is unknown.
-    pub unverified: bool,
-    /// The negotiated version (`0x0303`, `0x0304`).
-    pub version: u16,
-    pub alpn: String,
-    /// The presented chain (DER), leaf first.
-    pub chain: Vec<Vec<u8>>,
-}
 
 /// The network probes. Errors are Go's texts.
 pub trait Probes: Send + Sync {
@@ -55,11 +40,6 @@ pub trait Probes: Send + Sync {
     /// Verifies `chain` (leaf first) for `host` at `now` against the trust store of `os`; times
     /// in errors show in `tz`.
     fn verify(&self, os: Kind, chain: &[Certificate], host: &str, now: Timestamp, tz: &TimeZone) -> Result<(), String>;
-}
-
-/// Go's `net.JoinHostPort`.
-pub fn join_host_port(host: &str, port: i64) -> String {
-    if host.contains(':') { format!("[{host}]:{port}") } else { format!("{host}:{port}") }
 }
 
 /// A recording: dial errors by `host:port` (absent or empty means connected), handshakes by

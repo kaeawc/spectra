@@ -4,7 +4,7 @@
 // http/https): go run scripts/record_x509parse_names.go contract/cases/x509-parse
 //
 // It minted the inputs (case.json). Since #1153 the expected files record the Rust parser
-// (x509-cert), not Go: re-record them from crates/host/tests/x509_parse.rs, never from this script.
+// (x509-cert), not Go: re-record them from crates/netcore/tests/x509_parse.rs, never from this script.
 package main
 
 import (
