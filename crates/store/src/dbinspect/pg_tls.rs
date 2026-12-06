@@ -361,6 +361,10 @@ impl ServerCertVerifier for TrustedLeaf {
         if now > not_after {
             return Err(rustls::Error::InvalidCertificate(CertificateError::Expired));
         }
+        // Go's checkChainForKeyUsage for the one-certificate chain: no extension allows any use.
+        if server_auth_allowed(end_entity.as_ref()) == Some(false) {
+            return Err(rustls::Error::InvalidCertificate(CertificateError::InvalidPurpose));
+        }
         if self.check_name {
             let parsed = rustls::server::ParsedCertificate::try_from(end_entity)?;
             rustls::client::verify_server_name(&parsed, server_name)?;
@@ -422,6 +426,59 @@ fn validity(cert: &[u8]) -> Option<(i64, i64)> {
     let (t0, nb, rest) = der_element(validity)?;
     let (t1, na, _) = der_element(rest)?;
     Some((der_time(t0, nb)?, der_time(t1, na)?))
+}
+
+/// Whether the certificate's `ExtendedKeyUsage` permits server authentication: `serverAuth` or
+/// `anyExtendedKeyUsage`, or no such extension. `None` when the DER doesn't parse.
+fn server_auth_allowed(cert: &[u8]) -> Option<bool> {
+    const SERVER_AUTH: &[u8] = &[0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, 0x01];
+    const ANY: &[u8] = &[0x55, 0x1d, 0x25, 0x00];
+    let Some(value) = extension(cert, &[0x55, 0x1d, 0x25])? else { return Some(true) };
+    let (_, mut usages, _) = der_element(value)?;
+    // Go treats an empty sequence like no extension: nothing to cross out.
+    if usages.is_empty() {
+        return Some(true);
+    }
+    while !usages.is_empty() {
+        let (_, usage, tail) = der_element(usages)?;
+        usages = tail;
+        if usage == SERVER_AUTH || usage == ANY {
+            return Some(true);
+        }
+    }
+    Some(false)
+}
+
+/// The DER of the extension `oid`'s value (the content of its OCTET STRING): `Some(None)` when the
+/// certificate has no such extension, `None` when it doesn't parse.
+fn extension<'a>(cert: &'a [u8], oid: &[u8]) -> Option<Option<&'a [u8]>> {
+    let (_, cert, _) = der_element(cert)?;
+    let (_, tbs, _) = der_element(cert)?;
+    let (tag, _, mut rest) = der_element(tbs)?;
+    // Serial, signature, issuer, validity, subject, then the public key (after the optional version).
+    for _ in 0..if tag == 0xa0 { 5 } else { 4 } {
+        rest = der_element(rest)?.2;
+    }
+    rest = der_element(rest)?.2;
+    while !rest.is_empty() {
+        let (tag, content, tail) = der_element(rest)?;
+        rest = tail;
+        if tag != 0xa3 {
+            continue;
+        }
+        let (_, mut exts, _) = der_element(content)?;
+        while !exts.is_empty() {
+            let (_, ext, tail) = der_element(exts)?;
+            exts = tail;
+            let (_, id, fields) = der_element(ext)?;
+            if id == oid {
+                // An optional `critical` BOOLEAN precedes the OCTET STRING.
+                let (tag, first, after) = der_element(fields)?;
+                return Some(Some(if tag == 0x01 { der_element(after)?.1 } else { first }));
+            }
+        }
+    }
+    Some(None)
 }
 
 /// A `UTCTime` (`YYMMDDHHMMSSZ`) or `GeneralizedTime` (`YYYYMMDDHHMMSSZ`) as Unix seconds.

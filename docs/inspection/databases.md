@@ -152,6 +152,12 @@ specifications, and `relations` is honestly empty — MongoDB has no
 foreign keys, and application-level references are not discoverable from
 the catalog.
 
+MongoDB TLS follows mongo-go-driver v2.10.1: `tls=true` verifies the server against the
+system roots, or against `tlsCAFile` for a private CA, and `tlsCertificateKeyFile` supplies a
+client certificate. `tlsAllowInvalidCertificates` and `sslAllowInvalidCertificates` are not
+recognised and do not turn off verification; trust a self-signed server through `tlsCAFile`.
+Only `tlsInsecure` or `sslInsecure` skips verification.
+
 On redis, logical databases (db0..db15) play the role of schemas and
 generalized key patterns of tables: `schema` runs a bounded `SCAN` sample
 (up to 1000 keys) and buckets keys into templates like `session:*` with

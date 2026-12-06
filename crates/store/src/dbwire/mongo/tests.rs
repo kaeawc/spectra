@@ -718,3 +718,22 @@ fn a_ca_file_that_does_not_sign_the_server_fails_the_handshake() {
     let e = connect_fs(&dsn, Duration::from_secs(5), &tls_files()).err().expect("untrusted").to_string();
     assert!(e.contains("tls: invalid peer certificate"), "{e}");
 }
+
+#[test]
+fn tls_allow_invalid_certificates_is_unknown_like_go() {
+    // mongo-go-driver does not recognise it, so verification stays on.
+    for opt in ["tlsAllowInvalidCertificates=true", "sslAllowInvalidCertificates=true"] {
+        let c = parse_uri(&format!("mongodb://h/?tls=true&{opt}")).expect("a value");
+        assert_eq!(c.tls, Some(Verify::Full), "{opt}");
+    }
+    let c = parse_uri("mongodb://h/?tls=true&sslInsecure=true").expect("a value");
+    assert_eq!(c.tls, Some(Verify::Skip));
+}
+
+#[test]
+fn mismatched_tls_and_ssl_fail_like_go() {
+    let e = parse_uri("mongodb://h/?tls=true&ssl=false").expect_err("an error");
+    assert_eq!(e, "tls and ssl options, when both specified, must be equivalent");
+    assert!(parse_uri("mongodb://h/?ssl=false&tls=true").is_err());
+    assert_eq!(parse_uri("mongodb://h/?tls=true&ssl=true").expect("a value").tls, Some(Verify::Full));
+}

@@ -144,6 +144,8 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
     let mut explicit_source = false;
     // Go's SSL and SSLInsecure flags, combined into `cfg.tls` at the end.
     let (mut ssl, mut insecure) = (false, false);
+    // Go's tlsssl: the first `tls`/`ssl` value, which a later one must equal.
+    let mut tls_ssl: Option<bool> = None;
     let (mut combined, mut cert_file, mut key_file) = (None, None, None);
     for kv in query.split(['&', ';']).filter(|kv| !kv.is_empty()) {
         let (k, v) = kv.split_once('=').ok_or_else(|| "invalid option".to_string())?;
@@ -162,8 +164,15 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
                     other => return Err(format!("authentication mechanism {other:?} is not supported by this build")),
                 })
             }
-            "tls" | "ssl" => ssl = opt_bool(&v)?,
-            "tlsinsecure" | "sslinsecure" | "tlsallowinvalidcertificates" | "sslallowinvalidcertificates" => insecure = opt_bool(&v)?,
+            "tls" | "ssl" => {
+                ssl = opt_bool(&v)?;
+                if *tls_ssl.get_or_insert(ssl) != ssl {
+                    return Err("tls and ssl options, when both specified, must be equivalent".into());
+                }
+            }
+            // Go's connstring does not know tlsAllowInvalidCertificates (or the ssl spelling): it
+            // is kept as an unknown option and verification stays on.
+            "tlsinsecure" | "sslinsecure" => insecure = opt_bool(&v)?,
             "directconnection" => cfg.direct = opt_bool(&v)?,
             // Go turns TLS on for each of these.
             "tlscafile" | "sslcertificateauthorityfile" => {
