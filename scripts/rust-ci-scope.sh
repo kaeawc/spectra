@@ -8,8 +8,8 @@
 # or packaging; and `desktop=true|false`: whether one can reach the desktop app (desktop/, its
 # own workspace, which path-depends on crates/); and `flow=true|false`: whether one can reach
 # crates/flow and its fuzz targets (the fuzz-flow job); and `mobile=true|false`: whether one can
-# reach kae-spectra-store's dependency closure without default features or kae-spectra-netcore
-# (the store-mobile job's Android and iOS checks). A docs-only or other-workflow change skips those
+# reach kae-spectra-store's dependency closure without default features, kae-spectra-netcore or
+# kae-spectra-intel (the store-mobile job's Android and iOS checks). A docs-only or other-workflow change skips those
 # jobs, so it doesn't take a macOS runner it doesn't need. Pushes to main and manual runs pass
 # --all. The workflow fails safe: if this script fails, every job runs.
 set -euo pipefail
@@ -46,12 +46,12 @@ affects_flow() {
 }
 
 # Paths kae-spectra-store builds from with --no-default-features (the store and the workspace
-# crates it still depends on) and kae-spectra-netcore, the workspace manifest, lock, toolchain pin
-# and cargo config, and this workflow.
+# crates it still depends on), kae-spectra-netcore and kae-spectra-intel, the workspace manifest,
+# lock, toolchain pin and cargo config, and this workflow.
 affects_mobile() {
   case $1 in
     crates/store/* | crates/base/* | crates/host/* | crates/jvm/* | crates/macos/* | crates/sys/*) return 0 ;;
-    crates/netcore/*) return 0 ;;
+    crates/netcore/* | crates/intel/*) return 0 ;;
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/*) return 0 ;;
     .github/workflows/rust.yml | .github/actions/rust-toolchain/* | scripts/rust-ci-scope.sh) return 0 ;;
     *) return 1 ;;
