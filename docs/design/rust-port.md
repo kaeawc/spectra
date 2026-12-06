@@ -43,6 +43,7 @@ library names are `spectra_*`, and crates refer to each other through `spectra-*
 | `kae-spectra-jvm` | JVM, heap, GC log, attach; embeds `agent/spectra-agent.jar` |
 | `kae-spectra-store` | SQLite store (same schema), snapshots, cache, diff, metrics |
 | `kae-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
+| `kae-spectra-flow` | Raw IP packets to flows (IPv4/IPv6, TCP/UDP, DNS names, TLS SNI/ALPN/JA4, a pcap reader); no I/O, for the mobile core; cargo-fuzz targets in `crates/flow/fuzz` |
 | `kae-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |
 | `kae-spectra-helper` | Privileged helper binary, kept small |
 | `kae-spectra-release` | `spectra-release`, the release manifest tool (keygen, manifest, sign, verify); release tooling only |

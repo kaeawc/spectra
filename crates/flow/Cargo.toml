@@ -1,0 +1,23 @@
+[package]
+name = "kae-spectra-flow"
+description = "Raw IP packets to flows: IPv4/IPv6, TCP/UDP, DNS names, TLS ClientHello SNI/ALPN/JA4 and a pcap reader. No I/O."
+version = "0.3.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+# The cargo-fuzz targets are their own workspace (nightly, libfuzzer-sys) and never ship.
+exclude = ["fuzz"]
+
+[lib]
+name = "spectra_flow"
+doctest = false
+
+[dependencies]
+# JA4's truncated SHA-256 of the sorted cipher and extension lists.
+sha2 = { workspace = true }
+
+[lints]
+workspace = true
