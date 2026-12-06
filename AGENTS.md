@@ -154,6 +154,9 @@ Living docs in `docs/`. mkdocs nav at `mkdocs.yml`. Validation:
 Renaming a required job (or a `linux-distros` image) renames its check: update the green-main
 ruleset in the same change ([docs/development/testing.md](docs/development/testing.md)).
 
+`.github/workflows/cache-prune.yml` runs `scripts/actions-cache-prune.sh --apply` after each CI and Rust run
+on `main`, daily and on demand; its one job has `actions: write` to delete superseded cache entries.
+
 `.github/workflows/rust.yml` runs the scoped extras (`scripts/rust-ci-scope.sh`): `cargo fmt
 --check`, the desktop workspace on macOS and Linux, `cargo package`, and the `rust-ok` summary.
 
