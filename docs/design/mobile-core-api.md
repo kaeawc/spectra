@@ -222,6 +222,14 @@ itself depends only on UniFFI's runtime and macros. Binding names are in
 `crates/mobile-core/uniffi.toml`; `scripts/mobile/uniffi-flow.toml` renames the flow-only Swift
 module.
 
+The script resolves cargo's target directory from `cargo metadata`, so `CARGO_TARGET_DIR` and
+`build.target-dir` apply to the build outputs; the bindings still land in the repository's
+`target/mobile/`.
+
+`persist` (and the pruning that follows it) runs SQLite synchronously on the calling thread, so
+the apps must call it off the main thread (a background queue on iOS, a non-main dispatcher on
+Android).
+
 | Artifact | Built from | For |
 | --- | --- | --- |
 | `ios/SpectraMobileCore.xcframework` | default features + `ffi` | The iOS app |
