@@ -11,3 +11,6 @@ site/
 
 /target/
 helper-vm-results
+
+# bolero fuzz corpora and crashes (scripts/fuzz.sh); the seeds come from committed fixtures.
+__fuzz__/

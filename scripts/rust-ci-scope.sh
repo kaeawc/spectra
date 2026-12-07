@@ -37,12 +37,12 @@ affects_desktop() {
   esac
 }
 
-# Paths the flow crate's fuzz targets read: the crate (and its fuzz workspace), the workspace
-# manifest and lock it builds from, and this workflow.
+# Paths the flow crate's fuzz targets read: the crate (its targets are in tests/fuzz.rs), the
+# workspace manifest and lock it builds from, the script that runs them, and this workflow.
 affects_flow() {
   case $1 in
     crates/flow/*) return 0 ;;
-    Cargo.toml | Cargo.lock | .github/workflows/rust.yml | scripts/rust-ci-scope.sh) return 0 ;;
+    Cargo.toml | Cargo.lock | .github/workflows/rust.yml | scripts/rust-ci-scope.sh | scripts/fuzz.sh) return 0 ;;
     *) return 1 ;;
   esac
 }

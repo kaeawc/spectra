@@ -33,6 +33,36 @@ Tests then add the markers they care about to the same `MemFs`, script the tools
 runs (`plutil`, `otool`, ...) on a `FakeRunner`, and assert on the result. Nothing touches the
 real filesystem or `/Applications`, so every Layer 1 marker gets a fast unit test.
 
+## Fuzz targets
+
+Every parser that reads untrusted bytes has a [bolero](https://github.com/camshaft/bolero) fuzz
+target, one harness for three engines: `crates/flow/tests/fuzz.rs` (IPv4/IPv6, TCP/UDP, DNS,
+TLS ClientHello with ECH, QUIC Initial headers and decryption, the pcap reader, the whole flow
+table) and `crates/protocol/tests/fuzz.rs` (NDJSON framing, request and response decoding). Each
+`fuzz_*` test asserts that the parser never panics on any input of up to 64 KiB; the
+`*_roundtrip` targets build a packet, capture or frame with the synthetic builders and assert
+that parsing returns what was built.
+
+- **Stable, as property tests.** They are ordinary `#[test]`s, so `cargo test -p
+  kae-spectra-flow --test fuzz` runs each on random inputs (set `BOLERO_RANDOM_ITERATIONS` for
+  more) and replays any corpus under `tests/__fuzz__/<target>/`. `seeds_pass_every_target` runs
+  the committed fixtures through every byte target.
+- **Nightly, under libFuzzer.** With a nightly toolchain and `cargo install cargo-bolero
+  --locked --version 0.13.5`:
+
+  ```bash
+  FUZZ_TOOLCHAIN=nightly-2026-12-01 scripts/fuzz.sh 30 kae-spectra-flow kae-spectra-protocol
+  ```
+
+  writes the seed corpus from the fixtures (the ignored `write_seed_corpus` test), then runs
+  every target for 30 s. A crash leaves its input under `tests/__fuzz__/<target>/crashes/`
+  (git-ignored); reproduce it with `cargo test --test fuzz fuzz_<target>`, which replays the
+  crashes directory, and turn it into a named regression test in the PR that fixes it.
+
+CI runs the flow targets for 30 s each in `rust.yml`'s `fuzz-flow` job when a change reaches the
+crate, and every target for 5 minutes in the nightly `fuzz.yml`, which keeps the grown corpus in
+the Actions cache and uploads crashing inputs as the `fuzz-crashes` artifact.
+
 ## What we test today
 
 - Layer 1 markers: Electron, Flutter, Qt, Compose Desktop, Eclipse RCP
