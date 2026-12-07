@@ -112,6 +112,34 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    `SPECTRA_REQUIRE_MACOS_SIGNING` to `true` so a deleted or renamed secret
    fails the release instead of silently shipping unsigned binaries.
 
+7. **crates.io publishing**: the `publish-crates` job publishes `kae-spectra`
+   and its dependency closure (listed in
+   [docs/operations/releasing.md](../../docs/operations/releasing.md#cratesio))
+   from the protected `crates-io`
+   environment, and waits for a reviewer's approval on every run.
+   - On crates.io (Account Settings, API Tokens), create a token with the
+     endpoint scopes `publish-new` and `publish-update` only, and the crate
+     scopes `kae-spectra` and `kae-spectra-*` (a pattern's `*` matches only a
+     suffix, so `kae-spectra-*` alone would leave out the CLI crate).
+   - Create the `crates-io` environment (Settings, Environments): required
+     reviewer the repository owner, deployment rule "Selected branches and
+     tags" with a tag rule `v*`, and the environment secret
+     `CARGO_REGISTRY_TOKEN` = that token. Like the signing key it must be an
+     environment secret, so only the `publish-crates` job can read it.
+
+   ```bash
+   gh api -X PUT repos/kaeawc/spectra/environments/crates-io --input - <<EOF
+   {"reviewers":[{"type":"User","id":$(gh api users/kaeawc -q .id)}],
+    "deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+   EOF
+   gh api -X POST repos/kaeawc/spectra/environments/crates-io/deployment-branch-policies \
+     -f name='v*' -f type=tag
+   gh secret set CARGO_REGISTRY_TOKEN --env crates-io -R kaeawc/spectra
+   ```
+
+   Before the first publish, check that every crate name in the closure is
+   still free on crates.io.
+
 ## Per-release steps
 
 1. Run the local checks on a clean `main`:
@@ -175,6 +203,16 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
      `spectra vX.Y.Z` (`scripts/release-tap.sh`). It never downgrades the
      tap and is a no-op when the tap is already current. The tap's own
      `Formula audit` workflow then audits, installs and tests it again.
+   - `publish-crates` (`crates-io` environment, stable tags only, after
+     `sign` and `publish`): waits for a reviewer to approve the deployment,
+     checks the tag is `v` plus the workspace version, and runs
+     `cargo publish --workspace --locked` (`scripts/publish-crates.sh`).
+
+   The crates' version is the workspace version, so bump it before tagging:
+   `[workspace.package]`'s `version`, the `version` of every `spectra-*` entry
+   in `[workspace.dependencies]`, the crates that state their own version
+   (`crates/protocol`, `crates/flow`) when they should move with it, and
+   `desktop/Cargo.toml` (`scripts/release-desktop-version.sh`).
 
 4. Check that the tap's `Formula audit` run for the `spectra vX.Y.Z` commit
    passed. If the `homebrew-tap` job failed after the release was published,
@@ -194,6 +232,15 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
      | sh -s -- --version vX.Y.Z --prefix "$(mktemp -d)"
    ```
 
+6. Approve the `crates-io` deployment when the run asks for it, then check the
+   crates on crates.io. If `publish-crates` fails part way (a crate that does
+   not verify, or crates.io's rate limit on new crates outlasting the job),
+   fix the cause and re-run the job: crates already on crates.io are
+   skipped, and the rest are published in dependency order.
+
 A `workflow_dispatch` run builds the unsigned archives and the formula only,
 audits the formula offline, uploads them as workflow artifacts, and never
-signs, publishes or touches the tap.
+signs, publishes or touches the tap. Its `publish-crates-dry-run` job checks
+the dispatched version against the workspace version and runs
+`cargo publish --workspace --dry-run --locked`; it has no environment and no
+token, so it cannot publish.

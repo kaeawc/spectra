@@ -23,7 +23,10 @@ crates.io once the owner confirms the crate names and the first version.
 - **Unsafe code** is forbidden in every crate except `kae-spectra-sys`, which holds the Mach,
   sysctl and IOReport FFI.
 - **Nothing publishes** to crates.io without the owner's explicit yes on names and version. The
-  workspace is `publish = false` until then.
+  owner approved the `kae-spectra-*` names for the CLI's dependency closure (#819); the release
+  workflow's `publish-crates` job publishes them, and each run waits for the owner's approval
+  ([Releasing](../operations/releasing.md#cratesio)). The rest of the workspace stays
+  `publish = false`.
 
 ## Workspace
 
