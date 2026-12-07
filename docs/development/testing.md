@@ -68,10 +68,15 @@ the Actions cache and uploads crashing inputs as the `fuzz-crashes` artifact.
 [Kani](https://github.com/model-checking/kani) model-checks `#[kani::proof]` harnesses: where a
 fuzz target samples inputs, a harness proves its assertions for every input within its bounds.
 Harnesses live beside the code in a `#[cfg(kani)] mod proofs`, which only `cargo kani` compiles
-(the workspace lints declare the `kani` cfg). The first one, in
-`crates/protocol/src/framing.rs`, proves that `read_message` returns exactly the first line when
-it fits the limit, `TooLarge` when it does not, and never panics, for every input of up to 4
-bytes split across reads.
+(the workspace lints declare the `kani` cfg). Each harness states its bound in its doc comment:
+
+| Harness | Proves | Bound |
+| --- | --- | --- |
+| `framing::proofs::read_message_accepts_exactly_the_lines_within_the_limit` | `read_message` returns exactly the first line within the limit, `TooLarge` past it, never panics | inputs up to 4 bytes, limit up to 5, split across reads |
+| `framing::proofs::write_encoded_writes_exactly_the_frames_within_the_limit` | `write_encoded` writes the frame and a newline within the limit, nothing past it | inputs up to 4 bytes, limit up to 5 |
+| `quic::proofs::decode_packet_number_matches_rfc_9000_a3` | `decode_packet_number` equals the RFC 9000 A.3 reference | every packet-number length and value, every largest packet number below 2^62 - 1 |
+| `quic::proofs::long_header_never_panics` | `long_header` never panics, overflows or indexes out of bounds | inputs up to 24 bytes |
+| `tls::proofs::handshake_record_len_never_panics` | `handshake_record_len` never panics | inputs up to 8 bytes |
 
 Kani is pinned to an exact version, because its releases carry soundness fixes: `KANI_VERSION` in
 `.github/workflows/kani.yml`, currently 0.68.0. Install it once, then run every package that holds

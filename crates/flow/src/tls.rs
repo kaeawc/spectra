@@ -299,3 +299,19 @@ fn truncated_hash(raw: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+/// Kani proofs (`scripts/kani.sh kae-spectra-flow`); compiled only under `cargo kani`.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// `handshake_record_len` never panics on any input of up to N = 8 bytes. No loops.
+    #[kani::proof]
+    fn handshake_record_len_never_panics() {
+        const N: usize = 8;
+        let bytes: [u8; N] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= N);
+        let _ = handshake_record_len(&bytes[..len]);
+    }
+}
