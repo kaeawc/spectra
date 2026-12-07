@@ -97,14 +97,43 @@ fn finite_f64(bits: u64) -> Option<f64> {
     Some(f64::from_bits(bits)).filter(|f| f.is_finite())
 }
 
-/// `a` and `b` are the same JSON value. A float that Go writes without a fraction (`3`) reads back
-/// as an integer, so numbers compare by value.
+/// `a`, read back, gave `b`: the same JSON value, with floats compared as [`same_number`] does.
 fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x == y || (x.as_f64() == y.as_f64() && (x.is_f64() || y.is_f64())),
+        (Value::Number(x), Value::Number(y)) => x == y || same_number(x, y),
         (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q)),
         (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().zip(y).all(|((k, p), (l, q))| k == l && same(p, q)),
         _ => a == b,
+    }
+}
+
+/// `back` is what reading `orig` back gives. Go writes a float below 1e21 without an exponent
+/// (`3`, `-207225415260883070`), which reads back as an integer that parses to the same float.
+/// An integer must come back as the same integer, so no integer unit is lost to `f64` rounding.
+fn same_number(orig: &serde_json::Number, back: &serde_json::Number) -> bool {
+    orig.is_f64() && !back.is_f64() && orig.as_f64() == back.as_f64()
+}
+
+/// Object keys in the order they appear in the JSON text (`serde_json::Map` would sort them).
+struct KeyOrder(Vec<String>);
+
+impl<'de> Deserialize<'de> for KeyOrder {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Keys;
+        impl<'de> serde::de::Visitor<'de> for Keys {
+            type Value = KeyOrder;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a JSON object")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<KeyOrder, A::Error> {
+                let mut keys = Vec::new();
+                while let Some((k, _)) = map.next_entry::<String, serde::de::IgnoredAny>()? {
+                    keys.push(k);
+                }
+                Ok(KeyOrder(keys))
+            }
+        }
+        deserializer.deserialize_map(Keys)
     }
 }
 
@@ -129,7 +158,7 @@ fn object_keys_are_sorted_as_strings() {
     check!().with_type::<Vec<u32>>().for_each(|keys| {
         let map: BTreeMap<String, u8> = keys.iter().map(|k| (k.to_string(), 0)).collect();
         let out = String::from_utf8(gojson::to_vec(&map).expect("encode")).expect("utf8");
-        let parsed: Vec<String> = serde_json::from_str::<serde_json::Map<String, Value>>(&out).expect("json").keys().cloned().collect();
+        let parsed = serde_json::from_str::<KeyOrder>(&out).expect("json").0;
         let mut sorted = parsed.clone();
         sorted.sort();
         assert_eq!(parsed, sorted);
