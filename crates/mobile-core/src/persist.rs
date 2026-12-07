@@ -34,7 +34,7 @@ pub(crate) fn save(
     let micros = i64::try_from(report.generated_at_micros).map_err(|_| MobileError::InvalidConfig("timestamp out of range".to_string()))?;
     let taken = jiff::Timestamp::from_microsecond(micros).map_err(|e| MobileError::InvalidConfig(format!("timestamp: {e}")))?;
     let snap = SnapshotInput {
-        id: format!("{SNAPSHOT_KIND}-{device_id}-{}", report.generated_at_micros),
+        id: snapshot_id(device_id, report.generated_at_micros),
         machine_uuid: device_id.to_string(),
         taken_at: GoTime::utc(taken),
         kind: SNAPSHOT_KIND.to_string(),
@@ -50,12 +50,18 @@ pub(crate) fn save(
     db.save_snapshot_and_upsert_issues(&snap, device_id, &findings).map_err(|e| MobileError::Store(e.to_string()))
 }
 
-/// Deletes `device_id`'s `mobile` snapshots beyond the newest `keep`; returns how many. The
+/// The id [`save`] gives the snapshot of `device_id`'s report generated at `micros`.
+pub(crate) fn snapshot_id(device_id: &str, micros: u64) -> String {
+    format!("{SNAPSHOT_KIND}-{device_id}-{micros}")
+}
+
+/// Deletes `device_id`'s `mobile` snapshots beyond the newest `keep`, never `keep_id` (the one
+/// just saved, which a clock rollback can make the oldest); returns how many. The
 /// issues keep their snapshot ids as plain text (no foreign key, no join on read), so an issue
 /// whose first or last snapshot was pruned still lists. Every issue the latest report found
 /// points at the snapshot just saved, which is always kept.
-pub(crate) fn prune(db: &Db, device_id: &str, keep: u32) -> Result<i64, MobileError> {
-    db.prune_snapshots_of_kind(device_id, SNAPSHOT_KIND, keep).map_err(|e| MobileError::Store(e.to_string()))
+pub(crate) fn prune(db: &Db, device_id: &str, keep: u32, keep_id: &str) -> Result<i64, MobileError> {
+    db.prune_snapshots_of_kind(device_id, SNAPSHOT_KIND, keep, Some(keep_id)).map_err(|e| MobileError::Store(e.to_string()))
 }
 
 /// Mobile apps have no bundle path; the uid keys the snapshot's app row instead.

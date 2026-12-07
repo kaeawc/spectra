@@ -128,11 +128,13 @@ pub struct DeclaredHost {
 }
 
 /// Permissions that grant location: any one of them counts as declaring location access.
-pub const LOCATION_PERMISSIONS: [&str; 4] = [
+pub const LOCATION_PERMISSIONS: [&str; 5] = [
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_COARSE_LOCATION",
     "NSLocationWhenInUseUsageDescription",
     "NSLocationAlwaysAndWhenInUseUsageDescription",
+    // Deprecated since iOS 11, still read by older apps.
+    "NSLocationAlwaysUsageDescription",
 ];
 
 /// A connection as the shell names it (Android's `getConnectionOwnerUid` arguments). Direction

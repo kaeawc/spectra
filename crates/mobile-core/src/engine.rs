@@ -206,7 +206,7 @@ impl Engine {
         let ids = crate::persist::save(&db, &device_id, &apps, &report, &json)?;
         *last = Some(now_micros);
         if let Some(keep) = keep {
-            crate::persist::prune(&db, &device_id, keep)?;
+            crate::persist::prune(&db, &device_id, keep, &crate::persist::snapshot_id(&device_id, now_micros))?;
         }
         Ok(ids)
     }

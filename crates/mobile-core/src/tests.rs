@@ -439,6 +439,11 @@ mod intel {
     }
 
     #[test]
+    fn the_deprecated_ios_always_key_counts_as_a_location_permission() {
+        assert!(LOCATION_PERMISSIONS.contains(&"NSLocationAlwaysUsageDescription"));
+    }
+
+    #[test]
     fn location_tracker_with_a_location_permission_is_only_a_contact() {
         for permission in LOCATION_PERMISSIONS {
             let e = engine();
@@ -768,6 +773,25 @@ mod persist {
         } else {
             assert!(issues.is_empty());
         }
+    }
+
+    #[test]
+    fn keep_snapshots_keeps_a_snapshot_older_than_the_stored_ones_after_a_restart() {
+        let dir = TempDir::new();
+        let (e, _) = pruning_engine(&dir, Some(2));
+        for i in 4..=5u64 {
+            e.persist(T0 + i * 10_000).expect("persist");
+        }
+        drop(e);
+        // A fresh engine has no last-persist timestamp, so a rolled-back clock gets through.
+        let (e, path) = pruning_engine(&dir, Some(2));
+        e.persist(T0 + 5_000).expect("older persist");
+        drop(e);
+        let db = Db::open(&path).expect("reopen");
+        let mut ids: Vec<String> = db.list_snapshots("device-1").expect("snapshots").into_iter().map(|s| s.id).collect();
+        ids.sort();
+        // The just-saved one plus the newest of the others: the total stays at N.
+        assert_eq!(ids, vec![format!("mobile-device-1-{}", T0 + 5_000), format!("mobile-device-1-{}", T0 + 50_000)]);
     }
 
     #[test]

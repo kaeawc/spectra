@@ -264,7 +264,7 @@ fn prune_snapshots_of_kind_keeps_the_newest_of_that_kind_and_machine() {
     }))
     .expect("other machine");
 
-    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 2).expect("prune"), 2);
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 2, None).expect("prune"), 2);
     for gone in ["snap-mobile-01", "snap-mobile-02"] {
         assert_eq!(db.get_snapshot(gone), Err(Error::NotFound), "{gone}");
         assert!(db.get_snapshot_apps(gone).expect("apps").is_empty(), "{gone} child rows");
@@ -273,8 +273,8 @@ fn prune_snapshots_of_kind_keeps_the_newest_of_that_kind_and_machine() {
         db.get_snapshot(kept).unwrap_or_else(|e| panic!("{kept} missing after prune: {e}"));
     }
     assert_eq!(db.get_snapshot_apps("snap-mobile-04").expect("apps").len(), 1);
-    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 2).expect("again"), 0);
-    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 0).expect("all"), 2);
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 2, None).expect("again"), 0);
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 0, None).expect("all"), 2);
     db.get_snapshot("snap-live").expect("other kind kept");
 }
 
@@ -825,4 +825,27 @@ fn save_snapshot_and_upsert_issues_is_atomic() {
     let issues = db.list_issues(&snap.machine_uuid, "").expect("issues");
     assert_eq!(db.list_snapshots("").expect("list").len(), 1);
     assert_eq!(issues.iter().map(|i| i.id.clone()).collect::<Vec<_>>(), ids);
+}
+
+#[test]
+fn prune_snapshots_of_kind_never_deletes_the_kept_id_even_when_it_is_oldest() {
+    let db = open_test_db();
+    for i in 1..=4 {
+        db.save_snapshot(&with(|s| {
+            (s.id, s.kind) = (format!("snap-mobile-{i:02}"), "mobile".into());
+            s.taken_at = t(&format!("2026-05-03T12:{i:02}:00Z"));
+        }))
+        .expect("mobile");
+    }
+    // Oldest of all, as after a clock rollback.
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 2, Some("snap-mobile-01")).expect("prune"), 2);
+    for gone in ["snap-mobile-02", "snap-mobile-03"] {
+        assert_eq!(db.get_snapshot(gone), Err(Error::NotFound), "{gone}");
+    }
+    for kept in ["snap-mobile-01", "snap-mobile-04"] {
+        db.get_snapshot(kept).unwrap_or_else(|e| panic!("{kept} missing: {e}"));
+    }
+    // An unknown id pins nothing.
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 1, Some("nope")).expect("unknown"), 1);
+    db.get_snapshot("snap-mobile-04").expect("newest kept");
 }

@@ -74,14 +74,14 @@ usage-description keys (`NSLocationWhenInUseUsageDescription`). An empty list me
 declares none. `AppMetadata.declared_hosts` is what the app's network policy names: Android
 network security config `<domain>` entries (`includeSubdomains`, `cleartextTrafficPermitted`) or
 iOS App Transport Security exception domains (`NSIncludesSubdomains`,
-`NSExceptionAllowsInsecureHTTPLoads`). The engine keeps both sorted and deduplicated and copies
+`NSExceptionAllowsInsecureHTTPLoads`). The engine keeps both sorted and deduplicated (hosts compare as whole entries: the same host with different flags stays as two entries) and copies
 them into the app's `AppSummary` (empty for an app without metadata and for unattributed
 traffic).
 
 The permissions feed one finding. A contact with a tracker in the Exodus `Location` category,
 from an app whose metadata declares none of `android.permission.ACCESS_FINE_LOCATION`,
-`android.permission.ACCESS_COARSE_LOCATION`, `NSLocationWhenInUseUsageDescription` or
-`NSLocationAlwaysAndWhenInUseUsageDescription` (`LOCATION_PERMISSIONS`), adds a
+`android.permission.ACCESS_COARSE_LOCATION`, `NSLocationWhenInUseUsageDescription`,
+`NSLocationAlwaysAndWhenInUseUsageDescription` or the deprecated `NSLocationAlwaysUsageDescription` (`LOCATION_PERMISSIONS`), adds a
 `mobile-tracker-without-permission` finding, always a warning, right after that contact's
 `mobile-tracker-contact` finding and with the same tracker, hosts and totals. An app without
 metadata gets none: its permissions are unknown, not undeclared. In the store it is its own
@@ -176,7 +176,11 @@ timer, with `keep_snapshots` set so the store does not grow without bound.
 `snapshot_apps` row per registered app, and the `issues` table. `EngineConfig.keep_snapshots`
 bounds the snapshots: after each successful save, `Db::prune_snapshots_of_kind(device_id,
 "mobile", n)` deletes this device's `mobile` snapshots beyond the newest `n` (by `taken_at`, then
-id) with their child rows, in one transaction. `None` keeps every snapshot.
+id) with their child rows, in one transaction, never deleting the snapshot `persist` just saved
+(passed as the kept id, which counts as one of the `n`). A clock that went backwards, then an
+engine restart (which forgets the last timestamp), can save a snapshot older than `n` stored
+ones: it stays, with the newest `n - 1` others, so the total is still `n`. `None` keeps every
+snapshot.
 
 Issues are not pruned. Their `first_seen_snapshot_id` and `last_seen_snapshot_id` are plain text
 with no foreign key, and listing issues does not join snapshots, so an issue whose snapshots were

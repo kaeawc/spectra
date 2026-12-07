@@ -11,7 +11,7 @@ use crate::types::{
 use crate::types::{Finding, Stats};
 
 /// Categories whose contact is a warning rather than information.
-const WARNING_CATEGORIES: [&str; 4] = ["Advertisement", "Identification", "Location", "Profiling"];
+const WARNING_CATEGORIES: [&str; 4] = ["Advertisement", "Identification", LOCATION_CATEGORY, "Profiling"];
 
 #[derive(Clone, Debug)]
 struct Contact {
@@ -155,6 +155,9 @@ fn without_permission(meta: &AppMetadata, contact: &Finding) -> Option<Finding> 
     })
 }
 
+#[cfg(feature = "intel")]
+const LOCATION_CATEGORY: &str = spectra_intel::category::LOCATION;
+#[cfg(not(feature = "intel"))]
 const LOCATION_CATEGORY: &str = "Location";
 
 /// The engine's totals from the flow table's.
