@@ -1,0 +1,8 @@
+{"trackers": {
+  "7": {"id": 7, "name": "Example Ads", "description": "dropped", "creation_date": "2020-01-02",
+        "code_signature": "com.example.ads.", "network_signature": "ads\\.example\\.com",
+        "website": "https://ads.example.com", "categories": ["Profiling", "Advertisement"], "documentation": []},
+  "3": {"id": 3, "name": "Example Analytics", "description": "dropped", "creation_date": "2019-05-06",
+        "code_signature": "com.example.analytics.", "network_signature": "",
+        "website": "https://analytics.example.org", "categories": ["Analytics"], "documentation": []}
+}}

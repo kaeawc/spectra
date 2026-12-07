@@ -1,0 +1,29 @@
+[package]
+name = "kae-spectra-intel"
+description = "Spectra's tracker and SDK intelligence: an embedded, dated copy of the Exodus Privacy tracker list (ODbL 1.0) with hostname and class-name lookups. No I/O; builds for Android and iOS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+# The embedded dataset (data/exodus-trackers.json) is ODbL 1.0, not MIT: see data/LICENSE-ODbL.
+
+[lib]
+name = "spectra_intel"
+doctest = false
+
+[dependencies]
+# Exodus network and code signatures are regular expressions.
+regex = { workspace = true }
+serde = { workspace = true }
+# The embedded dataset and its provenance.
+serde_json = { workspace = true }
+
+[dev-dependencies]
+# The provenance's checksum of the embedded file.
+sha2 = { workspace = true }
+
+[lints]
+workspace = true

@@ -652,6 +652,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kae-spectra-intel"
+version = "0.3.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "kae-spectra-jvm"
 version = "0.3.0"
 dependencies = [
@@ -746,6 +756,7 @@ dependencies = [
  "jiff",
  "kae-spectra-base",
  "kae-spectra-host",
+ "kae-spectra-intel",
  "kae-spectra-jvm",
  "kae-spectra-macos",
  "kae-spectra-store",

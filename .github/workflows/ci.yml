@@ -434,6 +434,8 @@ jobs:
         run: ./scripts/check-cache-save.sh
       - name: Test the Rust CI scope script
         run: ./scripts/test-rust-ci-scope.sh
+      - name: Test the tracker dataset refresh script
+        run: ./scripts/test-intel-refresh.sh
       - name: Test the Actions cache prune script
         run: ./scripts/test-actions-cache-prune.sh
       # The desktop is its own cargo workspace and states its own version: a bump of the
