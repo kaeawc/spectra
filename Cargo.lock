@@ -900,6 +900,7 @@ dependencies = [
 name = "kae-spectra-base"
 version = "0.3.0"
 dependencies = [
+ "bolero",
  "jiff",
  "plist",
  "regex",

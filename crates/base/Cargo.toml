@@ -23,6 +23,9 @@ serde_json = { workspace = true }
 
 [dev-dependencies]
 jiff = { workspace = true }
+# Property tests (tests/gojson_properties.rs): run under `cargo test`, and as libFuzzer targets
+# under `cargo bolero test`.
+bolero = { workspace = true }
 
 [lints]
 workspace = true
