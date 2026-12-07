@@ -10,6 +10,7 @@ on:
     paths: &kani-paths
       # The packages that hold harnesses (scripts/kani.sh's KANI_PACKAGES).
       - 'crates/protocol/**'
+      - 'crates/flow/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'

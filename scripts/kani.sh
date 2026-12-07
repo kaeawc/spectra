@@ -16,7 +16,7 @@ set -euo pipefail
 
 # The packages that hold harnesses. Add a package here (and to the workflow's path filter) when
 # it gains its first proof.
-KANI_PACKAGES=(kae-spectra-protocol)
+KANI_PACKAGES=(kae-spectra-protocol kae-spectra-flow)
 
 if [ $# -gt 0 ]; then
   packages=("$@")
