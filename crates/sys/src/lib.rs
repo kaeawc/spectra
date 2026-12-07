@@ -102,7 +102,9 @@ pub fn core_rlimit() -> std::io::Result<(u64, u64)> {
     if unsafe { libc::getrlimit(libc::RLIMIT_CORE, &mut rl) } != 0 {
         return Err(std::io::Error::last_os_error());
     }
-    Ok((rl.rlim_cur, rl.rlim_max))
+    // rlim_t is u64 on 64-bit targets and u32 on 32-bit Android (armv7, x86).
+    #[allow(clippy::useless_conversion)]
+    Ok((u64::from(rl.rlim_cur), u64::from(rl.rlim_max)))
 }
 
 /// The soft and hard `RLIMIT_NPROC` of this process, raw (Go's
