@@ -1,0 +1,8 @@
+# Overrides crates/mobile-core/uniffi.toml for the flow-only library (`--no-default-features
+# --features tier-store,ffi`), so the iOS network extension's module does not share the full
+# core's name.
+
+[crates.spectra_mobile_core.bindings.swift]
+module_name = "SpectraMobileFlow"
+ffi_module_name = "SpectraMobileFlowFFI"
+ffi_module_filename = "SpectraMobileFlowFFI"

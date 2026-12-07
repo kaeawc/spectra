@@ -1,0 +1,11 @@
+# UniFFI binding names for the full core (scripts/mobile-bindings.sh). The flow-only library for
+# the iOS network extension overrides the Swift names with scripts/mobile/uniffi-flow.toml.
+
+[bindings.swift]
+module_name = "SpectraMobileCore"
+ffi_module_name = "SpectraMobileCoreFFI"
+ffi_module_filename = "SpectraMobileCoreFFI"
+
+[bindings.kotlin]
+# The library the Kotlin bindings load through JNA: jni/<abi>/libspectra_mobile_core.so in the .aar.
+cdylib_name = "spectra_mobile_core"
