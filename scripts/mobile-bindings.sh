@@ -66,7 +66,7 @@ clean_dir() {
 
 # The host shared library the bindgen reads, built with the given features.
 host_cdylib() {
-  "$CARGO" rustc --locked -p "$PKG" --lib --crate-type cdylib "$@" >&2
+  "$CARGO" rustc --locked -p "$PKG" --lib --crate-type cdylib "$@" >&2 || return $?
   local ext=so
   [[ $(uname -s) == Darwin ]] && ext=dylib
   echo "$TARGET/debug/$LIB.$ext"
