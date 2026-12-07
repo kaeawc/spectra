@@ -204,20 +204,30 @@ fn a_daemon_that_stops_answering_is_not_running_and_no_daemon_env_hides_a_runnin
 fn a_call_past_its_deadline_is_a_timeout_and_the_next_call_reconnects() {
     let dir = Dir::new();
     let server = Server::new(Options { paths: Paths::in_dir(&dir.str()), version: "dev".into(), ..Options::default() });
-    let calls = Arc::new(AtomicU64::new(0));
-    let n = Arc::clone(&calls);
+    // The first request the daemon runs holds until the test releases it, so its call times
+    // out however loaded the runner is. The daemon may run it only after the client has given
+    // up (the accept loop can start well after the socket accepts connections), so the second
+    // call waits for it to start: otherwise the second connection's request can be the first
+    // one run and be the one held.
+    let (started_tx, started) = mpsc::channel::<()>();
+    let (release, gate) = mpsc::channel::<()>();
+    let (started_tx, gate) = (Mutex::new(Some(started_tx)), Mutex::new(gate));
     server.register_blocking("watch.current", move |_| {
-        if n.fetch_add(1, Ordering::SeqCst) == 0 {
-            std::thread::sleep(Duration::from_millis(600));
+        let first = started_tx.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if let Some(tx) = first {
+            let _ = tx.send(());
+            let _ = gate.lock().unwrap_or_else(PoisonError::into_inner).recv_timeout(Duration::from_secs(10));
         }
         reply(&serde_json::json!({"sample": {"ncpu": 2, "load1": 3.0}, "active_alerts": []})).map_err(|e: HandlerError| e)
     });
     let daemon = Daemon::run(server.clone(), Service::new(ServiceOptions::default()), &dir);
-    let link = Link::new(Arc::new(ctx(&dir, false))).with_timeout(Duration::from_millis(100));
+    let link = Link::new(Arc::new(ctx(&dir, false))).with_timeout(Duration::from_secs(1));
     let first = link.with(|c| c.current());
     assert!(matches!(first, Err(Failure::Timeout)), "{first:?}");
+    started.recv_timeout(Duration::from_secs(10)).expect("the first request ran");
     let second = link.with(|c| c.current()).expect("a new connection answers");
     assert_eq!(second.0.ncpu, 2);
+    let _ = release.send(());
     daemon.stop();
 }
 
