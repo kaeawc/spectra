@@ -1,0 +1,178 @@
+# Mobile core API
+
+`crates/mobile-core` (package `kae-spectra-mobile-core`, library `spectra_mobile_core`) is the
+single boundary the Spectra Mobile shells call: the Android app and its `VpnService`, the iOS app
+and its packet tunnel network extension. Packets and app metadata go in; classified flows,
+tracker findings and reports come out.
+
+This page is the API sketch to review before #1174 generates the UniFFI Kotlin and Swift
+bindings. Nothing here depends on UniFFI yet; the surface is shaped so it maps onto UniFFI as
+written.
+
+## Boundaries
+
+- **No subprocesses, no clock, no environment.** Every timestamp is the shell's, in
+  microseconds since the Unix epoch. The crate never reads the time.
+- **Filesystem only at the store path.** With the `persist` feature, the SQLite store opens at
+  `EngineConfig.store_path`, through `kae-spectra-store` (which creates the parent directory,
+  mode 0700). Nothing else touches the filesystem. Without `persist`, a store path is refused.
+- **No `unsafe`.** The workspace forbids it outside `kae-spectra-sys`, which this crate does not
+  use directly.
+- **Bounded memory.** The flow table, the DNS name cache, the ClientHello reassembly buffers, the
+  tracker lookup cache (4096 hostnames) and the developer capture ring are all bounded.
+  Aggregates of finished flows grow with distinct (app, tracker) pairs, which the tracker list
+  bounds.
+
+## UniFFI shape
+
+- One object: `Engine`. Every method takes `&self`; state sits behind one mutex, so a binding
+  can share one handle across threads.
+- Owned records and flat enums only: no lifetimes, generics, `usize`, `IpAddr` or maps at the
+  boundary. Addresses are strings; sizes are `u32`/`u64`; per-category counts are a list of
+  records.
+- One error enum, `MobileError`.
+- `Engine::with_store_options` takes the store crate's clock and id seams for Rust tests; it is
+  not for the binding.
+
+## Types
+
+| Type | Kind | Fields / variants |
+| --- | --- | --- |
+| `EngineConfig` | record | `max_flows: u32` (4096), `max_names: u32` (4096), `max_hello_bytes: u32` (8192), `idle_timeout_micros: u64` (120 s), `store_path: Option<String>` (none), `device_id: String`, `capture_max_bytes: u64` (0, off) |
+| `AppMetadata` | record | `uid: u32`, `app_id: String` (package name or bundle id), `label: String` |
+| `FlowKeyRecord` | record | `protocol: u8`, `local_addr: String`, `local_port: u16`, `remote_addr: String`, `remote_port: u16` |
+| `FlowRecord` | record | `protocol`, `initiator_addr`, `initiator_port`, `responder_addr`, `responder_port`, `packets_sent`, `bytes_sent`, `packets_received`, `bytes_received`, `first_seen_micros`, `last_seen_micros`, `display_name: Option<String>`, `name_source: NameSource`, `dns_name`, `sni`, `alpn: Vec<String>`, `ja4: Option<String>`, `ech: bool`, `app_uid: Option<u32>`, `app_id: Option<String>`, `trackers: Vec<TrackerRef>` |
+| `NameSource` | enum | `Unknown`, `Dns`, `Sni`, `EchIpOnly` |
+| `TrackerRef` | record | `id: u32` (Exodus id), `name`, `categories: Vec<String>` |
+| `Finding` | record | `rule_id` (`mobile-tracker-contact`), `severity: Severity`, `app_uid`, `app_id`, `tracker: TrackerRef`, `hosts: Vec<String>` (at most 16), `flows`, `bytes_sent`, `bytes_received`, `first_seen_micros`, `last_seen_micros`, `message` |
+| `Severity` | enum | `Info`, `Warning` |
+| `AppSummary` | record | `app_uid`, `app_id`, `label`, `flows`, `bytes_sent`, `bytes_received`, `trackers` (distinct), `categories: Vec<CategoryCount>` |
+| `CategoryCount` | record | `category`, `trackers` |
+| `Stats` | record | `packets`, `decode_errors`, `fragments`, `flows_active`, `flows_created`, `flows_evicted`, `flows_expired`, `dns_responses`, `tls_client_hellos`, `quic_client_hellos` |
+| `IntelInfo` | record | `dataset_version`, `attribution` (the ODbL attribution to show with tracker results) |
+| `Report` | record | `generated_at_micros`, `capabilities: Capabilities`, `stats: Stats`, `apps: Vec<AppSummary>`, `findings: Vec<Finding>`, `intel: Option<IntelInfo>` |
+| `Capabilities` | record | `tier: Tier`, `trackers: bool`, `persistence: bool`, `packet_capture: bool` |
+| `Tier` | enum | `Store`, `Direct`, `Developer` |
+| `MobileError` | error enum | `InvalidAddress(String)`, `InvalidConfig(String)`, `NotCompiled(String)`, `Store(String)`, `Serialize(String)` |
+
+"Sent" is from the flow's initiator (the app, for an outbound connection); "received" is from
+the responder. `display_name` is the SNI, else the name DNS answered for the address; under
+Encrypted Client Hello the flow is `EchIpOnly` and the display name falls back to the DNS name
+or the outer SNI.
+
+## Functions
+
+| Call | Returns | Notes |
+| --- | --- | --- |
+| `Engine::new(config)` | `Result<Engine, MobileError>` | Refuses a store path without `persist`, a capture without `tier-developer`, `max_flows == 0`; opens the store when a path is given. |
+| `engine.capabilities()` | `Capabilities` | What this build compiled in, so the UI can hide what it cannot ask for. |
+| `engine.ingest_packet(packet: Vec<u8>, timestamp_micros: u64, app_uid: Option<u32>)` | `bool` | One raw IP packet. `false`: it did not decode (counted in `Stats.decode_errors`). The first packet carrying a uid attributes the flow. |
+| `engine.set_app_metadata(meta)` | — | Adds or replaces an app; applies to flows already seen. |
+| `engine.attribute_flow(key, app_uid)` | `Result<bool, MobileError>` | Attributes a live flow after the fact, in either direction; replaces an earlier attribution. `false`: no such live flow. |
+| `engine.flows()` | `Vec<FlowRecord>` | Live flows, oldest first. |
+| `engine.expire(now_micros)` | `Vec<FlowRecord>` | Finishes flows idle at least `idle_timeout_micros`; their totals stay in findings and reports. |
+| `engine.findings()` | `Vec<Finding>` | Tracker contacts per app over every flow seen (live and finished): attributed apps by uid, then unattributed traffic; by tracker id within an app. Empty without `intel`. |
+| `engine.report(now_micros)` | `Report` | The summary; `now_micros` only stamps it. |
+| `engine.report_json(now_micros)` | `Result<String, MobileError>` | The report as JSON, fields in the order above. |
+| `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `<app_id>/<tracker>`), in one transaction; returns the touched issue ids. |
+| `engine.export_pcap()` | `Vec<u8>` | `tier-developer` only. The capture ring as a pcap (LINKTYPE_RAW, microseconds). |
+
+## Features and tiers
+
+Tier features are named by distribution channel. Each is a superset of the one before it; with
+none enabled the engine behaves as `tier-store`. `Tier::compiled()` is the highest enabled.
+
+| Feature | Adds |
+| --- | --- |
+| `tier-store` | Flow metadata, names, ALPN/JA4/ECH, attribution, findings, reports. No payload is kept. |
+| `tier-direct` | Nothing yet (see open questions). |
+| `tier-developer` | `EngineConfig.capture_max_bytes` and `Engine::export_pcap`: a ring of raw packets, payload included. A store or direct build compiles this code out; a config asking for it is refused with `NotCompiled`. |
+| `intel` | Tracker attribution from the embedded Exodus list (`kae-spectra-intel`), findings, `Report.intel`. |
+| `persist` | `EngineConfig.store_path` and `Engine::persist` (`kae-spectra-store` without its `db` connectors). |
+| `full` | `intel` + `persist`. |
+
+| Build | Features | Used by |
+| --- | --- | --- |
+| Shipping app (default) | `tier-store`, `full` | Play Store / App Store app |
+| Direct | `--no-default-features --features tier-direct,full` | Sideloaded APK, alternative marketplaces |
+| Developer | `--no-default-features --features tier-developer,full` | Internal and debug builds |
+| Flow-only | `--no-default-features --features tier-store` | iOS network extension library |
+
+The flow-only surface is the absence of `full`, not a feature of its own: Cargo features are
+additive, so a `flow-only` feature could not remove `intel` once anything else enabled it.
+
+The store-mobile job in `.github/workflows/rust.yml` checks the four builds for
+`aarch64-linux-android` and `aarch64-apple-ios`.
+
+### Flow-only memory
+
+The iOS packet tunnel extension is held to a small memory limit (about 50 MB). The tracker
+dataset is the largest piece the flow-only build leaves out:
+
+- The embedded Exodus list (`crates/intel/data/exodus-trackers.json`) is about 99 KB of JSON in
+  the binary.
+- Loading it (parsed trackers plus the compiled signature regex sets, built on first lookup)
+  raised peak memory footprint by about 9.3 MB on an Apple silicon Mac (a release binary: 1.3 MB
+  baseline, 10.6 MB after loading and four lookups; `/usr/bin/time -l`).
+- The store pulls in SQLite and the snapshot model; the flow-only build has neither.
+
+The flow table itself is bounded by `max_flows`, `max_names` and `max_hello_bytes`.
+
+## What each shell calls, when
+
+**Start.** Create one `Engine` with the config for the build (`store_path` inside the app's own
+container, `device_id` the install id). Call `capabilities()` to decide which screens to show.
+
+**Apps.** Android: on start and on package changes, `set_app_metadata` for each installed app
+(`uid` from `ApplicationInfo.uid`). iOS: the shell assigns a number per signing identifier and
+registers it the same way.
+
+**Packets.** For every packet read from the tun interface, `ingest_packet(bytes, now, uid)`.
+Android: when the uid is known up front, pass it; otherwise pass `None` and, once
+`ConnectivityManager.getConnectionOwnerUid` answers for the connection, call
+`attribute_flow(key, uid)`. iOS packet tunnel: no per-packet owner, so `None`; an app proxy
+provider can call `attribute_flow` from its flow metadata.
+
+**Housekeeping.** On a timer (every few seconds), `expire(now)`; the returned records are the
+finished flows, for a history list.
+
+**UI.** `flows()` for the live list, `findings()` for the tracker view, `report(now)` (or
+`report_json`) for the summary and for export.
+
+**Saving.** In the full app, `persist(now)` when the app goes to the background and on a slow
+timer.
+
+**Developer builds.** `export_pcap()` from a debug menu, shared through the platform share sheet.
+
+## Rules engine
+
+`kae-spectra-rules` checks for `aarch64-apple-ios`. Its Android check fails locally only because
+this machine's NDK is incomplete (`ring`'s C build). It was not used: the rules crate evaluates the
+desktop snapshot model (CEL, YAML rule files, `kae-spectra-host`, `-jvm` and `-macos` collectors),
+and its only mobile-relevant piece, `tracker_facts`, is a thin wrapper over
+`spectra_intel::Dataset::summarize`. The mobile core computes the same tracker facts from
+`kae-spectra-intel` directly, as the `mobile-tracker-contact` finding, and leaves CEL and the YAML
+parser out of the phone binary.
+
+## Open questions for the owner
+
+1. **Tier contents.** `tier-direct` adds nothing yet. What should the direct channel allow that
+   the stores do not (for example, a full DNS query log, or longer retention)?
+2. **Payload in developer builds.** The earlier decision was metadata-only. The developer tier's
+   capture keeps whole packets (off unless `capture_max_bytes` is set). Keep it, cut it to
+   headers only (a snap length), or drop it?
+3. **App metadata.** `AppMetadata` carries only `uid`, `app_id` and `label`. Declared permissions
+   (to say "contacts a location tracker without a location permission") and declared hosts
+   (network security config, ATS exceptions) were left out until a finding needs them.
+4. **Severity.** Tracker contacts in Advertisement, Identification, Location or Profiling are
+   warnings; Analytics, Crash reporting and uncategorised trackers are information. Is that the
+   right split?
+5. **Persistence model.** `persist` reuses the desktop schema: a `mobile` snapshot per call (the
+   report JSON) and the issues table. Should the phone have its own tables (flow history,
+   pruning), and how many snapshots should it keep?
+6. **Flow-only packaging.** #1174 builds the flow-only iOS library from this crate with
+   `--no-default-features --features tier-store`. Is one crate with features acceptable, or
+   should the extension's surface be a separate crate?
+7. **Report format.** The report is plain `serde_json` (snake_case, `null` for absent options),
+   not the Go-compatible `gojson` shape the CLI keeps, since no recorded case covers it. Confirm
+   that is fine for the apps and for Remote.
