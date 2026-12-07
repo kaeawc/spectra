@@ -100,7 +100,7 @@ ios_library() {
   log "$name: Swift bindings"
   local dylib
   dylib=$(host_cdylib "${features[@]}")
-  bindgen "$dylib" --language swift "${config[@]}" --out-dir "$work/gen"
+  bindgen "$dylib" --language swift ${config[@]+"${config[@]}"} --out-dir "$work/gen"
   expect_engine "$work/gen/$name.swift" '^(open|public) class Engine\b'
   cp "$work/gen/${name}FFI.h" "$work/headers/${name}FFI/"
   cp "$work/gen/${name}FFI.modulemap" "$work/headers/${name}FFI/module.modulemap"
