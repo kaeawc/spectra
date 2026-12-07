@@ -190,9 +190,9 @@ jobs:
   # PostgreSQL, MySQL, MongoDB or Redis clients): check that it builds for Android and iOS. A
   # check, not a build, so no linker is needed; the C compiler builds the bundled SQLite and
   # ring. Android uses the runner image's NDK clang, iOS Xcode's. The same job checks
-  # kae-spectra-netcore, the network analysis the mobile core links, and kae-spectra-intel, its
-  # tracker and SDK lookups. Runs only when a change can reach the store's dependency closure,
-  # netcore or intel.
+  # kae-spectra-netcore, the network analysis the mobile core links, kae-spectra-intel, its
+  # tracker and SDK lookups, and kae-spectra-flow, its packet-to-flow parser. Runs only when a
+  # change can reach the store's dependency closure, netcore, intel or flow.
   store-mobile:
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
@@ -244,6 +244,10 @@ jobs:
       - env:
           TARGET: ${{ matrix.target }}
         run: ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-intel --target "$TARGET"
+      # The packet-to-flow parser (QUIC Initial decryption pulls in ring's C code).
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-flow --target "$TARGET"
 
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed
