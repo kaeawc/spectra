@@ -60,6 +60,9 @@ impl Engine {
         if config.max_flows == 0 {
             return Err(MobileError::InvalidConfig("max_flows must be at least 1".to_string()));
         }
+        if config.keep_snapshots == Some(0) {
+            return Err(MobileError::InvalidConfig("keep_snapshots must be at least 1".to_string()));
+        }
         if !cfg!(feature = "tier-developer") && config.capture_max_bytes != 0 {
             return Err(MobileError::NotCompiled("packet capture needs tier-developer".to_string()));
         }
@@ -116,8 +119,13 @@ impl Engine {
         true
     }
 
-    /// Adds or replaces what the shell knows about the app `meta.uid`.
-    pub fn set_app_metadata(&self, meta: AppMetadata) {
+    /// Adds or replaces what the shell knows about the app `meta.uid`. Its declared
+    /// permissions and hosts are kept sorted and deduplicated.
+    pub fn set_app_metadata(&self, mut meta: AppMetadata) {
+        meta.declared_permissions.sort();
+        meta.declared_permissions.dedup();
+        meta.declared_hosts.sort();
+        meta.declared_hosts.dedup();
         self.lock().apps.insert(meta.uid, meta);
     }
 
@@ -173,7 +181,10 @@ impl Engine {
     /// Writes the report at `now_micros` to the store as a `mobile` snapshot and reconciles its
     /// findings with the store's issues; returns the touched issue ids. Fails when no store path
     /// was configured, or with [`MobileError::InvalidTimestamp`] (writing nothing) when
-    /// `now_micros` is not later than this engine's last successful persist.
+    /// `now_micros` is not later than this engine's last successful persist. With
+    /// [`EngineConfig::keep_snapshots`], then deletes this device's older `mobile` snapshots; a
+    /// failure there is a [`MobileError::Store`] after the snapshot was saved, and the next
+    /// persist prunes again.
     #[cfg(feature = "persist")]
     pub fn persist(&self, now_micros: u64) -> Result<Vec<String>, MobileError> {
         // Held from capture through the save, so two calls cannot commit out of order. The state
@@ -185,15 +196,18 @@ impl Engine {
         {
             return Err(MobileError::InvalidTimestamp(format!("persist at {now_micros} µs is not after the last one at {prev} µs")));
         }
-        let (db, device_id, apps, report, json) = {
+        let (db, device_id, keep, apps, report, json) = {
             let mut s = self.lock();
             let db = s.db.clone().ok_or_else(|| MobileError::InvalidConfig("no store_path configured".to_string()))?;
             let report = s.report(now_micros);
             let json = serde_json::to_string(&report).map_err(|e| MobileError::Serialize(e.to_string()))?;
-            (db, s.config.device_id.clone(), s.apps.clone(), report, json)
+            (db, s.config.device_id.clone(), s.config.keep_snapshots, s.apps.clone(), report, json)
         };
         let ids = crate::persist::save(&db, &device_id, &apps, &report, &json)?;
         *last = Some(now_micros);
+        if let Some(keep) = keep {
+            crate::persist::prune(&db, &device_id, keep)?;
+        }
         Ok(ids)
     }
 

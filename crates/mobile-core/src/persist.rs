@@ -1,8 +1,9 @@
 //! Persistence (the `persist` feature): the store crate's SQLite database at the path the shell
 //! passes. Each [`crate::Engine::persist`] writes one `mobile` snapshot (the report as its JSON,
 //! the registered apps as its apps) and reconciles the tracker findings against the store's
-//! issues, all in one transaction. The store's own seams create the file; nothing else here
-//! touches the filesystem.
+//! issues, all in one transaction, then, with [`crate::EngineConfig::keep_snapshots`], prunes
+//! the device's older `mobile` snapshots. The store's own seams create the file; nothing else
+//! here touches the filesystem.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -47,6 +48,14 @@ pub(crate) fn save(
     };
     let findings: Vec<FindingInput> = report.findings.iter().map(finding_input).collect();
     db.save_snapshot_and_upsert_issues(&snap, device_id, &findings).map_err(|e| MobileError::Store(e.to_string()))
+}
+
+/// Deletes `device_id`'s `mobile` snapshots beyond the newest `keep`; returns how many. The
+/// issues keep their snapshot ids as plain text (no foreign key, no join on read), so an issue
+/// whose first or last snapshot was pruned still lists. Every issue the latest report found
+/// points at the snapshot just saved, which is always kept.
+pub(crate) fn prune(db: &Db, device_id: &str, keep: u32) -> Result<i64, MobileError> {
+    db.prune_snapshots_of_kind(device_id, SNAPSHOT_KIND, keep).map_err(|e| MobileError::Store(e.to_string()))
 }
 
 /// Mobile apps have no bundle path; the uid keys the snapshot's app row instead.

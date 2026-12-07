@@ -93,7 +93,7 @@ fn resolve_and_connect(engine: &Engine, t: u64, name: &str, addr: Ipv4Addr, port
 }
 
 fn app_meta() -> AppMetadata {
-    AppMetadata { uid: APP_UID, app_id: "com.example.app".into(), label: "Example".into() }
+    AppMetadata { uid: APP_UID, app_id: "com.example.app".into(), label: "Example".into(), ..AppMetadata::default() }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -301,6 +301,38 @@ fn report_json_shape() {
 }
 
 #[test]
+fn declared_permissions_and_hosts_reach_the_app_summary_sorted() {
+    let e = engine();
+    let api = DeclaredHost { host: "api.example.com".into(), include_subdomains: true, cleartext_allowed: false };
+    let legacy = DeclaredHost { host: "legacy.example.com".into(), include_subdomains: false, cleartext_allowed: true };
+    e.set_app_metadata(AppMetadata {
+        declared_permissions: vec![
+            "android.permission.INTERNET".into(),
+            "android.permission.CAMERA".into(),
+            "android.permission.INTERNET".into(),
+        ],
+        declared_hosts: vec![legacy.clone(), api.clone(), legacy.clone()],
+        ..app_meta()
+    });
+    resolve_and_connect(&e, T0, "cdn.example.net", TRACKER_ADDR, 40000, Some(APP_UID));
+    let report = e.report(T0 + 5_000);
+    let app = report.apps.iter().find(|a| a.app_uid == Some(APP_UID)).expect("app");
+    assert_eq!(app.declared_permissions, vec!["android.permission.CAMERA".to_string(), "android.permission.INTERNET".to_string()]);
+    assert_eq!(app.declared_hosts, vec![api, legacy]);
+    // Unattributed traffic has no metadata to carry.
+    let none = report.apps.iter().find(|a| a.app_uid.is_none()).expect("unattributed");
+    assert!(none.declared_permissions.is_empty() && none.declared_hosts.is_empty());
+
+    let v: serde_json::Value = serde_json::from_str(&e.report_json(T0 + 5_000).expect("json")).expect("parse");
+    assert_eq!(v["apps"][0]["declared_permissions"], serde_json::json!(["android.permission.CAMERA", "android.permission.INTERNET"]));
+    assert_eq!(
+        v["apps"][0]["declared_hosts"][0],
+        serde_json::json!({"host": "api.example.com", "include_subdomains": true, "cleartext_allowed": false})
+    );
+    assert_eq!(v["apps"][1]["declared_hosts"], serde_json::json!([]));
+}
+
+#[test]
 fn capabilities_follow_the_features() {
     let c = engine().capabilities();
     assert_eq!(c, Capabilities::compiled());
@@ -382,6 +414,52 @@ mod intel {
         let intel = report.intel.expect("intel info");
         assert!(!intel.dataset_version.is_empty());
         assert!(intel.attribution.contains("Exodus"), "{}", intel.attribution);
+    }
+
+    const HYPERTRACK: u32 = 77;
+
+    fn location_findings(e: &Engine) -> Vec<Finding> {
+        e.findings().into_iter().filter(|f| f.tracker.id == HYPERTRACK).collect()
+    }
+
+    #[test]
+    fn location_tracker_without_a_location_permission_is_a_warning() {
+        let e = engine();
+        e.set_app_metadata(AppMetadata { declared_permissions: vec!["android.permission.INTERNET".into()], ..app_meta() });
+        resolve_and_connect(&e, T0, "api.hypertrack.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        let found = location_findings(&e);
+        let rules: Vec<&str> = found.iter().map(|f| f.rule_id.as_str()).collect();
+        assert_eq!(rules, vec![TRACKER_CONTACT_RULE, TRACKER_WITHOUT_PERMISSION_RULE]);
+        let f = &found[1];
+        assert_eq!(f.severity, Severity::Warning);
+        assert_eq!((f.app_uid, f.app_id.as_deref()), (Some(APP_UID), Some("com.example.app")));
+        assert_eq!(f.hosts, vec!["api.hypertrack.com".to_string()]);
+        assert_eq!(f.flows, found[0].flows);
+        assert_eq!(f.message, "com.example.app contacted the location tracker HyperTrack without declaring a location permission");
+    }
+
+    #[test]
+    fn location_tracker_with_a_location_permission_is_only_a_contact() {
+        for permission in LOCATION_PERMISSIONS {
+            let e = engine();
+            e.set_app_metadata(AppMetadata { declared_permissions: vec![permission.to_string()], ..app_meta() });
+            resolve_and_connect(&e, T0, "api.hypertrack.com", TRACKER_ADDR, 40000, Some(APP_UID));
+            let rules: Vec<String> = location_findings(&e).into_iter().map(|f| f.rule_id).collect();
+            assert_eq!(rules, vec![TRACKER_CONTACT_RULE.to_string()], "{permission}");
+        }
+    }
+
+    #[test]
+    fn permission_finding_needs_metadata_and_a_location_tracker() {
+        // No metadata: the app's permissions are unknown, not undeclared.
+        let e = engine();
+        resolve_and_connect(&e, T0, "api.hypertrack.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        assert!(e.findings().iter().all(|f| f.rule_id == TRACKER_CONTACT_RULE));
+        // A tracker outside the Location category.
+        let e = engine();
+        e.set_app_metadata(app_meta());
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        assert!(e.findings().iter().all(|f| f.rule_id == TRACKER_CONTACT_RULE));
     }
 
     #[test]
@@ -603,7 +681,12 @@ mod persist {
         let dir = TempDir::new();
         let (e, path) = store_engine(&dir);
         e.set_app_metadata(app_meta());
-        e.set_app_metadata(AppMetadata { uid: APP_UID + 1, app_id: "com.example.other".into(), label: "Other".into() });
+        e.set_app_metadata(AppMetadata {
+            uid: APP_UID + 1,
+            app_id: "com.example.other".into(),
+            label: "Other".into(),
+            ..AppMetadata::default()
+        });
         e.persist(T0).expect("persist");
         drop(e);
         let db = Db::open(&path).expect("reopen");
@@ -632,6 +715,83 @@ mod persist {
         let issues = db.list_issues("device-1", "").expect("issues");
         assert_eq!(issues.len(), 1);
         assert_eq!(issues[0].subject, format!("uid:{APP_UID}/AppsFlyer"));
+    }
+
+    fn pruning_engine(dir: &TempDir, keep: Option<u32>) -> (Engine, PathBuf) {
+        let path = dir.0.join("mobile.db");
+        let config = EngineConfig {
+            store_path: Some(path.display().to_string()),
+            device_id: "device-1".into(),
+            keep_snapshots: keep,
+            ..EngineConfig::default()
+        };
+        (Engine::with_store_options(config, options()).expect("engine"), path)
+    }
+
+    #[test]
+    fn keep_snapshots_prunes_to_the_newest_n_and_issues_still_read() {
+        let dir = TempDir::new();
+        let (e, path) = pruning_engine(&dir, Some(2));
+        e.set_app_metadata(app_meta());
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        for i in 1..=5u64 {
+            e.persist(T0 + i * 10_000).expect("persist");
+        }
+        drop(e);
+        let db = Db::open(&path).expect("reopen");
+        // A desktop snapshot on the same machine id is not the engine's to prune.
+        let live = spectra_store::store::SnapshotInput {
+            id: "live-1".into(),
+            machine_uuid: "device-1".into(),
+            kind: "live".into(),
+            ..spectra_store::store::SnapshotInput::default()
+        };
+        db.save_snapshot(&live).expect("live snapshot");
+        drop(db);
+        let (e, path) = pruning_engine(&dir, Some(2));
+        e.persist(T0 + 60_000).expect("persist after reopen");
+        drop(e);
+
+        let db = Db::open(&path).expect("reopen");
+        let snaps = db.list_snapshots("device-1").expect("snapshots");
+        let mobile: Vec<&str> = snaps.iter().filter(|s| s.kind == "mobile").map(|s| s.id.as_str()).collect();
+        assert_eq!(mobile, vec![format!("mobile-device-1-{}", T0 + 60_000), format!("mobile-device-1-{}", T0 + 50_000)]);
+        assert!(snaps.iter().any(|s| s.id == "live-1"));
+        let issues = db.list_issues("device-1", "").expect("issues readable after pruning");
+        if cfg!(feature = "intel") {
+            // The reopened engine has no flows, so the issue's last snapshot is the newest one
+            // that found it; its first snapshot was pruned and stays a plain id.
+            assert_eq!(issues.len(), 1);
+            assert_eq!(issues[0].first_seen_snapshot_id, format!("mobile-device-1-{}", T0 + 10_000));
+            assert_eq!(issues[0].last_seen_snapshot_id, format!("mobile-device-1-{}", T0 + 50_000));
+            db.get_snapshot(&issues[0].last_seen_snapshot_id).expect("last seen snapshot kept");
+        } else {
+            assert!(issues.is_empty());
+        }
+    }
+
+    #[test]
+    fn keep_snapshots_none_keeps_every_snapshot() {
+        let dir = TempDir::new();
+        let (e, path) = pruning_engine(&dir, None);
+        for i in 1..=5u64 {
+            e.persist(T0 + i * 10_000).expect("persist");
+        }
+        drop(e);
+        let db = Db::open(&path).expect("reopen");
+        assert_eq!(db.list_snapshots("device-1").expect("snapshots").len(), 5);
+    }
+
+    #[test]
+    fn keep_snapshots_zero_is_rejected() {
+        let dir = TempDir::new();
+        let config = EngineConfig {
+            store_path: Some(dir.0.join("mobile.db").display().to_string()),
+            keep_snapshots: Some(0),
+            ..EngineConfig::default()
+        };
+        let err = Engine::with_store_options(config, options()).expect_err("keep 0");
+        assert_eq!(err, MobileError::InvalidConfig("keep_snapshots must be at least 1".into()));
     }
 
     /// Concurrent persists commit in timestamp order: a stale one is refused, never written

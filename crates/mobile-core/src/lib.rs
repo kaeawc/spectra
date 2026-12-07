@@ -35,8 +35,9 @@ pub mod types;
 
 pub use engine::Engine;
 pub use types::{
-    AppMetadata, AppSummary, Capabilities, CategoryCount, EngineConfig, Finding, FlowKeyRecord, FlowRecord, IntelInfo, MAX_FINDING_HOSTS,
-    MobileError, NameSource, Report, Severity, Stats, TRACKER_CONTACT_RULE, Tier, TrackerRef,
+    AppMetadata, AppSummary, Capabilities, CategoryCount, DeclaredHost, EngineConfig, Finding, FlowKeyRecord, FlowRecord, IntelInfo,
+    LOCATION_PERMISSIONS, MAX_FINDING_HOSTS, MobileError, NameSource, Report, Severity, Stats, TRACKER_CONTACT_RULE,
+    TRACKER_WITHOUT_PERMISSION_RULE, Tier, TrackerRef,
 };
 
 #[cfg(test)]
