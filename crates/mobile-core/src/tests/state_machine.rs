@@ -1,0 +1,253 @@
+//! A model-based test of the engine's persistence (#1220): random sequences of ingest, app
+//! metadata, persist (at fresh, equal and earlier timestamps), keep_snapshots variants and
+//! close-and-reopen on one store, run against the real engine and a reference model (the
+//! saved snapshot timestamps and the last accepted one). Invariants are checked after every
+//! step; a failure prints the operation sequence so far.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use bolero::{TypeGenerator, check};
+use spectra_base::clock::FakeClock;
+use spectra_base::idgen::Sequence;
+use spectra_store::store::{Db, Options};
+
+use super::*;
+
+const DEVICE: &str = "device-sm";
+/// Operations per generated sequence.
+const MAX_OPS: usize = 40;
+
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum Keep {
+    Unlimited,
+    One,
+    Two,
+    Three,
+}
+
+impl Keep {
+    fn get(self) -> Option<u32> {
+        match self {
+            Keep::Unlimited => None,
+            Keep::One => Some(1),
+            Keep::Two => Some(2),
+            Keep::Three => Some(3),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum At {
+    /// Later than every timestamp this run has used.
+    Fresh(u8),
+    /// The last accepted persist's timestamp again.
+    Equal,
+    /// Slightly before the last accepted one (or before the newest stored one on a fresh engine).
+    Earlier(u8),
+}
+
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum Op {
+    SetApp(u8),
+    Ingest(u8),
+    Persist(At),
+    /// Drop the engine and open a new one on the same store.
+    Reopen(Keep),
+    /// A config with `keep_snapshots: Some(0)` is refused and the running engine is unaffected.
+    RejectedKeepZero,
+}
+
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new() -> TempDir {
+        static N: AtomicU64 = AtomicU64::new(0);
+        let dir = std::env::temp_dir().join(format!("spectra-mobile-sm-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+        let _ = std::fs::remove_dir_all(&dir);
+        TempDir(dir)
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn options() -> Options {
+    let start = jiff::Timestamp::from_second(1_700_000_000).expect("time");
+    Options { clock: Some(Arc::new(FakeClock::new(start))), ids: Some(Arc::new(Sequence::new("issue"))) }
+}
+
+fn open(path: &str, keep: Option<u32>) -> Result<Engine, MobileError> {
+    let config =
+        EngineConfig { store_path: Some(path.to_string()), device_id: DEVICE.into(), keep_snapshots: keep, ..EngineConfig::default() };
+    Engine::with_store_options(config, options())
+}
+
+/// What the store should hold, and what the engine accepted last.
+#[derive(Default)]
+struct Model {
+    /// Snapshot timestamp to the report stored under it. A persist at a timestamp already stored
+    /// (a restarted engine has no last-persist to compare with) keeps the stored row: the store's
+    /// insert is `OR IGNORE`.
+    saved: BTreeMap<u64, String>,
+    /// The running engine's last accepted persist; reset by a reopen.
+    last: Option<u64>,
+    /// The newest accepted persist of the run, across reopens.
+    latest: Option<u64>,
+    /// Every timestamp the run has used, accepted or not.
+    max_used: u64,
+    keep: Option<u32>,
+}
+
+impl Model {
+    /// The store after a persist at `ts`: the new snapshot, then the newest `keep - 1` others.
+    fn save(&mut self, ts: u64, report: String) {
+        self.saved.entry(ts).or_insert(report);
+        if let Some(keep) = self.keep {
+            let keep = keep as usize;
+            let others: Vec<u64> = self.saved.keys().rev().copied().filter(|t| *t != ts).take(keep - 1).collect();
+            self.saved.retain(|t, _| *t == ts || others.contains(t));
+        }
+    }
+
+    fn timestamp(&self, at: At) -> u64 {
+        let anchor = self.last.or_else(|| self.saved.keys().next_back().copied()).unwrap_or(T0);
+        match at {
+            At::Fresh(d) => self.max_used.max(T0) + 1 + u64::from(d % 5),
+            At::Equal => anchor,
+            At::Earlier(d) => anchor.saturating_sub(1 + u64::from(d % 8)).max(1),
+        }
+    }
+}
+
+struct Run {
+    _dir: TempDir,
+    path: String,
+    engine: Engine,
+    model: Model,
+    log: Vec<String>,
+    clock: u64,
+    /// Whether the last step was an accepted persist.
+    pruned: bool,
+}
+
+impl Run {
+    fn new() -> Run {
+        let dir = TempDir::new();
+        let path = dir.0.join("mobile.db").display().to_string();
+        let engine = open(&path, None).expect("engine");
+        Run { _dir: dir, path, engine, model: Model::default(), log: Vec::new(), clock: T0, pruned: false }
+    }
+
+    fn fail(&self, what: &str) -> ! {
+        panic!("{what}\nafter operations:\n  {}", self.log.join("\n  "));
+    }
+
+    fn step(&mut self, op: Op) {
+        self.log.push(format!("{op:?}"));
+        self.pruned = false;
+        match op {
+            Op::SetApp(b) => {
+                let uid = 10_000 + u32::from(b % 3);
+                self.engine.set_app_metadata(AppMetadata { uid, app_id: format!("com.example.a{uid}"), ..AppMetadata::default() });
+            }
+            Op::Ingest(b) => {
+                self.clock += 1_000;
+                let src = (CLIENT, 40_000 + u16::from(b % 4));
+                let uid = Some(10_000 + u32::from(b % 3));
+                self.engine.ingest_packet(udp4(src, (AD_ADDR, 9_999), b"x"), self.clock, uid);
+            }
+            Op::Persist(at) => self.persist(at),
+            Op::Reopen(keep) => {
+                let engine = open(&self.path, keep.get()).unwrap_or_else(|e| self.fail(&format!("reopen: {e}")));
+                self.engine = engine;
+                self.model.last = None;
+                self.model.keep = keep.get();
+            }
+            Op::RejectedKeepZero => {
+                let err = open(&self.path, Some(0)).err();
+                if err != Some(MobileError::InvalidConfig("keep_snapshots must be at least 1".into())) {
+                    self.fail(&format!("keep_snapshots 0 gave {err:?}"));
+                }
+            }
+        }
+        self.check();
+    }
+
+    fn persist(&mut self, at: At) {
+        let ts = self.model.timestamp(at);
+        self.log.push(format!("  -> persist at {ts}"));
+        self.model.max_used = self.model.max_used.max(ts);
+        let report = self.engine.report_json(ts).expect("report");
+        let result = self.engine.persist(ts);
+        let rejected = self.model.last.is_some_and(|last| ts <= last);
+        match (result, rejected) {
+            (Ok(_), false) => {
+                self.model.save(ts, report);
+                self.model.last = Some(ts);
+                self.model.latest = Some(ts);
+                self.pruned = true;
+            }
+            (Err(MobileError::InvalidTimestamp(_)), true) => {}
+            (other, _) => self.fail(&format!("persist at {ts} (rejected expected: {rejected}) returned {other:?}")),
+        }
+    }
+
+    /// The invariants, against what the store holds right now.
+    fn check(&self) {
+        let db = Db::open(std::path::Path::new(&self.path)).unwrap_or_else(|e| self.fail(&format!("open store: {e}")));
+        let rows = db.list_snapshots(DEVICE).expect("snapshots");
+        let stored: BTreeSet<u64> = rows.iter().filter(|r| r.kind == "mobile").map(|r| snapshot_ts(&r.id)).collect();
+        if let Some(ts) = &self.model.latest
+            && !stored.contains(ts)
+        {
+            self.fail(&format!("the newest saved snapshot {ts} is gone; store has {stored:?}"));
+        }
+        // Pruning runs inside a persist, so a reopen with a smaller keep_snapshots only takes
+        // effect at the next accepted one.
+        if let Some(keep) = self.model.keep
+            && self.pruned
+            && stored.len() > keep as usize
+        {
+            self.fail(&format!("{} snapshots remain with keep_snapshots {keep}: {stored:?}", stored.len()));
+        }
+        let expected: BTreeSet<u64> = self.model.saved.keys().copied().collect();
+        if stored != expected {
+            self.fail(&format!("store holds {stored:?}, model expects {expected:?}"));
+        }
+        for (ts, report) in &self.model.saved {
+            let json = db.get_snapshot_json(&format!("mobile-{DEVICE}-{ts}")).expect("json").expect("stored");
+            if json != report.as_bytes() {
+                self.fail(&format!("the stored report at {ts} differs from the one persisted"));
+            }
+        }
+    }
+}
+
+fn snapshot_ts(id: &str) -> u64 {
+    id.rsplit('-').next().and_then(|t| t.parse().ok()).expect("mobile snapshot id ends in its timestamp")
+}
+
+fn run(ops: &[Op]) {
+    let mut run = Run::new();
+    for op in ops.iter().take(MAX_OPS) {
+        run.step(*op);
+    }
+}
+
+#[test]
+fn persistence_matches_the_reference_model() {
+    check!().with_type::<Vec<Op>>().with_iterations(100).for_each(|ops| run(ops));
+}
+
+/// The #1204 shape, kept as a plain case: a restarted engine persists older than what is stored.
+#[test]
+fn a_rolled_back_clock_keeps_the_just_saved_snapshot() {
+    use Op::{Persist, Reopen};
+    run(&[Persist(At::Fresh(0)), Persist(At::Fresh(0)), Reopen(Keep::Two), Persist(At::Earlier(7)), Persist(At::Fresh(1))]);
+}

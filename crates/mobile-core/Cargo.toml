@@ -48,5 +48,9 @@ tier-developer = ["tier-direct"]
 # Off by default so workspace builds do not compile the scaffolding.
 ffi = ["dep:uniffi"]
 
+[dev-dependencies]
+# The state-machine test (src/tests/state_machine.rs): random operation sequences, bounded under `cargo test`.
+bolero = { workspace = true }
+
 [lints]
 workspace = true

@@ -580,6 +580,9 @@ fn store_path_needs_persist() {
 }
 
 #[cfg(feature = "persist")]
+mod state_machine;
+
+#[cfg(feature = "persist")]
 mod persist {
     use std::path::PathBuf;
     use std::sync::Arc;

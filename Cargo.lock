@@ -1030,6 +1030,7 @@ dependencies = [
 name = "kae-spectra-mobile-core"
 version = "0.3.0"
 dependencies = [
+ "bolero",
  "jiff",
  "kae-spectra-base",
  "kae-spectra-flow",
