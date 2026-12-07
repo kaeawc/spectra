@@ -52,6 +52,10 @@ jobs:
           tool: cargo-nextest
       - name: cargo nextest (with JUnit)
         run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
+      - name: mobile-core features (tier-developer,full)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-developer,full
+      - name: mobile-core features (tier-store)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-store
       - name: Check if test reports were created
         id: junit-reports-exist
         uses: andstor/file-existence-action@558493d6c74bf472d87c84eab196434afc2fa029 # v3.1.0
@@ -91,6 +95,10 @@ jobs:
           tool: cargo-nextest
       - name: cargo nextest
         run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
+      - name: mobile-core features (tier-developer,full)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-developer,full
+      - name: mobile-core features (tier-store)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-store
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
