@@ -249,6 +249,36 @@ fn prune_auto_snapshots_keeps_manual_live_and_baselines() {
 }
 
 #[test]
+fn prune_snapshots_of_kind_keeps_the_newest_of_that_kind_and_machine() {
+    let db = open_test_db();
+    for i in 1..=4 {
+        db.save_snapshot(&with(|s| {
+            (s.id, s.kind) = (format!("snap-mobile-{i:02}"), "mobile".into());
+            s.taken_at = t(&format!("2026-05-03T12:{i:02}:00Z"));
+        }))
+        .expect("mobile");
+    }
+    db.save_snapshot(&with(|s| (s.id, s.kind) = ("snap-live".into(), "live".into()))).expect("live");
+    db.save_snapshot(&with(|s| {
+        (s.id, s.kind, s.machine_uuid) = ("snap-mobile-other".into(), "mobile".into(), "OTHER-UUID".into());
+    }))
+    .expect("other machine");
+
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 2).expect("prune"), 2);
+    for gone in ["snap-mobile-01", "snap-mobile-02"] {
+        assert_eq!(db.get_snapshot(gone), Err(Error::NotFound), "{gone}");
+        assert!(db.get_snapshot_apps(gone).expect("apps").is_empty(), "{gone} child rows");
+    }
+    for kept in ["snap-mobile-03", "snap-mobile-04", "snap-live", "snap-mobile-other"] {
+        db.get_snapshot(kept).unwrap_or_else(|e| panic!("{kept} missing after prune: {e}"));
+    }
+    assert_eq!(db.get_snapshot_apps("snap-mobile-04").expect("apps").len(), 1);
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 2).expect("again"), 0);
+    assert_eq!(db.prune_snapshots_of_kind("TEST-UUID-1234", "mobile", 0).expect("all"), 2);
+    db.get_snapshot("snap-live").expect("other kind kept");
+}
+
+#[test]
 fn most_recent_snapshot_older_than() {
     let db = open_test_db();
     for (id, at) in [("snap-old", "2026-05-01T12:00:00Z"), ("snap-want", "2026-05-02T12:00:00Z"), ("snap-new", "2026-05-03T12:00:00Z")] {

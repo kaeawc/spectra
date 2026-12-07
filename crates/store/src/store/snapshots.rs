@@ -308,6 +308,24 @@ impl Db {
         self.prune_where(keep_n, "tag='auto'")
     }
 
+    /// `machine_uuid`'s snapshots of `kind` beyond the newest `keep_n` (by `taken_at`, then id),
+    /// with their child rows, in one transaction; returns how many snapshots went. `keep_n` 0
+    /// deletes them all. Issues keep the snapshot ids they recorded.
+    pub fn prune_snapshots_of_kind(&self, machine_uuid: &str, kind: &str, keep_n: u32) -> Result<i64, Error> {
+        const DOOMED: &str = "SELECT id FROM snapshots WHERE machine_uuid=?1 AND kind=?2
+                                ORDER BY taken_at DESC, id DESC LIMIT -1 OFFSET ?3";
+        self.in_tx(|tx| {
+            for table in ["snapshot_processes", "login_items", "granted_perms", "snapshot_apps"] {
+                tx.execute(&format!("DELETE FROM {table} WHERE snapshot_id IN ({DOOMED})"), params![machine_uuid, kind, keep_n])
+                    .map_err(|e| Error::Other(format!("store: prune {table} {machine_uuid}: {}", super::sqlite_text(&e))))?;
+            }
+            let n = tx
+                .execute(&format!("DELETE FROM snapshots WHERE id IN ({DOOMED})"), params![machine_uuid, kind, keep_n])
+                .map_err(|e| Error::Other(format!("store: prune {kind} {machine_uuid}: {}", super::sqlite_text(&e))))?;
+            Ok(i64::try_from(n).unwrap_or(i64::MAX))
+        })
+    }
+
     fn prune_where(&self, keep_n: i64, filter: &str) -> Result<i64, Error> {
         let keep_n = if keep_n <= 0 { 100 } else { keep_n };
         let conn = self.conn();
