@@ -52,17 +52,32 @@ jobs:
           tool: cargo-nextest
       - name: cargo nextest (with JUnit)
         run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
+      # Every run of the ci profile writes target/nextest/ci/junit.xml: move each report aside
+      # under its own name so the next run does not overwrite it.
+      - name: Keep the workspace JUnit report
+        if: always()
+        run: if [ -f target/nextest/ci/junit.xml ]; then mv target/nextest/ci/junit.xml target/nextest/ci/junit-workspace.xml; fi
+      - name: mobile-core features (tier-developer,full)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-developer,full
+      - name: Keep the mobile-core-developer JUnit report
+        if: always()
+        run: if [ -f target/nextest/ci/junit.xml ]; then mv target/nextest/ci/junit.xml target/nextest/ci/junit-mobile-core-developer.xml; fi
+      - name: mobile-core features (tier-store)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-store
+      - name: Keep the mobile-core-store JUnit report
+        if: always()
+        run: if [ -f target/nextest/ci/junit.xml ]; then mv target/nextest/ci/junit.xml target/nextest/ci/junit-mobile-core-store.xml; fi
       - name: Check if test reports were created
         id: junit-reports-exist
         uses: andstor/file-existence-action@558493d6c74bf472d87c84eab196434afc2fa029 # v3.1.0
         with:
-          files: target/nextest/ci/junit.xml
+          files: target/nextest/ci/junit-*.xml
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: always() && steps.junit-reports-exist.outputs.files_exists == 'true'
         with:
           check_name: JUnit Test Report
-          report_paths: target/nextest/ci/junit.xml
+          report_paths: target/nextest/ci/junit-*.xml
       - name: Smoke test against system apps
         run: |
           cargo build --locked --profile ci --bin spectra
@@ -91,11 +106,26 @@ jobs:
           tool: cargo-nextest
       - name: cargo nextest
         run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn
+      # Every run of the ci profile writes target/nextest/ci/junit.xml: move each report aside
+      # under its own name so the next run does not overwrite it.
+      - name: Keep the workspace JUnit report
+        if: always()
+        run: if [ -f target/nextest/ci/junit.xml ]; then mv target/nextest/ci/junit.xml target/nextest/ci/junit-workspace.xml; fi
+      - name: mobile-core features (tier-developer,full)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-developer,full
+      - name: Keep the mobile-core-developer JUnit report
+        if: always()
+        run: if [ -f target/nextest/ci/junit.xml ]; then mv target/nextest/ci/junit.xml target/nextest/ci/junit-mobile-core-developer.xml; fi
+      - name: mobile-core features (tier-store)
+        run: ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci --hide-progress-bar --no-tests=warn -p kae-spectra-mobile-core --no-default-features --features tier-store
+      - name: Keep the mobile-core-store JUnit report
+        if: always()
+        run: if [ -f target/nextest/ci/junit.xml ]; then mv target/nextest/ci/junit.xml target/nextest/ci/junit-mobile-core-store.xml; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: junit-linux
-          path: target/nextest/ci/junit.xml
+          path: target/nextest/ci/junit-*.xml
           if-no-files-found: ignore
       - name: Smoke test OS-aware commands
         run: |

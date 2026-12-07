@@ -47,6 +47,8 @@ expect true true false true crates/netcore/Cargo.toml
 expect true true false true crates/intel/src/lib.rs
 expect true true false true crates/intel/data/exodus-trackers.json
 expect true true false true crates/macos/src/detect.rs
+expect true true false true crates/mobile-core/src/engine.rs
+expect true true false true crates/mobile-core/Cargo.toml
 expect true true false false crates/cli/src/lib.rs
 expect true true false false crates/protocol/src/lib.rs
 

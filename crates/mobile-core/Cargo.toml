@@ -1,0 +1,47 @@
+[package]
+name = "kae-spectra-mobile-core"
+description = "The one boundary the Spectra Mobile shells call: packets and app metadata in; classified flows, tracker findings and reports out. No subprocesses; the filesystem only at a store path the shell passes. Builds for Android and iOS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "spectra_mobile_core"
+doctest = false
+
+[dependencies]
+# The packet-to-flow table the engine wraps.
+spectra-flow = { workspace = true }
+# The report's shape and its JSON text.
+serde = { workspace = true }
+serde_json = { workspace = true }
+# `intel`: tracker attribution from the embedded Exodus list.
+spectra-intel = { workspace = true, optional = true }
+# `persist`: the SQLite store at the path the shell passes (snapshots and issues), and the time
+# types its rows take.
+spectra-store = { workspace = true, optional = true }
+spectra-base = { workspace = true, optional = true }
+jiff = { workspace = true, optional = true }
+
+[features]
+# The shipping app: the full core at the most restricted tier.
+default = ["tier-store", "full"]
+# Tracker intelligence and persistence. Without it the crate is the flow-only surface the iOS
+# network extension links (docs/design/mobile-core-api.md): `--no-default-features --features
+# tier-store`.
+full = ["intel", "persist"]
+intel = ["dep:spectra-intel"]
+persist = ["dep:spectra-store", "dep:spectra-base", "dep:jiff"]
+# Distribution tiers, named by channel. Each is a superset of the one before it; with none
+# enabled the engine behaves as `tier-store`.
+tier-store = []
+tier-direct = ["tier-store"]
+# Payload-bearing debugging: a bounded packet ring the shell can export as pcap.
+tier-developer = ["tier-direct"]
+
+[lints]
+workspace = true

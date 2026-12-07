@@ -80,6 +80,7 @@ nav:
       - Recommendations engine: design/recommendations-engine.md
       - Brand: design/brand.md
       - Rust port: design/rust-port.md
+      - Mobile core API: design/mobile-core-api.md
       - Cutover gate audit: design/cutover-gate.md
   - Detection:
       - Overview: detection/overview.md

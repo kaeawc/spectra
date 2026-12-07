@@ -248,6 +248,16 @@ jobs:
       - env:
           TARGET: ${{ matrix.target }}
         run: ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-flow --target "$TARGET"
+      # The mobile core at each distribution tier (the default is tier-store with intel and the
+      # store), and its flow-only surface for the iOS network extension (no tracker dataset, no
+      # store).
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          for features in tier-store,full tier-direct,full tier-developer,full tier-store; do
+            ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-mobile-core \
+              --no-default-features --features "$features" --target "$TARGET"
+          done
 
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed

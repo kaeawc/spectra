@@ -712,6 +712,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kae-spectra-mobile-core"
+version = "0.3.0"
+dependencies = [
+ "jiff",
+ "kae-spectra-base",
+ "kae-spectra-flow",
+ "kae-spectra-intel",
+ "kae-spectra-store",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kae-spectra-netcore"
 version = "0.3.0"
 dependencies = [
