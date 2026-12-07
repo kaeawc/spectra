@@ -3,6 +3,8 @@
 
 use std::collections::VecDeque;
 
+use crate::types::MobileError;
+
 /// LINKTYPE_RAW: each record is an IP packet.
 const LINKTYPE_RAW: u32 = 101;
 const SNAPLEN: u32 = 65_535;
@@ -36,8 +38,9 @@ impl Capture {
         }
     }
 
-    /// The ring as a little-endian, microsecond pcap with raw IP records, oldest first.
-    pub(crate) fn pcap(&self) -> Vec<u8> {
+    /// The ring as a little-endian, microsecond pcap with raw IP records, oldest first. Fails
+    /// when a packet's timestamp is past what the format's 32-bit seconds hold (2106).
+    pub(crate) fn pcap(&self) -> Result<Vec<u8>, MobileError> {
         let mut out = Vec::with_capacity(24 + self.packets.iter().map(|(_, p)| 16 + p.len()).sum::<usize>());
         out.extend_from_slice(&0xa1b2_c3d4u32.to_le_bytes());
         out.extend_from_slice(&2u16.to_le_bytes());
@@ -47,13 +50,15 @@ impl Capture {
         out.extend_from_slice(&SNAPLEN.to_le_bytes());
         out.extend_from_slice(&LINKTYPE_RAW.to_le_bytes());
         for (ts, p) in &self.packets {
+            let secs = u32::try_from(ts / 1_000_000)
+                .map_err(|_| MobileError::InvalidTimestamp(format!("packet at {ts} µs is past pcap's 32-bit seconds")))?;
             let len = p.len().min(SNAPLEN as usize);
-            out.extend_from_slice(&((ts / 1_000_000) as u32).to_le_bytes());
+            out.extend_from_slice(&secs.to_le_bytes());
             out.extend_from_slice(&((ts % 1_000_000) as u32).to_le_bytes());
             out.extend_from_slice(&(len as u32).to_le_bytes());
             out.extend_from_slice(&(p.len() as u32).to_le_bytes());
             out.extend_from_slice(&p[..len]);
         }
-        out
+        Ok(out)
     }
 }

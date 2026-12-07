@@ -276,6 +276,9 @@ pub enum MobileError {
     InvalidAddress(String),
     /// A configuration value is out of range.
     InvalidConfig(String),
+    /// A timestamp the call needs does not fit: a captured packet past what pcap's 32-bit
+    /// seconds hold, or a persist not later than the last one.
+    InvalidTimestamp(String),
     /// The call needs a feature this build left out (`persist`, `tier-developer`).
     NotCompiled(String),
     /// The store failed.
@@ -289,6 +292,7 @@ impl fmt::Display for MobileError {
         match self {
             MobileError::InvalidAddress(a) => write!(f, "mobile-core: invalid address {a:?}"),
             MobileError::InvalidConfig(m) => write!(f, "mobile-core: invalid config: {m}"),
+            MobileError::InvalidTimestamp(m) => write!(f, "mobile-core: invalid timestamp: {m}"),
             MobileError::NotCompiled(m) => write!(f, "mobile-core: not in this build: {m}"),
             MobileError::Store(m) => write!(f, "mobile-core: store: {m}"),
             MobileError::Serialize(m) => write!(f, "mobile-core: report: {m}"),

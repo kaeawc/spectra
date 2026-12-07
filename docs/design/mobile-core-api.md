@@ -22,13 +22,16 @@ written.
   use directly.
 - **Bounded memory.** The flow table, the DNS name cache, the ClientHello reassembly buffers, the
   tracker lookup cache (4096 hostnames) and the developer capture ring are all bounded.
-  Aggregates of finished flows grow with distinct (app, tracker) pairs, which the tracker list
-  bounds.
+  Aggregates of finished flows are not: they keep one entry per distinct app uid (plus one for
+  unattributed traffic), each holding at most one contact per tracker, so their retention grows
+  with the number of distinct uids the shell attributes over the engine's life.
 
 ## UniFFI shape
 
 - One object: `Engine`. Every method takes `&self`; state sits behind one mutex, so a binding
-  can share one handle across threads.
+  can share one handle across threads. `persist` also holds a second mutex from building the
+  report through the save, so saves commit in order; the state mutex is released before the
+  database write, so ingest never waits on the disk.
 - Owned records and flat enums only: no lifetimes, generics, `usize`, `IpAddr` or maps at the
   boundary. Addresses are strings; sizes are `u32`/`u64`; per-category counts are a list of
   records.
@@ -55,7 +58,7 @@ written.
 | `Report` | record | `generated_at_micros`, `capabilities: Capabilities`, `stats: Stats`, `apps: Vec<AppSummary>`, `findings: Vec<Finding>`, `intel: Option<IntelInfo>` |
 | `Capabilities` | record | `tier: Tier`, `trackers: bool`, `persistence: bool`, `packet_capture: bool` |
 | `Tier` | enum | `Store`, `Direct`, `Developer` |
-| `MobileError` | error enum | `InvalidAddress(String)`, `InvalidConfig(String)`, `NotCompiled(String)`, `Store(String)`, `Serialize(String)` |
+| `MobileError` | error enum | `InvalidAddress(String)`, `InvalidConfig(String)`, `InvalidTimestamp(String)`, `NotCompiled(String)`, `Store(String)`, `Serialize(String)` |
 
 "Sent" is from the flow's initiator (the app, for an outbound connection); "received" is from
 the responder. `display_name` is the SNI, else the name DNS answered for the address; under
@@ -76,8 +79,8 @@ or the outer SNI.
 | `engine.findings()` | `Vec<Finding>` | Tracker contacts per app over every flow seen (live and finished): attributed apps by uid, then unattributed traffic; by tracker id within an app. Empty without `intel`. |
 | `engine.report(now_micros)` | `Report` | The summary; `now_micros` only stamps it. |
 | `engine.report_json(now_micros)` | `Result<String, MobileError>` | The report as JSON, fields in the order above. |
-| `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `<app_id>/<tracker>`), in one transaction; returns the touched issue ids. |
-| `engine.export_pcap()` | `Vec<u8>` | `tier-developer` only. The capture ring as a pcap (LINKTYPE_RAW, microseconds). |
+| `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `uid:<uid>/<tracker>` or `unattributed/<tracker>`, stable once the app's metadata arrives; the message names the app id known when the issue opened), in one transaction; returns the touched issue ids. Snapshot app rows are keyed `mobile:uid:<uid>`. Calls are serialized; a `now_micros` not after the last successful persist is refused with `InvalidTimestamp` before any write. |
+| `engine.export_pcap()` | `Result<Vec<u8>, MobileError>` | `tier-developer` only. The capture ring as a pcap (LINKTYPE_RAW, microseconds). `InvalidTimestamp` when a held packet is past pcap's 32-bit seconds (2106). |
 
 ## Features and tiers
 

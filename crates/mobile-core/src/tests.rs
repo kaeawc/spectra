@@ -437,7 +437,7 @@ mod developer {
     fn export_pcap_round_trips_through_the_reader() {
         let e = Engine::new(EngineConfig { capture_max_bytes: 1 << 20, ..EngineConfig::default() }).expect("engine");
         ingest_pcap(&e, TLS_TCP, None);
-        let pcap = e.export_pcap();
+        let pcap = e.export_pcap().expect("pcap");
         let reader = PcapReader::new(&pcap).expect("reader");
         let link = reader.link_type();
         let replay = Engine::new(EngineConfig::default()).expect("engine");
@@ -458,16 +458,30 @@ mod developer {
         for i in 0..5u16 {
             assert!(e.ingest_packet(tcp4((CLIENT, 40000 + i), (TRACKER_ADDR, 443), SYN, b""), T0 + u64::from(i), None));
         }
-        let pcap = e.export_pcap();
+        let pcap = e.export_pcap().expect("pcap");
         let ts: Vec<u64> = PcapReader::new(&pcap).expect("reader").map(|r| r.expect("record").ts_micros).collect();
         assert_eq!(ts, vec![T0 + 3, T0 + 4]);
+    }
+
+    #[test]
+    fn export_pcap_refuses_timestamps_past_32_bit_seconds() {
+        let last_ok = (u64::from(u32::MAX) + 1) * 1_000_000 - 1;
+        let e = Engine::new(EngineConfig { capture_max_bytes: 1 << 20, ..EngineConfig::default() }).expect("engine");
+        assert!(e.ingest_packet(tcp4((CLIENT, 40000), (TRACKER_ADDR, 443), SYN, b""), last_ok, None));
+        let pcap = e.export_pcap().expect("representable");
+        let ts: Vec<u64> = PcapReader::new(&pcap).expect("reader").map(|r| r.expect("record").ts_micros).collect();
+        assert_eq!(ts, vec![last_ok]);
+
+        assert!(e.ingest_packet(tcp4((CLIENT, 40001), (TRACKER_ADDR, 443), SYN, b""), last_ok + 1, None));
+        let err = e.export_pcap().expect_err("past 2106");
+        assert!(matches!(err, MobileError::InvalidTimestamp(_)), "{err}");
     }
 
     #[test]
     fn capture_off_exports_an_empty_pcap() {
         let e = engine();
         ingest_pcap(&e, TLS_TCP, None);
-        assert_eq!(PcapReader::new(&e.export_pcap()).expect("reader").count(), 0);
+        assert_eq!(PcapReader::new(&e.export_pcap().expect("pcap")).expect("reader").count(), 0);
     }
 }
 
@@ -553,8 +567,106 @@ mod persist {
             // One app-tracker contact is one issue, refreshed by the second persist.
             assert_eq!(first.len(), 1);
             assert_eq!(first, second);
+            // The subject is keyed on the uid; the app id is in the human-readable message.
+            let issues = db.list_issues("device-1", "").expect("issues");
+            assert_eq!(issues[0].subject, format!("uid:{APP_UID}/AppsFlyer"));
+            assert!(issues[0].message.starts_with("com.example.app contacted AppsFlyer"), "{}", issues[0].message);
         } else {
             assert!(first.is_empty() && second.is_empty());
         }
+    }
+
+    fn store_engine(dir: &TempDir) -> (Engine, PathBuf) {
+        let path = dir.0.join("mobile.db");
+        let config = EngineConfig { store_path: Some(path.display().to_string()), device_id: "device-1".into(), ..EngineConfig::default() };
+        (Engine::with_store_options(config, options()).expect("engine"), path)
+    }
+
+    #[test]
+    fn persist_rejects_a_timestamp_not_after_the_last_without_writing() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        e.persist(T0 + 10_000).expect("persist");
+        for stale in [T0 + 10_000, T0 + 5_000] {
+            let err = e.persist(stale).expect_err("not after the last");
+            assert!(matches!(err, MobileError::InvalidTimestamp(_)), "{err}");
+        }
+        e.persist(T0 + 20_000).expect("later persist");
+        drop(e);
+        let db = Db::open(&path).expect("reopen");
+        assert_eq!(db.list_snapshots("device-1").expect("snapshots").len(), 2);
+    }
+
+    #[test]
+    fn every_registered_app_is_stored_with_its_uid_key() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        e.set_app_metadata(app_meta());
+        e.set_app_metadata(AppMetadata { uid: APP_UID + 1, app_id: "com.example.other".into(), label: "Other".into() });
+        e.persist(T0).expect("persist");
+        drop(e);
+        let db = Db::open(&path).expect("reopen");
+        let snaps = db.list_snapshots("device-1").expect("snapshots");
+        assert_eq!(snaps[0].app_count, 2);
+        let mut apps: Vec<(String, String)> =
+            db.get_snapshot_apps(&snaps[0].id).expect("apps").into_iter().map(|a| (a.app_path, a.app_name)).collect();
+        apps.sort();
+        let want =
+            vec![(format!("mobile:uid:{APP_UID}"), "Example".to_string()), (format!("mobile:uid:{}", APP_UID + 1), "Other".to_string())];
+        assert_eq!(apps, want);
+    }
+
+    #[cfg(feature = "intel")]
+    #[test]
+    fn issue_subject_stays_on_the_uid_when_metadata_arrives() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        let before = e.persist(T0 + 10_000).expect("persist");
+        e.set_app_metadata(app_meta());
+        let after = e.persist(T0 + 20_000).expect("persist after metadata");
+        assert_eq!(before, after);
+        drop(e);
+        let db = Db::open(&path).expect("reopen");
+        let issues = db.list_issues("device-1", "").expect("issues");
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].subject, format!("uid:{APP_UID}/AppsFlyer"));
+    }
+
+    /// Concurrent persists commit in timestamp order: a stale one is refused, never written
+    /// after a newer snapshot, so the issue's last-seen snapshot is the newest stored.
+    #[cfg(feature = "intel")]
+    #[test]
+    fn concurrent_persists_commit_in_timestamp_order() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        let e = Arc::new(e);
+        let results: Vec<(u64, bool)> = std::thread::scope(|scope| {
+            let handles: Vec<_> = (1..=16u64)
+                .map(|i| {
+                    let e = Arc::clone(&e);
+                    scope.spawn(move || {
+                        let t = T0 + i * 100;
+                        match e.persist(t) {
+                            Ok(_) => (t, true),
+                            Err(MobileError::InvalidTimestamp(_)) => (t, false),
+                            Err(err) => panic!("persist {t}: {err}"),
+                        }
+                    })
+                })
+                .collect();
+            handles.into_iter().map(|h| h.join().expect("thread")).collect()
+        });
+        drop(e);
+        let saved: Vec<u64> = results.iter().filter(|(_, ok)| *ok).map(|(t, _)| *t).collect();
+        assert!(!saved.is_empty());
+        let newest = saved.iter().max().expect("newest");
+        let db = Db::open(&path).expect("reopen");
+        assert_eq!(db.list_snapshots("device-1").expect("snapshots").len(), saved.len());
+        let issues = db.list_issues("device-1", "").expect("issues");
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].last_seen_snapshot_id, format!("mobile-device-1-{newest}"));
     }
 }

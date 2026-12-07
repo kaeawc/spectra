@@ -41,7 +41,7 @@ pub(crate) fn save(
         hostname: device_id.to_string(),
         os_name: std::env::consts::OS.to_string(),
         architecture: std::env::consts::ARCH.to_string(),
-        apps: apps.values().map(|a| AppInput { bundle_id: a.app_id.clone(), app_name: a.label.clone(), ..AppInput::default() }).collect(),
+        apps: apps.values().map(app_input).collect(),
         snapshot_json: report_json.as_bytes().to_vec(),
         ..SnapshotInput::default()
     };
@@ -49,14 +49,15 @@ pub(crate) fn save(
     db.save_snapshot_and_upsert_issues(&snap, device_id, &findings).map_err(|e| MobileError::Store(e.to_string()))
 }
 
-/// The issue subject is app and tracker, so one app's contact with one tracker stays one issue
-/// across runs.
+/// Mobile apps have no bundle path; the uid keys the snapshot's app row instead.
+fn app_input(a: &AppMetadata) -> AppInput {
+    AppInput { bundle_id: a.app_id.clone(), app_name: a.label.clone(), app_path: format!("mobile:uid:{}", a.uid), ..AppInput::default() }
+}
+
+/// The issue subject is the app uid and tracker, so one app's contact with one tracker stays one
+/// issue across runs, before and after its metadata arrives. The app id is in the message.
 fn finding_input(f: &Finding) -> FindingInput {
-    let app = match (&f.app_id, f.app_uid) {
-        (Some(id), _) => id.clone(),
-        (None, Some(uid)) => format!("uid:{uid}"),
-        (None, None) => "unattributed".to_string(),
-    };
+    let app = f.app_uid.map_or_else(|| "unattributed".to_string(), |uid| format!("uid:{uid}"));
     FindingInput {
         rule_id: f.rule_id.clone(),
         subject: format!("{app}/{}", f.tracker.name),
