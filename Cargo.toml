@@ -107,6 +107,8 @@ bolero = { version = "0.13", default-features = false, features = ["std"] }
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.
 unsafe_code = "forbid"
 unused_must_use = "deny"
+# `cfg(kani)` gates the Kani proofs (scripts/kani.sh), which only `cargo kani` compiles.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 
 [workspace.lints.clippy]
 dbg_macro = "deny"
