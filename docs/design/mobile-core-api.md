@@ -5,9 +5,10 @@ single boundary the Spectra Mobile shells call: the Android app and its `VpnServ
 and its packet tunnel network extension. Packets and app metadata go in; classified flows,
 tracker findings and reports come out.
 
-This page is the API #1174 generates the UniFFI Kotlin and Swift bindings from; the owner's
-decisions on it are under [Decisions (2026-12-06)](#decisions-2026-12-06). Nothing here depends on UniFFI yet; the surface is shaped so it maps onto UniFFI as
-written.
+This page is the API the UniFFI Kotlin and Swift bindings are generated from
+([Bindings](#bindings)); the owner's decisions on it are under
+[Decisions (2026-12-06)](#decisions-2026-12-06). The export is behind the crate's `ffi`
+feature, so the Rust API and every other build are unchanged without it.
 
 ## Boundaries
 
@@ -18,8 +19,11 @@ written.
 - **Filesystem only at the store path.** With the `persist` feature, the SQLite store opens at
   `EngineConfig.store_path`, through `kae-spectra-store` (which creates the parent directory,
   mode 0700). Nothing else touches the filesystem. Without `persist`, a store path is refused.
-- **No `unsafe`.** The workspace forbids it outside `kae-spectra-sys`, which this crate does not
-  use directly.
+- **No `unsafe` written here.** The workspace forbids it outside `kae-spectra-sys`, which this
+  crate does not use directly, and the lint stays on with `ffi`. The `extern "C"` scaffolding
+  the bindings call is expanded from UniFFI's macros (`uniffi::setup_scaffolding!`,
+  `#[uniffi::export]` and the derives) and its runtime (`uniffi_core`); the `unsafe_code` lint
+  does not fire on code an external macro generates, so no allowance is needed.
 - **Bounded memory.** The flow table, the DNS name cache, the ClientHello reassembly buffers, the
   tracker lookup cache (4096 hostnames) and the developer capture ring are all bounded.
   Aggregates of finished flows are not: they keep one entry per distinct app uid (plus one for
@@ -38,6 +42,14 @@ written.
 - One error enum, `MobileError`.
 - `Engine::with_store_options` takes the store crate's clock and id seams for Rust tests; it is
   not for the binding.
+- With `ffi`, `Engine` is a `uniffi::Object` (the bindings hold it in an `Arc`), the records
+  and enums derive `uniffi::Record` and `uniffi::Enum`, and `MobileError` is a flat
+  `uniffi::Error`: each variant is its own exception case carrying the `Display` text
+  (`MobileException.InvalidConfig` in Kotlin, `MobileError.InvalidConfig` in Swift).
+  `EngineConfig`'s fields carry its defaults (`uniffi(default)`, held equal to
+  `EngineConfig::default` by a test), so `EngineConfig()` works in both languages.
+- `persist` and `export_pcap` are exported only by builds with `persist` and `tier-developer`:
+  the flow-only Swift module has no `persist`.
 
 ## Types
 
@@ -198,6 +210,61 @@ and its only mobile-relevant piece, `tracker_facts`, is a thin wrapper over
 `spectra_intel::Dataset::summarize`. The mobile core computes the same tracker facts from
 `kae-spectra-intel` directly, as the `mobile-tracker-contact` finding, and leaves CEL and the YAML
 parser out of the phone binary.
+
+## Bindings
+
+`make mobile-bindings` (`scripts/mobile-bindings.sh`) builds both platforms into
+`target/mobile/`; `make mobile-bindings-ios` and `make mobile-bindings-android` build one. The
+bindings come from UniFFI's library mode: the script builds the host library with `ffi`, and
+`crates/mobile-bindgen` (UniFFI's `uniffi-bindgen` CLI at the workspace's `uniffi` version, build
+tooling that is never shipped) reads the metadata the export macros compiled in. The library
+itself depends only on UniFFI's runtime and macros. Binding names are in
+`crates/mobile-core/uniffi.toml`; `scripts/mobile/uniffi-flow.toml` renames the flow-only Swift
+module.
+
+| Artifact | Built from | For |
+| --- | --- | --- |
+| `ios/SpectraMobileCore.xcframework` | default features + `ffi` | The iOS app |
+| `ios/swift/SpectraMobileCore.swift` | the same | Compiled into the app target |
+| `ios/SpectraMobileFlow.xcframework` | `--no-default-features --features tier-store,ffi` | The packet tunnel network extension |
+| `ios/swift/SpectraMobileFlow.swift` | the same | Compiled into the extension target |
+| `android/SpectraMobileCore.aar` | default features + `ffi` | The Android app |
+| `android/kotlin/uniffi/spectra_mobile_core/spectra_mobile_core.kt` | the same | Compiled into the app module |
+
+**iOS.** Each XCFramework holds a static library with two slices: device (`aarch64-apple-ios`)
+and simulator (`aarch64-apple-ios-sim` and `x86_64-apple-ios` in one fat library), and the C
+header and module map of its FFI module (`SpectraMobileCoreFFI`, `SpectraMobileFlowFFI`) under
+`Headers/<module>/`. Add the XCFramework to the target and the matching Swift file to its
+sources; the Swift file imports the FFI module. The app links `SpectraMobileCore` and the
+extension `SpectraMobileFlow`, never both in one target (they export the same C symbols). Needs
+macOS with Xcode and the three Rust targets (`rustup target add aarch64-apple-ios
+aarch64-apple-ios-sim x86_64-apple-ios`). The script typechecks each Swift file for the
+simulator, and compiles `scripts/mobile/smoke.swift` with the full core's Swift against a macOS
+host build and runs it, so the generated code crosses the real FFI on every build.
+
+**Android.** The `.aar` holds `jni/<abi>/libspectra_mobile_core.so` for `arm64-v8a`,
+`armeabi-v7a`, `x86_64` and `x86` (built by [cargo-ndk](https://github.com/bbqsrc/cargo-ndk),
+minimum API level 24, `ANDROID_PLATFORM` to change it), an `AndroidManifest.xml` and an empty
+`classes.jar`: it is assembled with `zip`, not Gradle, and carries no compiled classes. The app
+module compiles the Kotlin file (package `uniffi.spectra_mobile_core`) itself and adds UniFFI's
+Kotlin runtime dependency, JNA, as its Android artifact:
+
+```kotlin
+dependencies {
+    implementation(files("libs/SpectraMobileCore.aar"))
+    implementation("net.java.dev.jna:jna:5.17.0@aar")
+}
+```
+
+Needs `cargo install cargo-ndk --locked`, `ANDROID_NDK_HOME` pointing at a complete NDK and the
+four Rust targets (`aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+i686-linux-android`). R8/ProGuard must keep JNA and the bindings' classes
+(`-keep class com.sun.jna.** { *; }`, `-keep class uniffi.spectra_mobile_core.** { *; }`).
+
+**CI.** The `mobile-bindings` job in `.github/workflows/rust.yml` runs the script on every pull
+request the mobile scope covers (`ios` on macOS, `android` on Linux with the runner image's NDK)
+and uploads `target/mobile/<platform>` as the `spectra-mobile-ios` and `spectra-mobile-android`
+workflow artifacts. Publishing them with a release is #1175.
 
 ## Report JSON schema
 
