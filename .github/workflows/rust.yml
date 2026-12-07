@@ -151,8 +151,9 @@ jobs:
   # workspace) runs for a bounded time on nightly, which cargo-fuzz's sanitizer flags need.
   # Runs only when a change can reach the crate. Nightly comes from rustup on the runner image;
   # the rust-toolchain action is not used because it uninstalls every toolchain but the pin.
-  # The pcap target starts from the committed captures. A crash fails the job; its input is in
-  # the log (libFuzzer prints it base64-encoded).
+  # The pcap target starts from the committed captures and the quic target from the RFC 9001 and
+  # RFC 9369 sample client Initials. A crash fails the job; its input is in the log (libFuzzer
+  # prints it base64-encoded).
   fuzz-flow:
     needs: changes
     if: needs.changes.outputs.flow == 'true'
@@ -175,6 +176,10 @@ jobs:
         run: |
           mkdir -p corpus/pcap
           cp ../testdata/*.pcap corpus/pcap/
+          mkdir -p corpus/quic
+          for hex in ../testdata/quic_*.hex; do
+            grep -v '^#' "$hex" | xxd -r -p > "corpus/quic/$(basename "$hex" .hex)"
+          done
           for target in $(cargo +nightly fuzz list); do
             echo "::group::$target"
             cargo +nightly fuzz run "$target" -- -max_total_time=60
@@ -185,9 +190,9 @@ jobs:
   # PostgreSQL, MySQL, MongoDB or Redis clients): check that it builds for Android and iOS. A
   # check, not a build, so no linker is needed; the C compiler builds the bundled SQLite and
   # ring. Android uses the runner image's NDK clang, iOS Xcode's. The same job checks
-  # kae-spectra-netcore, the network analysis the mobile core links, and kae-spectra-intel, its
-  # tracker and SDK lookups. Runs only when a change can reach the store's dependency closure,
-  # netcore or intel.
+  # kae-spectra-netcore, the network analysis the mobile core links, kae-spectra-intel, its
+  # tracker and SDK lookups, and kae-spectra-flow, its packet-to-flow parser. Runs only when a
+  # change can reach the store's dependency closure, netcore, intel or flow.
   store-mobile:
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
@@ -239,6 +244,10 @@ jobs:
       - env:
           TARGET: ${{ matrix.target }}
         run: ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-intel --target "$TARGET"
+      # The packet-to-flow parser (QUIC Initial decryption pulls in ring's C code).
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-flow --target "$TARGET"
 
   # One check that sums up the run, for the merge loop: green when every job passed or was
   # skipped because the change can't reach Rust, red when any failed or was cancelled (a failed

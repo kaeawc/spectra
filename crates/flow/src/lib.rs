@@ -17,6 +17,11 @@
 //!   across TCP segments or TLS records is reassembled from in-order segments, up to
 //!   [`FlowConfig::max_hello_bytes`]. A ClientHello carrying Encrypted Client Hello names the
 //!   flow [`FlowName::EchIpOnly`] and keeps the outer SNI apart in [`TlsInfo::outer_sni`].
+//! - [`quic`]: QUIC v1 and v2 client Initial packets on UDP flows, decrypted with the keys the
+//!   Destination Connection ID gives; their CRYPTO frames, in any order and across several
+//!   Initial packets up to [`FlowConfig::max_hello_bytes`], yield the ClientHello for [`tls`]
+//!   (JA4 with the `q` prefix). Encrypted Client Hello marks the flow IP-only, as on TCP.
+//!   Other packets and versions are skipped, never guessed at.
 //! - [`pcap`]: a classic libpcap reader over a byte slice (either byte order, micro- or
 //!   nanosecond timestamps; raw IP, Ethernet, null and loop link types).
 //!
@@ -51,6 +56,7 @@ pub mod flow;
 pub mod names;
 pub mod packet;
 pub mod pcap;
+pub mod quic;
 pub mod tls;
 
 /// The synthetic packet builder the integration tests use, shared with the unit tests.
@@ -63,4 +69,5 @@ pub use flow::{Counters, Endpoint, Flow, FlowConfig, FlowKey, FlowName, FlowTabl
 pub use names::NameCache;
 pub use packet::{DecodeError, Packet, TcpFlags, TcpSegment, Transport, UdpDatagram, decode_ip, parse_tcp, parse_udp};
 pub use pcap::{LinkType, PcapError, PcapReader, PcapRecord, ip_payload};
+pub use quic::{CryptoFrame, Initial, InitialKeys, QuicError, crypto_frames, decrypt_initial, decrypt_initials};
 pub use tls::{ClientHello, Ja4Transport, TlsError, ja4, parse_client_hello, parse_client_hello_record};

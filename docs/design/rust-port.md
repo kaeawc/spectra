@@ -43,7 +43,7 @@ library names are `spectra_*`, and crates refer to each other through `spectra-*
 | `kae-spectra-jvm` | JVM, heap, GC log, attach; embeds `agent/spectra-agent.jar` |
 | `kae-spectra-store` | SQLite store (same schema), snapshots, cache, diff, metrics |
 | `kae-spectra-rules` | CEL and YAML rules, issues, whatswrong, playbooks, fleet |
-| `kae-spectra-flow` | Raw IP packets to flows (IPv4/IPv6, TCP/UDP, DNS names, TLS SNI/ALPN/JA4, a pcap reader); no I/O, for the mobile core; cargo-fuzz targets in `crates/flow/fuzz` |
+| `kae-spectra-flow` | Raw IP packets to flows (IPv4/IPv6, TCP/UDP, DNS names, TLS SNI/ALPN/JA4 over TCP and QUIC v1/v2 Initial packets, a pcap reader); no I/O, for the mobile core; cargo-fuzz targets in `crates/flow/fuzz` |
 | `kae-spectra-netcore` | Network analysis without I/O for the mobile core: the X.509 reader and signature checks, chain verification against given roots, chain analysis, DNS/TLS ClientHello/HTTP parsers; `kae-spectra-host` re-exports it |
 | `kae-spectra-intel` | Tracker and SDK intelligence without I/O for the mobile core: the embedded Exodus Privacy tracker list (ODbL 1.0 data) and its hostname and class-name lookups; [Tracker intelligence](../reference/intel.md) |
 | `kae-spectra-daemon` | Unix-socket JSON-RPC server and typed client, hostwatch, peer credentials |

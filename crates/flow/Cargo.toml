@@ -1,6 +1,6 @@
 [package]
 name = "kae-spectra-flow"
-description = "Raw IP packets to flows: IPv4/IPv6, TCP/UDP, DNS names, TLS ClientHello SNI/ALPN/JA4 and a pcap reader. No I/O."
+description = "Raw IP packets to flows: IPv4/IPv6, TCP/UDP, DNS names, TLS ClientHello SNI/ALPN/JA4 (over TCP and QUIC Initial packets) and a pcap reader. No I/O."
 version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
@@ -18,6 +18,8 @@ doctest = false
 [dependencies]
 # JA4's truncated SHA-256 of the sorted cipher and extension lists.
 sha2 = { workspace = true }
+# QUIC Initial packets: HKDF, AES-128-GCM and the AES header-protection mask.
+ring = { workspace = true }
 
 [lints]
 workspace = true

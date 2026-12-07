@@ -38,6 +38,11 @@ impl<'a> Reader<'a> {
         self.buf.len().saturating_sub(self.pos)
     }
 
+    /// Bytes read so far.
+    pub(crate) fn position(&self) -> usize {
+        self.pos
+    }
+
     pub(crate) fn u8(&mut self) -> Option<u8> {
         let v = u8_at(self.buf, self.pos)?;
         self.pos += 1;
@@ -48,6 +53,21 @@ impl<'a> Reader<'a> {
         let v = be16(self.buf, self.pos)?;
         self.pos += 2;
         Some(v)
+    }
+
+    pub(crate) fn u32(&mut self) -> Option<u32> {
+        let v = be32(self.buf, self.pos)?;
+        self.pos += 4;
+        Some(v)
+    }
+
+    /// A QUIC variable-length integer (RFC 9000 16): the top two bits of the first byte give
+    /// its length, 1, 2, 4 or 8 bytes.
+    pub(crate) fn varint(&mut self) -> Option<u64> {
+        let first = u8_at(self.buf, self.pos)?;
+        let len = 1usize << (first >> 6);
+        let s = self.take(len)?;
+        Some(s.iter().skip(1).fold(u64::from(first & 0x3f), |acc, &b| acc << 8 | u64::from(b)))
     }
 
     pub(crate) fn u24(&mut self) -> Option<usize> {
