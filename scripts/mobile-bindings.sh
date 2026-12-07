@@ -30,6 +30,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 CARGO=${CARGO:-cargo}
+# The script's own outputs stay under the repo's target/ (the documented, CI-uploaded location);
+# cargo's build outputs follow CARGO_TARGET_DIR / build.target-dir.
 OUT="$ROOT/target/mobile"
 WORK="$ROOT/target/mobile-work"
 PKG=kae-spectra-mobile-core
@@ -46,6 +48,14 @@ die() {
   exit 1
 }
 
+# Cargo's target directory, from cargo itself so CARGO_TARGET_DIR and build.target-dir apply.
+cargo_target_dir() {
+  "$CARGO" metadata --no-deps --format-version 1 |
+    python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])'
+}
+TARGET=$(cargo_target_dir)
+[[ -n $TARGET ]] || die "could not resolve cargo's target directory"
+
 # Removes one of this script's own output directories (always under target/).
 clean_dir() {
   case $1 in
@@ -59,12 +69,12 @@ host_cdylib() {
   "$CARGO" rustc --locked -p "$PKG" --lib --crate-type cdylib "$@" >&2
   local ext=so
   [[ $(uname -s) == Darwin ]] && ext=dylib
-  echo "$ROOT/target/debug/$LIB.$ext"
+  echo "$TARGET/debug/$LIB.$ext"
 }
 
 bindgen() {
   "$CARGO" build --locked -p spectra-mobile-bindgen >&2
-  "$ROOT/target/debug/uniffi-bindgen" generate --no-format "$@"
+  "$TARGET/debug/uniffi-bindgen" generate --no-format "$@"
 }
 
 # Fails unless the generated file defines the Engine type.
@@ -101,7 +111,7 @@ ios_library() {
     log "$name: $target"
     "$CARGO" rustc --locked -p "$PKG" --lib --crate-type staticlib --release --target "$target" "${features[@]}"
     mkdir -p "$work/$target"
-    cp "$ROOT/target/$target/release/$LIB.a" "$work/$target/"
+    cp "$TARGET/$target/release/$LIB.a" "$work/$target/"
   done
   mkdir -p "$work/sim"
   lipo -create "$work/${IOS_SIM[0]}/$LIB.a" "$work/${IOS_SIM[1]}/$LIB.a" -output "$work/sim/$LIB.a"
@@ -128,7 +138,7 @@ swift_host_smoke() {
   cp "$ROOT/scripts/mobile/smoke.swift" "$work/main.swift"
   # The host's own version, which the C objects (ring, SQLite) were built for.
   xcrun swiftc -target "$(uname -m)-apple-macosx$(sw_vers -productVersion)" -I "$work/headers/SpectraMobileCoreFFI" "$OUT/ios/swift/SpectraMobileCore.swift" \
-    "$work/main.swift" "$ROOT/target/debug/$LIB.a" -o "$work/smoke"
+    "$work/main.swift" "$TARGET/debug/$LIB.a" -o "$work/smoke"
   "$work/smoke"
 }
 
@@ -192,7 +202,7 @@ build_android() {
       x86) triple=i686-linux-android ;;
     esac
     mkdir -p "$work/aar/jni/$abi"
-    cp "$ROOT/target/$triple/release/$LIB.so" "$work/aar/jni/$abi/"
+    cp "$TARGET/$triple/release/$LIB.so" "$work/aar/jni/$abi/"
   done
 
   cat >"$work/aar/AndroidManifest.xml" <<'XML'
