@@ -7,7 +7,6 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-publish.workspace = true
 # The embedded dataset (data/exodus-trackers.json) is ODbL 1.0, not MIT: see data/LICENSE-ODbL.
 
 [lib]
