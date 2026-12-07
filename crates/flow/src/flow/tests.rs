@@ -291,8 +291,12 @@ fn quic_keys(version: u32) -> support::QuicKeys {
 /// A client Initial datagram to the server on UDP 443 carrying `data` at `offset` in the
 /// crypto stream.
 fn quic_datagram(src: Ipv4Addr, dst: Ipv4Addr, version: u32, pn: u32, offset: u64, data: &[u8]) -> Vec<u8> {
+    quic_datagram_ports((src, 50000), (dst, 443), version, pn, offset, data)
+}
+
+fn quic_datagram_ports(src: (Ipv4Addr, u16), dst: (Ipv4Addr, u16), version: u32, pn: u32, offset: u64, data: &[u8]) -> Vec<u8> {
     let frames = support::crypto_frame(offset, data);
-    support::udp4((src, 50000), (dst, 443), &support::quic_initial(version, &support::QUIC_DCID, pn, &frames, &quic_keys(version)))
+    support::udp4(src, dst, &support::quic_initial(version, &support::QUIC_DCID, pn, &frames, &quic_keys(version)))
 }
 
 fn quic_hello(sni: &str, ech: bool) -> Vec<u8> {
@@ -324,8 +328,11 @@ fn a_quic_hello_split_across_initials_is_reassembled_and_bounded() {
     t.ingest(&quic_datagram(CLIENT, TLS_SERVER, support::QUIC_V1, 0, 150, b), 1).expect("ingest");
     assert!(t.flows().next().expect("flow").tls.is_none());
     // An Initial from the server is not read for the client's hello.
-    t.ingest(&quic_datagram(TLS_SERVER, CLIENT, support::QUIC_V1, 0, 0, a), 2).expect("ingest");
+    t.ingest(&quic_datagram_ports((TLS_SERVER, 443), (CLIENT, 50000), support::QUIC_V1, 0, 0, a), 2).expect("ingest");
+    assert_eq!(t.flows().count(), 1);
+    assert!(t.flows().next().expect("flow").tls.is_none());
     t.ingest(&quic_datagram(CLIENT, TLS_SERVER, support::QUIC_V1, 1, 0, a), 3).expect("ingest");
+    assert_eq!(t.flows().count(), 1);
     assert_eq!(t.flows().next().expect("flow").name, FlowName::Sni("www.example.com".into()));
 
     let mut small = FlowTable::new(FlowConfig { max_hello_bytes: 100, ..FlowConfig::default() });
