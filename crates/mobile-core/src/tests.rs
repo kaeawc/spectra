@@ -856,6 +856,56 @@ mod persist {
         assert_eq!(issues.len(), 1);
         assert_eq!(issues[0].last_seen_snapshot_id, format!("mobile-device-1-{newest}"));
     }
+
+    /// Two racing persists (the #1204 class) under every interleaving of the engine's locks that
+    /// loom can reach: a snapshot is never committed after a newer one, so the newest stored
+    /// timestamp is the one committed last and the issue's last-seen snapshot. The persist,
+    /// report and SQLite code are the real ones; only the locks are loom's. Run by
+    /// scripts/concurrency.sh (`--cfg spectra_loom`); without the cfg it is not compiled.
+    #[cfg(all(spectra_loom, feature = "intel"))]
+    #[test]
+    fn loom_persist_timestamps_never_go_backwards() {
+        static SCHEDULES: AtomicU64 = AtomicU64::new(0);
+        // SQLite and the report need more stack than loom's coroutines get by default.
+        fn spawn<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> loom::thread::JoinHandle<T> {
+            loom::thread::Builder::new().stack_size(1 << 20).spawn(f).expect("spawn")
+        }
+        loom::model(|| {
+            SCHEDULES.fetch_add(1, Ordering::SeqCst);
+            spawn(|| {
+                let dir = TempDir::new();
+                let (e, path) = store_engine(&dir);
+                resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+                let e = Arc::new(e);
+                let racers: Vec<_> = [T0 + 200, T0 + 100]
+                    .into_iter()
+                    .map(|t| {
+                        let e = Arc::clone(&e);
+                        spawn(move || match e.persist(t) {
+                            Ok(_) => Some(t),
+                            Err(MobileError::InvalidTimestamp(_)) => None,
+                            Err(err) => panic!("persist {t}: {err}"),
+                        })
+                    })
+                    .collect();
+                let saved: Vec<u64> = racers.into_iter().filter_map(|h| h.join().expect("racer")).collect();
+                drop(e);
+                let newest = *saved.iter().max().expect("one persist commits");
+                let db = Db::open(&path).expect("reopen");
+                assert_eq!(db.list_snapshots("device-1").expect("snapshots").len(), saved.len());
+                let issues = db.list_issues("device-1", "").expect("issues");
+                assert_eq!(issues.len(), 1);
+                assert_eq!(
+                    issues[0].last_seen_snapshot_id,
+                    format!("mobile-device-1-{newest}"),
+                    "an older snapshot committed after a newer one (saved {saved:?})"
+                );
+            })
+            .join()
+            .expect("model");
+        });
+        eprintln!("loom_persist: {} schedules explored", SCHEDULES.load(Ordering::SeqCst));
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -102,13 +102,18 @@ uniffi = { version = "0.33", default-features = false }
 # libFuzzer through cargo-bolero on nightly, Kani later. Locked at 0.13.4: 0.13.7 pins indexmap
 # =2.11.2, below what plist needs.
 bolero = { version = "0.13", default-features = false, features = ["std"] }
+# Exhaustive interleaving checks of std-style sync code (dev-dependency of crates/mobile-core,
+# only under `--cfg spectra_loom`; scripts/concurrency.sh).
+loom = { version = "0.7", default-features = false }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.
 unsafe_code = "forbid"
 unused_must_use = "deny"
 # `cfg(kani)` gates the Kani proofs (scripts/kani.sh), which only `cargo kani` compiles.
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+# `cfg(spectra_loom)` swaps the sync primitives for loom's (scripts/concurrency.sh); a name of our
+# own, because `cfg(loom)` would switch on dependencies' loom builds too.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)", "cfg(spectra_loom)"] }
 
 [workspace.lints.clippy]
 dbg_macro = "deny"

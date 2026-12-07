@@ -2,11 +2,11 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::net::IpAddr;
-use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use spectra_flow::{Endpoint, Flow, FlowConfig, FlowKey, FlowName, FlowTable};
 
 use crate::agg::{self, Aggregates};
+use crate::sync::{Mutex, MutexGuard, PoisonError};
 use crate::types::{AppMetadata, Capabilities, EngineConfig, Finding, FlowKeyRecord, FlowRecord, MobileError, NameSource, Report};
 
 /// Packets and app metadata in; flows, findings and reports out. Every method takes `&self`

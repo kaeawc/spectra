@@ -30,6 +30,7 @@ mod capture;
 mod engine;
 #[cfg(feature = "persist")]
 pub mod persist;
+mod sync;
 #[cfg(feature = "intel")]
 mod trackers;
 pub mod types;
