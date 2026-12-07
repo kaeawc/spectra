@@ -12,6 +12,7 @@ use crate::types::{AppMetadata, Capabilities, EngineConfig, Finding, FlowKeyReco
 /// Packets and app metadata in; flows, findings and reports out. Every method takes `&self`
 /// (state sits behind one mutex), so a binding can share one handle across threads.
 #[derive(Debug)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Object))]
 pub struct Engine {
     state: Mutex<State>,
     /// Serializes [`Engine::persist`] calls from report capture through the save, so snapshots
@@ -38,10 +39,13 @@ struct State {
     db: Option<std::sync::Arc<spectra_store::store::Db>>,
 }
 
+// The binding's surface (`ffi`): every call here is exported as written.
+#[cfg_attr(feature = "ffi", uniffi::export)]
 impl Engine {
     /// An engine with `config`. Fails when the config asks for something this build left out
     /// (a store path without `persist`, a capture without `tier-developer`) or the store does
     /// not open.
+    #[cfg_attr(feature = "ffi", uniffi::constructor)]
     pub fn new(config: EngineConfig) -> Result<Engine, MobileError> {
         #[cfg(feature = "persist")]
         {
@@ -56,48 +60,9 @@ impl Engine {
         }
     }
 
-    fn build(config: EngineConfig) -> Result<Engine, MobileError> {
-        if config.max_flows == 0 {
-            return Err(MobileError::InvalidConfig("max_flows must be at least 1".to_string()));
-        }
-        if config.keep_snapshots == Some(0) {
-            return Err(MobileError::InvalidConfig("keep_snapshots must be at least 1".to_string()));
-        }
-        if !cfg!(feature = "tier-developer") && config.capture_max_bytes != 0 {
-            return Err(MobileError::NotCompiled("packet capture needs tier-developer".to_string()));
-        }
-        let table = FlowTable::new(FlowConfig {
-            max_flows: config.max_flows as usize,
-            max_names: config.max_names as usize,
-            max_hello_bytes: config.max_hello_bytes as usize,
-        });
-        Ok(Engine {
-            state: Mutex::new(State {
-                #[cfg(feature = "tier-developer")]
-                capture: crate::capture::Capture::new(config.capture_max_bytes),
-                config,
-                table,
-                attribution: HashMap::new(),
-                apps: BTreeMap::new(),
-                finished: Aggregates::default(),
-                #[cfg(feature = "intel")]
-                trackers: crate::trackers::TrackerCache::default(),
-                #[cfg(feature = "persist")]
-                db: None,
-            }),
-            #[cfg(feature = "persist")]
-            persisted: Mutex::new(None),
-        })
-    }
-
     /// What this build compiled in.
     pub fn capabilities(&self) -> Capabilities {
         Capabilities::compiled()
-    }
-
-    fn lock(&self) -> MutexGuard<'_, State> {
-        // A panic mid-call leaves plain data behind; carrying on beats poisoning the shell.
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// One raw IP packet (what the tun interface yields), at the shell's timestamp in
@@ -177,7 +142,13 @@ impl Engine {
     pub fn report_json(&self, now_micros: u64) -> Result<String, MobileError> {
         serde_json::to_string(&self.report(now_micros)).map_err(|e| MobileError::Serialize(e.to_string()))
     }
+}
 
+// The `cfg` sits on the block, not the method: UniFFI's export macro sees methods before `cfg`
+// strips them, so each feature-gated call gets its own exported block.
+#[cfg(feature = "persist")]
+#[cfg_attr(feature = "ffi", uniffi::export)]
+impl Engine {
     /// Writes the report at `now_micros` to the store as a `mobile` snapshot and reconciles its
     /// findings with the store's issues; returns the touched issue ids. Fails when no store path
     /// was configured, or with [`MobileError::InvalidTimestamp`] (writing nothing) when
@@ -185,7 +156,6 @@ impl Engine {
     /// [`EngineConfig::keep_snapshots`], then deletes this device's older `mobile` snapshots; a
     /// failure there is a [`MobileError::Store`] after the snapshot was saved, and the next
     /// persist prunes again.
-    #[cfg(feature = "persist")]
     pub fn persist(&self, now_micros: u64) -> Result<Vec<String>, MobileError> {
         // Held from capture through the save, so two calls cannot commit out of order. The state
         // lock covers only building the report; the SQLite transaction runs after it drops, so
@@ -210,18 +180,61 @@ impl Engine {
         }
         Ok(ids)
     }
+}
 
+#[cfg(feature = "tier-developer")]
+#[cfg_attr(feature = "ffi", uniffi::export)]
+impl Engine {
     /// The packets the capture ring holds, as a pcap (raw IP link type). Developer builds only:
     /// the packets carry payload. Fails with [`MobileError::InvalidTimestamp`] when a held
     /// packet's timestamp is past pcap's 32-bit seconds.
-    #[cfg(feature = "tier-developer")]
     pub fn export_pcap(&self) -> Result<Vec<u8>, MobileError> {
         self.lock().capture.pcap()
     }
 }
 
-// Stays outside the exported impl block: `store::Options` holds an `Arc<dyn Clock>`, which UniFFI cannot carry.
+// Not exported. `with_store_options` stays out of the binding because `store::Options` holds an
+// `Arc<dyn Clock>`, which UniFFI cannot carry.
 impl Engine {
+    fn build(config: EngineConfig) -> Result<Engine, MobileError> {
+        if config.max_flows == 0 {
+            return Err(MobileError::InvalidConfig("max_flows must be at least 1".to_string()));
+        }
+        if config.keep_snapshots == Some(0) {
+            return Err(MobileError::InvalidConfig("keep_snapshots must be at least 1".to_string()));
+        }
+        if !cfg!(feature = "tier-developer") && config.capture_max_bytes != 0 {
+            return Err(MobileError::NotCompiled("packet capture needs tier-developer".to_string()));
+        }
+        let table = FlowTable::new(FlowConfig {
+            max_flows: config.max_flows as usize,
+            max_names: config.max_names as usize,
+            max_hello_bytes: config.max_hello_bytes as usize,
+        });
+        Ok(Engine {
+            state: Mutex::new(State {
+                #[cfg(feature = "tier-developer")]
+                capture: crate::capture::Capture::new(config.capture_max_bytes),
+                config,
+                table,
+                attribution: HashMap::new(),
+                apps: BTreeMap::new(),
+                finished: Aggregates::default(),
+                #[cfg(feature = "intel")]
+                trackers: crate::trackers::TrackerCache::default(),
+                #[cfg(feature = "persist")]
+                db: None,
+            }),
+            #[cfg(feature = "persist")]
+            persisted: Mutex::new(None),
+        })
+    }
+
+    fn lock(&self) -> MutexGuard<'_, State> {
+        // A panic mid-call leaves plain data behind; carrying on beats poisoning the shell.
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// [`Engine::new`] with the store's clock and id seams (tests; not part of the binding).
     #[cfg(feature = "persist")]
     #[doc(hidden)]

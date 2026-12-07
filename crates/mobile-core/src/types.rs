@@ -9,6 +9,7 @@ use serde::Serialize;
 /// before it; [`Tier::compiled`] is the highest one enabled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ffi", derive(uniffi::Enum))]
 pub enum Tier {
     /// App Store and Play Store builds: flow metadata, trackers and reports only.
     Store,
@@ -34,6 +35,7 @@ impl Tier {
 
 /// What this build compiled in, so a shell can hide what it cannot ask for.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Capabilities {
     pub tier: Tier,
     /// Tracker attribution and findings (the `intel` feature).
@@ -56,28 +58,39 @@ impl Capabilities {
 }
 
 /// How an [`crate::Engine`] is set up. Sizes are `u32` (UniFFI has no `usize`).
+/// The bindings' defaults (`uniffi(default)`) repeat [`EngineConfig::default`]; a test holds them
+/// equal.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct EngineConfig {
     /// Flows held at once; a new flow past this evicts the one idle longest.
+    #[cfg_attr(feature = "ffi", uniffi(default = 4096))]
     pub max_flows: u32,
     /// Addresses held in the DNS name cache.
+    #[cfg_attr(feature = "ffi", uniffi(default = 4096))]
     pub max_names: u32,
     /// Bytes buffered per flow to reassemble a ClientHello.
+    #[cfg_attr(feature = "ffi", uniffi(default = 8192))]
     pub max_hello_bytes: u32,
     /// [`crate::Engine::expire`] finishes flows idle at least this long.
+    #[cfg_attr(feature = "ffi", uniffi(default = 120_000_000))]
     pub idle_timeout_micros: u64,
     /// The SQLite file [`crate::Engine::persist`] writes, inside the app's own container. `None`
     /// keeps everything in memory. Needs the `persist` feature.
+    #[cfg_attr(feature = "ffi", uniffi(default = None))]
     pub store_path: Option<String>,
     /// The store's machine id for this device (the shell's install id), so issues from one
     /// device reconcile across runs.
+    #[cfg_attr(feature = "ffi", uniffi(default = "mobile-device"))]
     pub device_id: String,
     /// Bytes of raw packets the capture ring keeps; 0 is off. Anything else needs
     /// `tier-developer`.
+    #[cfg_attr(feature = "ffi", uniffi(default = 0))]
     pub capture_max_bytes: u64,
     /// After each successful [`crate::Engine::persist`], delete this device's `mobile` snapshots
     /// beyond the newest N. `None` keeps all; `Some(0)` is refused (the snapshot just written
     /// is the one the issues point at).
+    #[cfg_attr(feature = "ffi", uniffi(default = None))]
     pub keep_snapshots: Option<u32>,
 }
 
@@ -99,6 +112,7 @@ impl Default for EngineConfig {
 /// What the shell knows about one app. `uid` is the attribution key packets carry: Android's
 /// app uid, or on iOS any number the shell assigns per signing identifier.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct AppMetadata {
     pub uid: u32,
     /// Android package name or iOS bundle id.
@@ -117,6 +131,7 @@ pub struct AppMetadata {
 
 /// One host an app's network policy names.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct DeclaredHost {
     pub host: String,
     /// The entry covers subdomains (Android `includeSubdomains`, iOS
@@ -140,6 +155,7 @@ pub const LOCATION_PERMISSIONS: [&str; 5] = [
 /// A connection as the shell names it (Android's `getConnectionOwnerUid` arguments). Direction
 /// does not matter: the engine's keys are direction-independent.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct FlowKeyRecord {
     /// IP protocol number (6 TCP, 17 UDP).
     pub protocol: u8,
@@ -152,6 +168,7 @@ pub struct FlowKeyRecord {
 /// Where a flow's name came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ffi", derive(uniffi::Enum))]
 pub enum NameSource {
     /// Address only.
     Unknown,
@@ -166,6 +183,7 @@ pub enum NameSource {
 
 /// A tracker from the Exodus list.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct TrackerRef {
     /// The Exodus tracker id.
     pub id: u32,
@@ -176,6 +194,7 @@ pub struct TrackerRef {
 
 /// One flow, owned. "Sent" is from the initiator (the app, for outbound connections).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct FlowRecord {
     pub protocol: u8,
     pub initiator_addr: String,
@@ -207,6 +226,7 @@ pub struct FlowRecord {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ffi", derive(uniffi::Enum))]
 pub enum Severity {
     Info,
     Warning,
@@ -223,6 +243,7 @@ impl Severity {
 
 /// One app's contact with one tracker, over every flow the engine has seen (live and finished).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Finding {
     /// [`TRACKER_CONTACT_RULE`], or [`TRACKER_WITHOUT_PERMISSION_RULE`] for the same contact
     /// when it is a Location tracker and the app declares no location permission.
@@ -252,6 +273,7 @@ pub const MAX_FINDING_HOSTS: usize = 16;
 
 /// Distinct trackers in one category.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct CategoryCount {
     pub category: String,
     pub trackers: u64,
@@ -259,6 +281,7 @@ pub struct CategoryCount {
 
 /// One app's traffic, live and finished.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct AppSummary {
     pub app_uid: Option<u32>,
     pub app_id: Option<String>,
@@ -278,6 +301,7 @@ pub struct AppSummary {
 
 /// Engine totals since it was created.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Stats {
     pub packets: u64,
     pub decode_errors: u64,
@@ -294,6 +318,7 @@ pub struct Stats {
 /// The tracker dataset behind the findings, with the attribution its licence (ODbL) requires
 /// wherever its results are shown.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct IntelInfo {
     pub dataset_version: String,
     pub attribution: String,
@@ -301,6 +326,7 @@ pub struct IntelInfo {
 
 /// A serializable summary ([`crate::Engine::report_json`] is its JSON text).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Report {
     pub generated_at_micros: u64,
     pub capabilities: Capabilities,
@@ -314,6 +340,10 @@ pub struct Report {
 
 /// A failed call. One flat enum so it maps onto one UniFFI error type.
 #[derive(Clone, Debug, PartialEq, Eq)]
+// A flat error in the bindings: each variant arrives as its own exception class carrying this
+// type's `Display` text (`MobileException.InvalidConfig` in Kotlin, `MobileError.InvalidConfig`
+// in Swift).
+#[cfg_attr(feature = "ffi", derive(uniffi::Error), uniffi(flat_error))]
 pub enum MobileError {
     /// An address in a [`FlowKeyRecord`] did not parse.
     InvalidAddress(String),

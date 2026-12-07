@@ -7,9 +7,9 @@
 //! stamp its own row bookkeeping.) The filesystem is touched only at [`EngineConfig::store_path`], through the
 //! store crate, and only with the `persist` feature.
 //!
-//! The surface is shaped for UniFFI (#1174) without depending on it: one object handle
-//! ([`Engine`], `&self` methods), owned records and flat enums ([`types`]), one error enum
-//! ([`MobileError`]). `docs/design/mobile-core-api.md` lists every type and call, the
+//! The surface is shaped for UniFFI: one object handle ([`Engine`], `&self` methods), owned
+//! records and flat enums ([`types`]), one error enum ([`MobileError`]). The `ffi` feature
+//! exports it for the Kotlin and Swift bindings (`make mobile-bindings`). `docs/design/mobile-core-api.md` lists every type and call, the
 //! feature matrix and which shell calls what when.
 //!
 //! # Features
@@ -22,6 +22,7 @@
 //! - `full` = `intel` + `persist`. The default is `tier-store` + `full`. Without `full` the crate
 //!   is the flow-only surface for the iOS network extension's memory limit: flows, names,
 //!   attribution and stats, no tracker dataset and no store.
+//! - `ffi`: the UniFFI scaffolding and derives. Off by default; the bindings build turns it on.
 
 mod agg;
 #[cfg(feature = "tier-developer")]
@@ -42,3 +43,7 @@ pub use types::{
 
 #[cfg(test)]
 mod tests;
+
+// The FFI functions the generated Kotlin and Swift call.
+#[cfg(feature = "ffi")]
+uniffi::setup_scaffolding!();

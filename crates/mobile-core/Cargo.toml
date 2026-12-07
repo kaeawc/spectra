@@ -26,6 +26,8 @@ spectra-intel = { workspace = true, optional = true }
 spectra-store = { workspace = true, optional = true }
 spectra-base = { workspace = true, optional = true }
 jiff = { workspace = true, optional = true }
+# `ffi`: the UniFFI scaffolding the Kotlin and Swift bindings call (#1174).
+uniffi = { workspace = true, optional = true, features = ["macro-scaffolding"] }
 
 [features]
 # The shipping app: the full core at the most restricted tier.
@@ -42,6 +44,9 @@ tier-store = []
 tier-direct = ["tier-store"]
 # Payload-bearing debugging: a bounded packet ring the shell can export as pcap.
 tier-developer = ["tier-direct"]
+# The UniFFI export of the public API, for the Kotlin and Swift bindings (`make mobile-bindings`).
+# Off by default so workspace builds do not compile the scaffolding.
+ffi = ["dep:uniffi"]
 
 [lints]
 workspace = true
