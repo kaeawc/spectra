@@ -96,6 +96,29 @@ package with harnesses goes into `KANI_PACKAGES` and the workflow's path filter.
 manifests or the workflow, and on demand; failed proofs are uploaded to code scanning as SARIF.
 It is not a required check yet: it joins the green-main ruleset after a week of green runs.
 
+## Interleaving models
+
+[loom](https://github.com/tokio-rs/loom) runs a test under every schedule of the locks it
+reaches, so a race fails every run instead of once in a while. A crate's `sync` module
+re-exports std's locks, or loom's under `--cfg spectra_loom` (a cfg of our own: `cfg(loom)` would
+also switch dependencies such as tokio to their loom builds). The models are `loom_*` unit tests,
+compiled only under that cfg; the code they run is the real one with only the locks swapped.
+
+| Model | Property | Scope |
+| --- | --- | --- |
+| `mobile-core` `tests::persist::loom_persist_timestamps_never_go_backwards` | two racing `Engine::persist` calls never commit an older snapshot after a newer one: the newest stored timestamp is the issue's last-seen snapshot | the real persist, report and SQLite store; 9 schedules, about a second |
+
+```bash
+scripts/concurrency.sh             # every package in the script's LOOM_PACKAGES
+LOOM_LOG=1 scripts/concurrency.sh  # print the failing schedule's steps
+```
+
+The cfg changes every crate's flags, so the script builds in `target/concurrency` and leaves the
+ordinary build's cache alone. Loom models std's `Mutex`, `Condvar`, atomics and channels; it does
+not model tokio, sockets or time (its `wait_timeout` never times out and `recv_timeout` is
+unimplemented), so code that waits on a timer or runs on tokio needs a seam before it can be
+modelled. `rust.yml`'s `concurrency` job runs the script when a change reaches the mobile scope.
+
 ## What we test today
 
 - Layer 1 markers: Electron, Flutter, Qt, Compose Desktop, Eclipse RCP
@@ -188,7 +211,8 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
 | `docs` | mkdocs nav, lychee and `mkdocs build --strict` |
 
 `.github/workflows/rust.yml` runs the scoped extras: `cargo fmt --check`, the desktop workspace
-on macOS and Linux, and `cargo package`.
+on macOS and Linux, `cargo package`, and the interleaving models
+([Interleaving models](#interleaving-models)).
 `.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
 
 CI steps that only fetch from the network (`docker pull`, package installs) run through

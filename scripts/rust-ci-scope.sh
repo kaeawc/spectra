@@ -11,7 +11,8 @@
 # reach kae-spectra-store's dependency closure without default features, kae-spectra-netcore,
 # kae-spectra-intel, kae-spectra-flow or kae-spectra-mobile-core (the store-mobile job's Android
 # and iOS checks), or the bindings build (crates/mobile-bindgen, scripts/mobile-bindings.sh,
-# scripts/mobile/: the mobile-bindings job). A docs-only or other-workflow change skips those
+# scripts/mobile/: the mobile-bindings job), or the interleaving models (scripts/concurrency.sh:
+# the concurrency job). A docs-only or other-workflow change skips those
 # jobs, so it doesn't take a macOS runner it doesn't need. Pushes to main and manual runs pass
 # --all. The workflow fails safe: if this script fails, every job runs.
 set -euo pipefail
@@ -49,13 +50,14 @@ affects_flow() {
 
 # Paths kae-spectra-store builds from with --no-default-features (the store and the workspace
 # crates it still depends on), kae-spectra-netcore, kae-spectra-intel, kae-spectra-flow and
-# kae-spectra-mobile-core, the bindings build, the workspace manifest,
-# lock, toolchain pin and cargo config, and this workflow.
+# kae-spectra-mobile-core, the bindings build, the interleaving models' script, the workspace
+# manifest, lock, toolchain pin and cargo config, and this workflow.
 affects_mobile() {
   case $1 in
     crates/store/* | crates/base/* | crates/host/* | crates/jvm/* | crates/macos/* | crates/sys/*) return 0 ;;
     crates/netcore/* | crates/intel/* | crates/flow/src/* | crates/flow/Cargo.toml) return 0 ;;
     crates/mobile-core/* | crates/mobile-bindgen/* | scripts/mobile-bindings.sh | scripts/mobile/*) return 0 ;;
+    scripts/concurrency.sh) return 0 ;;
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/*) return 0 ;;
     .github/workflows/rust.yml | .github/actions/rust-toolchain/* | scripts/rust-ci-scope.sh) return 0 ;;
     *) return 1 ;;
