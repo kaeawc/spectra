@@ -380,6 +380,20 @@ fn tcp_ech_shows_the_dns_name_else_the_outer_sni() {
 }
 
 #[test]
+fn a_runt_long_header_neither_counts_nor_stops_the_quic_hello() {
+    let mut t = FlowTable::default();
+    t.ingest(&support::udp4((CLIENT, 50000), (TLS_SERVER, 443), &[0xc0]), 1).expect("ingest");
+    t.ingest(&quic_datagram(CLIENT, TLS_SERVER, support::QUIC_V1, 0, 0, &quic_hello("www.example.com", false)), 2).expect("ingest");
+    assert_eq!(t.flows().next().expect("flow").name, FlowName::Sni("www.example.com".into()));
+    assert_eq!((t.stats().quic_client_hellos, t.stats().quic_errors), (1, 0));
+
+    // Truncated after a supported version, it is a broken Initial.
+    let mut t = FlowTable::default();
+    t.ingest(&support::udp4((CLIENT, 50000), (TLS_SERVER, 443), &[0xc0, 0, 0, 0, 1]), 1).expect("ingest");
+    assert_eq!(t.stats().quic_errors, 1);
+}
+
+#[test]
 fn udp_that_is_not_a_quic_initial_names_nothing() {
     let mut payloads: Vec<Vec<u8>> = vec![
         b"\x40short header".to_vec(),

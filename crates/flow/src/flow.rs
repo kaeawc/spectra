@@ -196,7 +196,8 @@ pub struct TableStats {
     /// ClientHellos recovered from QUIC Initial packets.
     pub quic_client_hellos: u64,
     /// QUIC v1 or v2 Initial packets that did not decrypt, or a ClientHello that did not
-    /// reassemble or parse. Other UDP (short headers, unknown versions) is not counted.
+    /// reassemble or parse. Other UDP (short headers, unknown versions, long headers too short
+    /// to hold a version) is not counted.
     pub quic_errors: u64,
 }
 

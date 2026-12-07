@@ -205,6 +205,62 @@ fn assembly_keeps_the_first_connection_ids_keys() {
 }
 
 #[test]
+fn assembly_follows_a_retry_to_the_new_connection_ids_keys() {
+    let hs = hello("www.example.com", false);
+    let (a, b, c) = (QUIC_DCID.to_vec(), vec![0xb0; 8], vec![0xc0; 4]);
+    let first = support::quic_initial(QUIC_V1, &a, 0, &support::crypto_frame(0, &hs[..100]), &keys(QUIC_V1, &a));
+    // After a Retry the client addresses the Retry's connection ID and derives keys from it.
+    let second = support::quic_initial(QUIC_V1, &b, 1, &support::crypto_frame(100, &hs[100..200]), &keys(QUIC_V1, &b));
+    // After the server's Initial it addresses the server's connection ID, still under keys B.
+    let third = support::quic_initial(QUIC_V1, &c, 2, &support::crypto_frame(200, &hs[200..]), &keys(QUIC_V1, &b));
+    let mut asm = Assembly::default();
+    assert_eq!(asm.step(&first, 8192), Outcome::Pending);
+    assert_eq!(asm.step(&second, 8192), Outcome::Pending);
+    assert!(matches!(&asm, Assembly::Buffering { key_dcid, .. } if *key_dcid == b));
+    assert_eq!(asm.step(&third, 8192), Outcome::Hello(hs));
+}
+
+#[test]
+fn packet_numbers_are_expanded_next_to_the_largest_seen() {
+    // RFC 9000 A.3's example.
+    assert_eq!(decode_packet_number(Some(0xa82f_30ea), 0x9b32, 2), 0xa82f_9b32);
+    assert_eq!(decode_packet_number(None, 0xff, 1), 0xff);
+    assert_eq!(decode_packet_number(Some(255), 0x00, 1), 256);
+    assert_eq!(decode_packet_number(Some(256), 0xff, 1), 255);
+    // Past the packet-number space it neither overflows nor panics.
+    assert_eq!(decode_packet_number(Some(u64::MAX), 0x01, 1), !0xff_u64 | 1);
+
+    let k = keys(QUIC_V1, &QUIC_DCID);
+    let hs = hello("www.example.com", false);
+    let first = support::quic_initial_pn(QUIC_V1, &QUIC_DCID, 255, 1, &support::crypto_frame(0, &hs[..200]), &k);
+    let second = support::quic_initial_pn(QUIC_V1, &QUIC_DCID, 256, 1, &support::crypto_frame(200, &hs[200..]), &k);
+    // Across datagrams.
+    let mut a = Assembly::default();
+    assert_eq!(a.step(&first, 8192), Outcome::Pending);
+    assert_eq!(a.step(&second, 8192), Outcome::Hello(hs));
+    // Across packets coalesced in one datagram.
+    let mut datagram = first;
+    datagram.extend(second);
+    let initials = decrypt_initials(&datagram, None).expect("decrypt");
+    assert_eq!(initials.iter().map(|i| i.packet_number).collect::<Vec<_>>(), vec![255, 256]);
+}
+
+#[test]
+fn a_long_header_too_short_for_a_version_is_not_quic() {
+    for runt in [&[0xc0][..], &[0xc0, 0], &[0xff, 0, 0, 0]] {
+        assert_eq!(decrypt_initial(runt, None), Err(QuicError::Truncated("version")));
+        let mut a = Assembly::default();
+        assert_eq!(a.step(runt, 8192), Outcome::Pending);
+        assert_eq!(a, Assembly::Waiting(1));
+        assert!(matches!(a.step(&unhex(RFC9001_INITIAL), 8192), Outcome::Hello(_)));
+    }
+    // Cut off after a supported version, it is a broken Initial.
+    let mut a = Assembly::default();
+    assert_eq!(a.step(&[0xc0, 0, 0, 0, 1], 8192), Outcome::Failed);
+    assert_eq!(a, Assembly::Done);
+}
+
+#[test]
 fn assembly_waits_out_version_negotiation_and_ignores_non_quic() {
     let mut unknown = unhex(RFC9001_INITIAL);
     unknown[1..5].copy_from_slice(&[0x1a, 0x2a, 0x3a, 0x4a]);

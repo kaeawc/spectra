@@ -187,7 +187,7 @@ pub struct Initial {
     pub version: u32,
     /// The packet's Destination Connection ID.
     pub dcid: Vec<u8>,
-    /// The truncated packet number as sent (a client's Initial numbers start at zero).
+    /// The packet number, reconstructed from its truncated encoding (RFC 9000 A.3).
     pub packet_number: u64,
     pub crypto: Vec<CryptoFrame>,
     /// Bytes of the datagram this packet took; coalesced packets follow.
@@ -230,8 +230,15 @@ fn long_header(packet: &[u8]) -> Result<LongHeader<'_>, QuicError> {
 
 /// Decrypts the client Initial packet at the start of `datagram`. Its keys come from
 /// `key_dcid`, the Destination Connection ID of the client's first Initial, or from the
-/// packet's own when `None`.
+/// packet's own when `None`. It is taken to be the connection's first Initial, so its packet
+/// number is read as close to zero.
 pub fn decrypt_initial(datagram: &[u8], key_dcid: Option<&[u8]>) -> Result<Initial, QuicError> {
+    decrypt_initial_after(datagram, key_dcid, None)
+}
+
+/// [`decrypt_initial`] for a packet whose truncated packet number is expanded next to
+/// `largest`, the largest Initial packet number authenticated so far (`None` before any).
+fn decrypt_initial_after(datagram: &[u8], key_dcid: Option<&[u8]>, largest: Option<u64>) -> Result<Initial, QuicError> {
     let h = long_header(datagram)?;
     let wire = match h.version {
         Version::V1 => VERSION_1,
@@ -239,7 +246,8 @@ pub fn decrypt_initial(datagram: &[u8], key_dcid: Option<&[u8]>) -> Result<Initi
     };
     let keys = InitialKeys::client(wire, key_dcid.unwrap_or(h.dcid))?;
     let mut packet = datagram.get(..h.end).ok_or(QuicError::Malformed("length"))?.to_vec();
-    let (pn_len, packet_number) = unprotect_header(&mut packet, h.pn_offset, &keys.hp)?;
+    let (pn_len, truncated) = unprotect_header(&mut packet, h.pn_offset, &keys.hp)?;
+    let packet_number = decode_packet_number(largest, truncated, pn_len);
     let payload = open(&mut packet, h.pn_offset + pn_len, &keys, packet_number)?;
     let crypto = crypto_frames(payload)?;
     Ok(Initial { version: wire, dcid: h.dcid.to_vec(), packet_number, crypto, len: h.end })
@@ -248,15 +256,44 @@ pub fn decrypt_initial(datagram: &[u8], key_dcid: Option<&[u8]>) -> Result<Initi
 /// Every client Initial packet coalesced at the start of `datagram`. The first must decrypt;
 /// the walk stops at the first packet after it that is not a decryptable Initial.
 pub fn decrypt_initials(datagram: &[u8], key_dcid: Option<&[u8]>) -> Result<Vec<Initial>, QuicError> {
-    let first = decrypt_initial(datagram, key_dcid)?;
+    decrypt_initials_after(datagram, key_dcid, None)
+}
+
+/// [`decrypt_initials`] after `largest`, the largest Initial packet number authenticated so
+/// far; each packet that decrypts raises it for the next.
+fn decrypt_initials_after(datagram: &[u8], key_dcid: Option<&[u8]>, largest: Option<u64>) -> Result<Vec<Initial>, QuicError> {
+    let first = decrypt_initial_after(datagram, key_dcid, largest)?;
     let key_dcid = key_dcid.map_or_else(|| first.dcid.clone(), <[u8]>::to_vec);
+    let mut largest = raise(largest, first.packet_number);
     let mut at = first.len;
     let mut out = vec![first];
-    while let Some(next) = datagram.get(at..).and_then(|rest| decrypt_initial(rest, Some(&key_dcid)).ok()) {
+    while let Some(next) = datagram.get(at..).and_then(|rest| decrypt_initial_after(rest, Some(&key_dcid), largest).ok()) {
+        largest = raise(largest, next.packet_number);
         at += next.len;
         out.push(next);
     }
     Ok(out)
+}
+
+fn raise(largest: Option<u64>, pn: u64) -> Option<u64> {
+    Some(largest.map_or(pn, |l| l.max(pn)))
+}
+
+/// The full packet number of a `pn_len`-byte `truncated` one, the closest to one past
+/// `largest` (RFC 9000 A.3).
+fn decode_packet_number(largest: Option<u64>, truncated: u64, pn_len: usize) -> u64 {
+    const MAX_PN: u64 = 1 << 62;
+    let expected = largest.map_or(0, |l| l.saturating_add(1));
+    let win = 1u64 << (8 * pn_len.clamp(1, 4));
+    let hwin = win / 2;
+    let candidate = (expected & !(win - 1)) | truncated;
+    if expected >= hwin && candidate <= expected - hwin && candidate < MAX_PN - win {
+        candidate + win
+    } else if candidate > expected.saturating_add(hwin) && candidate >= win {
+        candidate - win
+    } else {
+        candidate
+    }
 }
 
 /// Removes header protection in place (RFC 9001 5.4); returns the packet number's length and
@@ -395,12 +432,14 @@ const MAX_MISSES: u8 = 8;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Assembly {
     /// No Initial yet; counts the long-header datagrams that were not one (an unknown version
-    /// before Version Negotiation, say).
+    /// before Version Negotiation, say, or one too short to hold a version).
     Waiting(u8),
-    /// The stream so far, and the connection ID the Initial keys come from.
+    /// The stream so far, the connection ID the Initial keys come from, and the largest
+    /// Initial packet number authenticated.
     Buffering {
         stream: CryptoStream,
         key_dcid: Vec<u8>,
+        largest_pn: Option<u64>,
         misses: u8,
     },
     Done,
@@ -428,7 +467,9 @@ impl Assembly {
     pub(crate) fn step(&mut self, datagram: &[u8], max: usize) -> Outcome {
         let (next, outcome) = match std::mem::take(self) {
             Self::Waiting(misses) => first(datagram, misses, max),
-            Self::Buffering { stream, key_dcid, misses } => more(stream, key_dcid, misses, datagram, max),
+            Self::Buffering { stream, key_dcid, largest_pn, misses } => {
+                more(Progress { stream, key_dcid, largest_pn, misses }, datagram, max)
+            }
             Self::Done => (Self::Done, Outcome::Pending),
         };
         *self = next;
@@ -436,42 +477,75 @@ impl Assembly {
     }
 }
 
+/// What [`Assembly::Buffering`] holds.
+struct Progress {
+    stream: CryptoStream,
+    key_dcid: Vec<u8>,
+    largest_pn: Option<u64>,
+    misses: u8,
+}
+
+impl Progress {
+    fn buffering(self) -> Assembly {
+        let Self { stream, key_dcid, largest_pn, misses } = self;
+        Assembly::Buffering { stream, key_dcid, largest_pn, misses }
+    }
+}
+
+/// Errors that leave a datagram as possibly some other long-header packet rather than a client
+/// Initial that failed: a version with no Initial keys, another packet type, or a datagram too
+/// short to hold the version at all.
+fn not_an_initial(e: QuicError) -> bool {
+    matches!(e, QuicError::UnsupportedVersion(_) | QuicError::NotInitial | QuicError::Truncated("version"))
+}
+
 fn first(datagram: &[u8], misses: u8, max: usize) -> (Assembly, Outcome) {
     match decrypt_initials(datagram, None) {
         Ok(initials) => {
             let key_dcid = initials.first().map(|i| i.dcid.clone()).unwrap_or_default();
-            gather(CryptoStream::default(), key_dcid, misses, &initials, max)
+            gather(Progress { stream: CryptoStream::default(), key_dcid, largest_pn: None, misses }, &initials, max)
         }
         // Not QUIC, or a capture that starts after the handshake.
         Err(QuicError::NotLongHeader) => (Assembly::Done, Outcome::Pending),
-        Err(QuicError::UnsupportedVersion(_) | QuicError::NotInitial) if misses < MAX_MISSES => {
-            (Assembly::Waiting(misses + 1), Outcome::Pending)
-        }
-        Err(QuicError::UnsupportedVersion(_) | QuicError::NotInitial) => (Assembly::Done, Outcome::Pending),
+        Err(e) if not_an_initial(e) && misses < MAX_MISSES => (Assembly::Waiting(misses + 1), Outcome::Pending),
+        Err(e) if not_an_initial(e) => (Assembly::Done, Outcome::Pending),
         Err(_) => (Assembly::Done, Outcome::Failed),
     }
 }
 
 /// A later datagram: Initial keys stay those of the first Initial's connection ID, except after
-/// a Retry, when the client derives them from the new one.
-fn more(stream: CryptoStream, key_dcid: Vec<u8>, misses: u8, datagram: &[u8], max: usize) -> (Assembly, Outcome) {
-    let initials = decrypt_initials(datagram, Some(&key_dcid)).or_else(|_| decrypt_initials(datagram, None));
+/// a Retry, when the client derives them from the new one; that one then keys the rest.
+fn more(mut p: Progress, datagram: &[u8], max: usize) -> (Assembly, Outcome) {
+    let initials = match decrypt_initials_after(datagram, Some(&p.key_dcid), p.largest_pn) {
+        Ok(initials) => Ok(initials),
+        Err(_) => decrypt_initials_after(datagram, None, p.largest_pn).inspect(|initials| {
+            if let Some(i) = initials.first() {
+                p.key_dcid.clone_from(&i.dcid);
+            }
+        }),
+    };
     match initials {
-        Ok(initials) => gather(stream, key_dcid, misses, &initials, max),
-        Err(_) if misses < MAX_MISSES => (Assembly::Buffering { stream, key_dcid, misses: misses + 1 }, Outcome::Pending),
+        Ok(initials) => gather(p, &initials, max),
+        Err(_) if p.misses < MAX_MISSES => {
+            p.misses += 1;
+            (p.buffering(), Outcome::Pending)
+        }
         Err(_) => (Assembly::Done, Outcome::Failed),
     }
 }
 
-fn gather(mut stream: CryptoStream, key_dcid: Vec<u8>, misses: u8, initials: &[Initial], max: usize) -> (Assembly, Outcome) {
-    for frame in initials.iter().flat_map(|i| &i.crypto) {
-        if stream.add(frame, max).is_none() {
-            return (Assembly::Done, Outcome::Failed);
+fn gather(mut p: Progress, initials: &[Initial], max: usize) -> (Assembly, Outcome) {
+    for initial in initials {
+        p.largest_pn = raise(p.largest_pn, initial.packet_number);
+        for frame in &initial.crypto {
+            if p.stream.add(frame, max).is_none() {
+                return (Assembly::Done, Outcome::Failed);
+            }
         }
     }
-    match stream.handshake(max) {
+    match p.stream.handshake(max) {
         Ok(Some(hello)) => (Assembly::Done, Outcome::Hello(hello.to_vec())),
-        Ok(None) => (Assembly::Buffering { stream, key_dcid, misses }, Outcome::Pending),
+        Ok(None) => (p.buffering(), Outcome::Pending),
         Err(()) => (Assembly::Done, Outcome::Failed),
     }
 }

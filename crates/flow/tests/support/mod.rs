@@ -322,21 +322,28 @@ pub struct QuicKeys {
 /// `pn` (sent in 4 bytes), carrying `frames` padded with PADDING frames to a 1200-byte
 /// datagram.
 pub fn quic_initial(version: u32, dcid: &[u8], pn: u32, frames: &[u8], keys: &QuicKeys) -> Vec<u8> {
+    quic_initial_pn(version, dcid, u64::from(pn), 4, frames, keys)
+}
+
+/// [`quic_initial`] with packet number `pn` sent truncated to its low `pn_len` bytes (1 to 4);
+/// the nonce still uses the whole number.
+pub fn quic_initial_pn(version: u32, dcid: &[u8], pn: u64, pn_len: usize, frames: &[u8], keys: &QuicKeys) -> Vec<u8> {
     use ring::aead::{AES_128_GCM, Aad, LessSafeKey, Nonce, UnboundKey, quic};
+    assert!((1..=4).contains(&pn_len), "packet number length {pn_len}");
     let packet_type = if version == QUIC_V2 { 0b01 } else { 0b00 };
-    let mut header = vec![0xc0 | packet_type << 4 | 0b11];
+    let mut header = vec![0xc0 | packet_type << 4 | (pn_len as u8 - 1)];
     header.extend_from_slice(&version.to_be_bytes());
     header.push(dcid.len() as u8);
     header.extend_from_slice(dcid);
     header.extend_from_slice(&[4, 0x5c, 0x5c, 0x5c, 0x5c, 0]);
-    let header_len = header.len() + 2 + 4;
+    let header_len = header.len() + 2 + pn_len;
     let mut payload = frames.to_vec();
     payload.resize(payload.len().max(1200 - header_len - 16), 0);
-    header.extend_from_slice(&((4 + payload.len() + 16) as u16 | 0x4000).to_be_bytes());
+    header.extend_from_slice(&((pn_len + payload.len() + 16) as u16 | 0x4000).to_be_bytes());
     let pn_offset = header.len();
-    header.extend_from_slice(&pn.to_be_bytes());
+    header.extend_from_slice(&pn.to_be_bytes()[8 - pn_len..]);
     let mut nonce = keys.iv;
-    for (n, p) in nonce.iter_mut().rev().zip(u64::from(pn).to_le_bytes()) {
+    for (n, p) in nonce.iter_mut().rev().zip(pn.to_le_bytes()) {
         *n ^= p;
     }
     let key = LessSafeKey::new(UnboundKey::new(&AES_128_GCM, &keys.key).expect("key"));
@@ -346,7 +353,7 @@ pub fn quic_initial(version: u32, dcid: &[u8], pn: u32, frames: &[u8], keys: &Qu
     let hp = quic::HeaderProtectionKey::new(&quic::AES_128, &keys.hp).expect("hp");
     let mask = hp.new_mask(&packet[pn_offset + 4..pn_offset + 20]).expect("mask");
     packet[0] ^= mask[0] & 0x0f;
-    for (b, m) in packet[pn_offset..pn_offset + 4].iter_mut().zip(&mask[1..]) {
+    for (b, m) in packet[pn_offset..pn_offset + pn_len].iter_mut().zip(&mask[1..]) {
         *b ^= m;
     }
     packet
