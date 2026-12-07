@@ -576,6 +576,9 @@ jobs:
       - name: Publish the crates to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          # Wait up to 10 minutes for each upload to reach the index before publishing its
+          # dependents, rather than failing at cargo's 60 s default and needing another approval.
+          CARGO_PUBLISH_TIMEOUT: "600"
         run: bash scripts/publish-crates.sh
 
   # Manual dispatches rehearse publish-crates: package and verify every crate in dependency
