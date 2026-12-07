@@ -2,8 +2,9 @@
 //! app and its network extension) call. Packets and app metadata go in; classified flows,
 //! tracker findings and reports come out.
 //!
-//! The crate runs no subprocesses and reads no clock: every timestamp is the shell's, in
-//! microseconds. The filesystem is touched only at [`EngineConfig::store_path`], through the
+//! The crate runs no subprocesses and reads no clock itself: every timestamp it records is the
+//! shell's, in microseconds. (With `persist`, the store crate's default clock and id generator
+//! stamp its own row bookkeeping.) The filesystem is touched only at [`EngineConfig::store_path`], through the
 //! store crate, and only with the `persist` feature.
 //!
 //! The surface is shaped for UniFFI (#1174) without depending on it: one object handle

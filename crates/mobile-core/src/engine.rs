@@ -30,7 +30,7 @@ struct State {
     #[cfg(feature = "tier-developer")]
     capture: crate::capture::Capture,
     #[cfg(feature = "persist")]
-    db: Option<spectra_store::store::Db>,
+    db: Option<std::sync::Arc<spectra_store::store::Db>>,
 }
 
 impl Engine {
@@ -49,15 +49,6 @@ impl Engine {
             }
             Engine::build(config)
         }
-    }
-
-    /// [`Engine::new`] with the store's clock and id seams (tests; not part of the binding).
-    #[cfg(feature = "persist")]
-    pub fn with_store_options(config: EngineConfig, opts: spectra_store::store::Options) -> Result<Engine, MobileError> {
-        let db = config.store_path.as_deref().map(|p| crate::persist::open(p, opts)).transpose()?;
-        let engine = Engine::build(config)?;
-        engine.lock().db = db;
-        Ok(engine)
     }
 
     fn build(config: EngineConfig) -> Result<Engine, MobileError> {
@@ -177,15 +168,15 @@ impl Engine {
     /// was configured.
     #[cfg(feature = "persist")]
     pub fn persist(&self, now_micros: u64) -> Result<Vec<String>, MobileError> {
-        let mut s = self.lock();
-        if s.db.is_none() {
-            return Err(MobileError::InvalidConfig("no store_path configured".to_string()));
-        }
-        let report = s.report(now_micros);
-        let json = serde_json::to_string(&report).map_err(|e| MobileError::Serialize(e.to_string()))?;
-        let s = &*s;
-        let db = s.db.as_ref().ok_or_else(|| MobileError::InvalidConfig("no store_path configured".to_string()))?;
-        crate::persist::save(db, &s.config.device_id, &s.apps, &report, &json)
+        // The lock covers only building the report; the SQLite transaction runs after it drops.
+        let (db, device_id, apps, report, json) = {
+            let mut s = self.lock();
+            let db = s.db.clone().ok_or_else(|| MobileError::InvalidConfig("no store_path configured".to_string()))?;
+            let report = s.report(now_micros);
+            let json = serde_json::to_string(&report).map_err(|e| MobileError::Serialize(e.to_string()))?;
+            (db, s.config.device_id.clone(), s.apps.clone(), report, json)
+        };
+        crate::persist::save(&db, &device_id, &apps, &report, &json)
     }
 
     /// The packets the capture ring holds, as a pcap (raw IP link type). Developer builds only:
@@ -193,6 +184,19 @@ impl Engine {
     #[cfg(feature = "tier-developer")]
     pub fn export_pcap(&self) -> Vec<u8> {
         self.lock().capture.pcap()
+    }
+}
+
+// Stays outside the exported impl block: `store::Options` holds an `Arc<dyn Clock>`, which UniFFI cannot carry.
+impl Engine {
+    /// [`Engine::new`] with the store's clock and id seams (tests; not part of the binding).
+    #[cfg(feature = "persist")]
+    #[doc(hidden)]
+    pub fn with_store_options(config: EngineConfig, opts: spectra_store::store::Options) -> Result<Engine, MobileError> {
+        let db = config.store_path.as_deref().map(|p| crate::persist::open(p, opts)).transpose()?;
+        let engine = Engine::build(config)?;
+        engine.lock().db = db.map(std::sync::Arc::new);
+        Ok(engine)
     }
 }
 

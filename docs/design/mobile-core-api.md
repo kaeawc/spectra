@@ -12,7 +12,9 @@ written.
 ## Boundaries
 
 - **No subprocesses, no clock, no environment.** Every timestamp is the shell's, in
-  microseconds since the Unix epoch. The crate never reads the time.
+  microseconds since the Unix epoch. The crate never reads the time itself; with `persist`, the
+  store crate (opened with its default options) uses its own system clock and UUID generator for
+  its row bookkeeping.
 - **Filesystem only at the store path.** With the `persist` feature, the SQLite store opens at
   `EngineConfig.store_path`, through `kae-spectra-store` (which creates the parent directory,
   mode 0700). Nothing else touches the filesystem. Without `persist`, a store path is refused.
