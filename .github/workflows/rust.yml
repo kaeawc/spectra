@@ -294,10 +294,11 @@ jobs:
           shared-key: package
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
-      # The repo keeps `publish = false` until the owner confirms crate names and the first
-      # version, and cargo won't resolve one unpublishable workspace crate from another. So this
-      # job lifts that guard in its own throwaway checkout only; spectra-contract (test-only,
-      # never published) stays out.
+      # Only kae-spectra's dependency closure is publishable (the release workflow's
+      # publish-crates job); the rest keep the workspace's `publish = false`, and cargo won't
+      # resolve one unpublishable workspace crate from another. So this job lifts that default in
+      # its own throwaway checkout to package every crate; spectra-contract (test-only, never
+      # published) stays out.
       # kae-spectra-jvm embeds the agent jar from inside its own directory so it packages; the
       # copy must stay identical to the one agent/ builds.
       - name: The jvm crate's agent jar matches agent/
