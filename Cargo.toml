@@ -12,8 +12,10 @@ rust-version = "1.99"
 license = "MIT"
 repository = "https://github.com/kaeawc/spectra"
 homepage = "https://github.com/kaeawc/spectra"
-# Nothing publishes until the owner confirms the crate names and the first version
-# (docs/design/rust-port.md, "crates.io names and first version").
+# Unpublished by default. The crates in `kae-spectra`'s dependency closure leave out
+# `publish.workspace = true` and are published by the release workflow's `publish-crates` job
+# (#817, #819); spectra-contract, kae-spectra-release and every crate outside that closure keep
+# this default. A crate that joins the closure must drop the line too, or the dry run fails.
 publish = false
 
 # Every crate inherits deps from here, so each dependency is built with one feature set no matter

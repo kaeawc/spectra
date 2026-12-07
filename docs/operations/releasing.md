@@ -43,7 +43,8 @@ The release workflow builds macOS and Linux archives without access to the
 signing key. A separate `sign` job, which runs only for tag pushes inside the
 `release` environment, creates and verifies the signed manifest, and the
 `publish` job creates the GitHub release. The whole run is automatic once the
-tag is pushed. A `workflow_dispatch` run builds
+tag is pushed, except the crates.io publish, which waits for approval
+([crates.io](#cratesio)). A `workflow_dispatch` run builds
 unsigned archives only and uploads them as a workflow artifact.
 
 For tag pushes, a `codesign` job on macOS, inside the `release` environment,
@@ -112,6 +113,44 @@ pushes it to `kaeawc/homebrew-tap` with a write deploy key stored as the
 never pushed to the tap.
 
 The per-release checklist is in `packaging/release/README.md`.
+
+## crates.io
+
+For stable tags, the `publish-crates` job publishes `kae-spectra` (the CLI
+crate, which installs `spectra`) and every workspace crate it depends on, so
+`cargo install kae-spectra` resolves from crates.io alone:
+
+`kae-spectra`, `kae-spectra-base`, `kae-spectra-daemon`, `kae-spectra-helper`,
+`kae-spectra-host`, `kae-spectra-intel`, `kae-spectra-jvm`,
+`kae-spectra-macos`, `kae-spectra-netcore`, `kae-spectra-protocol`,
+`kae-spectra-rules`, `kae-spectra-store` and `kae-spectra-sys`.
+
+Everything else keeps the workspace default `publish = false`:
+`spectra-contract` (test-only), `kae-spectra-release` (release tooling),
+`kae-spectra-mcp`, `kae-spectra-flow`, `kae-spectra-mobile-core` and the
+desktop workspace. A crate that joins the CLI's dependency closure must drop
+its `publish.workspace = true` line, or the dry run fails.
+
+The job runs after `sign` and `publish` succeed, inside the `crates-io`
+environment, whose required reviewer approves each run and whose secret
+`CARGO_REGISTRY_TOKEN` is a crates.io token limited to `publish-new` and
+`publish-update` on the `kae-spectra` and `kae-spectra-*` names (setup in
+`packaging/release/README.md`). It checks that the tag is `v` plus the
+workspace version, then runs `cargo publish --workspace --locked` through
+`scripts/publish-crates.sh`, which:
+
+- skips a crate whose version is already on crates.io (`--exclude`) and goes
+  on, so a failed run can be re-run, and a crate that kept its own version
+  (`kae-spectra-protocol`) is not published twice;
+- waits out crates.io's rate limit on new crates (HTTP 429) until the time
+  the response names, or with a doubling backoff, and tries again.
+
+A `workflow_dispatch` run of the release workflow rehearses this in the
+`publish-crates-dry-run` job: the same version check, then
+`cargo publish --workspace --dry-run --locked`, with no environment and no
+token. The crates' version is the workspace version, so a release bumps
+`[workspace.package]` and the `spectra-*` entries in
+`[workspace.dependencies]` together.
 
 ## Verifying a release
 

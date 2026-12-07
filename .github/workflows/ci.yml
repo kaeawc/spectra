@@ -478,6 +478,7 @@ jobs:
           ./scripts/test-release-tap.sh
           ./scripts/test-release-macos-sign.sh
           ./scripts/test-release-desktop.sh
+          ./scripts/test-publish-crates.sh
       - name: Validate workflows + shell scripts
         run: ./scripts/validate-workflows.sh
 
