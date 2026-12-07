@@ -153,3 +153,71 @@ mod tests {
         assert!(matches!(write_encoded(&mut out, b"{\"a\":1}", 2), Err(FramingError::TooLarge)));
     }
 }
+
+/// Kani proofs (`scripts/kani.sh kae-spectra-protocol`); compiled only under `cargo kani`.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Longest input the proof considers: small enough to finish quickly, long enough that a
+    /// line is split across several `fill_buf` calls.
+    const MAX_INPUT: usize = 4;
+
+    /// Hands its bytes over at most two at a time, so a line spans several `fill_buf` calls.
+    /// Cheaper to model than `BufReader`, which copies through a heap buffer.
+    struct Chunked<'a>(&'a [u8]);
+
+    impl io::Read for Chunked<'_> {
+        fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+            let n = self.fill_buf()?.len().min(out.len());
+            out[..n].copy_from_slice(&self.0[..n]);
+            self.consume(n);
+            Ok(n)
+        }
+    }
+
+    impl BufRead for Chunked<'_> {
+        fn fill_buf(&mut self) -> io::Result<&[u8]> {
+            Ok(&self.0[..self.0.len().min(2)])
+        }
+
+        fn consume(&mut self, n: usize) {
+            self.0 = &self.0[n..];
+        }
+    }
+
+    /// For every input of up to `MAX_INPUT` bytes, every limit up to one past it, and a reader
+    /// that hands the bytes over two at a time (`Chunked`), `read_message` returns exactly the first line
+    /// when its length (newline excluded) is at most `limit`, `TooLarge` when it is longer, and
+    /// `None` on empty input; and it never panics (no underflow in `limit - line.len()`).
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn read_message_accepts_exactly_the_lines_within_the_limit() {
+        let bytes: [u8; MAX_INPUT] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= MAX_INPUT);
+        let limit: usize = kani::any();
+        kani::assume(limit <= MAX_INPUT + 1);
+        let input = &bytes[..len];
+
+        let first_line = match input.iter().position(|&b| b == b'\n') {
+            Some(i) => &input[..i],
+            None => input,
+        };
+        let mut r = Chunked(input);
+        match read_message(&mut r, limit) {
+            Ok(None) => {
+                assert!(input.is_empty());
+            }
+            Ok(Some(line)) => {
+                assert!(!input.is_empty());
+                assert!(line.len() <= limit);
+                assert!(line.as_slice() == first_line);
+            }
+            Err(FramingError::TooLarge) => {
+                assert!(first_line.len() > limit);
+            }
+            Err(_) => panic!("reading a byte slice cannot fail with I/O or encode errors"),
+        }
+    }
+}

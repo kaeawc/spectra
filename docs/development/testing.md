@@ -63,6 +63,34 @@ CI runs the flow targets for 30 s each in `rust.yml`'s `fuzz-flow` job when a ch
 crate, and every target for 5 minutes in the nightly `fuzz.yml`, which keeps the grown corpus in
 the Actions cache and uploads crashing inputs as the `fuzz-crashes` artifact.
 
+## Kani proofs
+
+[Kani](https://github.com/model-checking/kani) model-checks `#[kani::proof]` harnesses: where a
+fuzz target samples inputs, a harness proves its assertions for every input within its bounds.
+Harnesses live beside the code in a `#[cfg(kani)] mod proofs`, which only `cargo kani` compiles
+(the workspace lints declare the `kani` cfg). The first one, in
+`crates/protocol/src/framing.rs`, proves that `read_message` returns exactly the first line when
+it fits the limit, `TooLarge` when it does not, and never panics, for every input of up to 4
+bytes split across reads.
+
+Kani is pinned to an exact version, because its releases carry soundness fixes: `KANI_VERSION` in
+`.github/workflows/kani.yml`, currently 0.68.0. Install it once, then run every package that holds
+harnesses, or name packages:
+
+```bash
+cargo install --locked kani-verifier --version 0.68.0 && cargo kani setup
+scripts/kani.sh                       # the packages in the script's KANI_PACKAGES
+scripts/kani.sh kae-spectra-protocol
+```
+
+Each harness bounds its loops with `#[kani::unwind]`; `KANI_HARNESS_TIMEOUT` (default `300s`)
+caps each harness's solver time, and `KANI_SARIF_DIR` writes one SARIF file per package. A new
+package with harnesses goes into `KANI_PACKAGES` and the workflow's path filter.
+
+`kani.yml` runs on pull requests and pushes to `main` that touch those packages, the workspace
+manifests or the workflow, and on demand; failed proofs are uploaded to code scanning as SARIF.
+It is not a required check yet: it joins the green-main ruleset after a week of green runs.
+
 ## What we test today
 
 - Layer 1 markers: Electron, Flutter, Qt, Compose Desktop, Eclipse RCP
@@ -156,6 +184,7 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
 
 `.github/workflows/rust.yml` runs the scoped extras: `cargo fmt --check`, the desktop workspace
 on macOS and Linux, and `cargo package`.
+`.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
 
 CI steps that only fetch from the network (`docker pull`, package installs) run through
 `scripts/retry.sh`, which retries up to 3 attempts with 5s/15s backoff so a transient mirror
