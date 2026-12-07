@@ -36,7 +36,7 @@ fi
 
 failed=()
 for package in "${packages[@]}"; do
-  args=(kani -p "$package" -Z unstable-options --harness-timeout "$timeout")
+  args=(kani -p "$package" -Z unstable-options -Z stubbing --harness-timeout "$timeout")
   if [ -n "$sarif_dir" ]; then
     args+=(--sarif "$sarif_dir/$package.sarif")
   fi
