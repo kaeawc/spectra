@@ -304,5 +304,5 @@ jobs:
       - name: The jvm crate's agent jar matches agent/
         run: cmp agent/spectra-agent.jar crates/jvm/agent/spectra-agent.jar
       - name: Allow packaging in this checkout only
-        run: sed -i 's/^publish = false$/publish = ["crates-io"]/' Cargo.toml
+        run: sed -i 's/^publish = false$/publish = true/' Cargo.toml
       - run: ./scripts/cargo-cold-retry.sh cargo package --workspace --locked --allow-dirty --exclude spectra-contract
