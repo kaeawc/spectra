@@ -4,10 +4,10 @@ description = "Spectra's tracker and SDK intelligence: an embedded, dated copy o
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+license = "MIT AND ODbL-1.0"
 repository.workspace = true
 homepage.workspace = true
-# The embedded dataset (data/exodus-trackers.json) is ODbL 1.0, not MIT: see data/LICENSE-ODbL.
+# The code is MIT; the embedded dataset (data/exodus-trackers.json) is ODbL 1.0: see data/LICENSE-ODbL.
 
 [lib]
 name = "spectra_intel"

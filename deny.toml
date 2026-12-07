@@ -34,7 +34,8 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
-exceptions = []
+# The embedded Exodus Privacy tracker list is ODbL 1.0 (owner decision 2026-12-06, #1173).
+exceptions = [{ crate = "kae-spectra-intel", allow = ["ODbL-1.0"] }]
 
 [bans]
 # One version of every crate: a second copy compiles a crate (and usually its subtree) twice.
