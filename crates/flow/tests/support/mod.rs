@@ -284,6 +284,75 @@ pub fn chrome_hello(sni: &str, alpn: &[&str], ech: bool) -> Vec<u8> {
 }
 
 // ---------------------------------------------------------------------------------------------
+// QUIC Initial packets
+// ---------------------------------------------------------------------------------------------
+
+pub const QUIC_V1: u32 = 0x0000_0001;
+pub const QUIC_V2: u32 = 0x6b33_43cf;
+/// A client-chosen Destination Connection ID (RFC 9001 Appendix A's).
+pub const QUIC_DCID: [u8; 8] = [0x83, 0x94, 0xc8, 0xf0, 0x3e, 0x51, 0x57, 0x08];
+
+/// A QUIC variable-length integer in its shortest encoding.
+pub fn varint(v: u64) -> Vec<u8> {
+    match v {
+        0..=0x3f => vec![v as u8],
+        0x40..=0x3fff => ((v as u16) | 0x4000).to_be_bytes().to_vec(),
+        0x4000..=0x3fff_ffff => ((v as u32) | 0x8000_0000).to_be_bytes().to_vec(),
+        _ => (v | 0xc000_0000_0000_0000).to_be_bytes().to_vec(),
+    }
+}
+
+/// A CRYPTO frame carrying `data` at `offset`.
+pub fn crypto_frame(offset: u64, data: &[u8]) -> Vec<u8> {
+    let mut f = vec![0x06];
+    f.extend_from_slice(&varint(offset));
+    f.extend_from_slice(&varint(data.len() as u64));
+    f.extend_from_slice(data);
+    f
+}
+
+/// The keys protecting a client Initial packet, as `InitialKeys` gives them.
+pub struct QuicKeys {
+    pub key: [u8; 16],
+    pub iv: [u8; 12],
+    pub hp: [u8; 16],
+}
+
+/// A protected client Initial packet (RFC 9001 5) of `version` to `dcid` with packet number
+/// `pn` (sent in 4 bytes), carrying `frames` padded with PADDING frames to a 1200-byte
+/// datagram.
+pub fn quic_initial(version: u32, dcid: &[u8], pn: u32, frames: &[u8], keys: &QuicKeys) -> Vec<u8> {
+    use ring::aead::{AES_128_GCM, Aad, LessSafeKey, Nonce, UnboundKey, quic};
+    let packet_type = if version == QUIC_V2 { 0b01 } else { 0b00 };
+    let mut header = vec![0xc0 | packet_type << 4 | 0b11];
+    header.extend_from_slice(&version.to_be_bytes());
+    header.push(dcid.len() as u8);
+    header.extend_from_slice(dcid);
+    header.extend_from_slice(&[4, 0x5c, 0x5c, 0x5c, 0x5c, 0]);
+    let header_len = header.len() + 2 + 4;
+    let mut payload = frames.to_vec();
+    payload.resize(payload.len().max(1200 - header_len - 16), 0);
+    header.extend_from_slice(&((4 + payload.len() + 16) as u16 | 0x4000).to_be_bytes());
+    let pn_offset = header.len();
+    header.extend_from_slice(&pn.to_be_bytes());
+    let mut nonce = keys.iv;
+    for (n, p) in nonce.iter_mut().rev().zip(u64::from(pn).to_le_bytes()) {
+        *n ^= p;
+    }
+    let key = LessSafeKey::new(UnboundKey::new(&AES_128_GCM, &keys.key).expect("key"));
+    key.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(&header), &mut payload).expect("seal");
+    let mut packet = header;
+    packet.extend_from_slice(&payload);
+    let hp = quic::HeaderProtectionKey::new(&quic::AES_128, &keys.hp).expect("hp");
+    let mask = hp.new_mask(&packet[pn_offset + 4..pn_offset + 20]).expect("mask");
+    packet[0] ^= mask[0] & 0x0f;
+    for (b, m) in packet[pn_offset..pn_offset + 4].iter_mut().zip(&mask[1..]) {
+        *b ^= m;
+    }
+    packet
+}
+
+// ---------------------------------------------------------------------------------------------
 // pcap
 // ---------------------------------------------------------------------------------------------
 

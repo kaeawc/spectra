@@ -151,8 +151,9 @@ jobs:
   # workspace) runs for a bounded time on nightly, which cargo-fuzz's sanitizer flags need.
   # Runs only when a change can reach the crate. Nightly comes from rustup on the runner image;
   # the rust-toolchain action is not used because it uninstalls every toolchain but the pin.
-  # The pcap target starts from the committed captures. A crash fails the job; its input is in
-  # the log (libFuzzer prints it base64-encoded).
+  # The pcap target starts from the committed captures and the quic target from the RFC 9001 and
+  # RFC 9369 sample client Initials. A crash fails the job; its input is in the log (libFuzzer
+  # prints it base64-encoded).
   fuzz-flow:
     needs: changes
     if: needs.changes.outputs.flow == 'true'
@@ -175,6 +176,10 @@ jobs:
         run: |
           mkdir -p corpus/pcap
           cp ../testdata/*.pcap corpus/pcap/
+          mkdir -p corpus/quic
+          for hex in ../testdata/quic_*.hex; do
+            grep -v '^#' "$hex" | xxd -r -p > "corpus/quic/$(basename "$hex" .hex)"
+          done
           for target in $(cargo +nightly fuzz list); do
             echo "::group::$target"
             cargo +nightly fuzz run "$target" -- -max_total_time=60

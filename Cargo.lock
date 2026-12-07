@@ -617,6 +617,7 @@ dependencies = [
 name = "kae-spectra-flow"
 version = "0.3.0"
 dependencies = [
+ "ring",
  "sha2",
 ]
 

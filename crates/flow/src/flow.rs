@@ -7,6 +7,7 @@ use std::net::IpAddr;
 use crate::dns::{parse_dns, parse_dns_tcp};
 use crate::names::NameCache;
 use crate::packet::{DecodeError, PROTO_TCP, PROTO_UDP, Packet, TcpFlags, Transport, decode_ip};
+use crate::quic::{Assembly, Outcome};
 use crate::tls::{ClientHello, Ja4Transport, Records, handshake_from_records, ja4, parse_client_hello};
 
 const DNS_PORT: u16 = 53;
@@ -81,7 +82,7 @@ impl TlsInfo {
     }
 }
 
-/// The best name for a flow's responder.
+/// The best name for a flow's responder. [`Flow::display_name`] is the text to show for it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum FlowName {
     /// No name seen: the flow is known by address only.
@@ -91,7 +92,8 @@ pub enum FlowName {
     Dns(String),
     /// The TLS SNI.
     Sni(String),
-    /// Encrypted Client Hello hides the real name: IP-only, whatever the outer SNI says.
+    /// Encrypted Client Hello hides the real name: IP-only, whatever the outer SNI says. The
+    /// DNS name and outer SNI stay on the flow, and [`Flow::display_name`] shows one of them.
     EchIpOnly,
 }
 
@@ -131,6 +133,16 @@ impl Flow {
         }
     }
 
+    /// The text to show for the responder: the name, or under Encrypted Client Hello the DNS
+    /// name when one was seen, else the outer SNI. `None` for an address-only flow.
+    pub fn display_name(&self) -> Option<&str> {
+        match &self.name {
+            FlowName::Dns(n) | FlowName::Sni(n) => Some(n),
+            FlowName::EchIpOnly => self.dns_name.as_deref().or_else(|| self.tls.as_ref()?.outer_sni.as_deref()),
+            FlowName::Unknown => None,
+        }
+    }
+
     fn refresh_name(&mut self) {
         self.name = match (&self.tls, &self.dns_name) {
             (Some(t), _) if t.ech => FlowName::EchIpOnly,
@@ -156,7 +168,8 @@ pub struct FlowConfig {
     pub max_flows: usize,
     /// Addresses held in the DNS name cache.
     pub max_names: usize,
-    /// Bytes buffered per flow to reassemble a ClientHello split across TCP segments.
+    /// Bytes buffered per flow to reassemble a ClientHello split across TCP segments or QUIC
+    /// Initial packets.
     pub max_hello_bytes: usize,
 }
 
@@ -180,6 +193,11 @@ pub struct TableStats {
     pub dns_errors: u64,
     pub tls_client_hellos: u64,
     pub tls_errors: u64,
+    /// ClientHellos recovered from QUIC Initial packets.
+    pub quic_client_hellos: u64,
+    /// QUIC v1 or v2 Initial packets that did not decrypt, or a ClientHello that did not
+    /// reassemble or parse. Other UDP (short headers, unknown versions) is not counted.
+    pub quic_errors: u64,
 }
 
 /// What one packet did to the table.
@@ -210,6 +228,7 @@ enum Hello {
 struct Entry {
     flow: Flow,
     hello: Hello,
+    quic: Assembly,
 }
 
 /// The per-packet facts flow tracking needs, from any transport.
@@ -275,7 +294,10 @@ impl FlowTable {
                 // The ClientHello state followed the old initiator.
                 entry.hello = Hello::Waiting;
             }
-            tls = hello_step(entry, &view, max_hello);
+            tls = match view.protocol {
+                PROTO_UDP => quic_step(entry, &view, max_hello),
+                _ => hello_step(entry, &view, max_hello),
+            };
             let dns_name = entry.flow.dns_name.is_none().then(|| self.names.get(&entry.flow.responder.addr)).flatten();
             if let Some(name) = dns_name {
                 entry.flow.dns_name = Some(name.to_string());
@@ -285,14 +307,20 @@ impl FlowTable {
             }
             entry.flow.refresh_name();
         }
-        self.count_tls(tls);
+        self.count_hello(view.protocol, tls);
         Ingested { key: Some(key), evicted }
     }
 
-    fn count_tls(&mut self, tls: Option<Result<TlsInfo, ()>>) {
+    fn count_hello(&mut self, protocol: u8, tls: Option<Result<TlsInfo, ()>>) {
+        let s = &mut self.stats;
+        let (ok, err) = if protocol == PROTO_UDP {
+            (&mut s.quic_client_hellos, &mut s.quic_errors)
+        } else {
+            (&mut s.tls_client_hellos, &mut s.tls_errors)
+        };
         match tls {
-            Some(Ok(_)) => self.stats.tls_client_hellos += 1,
-            Some(Err(())) => self.stats.tls_errors += 1,
+            Some(Ok(_)) => *ok += 1,
+            Some(Err(())) => *err += 1,
             None => {}
         }
     }
@@ -306,7 +334,8 @@ impl FlowTable {
         // A SYN-ACK first means the capture started mid-handshake: its receiver initiated.
         let reply = view.tcp.is_some_and(|(f, _)| f.syn() && f.ack());
         let (initiator, responder) = if reply { (view.dst, view.src) } else { (view.src, view.dst) };
-        self.flows.insert(key, Entry { flow: Flow::new(key, initiator, responder, now), hello: Hello::default() });
+        self.flows
+            .insert(key, Entry { flow: Flow::new(key, initiator, responder, now), hello: Hello::default(), quic: Assembly::default() });
         self.stats.flows_created += 1;
         evicted
     }
@@ -464,6 +493,21 @@ fn hello_check(buf: Vec<u8>, start: u32, misses: u8, max: usize, first: bool) ->
 
 fn parse_hello(handshake: &[u8]) -> Result<TlsInfo, ()> {
     parse_client_hello(handshake).map(|h| TlsInfo::from_hello(&h, Ja4Transport::Tcp)).map_err(|_| ())
+}
+
+/// Advances ClientHello reassembly with a UDP datagram from the initiator, read as QUIC
+/// Initial packets.
+fn quic_step(entry: &mut Entry, view: &View<'_>, max: usize) -> Option<Result<TlsInfo, ()>> {
+    if view.src != entry.flow.initiator || view.payload.is_empty() {
+        return None;
+    }
+    match entry.quic.step(view.payload, max) {
+        Outcome::Pending => None,
+        Outcome::Hello(handshake) => {
+            Some(parse_client_hello(&handshake).map(|h| TlsInfo::from_hello(&h, Ja4Transport::Quic)).map_err(|_| ()))
+        }
+        Outcome::Failed => Some(Err(())),
+    }
 }
 
 #[cfg(test)]
