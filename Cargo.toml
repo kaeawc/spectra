@@ -94,6 +94,10 @@ md-5 = { version = "0.11", default-features = false }
 # through postgres-protocol.
 stringprep = { version = "0.1", default-features = false }
 getrandom = { version = "0.4", default-features = false }
+# Kotlin and Swift bindings for kae-spectra-mobile-core (#1174), proc-macro approach. The library
+# takes only the runtime and scaffolding macros (its `ffi` feature); the bindgen CLI lives in
+# crates/mobile-bindgen, which is never shipped.
+uniffi = { version = "0.33", default-features = false }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.

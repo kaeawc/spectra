@@ -854,3 +854,62 @@ mod persist {
         assert_eq!(issues[0].last_seen_snapshot_id, format!("mobile-device-1-{newest}"));
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Bindings (`ffi`)
+// ---------------------------------------------------------------------------------------------
+
+/// The `uniffi(default = ...)` values on [`EngineConfig`]'s fields are what the Kotlin and Swift
+/// constructors fill in; they must stay [`EngineConfig::default`].
+#[test]
+fn binding_defaults_match_engine_config_default() {
+    let src = include_str!("types.rs");
+    let start = src.find("pub struct EngineConfig {").expect("EngineConfig");
+    let body = &src[start..start + src[start..].find("\n}").expect("end of EngineConfig")];
+    let d = EngineConfig::default();
+    let mut pending: Option<String> = None;
+    let mut checked = 0;
+    for line in body.lines().skip(1).map(str::trim) {
+        if let Some(rest) = line.strip_prefix("#[cfg_attr(feature = \"ffi\", uniffi(default = ") {
+            pending = Some(rest.trim_end_matches("))]").replace('_', ""));
+            continue;
+        }
+        let Some(field) = line.strip_prefix("pub ").and_then(|l| l.split(':').next()) else { continue };
+        let want = match field {
+            "max_flows" => d.max_flows.to_string(),
+            "max_names" => d.max_names.to_string(),
+            "max_hello_bytes" => d.max_hello_bytes.to_string(),
+            "idle_timeout_micros" => d.idle_timeout_micros.to_string(),
+            "store_path" => format!("{:?}", d.store_path),
+            "device_id" => format!("{:?}", d.device_id),
+            "capture_max_bytes" => d.capture_max_bytes.to_string(),
+            "keep_snapshots" => format!("{:?}", d.keep_snapshots),
+            other => panic!("EngineConfig.{other} has no expected default here"),
+        };
+        let got = pending.take().unwrap_or_else(|| panic!("EngineConfig.{field} has no uniffi default"));
+        assert_eq!(got, want.replace('_', ""), "EngineConfig.{field}");
+        checked += 1;
+    }
+    assert_eq!(checked, 8);
+}
+
+/// The bindings hold the engine in an `Arc` and call it from any thread.
+#[cfg(feature = "ffi")]
+#[test]
+fn engine_is_shared_through_an_arc() {
+    let e = std::sync::Arc::new(engine());
+    std::thread::scope(|s| {
+        for i in 0..4u64 {
+            let e = std::sync::Arc::clone(&e);
+            s.spawn(move || assert!(!e.ingest_packet(vec![0xff; 4], T0 + i, None)));
+        }
+    });
+    assert_eq!(e.report(T0).stats.decode_errors, 4);
+    assert!(matches!(
+        e.attribute_flow(
+            FlowKeyRecord { protocol: 6, local_addr: "nope".into(), local_port: 1, remote_addr: "192.0.2.1".into(), remote_port: 2 },
+            APP_UID
+        ),
+        Err(MobileError::InvalidAddress(_))
+    ));
+}

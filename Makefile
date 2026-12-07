@@ -1,5 +1,5 @@
 .PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary \
-	release-check validate-workflows test-hive-setup \
+	release-check validate-workflows test-hive-setup mobile-bindings mobile-bindings-ios mobile-bindings-android \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
 	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools
 
@@ -66,6 +66,18 @@ core-boundary:
 	bash scripts/check_no_remote_rust.sh
 
 ci: rust-ci core-boundary docs-validate
+
+# The Spectra Mobile bindings into target/mobile/ (scripts/mobile-bindings.sh): the iOS
+# SpectraMobileCore and SpectraMobileFlow XCFrameworks with their Swift files (macOS only), the
+# Android SpectraMobileCore.aar with its Kotlin file (cargo-ndk and ANDROID_NDK_HOME).
+mobile-bindings:
+	bash scripts/mobile-bindings.sh
+
+mobile-bindings-ios:
+	bash scripts/mobile-bindings.sh ios
+
+mobile-bindings-android:
+	bash scripts/mobile-bindings.sh android
 
 release-check:
 	bash scripts/release-check.sh
