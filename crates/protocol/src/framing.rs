@@ -220,4 +220,30 @@ mod proofs {
             Err(_) => panic!("reading a byte slice cannot fail with I/O or encode errors"),
         }
     }
+
+    /// For every `encoded` of up to 4 bytes and every limit up to 5, writing into a `Vec<u8>`,
+    /// `write_encoded` writes `encoded` and a newline and returns `Ok` when it fits the limit,
+    /// and returns `TooLarge` having written nothing when it does not.
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn write_encoded_writes_exactly_the_frames_within_the_limit() {
+        let bytes: [u8; MAX_INPUT] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= MAX_INPUT);
+        let limit: usize = kani::any();
+        kani::assume(limit <= MAX_INPUT + 1);
+        let encoded = &bytes[..len];
+
+        let mut out: Vec<u8> = Vec::new();
+        let result = write_encoded(&mut out, encoded, limit);
+        if encoded.len() <= limit {
+            assert!(result.is_ok());
+            assert!(out.len() == encoded.len() + 1);
+            assert!(&out[..encoded.len()] == encoded);
+            assert!(out[encoded.len()] == b'\n');
+        } else {
+            assert!(matches!(result, Err(FramingError::TooLarge)));
+            assert!(out.is_empty());
+        }
+    }
 }
