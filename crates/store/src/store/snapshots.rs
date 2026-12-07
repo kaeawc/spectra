@@ -308,6 +308,38 @@ impl Db {
         self.prune_where(keep_n, "tag='auto'")
     }
 
+    /// `machine_uuid`'s snapshots of `kind` beyond the newest `keep_n` (by `taken_at`, then id),
+    /// with their child rows, in one transaction; returns how many snapshots went. `keep_n` 0
+    /// deletes them all. Issues keep the snapshot ids they recorded.
+    ///
+    /// `keep_id` names a snapshot that is never deleted even when it is older than `keep_n`
+    /// others (a clock that went backwards); it counts as one of the `keep_n`, so the newest
+    /// `keep_n - 1` others stay beside it. An id that is not that machine's snapshot of `kind`
+    /// changes nothing.
+    pub fn prune_snapshots_of_kind(&self, machine_uuid: &str, kind: &str, keep_n: u32, keep_id: Option<&str>) -> Result<i64, Error> {
+        const DOOMED: &str = "SELECT id FROM snapshots WHERE machine_uuid=?1 AND kind=?2 AND id<>?4
+                                ORDER BY taken_at DESC, id DESC LIMIT -1 OFFSET ?3";
+        self.in_tx(|tx| {
+            let keep_id = keep_id.unwrap_or("");
+            let pinned: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM snapshots WHERE machine_uuid=?1 AND kind=?2 AND id=?3",
+                    params![machine_uuid, kind, keep_id],
+                    |r| r.get(0),
+                )
+                .map_err(|e| Error::Other(format!("store: prune {kind} {machine_uuid}: {}", super::sqlite_text(&e))))?;
+            let keep_n = if pinned > 0 { keep_n.saturating_sub(1) } else { keep_n };
+            for table in ["snapshot_processes", "login_items", "granted_perms", "snapshot_apps"] {
+                tx.execute(&format!("DELETE FROM {table} WHERE snapshot_id IN ({DOOMED})"), params![machine_uuid, kind, keep_n, keep_id])
+                    .map_err(|e| Error::Other(format!("store: prune {table} {machine_uuid}: {}", super::sqlite_text(&e))))?;
+            }
+            let n = tx
+                .execute(&format!("DELETE FROM snapshots WHERE id IN ({DOOMED})"), params![machine_uuid, kind, keep_n, keep_id])
+                .map_err(|e| Error::Other(format!("store: prune {kind} {machine_uuid}: {}", super::sqlite_text(&e))))?;
+            Ok(i64::try_from(n).unwrap_or(i64::MAX))
+        })
+    }
+
     fn prune_where(&self, keep_n: i64, filter: &str) -> Result<i64, Error> {
         let keep_n = if keep_n <= 0 { 100 } else { keep_n };
         let conn = self.conn();

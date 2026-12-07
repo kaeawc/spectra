@@ -5,8 +5,8 @@ single boundary the Spectra Mobile shells call: the Android app and its `VpnServ
 and its packet tunnel network extension. Packets and app metadata go in; classified flows,
 tracker findings and reports come out.
 
-This page is the API sketch to review before #1174 generates the UniFFI Kotlin and Swift
-bindings. Nothing here depends on UniFFI yet; the surface is shaped so it maps onto UniFFI as
+This page is the API #1174 generates the UniFFI Kotlin and Swift bindings from; the owner's
+decisions on it are under [Decisions (2026-12-06)](#decisions-2026-12-06). Nothing here depends on UniFFI yet; the surface is shaped so it maps onto UniFFI as
 written.
 
 ## Boundaries
@@ -43,15 +43,16 @@ written.
 
 | Type | Kind | Fields / variants |
 | --- | --- | --- |
-| `EngineConfig` | record | `max_flows: u32` (4096), `max_names: u32` (4096), `max_hello_bytes: u32` (8192), `idle_timeout_micros: u64` (120 s), `store_path: Option<String>` (none), `device_id: String`, `capture_max_bytes: u64` (0, off) |
-| `AppMetadata` | record | `uid: u32`, `app_id: String` (package name or bundle id), `label: String` |
+| `EngineConfig` | record | `max_flows: u32` (4096), `max_names: u32` (4096), `max_hello_bytes: u32` (8192), `idle_timeout_micros: u64` (120 s), `store_path: Option<String>` (none), `device_id: String`, `capture_max_bytes: u64` (0, off), `keep_snapshots: Option<u32>` (none, keep all) |
+| `AppMetadata` | record | `uid: u32`, `app_id: String` (package name or bundle id), `label: String`, `declared_permissions: Vec<String>`, `declared_hosts: Vec<DeclaredHost>` |
+| `DeclaredHost` | record | `host: String`, `include_subdomains: bool`, `cleartext_allowed: bool` |
 | `FlowKeyRecord` | record | `protocol: u8`, `local_addr: String`, `local_port: u16`, `remote_addr: String`, `remote_port: u16` |
 | `FlowRecord` | record | `protocol`, `initiator_addr`, `initiator_port`, `responder_addr`, `responder_port`, `packets_sent`, `bytes_sent`, `packets_received`, `bytes_received`, `first_seen_micros`, `last_seen_micros`, `display_name: Option<String>`, `name_source: NameSource`, `dns_name`, `sni`, `alpn: Vec<String>`, `ja4: Option<String>`, `ech: bool`, `app_uid: Option<u32>`, `app_id: Option<String>`, `trackers: Vec<TrackerRef>` |
 | `NameSource` | enum | `Unknown`, `Dns`, `Sni`, `EchIpOnly` |
 | `TrackerRef` | record | `id: u32` (Exodus id), `name`, `categories: Vec<String>` |
-| `Finding` | record | `rule_id` (`mobile-tracker-contact`), `severity: Severity`, `app_uid`, `app_id`, `tracker: TrackerRef`, `hosts: Vec<String>` (at most 16), `flows`, `bytes_sent`, `bytes_received`, `first_seen_micros`, `last_seen_micros`, `message` |
+| `Finding` | record | `rule_id` (`mobile-tracker-contact` or `mobile-tracker-without-permission`), `severity: Severity`, `app_uid`, `app_id`, `tracker: TrackerRef`, `hosts: Vec<String>` (at most 16), `flows`, `bytes_sent`, `bytes_received`, `first_seen_micros`, `last_seen_micros`, `message` |
 | `Severity` | enum | `Info`, `Warning` |
-| `AppSummary` | record | `app_uid`, `app_id`, `label`, `flows`, `bytes_sent`, `bytes_received`, `trackers` (distinct), `categories: Vec<CategoryCount>` |
+| `AppSummary` | record | `app_uid`, `app_id`, `label`, `flows`, `bytes_sent`, `bytes_received`, `trackers` (distinct), `categories: Vec<CategoryCount>`, `declared_permissions: Vec<String>`, `declared_hosts: Vec<DeclaredHost>` |
 | `CategoryCount` | record | `category`, `trackers` |
 | `Stats` | record | `packets`, `decode_errors`, `fragments`, `flows_active`, `flows_created`, `flows_evicted`, `flows_expired`, `dns_responses`, `tls_client_hellos`, `quic_client_hellos` |
 | `IntelInfo` | record | `dataset_version`, `attribution` (the ODbL attribution to show with tracker results) |
@@ -65,21 +66,42 @@ the responder. `display_name` is the SNI, else the name DNS answered for the add
 Encrypted Client Hello the flow is `EchIpOnly` and the display name falls back to the DNS name
 or the outer SNI.
 
+### Declared permissions and hosts
+
+`AppMetadata.declared_permissions` is every permission the app declares: Android manifest
+permission names (`android.permission.ACCESS_FINE_LOCATION`) or iOS `Info.plist`
+usage-description keys (`NSLocationWhenInUseUsageDescription`). An empty list means the app
+declares none. `AppMetadata.declared_hosts` is what the app's network policy names: Android
+network security config `<domain>` entries (`includeSubdomains`, `cleartextTrafficPermitted`) or
+iOS App Transport Security exception domains (`NSIncludesSubdomains`,
+`NSExceptionAllowsInsecureHTTPLoads`). The engine keeps both sorted and deduplicated (hosts compare as whole entries: the same host with different flags stays as two entries) and copies
+them into the app's `AppSummary` (empty for an app without metadata and for unattributed
+traffic).
+
+The permissions feed one finding. A contact with a tracker in the Exodus `Location` category,
+from an app whose metadata declares none of `android.permission.ACCESS_FINE_LOCATION`,
+`android.permission.ACCESS_COARSE_LOCATION`, `NSLocationWhenInUseUsageDescription`,
+`NSLocationAlwaysAndWhenInUseUsageDescription` or the deprecated `NSLocationAlwaysUsageDescription` (`LOCATION_PERMISSIONS`), adds a
+`mobile-tracker-without-permission` finding, always a warning, right after that contact's
+`mobile-tracker-contact` finding and with the same tracker, hosts and totals. An app without
+metadata gets none: its permissions are unknown, not undeclared. In the store it is its own
+issue (same subject, its own rule id). The declared hosts are carried, not yet judged.
+
 ## Functions
 
 | Call | Returns | Notes |
 | --- | --- | --- |
-| `Engine::new(config)` | `Result<Engine, MobileError>` | Refuses a store path without `persist`, a capture without `tier-developer`, `max_flows == 0`; opens the store when a path is given. |
+| `Engine::new(config)` | `Result<Engine, MobileError>` | Refuses a store path without `persist`, a capture without `tier-developer`, `max_flows == 0`, `keep_snapshots == Some(0)`; opens the store when a path is given. |
 | `engine.capabilities()` | `Capabilities` | What this build compiled in, so the UI can hide what it cannot ask for. |
 | `engine.ingest_packet(packet: Vec<u8>, timestamp_micros: u64, app_uid: Option<u32>)` | `bool` | One raw IP packet. `false`: it did not decode (counted in `Stats.decode_errors`). The first packet carrying a uid attributes the flow. |
-| `engine.set_app_metadata(meta)` | — | Adds or replaces an app; applies to flows already seen. |
+| `engine.set_app_metadata(meta)` | — | Adds or replaces an app; applies to flows already seen. Sorts and deduplicates its declared permissions and hosts. |
 | `engine.attribute_flow(key, app_uid)` | `Result<bool, MobileError>` | Attributes a live flow after the fact, in either direction; replaces an earlier attribution. `false`: no such live flow. |
 | `engine.flows()` | `Vec<FlowRecord>` | Live flows, oldest first. |
 | `engine.expire(now_micros)` | `Vec<FlowRecord>` | Finishes flows idle at least `idle_timeout_micros`; their totals stay in findings and reports. |
-| `engine.findings()` | `Vec<Finding>` | Tracker contacts per app over every flow seen (live and finished): attributed apps by uid, then unattributed traffic; by tracker id within an app. Empty without `intel`. |
+| `engine.findings()` | `Vec<Finding>` | Tracker contacts per app over every flow seen (live and finished): attributed apps by uid, then unattributed traffic; by tracker id within an app, each contact followed by its `mobile-tracker-without-permission` finding when it has one. Empty without `intel`. |
 | `engine.report(now_micros)` | `Report` | The summary; `now_micros` only stamps it. |
 | `engine.report_json(now_micros)` | `Result<String, MobileError>` | The report as JSON, fields in the order above. |
-| `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `uid:<uid>/<tracker>` or `unattributed/<tracker>`, stable once the app's metadata arrives; the message names the app id known when the issue opened), in one transaction; returns the touched issue ids. Snapshot app rows are keyed `mobile:uid:<uid>`. Calls are serialized; a `now_micros` not after the last successful persist is refused with `InvalidTimestamp` before any write. |
+| `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `uid:<uid>/<tracker>` or `unattributed/<tracker>`, stable once the app's metadata arrives; the message names the app id known when the issue opened), in one transaction; returns the touched issue ids. Snapshot app rows are keyed `mobile:uid:<uid>`. Calls are serialized; a `now_micros` not after the last successful persist is refused with `InvalidTimestamp` before any write. With `keep_snapshots: Some(n)`, it then deletes this device's `mobile` snapshots beyond the newest `n` (other kinds and devices untouched); a failure there returns `Store` after the snapshot was saved, and the next persist prunes again. |
 | `engine.export_pcap()` | `Result<Vec<u8>, MobileError>` | `tier-developer` only. The capture ring as a pcap (LINKTYPE_RAW, microseconds). `InvalidTimestamp` when a held packet is past pcap's 32-bit seconds (2106). |
 
 ## Features and tiers
@@ -90,7 +112,7 @@ none enabled the engine behaves as `tier-store`. `Tier::compiled()` is the highe
 | Feature | Adds |
 | --- | --- |
 | `tier-store` | Flow metadata, names, ALPN/JA4/ECH, attribution, findings, reports. No payload is kept. |
-| `tier-direct` | Nothing yet (see open questions). |
+| `tier-direct` | Nothing yet (decision 1). |
 | `tier-developer` | `EngineConfig.capture_max_bytes` and `Engine::export_pcap`: a ring of raw packets, payload included. A store or direct build compiles this code out; a config asking for it is refused with `NotCompiled`. |
 | `intel` | Tracker attribution from the embedded Exodus list (`kae-spectra-intel`), findings, `Report.intel`. |
 | `persist` | `EngineConfig.store_path` and `Engine::persist` (`kae-spectra-store` without its `db` connectors). |
@@ -145,7 +167,25 @@ finished flows, for a history list.
 `report_json`) for the summary and for export.
 
 **Saving.** In the full app, `persist(now)` when the app goes to the background and on a slow
-timer.
+timer, with `keep_snapshots` set so the store does not grow without bound.
+
+## Persistence and pruning
+
+`persist` reuses the desktop tables: one `snapshots` row of kind `mobile` per call (id
+`mobile-<device_id>-<generated_at_micros>`, the report JSON as its `snapshot_json`), one
+`snapshot_apps` row per registered app, and the `issues` table. `EngineConfig.keep_snapshots`
+bounds the snapshots: after each successful save, `Db::prune_snapshots_of_kind(device_id,
+"mobile", n)` deletes this device's `mobile` snapshots beyond the newest `n` (by `taken_at`, then
+id) with their child rows, in one transaction, never deleting the snapshot `persist` just saved
+(passed as the kept id, which counts as one of the `n`). A clock that went backwards, then an
+engine restart (which forgets the last timestamp), can save a snapshot older than `n` stored
+ones: it stays, with the newest `n - 1` others, so the total is still `n`. `None` keeps every
+snapshot.
+
+Issues are not pruned. Their `first_seen_snapshot_id` and `last_seen_snapshot_id` are plain text
+with no foreign key, and listing issues does not join snapshots, so an issue whose snapshots were
+pruned still reads; its ids simply name snapshots that are gone. Every issue the latest report
+found points at the snapshot just saved, which pruning always keeps.
 
 **Developer builds.** `export_pcap()` from a debug menu, shared through the platform share sheet.
 
@@ -159,25 +199,52 @@ and its only mobile-relevant piece, `tracker_facts`, is a thin wrapper over
 `kae-spectra-intel` directly, as the `mobile-tracker-contact` finding, and leaves CEL and the YAML
 parser out of the phone binary.
 
-## Open questions for the owner
+## Report JSON schema
 
-1. **Tier contents.** `tier-direct` adds nothing yet. What should the direct channel allow that
-   the stores do not (for example, a full DNS query log, or longer retention)?
-2. **Payload in developer builds.** The earlier decision was metadata-only. The developer tier's
-   capture keeps whole packets (off unless `capture_max_bytes` is set). Keep it, cut it to
-   headers only (a snap length), or drop it?
-3. **App metadata.** `AppMetadata` carries only `uid`, `app_id` and `label`. Declared permissions
-   (to say "contacts a location tracker without a location permission") and declared hosts
-   (network security config, ATS exceptions) were left out until a finding needs them.
+`report_json` (and each `mobile` snapshot's stored JSON) is `Report` through plain `serde_json`
+(decision 7): snake_case keys in struct field order, `null` for an absent `Option`, `[]` for an
+empty list, integers as JSON numbers, enums as snake_case strings.
+
+| Path | Type | Notes |
+| --- | --- | --- |
+| `generated_at_micros` | integer | The shell's `now_micros`. |
+| `capabilities.tier` | string | `store`, `direct` or `developer`. |
+| `capabilities.trackers`, `.persistence`, `.packet_capture` | boolean | |
+| `stats.packets`, `.decode_errors`, `.fragments`, `.flows_active`, `.flows_created`, `.flows_evicted`, `.flows_expired`, `.dns_responses`, `.tls_client_hellos`, `.quic_client_hellos` | integer | Since the engine was created. |
+| `apps[]` | array of object | Attributed apps by uid, then unattributed traffic. |
+| `apps[].app_uid` | integer or null | `null`: unattributed traffic. |
+| `apps[].app_id`, `apps[].label` | string or null | `null` without metadata. |
+| `apps[].flows`, `.bytes_sent`, `.bytes_received`, `.trackers` | integer | |
+| `apps[].categories[]` | array of object | `{"category": string, "trackers": integer}`, by category. |
+| `apps[].declared_permissions` | array of string | Sorted; `[]` without metadata. |
+| `apps[].declared_hosts[]` | array of object | `{"host": string, "include_subdomains": boolean, "cleartext_allowed": boolean}`, sorted; `[]` without metadata. |
+| `findings[]` | array of object | In `findings()` order. |
+| `findings[].rule_id` | string | `mobile-tracker-contact` or `mobile-tracker-without-permission`. |
+| `findings[].severity` | string | `info` or `warning`. |
+| `findings[].app_uid` | integer or null | |
+| `findings[].app_id` | string or null | |
+| `findings[].tracker` | object | `{"id": integer, "name": string, "categories": [string]}`. |
+| `findings[].hosts` | array of string | Sorted, at most 16. |
+| `findings[].flows`, `.bytes_sent`, `.bytes_received`, `.first_seen_micros`, `.last_seen_micros` | integer | |
+| `findings[].message` | string | |
+| `intel` | object or null | `{"dataset_version": string, "attribution": string}`; `null` without `intel`. |
+
+## Decisions (2026-12-06)
+
+The owner's answers to the open questions this page used to list (recorded on #1172):
+
+1. **Tier contents.** `tier-direct` adds nothing yet. What it adds is decided when the
+   Shizuku/ADB bridge is built.
+2. **Payload in developer builds.** The developer capture keeps whole packets. It stays in
+   developer builds only, and off unless a capture size (`capture_max_bytes`) is set.
+3. **App metadata.** `AppMetadata` has declared permissions and declared hosts
+   ([above](#declared-permissions-and-hosts)), added before the bindings are generated.
 4. **Severity.** Tracker contacts in Advertisement, Identification, Location or Profiling are
-   warnings; Analytics, Crash reporting and uncategorised trackers are information. Is that the
-   right split?
-5. **Persistence model.** `persist` reuses the desktop schema: a `mobile` snapshot per call (the
-   report JSON) and the issues table. Should the phone have its own tables (flow history,
-   pruning), and how many snapshots should it keep?
-6. **Flow-only packaging.** #1174 builds the flow-only iOS library from this crate with
-   `--no-default-features --features tier-store`. Is one crate with features acceptable, or
-   should the extension's surface be a separate crate?
-7. **Report format.** The report is plain `serde_json` (snake_case, `null` for absent options),
-   not the Go-compatible `gojson` shape the CLI keeps, since no recorded case covers it. Confirm
-   that is fine for the apps and for Remote.
+   warnings; Analytics, Crash reporting and uncategorised trackers are information.
+5. **Persistence model.** `persist` reuses the desktop snapshot and issues tables, with a
+   keep-last-N snapshot pruning option (`keep_snapshots`,
+   [above](#persistence-and-pruning)).
+6. **Flow-only packaging.** One crate with features; the flow-only build is
+   `--no-default-features --features tier-store`.
+7. **Report format.** The report is plain `serde_json` JSON
+   ([schema above](#report-json-schema)), not the Go-compatible `gojson` shape.

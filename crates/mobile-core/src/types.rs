@@ -75,6 +75,10 @@ pub struct EngineConfig {
     /// Bytes of raw packets the capture ring keeps; 0 is off. Anything else needs
     /// `tier-developer`.
     pub capture_max_bytes: u64,
+    /// After each successful [`crate::Engine::persist`], delete this device's `mobile` snapshots
+    /// beyond the newest N. `None` keeps all; `Some(0)` is refused (the snapshot just written
+    /// is the one the issues point at).
+    pub keep_snapshots: Option<u32>,
 }
 
 impl Default for EngineConfig {
@@ -87,20 +91,51 @@ impl Default for EngineConfig {
             store_path: None,
             device_id: "mobile-device".to_string(),
             capture_max_bytes: 0,
+            keep_snapshots: None,
         }
     }
 }
 
 /// What the shell knows about one app. `uid` is the attribution key packets carry: Android's
 /// app uid, or on iOS any number the shell assigns per signing identifier.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct AppMetadata {
     pub uid: u32,
     /// Android package name or iOS bundle id.
     pub app_id: String,
     /// The name to show.
     pub label: String,
+    /// Every permission the app declares: Android manifest permission names
+    /// (`android.permission.ACCESS_FINE_LOCATION`), iOS `Info.plist` usage-description keys
+    /// (`NSLocationWhenInUseUsageDescription`). Empty means it declares none. The engine keeps
+    /// them sorted and deduplicated.
+    pub declared_permissions: Vec<String>,
+    /// The hosts the app's network policy names: Android network security config `<domain>`
+    /// entries, iOS App Transport Security exception domains. Kept sorted and deduplicated.
+    pub declared_hosts: Vec<DeclaredHost>,
 }
+
+/// One host an app's network policy names.
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct DeclaredHost {
+    pub host: String,
+    /// The entry covers subdomains (Android `includeSubdomains`, iOS
+    /// `NSIncludesSubdomains`).
+    pub include_subdomains: bool,
+    /// Plain HTTP is allowed to it (Android `cleartextTrafficPermitted`, iOS
+    /// `NSExceptionAllowsInsecureHTTPLoads`).
+    pub cleartext_allowed: bool,
+}
+
+/// Permissions that grant location: any one of them counts as declaring location access.
+pub const LOCATION_PERMISSIONS: [&str; 5] = [
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "NSLocationWhenInUseUsageDescription",
+    "NSLocationAlwaysAndWhenInUseUsageDescription",
+    // Deprecated since iOS 11, still read by older apps.
+    "NSLocationAlwaysUsageDescription",
+];
 
 /// A connection as the shell names it (Android's `getConnectionOwnerUid` arguments). Direction
 /// does not matter: the engine's keys are direction-independent.
@@ -189,7 +224,8 @@ impl Severity {
 /// One app's contact with one tracker, over every flow the engine has seen (live and finished).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Finding {
-    /// [`TRACKER_CONTACT_RULE`].
+    /// [`TRACKER_CONTACT_RULE`], or [`TRACKER_WITHOUT_PERMISSION_RULE`] for the same contact
+    /// when it is a Location tracker and the app declares no location permission.
     pub rule_id: String,
     pub severity: Severity,
     /// `None`: flows the shell did not attribute.
@@ -208,6 +244,9 @@ pub struct Finding {
 
 /// The rule id tracker-contact findings carry (and the store's issues).
 pub const TRACKER_CONTACT_RULE: &str = "mobile-tracker-contact";
+/// The rule id of a Location tracker contact from an app with metadata that declares none of
+/// [`LOCATION_PERMISSIONS`]. Always a warning; never raised for an app without metadata.
+pub const TRACKER_WITHOUT_PERMISSION_RULE: &str = "mobile-tracker-without-permission";
 /// Hostnames kept per finding.
 pub const MAX_FINDING_HOSTS: usize = 16;
 
@@ -231,6 +270,10 @@ pub struct AppSummary {
     pub trackers: u64,
     /// Sorted by category.
     pub categories: Vec<CategoryCount>,
+    /// From the app's [`AppMetadata`]; empty without it.
+    pub declared_permissions: Vec<String>,
+    /// From the app's [`AppMetadata`]; empty without it.
+    pub declared_hosts: Vec<DeclaredHost>,
 }
 
 /// Engine totals since it was created.

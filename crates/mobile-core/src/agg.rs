@@ -4,11 +4,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::types::{AppMetadata, AppSummary, CategoryCount, FlowRecord, MAX_FINDING_HOSTS, Severity, TRACKER_CONTACT_RULE, TrackerRef};
+use crate::types::{
+    AppMetadata, AppSummary, CategoryCount, FlowRecord, LOCATION_PERMISSIONS, MAX_FINDING_HOSTS, Severity, TRACKER_CONTACT_RULE,
+    TRACKER_WITHOUT_PERMISSION_RULE, TrackerRef,
+};
 use crate::types::{Finding, Stats};
 
 /// Categories whose contact is a warning rather than information.
-const WARNING_CATEGORIES: [&str; 4] = ["Advertisement", "Identification", "Location", "Profiling"];
+const WARNING_CATEGORIES: [&str; 4] = ["Advertisement", "Identification", LOCATION_CATEGORY, "Profiling"];
 
 #[derive(Clone, Debug)]
 struct Contact {
@@ -73,7 +76,10 @@ impl Aggregates {
         for (uid, agg) in self.ordered() {
             let meta = uid.and_then(|u| apps.get(&u));
             for c in agg.contacts.values() {
-                out.push(finding(*uid, meta, c));
+                let contact = finding(*uid, meta, c);
+                let undeclared = meta.and_then(|m| without_permission(m, &contact));
+                out.push(contact);
+                out.extend(undeclared);
             }
         }
         out
@@ -98,6 +104,8 @@ impl Aggregates {
                     bytes_received: agg.bytes_received,
                     trackers: agg.contacts.len() as u64,
                     categories: categories.into_iter().map(|(k, n)| CategoryCount { category: k.to_string(), trackers: n }).collect(),
+                    declared_permissions: meta.map(|m| m.declared_permissions.clone()).unwrap_or_default(),
+                    declared_hosts: meta.map(|m| m.declared_hosts.clone()).unwrap_or_default(),
                 }
             })
             .collect()
@@ -129,6 +137,28 @@ fn finding(uid: Option<u32>, meta: Option<&AppMetadata>, c: &Contact) -> Finding
         message: format!("{who} contacted {} ({cats}) over {} flow{plural}", c.tracker.name, c.flows),
     }
 }
+
+/// The [`TRACKER_WITHOUT_PERMISSION_RULE`] finding for `contact`: a Location tracker reached by
+/// an app whose metadata declares no location permission. An app without metadata is unknown,
+/// not undeclared, so the caller only asks with metadata in hand.
+fn without_permission(meta: &AppMetadata, contact: &Finding) -> Option<Finding> {
+    let location = contact.tracker.categories.iter().any(|k| k == LOCATION_CATEGORY);
+    let declared = meta.declared_permissions.iter().any(|p| LOCATION_PERMISSIONS.contains(&p.as_str()));
+    if !location || declared {
+        return None;
+    }
+    Some(Finding {
+        rule_id: TRACKER_WITHOUT_PERMISSION_RULE.to_string(),
+        severity: Severity::Warning,
+        message: format!("{} contacted the location tracker {} without declaring a location permission", meta.app_id, contact.tracker.name),
+        ..contact.clone()
+    })
+}
+
+#[cfg(feature = "intel")]
+const LOCATION_CATEGORY: &str = spectra_intel::category::LOCATION;
+#[cfg(not(feature = "intel"))]
+const LOCATION_CATEGORY: &str = "Location";
 
 /// The engine's totals from the flow table's.
 pub(crate) fn stats(t: spectra_flow::TableStats, active: usize) -> Stats {
