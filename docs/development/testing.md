@@ -77,6 +77,7 @@ Harnesses live beside the code in a `#[cfg(kani)] mod proofs`, which only `cargo
 | `quic::proofs::decode_packet_number_matches_rfc_9000_a3` | `decode_packet_number` equals the RFC 9000 A.3 reference | every packet-number length and value, every largest packet number below 2^62 - 1 |
 | `quic::proofs::long_header_never_panics` | `long_header` never panics, overflows or indexes out of bounds | inputs up to 24 bytes |
 | `tls::proofs::handshake_record_len_never_panics` | `handshake_record_len` never panics | inputs up to 8 bytes |
+| `tls::proofs::parse_client_hello_never_panics` | `parse_client_hello` never panics, overflows or indexes out of bounds (stand-ins for `String::from_utf8_lossy` and `str::to_ascii_lowercase`, so text content is not checked) | inputs up to 12 bytes |
 
 Kani is pinned to an exact version, because its releases carry soundness fixes: `KANI_VERSION` in
 `.github/workflows/kani.yml`, currently 0.68.0. Install it once, then run every package that holds
@@ -88,7 +89,7 @@ scripts/kani.sh                       # the packages in the script's KANI_PACKAG
 scripts/kani.sh kae-spectra-protocol
 ```
 
-Each harness bounds its loops with `#[kani::unwind]`; `KANI_HARNESS_TIMEOUT` (default `300s`)
+Harnesses may replace string-building calls with `#[kani::stub]` stand-ins (`scripts/kani.sh` passes `-Z stubbing`); each names its stubs. Each harness bounds its loops with `#[kani::unwind]`; `KANI_HARNESS_TIMEOUT` (default `300s`)
 caps each harness's solver time, and `KANI_SARIF_DIR` writes one SARIF file per package. A new
 package with harnesses goes into `KANI_PACKAGES` and the workflow's path filter.
 
