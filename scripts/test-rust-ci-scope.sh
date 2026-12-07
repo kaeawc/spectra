@@ -39,7 +39,8 @@ expect false true false false desktop/Cargo.lock docs/index.md
 expect true true false true desktop/src/app.rs crates/base/src/lib.rs
 
 expect true true true true crates/flow/src/lib.rs
-expect true true true false crates/flow/fuzz/fuzz_targets/dns.rs
+expect true true true false crates/flow/tests/fuzz.rs
+expect false false true false scripts/fuzz.sh
 expect true false true true Cargo.toml
 expect true true false true crates/store/src/lib.rs
 expect true true false true crates/netcore/src/x509.rs

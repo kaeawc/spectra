@@ -8,8 +8,6 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 publish.workspace = true
-# The cargo-fuzz targets are their own workspace (nightly, libfuzzer-sys) and never ship.
-exclude = ["fuzz"]
 
 [lib]
 name = "spectra_flow"
@@ -20,6 +18,11 @@ doctest = false
 sha2 = { workspace = true }
 # QUIC Initial packets: HKDF, AES-128-GCM and the AES header-protection mask.
 ring = { workspace = true }
+
+[dev-dependencies]
+# One harness per parser (tests/fuzz.rs): a property test under `cargo test`, a libFuzzer target
+# under `cargo bolero test`.
+bolero = { workspace = true }
 
 [lints]
 workspace = true

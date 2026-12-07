@@ -98,6 +98,10 @@ getrandom = { version = "0.4", default-features = false }
 # takes only the runtime and scaffolding macros (its `ffi` feature); the bindgen CLI lives in
 # crates/mobile-bindgen, which is never shipped.
 uniffi = { version = "0.33", default-features = false }
+# Fuzz targets (dev-dependency of crates/flow and crates/protocol): property tests on stable,
+# libFuzzer through cargo-bolero on nightly, Kani later. Locked at 0.13.4: 0.13.7 pins indexmap
+# =2.11.2, below what plist needs.
+bolero = { version = "0.13", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.
