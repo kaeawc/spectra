@@ -10,8 +10,8 @@
 #
 # Each harness bounds its own loops with #[kani::unwind]; KANI_HARNESS_TIMEOUT (default 300s)
 # caps each harness's solver time. With KANI_SARIF_DIR set, each package writes
-# KANI_SARIF_DIR/<package>.sarif. A failing package does not stop the others; the script then
-# exits 1.
+# KANI_SARIF_DIR/<package>.sarif, which kani.yml uploads under its own category. A failing
+# package does not stop the others; the script then exits 1.
 set -euo pipefail
 
 # The packages that hold harnesses. Add a package here (and to the workflow's path filter) when

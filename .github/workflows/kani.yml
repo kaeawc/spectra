@@ -85,11 +85,21 @@ jobs:
           KANI_SARIF_DIR: kani-sarif
         run: ./scripts/kani.sh
       # A fork's pull request gets a read-only token, so only same-repository runs upload.
-      - name: Upload SARIF
+      # Code scanning takes one run per category, so each package uploads under its own; a
+      # package added to scripts/kani.sh's KANI_PACKAGES gets an upload step here too.
+      - name: Upload SARIF (kae-spectra-protocol)
         if: >-
-          always() && hashFiles('kani-sarif/*.sarif') != '' &&
+          always() && hashFiles('kani-sarif/kae-spectra-protocol.sarif') != '' &&
           (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: kani-sarif
-          category: kani
+          sarif_file: kani-sarif/kae-spectra-protocol.sarif
+          category: kani-protocol
+      - name: Upload SARIF (kae-spectra-flow)
+        if: >-
+          always() && hashFiles('kani-sarif/kae-spectra-flow.sarif') != '' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: kani-sarif/kae-spectra-flow.sarif
+          category: kani-flow
