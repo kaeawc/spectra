@@ -11,9 +11,10 @@
 # reach kae-spectra-store's dependency closure without default features, kae-spectra-netcore,
 # kae-spectra-intel, kae-spectra-flow or kae-spectra-mobile-core (the store-mobile job's Android
 # and iOS checks), or the bindings build (crates/mobile-bindgen, scripts/mobile-bindings.sh,
-# scripts/mobile/: the mobile-bindings job), or the interleaving models (scripts/concurrency.sh:
-# the concurrency job). A docs-only or other-workflow change skips those
-# jobs, so it doesn't take a macOS runner it doesn't need. Pushes to main and manual runs pass
+# scripts/mobile/: the mobile-bindings job); and `concurrency=true|false`: whether one can reach
+# the interleaving models (scripts/concurrency.sh and the packages it lists, kae-spectra-mobile-core
+# and kae-spectra-daemon, with their workspace dependencies: the concurrency job). A docs-only or
+# other-workflow change skips those jobs, so it doesn't take a macOS runner it doesn't need. Pushes to main and manual runs pass
 # --all. The workflow fails safe: if this script fails, every job runs.
 set -euo pipefail
 
@@ -50,13 +51,28 @@ affects_flow() {
 
 # Paths kae-spectra-store builds from with --no-default-features (the store and the workspace
 # crates it still depends on), kae-spectra-netcore, kae-spectra-intel, kae-spectra-flow and
-# kae-spectra-mobile-core, the bindings build, the interleaving models' script, the workspace
-# manifest, lock, toolchain pin and cargo config, and this workflow.
+# kae-spectra-mobile-core, the bindings build, the workspace manifest, lock, toolchain pin and
+# cargo config, and this workflow.
 affects_mobile() {
   case $1 in
     crates/store/* | crates/base/* | crates/host/* | crates/jvm/* | crates/macos/* | crates/sys/*) return 0 ;;
     crates/netcore/* | crates/intel/* | crates/flow/src/* | crates/flow/Cargo.toml) return 0 ;;
     crates/mobile-core/* | crates/mobile-bindgen/* | scripts/mobile-bindings.sh | scripts/mobile/*) return 0 ;;
+    Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/*) return 0 ;;
+    .github/workflows/rust.yml | .github/actions/rust-toolchain/* | scripts/rust-ci-scope.sh) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Paths the interleaving models build from: the packages in scripts/concurrency.sh's
+# LOOM_PACKAGES (kae-spectra-mobile-core, kae-spectra-daemon) and the workspace crates they and
+# their tests depend on, the script, the workspace manifest, lock, toolchain pin and cargo config,
+# and this workflow.
+affects_concurrency() {
+  case $1 in
+    crates/mobile-core/* | crates/daemon/*) return 0 ;;
+    crates/base/* | crates/host/* | crates/intel/* | crates/jvm/* | crates/macos/* | crates/netcore/*) return 0 ;;
+    crates/rules/* | crates/store/* | crates/sys/* | crates/contract/* | crates/flow/src/* | crates/flow/Cargo.toml) return 0 ;;
     scripts/concurrency.sh) return 0 ;;
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/*) return 0 ;;
     .github/workflows/rust.yml | .github/actions/rust-toolchain/* | scripts/rust-ci-scope.sh) return 0 ;;
@@ -69,6 +85,7 @@ if [[ ${1:-} == --all ]]; then
   echo desktop=true
   echo flow=true
   echo mobile=true
+  echo concurrency=true
   exit 0
 fi
 if [[ $# -gt 0 ]]; then
@@ -80,6 +97,7 @@ rust=false
 desktop=false
 flow=false
 mobile=false
+concurrency=false
 while IFS= read -r path; do
   [[ -n $path ]] || continue
   if affects_rust "$path"; then
@@ -94,8 +112,12 @@ while IFS= read -r path; do
   if affects_mobile "$path"; then
     mobile=true
   fi
+  if affects_concurrency "$path"; then
+    concurrency=true
+  fi
 done
 echo "rust=$rust"
 echo "desktop=$desktop"
 echo "flow=$flow"
 echo "mobile=$mobile"
+echo "concurrency=$concurrency"
