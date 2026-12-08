@@ -20,6 +20,7 @@ fn encode<T: Serialize>(v: &T) -> Result<Box<RawValue>, String> {
 }
 
 /// What `jvm.findings` answers (Go's `FindingsResult`).
+#[cfg(feature = "rules")]
 #[derive(Serialize)]
 struct FindingsResult {
     pid: i64,
@@ -31,6 +32,7 @@ struct FindingsResult {
 
 /// Builds a snapshot, evaluates the built-in catalog against it and keeps the findings about
 /// `pid` (Go's `Service.Findings`).
+#[cfg(feature = "rules")]
 fn findings_fn(ctx: &Ctx) -> daemonjvm::FindingsFn {
     let c = ctx.clone();
     let seams = spectra_rules::rules::Seams {
@@ -55,6 +57,12 @@ fn findings_fn(ctx: &Ctx) -> daemonjvm::FindingsFn {
             .collect();
         encode(&FindingsResult { pid, findings, warnings: snap.warnings })
     })
+}
+
+/// `jvm.findings` in a build without the rule catalog.
+#[cfg(not(feature = "rules"))]
+fn findings_fn(_: &Ctx) -> daemonjvm::FindingsFn {
+    Arc::new(|_, _| Err("jvm.findings: spectra was built without rules".into()))
 }
 
 pub fn jvm_collectors(ctx: &Ctx) -> Collectors {

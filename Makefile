@@ -1,7 +1,7 @@
 .PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary \
 	release-check validate-workflows test-hive-setup mobile-bindings mobile-bindings-ios mobile-bindings-android \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
-	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools
+	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools desktop-deny
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 BIN ?= spectra
@@ -117,6 +117,9 @@ rust-fmt:
 
 rust-deny:        ## dependency policy: duplicates, banned crates, advisories, licenses
 	cargo deny check
+
+desktop-deny:     ## the desktop workspace's dependency policy (desktop/deny.toml): duplicates only warn
+	cd desktop && cargo deny --locked check
 
 rust-ci: rust-lint rust-deny rust-test ## what the Rust CI workflow runs, locally
 	cargo fmt --all --check

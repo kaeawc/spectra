@@ -38,10 +38,14 @@ spectra-helper = { workspace = true }
 # `fleet` and `reconcile`: the rule catalog and the cross-host reducers.
 
 [features]
-default = ["db"]
+default = ["db", "rules"]
 # The built-in PostgreSQL connector for `spectra db` (tokio-postgres, through crates/store). The
 # desktop builds without it.
 db = ["spectra-store/db"]
+# `spectra rules`, `fleet`, `bisect`, `reconcile` and `issues`, `jvm leaks --file-issues` and the
+# daemon's `jvm.findings`: the CEL rule catalog (crates/rules' `rules`). The desktop builds
+# without it (#859).
+rules = ["spectra-rules/rules"]
 
 [dev-dependencies]
 spectra-contract = { workspace = true }

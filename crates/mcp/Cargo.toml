@@ -37,7 +37,7 @@ spectra-jvm = { workspace = true }
 # The snapshot tool saves into and reads the local database.
 spectra-store = { workspace = true }
 # `issues` and `diagnose` evaluate the rules catalog and file what it finds.
-spectra-rules = { workspace = true }
+spectra-rules = { workspace = true, features = ["rules"] }
 
 [dev-dependencies]
 spectra-contract = { workspace = true }

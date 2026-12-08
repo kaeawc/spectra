@@ -4,7 +4,7 @@
 //! suspects and paths to GC roots ([`spectra_jvm::heap`]). Files are read through `ctx.fs`.
 //!
 //! `heap-hprof --leak-suspects --file-issues` files its findings in the issues database
-//! ([`crate::issues::file_leak_issues`]).
+//! (`crate::issues::file_leak_issues`).
 
 use std::io::{self, Read, Write};
 
@@ -612,7 +612,7 @@ fn run_leaks(cli: &mut Cli<'_>, opts: LeaksOptions, file_issues: bool, as_json: 
                 fix: f.fix.clone(),
             })
             .collect();
-        match crate::issues::file_leak_issues(cli.ctx, &inputs) {
+        match file_leak_issues(cli.ctx, &inputs) {
             Ok(ids) => {
                 let _ = writeln!(cli.stderr, "filed {} leak-suspect issue(s); see `spectra issues list`", ids.len());
                 result.issue_ids = ids;
@@ -626,6 +626,17 @@ fn run_leaks(cli: &mut Cli<'_>, opts: LeaksOptions, file_issues: bool, as_json: 
         let _ = write_leaks(cli.stdout, &path, &result.report);
     }
     0
+}
+
+/// `leaks --file-issues`: the suspects filed as issues, by id.
+#[cfg(feature = "rules")]
+fn file_leak_issues(ctx: &Ctx, inputs: &[spectra_store::store::FindingInput]) -> Result<Vec<String>, String> {
+    crate::issues::file_leak_issues(ctx, inputs)
+}
+
+#[cfg(not(feature = "rules"))]
+fn file_leak_issues(_: &Ctx, _: &[spectra_store::store::FindingInput]) -> Result<Vec<String>, String> {
+    Err("--file-issues: spectra was built without rules".into())
 }
 
 /// Go's `runPathsToRoots`.

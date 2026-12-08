@@ -8,11 +8,12 @@ use spectra_rules::fleet::{BisectResult, CoChange, bisect_symptom};
 use spectra_rules::rules::{Rule, Seams, builtins};
 use spectra_store::snapshot::Snapshot;
 use spectra_store::snapshotquery;
-use spectra_store::store::{Db, HostRow};
+use spectra_store::store::Db;
 
 use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
+use crate::storeutil::resolve_host;
 
 /// What [`crate::bisect::collect`] reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -49,20 +50,6 @@ fn catalog(ctx: &Ctx) -> Vec<Rule> {
 
 fn quote(s: &str) -> String {
     spectra_host::goerr::quote(s)
-}
-
-/// Go's `resolveBisectHost`.
-pub fn resolve_host(rows: &[HostRow], hostname: &str) -> Result<HostRow, String> {
-    if rows.is_empty() {
-        return Err("no hosts in the store \u{2014} run `spectra snapshot` first".into());
-    }
-    if !hostname.is_empty() {
-        return rows.iter().find(|r| r.hostname == hostname).cloned().ok_or_else(|| format!("no stored host named {}", quote(hostname)));
-    }
-    match rows {
-        [only] => Ok(only.clone()),
-        _ => Err("multiple hosts stored \u{2014} specify --host <hostname>".into()),
-    }
 }
 
 /// Go's `defaultSeriesLoader`: the host's stored snapshots oldest first. A snapshot without a

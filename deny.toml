@@ -1,6 +1,6 @@
 # cargo-deny: dependency policy for the root workspace, enforced in CI (`deny` job).
 # Run locally: `cargo deny check` (install: `make rust-tools`).
-# The desktop workspace (wave 2) is not checked: Rune brings its own large, duplicated GPU tree.
+# The desktop workspace has its own policy, desktop/deny.toml (`make desktop-deny`).
 
 [graph]
 # Feature-gated backends must follow the policy too.

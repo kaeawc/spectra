@@ -13,7 +13,8 @@ use spectra_store::store::{Db, HostRow};
 use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
-use crate::fleet::{decode_snapshot, encode_json, open_store};
+use crate::fleet::encode_json;
+use crate::storeutil::{decode_snapshot, open_store};
 
 /// What to reconcile.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

@@ -1,0 +1,78 @@
+# cargo-deny: dependency policy for the desktop workspace (#859). Run: `make desktop-deny`.
+# Licences, advisories, bans and sources follow the root deny.toml; duplicates only warn, because
+# Rune's GPU and Wayland stack forces several (owner decision 2026-12-08, #859). A duplicate that
+# the desktop's own dependencies bring in goes to the owner before it is accepted.
+
+[graph]
+# Only platforms Spectra ships the desktop for.
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+]
+
+[advisories]
+yanked = "deny"
+ignore = []
+
+[licenses]
+confidence-threshold = 0.93
+unused-allowed-license = "allow"
+allow = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+# The embedded Exodus Privacy tracker list is ODbL 1.0 (owner decision 2026-12-06, #1173).
+exceptions = [
+    { crate = "kae-spectra-intel", allow = ["ODbL-1.0"] },
+    # Rune's media and spellcheck stack is MPL-2.0 (file-level copyleft): symphonia (rune-media),
+    # spellbook (rune-spell), opuscule (rune-media). Allowed for these crates only (owner decision
+    # 2026-12-08, #859).
+    { crate = "symphonia", allow = ["MPL-2.0"] },
+    { crate = "symphonia-bundle-flac", allow = ["MPL-2.0"] },
+    { crate = "symphonia-bundle-mp3", allow = ["MPL-2.0"] },
+    { crate = "symphonia-codec-aac", allow = ["MPL-2.0"] },
+    { crate = "symphonia-codec-pcm", allow = ["MPL-2.0"] },
+    { crate = "symphonia-codec-vorbis", allow = ["MPL-2.0"] },
+    { crate = "symphonia-core", allow = ["MPL-2.0"] },
+    { crate = "symphonia-format-isomp4", allow = ["MPL-2.0"] },
+    { crate = "symphonia-format-mkv", allow = ["MPL-2.0"] },
+    { crate = "symphonia-format-ogg", allow = ["MPL-2.0"] },
+    { crate = "symphonia-format-riff", allow = ["MPL-2.0"] },
+    { crate = "symphonia-metadata", allow = ["MPL-2.0"] },
+    { crate = "symphonia-utils-xiph", allow = ["MPL-2.0"] },
+    { crate = "spellbook", allow = ["MPL-2.0"] },
+    { crate = "opuscule", allow = ["MPL-2.0"] },
+    # Build-only (psm -> stacker -> rune-taffy); owner decision 2026-12-08, #859.
+    { crate = "ar_archive_writer", allow = ["Apache-2.0 WITH LLVM-exception"] },
+]
+
+[bans]
+# Reported, not failed: Rune's GPU and Wayland stack (wgpu, naga, wayland-scanner, winit, objc2,
+# windows-sys) brings second versions the desktop can't unify (owner decision 2026-12-08, #859).
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+
+# TLS stays on rustls + ring: no aws-lc (CMake + a large C build) and no OpenSSL.
+deny = [
+    { crate = "aws-lc-rs", reason = "TLS uses ring; aws-lc adds a CMake/C build" },
+    { crate = "aws-lc-sys", reason = "TLS uses ring; aws-lc adds a CMake/C build" },
+    { crate = "openssl-sys", reason = "TLS uses rustls + ring" },
+    { crate = "native-tls", reason = "TLS uses rustls + ring" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Rune and its vendored forks (desktop/Cargo.toml's [patch.crates-io]).
+allow-git = ["https://github.com/anomalyco/rune"]
