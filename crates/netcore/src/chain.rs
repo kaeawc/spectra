@@ -159,7 +159,8 @@ pub fn probe_from_handshake(host: &str, h: &Handshake, verify: Verify<'_>, now: 
         probe.subject = cert.subject.to_string();
         probe.issuer = cert.issuer.to_string();
         probe.dns_names = cert.dns_names.clone();
-        probe.zscaler_hint = probe.issuer.to_lowercase().contains("zscaler") || probe.subject.to_lowercase().contains("zscaler");
+        let names = format!("{} {} {} {}", probe.issuer, probe.subject, cert.issuer.decoded, cert.subject.decoded);
+        probe.zscaler_hint = names.to_lowercase().contains("zscaler");
     }
     analyze_chain(&mut probe, &certs, verify, now, table);
     probe
@@ -206,7 +207,7 @@ fn analyze_chain(probe: &mut TlsProbe, certs: &[Certificate], verify: Verify<'_>
 /// Go's `interceptionSignal`.
 fn interception_signal(leaf: &Certificate, trust_valid: bool, trust_err: &str) -> (bool, String) {
     let (issuer, subject) = (leaf.issuer.to_string(), leaf.subject.to_string());
-    let hay = format!("{issuer} {subject}").to_lowercase();
+    let hay = format!("{issuer} {subject} {} {}", leaf.issuer.decoded, leaf.subject.decoded).to_lowercase();
     if let Some(v) = INTERCEPTION_VENDORS.iter().find(|v| hay.contains(*v)) {
         return (true, format!("issuer matches known interception vendor: {v}"));
     }
