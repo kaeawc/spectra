@@ -268,7 +268,9 @@ fn a_fatal_accept_error_stops_the_loop_with_go_text() {
     });
 }
 
-// Go: TestOnShutdownRunsBeforeDrain.
+// Go: TestOnShutdownRunsBeforeDrain. On a current-thread runtime with paused time, the drain
+// timeout passes only if the server waits it out, never because the runner is slow: the handler
+// blocks until the hook releases it, so a hook run after the drain costs the whole timeout.
 #[test]
 fn on_shutdown_runs_before_drain() {
     let dir = ShortDir::new();
@@ -283,13 +285,12 @@ fn on_shutdown_runs_before_drain() {
             hook_ran.notify_one();
         });
     }
-    let (entered_tx, entered) = std::sync::mpsc::channel();
-    let entered_tx = Mutex::new(entered_tx);
+    let (entered_tx, mut entered) = mpsc::unbounded_channel::<()>();
     let waiter = Arc::clone(&hook_ran);
     s.register(
         "test.block",
         Arc::new(move |_req| {
-            let _ = lock(&entered_tx).send(());
+            let _ = entered_tx.send(());
             let waiter = Arc::clone(&waiter);
             // Ignores its own shutdown signal, like a job waiting on its service.
             Box::pin(async move {
@@ -298,14 +299,31 @@ fn on_shutdown_runs_before_drain() {
             })
         }),
     );
-    let mut run = Running::start(&s, &p.pid);
-    let mut c = StdStream::connect(&p.socket).expect("dial");
-    c.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"test.block\"}\n").expect("write");
-    entered.recv_timeout(Duration::from_secs(5)).expect("handler started");
-    let start = Instant::now();
-    run.cancel();
-    run.wait(Duration::from_secs(10)).expect("stop");
-    assert!(start.elapsed() < Duration::from_secs(3), "the hook ran only after the drain timed out");
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().start_paused(true).build().expect("runtime");
+    let (result, elapsed, _conn) = rt.block_on(async {
+        let (cancel, cancelled) = tokio::sync::oneshot::channel::<()>();
+        let server = s.run(async {
+            let _ = cancelled.await;
+        });
+        let client = async {
+            let mut c = loop {
+                match UnixStream::connect(&p.socket).await {
+                    Ok(c) => break c,
+                    Err(_) => tokio::task::yield_now().await,
+                }
+            };
+            c.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"test.block\"}\n").await.expect("write");
+            entered.recv().await.expect("handler started");
+            let start = tokio::time::Instant::now();
+            let _ = cancel.send(());
+            (start, c)
+        };
+        let (result, (start, c)) = tokio::join!(server, client);
+        // On the paused clock: read inside the runtime.
+        (result, start.elapsed(), c)
+    });
+    result.expect("stop");
+    assert!(elapsed < DRAIN_TIMEOUT, "the hook ran only after the drain timed out ({elapsed:?})");
     assert!(ran.load(Ordering::SeqCst), "shutdown hook never ran");
 }
 

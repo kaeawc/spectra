@@ -14,11 +14,11 @@ use crate::gatekeeper_refresh::{self, Refresher};
 use crate::hostwatch::{self, DesktopNotifier, NoopNotifier, Notifier, RateLimitedNotifier, Service, ServiceOptions};
 use crate::metrics;
 use crate::server::{Server, ServiceEnv, Services};
-use crate::stop::Stop;
+use crate::stop::{RealTimer, Stop};
 use crate::{daemoncrash, daemonfocus, daemonhost, daemoninventory, daemonjvm, daemonprocess, daemonprocinfo, daemonprofile};
 
 /// How long shutdown waits for the host-watch loop to finish its tick and its writes.
-const WATCH_STOP_WAIT: Duration = Duration::from_secs(10);
+pub(crate) const WATCH_STOP_WAIT: Duration = Duration::from_secs(10);
 
 /// How long shutdown waits for the profile jobs' captures to end.
 const PROFILE_CLOSE_WAIT: Duration = Duration::from_secs(5);
@@ -202,20 +202,16 @@ fn start_gatekeeper(server: &Server, env: &ServiceEnv) {
 fn start_watch(server: &Server, env: &ServiceEnv, watch: Arc<Service>) {
     let stop = Stop::new();
     let logger = Arc::clone(&env.logger);
-    let thread = {
+    let done = {
         let (watch, stop, logger) = (Arc::clone(&watch), stop.clone(), Arc::clone(&logger));
-        std::thread::spawn(move || {
+        crate::stop::spawn_until_done(move || {
             if let Err(e) = watch.run(&stop) {
                 logger.error("watch stopped", &[("error", Value::from(e))]);
             }
         })
     };
-    let thread = std::sync::Mutex::new(Some(thread));
     server.on_shutdown(move || {
-        stop.stop();
-        if let Some(t) = thread.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
-            && !crate::stop::join_within(t, WATCH_STOP_WAIT)
-        {
+        if !crate::stop::stop_and_wait(&stop, &done, &RealTimer, WATCH_STOP_WAIT) {
             logger.warn("watch still running after shutdown wait", &[]);
         }
     });
