@@ -1,21 +1,19 @@
 //! A cancellation flag the daemon's background threads wait on (Go's `context.Context` for a
 //! goroutine): raised once, it wakes every waiter and everything derived from it.
 
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak, mpsc};
+use std::sync::{Arc, Weak, mpsc};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use spectra_base::proc::CancelToken;
+
+use crate::sync::{Condvar, Mutex, PoisonError, lock, thread};
 
 struct Inner {
     stopped: Mutex<bool>,
     cv: Condvar,
     token: CancelToken,
     children: Mutex<Vec<Weak<Inner>>>,
-}
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Inner {
@@ -81,16 +79,64 @@ impl Stop {
 
     /// Waits up to `d` for the flag; returns whether it is up.
     pub fn wait_timeout(&self, d: Duration) -> bool {
-        let guard = lock(&self.0.stopped);
-        let (guard, _) = self.0.cv.wait_timeout_while(guard, d, |stopped| !*stopped).unwrap_or_else(PoisonError::into_inner);
-        *guard
+        *crate::sync::wait_timeout_while(&self.0.cv, lock(&self.0.stopped), d, |stopped| !*stopped)
     }
 
     /// Waits for the flag.
     pub fn wait(&self) {
-        let guard = lock(&self.0.stopped);
-        drop(self.0.cv.wait_while(guard, |stopped| !*stopped).unwrap_or_else(PoisonError::into_inner));
+        let mut guard = lock(&self.0.stopped);
+        while !*guard {
+            guard = self.0.cv.wait(guard).unwrap_or_else(PoisonError::into_inner);
+        }
     }
+}
+
+/// How a background loop waits on a [`Stop`] for at most a while: the real clock in the daemon; a
+/// schedule choice in the interleaving model (scripts/concurrency.sh), where "the time ran out"
+/// and "the flag rose" are explored as two orders of events rather than raced against a clock.
+pub trait Timer: Send + Sync {
+    /// Waits up to `d` for `stop` to rise; whether it is up.
+    fn wait(&self, stop: &Stop, d: Duration) -> bool;
+}
+
+/// Waits on the real clock.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RealTimer;
+
+impl Timer for RealTimer {
+    fn wait(&self, stop: &Stop, d: Duration) -> bool {
+        stop.wait_timeout(d)
+    }
+}
+
+/// Raises its flags, in order, when dropped: a thread's finish line, crossed on return or unwind.
+pub(crate) struct RaiseOnDrop(pub(crate) Vec<Stop>);
+
+impl Drop for RaiseOnDrop {
+    fn drop(&mut self) {
+        for s in &self.0 {
+            s.stop();
+        }
+    }
+}
+
+/// Runs `f` on its own thread; the returned flag rises once `f` has returned or unwound, so a
+/// [`Timer`] can wait for the thread as it waits for any flag.
+pub(crate) fn spawn_until_done(f: impl FnOnce() + Send + 'static) -> Stop {
+    let done = Stop::new();
+    let finish = RaiseOnDrop(vec![done.clone()]);
+    thread::spawn(move || {
+        let _finish = finish;
+        f();
+    });
+    done
+}
+
+/// Shuts a worker down: raises `stop`, then waits up to `d` for `done` (its
+/// [`spawn_until_done`] flag); whether the worker finished in time.
+pub fn stop_and_wait(stop: &Stop, done: &Stop, timer: &dyn Timer, d: Duration) -> bool {
+    stop.stop();
+    timer.wait(done, d)
 }
 
 /// Waits up to `d` for `thread` to finish; whether it did. A thread still running is left behind.

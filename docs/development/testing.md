@@ -78,6 +78,7 @@ Harnesses live beside the code in a `#[cfg(kani)] mod proofs`, which only `cargo
 | `quic::proofs::long_header_never_panics` | `long_header` never panics, overflows or indexes out of bounds | inputs up to 24 bytes |
 | `tls::proofs::handshake_record_len_never_panics` | `handshake_record_len` never panics | inputs up to 8 bytes |
 | `tls::proofs::parse_client_hello_never_panics` | `parse_client_hello` never panics, overflows or indexes out of bounds (stand-ins for `String::from_utf8_lossy` and `str::to_ascii_lowercase`, so text content is not checked) | inputs up to 12 bytes |
+| `dns::proofs::read_name_never_panics` | `read_name` never panics, overflows or indexes out of bounds, from any start offset (stand-in for `push_char`, so escaped text is not checked) | inputs up to 11 bytes |
 
 Kani is pinned to an exact version, because its releases carry soundness fixes: `KANI_VERSION` in
 `.github/workflows/kani.yml`, currently 0.68.0. Install it once, then run every package that holds
@@ -108,6 +109,7 @@ compiled only under that cfg; the code they run is the real one with only the lo
 | Model | Property | Scope |
 | --- | --- | --- |
 | `mobile-core` `tests::persist::loom_persist_timestamps_never_go_backwards` | two racing `Engine::persist` calls never commit an older snapshot after a newer one: the newest stored timestamp is the issue's last-seen snapshot | the real persist, report and SQLite store; 9 schedules, about a second |
+| `daemon` `hostwatch::tests::ticker::loom_shutdown_completes_and_no_tick_outlives_it` | shutdown racing the host-watch ticks always completes (the loop and every tick thread finish; no deadlock) and no tick takes effect after it has | the real tick loop (`hostwatch/ticker.rs`), `Stop` and the shutdown hook's `stop_and_wait`; a stand-in tick body; up to three ticks and two timer firings, at most five preemptions per schedule; about 270,000 schedules, under a minute |
 
 ```bash
 scripts/concurrency.sh             # every package in the script's LOOM_PACKAGES
@@ -118,7 +120,22 @@ The cfg changes every crate's flags, so the script builds in `target/concurrency
 ordinary build's cache alone. Loom models std's `Mutex`, `Condvar`, atomics and channels; it does
 not model tokio, sockets or time (its `wait_timeout` never times out and `recv_timeout` is
 unimplemented), so code that waits on a timer or runs on tokio needs a seam before it can be
-modelled. `rust.yml`'s `concurrency` job runs the script when a change reaches the mobile scope.
+modelled. `rust.yml`'s `concurrency` job runs the script when a change can reach a package in
+`LOOM_PACKAGES` (the `concurrency` output of `scripts/rust-ci-scope.sh`).
+
+The daemon's seam is `stop::Timer`: the tick loop and the shutdown hook wait on a `Stop` through
+it, the daemon passes `RealTimer` (a condition-variable wait on the real clock), and the model
+passes a timer whose bounded waits end either when their flag rises or when the model's shutdown
+thread fires them first, so "the interval passed" and "shutdown was asked for" are two schedules
+rather than a race against the clock. Waits as long as the shutdown bounds (2 s for the tick in
+flight, 10 s for the watch loop) never time out in the model: D1 holds only for ticks that finish
+within them, and a model that let them run out would leave a tick behind by design. The accept
+loop and its drain run on tokio and are not modelled; their shutdown is tested on a current-thread
+runtime with paused time (`server::tests::on_shutdown_runs_before_drain`), where a timeout passes
+only if the server waits it out.
+
+The model's preemption bound trades coverage for time: `LOOM_MAX_PREEMPTIONS=6
+scripts/concurrency.sh` explores more schedules than CI does.
 
 ## What we test today
 

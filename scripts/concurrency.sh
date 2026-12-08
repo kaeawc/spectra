@@ -13,7 +13,7 @@
 set -euo pipefail
 
 # The packages that hold `loom_*` models. Add a package here when it gains its first one.
-LOOM_PACKAGES=(kae-spectra-mobile-core)
+LOOM_PACKAGES=(kae-spectra-mobile-core kae-spectra-daemon)
 
 target_dir=${CONCURRENCY_TARGET_DIR:-target/concurrency}
 

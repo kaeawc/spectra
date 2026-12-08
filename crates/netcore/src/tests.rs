@@ -372,3 +372,34 @@ fn serial_length_is_capped() {
     let err = Certificate::parse(&with_serial(&der, &big)).expect_err("22-octet serial is refused");
     assert_eq!(err, "x509: malformed INTEGER");
 }
+
+/// A DER `Name` of one single-valued RDN per `(oid_der, tag, value)`.
+fn der_name(attrs: &[(&[u8], u8, &[u8])]) -> x509_cert::name::Name {
+    use x509_cert::der::Decode as _;
+    let tlv = |tag: u8, body: &[u8]| [&[tag, body.len() as u8][..], body].concat();
+    let rdns: Vec<u8> =
+        attrs.iter().flat_map(|(oid, tag, val)| tlv(0x31, &tlv(0x30, &[tlv(0x06, oid), tlv(*tag, val)].concat()))).collect();
+    x509_cert::name::Name::from_der(&tlv(0x30, &rdns)).expect("name")
+}
+
+const OID_CN: &[u8] = &[0x55, 0x04, 0x03];
+const OID_O: &[u8] = &[0x55, 0x04, 0x0a];
+
+fn bmp(s: &str) -> Vec<u8> {
+    s.encode_utf16().flat_map(u16::to_be_bytes).collect()
+}
+
+#[test]
+fn bmp_string_names_are_decoded_for_matching() {
+    let n = x509::Name::new(&der_name(&[(OID_O, 0x1e, &bmp("Zscaler Inc.")), (OID_CN, 0x1e, &bmp("Zscaler Root CA"))]));
+    assert!(!n.text.to_lowercase().contains("zscaler"), "RFC 4514 text hex-escapes BMPString: {}", n.text);
+    assert!(n.decoded.to_lowercase().contains("zscaler"));
+    assert_eq!(n.common_name, "Zscaler Root CA");
+}
+
+#[test]
+fn undecodable_last_common_name_is_not_replaced_by_an_earlier_one() {
+    // NumericString (tag 0x12) is not decoded.
+    let n = x509::Name::new(&der_name(&[(OID_CN, 0x0c, b"first"), (OID_CN, 0x12, b"123")]));
+    assert!(n.common_name.is_empty());
+}

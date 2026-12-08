@@ -114,6 +114,7 @@ fi
 
 cp "$ROOT/desktop/README.md" "$ROOT/desktop/CHANGELOG.md" "$STAGE/"
 cp "$ROOT/LICENSE" "$STAGE/LICENSE"
+cp "$ROOT/THIRD_PARTY_NOTICES" "$STAGE/THIRD_PARTY_NOTICES"
 
 # COPYFILE_DISABLE keeps macOS tar from adding AppleDouble ._ entries.
 COPYFILE_DISABLE=1 tar -C "$DIST_DIR/stage" -czf "$ARCHIVE" "$NAME"
