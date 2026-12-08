@@ -31,6 +31,7 @@ repository root. `make build-all` is the same target.
 | `make fmt` / `make lint` | `cargo fmt --all` / `cargo clippy --all-targets -D warnings` |
 | `make complexity` | clippy's `cognitive_complexity` at the threshold in `clippy.toml` (15) |
 | `make security` / `make licenses` | `cargo deny check advisories bans sources` / `cargo deny check licenses` |
+| `make desktop-deny` | `cargo deny --locked check` in `desktop/` against `desktop/deny.toml`: the root's licence, advisory, ban and source rules, Rune's git source allowed, and duplicate versions (forced by Rune's GPU and Wayland stack) reported as warnings |
 | `make mcp-smoke` | The `spectra-mcp` stdio end-to-end test |
 | `make clean` | Remove build artifacts |
 
