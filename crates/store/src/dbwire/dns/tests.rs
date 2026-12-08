@@ -73,6 +73,10 @@ fn parses_txt_strings_and_rcodes() {
     let nx = parse_response(&response(&q, RCODE_NXDOMAIN, false, &[]), 9, TYPE_TXT).expect("a value");
     assert_eq!((nx.rcode, nx.txt.len()), (3, 0));
     assert!(parse_response(&response(&q, 0, true, &[]), 9, TYPE_TXT).expect("a value").truncated);
+    // A truncated reply returns before its (possibly cut-off) records are parsed.
+    let cut = response(&q, 0, true, &[record(TYPE_TXT, b"\x7fcut")]);
+    let a = parse_response(&cut, 9, TYPE_TXT).expect("a truncated reply is not an error");
+    assert!(a.truncated && a.txt.is_empty());
 }
 
 #[test]
@@ -98,7 +102,7 @@ fn rejects_hostile_responses() {
 #[test]
 fn reads_nameservers() {
     let got = nameservers("# c\nsearch x.y\nnameserver 10.0.0.2\nnameserver fe80::1%eth0\nnameserver bogus\noptions ndots:1\n");
-    assert_eq!(got, ["10.0.0.2:53".parse().expect("a value"), "[fe80::1]:53".parse().expect("a value")]);
+    assert_eq!(got, ["10.0.0.2:53".parse().expect("a value")], "scoped link-local servers are skipped");
     assert_eq!(nameservers(""), ["127.0.0.1:53".parse().expect("a value")]);
 }
 

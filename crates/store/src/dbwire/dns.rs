@@ -100,7 +100,9 @@ pub(crate) fn nameservers(text: &str) -> Vec<SocketAddr> {
             let mut f = l.split_whitespace();
             (f.next() == Some("nameserver")).then(|| f.next())?
         })
-        .filter_map(|a| a.split('%').next()?.parse::<IpAddr>().ok())
+        // A link-local server's `%scope` names an interface this resolver cannot bind to, so
+        // such servers are skipped rather than queried at an address that would not route.
+        .filter_map(|a| a.parse::<IpAddr>().ok())
         .map(|ip| SocketAddr::new(ip, 53))
         .collect();
     if out.is_empty() {
@@ -226,6 +228,10 @@ pub(crate) fn parse_response(buf: &[u8], id: u16, qtype: u16) -> Result<Answer, 
         m.at += 4;
     }
     let mut a = Answer { truncated: flags & 0x0200 != 0, rcode: (flags & 0xF) as u8, srv: vec![], txt: vec![] };
+    if a.truncated {
+        // The records may be cut mid-way; the caller retries over TCP.
+        return Ok(a);
+    }
     for _ in 0..an {
         m.name()?;
         let (ty, class) = (m.u16()?, m.u16()?);
