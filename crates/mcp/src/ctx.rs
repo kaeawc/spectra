@@ -1,24 +1,26 @@
 //! A call's context: cancellation (Go's `ctx.Done()`) and its progress reporter.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
 use jiff::Timestamp;
 use spectra_base::clock::Clock;
+use spectra_base::proc::CancelToken;
 
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// A cancellation flag that waiters can block on.
+/// A cancellation flag that waiters can block on. Its [`Cancel::token`] is the same flag as the
+/// command layer's seams see it, so a cancelled call kills its subprocesses and ends its sleeps.
 #[derive(Clone, Debug, Default)]
 pub struct Cancel(Arc<CancelInner>);
 
 #[derive(Debug, Default)]
 struct CancelInner {
-    flag: AtomicBool,
-    m: Mutex<()>,
+    flag: CancelToken,
+    /// Guards the flag's waiters and holds the children [`Cancel::child`] made.
+    m: Mutex<Vec<Cancel>>,
     cv: Condvar,
 }
 
@@ -27,21 +29,52 @@ impl Cancel {
         Cancel::default()
     }
 
+    /// Cancels this and every child made from it.
     pub fn cancel(&self) {
-        let _g = lock(&self.0.m);
-        self.0.flag.store(true, Ordering::SeqCst);
-        self.0.cv.notify_all();
+        let children = {
+            let mut g = lock(&self.0.m);
+            self.0.flag.cancel();
+            self.0.cv.notify_all();
+            std::mem::take(&mut *g)
+        };
+        for c in children {
+            c.cancel();
+        }
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.0.flag.load(Ordering::SeqCst)
+        self.0.flag.is_cancelled()
+    }
+
+    /// A cancellation that ends with this one (at once, when this is already cancelled) and can
+    /// also be cancelled on its own (Go's `context.WithCancel`).
+    pub fn child(&self) -> Cancel {
+        let child = Cancel::new();
+        let cancelled = {
+            let mut g = lock(&self.0.m);
+            if !self.is_cancelled() {
+                g.push(child.clone());
+            }
+            self.is_cancelled()
+        };
+        if cancelled {
+            child.cancel();
+        }
+        child
+    }
+
+    /// The flag as a [`CancelToken`] (cancelled exactly when this is), for `proc::Runner`
+    /// commands and the command layer's `Ctx::cancel`. Only [`Cancel::cancel`] should set it, so
+    /// that waiters wake.
+    pub fn token(&self) -> CancelToken {
+        self.0.flag.clone()
     }
 
     /// Waits up to `d`; true when cancelled (Go's `select` on `ctx.Done()` and a timer).
     pub fn wait_timeout(&self, d: Duration) -> bool {
         let g = lock(&self.0.m);
         let (_g, _) =
-            self.0.cv.wait_timeout_while(g, d, |_| !self.0.flag.load(Ordering::SeqCst)).unwrap_or_else(std::sync::PoisonError::into_inner);
+            self.0.cv.wait_timeout_while(g, d, |_| !self.0.flag.is_cancelled()).unwrap_or_else(std::sync::PoisonError::into_inner);
         self.is_cancelled()
     }
 }
@@ -71,6 +104,56 @@ impl CallCtx {
         if let Some(p) = &self.progress {
             p.report(&self.cancel, progress, total, msg);
         }
+    }
+}
+
+/// How often a deadline's watcher looks at the clock.
+const DEADLINE_WATCH: Duration = Duration::from_millis(20);
+
+/// Go's `context.WithTimeout` around one handler: `f` runs with a child of `call` that is
+/// cancelled when `call` is, or once `clock` says `limit` has passed since the start (looked at
+/// every [`DEADLINE_WATCH`]); no `limit` means no deadline, only `call`'s cancel. `None` when the
+/// deadline passed: whatever `f` returned is dropped, as the work under it was told to stop and
+/// may be partial. The watcher ends and is joined even if `f` panics.
+pub fn with_deadline<R>(call: &CallCtx, clock: &Arc<dyn Clock>, limit: Option<Duration>, f: impl FnOnce(&CallCtx) -> R) -> Option<R> {
+    let child = CallCtx { cancel: call.cancel.child(), progress: call.progress.clone() };
+    let Some(limit) = limit else { return Some(f(&child)) };
+    let mut watch = Watcher { cancel: child.cancel.clone(), handle: None };
+    let (token, clock) = (child.cancel.clone(), Arc::clone(clock));
+    let limit = jiff::SignedDuration::try_from(limit).unwrap_or(jiff::SignedDuration::MAX);
+    let start = clock.now();
+    watch.handle = Some(std::thread::spawn(move || {
+        // The child ends with the call, or once `f` returns (the guard cancels it then).
+        while !token.wait_timeout(DEADLINE_WATCH) {
+            if clock.now().duration_since(start) >= limit {
+                token.cancel();
+                return true;
+            }
+        }
+        false
+    }));
+    let out = f(&child);
+    (!watch.finish()).then_some(out)
+}
+
+/// A deadline's watcher thread: cancelled and joined on drop, so an unwinding handler leaves no
+/// thread polling the clock.
+struct Watcher {
+    cancel: Cancel,
+    handle: Option<std::thread::JoinHandle<bool>>,
+}
+
+impl Watcher {
+    /// Stops the watcher; whether the deadline had passed.
+    fn finish(&mut self) -> bool {
+        self.cancel.cancel();
+        self.handle.take().is_some_and(|h| h.join().unwrap_or(false))
+    }
+}
+
+impl Drop for Watcher {
+    fn drop(&mut self) {
+        self.finish();
     }
 }
 

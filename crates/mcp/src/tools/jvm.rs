@@ -11,10 +11,11 @@
 //! `next_actions`, `raw` only with `include_raw` for the collections that offer it, `timestamp`)
 //! or, for the agent-backed ones, the structured `agent_not_attached` error.
 //!
-//! Known gaps against the Go server: Go's per-call `context.WithTimeout` has no counterpart over
-//! the synchronous command layer, and a call's cancellation is not seen by the JDK tools it runs
-//! (the server drops a cancelled call's reply instead), nor by the sleeps between `explain`
-//! samples.
+//! The handler runs over the call's bound seams ([`crate::tools::Deps::bind`]): a cancelled or
+//! timed-out call kills the JDK tools it runs, ends the sleeps between `explain` samples, and
+//! stops a heap dump's parse at its next read.
+
+use std::time::Duration;
 
 use serde::{Serialize, Serializer};
 use serde_json::value::RawValue;
@@ -24,7 +25,7 @@ use crate::artifacts::{FLAMEGRAPH_FORMATS, flamegraph_ext};
 use crate::ctx::CallCtx;
 use crate::registry::Registry;
 use crate::result::{ToolResult, tool_error, tool_text};
-use crate::tools::{Deps, Envelope};
+use crate::tools::{DEFAULT_DEADLINE, Deps, Envelope};
 use crate::wire::quote;
 
 mod agent;
@@ -118,7 +119,27 @@ fn params(raw: Option<&RawValue>) -> Result<Params, String> {
 /// Registers this module's tools.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register_job("jvm", move |ctx, raw| jvm(&d, ctx, raw), validate);
+    let _ = reg.register_job("jvm", move |ctx, raw| jvm(&d.bind(ctx), ctx, raw), validate);
+}
+
+/// Slack added to `explain`'s samples: the JDK tools around them run under their own bounds.
+const EXPLAIN_SLACK: Duration = Duration::from_secs(5 * 60);
+
+/// How long a `jvm` call may run: `explain` its `samples` times its interval (a second when not
+/// positive) plus [`EXPLAIN_SLACK`]; `None` for `heap_leak_suspects`, whose parse of an arbitrarily
+/// large dump the client cancels; [`DEFAULT_DEADLINE`] for the rest.
+pub(super) fn deadline(raw: Option<&RawValue>) -> Option<Duration> {
+    let Ok(p) = params(raw) else { return Some(DEFAULT_DEADLINE) };
+    match p.operation.as_str() {
+        "heap_leak_suspects" => None,
+        "explain" => {
+            let interval = u64::try_from(p.interval_millis).ok().filter(|&m| m > 0).unwrap_or(1000);
+            let samples = u64::try_from(p.samples).unwrap_or(0);
+            let sampling = Duration::from_millis(interval.saturating_mul(samples));
+            Some(sampling.saturating_add(EXPLAIN_SLACK))
+        }
+        _ => Some(DEFAULT_DEADLINE),
+    }
 }
 
 /// Go's `toolJVM`.

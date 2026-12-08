@@ -25,9 +25,9 @@ const ALERTS_ARGS: &[Arg] = &[
 /// Registers this module's tools.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register("host_health", move |_, raw| host_health(&d, raw));
+    let _ = reg.register("host_health", move |c, raw| host_health(&d.bind(c), raw));
     let d = deps.clone();
-    let _ = reg.register("alerts", move |ctx, raw| alerts(&d, ctx, raw));
+    let _ = reg.register("alerts", move |ctx, raw| alerts(&d.bind(ctx), ctx, raw));
 }
 
 /// Go's `map[string]any{"sample": ..., "active_alerts": ..., "recent_samples": ...}`: the keys

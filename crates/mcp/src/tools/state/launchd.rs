@@ -20,9 +20,9 @@ const BACKUPD_SERVICE: &str = "system/com.apple.backupd-auto";
 
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register("services", move |ctx: &CallCtx, raw: Option<&RawValue>| services(&d, ctx, raw));
+    let _ = reg.register("services", move |ctx: &CallCtx, raw: Option<&RawValue>| services(&d.bind(ctx), ctx, raw));
     let d = deps.clone();
-    let _ = reg.register("timemachine", move |ctx: &CallCtx, raw: Option<&RawValue>| timemachine(&d, ctx, raw));
+    let _ = reg.register("timemachine", move |ctx: &CallCtx, raw: Option<&RawValue>| timemachine(&d.bind(ctx), ctx, raw));
 }
 
 /// Go's `toolServices`: `services.List` with the default options (the system domain, no filter).
