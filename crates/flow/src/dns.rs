@@ -214,3 +214,30 @@ fn push_char(name: &mut String, c: u8) {
 
 #[cfg(test)]
 mod tests;
+
+/// Kani proofs (`scripts/kani.sh kae-spectra-flow`); compiled only under `cargo kani`.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Stand-in for `push_char` (its `format!` escape is out of scope for panic freedom): adds
+    /// nothing to the name.
+    fn push_char_stub(_name: &mut String, _c: u8) {}
+
+    /// `read_name` never panics on any input of up to N = 11 bytes, from any `pos <= len`.
+    /// Unwind 14 (a backward compression pointer re-reads labels, so up to 13 iterations).
+    /// Stubs: `push_char`. N = 11: the largest that verifies well within the CI cap (about 80 to 110 s
+    /// alone; N = 12 took 144 s); longer inputs are covered by `fuzz_dns`.
+    #[kani::proof]
+    #[kani::unwind(14)]
+    #[kani::stub(push_char, push_char_stub)]
+    fn read_name_never_panics() {
+        const N: usize = 11;
+        let bytes: [u8; N] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= N);
+        let pos: usize = kani::any();
+        kani::assume(pos <= len);
+        let _ = read_name(&bytes[..len], pos);
+    }
+}

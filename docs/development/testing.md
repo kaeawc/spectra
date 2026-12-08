@@ -78,6 +78,7 @@ Harnesses live beside the code in a `#[cfg(kani)] mod proofs`, which only `cargo
 | `quic::proofs::long_header_never_panics` | `long_header` never panics, overflows or indexes out of bounds | inputs up to 24 bytes |
 | `tls::proofs::handshake_record_len_never_panics` | `handshake_record_len` never panics | inputs up to 8 bytes |
 | `tls::proofs::parse_client_hello_never_panics` | `parse_client_hello` never panics, overflows or indexes out of bounds (stand-ins for `String::from_utf8_lossy` and `str::to_ascii_lowercase`, so text content is not checked) | inputs up to 12 bytes |
+| `dns::proofs::read_name_never_panics` | `read_name` never panics, overflows or indexes out of bounds, from any start offset (stand-in for `push_char`, so escaped text is not checked) | inputs up to 11 bytes |
 
 Kani is pinned to an exact version, because its releases carry soundness fixes: `KANI_VERSION` in
 `.github/workflows/kani.yml`, currently 0.68.0. Install it once, then run every package that holds
