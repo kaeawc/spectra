@@ -33,6 +33,7 @@ fn der(pem: &str) -> Vec<u8> {
 }
 
 fn tls_config((cert, key): (&str, &str)) -> Arc<ServerConfig> {
+    #[allow(deprecated)] // ring: see provider() in the crate
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(der(key)));
     let config = ServerConfig::builder_with_provider(provider)

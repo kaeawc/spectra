@@ -645,6 +645,7 @@ fn a_missing_ca_file_is_a_connect_error() {
 fn serve_tls(auth: Doc, log: mpsc::Sender<Doc>) -> u16 {
     use rustls::pki_types::pem::PemObject as _;
     use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+    #[allow(deprecated)] // ring: see provider() in the crate
     let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
     let mut roots = rustls::RootCertStore::empty();
     roots.add(CertificateDer::from_pem_slice(TLS_CA.as_bytes()).expect("ca")).expect("root");
