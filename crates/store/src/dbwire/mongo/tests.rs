@@ -7,6 +7,7 @@ use std::path::Path;
 
 use spectra_base::fs::Fs;
 
+use super::super::dns::Resolver;
 use super::*;
 use crate::dbinspect::{self, Cell, HostConnector, Options};
 
@@ -33,7 +34,6 @@ fn parses_connection_strings() {
     assert_eq!(parse_uri("mongodb://h").expect("a value").auth_source, "admin");
     assert_eq!(parse_uri("mongodb://%2Ftmp%2Fmongodb-27017.sock").expect("a value").hosts, ["/tmp/mongodb-27017.sock"]);
     assert_eq!(parse_uri("mongodb://h/?tlsInsecure=true").expect("a value").tls, None, "tlsInsecure alone doesn't turn TLS on");
-    assert!(parse_uri("mongodb+srv://u:pw@cluster0.example.net/").expect_err("an error").contains("not supported"));
     for m in ["GSSAPI", "MONGODB-AWS"] {
         let e = parse_uri(&format!("mongodb://u:pw@h/?authMechanism={m}")).expect_err("unsupported");
         assert_eq!(e, format!("authentication mechanism \"{m}\" is not supported by this build"));
@@ -736,4 +736,72 @@ fn mismatched_tls_and_ssl_fail_like_go() {
     assert_eq!(e, "tls and ssl options, when both specified, must be equivalent");
     assert!(parse_uri("mongodb://h/?ssl=false&tls=true").is_err());
     assert_eq!(parse_uri("mongodb://h/?tls=true&ssl=true").expect("a value").tls, Some(Verify::Full));
+}
+
+/// A resolver that answers from fixed records and logs the names it was asked for.
+struct FakeResolver {
+    srv: Result<Vec<(&'static str, u16)>, &'static str>,
+    txt: Vec<&'static str>,
+    asked: std::cell::RefCell<Vec<String>>,
+}
+
+impl FakeResolver {
+    fn new(srv: &[(&'static str, u16)], txt: &[&'static str]) -> FakeResolver {
+        FakeResolver { srv: Ok(srv.to_vec()), txt: txt.to_vec(), asked: Default::default() }
+    }
+}
+
+impl Resolver for FakeResolver {
+    fn srv(&self, name: &str) -> Result<Vec<super::super::dns::Srv>, String> {
+        self.asked.borrow_mut().push(format!("SRV {name}"));
+        let recs = self.srv.clone().map_err(str::to_string)?;
+        Ok(recs.into_iter().map(|(t, port)| super::super::dns::Srv { target: t.to_string(), port }).collect())
+    }
+
+    fn txt(&self, name: &str) -> Result<Vec<String>, String> {
+        self.asked.borrow_mut().push(format!("TXT {name}"));
+        Ok(self.txt.iter().map(|t| t.to_string()).collect())
+    }
+}
+
+fn srv_uri(r: &FakeResolver, uri: &str) -> Result<Config, String> {
+    parse_uri_with(uri, Some(r))
+}
+
+#[test]
+fn srv_uris_take_seeds_from_dns_and_default_to_tls() {
+    let r = FakeResolver::new(&[("s0.c.example.net.", 27017), ("S1.C.example.net", 27018)], &["replicaSet=rs0&authSource=ldap"]);
+    let c = srv_uri(&r, "mongodb+srv://u:pw@c.example.net/app").expect("a value");
+    assert_eq!(c.hosts, ["s0.c.example.net:27017", "S1.C.example.net:27018"]);
+    assert_eq!((c.auth_source.as_str(), c.tls), ("ldap", Some(Verify::Full)));
+    assert_eq!(*r.asked.borrow(), ["SRV _mongodb._tcp.c.example.net", "TXT c.example.net"]);
+    // URI options beat TXT, and an explicit tls=false stays off.
+    let c = srv_uri(&r, "mongodb+srv://u:pw@c.example.net/app?authSource=admin&tls=false").expect("a value");
+    assert_eq!((c.auth_source.as_str(), c.tls), ("admin", None));
+    // No TXT record is fine; the database is the default auth source.
+    let r = FakeResolver::new(&[("s0.c.example.net", 27017)], &[]);
+    assert_eq!(srv_uri(&r, "mongodb+srv://u:pw@c.example.net/app").expect("a value").auth_source, "app");
+}
+
+#[test]
+fn srv_uris_are_validated_like_the_spec() {
+    let r = FakeResolver::new(&[("s0.c.example.net", 27017)], &[]);
+    let bad = |uri: &str, r: &FakeResolver| srv_uri(r, uri).expect_err("an error");
+    assert!(bad("mongodb+srv://a.example.net,b.example.net/", &r).contains("one and only one hostname"));
+    assert!(bad("mongodb+srv://c.example.net:27017/", &r).contains("must not include a port"));
+    assert!(bad("mongodb+srv://localhost/", &r).contains("at least 3 parts"));
+    assert!(bad("mongodb+srv://example.net/", &r).contains("at least 3 parts"));
+    // A target outside the host's parent domain is refused (SRV-poisoning guard).
+    let evil = FakeResolver::new(&[("s0.evil.org", 27017)], &[]);
+    assert!(bad("mongodb+srv://c.example.net/", &evil).contains("does not share domain"));
+    assert!(bad("mongodb+srv://c.example.net/", &FakeResolver::new(&[], &[])).contains("no SRV records"));
+    let gone = FakeResolver { srv: Err("lookup x: no such host"), txt: vec![], asked: Default::default() };
+    assert_eq!(bad("mongodb+srv://c.example.net/", &gone), "error getting SRV record: lookup x: no such host");
+    // TXT: one record, authSource and replicaSet only.
+    let two = FakeResolver::new(&[("s0.c.example.net", 27017)], &["a=b", "c=d"]);
+    assert!(bad("mongodb+srv://c.example.net/", &two).contains("exactly one TXT"));
+    let other = FakeResolver::new(&[("s0.c.example.net", 27017)], &["tls=false"]);
+    assert!(bad("mongodb+srv://c.example.net/", &other).contains("not allowed"));
+    // Without a resolver the scheme is refused rather than guessed at.
+    assert!(parse_uri("mongodb+srv://c.example.net/").expect_err("an error").contains("not supported"));
 }

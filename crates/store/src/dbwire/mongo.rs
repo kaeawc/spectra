@@ -16,6 +16,7 @@ use base64::Engine as _;
 use rustls::ClientConfig;
 use spectra_base::fs::{Fs, OsFs};
 
+use super::dns::{Resolver, SystemResolver};
 use super::scram::{self, Mechanism};
 use super::{Stream, Verify, bson, client_identity, dial_tcp, dial_unix, io_text, server_verifier, start_tls_with, tls_config_with};
 use crate::dbinspect::{Bson, Doc, Error, MongoRunner, redact_dsn};
@@ -105,16 +106,28 @@ fn opt_bool(v: &str) -> Result<bool, String> {
     }
 }
 
-/// The driver's connection-string parser, for `mongodb://`. `mongodb+srv://` needs DNS SRV
-/// and TXT lookups this build doesn't make yet.
+/// The driver's connection-string parser, for `mongodb://`. A `mongodb+srv://` URI needs DNS
+/// lookups, so here it is refused; [`parse_uri_with`] makes them.
 pub fn parse_uri(dsn: &str) -> Result<Config, String> {
+    parse_uri_with(dsn, None)
+}
+
+/// The TXT options a `mongodb+srv` host may carry (the MongoDB initial DNS seedlist spec).
+const SRV_TXT_OPTIONS: [&str; 2] = ["authsource", "replicaset"];
+
+/// [`parse_uri`] with `resolver` for `mongodb+srv://`: the seeds come from the SRV records of
+/// `_mongodb._tcp.<host>`, `authSource` and `replicaSet` from its one TXT record (URI options win),
+/// and TLS defaults to on.
+pub fn parse_uri_with(dsn: &str, resolver: Option<&dyn Resolver>) -> Result<Config, String> {
     let (scheme, rest) = dsn.split_once("://").ok_or("scheme must be \"mongodb\" or \"mongodb+srv\"")?;
-    match scheme {
-        "mongodb" => {}
+    let srv = match scheme {
+        "mongodb" => false,
+        "mongodb+srv" if resolver.is_some() => true,
         "mongodb+srv" => return Err("mongodb+srv URIs (DNS seed lists) are not supported by this build yet".into()),
         _ => return Err("scheme must be \"mongodb\" or \"mongodb+srv\"".into()),
-    }
+    };
     let (rest, query) = rest.split_once('?').unwrap_or((rest, ""));
+    let mut query = query.to_string();
     let (authority, db) = rest.split_once('/').unwrap_or((rest, ""));
     let unescape = |s: &str| crate::dbinspect::redact::unescape(s).ok_or_else(|| "invalid percent-encoding".to_string());
     let mut cfg = Config::default();
@@ -131,7 +144,12 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
     if hosts.is_empty() {
         return Err("must have at least 1 host".into());
     }
-    for h in hosts.split(',') {
+    if let (true, Some(r)) = (srv, resolver) {
+        let (seeds, txt) = srv_seeds(&unescape(hosts)?, r)?;
+        cfg.hosts = seeds;
+        query = srv_query(&txt, &query);
+    }
+    for h in hosts.split(',').filter(|_| !srv) {
         let h = unescape(h)?;
         let socket = h.starts_with('/') || h.ends_with(".sock");
         if socket || crate::dbinspect::url::Url::host_port(&h).1.is_some() {
@@ -227,6 +245,60 @@ pub fn parse_uri(dsn: &str) -> Result<Config, String> {
     Ok(cfg)
 }
 
+/// The seeds of a `mongodb+srv` host and its TXT options.
+fn srv_seeds(host: &str, r: &dyn Resolver) -> Result<(Vec<String>, String), String> {
+    if host.contains(',') {
+        return Err("URI with SRV must include one and only one hostname".into());
+    }
+    if host.contains(':') || host.starts_with('/') {
+        return Err("URI with SRV must not include a port number".into());
+    }
+    let host = host.trim_end_matches('.');
+    let Some((_, parent)) = host.split_once('.').filter(|(_, p)| p.contains('.')) else {
+        return Err("URI with SRV must include a hostname with at least 3 parts".into());
+    };
+    let records = r.srv(&format!("_mongodb._tcp.{host}")).map_err(|e| format!("error getting SRV record: {e}"))?;
+    let suffix = format!(".{}", parent.to_ascii_lowercase());
+    let mut seeds = Vec::new();
+    for rec in records {
+        let target = rec.target.trim_end_matches('.');
+        if !target.to_ascii_lowercase().ends_with(&suffix) {
+            return Err(format!("server record {target:?} does not share domain with host {host:?}"));
+        }
+        seeds.push(format!("{target}:{}", rec.port));
+    }
+    if seeds.is_empty() {
+        return Err(format!("no SRV records for _mongodb._tcp.{host}"));
+    }
+    let mut txts = r.txt(host).map_err(|e| format!("error getting TXT record: {e}"))?;
+    if txts.len() > 1 {
+        return Err("exactly one TXT record is allowed".into());
+    }
+    let txt = txts.pop().unwrap_or_default();
+    for kv in txt.split('&').filter(|kv| !kv.is_empty()) {
+        let key = kv.split_once('=').map_or(kv, |(k, _)| k).to_ascii_lowercase();
+        if !SRV_TXT_OPTIONS.contains(&key.as_str()) {
+            return Err(format!("TXT record option {key:?} is not allowed: only authSource and replicaSet may be set"));
+        }
+    }
+    Ok((seeds, txt))
+}
+
+/// The option string of a `mongodb+srv` URI: the TXT options, then the URI's (which win, as the
+/// parser keeps the last value), with `tls=true` unless the URI sets `tls` or `ssl`.
+fn srv_query(txt: &str, uri: &str) -> String {
+    let sets_tls = uri.split(['&', ';']).any(|kv| {
+        let k = kv.split_once('=').map_or(kv, |(k, _)| k).to_ascii_lowercase();
+        k == "tls" || k == "ssl"
+    });
+    let mut parts: Vec<&str> = vec![txt, uri];
+    if !sets_tls {
+        parts.push("tls=true");
+    }
+    parts.retain(|p| !p.is_empty());
+    parts.join("&")
+}
+
 /// Go's validateSSL for the client-certificate options.
 fn client_cert(combined: Option<String>, cert: Option<String>, key: Option<String>) -> Result<Option<ClientCert>, String> {
     Ok(match (combined, cert, key) {
@@ -302,7 +374,8 @@ pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn MongoRunner>, Err
 
 /// [`connect`] with the TLS files read through `fs`.
 pub fn connect_fs(dsn: &str, timeout: Duration, fs: &dyn Fs) -> Result<Box<dyn MongoRunner>, Error> {
-    let cfg = parse_uri(dsn).map_err(|e| {
+    let resolver = SystemResolver::new(fs, timeout.min(IO_TIMEOUT));
+    let cfg = parse_uri_with(dsn, Some(&resolver)).map_err(|e| {
         let what = if e.starts_with("error validating uri: ") { "" } else { "error parsing uri: " };
         format!("dbinspect: connect {}: {what}{e}", redact_dsn(dsn))
     })?;

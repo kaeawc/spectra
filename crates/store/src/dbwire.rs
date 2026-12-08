@@ -6,6 +6,7 @@
 //! or report: every message names the DSN through [`crate::dbinspect::redact_dsn`].
 
 pub mod bson;
+pub mod dns;
 pub mod mongo;
 pub mod mysql;
 pub mod redis;
