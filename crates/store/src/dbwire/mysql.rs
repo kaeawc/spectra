@@ -45,7 +45,7 @@ pub struct Config {
     /// Allowlisted parameters (lowercase name, raw value), sent as session `SET`s after the
     /// read-only session is forced.
     pub session: Vec<(String, String)>,
-    /// Parameter names this client does not know; ignored, with a warning on stderr.
+    /// Parameter names this client does not know; ignored.
     pub ignored: Vec<String>,
 }
 
@@ -183,6 +183,24 @@ fn is_identifier(v: &str) -> bool {
     !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
+fn bad_param(k: &str) -> String {
+    format!("invalid value for DSN parameter {k:?}")
+}
+
+/// The `time_zone` value without the one pair of single quotes go-sql-driver's documented form
+/// carries (`time_zone=%27Europe%2FParis%27`), or `None` when it has characters outside a zone
+/// name or offset.
+fn time_zone_value(v: &str) -> Option<&str> {
+    let bare = v.strip_prefix('\'').and_then(|r| r.strip_suffix('\'')).unwrap_or(v);
+    let ok = !bare.is_empty() && bare.bytes().all(|b| b.is_ascii_alphanumeric() || b"_/+:-".contains(&b));
+    ok.then_some(bare)
+}
+
+/// Whether `v` is a comma-separated list of SQL mode names.
+fn is_sql_mode(v: &str) -> bool {
+    v.bytes().all(|b| b.is_ascii_alphabetic() || b == b'_' || b == b',')
+}
+
 /// The connection parameters this client honors. go-sql-driver turns unknown parameters into
 /// session `SET`s; this client sends only `charset`, `collation`, `time_zone` and `sql_mode`
 /// (values are quoted), refuses anything that could weaken the read-only session (a stray
@@ -216,8 +234,11 @@ fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
             read_bool(v).ok_or_else(invalid)?;
         }
         _ if weakens_read_only(k) => return Err(format!("{REFUSED} {k:?}: it could weaken the read-only session")),
-        "charset" | "collation" if !is_identifier(v) => return Err(format!("invalid value for DSN parameter {k:?}")),
-        "charset" | "collation" | "time_zone" | "sql_mode" => cfg.session.push((k.to_string(), v.to_string())),
+        "charset" | "collation" if !is_identifier(v) => return Err(bad_param(k)),
+        "time_zone" => cfg.session.push((k.to_string(), time_zone_value(v).ok_or_else(|| bad_param(k))?.to_string())),
+        "sql_mode" if is_sql_mode(v) => cfg.session.push((k.to_string(), v.to_string())),
+        "sql_mode" => return Err(bad_param(k)),
+        "charset" | "collation" => cfg.session.push((k.to_string(), v.to_string())),
         _ => cfg.ignored.push(k.to_string()),
     }
     Ok(())
@@ -235,9 +256,6 @@ pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
             format!("dbinspect: parse dsn {}: invalid DSN", redact_dsn(dsn))
         }
     })?;
-    for k in &cfg.ignored {
-        eprintln!("warning: ignoring unknown MySQL DSN parameter {k:?}");
-    }
     // database/sql connects lazily, so Go reports connect and auth failures from the first SET.
     let mut conn = Client::connect(&cfg, timeout).map_err(|e| format!("dbinspect: force read-only session: {e}"))?;
     setup_session(&mut conn, &cfg.session)?;
@@ -251,18 +269,17 @@ fn setup_session(c: &mut Client, params: &[(String, String)]) -> Result<(), Erro
         let _ = c.exec("SET SESSION max_statement_time = 5");
     }
     let _ = c.exec("SET SESSION innodb_lock_wait_timeout = 2");
-    let no_backslash = c.status & SERVER_STATUS_NO_BACKSLASH_ESCAPES != 0;
     for (k, v) in params {
-        let sql = session_set(k, v, no_backslash);
+        let sql = session_set(k, v);
         c.exec(&sql).map_err(|e| format!("dbinspect: set session {k}: {e}"))?;
     }
     Ok(())
 }
 
-/// The `SET` for one allowlisted DSN parameter, with the value quoted.
-fn session_set(k: &str, v: &str, no_backslash: bool) -> String {
-    let mut q = String::new();
-    quote(&mut q, v, no_backslash);
+/// The `SET` for one allowlisted DSN parameter. Parsing limits values to characters that need no
+/// escaping, so the quotes are plain.
+fn session_set(k: &str, v: &str) -> String {
+    let q = format!("'{v}'");
     match k {
         "charset" => format!("SET NAMES {q}"),
         "collation" => format!("SET SESSION collation_connection = {q}"),

@@ -54,7 +54,7 @@ fn dsn_params_are_allowlisted_refused_or_ignored() {
         .expect("a value");
     assert_eq!(
         c.session,
-        [("charset", "utf8mb4"), ("collation", "utf8mb4_bin"), ("time_zone", "'+01:00'"), ("sql_mode", "ANSI")]
+        [("charset", "utf8mb4"), ("collation", "utf8mb4_bin"), ("time_zone", "+01:00"), ("sql_mode", "ANSI")]
             .map(|(k, v)| (k.to_string(), v.to_string()))
     );
     assert_eq!(c.ignored, ["foo"]);
@@ -63,17 +63,26 @@ fn dsn_params_are_allowlisted_refused_or_ignored() {
         assert!(e.starts_with(REFUSED) && e.contains(k), "{e}");
     }
     assert!(parse_dsn("/x?charset=utf8%27%3B%20DROP").is_err(), "charset values must be identifiers");
+    let tz = |q: &str| parse_dsn(&format!("/x?time_zone={q}")).map(|c| c.session[0].1.clone());
+    assert_eq!(tz("%27Europe%2FParis%27").expect("quoted"), "Europe/Paris");
+    assert_eq!(tz("Europe%2FParis").expect("bare"), "Europe/Paris");
+    assert_eq!(tz("SYSTEM").expect("bare"), "SYSTEM");
+    for bad in ["%27x%27%3BDROP", "a%27b", "%27%27", "a%5Cb", "%27a%27%27", "x%20y"] {
+        assert!(tz(bad).is_err(), "{bad}");
+    }
+    assert_eq!(parse_dsn("/x?sql_mode=ANSI,STRICT_TRANS_TABLES").expect("modes").session[0].1, "ANSI,STRICT_TRANS_TABLES");
+    for bad in ["%27ANSI%27", "A%27B", "A%3BB", "A%20B", "A1"] {
+        assert!(parse_dsn(&format!("/x?sql_mode={bad}")).is_err(), "{bad}");
+    }
     let e = connect("mysql://u:hunter2@127.0.0.1:1/x?tx_read_only=0", Duration::from_secs(1)).err().expect("a value").to_string();
     assert!(e.contains("refused DSN parameter \"tx_read_only\"") && !e.contains("hunter2"), "{e}");
 }
 
 #[test]
-fn session_sets_quote_values() {
-    assert_eq!(session_set("time_zone", "+01:00", false), "SET SESSION time_zone = '+01:00'");
-    assert_eq!(session_set("sql_mode", "a'; SET x=1 -- \\", false), "SET SESSION sql_mode = 'a\\'; SET x=1 -- \\\\'");
-    assert_eq!(session_set("sql_mode", "a'b", true), "SET SESSION sql_mode = 'a''b'");
-    assert_eq!(session_set("charset", "utf8mb4", false), "SET NAMES 'utf8mb4'");
-    assert_eq!(session_set("collation", "utf8mb4_bin", false), "SET SESSION collation_connection = 'utf8mb4_bin'");
+fn session_sets_quote_validated_values() {
+    assert_eq!(session_set("time_zone", "+01:00"), "SET SESSION time_zone = '+01:00'");
+    assert_eq!(session_set("charset", "utf8mb4"), "SET NAMES 'utf8mb4'");
+    assert_eq!(session_set("collation", "utf8mb4_bin"), "SET SESSION collation_connection = 'utf8mb4_bin'");
 }
 
 #[test]
