@@ -3,8 +3,8 @@
 //! tracker findings and reports come out.
 //!
 //! The crate runs no subprocesses and reads no clock itself: every timestamp it records is the
-//! shell's, in microseconds. (With `persist`, the store crate's default clock and id generator
-//! stamp its own row bookkeeping.) The filesystem is touched only at [`EngineConfig::store_path`], through the
+//! shell's, in microseconds. (With `persist`, the store runs on a clock set to each persist's `now_micros`, and its default id
+//! generator names its rows.) The filesystem is touched only at [`EngineConfig::store_path`], through the
 //! store crate, and only with the `persist` feature.
 //!
 //! The surface is shaped for UniFFI: one object handle ([`Engine`], `&self` methods), owned

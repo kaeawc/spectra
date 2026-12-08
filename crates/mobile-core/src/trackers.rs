@@ -35,5 +35,9 @@ impl TrackerCache {
 
 pub(crate) fn intel_info() -> IntelInfo {
     let d = Dataset::embedded();
-    IntelInfo { dataset_version: d.version().to_string(), attribution: d.provenance().attribution.clone() }
+    intel_info_of(d.version(), &d.provenance().attribution, d.load_error())
+}
+
+pub(crate) fn intel_info_of(version: &str, attribution: &str, load_error: Option<&str>) -> IntelInfo {
+    IntelInfo { dataset_version: version.to_string(), attribution: attribution.to_string(), load_error: load_error.map(str::to_string) }
 }

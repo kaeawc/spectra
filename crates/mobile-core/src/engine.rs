@@ -20,6 +20,9 @@ pub struct Engine {
     /// never while holding it.
     #[cfg(feature = "persist")]
     persisted: Mutex<Option<u64>>,
+    /// The store's clock, set to each persist's `now_micros` while `persisted` is held.
+    #[cfg(feature = "persist")]
+    store_clock: std::sync::Arc<crate::persist::PersistClock>,
 }
 
 #[derive(Debug)]
@@ -62,7 +65,7 @@ impl Engine {
 
     /// What this build compiled in.
     pub fn capabilities(&self) -> Capabilities {
-        Capabilities::compiled()
+        Capabilities::current()
     }
 
     /// One raw IP packet (what the tun interface yields), at the shell's timestamp in
@@ -174,6 +177,7 @@ impl Engine {
             let json = serde_json::to_string(&report).map_err(|e| MobileError::Serialize(e.to_string()))?;
             (db, s.config.device_id.clone(), s.config.keep_snapshots, s.apps.clone(), report, json)
         };
+        self.store_clock.set(now_micros);
         let ids = crate::persist::save(&db, &device_id, &apps, &report, &json)?;
         *last = Some(now_micros);
         if let Some(keep) = keep {
@@ -228,6 +232,8 @@ impl Engine {
             }),
             #[cfg(feature = "persist")]
             persisted: Mutex::new(None),
+            #[cfg(feature = "persist")]
+            store_clock: std::sync::Arc::default(),
         })
     }
 
@@ -239,9 +245,14 @@ impl Engine {
     /// [`Engine::new`] with the store's clock and id seams (tests; not part of the binding).
     #[cfg(feature = "persist")]
     #[doc(hidden)]
-    pub fn with_store_options(config: EngineConfig, opts: spectra_store::store::Options) -> Result<Engine, MobileError> {
+    pub fn with_store_options(config: EngineConfig, mut opts: spectra_store::store::Options) -> Result<Engine, MobileError> {
+        // The store's time is always the shell's `now_micros` (see `persist`), so a caller's
+        // clock is replaced; its id generator stays.
+        let clock = std::sync::Arc::new(crate::persist::PersistClock::default());
+        opts.clock = Some(clock.clone());
         let db = config.store_path.as_deref().map(|p| crate::persist::open(p, opts)).transpose()?;
-        let engine = Engine::build(config)?;
+        let mut engine = Engine::build(config)?;
+        engine.store_clock = clock;
         engine.lock().db = db.map(std::sync::Arc::new);
         Ok(engine)
     }
@@ -273,13 +284,14 @@ impl State {
 
     fn report(&mut self, now_micros: u64) -> Report {
         let all = self.aggregates();
+        let intel = intel_info();
         Report {
             generated_at_micros: now_micros,
-            capabilities: Capabilities::compiled(),
+            capabilities: Capabilities::with_intel(intel.as_ref()),
             stats: agg::stats(self.table.stats(), self.table.len()),
             apps: all.summaries(&self.apps),
             findings: all.findings(&self.apps),
-            intel: intel_info(),
+            intel,
         }
     }
 
@@ -325,12 +337,12 @@ impl State {
 }
 
 #[cfg(feature = "intel")]
-fn intel_info() -> Option<crate::types::IntelInfo> {
+pub(crate) fn intel_info() -> Option<crate::types::IntelInfo> {
     Some(crate::trackers::intel_info())
 }
 
 #[cfg(not(feature = "intel"))]
-fn intel_info() -> Option<crate::types::IntelInfo> {
+pub(crate) fn intel_info() -> Option<crate::types::IntelInfo> {
     None
 }
 
