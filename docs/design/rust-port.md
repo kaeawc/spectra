@@ -73,8 +73,9 @@ distro and systemd suites, cargo deny, CodeQL, the core boundary; see
 [testing](../development/testing.md#running-tests-in-ci)). `.github/workflows/rust.yml`
 follows [simee](https://github.com/kaeawc/simee)'s layout for the scoped extras: a `changes`
 job (`scripts/rust-ci-scope.sh`) skips formatting, the desktop and packaging for changes that
-can't reach them, the macOS toolchain comes from an Actions cache, and `rust-ok` sums the run
-up in one check.
+can't reach them, and `rust-ok` sums the run up in one check. Its jobs all run on Linux; the
+macOS halves (the desktop, the iOS checks and bindings) are scoped steps of `ci.yml`'s `test`, the
+one macOS job a pull request runs.
 
 ```bash
 cargo c          # check --all-targets

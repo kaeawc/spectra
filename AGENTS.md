@@ -137,7 +137,10 @@ Living docs in `docs/`. mkdocs nav at `mkdocs.yml`. Validation:
 `.github/workflows/ci.yml` reports the required checks on `main`:
 
 - `test` — macOS: clippy, `cargo nextest run` with its JUnit report published as
-  `JUnit Test Report`, smoke tests against `/System/Applications/Calculator.app` etc.
+  `JUnit Test Report`, smoke tests against `/System/Applications/Calculator.app` etc., then
+  scoped steps for the desktop workspace, the iOS checks and the iOS bindings. It is the only
+  macOS job a PR runs: macOS runners are the scarcest capacity, so add macOS work as a step
+  here, never as a new job. Superseded PR runs are cancelled; `main` runs are not.
 - `test-linux` — Linux: `cargo nextest run` and OS-aware smoke commands.
 - `linux-distros (<image>)` — static musl binaries and the Linux-backend crates' test binaries
   (built once by `linux-distros-build`) run inside Ubuntu, Debian, Fedora and Alpine
@@ -159,8 +162,9 @@ ruleset in the same change ([docs/development/testing.md](docs/development/testi
 `.github/workflows/cache-prune.yml` runs `scripts/actions-cache-prune.sh --apply` after each CI and Rust run
 on `main`, daily and on demand; its one job has `actions: write` to delete superseded cache entries.
 
-`.github/workflows/rust.yml` runs the scoped extras (`scripts/rust-ci-scope.sh`): `cargo fmt
---check`, the desktop workspace on macOS and Linux, `cargo package`, and the `rust-ok` summary.
+`.github/workflows/rust.yml` runs the scoped extras (`scripts/rust-ci-scope.sh`), all on Linux:
+`cargo fmt --check`, the desktop workspace, `cargo package`, the Android checks and bindings, and
+the `rust-ok` summary.
 
 `docs` can also run on Buildkite's hosted Linux agents (`.buildkite/pipeline.yml`, a trial).
 While the repository variable `CI_ON_BUILDKITE` is `true`, the `buildkite` job starts a Buildkite

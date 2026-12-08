@@ -5,10 +5,17 @@ name: CI
 # same change. rust.yml carries the scoped extras (formatting, the desktop workspace, packaging).
 on:
   push:
-    branches: ['*']
+    branches: [main]
   pull_request:
     branches: ['**']
   workflow_call:
+
+# A new push to a pull request cancels its superseded run, so a stale run never holds one of the
+# account's few macOS runners. Every other run gets a group of its own (its run id): a push to
+# main is never cancelled or left pending behind another, since each one verifies its commit.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   checks: write
@@ -31,17 +38,48 @@ jobs:
   # sqlite3, and the macOS-only code paths compile only here. Clippy first (it fails fast and the
   # build reuses its metadata), then the whole workspace under nextest with its JUnit report
   # published as the `JUnit Test Report` check, then a smoke run against system apps.
+  #
+  # This is the only macOS job a pull request runs: macOS runners are the scarcest CI capacity
+  # (the account runs five at once), so the other macOS work rides here as steps scoped by
+  # scripts/rust-ci-scope.sh: the desktop workspace's clippy and tests, the iOS cargo checks and
+  # the iOS bindings. Pushes to main and other runs do all of it. Don't add a macOS job to a
+  # pull request's workflows; add a step here.
   test:
     runs-on: macos-26
     cache-mode: write
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      # A pull request's checkout is its merge commit; its first parent is the base branch.
+      # Scoping fails safe: if the script fails, every step runs.
+      - name: Scope the macOS extras
+        id: scope
+        run: |
+          set -o pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            scope() { git diff --no-renames --name-only HEAD^1 HEAD | bash scripts/rust-ci-scope.sh; }
+          else
+            scope() { bash scripts/rust-ci-scope.sh --all; }
+          fi
+          if ! scope > scope.txt; then
+            echo "::warning::rust-ci-scope.sh failed: running every step"
+            printf 'desktop=true\nmobile=true\n' > scope.txt
+          fi
+          cat scope.txt
+          grep -E '^(desktop|mobile)=' scope.txt >> "$GITHUB_OUTPUT"
+          rm scope.txt
       - uses: ./.github/actions/rust-toolchain
+      - name: Add the iOS targets
+        if: steps.scope.outputs.mobile == 'true'
+        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          workspaces: |
+            . -> target
+            desktop -> target
           shared-key: test-macos
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
@@ -83,6 +121,48 @@ jobs:
           cargo build --locked --profile ci --bin spectra
           target/ci/spectra /System/Applications/Calculator.app
           target/ci/spectra --json /System/Applications/Chess.app | python3 -m json.tool
+      # The desktop app (desktop/, its own workspace).
+      - name: desktop clippy
+        if: steps.scope.outputs.desktop == 'true'
+        working-directory: desktop
+        run: ../scripts/cargo-cold-retry.sh cargo clippy --locked --profile ci --all-targets -- -D warnings
+      - name: desktop tests
+        if: steps.scope.outputs.desktop == 'true'
+        working-directory: desktop
+        run: ../scripts/cargo-cold-retry.sh cargo test --locked --profile ci
+      # The crates the mobile apps build, checked for iOS: the store without default features,
+      # the network analysis, the tracker intelligence, the flow parser (QUIC Initial decryption
+      # pulls in ring's C code) and the mobile core at each distribution tier and its flow-only
+      # surface. A warning fails the check, as clippy -D warnings does. rust.yml checks Android.
+      - name: store-mobile (aarch64-apple-ios)
+        if: steps.scope.outputs.mobile == 'true'
+        env:
+          RUSTFLAGS: -D warnings
+          TARGET: aarch64-apple-ios
+        run: |
+          for pkg in kae-spectra-store kae-spectra-netcore kae-spectra-intel kae-spectra-flow; do
+            extra=()
+            [ "$pkg" = kae-spectra-store ] && extra=(--no-default-features)
+            ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p "$pkg" "${extra[@]}" --target "$TARGET"
+          done
+          for features in tier-store,full tier-direct,full tier-developer,full tier-store; do
+            ./scripts/cargo-cold-retry.sh cargo check --locked --profile ci -p kae-spectra-mobile-core \
+              --no-default-features --features "$features" --target "$TARGET"
+          done
+      # The Swift bindings (#1174): the SpectraMobileCore (full) and SpectraMobileFlow (flow-only,
+      # for the network extension) XCFrameworks, their Swift typechecked for the simulator and the
+      # full core's Swift run against a host build. rust.yml builds the Android bindings.
+      - name: mobile-bindings (ios)
+        if: steps.scope.outputs.mobile == 'true'
+        run: ./scripts/cargo-cold-retry.sh bash scripts/mobile-bindings.sh ios
+      - name: Upload the iOS bindings
+        if: steps.scope.outputs.mobile == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spectra-mobile-ios
+          path: target/mobile/ios
+          if-no-files-found: error
+          retention-days: 14
 
   # The workspace's tests on Linux (the Linux backends read /proc, /sys, /etc/os-release and
   # ip/ss/df), then the OS-aware commands against the runner's real host. Clippy for Linux runs in
