@@ -417,3 +417,49 @@ fn a_served_tool_past_its_deadline_answers_with_the_timeout() {
     assert_eq!(runner.killed(), ["jcmd 42 Thread.print"]);
     w.close().expect("clean end");
 }
+
+const FLAMEGRAPH_JOB: &str = r#"{"tool":"jvm","arguments":{"operation":"flamegraph","pid":42,"duration_seconds":5,"dest":"/tmp/job-flame.html","confirm_sensitive":true}}"#;
+
+fn start_job(w: &mut Wire) -> String {
+    w.call("start", "job_start", FLAMEGRAPH_JOB);
+    let rec: serde_json::Value = serde_json::from_str(&w.text("start")).expect("record");
+    rec["jobId"].as_str().expect("job id").to_string()
+}
+
+/// A tool started through `job_start` runs under that tool's deadline.
+#[test]
+fn a_job_is_bounded_by_its_tools_deadline() {
+    use crate::tools::tests::{BlockingRunner, ctx, fake_clock};
+    let (runner, started) = BlockingRunner::new();
+    let clock = fake_clock();
+    let reg = crate::tools::registry(ctx(runner.clone(), Arc::new(spectra_base::clock::FakeSleeper::new()), clock.clone()));
+    let mut w = start(reg, test_config());
+    let id = start_job(&mut w);
+    let cmd = started.recv_timeout(Duration::from_secs(10)).expect("the profiler started under the job");
+    clock.advance(crate::tools::DEFAULT_DEADLINE + Duration::from_secs(1));
+    wait_for("the job to end", || {
+        w.call("poll", "job_status", &format!(r#"{{"job_id":"{id}"}}"#));
+        !w.text("poll").contains("\"working\"")
+    });
+    w.call("result", "job_result", &format!(r#"{{"job_id":"{id}"}}"#));
+    let r = w.reply("result");
+    assert_eq!(r["result"]["isError"], true);
+    assert_eq!(r["result"]["content"][0]["text"], "jvm: context deadline exceeded");
+    assert_eq!(runner.killed(), [cmd]);
+    w.close().expect("clean end");
+}
+
+/// `job_cancel` kills the subprocess under a running job.
+#[test]
+fn job_cancel_kills_the_command_under_a_job() {
+    use crate::tools::tests::{BlockingRunner, ctx, fake_clock};
+    let (runner, started) = BlockingRunner::new();
+    let reg = crate::tools::registry(ctx(runner.clone(), Arc::new(spectra_base::clock::FakeSleeper::new()), fake_clock()));
+    let mut w = start(reg, test_config());
+    let id = start_job(&mut w);
+    let cmd = started.recv_timeout(Duration::from_secs(10)).expect("the profiler started under the job");
+    w.call("cancel", "job_cancel", &format!(r#"{{"job_id":"{id}"}}"#));
+    w.reply("cancel");
+    wait_for("the command to be killed", || runner.killed() == [cmd.clone()]);
+    w.close().expect("clean end");
+}

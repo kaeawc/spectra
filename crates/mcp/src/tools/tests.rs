@@ -5,13 +5,13 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use spectra_base::clock::{FakeClock, FakeSleeper, Sleeper};
+use spectra_base::clock::{Clock, FakeClock, FakeSleeper, Sleeper};
 use spectra_base::hostos::Kind;
 use spectra_base::proc::{CancelToken, Cmd, FakeRunner, Output, RunError, Runner, match_prefix};
 use spectra_cli::api::Ctx;
 
 use super::*;
-use crate::ctx::{CallCtx, Cancel, lock};
+use crate::ctx::{CallCtx, Cancel, lock, with_deadline};
 use crate::result::ToolResult;
 
 /// Blocks every command until its cancel token fires (for at most ten seconds), then fails it as
@@ -76,7 +76,7 @@ fn spawn_call(reg: &Registry, call: &CallCtx, tool: &str, args: &str) -> mpsc::R
 
 #[test]
 fn deadlines_are_gos_and_default_to_five_minutes() {
-    let secs = |tool: &str, args: Option<&str>| deadline(tool, args.map(raw).as_deref()).as_secs();
+    let secs = |tool: &str, args: Option<&str>| deadline(tool, args.map(raw).as_deref()).expect("a deadline").as_secs();
     assert_eq!(secs("load", None), 60);
     for tool in ["orphans", "lineage", "devices", "owner"] {
         assert_eq!(secs(tool, None), 30, "{tool}");
@@ -87,6 +87,79 @@ fn deadlines_are_gos_and_default_to_five_minutes() {
     for tool in ["jvm", "process", "snapshot", "db", "idle"] {
         assert_eq!(secs(tool, None), 300, "{tool}");
     }
+    assert_eq!(secs("jvm", Some(r#"{"operation":"thread_dump","pid":1}"#)), 300);
+}
+
+#[test]
+fn explain_is_bounded_by_its_samples_and_interval_plus_five_minutes() {
+    let mins = |args: &str| deadline("jvm", Some(&raw(args))).expect("a deadline").as_secs() / 60;
+    assert_eq!(mins(r#"{"operation":"explain","pid":1,"samples":6,"interval_millis":60000}"#), 6 + 5);
+    assert_eq!(mins(r#"{"operation":"explain","pid":1}"#), 5, "no samples sleep no interval");
+    let unset = deadline("jvm", Some(&raw(r#"{"operation":"explain","pid":1,"samples":10}"#))).expect("a deadline");
+    assert_eq!(unset, Duration::from_secs(10 + 300), "a second apart when the interval is not positive");
+    let huge = deadline(
+        "jvm",
+        Some(&raw(r#"{"operation":"explain","pid":1,"samples":9223372036854775807,"interval_millis":9223372036854775807}"#)),
+    );
+    assert!(huge.expect("a deadline") >= Duration::from_secs(300), "saturates instead of overflowing");
+}
+
+#[test]
+fn a_heap_parse_has_no_deadline_but_other_heap_operations_do() {
+    let args = r#"{"operation":"heap_leak_suspects","dest":"/x.hprof","confirm_sensitive":true}"#;
+    assert_eq!(deadline("jvm", Some(&raw(args))), None);
+    for op in ["heap_dump", "heap_histogram"] {
+        assert_eq!(deadline("jvm", Some(&raw(&format!(r#"{{"operation":"{op}","pid":1}}"#)))), Some(DEFAULT_DEADLINE), "{op}");
+    }
+}
+
+#[test]
+fn explain_outlives_the_default_deadline_and_ends_at_its_own() {
+    let (runner, started) = BlockingRunner::new();
+    let clock = fake_clock();
+    let reg = registry(ctx(runner.clone(), Arc::new(FakeSleeper::new()), clock.clone()));
+    let done = spawn_call(&reg, &CallCtx::default(), "jvm", r#"{"operation":"explain","pid":42,"samples":6,"interval_millis":60000}"#);
+    started.recv_timeout(Duration::from_secs(10)).expect("a JDK command started");
+
+    clock.advance(DEFAULT_DEADLINE + Duration::from_secs(1));
+    assert!(done.recv_timeout(Duration::from_millis(200)).is_err(), "explain was cut off at the default five minutes");
+    clock.advance(Duration::from_secs(6 * 60));
+    let res = done.recv_timeout(Duration::from_secs(5)).expect("an answer past 6 + 5 minutes");
+    assert_eq!((res.is_error, res.text().as_str()), (true, "jvm: context deadline exceeded"));
+}
+
+#[test]
+fn a_call_without_a_deadline_runs_until_cancelled() {
+    let clock: Arc<dyn Clock> = fake_clock();
+    let call = CallCtx::default();
+    let (tx, rx) = mpsc::channel();
+    let (c, cl) = (call.clone(), Arc::clone(&clock));
+    std::thread::spawn(move || {
+        let r = with_deadline(&c, &cl, None, |child| {
+            let _ = tx.send(());
+            child.cancel.wait_timeout(Duration::from_secs(10));
+            child.is_cancelled()
+        });
+        let _ = tx.send(());
+        r
+    });
+    rx.recv_timeout(Duration::from_secs(5)).expect("started");
+    assert!(rx.recv_timeout(Duration::from_millis(100)).is_err(), "no watcher ends it");
+    call.cancel.cancel();
+    rx.recv_timeout(Duration::from_secs(5)).expect("ends with the client's cancel");
+}
+
+#[test]
+fn a_panicking_handler_still_stops_and_joins_the_watcher() {
+    let clock = fake_clock();
+    let dyn_clock: Arc<dyn Clock> = clock.clone();
+    let call = CallCtx::default();
+    let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_deadline(&call, &dyn_clock, Some(Duration::from_secs(60)), |_| -> () { panic!("handler failed") })
+    }));
+    assert!(out.is_err());
+    drop(dyn_clock);
+    assert_eq!(Arc::strong_count(&clock), 1, "the watcher thread was joined and released its clock");
 }
 
 #[test]

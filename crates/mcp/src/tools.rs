@@ -167,13 +167,16 @@ pub const DEFAULT_DEADLINE: Duration = Duration::from_secs(5 * 60);
 
 /// How long a call of `tool` with these arguments may run (Go's `context.WithTimeout` values:
 /// `load` a minute, `orphans`, `lineage`, `devices` and `owner` 30s, `spawns` its trace plus
-/// 15s); [`DEFAULT_DEADLINE`] for the tools Go left unbounded.
-pub fn deadline(tool: &str, raw: Option<&RawValue>) -> Duration {
+/// 15s); [`DEFAULT_DEADLINE`] for the tools Go left unbounded. `jvm` is sized by its operation:
+/// `explain` by its samples and interval, and a heap dump's parse has no deadline (`None`; only
+/// the client's cancel ends it).
+pub fn deadline(tool: &str, raw: Option<&RawValue>) -> Option<Duration> {
     match tool {
-        "load" => Duration::from_secs(60),
-        "orphans" | "lineage" | "devices" | "owner" => Duration::from_secs(30),
-        "spawns" => report::spawns_deadline(raw),
-        _ => DEFAULT_DEADLINE,
+        "load" => Some(Duration::from_secs(60)),
+        "orphans" | "lineage" | "devices" | "owner" => Some(Duration::from_secs(30)),
+        "spawns" => Some(report::spawns_deadline(raw)),
+        "jvm" => jvm::deadline(raw),
+        _ => Some(DEFAULT_DEADLINE),
     }
 }
 

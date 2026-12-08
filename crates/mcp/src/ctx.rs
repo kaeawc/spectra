@@ -112,29 +112,49 @@ const DEADLINE_WATCH: Duration = Duration::from_millis(20);
 
 /// Go's `context.WithTimeout` around one handler: `f` runs with a child of `call` that is
 /// cancelled when `call` is, or once `clock` says `limit` has passed since the start (looked at
-/// every [`DEADLINE_WATCH`]). `None` when the deadline passed: whatever `f` returned is dropped,
-/// as the work under it was told to stop and may be partial.
-pub fn with_deadline<R>(call: &CallCtx, clock: &Arc<dyn Clock>, limit: Duration, f: impl FnOnce(&CallCtx) -> R) -> Option<R> {
+/// every [`DEADLINE_WATCH`]); no `limit` means no deadline, only `call`'s cancel. `None` when the
+/// deadline passed: whatever `f` returned is dropped, as the work under it was told to stop and
+/// may be partial. The watcher ends and is joined even if `f` panics.
+pub fn with_deadline<R>(call: &CallCtx, clock: &Arc<dyn Clock>, limit: Option<Duration>, f: impl FnOnce(&CallCtx) -> R) -> Option<R> {
     let child = CallCtx { cancel: call.cancel.child(), progress: call.progress.clone() };
-    let watcher = {
-        let (child, clock) = (child.cancel.clone(), Arc::clone(clock));
-        let limit = jiff::SignedDuration::try_from(limit).unwrap_or(jiff::SignedDuration::MAX);
-        let start = clock.now();
-        std::thread::spawn(move || {
-            // The child ends with the call, or once `f` returns (the caller cancels it then).
-            while !child.wait_timeout(DEADLINE_WATCH) {
-                if clock.now().duration_since(start) >= limit {
-                    child.cancel();
-                    return true;
-                }
+    let Some(limit) = limit else { return Some(f(&child)) };
+    let mut watch = Watcher { cancel: child.cancel.clone(), handle: None };
+    let (token, clock) = (child.cancel.clone(), Arc::clone(clock));
+    let limit = jiff::SignedDuration::try_from(limit).unwrap_or(jiff::SignedDuration::MAX);
+    let start = clock.now();
+    watch.handle = Some(std::thread::spawn(move || {
+        // The child ends with the call, or once `f` returns (the guard cancels it then).
+        while !token.wait_timeout(DEADLINE_WATCH) {
+            if clock.now().duration_since(start) >= limit {
+                token.cancel();
+                return true;
             }
-            false
-        })
-    };
+        }
+        false
+    }));
     let out = f(&child);
-    child.cancel.cancel();
-    let expired = watcher.join().unwrap_or(false);
-    (!expired).then_some(out)
+    (!watch.finish()).then_some(out)
+}
+
+/// A deadline's watcher thread: cancelled and joined on drop, so an unwinding handler leaves no
+/// thread polling the clock.
+struct Watcher {
+    cancel: Cancel,
+    handle: Option<std::thread::JoinHandle<bool>>,
+}
+
+impl Watcher {
+    /// Stops the watcher; whether the deadline had passed.
+    fn finish(&mut self) -> bool {
+        self.cancel.cancel();
+        self.handle.take().is_some_and(|h| h.join().unwrap_or(false))
+    }
+}
+
+impl Drop for Watcher {
+    fn drop(&mut self) {
+        self.finish();
+    }
 }
 
 /// One progress update (Go's `ProgressNotificationParams` without the token).
