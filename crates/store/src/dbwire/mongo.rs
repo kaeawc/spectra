@@ -275,13 +275,15 @@ fn srv_seeds(host: &str, r: &dyn Resolver) -> Result<(Vec<String>, String), Stri
         return Err("exactly one TXT record is allowed".into());
     }
     let txt = txts.pop().unwrap_or_default();
-    for kv in txt.split('&').filter(|kv| !kv.is_empty()) {
-        let key = kv.split_once('=').map_or(kv, |(k, _)| k).to_ascii_lowercase();
+    // Split like `parse_uri_with` does, so a `;` cannot hide an option from the check.
+    let kvs: Vec<&str> = txt.split(['&', ';']).filter(|kv| !kv.is_empty()).collect();
+    for kv in &kvs {
+        let key = kv.split_once('=').map_or(*kv, |(k, _)| k).to_ascii_lowercase();
         if !SRV_TXT_OPTIONS.contains(&key.as_str()) {
             return Err(format!("TXT record option {key:?} is not allowed: only authSource and replicaSet may be set"));
         }
     }
-    Ok((seeds, txt))
+    Ok((seeds, kvs.join("&")))
 }
 
 /// The option string of a `mongodb+srv` URI: the TXT options, then the URI's (which win, as the

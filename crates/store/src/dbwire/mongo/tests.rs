@@ -797,6 +797,12 @@ fn srv_uris_are_validated_like_the_spec() {
     assert!(bad("mongodb+srv://c.example.net/", &FakeResolver::new(&[], &[])).contains("no SRV records"));
     let gone = FakeResolver { srv: Err("lookup x: no such host"), txt: vec![], asked: Default::default() };
     assert_eq!(bad("mongodb+srv://c.example.net/", &gone), "error getting SRV record: lookup x: no such host");
+    // A `;` separates options in the URI parser, so it must in the TXT check too.
+    let semi = FakeResolver::new(&[("s0.c.example.net", 27017)], &["authSource=$external;authMechanism=PLAIN;tlsInsecure=true"]);
+    assert!(bad("mongodb+srv://c.example.net/", &semi).contains("not allowed"));
+    let ok = FakeResolver::new(&[("s0.c.example.net", 27017)], &["authSource=admin;replicaSet=rs0"]);
+    let c = srv_uri(&ok, "mongodb+srv://u:pw@c.example.net/app").expect("a value");
+    assert_eq!(c.auth_source, "admin");
     // TXT: one record, authSource and replicaSet only.
     let two = FakeResolver::new(&[("s0.c.example.net", 27017)], &["a=b", "c=d"]);
     assert!(bad("mongodb+srv://c.example.net/", &two).contains("exactly one TXT"));
