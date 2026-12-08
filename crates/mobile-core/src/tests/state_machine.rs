@@ -92,8 +92,7 @@ fn open(path: &str, keep: Option<u32>) -> Result<Engine, MobileError> {
 #[derive(Default)]
 struct Model {
     /// Snapshot timestamp to the report stored under it. A persist at a timestamp already stored
-    /// (a restarted engine has no last-persist to compare with) keeps the stored row: the store's
-    /// insert is `OR IGNORE`.
+    /// is refused (a restarted engine has no last-persist, so the store is checked instead).
     saved: BTreeMap<u64, String>,
     /// The running engine's last accepted persist; reset by a reopen.
     last: Option<u64>,
@@ -185,7 +184,7 @@ impl Run {
         self.model.max_used = self.model.max_used.max(ts);
         let report = self.engine.report_json(ts).expect("report");
         let result = self.engine.persist(ts);
-        let rejected = self.model.last.is_some_and(|last| ts <= last);
+        let rejected = self.model.last.is_some_and(|last| ts <= last) || self.model.saved.contains_key(&ts);
         match (result, rejected) {
             (Ok(_), false) => {
                 self.model.save(ts, report);
@@ -250,4 +249,11 @@ fn persistence_matches_the_reference_model() {
 fn a_rolled_back_clock_keeps_the_just_saved_snapshot() {
     use Op::{Persist, Reopen};
     run(&[Persist(At::Fresh(0)), Persist(At::Fresh(0)), Reopen(Keep::Two), Persist(At::Earlier(7)), Persist(At::Fresh(1))]);
+}
+
+/// #1240: a restarted engine persisting at an already-stored timestamp is refused, not dropped.
+#[test]
+fn a_persist_at_a_stored_timestamp_after_reopen_is_refused() {
+    use Op::{Persist, Reopen};
+    run(&[Persist(At::Fresh(0)), Reopen(Keep::Two), Persist(At::Equal), Persist(At::Fresh(1))]);
 }

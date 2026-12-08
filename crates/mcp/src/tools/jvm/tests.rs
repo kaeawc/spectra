@@ -297,3 +297,20 @@ fn leak_suspects_refuses_what_is_not_a_heap_dump_file() {
         assert_eq!((res.is_error, res.text().as_str()), (true, want), "{args}");
     }
 }
+
+/// A heap dump's parse stops at its next read once the call is cancelled.
+#[test]
+fn a_cancelled_heap_parse_stops_reading() {
+    use spectra_base::proc::CancelToken;
+    use spectra_jvm::heap::{Limits, parse_object_graph};
+
+    use super::artifacts::CancelRead;
+    let dump = b"JAVA PROFILE 1.0.2\0\0\0\0\x08\0\0\0\0\0\0\0\0";
+    let live = CancelToken::new();
+    let parsed = parse_object_graph(CancelRead { inner: &dump[..], token: &live }, Limits::default());
+    assert!(parsed.is_ok(), "{:?}", parsed.err());
+    let token = CancelToken::new();
+    token.cancel();
+    let err = parse_object_graph(CancelRead { inner: &dump[..], token: &token }, Limits::default()).expect_err("cancelled");
+    assert!(err.contains("context canceled"), "{err}");
+}

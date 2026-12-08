@@ -33,7 +33,7 @@ const ARGS: &[Arg] = &[
 /// Registers this module's tool.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register("issues", move |ctx, raw| tool(&d, ctx, raw));
+    let _ = reg.register("issues", move |ctx, raw| tool(&d.bind(ctx), ctx, raw));
 }
 
 /// A Go slice that is nil when empty: `null` where `[]` would be.

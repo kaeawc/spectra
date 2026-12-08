@@ -33,8 +33,18 @@ pub(crate) fn save(
 ) -> Result<Vec<String>, MobileError> {
     let micros = i64::try_from(report.generated_at_micros).map_err(|_| MobileError::InvalidConfig("timestamp out of range".to_string()))?;
     let taken = jiff::Timestamp::from_microsecond(micros).map_err(|e| MobileError::InvalidConfig(format!("timestamp: {e}")))?;
+    let id = snapshot_id(device_id, report.generated_at_micros);
+    // A restarted engine has no last-persist to compare with, and the store's insert ignores a
+    // duplicate id, so without this the new report would be dropped while the call returned Ok.
+    match db.get_snapshot(&id) {
+        Ok(_) => {
+            return Err(MobileError::InvalidTimestamp(format!("a snapshot at {} µs is already stored", report.generated_at_micros)));
+        }
+        Err(spectra_store::store::Error::NotFound) => {}
+        Err(e) => return Err(MobileError::Store(e.to_string())),
+    }
     let snap = SnapshotInput {
-        id: snapshot_id(device_id, report.generated_at_micros),
+        id,
         machine_uuid: device_id.to_string(),
         taken_at: GoTime::utc(taken),
         kind: SNAPSHOT_KIND.to_string(),

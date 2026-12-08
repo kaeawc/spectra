@@ -26,7 +26,7 @@ const NETWORK_ARGS: &[Arg] = &[
 
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register("network", move |ctx: &CallCtx, raw: Option<&RawValue>| network(&d, ctx, raw));
+    let _ = reg.register("network", move |ctx: &CallCtx, raw: Option<&RawValue>| network(&d.bind(ctx), ctx, raw));
 }
 
 /// A connection list as Go marshals the collector's slice: `null` when it is nil, which it is

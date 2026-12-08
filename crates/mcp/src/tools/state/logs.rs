@@ -36,9 +36,9 @@ const NANOS_PER_SECOND: i64 = 1_000_000_000;
 
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register("logs", move |ctx: &CallCtx, raw: Option<&RawValue>| logs(&d, ctx, raw));
+    let _ = reg.register("logs", move |ctx: &CallCtx, raw: Option<&RawValue>| logs(&d.bind(ctx), ctx, raw));
     let d = deps.clone();
-    let _ = reg.register("updates", move |ctx: &CallCtx, raw: Option<&RawValue>| updates(&d, ctx, raw));
+    let _ = reg.register("updates", move |ctx: &CallCtx, raw: Option<&RawValue>| updates(&d.bind(ctx), ctx, raw));
 }
 
 /// Go's `toolLogs`: `logquery.Run`, which reads the systemd journal on Linux.
