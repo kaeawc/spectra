@@ -185,6 +185,9 @@ pub(crate) fn connector(ssl: &Ssl) -> Result<PgTls, String> {
     Ok(PgTls { config: Arc::new(config), strict_name: check == Check::ChainAndName })
 }
 
+// rustls 0.23.48 deprecates the ring provider for lacking post-quantum key exchange; aws-lc-rs,
+// the provider that has it, is banned in deny.toml, so ring stays until that changes.
+#[allow(deprecated)]
 fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
