@@ -330,7 +330,10 @@ fn heap_hprof_leak_suspects_and_paths() {
     };
     let (code, out, err) = run_jvm(&ctx, &["heap-hprof", "--leak-suspects", "--file-issues", "/d/leak.hprof"]);
     assert_eq!((code, out.as_str()), (1, ""));
+    #[cfg(feature = "rules")]
     assert!(err.starts_with("file leak-suspect issues: this host is not registered"), "{err}");
+    #[cfg(not(feature = "rules"))]
+    assert!(err.contains("spectra was built without rules"), "{err}");
     let _ = std::fs::remove_dir_all(&scratch);
 }
 
