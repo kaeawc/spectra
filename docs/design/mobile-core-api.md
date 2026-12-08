@@ -67,7 +67,7 @@ feature, so the Rust API and every other build are unchanged without it.
 | `AppSummary` | record | `app_uid`, `app_id`, `label`, `flows`, `bytes_sent`, `bytes_received`, `trackers` (distinct), `categories: Vec<CategoryCount>`, `declared_permissions: Vec<String>`, `declared_hosts: Vec<DeclaredHost>` |
 | `CategoryCount` | record | `category`, `trackers` |
 | `Stats` | record | `packets`, `decode_errors`, `fragments`, `flows_active`, `flows_created`, `flows_evicted`, `flows_expired`, `dns_responses`, `tls_client_hellos`, `quic_client_hellos` |
-| `IntelInfo` | record | `dataset_version`, `attribution` (the ODbL attribution to show with tracker results) |
+| `IntelInfo` | record | `dataset_version`, `attribution` (the ODbL attribution to show with tracker results), `load_error: Option<String>` (why the embedded dataset did not load, a build defect; `None` when it did. Then no tracker is attributed and `Capabilities.trackers` is `false`) |
 | `Report` | record | `generated_at_micros`, `capabilities: Capabilities`, `stats: Stats`, `apps: Vec<AppSummary>`, `findings: Vec<Finding>`, `intel: Option<IntelInfo>` |
 | `Capabilities` | record | `tier: Tier`, `trackers: bool`, `persistence: bool`, `packet_capture: bool` |
 | `Tier` | enum | `Store`, `Direct`, `Developer` |
@@ -113,7 +113,7 @@ issue (same subject, its own rule id). The declared hosts are carried, not yet j
 | `engine.findings()` | `Vec<Finding>` | Tracker contacts per app over every flow seen (live and finished): attributed apps by uid, then unattributed traffic; by tracker id within an app, each contact followed by its `mobile-tracker-without-permission` finding when it has one. Empty without `intel`. |
 | `engine.report(now_micros)` | `Report` | The summary; `now_micros` only stamps it. |
 | `engine.report_json(now_micros)` | `Result<String, MobileError>` | The report as JSON, fields in the order above. |
-| `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `uid:<uid>/<tracker>` or `unattributed/<tracker>`, stable once the app's metadata arrives; the message names the app id known when the issue opened), in one transaction; returns the touched issue ids. Snapshot app rows are keyed `mobile:uid:<uid>`. Calls are serialized; a `now_micros` not after the last successful persist is refused with `InvalidTimestamp` before any write. With `keep_snapshots: Some(n)`, it then deletes this device's `mobile` snapshots beyond the newest `n` (other kinds and devices untouched); a failure there returns `Store` after the snapshot was saved, and the next persist prunes again. |
+| `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `uid:<uid>/<tracker>` or `unattributed/<tracker>`, stable once the app's metadata arrives; the message of an open or acknowledged issue is refreshed on each persist, so one opened before the metadata arrived takes the app id once it is known), in one transaction, with the store's clock set to `now_micros` (issue timestamps agree with the report's; the store keeps whole seconds); returns the touched issue ids. Snapshot app rows are keyed `mobile:uid:<uid>`. Calls are serialized; a `now_micros` not after the last successful persist, or one at which this device's `mobile` snapshot is already stored (for example after a reopen), is refused with `InvalidTimestamp` before any write. With `keep_snapshots: Some(n)`, it then deletes this device's `mobile` snapshots beyond the newest `n` (other kinds and devices untouched); a failure there returns `Store` after the snapshot was saved, and the next persist prunes again. |
 | `engine.export_pcap()` | `Result<Vec<u8>, MobileError>` | `tier-developer` only. The capture ring as a pcap (LINKTYPE_RAW, microseconds). `InvalidTimestamp` when a held packet is past pcap's 32-bit seconds (2106). |
 
 ## Features and tiers
@@ -284,7 +284,8 @@ empty list, integers as JSON numbers, enums as snake_case strings.
 | --- | --- | --- |
 | `generated_at_micros` | integer | The shell's `now_micros`. |
 | `capabilities.tier` | string | `store`, `direct` or `developer`. |
-| `capabilities.trackers`, `.persistence`, `.packet_capture` | boolean | |
+| `capabilities.trackers`, `.persistence`, `.packet_capture` | boolean | `trackers` is `false` when the embedded dataset failed to load. |
+| `intel.load_error` | string | Present only when the dataset failed to load; omitted otherwise. |
 | `stats.packets`, `.decode_errors`, `.fragments`, `.flows_active`, `.flows_created`, `.flows_evicted`, `.flows_expired`, `.dns_responses`, `.tls_client_hellos`, `.quic_client_hellos` | integer | Since the engine was created. |
 | `apps[]` | array of object | Attributed apps by uid, then unattributed traffic. |
 | `apps[].app_uid` | integer or null | `null`: unattributed traffic. |

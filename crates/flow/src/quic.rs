@@ -552,3 +552,55 @@ fn gather(mut p: Progress, initials: &[Initial], max: usize) -> (Assembly, Outco
 
 #[cfg(test)]
 mod tests;
+
+/// Kani proofs (`scripts/kani.sh kae-spectra-flow`); compiled only under `cargo kani`.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// RFC 9000 A.3's pseudocode in signed arithmetic, the specification `decode_packet_number`
+    /// is checked against.
+    fn reference(largest: Option<u64>, truncated: u64, pn_len: usize) -> u64 {
+        let expected: i128 = largest.map_or(0, |l| i128::from(l) + 1);
+        let win: i128 = 1 << (8 * pn_len);
+        let hwin = win / 2;
+        let mask = win - 1;
+        let candidate = (expected & !mask) | i128::from(truncated);
+        let pn = if candidate <= expected - hwin && candidate < (1i128 << 62) - win {
+            candidate + win
+        } else if candidate > expected + hwin && candidate >= win {
+            candidate - win
+        } else {
+            candidate
+        };
+        u64::try_from(pn).expect("in range")
+    }
+
+    /// For every packet-number length of 1 to 4 bytes, every truncated value that fits it, and
+    /// every largest packet number below 2^62 - 1 (or none), `decode_packet_number` equals RFC
+    /// 9000 A.3. No loops.
+    #[kani::proof]
+    fn decode_packet_number_matches_rfc_9000_a3() {
+        let pn_len: usize = kani::any();
+        kani::assume((1..=4).contains(&pn_len));
+        let truncated: u64 = kani::any();
+        kani::assume(truncated < 1u64 << (8 * pn_len));
+        let largest: Option<u64> = kani::any();
+        if let Some(l) = largest {
+            kani::assume(l < (1u64 << 62) - 1);
+        }
+        assert!(decode_packet_number(largest, truncated, pn_len) == reference(largest, truncated, pn_len));
+    }
+
+    /// `long_header` never panics on any input of up to N = 24 bytes. The only loop folds a
+    /// varint's at most 7 continuation bytes.
+    #[kani::proof]
+    #[kani::unwind(9)]
+    fn long_header_never_panics() {
+        const N: usize = 24;
+        let bytes: [u8; N] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= N);
+        let _ = long_header(&bytes[..len]);
+    }
+}

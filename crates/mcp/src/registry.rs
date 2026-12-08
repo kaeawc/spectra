@@ -113,6 +113,14 @@ impl Registry {
         Ok(())
     }
 
+    /// Replaces every registered handler with `f(name, handler)` (a deadline around each, say);
+    /// the job tools see the replaced handler too.
+    pub fn wrap(&mut self, f: impl Fn(&str, ToolHandler) -> ToolHandler) {
+        for (name, e) in &mut self.tools {
+            e.handler = f(name, Arc::clone(&e.handler));
+        }
+    }
+
     /// The handler for a listed tool: the registered one, else [`not_ported`].
     pub fn handler(&self, name: &str) -> ToolHandler {
         match self.tools.get(name) {

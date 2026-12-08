@@ -299,3 +299,43 @@ fn truncated_hash(raw: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+/// Kani proofs (`scripts/kani.sh kae-spectra-flow`); compiled only under `cargo kani`.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// `handshake_record_len` never panics on any input of up to N = 8 bytes. No loops.
+    #[kani::proof]
+    fn handshake_record_len_never_panics() {
+        const N: usize = 8;
+        let bytes: [u8; N] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= N);
+        let _ = handshake_record_len(&bytes[..len]);
+    }
+
+    /// Stand-in for `String::from_utf8_lossy`: a fixed empty string.
+    fn from_utf8_lossy_stub(_v: &[u8]) -> std::borrow::Cow<'_, str> {
+        std::borrow::Cow::Borrowed("")
+    }
+
+    /// Stand-in for `str::to_ascii_lowercase`: a fixed empty string.
+    fn to_ascii_lowercase_stub(_s: &str) -> String {
+        String::new()
+    }
+
+    /// `parse_client_hello` never panics on any input of up to N = 12 bytes. Stubs:
+    /// `String::from_utf8_lossy`, `str::to_ascii_lowercase`.
+    #[kani::proof]
+    #[kani::unwind(3)]
+    #[kani::stub(std::string::String::from_utf8_lossy, from_utf8_lossy_stub)]
+    #[kani::stub(str::to_ascii_lowercase, to_ascii_lowercase_stub)]
+    fn parse_client_hello_never_panics() {
+        const N: usize = 12;
+        let bytes: [u8; N] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= N);
+        let _ = parse_client_hello(&bytes[..len]);
+    }
+}

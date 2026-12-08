@@ -115,7 +115,7 @@ impl Db {
     /// refreshed; a dismissed one suppresses the finding; otherwise a new open issue is
     /// inserted. Returns the touched ids.
     pub fn upsert_issues(&self, machine_uuid: &str, snapshot_id: &str, findings: &[FindingInput]) -> Result<Vec<String>, Error> {
-        self.in_tx(|tx| self.upsert_issues_tx(tx, machine_uuid, snapshot_id, findings))
+        self.in_tx(|tx| self.upsert_issues_tx(tx, machine_uuid, snapshot_id, findings, false))
     }
 
     pub(crate) fn upsert_issues_tx(
@@ -124,6 +124,7 @@ impl Db {
         machine_uuid: &str,
         snapshot_id: &str,
         findings: &[FindingInput],
+        refresh_messages: bool,
     ) -> Result<Vec<String>, Error> {
         let now = self.now_string();
         let mut ids = Vec::new();
@@ -140,8 +141,14 @@ impl Db {
                 .optional()
                 .map_err(|e| Error::wrap("store: lookup issue", super::sqlite_text(&e)))?;
             if let Some(id) = existing {
-                tx.execute("UPDATE issues SET last_seen_snapshot_id=?, updated_at=? WHERE id=?", params![snapshot_id, now, id])
-                    .map_err(|e| Error::wrap("store: update issue", super::sqlite_text(&e)))?;
+                // Opt-in: a finding's text can improve after the issue opened (the caller learned
+                // more about its subject); other callers keep the first message.
+                let message = refresh_messages.then_some(f.message.as_str());
+                tx.execute(
+                    "UPDATE issues SET last_seen_snapshot_id=?1, updated_at=?2, message=COALESCE(?3, message) WHERE id=?4",
+                    params![snapshot_id, now, message, id],
+                )
+                .map_err(|e| Error::wrap("store: update issue", super::sqlite_text(&e)))?;
                 ids.push(id);
                 continue;
             }

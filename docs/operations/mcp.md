@@ -352,3 +352,13 @@ have no current-directory default for `roots`.
 `load` is bounded at one minute, `orphans` and `lineage` at 30 seconds,
 `owner` at 30 seconds (the CLI's `--timeout` default), and `idle` at one
 minute (the CLI's `--timeout` default).
+
+Every tool call runs under a deadline, also when started through `job_start`.
+`load` gets one minute, `orphans`, `lineage`, `devices` and `owner` 30
+seconds, and `spawns` its trace duration plus 15 seconds. `jvm` `explain` gets
+`samples` times `interval_millis` (a second when not positive) plus five
+minutes. `jvm` `heap_leak_suspects`, which parses a heap dump of any size, has
+no deadline and ends only when the client cancels it. Every other call gets a
+five-minute default. A call past its deadline kills the commands under it and
+returns an `isError` tool result with the text `<tool>: context deadline
+exceeded` (for example `jvm: context deadline exceeded`).

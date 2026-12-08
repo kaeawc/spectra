@@ -43,6 +43,7 @@ jobs:
       desktop: ${{ steps.scope.outputs.desktop }}
       flow: ${{ steps.scope.outputs.flow }}
       mobile: ${{ steps.scope.outputs.mobile }}
+      concurrency: ${{ steps.scope.outputs.concurrency }}
     steps:
       # A pull request's checkout is its merge commit; its first parent is the base branch. A
       # rename lists both paths (--no-renames), so moving a file the workspace reads counts.
@@ -60,7 +61,7 @@ jobs:
           fi
           if ! scope > scope.txt; then
             echo "::warning::rust-ci-scope.sh failed: running every job"
-            printf 'rust=true\ndesktop=true\nflow=true\nmobile=true\n' > scope.txt
+            printf 'rust=true\ndesktop=true\nflow=true\nmobile=true\nconcurrency=true\n' > scope.txt
           fi
           cat scope.txt
           cat scope.txt >> "$GITHUB_OUTPUT"
@@ -172,6 +173,29 @@ jobs:
       - run: cargo +"$FUZZ_TOOLCHAIN" install cargo-bolero --locked --version 0.13.5
       - name: Run each target for 30 s
         run: ./scripts/fuzz.sh 30 kae-spectra-flow
+
+  # The interleaving models (#1224, #1248): scripts/concurrency.sh runs each `loom_*` test under
+  # `--cfg spectra_loom`, where the crate's locks are loom's and loom explores every schedule of
+  # them (today: two racing mobile-core persists, and daemon shutdown against the host-watch
+  # ticks). Exhaustive and deterministic, so a failure reproduces locally with the same command;
+  # LOOM_LOG=1 prints the schedule.
+  concurrency:
+    needs: changes
+    if: needs.changes.outputs.concurrency == 'true'
+    runs-on: ubuntu-latest
+    cache-mode: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: concurrency
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: ./scripts/concurrency.sh
 
   # The mobile core (#1162) links kae-spectra-store without its default `db` feature (no
   # PostgreSQL, MySQL, MongoDB or Redis clients): check that it builds for Android and iOS. A
@@ -306,7 +330,7 @@ jobs:
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux, fuzz-flow, store-mobile, mobile-bindings]
+    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux, fuzz-flow, concurrency, store-mobile, mobile-bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

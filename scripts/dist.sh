@@ -152,6 +152,7 @@ build_one() {
 
     cp "$ROOT/README.md" "$stage/"
     cp "$ROOT/LICENSE" "$stage/LICENSE"
+    cp "$ROOT/THIRD_PARTY_NOTICES" "$stage/THIRD_PARTY_NOTICES"
     cp "$ROOT/docs/install.md" "$stage/docs/install.md"
     cp "$ROOT/docs/operations/install-services.md" "$stage/docs/install-services.md"
     cp "$ROOT/docs/design/distribution.md" "$stage/docs/distribution.md"

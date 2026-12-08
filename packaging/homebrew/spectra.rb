@@ -46,6 +46,7 @@ class Spectra < Formula
     (pkgshare/"systemd").install Dir["systemd/*.service"] if OS.linux?
     doc.install Dir["docs/*.md"]
     prefix.install "LICENSE"
+    prefix.install "THIRD_PARTY_NOTICES"
     prefix.install "README.md" if File.exist?("README.md")
   end
 

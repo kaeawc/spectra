@@ -36,6 +36,7 @@ pub mod rpc;
 pub mod server;
 pub mod services;
 pub mod stop;
+mod sync;
 pub mod watchclient;
 
 #[cfg(test)]

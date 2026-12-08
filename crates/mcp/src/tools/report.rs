@@ -6,8 +6,8 @@
 //! whichever way they ask. Nothing here signals or kills a process.
 //!
 //! Go bounds each call with a `context.WithTimeout` (a minute for `load`, 30s for `orphans`,
-//! `lineage`, `devices` and `owner`, the trace length plus 15s for `spawns`); the command layer
-//! is synchronous, so only `idle` (its own `timeout` option) and `owner` (its deadline) keep one.
+//! `lineage`, `devices` and `owner`, the trace length plus 15s for `spawns`); here
+//! [`crate::tools::deadline`] holds those values and the registry applies them.
 //! Go's server also shares one CPU tracker between `load` and `idle`, so a later call diffs
 //! against a reading the server already holds instead of sleeping through its window; this
 //! build samples afresh every call.
@@ -43,6 +43,8 @@ const SPAWNS_MIN_INTERVAL_MS: i64 = 50;
 const SPAWNS_MAX_EVENTS: usize = 5000;
 /// Go's `defaultSpawnsSeconds`.
 const DEFAULT_SPAWNS_SECONDS: i64 = 10;
+/// Go's `spawnsTimeoutSlack`: how long past its trace a `spawns` call may run.
+const SPAWNS_TIMEOUT_SLACK: Duration = Duration::from_secs(15);
 /// Go's `idleMaxWindow`: the call blocks for the window.
 const IDLE_MAX_WINDOW: Duration = Duration::from_secs(30);
 
@@ -87,19 +89,19 @@ const DEVICES_ARGS: &[Arg] = &[
 /// Registers this module's tools.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register_job("load", move |c, raw| load(&d, c, raw), |raw| checked(load_options(raw)));
+    let _ = reg.register_job("load", move |c, raw| load(&d.bind(c), c, raw), |raw| checked(load_options(raw)));
     let d = deps.clone();
-    let _ = reg.register_job("orphans", move |c, raw| orphans(&d, c, raw), |raw| checked(orphans_options(raw, ORPHANS_JOB_ARGS)));
+    let _ = reg.register_job("orphans", move |c, raw| orphans(&d.bind(c), c, raw), |raw| checked(orphans_options(raw, ORPHANS_JOB_ARGS)));
     let d = deps.clone();
-    let _ = reg.register("lineage", move |c, raw| lineage(&d, c, raw));
+    let _ = reg.register("lineage", move |c, raw| lineage(&d.bind(c), c, raw));
     let d = deps.clone();
-    let _ = reg.register("devices", move |c, raw| devices(&d, c, raw));
+    let _ = reg.register("devices", move |c, raw| devices(&d.bind(c), c, raw));
     let d = deps.clone();
-    let _ = reg.register("owner", move |c, raw| owner(&d, c, raw));
+    let _ = reg.register("owner", move |c, raw| owner(&d.bind(c), c, raw));
     let d = deps.clone();
-    let _ = reg.register_job("spawns", move |c, raw| spawns(&d, c, raw), |raw| checked(spawns_options(raw, SPAWNS_JOB_ARGS)));
+    let _ = reg.register_job("spawns", move |c, raw| spawns(&d.bind(c), c, raw), |raw| checked(spawns_options(raw, SPAWNS_JOB_ARGS)));
     let d = deps.clone();
-    let _ = reg.register_job("idle", move |c, raw| idle(&d, c, raw), |raw| checked(idle_options(raw)));
+    let _ = reg.register_job("idle", move |c, raw| idle(&d.bind(c), c, raw), |raw| checked(idle_options(raw)));
 }
 
 /// What `job_start` does with a wrapped tool's argument check: the error is the tool's own,
@@ -286,6 +288,13 @@ fn spawns_options(raw: Option<&RawValue>, fields: &[Arg]) -> Result<spawns::Opti
     }
     spawntrace::validate(&opts).map_err(|e| format!("spawns: {e}"))?;
     Ok(opts)
+}
+
+/// A `spawns` call's deadline: its trace (the default trace when the arguments are invalid,
+/// which fail at once) plus [`SPAWNS_TIMEOUT_SLACK`].
+pub(super) fn spawns_deadline(raw: Option<&RawValue>) -> Duration {
+    let trace = spawns_options(raw, SPAWNS_ARGS).map_or(GoDuration(DEFAULT_SPAWNS_SECONDS * 1_000_000_000), |o| o.duration);
+    std_duration(trace) + SPAWNS_TIMEOUT_SLACK
 }
 
 /// Go's `spawntrace.Trace` over the call's seams (the CLI's `spawns::collect`), driven by the

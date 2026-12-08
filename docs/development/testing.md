@@ -63,6 +63,83 @@ CI runs the flow targets for 30 s each in `rust.yml`'s `fuzz-flow` job when a ch
 crate, and every target for 5 minutes in the nightly `fuzz.yml`, which keeps the grown corpus in
 the Actions cache and uploads crashing inputs as the `fuzz-crashes` artifact.
 
+## Kani proofs
+
+[Kani](https://github.com/model-checking/kani) model-checks `#[kani::proof]` harnesses: where a
+fuzz target samples inputs, a harness proves its assertions for every input within its bounds.
+Harnesses live beside the code in a `#[cfg(kani)] mod proofs`, which only `cargo kani` compiles
+(the workspace lints declare the `kani` cfg). Each harness states its bound in its doc comment:
+
+| Harness | Proves | Bound |
+| --- | --- | --- |
+| `framing::proofs::read_message_accepts_exactly_the_lines_within_the_limit` | `read_message` returns exactly the first line within the limit, `TooLarge` past it, never panics | inputs up to 4 bytes, limit up to 5, split across reads |
+| `framing::proofs::write_encoded_writes_exactly_the_frames_within_the_limit` | `write_encoded` writes the frame and a newline within the limit, nothing past it | inputs up to 4 bytes, limit up to 5 |
+| `quic::proofs::decode_packet_number_matches_rfc_9000_a3` | `decode_packet_number` equals the RFC 9000 A.3 reference | every packet-number length and value, every largest packet number below 2^62 - 1 |
+| `quic::proofs::long_header_never_panics` | `long_header` never panics, overflows or indexes out of bounds | inputs up to 24 bytes |
+| `tls::proofs::handshake_record_len_never_panics` | `handshake_record_len` never panics | inputs up to 8 bytes |
+| `tls::proofs::parse_client_hello_never_panics` | `parse_client_hello` never panics, overflows or indexes out of bounds (stand-ins for `String::from_utf8_lossy` and `str::to_ascii_lowercase`, so text content is not checked) | inputs up to 12 bytes |
+| `dns::proofs::read_name_never_panics` | `read_name` never panics, overflows or indexes out of bounds, from any start offset (stand-in for `push_char`, so escaped text is not checked) | inputs up to 11 bytes |
+| `bytes::proofs::varint_matches_rfc_9000_16` | `Reader::varint` never panics, consumes 1, 2, 4 or 8 bytes per the prefix bits, and returns the RFC 9000 section 16 value | inputs up to 9 bytes |
+
+`quic::crypto_frames` and `dns::parse_dns` have no harness: at their smallest useful bounds (4 and 13 bytes) the solver ran past the 300-second cap, so they are checked by the `fuzz_quic` and `fuzz_dns` targets only.
+
+Kani is pinned to an exact version, because its releases carry soundness fixes: `KANI_VERSION` in
+`.github/workflows/kani.yml`, currently 0.68.0. Install it once, then run every package that holds
+harnesses, or name packages:
+
+```bash
+cargo install --locked kani-verifier --version 0.68.0 && cargo kani setup
+scripts/kani.sh                       # the packages in the script's KANI_PACKAGES
+scripts/kani.sh kae-spectra-protocol
+```
+
+Harnesses may replace string-building calls with `#[kani::stub]` stand-ins (`scripts/kani.sh` passes `-Z stubbing`); each names its stubs. Each harness bounds its loops with `#[kani::unwind]`; `KANI_HARNESS_TIMEOUT` (default `300s`)
+caps each harness's solver time, and `KANI_SARIF_DIR` writes one SARIF file per package. A new
+package with harnesses goes into `KANI_PACKAGES` and the workflow's path filter.
+
+`kani.yml` runs on pull requests and pushes to `main` that touch those packages, the workspace
+manifests or the workflow, and on demand; failed proofs are uploaded to code scanning as SARIF.
+It is not a required check yet: it joins the green-main ruleset after a week of green runs.
+
+## Interleaving models
+
+[loom](https://github.com/tokio-rs/loom) runs a test under every schedule of the locks it
+reaches, so a race fails every run instead of once in a while. A crate's `sync` module
+re-exports std's locks, or loom's under `--cfg spectra_loom` (a cfg of our own: `cfg(loom)` would
+also switch dependencies such as tokio to their loom builds). The models are `loom_*` unit tests,
+compiled only under that cfg; the code they run is the real one with only the locks swapped.
+
+| Model | Property | Scope |
+| --- | --- | --- |
+| `mobile-core` `tests::persist::loom_persist_timestamps_never_go_backwards` | two racing `Engine::persist` calls never commit an older snapshot after a newer one: the newest stored timestamp is the issue's last-seen snapshot | the real persist, report and SQLite store; 9 schedules, about a second |
+| `daemon` `hostwatch::tests::ticker::loom_shutdown_completes_and_no_tick_outlives_it` | shutdown racing the host-watch ticks always completes (the loop and every tick thread finish; no deadlock) and no tick takes effect after it has | the real tick loop (`hostwatch/ticker.rs`), `Stop` and the shutdown hook's `stop_and_wait`; a stand-in tick body; up to three ticks and two timer firings, at most five preemptions per schedule; about 270,000 schedules, under a minute |
+
+```bash
+scripts/concurrency.sh             # every package in the script's LOOM_PACKAGES
+LOOM_LOG=1 scripts/concurrency.sh  # print the failing schedule's steps
+```
+
+The cfg changes every crate's flags, so the script builds in `target/concurrency` and leaves the
+ordinary build's cache alone. Loom models std's `Mutex`, `Condvar`, atomics and channels; it does
+not model tokio, sockets or time (its `wait_timeout` never times out and `recv_timeout` is
+unimplemented), so code that waits on a timer or runs on tokio needs a seam before it can be
+modelled. `rust.yml`'s `concurrency` job runs the script when a change can reach a package in
+`LOOM_PACKAGES` (the `concurrency` output of `scripts/rust-ci-scope.sh`).
+
+The daemon's seam is `stop::Timer`: the tick loop and the shutdown hook wait on a `Stop` through
+it, the daemon passes `RealTimer` (a condition-variable wait on the real clock), and the model
+passes a timer whose bounded waits end either when their flag rises or when the model's shutdown
+thread fires them first, so "the interval passed" and "shutdown was asked for" are two schedules
+rather than a race against the clock. Waits as long as the shutdown bounds (2 s for the tick in
+flight, 10 s for the watch loop) never time out in the model: D1 holds only for ticks that finish
+within them, and a model that let them run out would leave a tick behind by design. The accept
+loop and its drain run on tokio and are not modelled; their shutdown is tested on a current-thread
+runtime with paused time (`server::tests::on_shutdown_runs_before_drain`), where a timeout passes
+only if the server waits it out.
+
+The model's preemption bound trades coverage for time: `LOOM_MAX_PREEMPTIONS=6
+scripts/concurrency.sh` explores more schedules than CI does.
+
 ## What we test today
 
 - Layer 1 markers: Electron, Flutter, Qt, Compose Desktop, Eclipse RCP
@@ -155,7 +232,11 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
 | `docs` | mkdocs nav, lychee and `mkdocs build --strict` |
 
 `.github/workflows/rust.yml` runs the scoped extras: `cargo fmt --check`, the desktop workspace
-on macOS and Linux, and `cargo package`.
+on macOS and Linux, `cargo package`, and the interleaving models
+([Interleaving models](#interleaving-models)).
+`.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
+`.github/workflows/frozen-properties.yml` fails a PR that changes a frozen property file
+([Frozen properties](#frozen-properties)); not required yet.
 
 CI steps that only fetch from the network (`docker pull`, package installs) run through
 `scripts/retry.sh`, which retries up to 3 attempts with 5s/15s backoff so a transient mirror
@@ -201,3 +282,16 @@ When you add detection for a new framework, the test pattern:
 3. Run the detector and assert on UI, runtime, language and confidence.
 
 See the Electron and Flutter tests in `crates/macos/src/detect/tests.rs` for the shape.
+
+## Frozen properties
+
+Agents may write proofs and harnesses but not change what is proved. `verification/frozen.txt`
+lists the frozen files, one `<mode> <path>` per line: `kani` freezes each `#[cfg(kani)]` block of
+the file whole, from the attribute to its closing brace, compared with whitespace normalised;
+`file` freezes a whole file (a TLA+ spec and its config, the check script and its workflow, and
+the Kani runner and its workflow). `scripts/check-frozen-properties.sh <base> [head]` fails when
+a frozen region differs between the two refs or an entry is dropped from the manifest; adding
+entries or harnesses in new files is free. The `frozen-properties` workflow runs the script as it
+is at the PR's base commit, so a PR cannot weaken the check it is judged by. The owner approves a
+deliberate change by applying the `property-change` label to the PR, which the workflow reads. The
+script's test is `scripts/test-check-frozen-properties.sh`.

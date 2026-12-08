@@ -1,0 +1,105 @@
+name: Kani
+
+# Kani model checking (#1221): every `#[kani::proof]` harness, behind `#[cfg(kani)]`, in the
+# packages scripts/kani.sh lists. A harness proves its property for every input within its bounds,
+# where the fuzz and property tests only sample. Results go to code scanning as SARIF (Kani's own
+# --sarif output). Not a required check yet: it joins the green-main ruleset after a week green.
+on:
+  push:
+    branches: [main]
+    paths: &kani-paths
+      # The packages that hold harnesses (scripts/kani.sh's KANI_PACKAGES).
+      - 'crates/protocol/**'
+      - 'crates/flow/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/kani.yml'
+      - 'scripts/kani.sh'
+  pull_request:
+    paths: *kani-paths
+  workflow_dispatch:
+
+concurrency:
+  group: kani-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Least-privilege Actions cache access (#1076), as in ci.yml.
+cache-mode: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: 10
+  RUSTUP_MAX_RETRIES: 10
+  # Exact pin: Kani releases carry soundness fixes, so a bump is a dated, reviewed change here.
+  # scripts/kani.sh and docs/development/testing.md name the same version.
+  KANI_VERSION: 0.68.0
+
+jobs:
+  kani:
+    runs-on: ubuntu-latest
+    cache-mode: write
+    # A cold install (cargo-kani build plus `cargo kani setup`) and the proofs; each harness is
+    # further capped by scripts/kani.sh's --harness-timeout.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      # cargo-kani, its bundle (~/.kani) and the nightly toolchain `cargo kani setup` installs.
+      # Restored after the rust-toolchain action, which uninstalls every toolchain but the pin.
+      - name: Restore Kani
+        id: kani-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.kani
+            ~/.rustup/toolchains/nightly-*
+          key: kani-${{ runner.os }}-${{ runner.arch }}-${{ env.KANI_VERSION }}
+      - name: Install Kani
+        if: steps.kani-cache.outputs.cache-hit != 'true'
+        run: |
+          ./scripts/retry.sh cargo install --locked kani-verifier --version "$KANI_VERSION"
+          ./scripts/retry.sh cargo kani setup
+      - name: Save Kani
+        if: steps.kani-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.kani
+            ~/.rustup/toolchains/nightly-*
+          key: ${{ steps.kani-cache.outputs.cache-primary-key }}
+      - name: Run the proofs
+        env:
+          KANI_SARIF_DIR: kani-sarif
+        run: ./scripts/kani.sh
+      # A fork's pull request gets a read-only token, so only same-repository runs upload.
+      # Code scanning takes one run per category, so each package uploads under its own; a
+      # package added to scripts/kani.sh's KANI_PACKAGES gets an upload step here too.
+      - name: Upload SARIF (kae-spectra-protocol)
+        if: >-
+          always() && hashFiles('kani-sarif/kae-spectra-protocol.sarif') != '' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: kani-sarif/kae-spectra-protocol.sarif
+          category: kani-protocol
+      - name: Upload SARIF (kae-spectra-flow)
+        if: >-
+          always() && hashFiles('kani-sarif/kae-spectra-flow.sarif') != '' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: kani-sarif/kae-spectra-flow.sarif
+          category: kani-flow

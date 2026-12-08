@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends musl-tools
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-cyclonedx@0.5.10
       - name: Build the archive and its SBOM
@@ -187,7 +187,7 @@ jobs:
           workspaces: desktop
           shared-key: release-desktop-dist-${{ matrix.target }}
           save-if: ${{ startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-cyclonedx@0.5.10
       - name: Build the archive and its SBOM
@@ -360,6 +360,8 @@ jobs:
           CODESIGN_ID: ${{ steps.identity.outputs.id }}
           CODESIGN_KEYCHAIN: ${{ runner.temp }}/spectra-signing.keychain-db
         run: bash scripts/sign-darwin-archives.sh "$VERSION" dist
+      # Also staples the ticket to Spectra.app and repacks the desktop
+      # archives with it, rewriting the checksums.
       - name: Notarize the darwin binaries
         if: steps.config.outputs.signed == 'true'
         env:
@@ -372,8 +374,8 @@ jobs:
           (umask 077 && printf '%s\n' "$APPSTORE_CONNECT_API_KEY_P8" > "$NOTARY_KEY_PATH")
           trap 'rm -f "$NOTARY_KEY_PATH"' EXIT
           bash scripts/notarize-archives.sh dist/spectra_"$VERSION"_darwin_*.tar.gz dist/spectra-desktop_"$VERSION"_darwin_*.tar.gz
-      # Bare binaries cannot be stapled, so Gatekeeper looks the ticket up
-      # online, and the lookup can lag the notary's verdict. Using spctl on a
+      # Bare binaries cannot be stapled (Spectra.app is), so Gatekeeper looks
+      # their ticket up online, and the lookup can lag the notary's verdict. Using spctl on a
       # bare binary is established practice rather than documented by Apple,
       # so this only warns; the notary's Accepted status is the gate.
       - name: Ask Gatekeeper about the notarization

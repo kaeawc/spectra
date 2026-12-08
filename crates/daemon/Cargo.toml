@@ -37,6 +37,14 @@ tokio = { workspace = true }
 spectra-contract = { workspace = true }
 # The end-to-end trend check evaluates the built-in rules over the stored history.
 spectra-rules = { workspace = true }
+# Paused time on a current-thread runtime, for the shutdown tests' timeouts.
+tokio = { workspace = true, features = ["test-util"] }
+
+# The interleaving model of shutdown against the host-watch ticks (src/hostwatch/tests/ticker.rs,
+# `loom_shutdown`): only under `--cfg spectra_loom` (scripts/concurrency.sh), so ordinary builds
+# never compile loom.
+[target.'cfg(spectra_loom)'.dev-dependencies]
+loom = { workspace = true }
 
 [lints]
 workspace = true

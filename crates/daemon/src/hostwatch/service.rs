@@ -4,7 +4,6 @@
 //! run beside it and share its alert engine.
 
 use std::collections::VecDeque;
-use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
@@ -34,7 +33,7 @@ use super::store::{JvmHistoryStore, SampleStore, StoreResult};
 use super::subqueue;
 use super::sustained_probe::SustainedState;
 use crate::metrics;
-use crate::stop::Stop;
+use crate::stop::{RealTimer, Stop, Timer};
 
 const TWO_HOURS_NANOS: i64 = 2 * 3600 * 1_000_000_000;
 /// The most rows `watch.samples` and `process.history` return.
@@ -93,6 +92,8 @@ pub struct ServiceOptions {
     pub jvm_history: Option<Arc<dyn JvmHistoryStore>>,
     /// Bounds the in-memory spawn-origin store; zero picks its default.
     pub origin_max_records: usize,
+    /// How the tick loop waits out its interval and a tick's deadline; the real clock when `None`.
+    pub timer: Option<Arc<dyn Timer>>,
 }
 
 /// A notification sent to a subscriber.
@@ -155,6 +156,7 @@ pub struct Service {
     pub(super) jvm: Option<JvmSampler>,
     pub(super) spawn: SpawnRuntime,
     pub(super) origins: spawnorigin::Store,
+    timer: Arc<dyn Timer>,
 }
 
 pub(super) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -249,6 +251,7 @@ impl Service {
                 uid,
                 ..spawnorigin::Options::default()
             }),
+            timer: opts.timer.unwrap_or_else(|| Arc::new(RealTimer)),
         };
         svc.init_sustained(host.as_ref());
         svc.jvm = JvmSampler::init(&svc.cfg.jvm_history, host.as_ref(), &clock, opts.jvm_source, jvm_history, store.as_ref(), &svc_logger);
@@ -284,7 +287,7 @@ impl Service {
             std::thread::spawn(move || svc.run_spawn(&s))
         };
         let jvm_stop = self.start_jvm_sampler(stop);
-        self.tick_loop(stop);
+        super::ticker::tick_loop(self, stop, self.timer.as_ref());
         spawn_stop.stop();
         self.wait_for_spawn(spawn_thread);
         self.stop_spawn_persister();
@@ -292,87 +295,6 @@ impl Service {
             f();
         }
         Ok(())
-    }
-
-    fn tick_loop(self: &Arc<Service>, stop: &Stop) {
-        let mut in_flight: Option<mpsc::Receiver<Result<(), String>>> = None;
-        let mut wait = Duration::ZERO;
-        loop {
-            if stop.wait_timeout(wait) {
-                self.wait_for_tick(in_flight.take());
-                return;
-            }
-            in_flight = self.drain_tick(in_flight);
-            match in_flight.take() {
-                None => in_flight = self.run_tick(stop),
-                Some(busy) => {
-                    self.logger.warn("watch tick skipped: collector still busy", &[]);
-                    in_flight = Some(busy);
-                }
-            }
-            wait = lock(&self.core).interval;
-        }
-    }
-
-    /// Runs one tick on its own thread, waiting up to the interval for it. A tick that overruns is
-    /// cancelled and left in flight: the next timer skips while it is still running.
-    fn run_tick(self: &Arc<Service>, stop: &Stop) -> Option<mpsc::Receiver<Result<(), String>>> {
-        let interval = lock(&self.core).interval;
-        let tick_stop = stop.child();
-        let (tx, rx) = mpsc::channel();
-        let svc = Arc::clone(self);
-        let token = tick_stop.token();
-        std::thread::spawn(move || {
-            let _ = tx.send(svc.tick(&token));
-        });
-        let mut waited = Duration::ZERO;
-        let step = Duration::from_millis(20);
-        loop {
-            match rx.recv_timeout(step.min(interval.saturating_sub(waited).max(Duration::from_millis(1)))) {
-                Ok(res) => {
-                    if let Err(e) = res {
-                        self.logger.warn("watch tick failed", &[("error", Value::from(e))]);
-                    }
-                    tick_stop.stop();
-                    return None;
-                }
-                Err(RecvTimeoutError::Disconnected) => {
-                    tick_stop.stop();
-                    return None;
-                }
-                Err(RecvTimeoutError::Timeout) => {}
-            }
-            waited += step;
-            if waited >= interval || stop.is_stopped() {
-                if !stop.is_stopped() {
-                    self.logger.warn("watch tick timed out", &[]);
-                }
-                tick_stop.stop();
-                return Some(rx);
-            }
-        }
-    }
-
-    /// `None` if the in-flight tick has finished (logging its error), else the same receiver.
-    fn drain_tick(&self, in_flight: Option<mpsc::Receiver<Result<(), String>>>) -> Option<mpsc::Receiver<Result<(), String>>> {
-        let rx = in_flight?;
-        match rx.try_recv() {
-            Ok(Err(e)) => {
-                self.logger.warn("watch tick failed", &[("error", Value::from(e))]);
-                None
-            }
-            Ok(Ok(())) | Err(mpsc::TryRecvError::Disconnected) => None,
-            Err(mpsc::TryRecvError::Empty) => Some(rx),
-        }
-    }
-
-    fn wait_for_tick(&self, done: Option<mpsc::Receiver<Result<(), String>>>) {
-        let Some(rx) = done else { return };
-        match rx.recv_timeout(Duration::from_secs(2)) {
-            Ok(Err(e)) => self.logger.warn("watch tick failed", &[("error", Value::from(e))]),
-            Err(RecvTimeoutError::Timeout) => self.logger.warn("watch tick still running after shutdown wait", &[]),
-            _ => {}
-        }
     }
 
     fn wait_for_spawn(&self, thread: std::thread::JoinHandle<()>) {
@@ -620,6 +542,23 @@ impl Service {
     /// The recorded spawn origins of `queries` (Go's `Origins`).
     pub fn origins(&self, queries: &[spawnorigin::Query]) -> spawnorigin::Response {
         self.origins.answer(queries)
+    }
+}
+
+impl super::ticker::TickHost for Service {
+    fn tick(&self, cancel: &CancelToken) -> Result<(), String> {
+        Service::tick(self, cancel)
+    }
+
+    fn interval(&self) -> Duration {
+        lock(&self.core).interval
+    }
+
+    fn warn(&self, msg: &str, error: Option<String>) {
+        match error {
+            Some(e) => self.logger.warn(msg, &[("error", Value::from(e))]),
+            None => self.logger.warn(msg, &[]),
+        }
     }
 }
 

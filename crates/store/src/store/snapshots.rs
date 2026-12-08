@@ -156,7 +156,22 @@ impl Db {
         self.in_tx(|tx| {
             save_snapshot_tx(tx, snap)?;
             run_snapshot_tx_hook()?;
-            self.upsert_issues_tx(tx, machine_uuid, &snap.id, findings)
+            self.upsert_issues_tx(tx, machine_uuid, &snap.id, findings, false)
+        })
+    }
+
+    /// [`Db::save_snapshot_and_upsert_issues`], but an issue already open for a finding takes the
+    /// finding's current message (the caller's text improved since the issue opened).
+    pub fn save_snapshot_and_refresh_issues(
+        &self,
+        snap: &SnapshotInput,
+        machine_uuid: &str,
+        findings: &[FindingInput],
+    ) -> Result<Vec<String>, Error> {
+        self.in_tx(|tx| {
+            save_snapshot_tx(tx, snap)?;
+            run_snapshot_tx_hook()?;
+            self.upsert_issues_tx(tx, machine_uuid, &snap.id, findings, true)
         })
     }
 

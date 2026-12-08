@@ -96,6 +96,23 @@ fn app_meta() -> AppMetadata {
     AppMetadata { uid: APP_UID, app_id: "com.example.app".into(), label: "Example".into(), ..AppMetadata::default() }
 }
 
+#[cfg(feature = "intel")]
+#[test]
+fn a_failed_tracker_dataset_is_reported_and_turns_trackers_off() {
+    let ok = crate::trackers::intel_info_of("v1", "attr", None);
+    assert!(Capabilities::with_intel(Some(&ok)).trackers);
+    let failed = crate::trackers::intel_info_of("", "", Some("intel: trackers: bad json"));
+    assert_eq!(failed.load_error.as_deref(), Some("intel: trackers: bad json"));
+    let c = Capabilities::with_intel(Some(&failed));
+    assert!(!c.trackers);
+    assert!(c.persistence == cfg!(feature = "persist"));
+    // The embedded dataset loads, so the live report carries no error and omits the key.
+    let e = engine();
+    assert_eq!(e.report(T0).intel.expect("intel").load_error, None);
+    assert!(!e.report_json(T0).expect("json").contains("load_error"));
+    assert!(e.capabilities().trackers);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Flows from the committed captures
 // ---------------------------------------------------------------------------------------------
@@ -725,6 +742,45 @@ mod persist {
         assert_eq!(issues[0].subject, format!("uid:{APP_UID}/AppsFlyer"));
     }
 
+    #[cfg(feature = "intel")]
+    #[test]
+    fn the_store_clock_is_the_persist_timestamp() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        // The store keeps whole seconds, so the persists sit on whole seconds.
+        let at = |micros: u64| jiff::Timestamp::from_microsecond(i64::try_from(micros).expect("fits")).expect("time");
+        e.persist(T0 + 10_000_000).expect("persist");
+        let db = Db::open(&path).expect("reopen");
+        let issue = db.list_issues("device-1", "").expect("issues").remove(0);
+        assert_eq!(issue.created_at.instant, at(T0 + 10_000_000));
+        assert_eq!(issue.updated_at.instant, at(T0 + 10_000_000));
+        drop(db);
+        e.persist(T0 + 20_000_000).expect("persist again");
+        let db = Db::open(&path).expect("reopen");
+        let issue = db.list_issues("device-1", "").expect("issues").remove(0);
+        assert_eq!(issue.created_at.instant, at(T0 + 10_000_000));
+        assert_eq!(issue.updated_at.instant, at(T0 + 20_000_000));
+    }
+
+    #[cfg(feature = "intel")]
+    #[test]
+    fn an_open_issue_takes_the_named_message_once_metadata_arrives() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        e.persist(T0 + 10_000).expect("persist");
+        let db = Db::open(&path).expect("reopen");
+        let before = db.list_issues("device-1", "").expect("issues").remove(0);
+        assert!(before.message.starts_with(&format!("uid {APP_UID} contacted")), "{}", before.message);
+        e.set_app_metadata(app_meta());
+        e.persist(T0 + 20_000).expect("persist after metadata");
+        let issues = db.list_issues("device-1", "").expect("issues");
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].id, before.id);
+        assert!(issues[0].message.starts_with("com.example.app contacted AppsFlyer"), "{}", issues[0].message);
+    }
+
     fn pruning_engine(dir: &TempDir, keep: Option<u32>) -> (Engine, PathBuf) {
         let path = dir.0.join("mobile.db");
         let config = EngineConfig {
@@ -855,6 +911,56 @@ mod persist {
         let issues = db.list_issues("device-1", "").expect("issues");
         assert_eq!(issues.len(), 1);
         assert_eq!(issues[0].last_seen_snapshot_id, format!("mobile-device-1-{newest}"));
+    }
+
+    /// Two racing persists (the #1204 class) under every interleaving of the engine's locks that
+    /// loom can reach: a snapshot is never committed after a newer one, so the newest stored
+    /// timestamp is the one committed last and the issue's last-seen snapshot. The persist,
+    /// report and SQLite code are the real ones; only the locks are loom's. Run by
+    /// scripts/concurrency.sh (`--cfg spectra_loom`); without the cfg it is not compiled.
+    #[cfg(all(spectra_loom, feature = "intel"))]
+    #[test]
+    fn loom_persist_timestamps_never_go_backwards() {
+        static SCHEDULES: AtomicU64 = AtomicU64::new(0);
+        // SQLite and the report need more stack than loom's coroutines get by default.
+        fn spawn<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> loom::thread::JoinHandle<T> {
+            loom::thread::Builder::new().stack_size(1 << 20).spawn(f).expect("spawn")
+        }
+        loom::model(|| {
+            SCHEDULES.fetch_add(1, Ordering::SeqCst);
+            spawn(|| {
+                let dir = TempDir::new();
+                let (e, path) = store_engine(&dir);
+                resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+                let e = Arc::new(e);
+                let racers: Vec<_> = [T0 + 200, T0 + 100]
+                    .into_iter()
+                    .map(|t| {
+                        let e = Arc::clone(&e);
+                        spawn(move || match e.persist(t) {
+                            Ok(_) => Some(t),
+                            Err(MobileError::InvalidTimestamp(_)) => None,
+                            Err(err) => panic!("persist {t}: {err}"),
+                        })
+                    })
+                    .collect();
+                let saved: Vec<u64> = racers.into_iter().filter_map(|h| h.join().expect("racer")).collect();
+                drop(e);
+                let newest = *saved.iter().max().expect("one persist commits");
+                let db = Db::open(&path).expect("reopen");
+                assert_eq!(db.list_snapshots("device-1").expect("snapshots").len(), saved.len());
+                let issues = db.list_issues("device-1", "").expect("issues");
+                assert_eq!(issues.len(), 1);
+                assert_eq!(
+                    issues[0].last_seen_snapshot_id,
+                    format!("mobile-device-1-{newest}"),
+                    "an older snapshot committed after a newer one (saved {saved:?})"
+                );
+            })
+            .join()
+            .expect("model");
+        });
+        eprintln!("loom_persist: {} schedules explored", SCHEDULES.load(Ordering::SeqCst));
     }
 }
 

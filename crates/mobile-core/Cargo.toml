@@ -52,5 +52,10 @@ ffi = ["dep:uniffi"]
 # The state-machine test (src/tests/state_machine.rs): random operation sequences, bounded under `cargo test`.
 bolero = { workspace = true }
 
+# The interleaving model of concurrent persists (src/tests.rs, `loom_persist`): only under
+# `--cfg spectra_loom` (scripts/concurrency.sh), so ordinary builds never compile loom.
+[target.'cfg(spectra_loom)'.dev-dependencies]
+loom = { workspace = true }
+
 [lints]
 workspace = true

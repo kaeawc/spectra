@@ -23,7 +23,7 @@ const ARGS: &[Arg] = &[
 /// Registers this module's tool, which `job_start` wraps.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register_job("diagnose", move |ctx, raw| tool(&d, ctx, raw), validate);
+    let _ = reg.register_job("diagnose", move |ctx, raw| tool(&d.bind(ctx), ctx, raw), validate);
 }
 
 /// Go's `validateDiagnoseArgs`: thread dumps describe the live process, so they cannot go with a

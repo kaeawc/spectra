@@ -58,6 +58,13 @@ pub trait Fs: Send + Sync {
     fn symlink_metadata(&self, path: &Path) -> io::Result<FileInfo>;
     fn read_link(&self, path: &Path) -> io::Result<PathBuf>;
 
+    /// The host path `path` is read from, when this is the real filesystem (or a directory of it),
+    /// so a caller can make an OS call the trait does not cover (macOS `getattrlistbulk`) and fall
+    /// back to the trait otherwise. `None`, the default, for in-memory filesystems.
+    fn host_path(&self, _path: &Path) -> Option<PathBuf> {
+        None
+    }
+
     fn read_to_string(&self, path: &Path) -> io::Result<String> {
         String::from_utf8(self.read(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
     }
@@ -133,6 +140,10 @@ impl Fs for OsFs {
 
     fn read_link(&self, path: &Path) -> io::Result<PathBuf> {
         std::fs::read_link(path)
+    }
+
+    fn host_path(&self, path: &Path) -> Option<PathBuf> {
+        Some(path.to_path_buf())
     }
 
     fn read_at(&self, path: &Path, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
@@ -243,6 +254,10 @@ impl Fs for RootedFs {
 
     fn read_link(&self, path: &Path) -> io::Result<PathBuf> {
         OsFs.read_link(&self.map(path)?)
+    }
+
+    fn host_path(&self, path: &Path) -> Option<PathBuf> {
+        self.map(path).ok()
     }
 
     fn read_at(&self, path: &Path, offset: u64, buf: &mut [u8]) -> io::Result<usize> {

@@ -11,8 +11,8 @@
 //!
 //! - `storage`: Go serves the `~/Library` footprint through a serve-stale cache on disk
 //!   (`snapshot.FootprintCache`); the Rust collector always measures it.
-//! - `power impact` and `system top`: Go's per-call `context.WithTimeout` has no equivalent
-//!   over the synchronous collectors; a cancelled call is only noticed between phases.
+//! - `power impact` and `system top`: Go's collector-level `context.WithTimeout` has no
+//!   equivalent; the call's own deadline and cancellation end their commands and sleeps.
 //! - `toolchain drift`: Go lists "multiple JDK N installs" in map order (random when several
 //!   majors repeat); this lists them by ascending major.
 
@@ -40,21 +40,21 @@ mod tests;
 /// Registers this module's tools.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register("power", move |ctx: &CallCtx, raw| power::power(&d, ctx, raw));
+    let _ = reg.register("power", move |ctx: &CallCtx, raw| power::power(&d.bind(ctx), ctx, raw));
     let d = deps.clone();
-    let _ = reg.register("memory", move |_: &CallCtx, raw| memory::memory(&d, raw));
+    let _ = reg.register("memory", move |c: &CallCtx, raw| memory::memory(&d.bind(c), raw));
     let d = deps.clone();
-    let _ = reg.register("system", move |_: &CallCtx, raw| system::system(&d, raw));
+    let _ = reg.register("system", move |c: &CallCtx, raw| system::system(&d.bind(c), raw));
     let d = deps.clone();
-    let _ = reg.register("storage", move |_: &CallCtx, raw| storage::storage(&d, raw));
+    let _ = reg.register("storage", move |c: &CallCtx, raw| storage::storage(&d.bind(c), raw));
     let d = deps.clone();
-    let _ = reg.register("cache", move |_: &CallCtx, raw| cache::cache(&d, raw));
+    let _ = reg.register("cache", move |c: &CallCtx, raw| cache::cache(&d.bind(c), raw));
     let d = deps.clone();
-    let _ = reg.register("core", move |_: &CallCtx, raw| corefile::core(&d, raw));
+    let _ = reg.register("core", move |c: &CallCtx, raw| corefile::core(&d.bind(c), raw));
     let d = deps.clone();
-    let _ = reg.register("toolchain", move |_: &CallCtx, raw| toolchain::toolchain(&d, raw));
+    let _ = reg.register("toolchain", move |c: &CallCtx, raw| toolchain::toolchain(&d.bind(c), raw));
     let d = deps.clone();
-    let _ = reg.register("playbook", move |_: &CallCtx, raw| playbook::playbook(&d, raw));
+    let _ = reg.register("playbook", move |c: &CallCtx, raw| playbook::playbook(&d.bind(c), raw));
 }
 
 /// Go's `decodeArgs` as a tool result: `Err` is the `invalid params` error to return.
