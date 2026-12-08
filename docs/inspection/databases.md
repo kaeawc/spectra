@@ -22,6 +22,16 @@ go-sql-driver's `user:pass@tcp(host:port)/db` form select mysql,
 `.sqlite` / `.sqlite3` select sqlite, `mongodb://` / `mongodb+srv://`
 URIs select mongodb, and `redis://` / `rediss://` URLs select redis.
 
+`mongodb+srv://` finds its seeds with a DNS SRV query for `_mongodb._tcp.<host>` and reads
+`authSource` / `replicaSet` from the host's single TXT record (URI options win); TLS is on unless
+the URI says otherwise. The queries go to the nameservers in `/etc/resolv.conf`.
+
+MySQL DSN parameters: `tls`, `allowCleartextPasswords` and `allowNativePasswords` act as in
+go-sql-driver. `charset`, `collation`, `time_zone` and `sql_mode` are sent as quoted session
+`SET`s after the session is forced read-only. A parameter that could weaken the read-only session
+(`transaction_read_only`, `tx_read_only`, anything with `read_only`, `transaction_*`, `autocommit`)
+fails the connection. Any other unknown parameter is ignored with a warning on stderr.
+
 ## Non-disruptive by construction
 
 Every inspection opens one short-lived connection with a session forced
