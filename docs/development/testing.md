@@ -235,6 +235,8 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
 on macOS and Linux, `cargo package`, and the interleaving models
 ([Interleaving models](#interleaving-models)).
 `.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
+`.github/workflows/frozen-properties.yml` fails a PR that changes a frozen property file
+([Frozen properties](#frozen-properties)); not required yet.
 
 CI steps that only fetch from the network (`docker pull`, package installs) run through
 `scripts/retry.sh`, which retries up to 3 attempts with 5s/15s backoff so a transient mirror
@@ -280,3 +282,16 @@ When you add detection for a new framework, the test pattern:
 3. Run the detector and assert on UI, runtime, language and confidence.
 
 See the Electron and Flutter tests in `crates/macos/src/detect/tests.rs` for the shape.
+
+## Frozen properties
+
+Agents may write proofs and harnesses but not change what is proved. `verification/frozen.txt`
+lists the frozen files, one `<mode> <path>` per line: `kani` freezes each `#[cfg(kani)]` block of
+the file whole, from the attribute to its closing brace, compared with whitespace normalised;
+`file` freezes a whole file (a TLA+ spec and its config, the check script and its workflow, and
+the Kani runner and its workflow). `scripts/check-frozen-properties.sh <base> [head]` fails when
+a frozen region differs between the two refs or an entry is dropped from the manifest; adding
+entries or harnesses in new files is free. The `frozen-properties` workflow runs the script as it
+is at the PR's base commit, so a PR cannot weaken the check it is judged by. The owner approves a
+deliberate change by applying the `property-change` label to the PR, which the workflow reads. The
+script's test is `scripts/test-check-frozen-properties.sh`.
