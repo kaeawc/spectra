@@ -136,6 +136,7 @@ echo ""
 echo "Files:"
 check "README.md exists" test -f README.md
 check "LICENSE exists" test -f LICENSE
+check "THIRD_PARTY_NOTICES exists" test -f THIRD_PARTY_NOTICES
 check "mkdocs.yml exists" test -f mkdocs.yml
 check "dist script exists" test -x scripts/dist.sh
 check "notarize script exists" test -x scripts/notarize-archives.sh
