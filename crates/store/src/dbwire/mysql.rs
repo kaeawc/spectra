@@ -42,7 +42,16 @@ pub struct Config {
     pub tls: Tls,
     pub allow_cleartext: bool,
     pub allow_native: bool,
+    /// Allowlisted parameters (lowercase name, raw value), sent as session `SET`s after the
+    /// read-only session is forced.
+    pub session: Vec<(String, String)>,
+    /// Parameter names this client does not know; ignored, with a warning on stderr.
+    pub ignored: Vec<String>,
 }
+
+/// Prefix of the error for a parameter that could weaken the read-only session; `connect`
+/// passes these through (the DSN's other parse errors are reduced to "invalid DSN").
+const REFUSED: &str = "refused DSN parameter";
 
 /// go-sql-driver's `tls` parameter.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -163,9 +172,21 @@ fn read_bool(v: &str) -> Option<bool> {
     }
 }
 
+/// Whether a parameter name could change the session's read-only or transaction mode.
+fn weakens_read_only(k: &str) -> bool {
+    let k = k.to_ascii_lowercase();
+    k.contains("read_only") || k.contains("readonly") || k.starts_with("tx_") || k.starts_with("transaction_") || k == "autocommit"
+}
+
+/// Whether `v` is safe to send as a charset or collation name.
+fn is_identifier(v: &str) -> bool {
+    !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
 /// The connection parameters this client honors. go-sql-driver turns unknown parameters into
-/// session `SET`s; this client never sends them (inspection needs none, and a stray
-/// `transaction_read_only=0` must not reach the server).
+/// session `SET`s; this client sends only `charset`, `collation`, `time_zone` and `sql_mode`
+/// (values are quoted), refuses anything that could weaken the read-only session (a stray
+/// `transaction_read_only=0`), and ignores the rest with a warning.
 fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
     let invalid = || format!("invalid bool value: {v}");
     match k {
@@ -194,7 +215,10 @@ fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
         | "rejectReadOnly" => {
             read_bool(v).ok_or_else(invalid)?;
         }
-        _ => {}
+        _ if weakens_read_only(k) => return Err(format!("{REFUSED} {k:?}: it could weaken the read-only session")),
+        "charset" | "collation" if !is_identifier(v) => return Err(format!("invalid value for DSN parameter {k:?}")),
+        "charset" | "collation" | "time_zone" | "sql_mode" => cfg.session.push((k.to_string(), v.to_string())),
+        _ => cfg.ignored.push(k.to_string()),
     }
     Ok(())
 }
@@ -204,21 +228,46 @@ fn apply_param(cfg: &mut Config, k: &str, v: &str) -> Result<(), String> {
 pub fn connect(dsn: &str, timeout: Duration) -> Result<Box<dyn Conn>, Error> {
     let driver = driver_dsn(dsn)?;
     // The parse error can echo a fragment of the DSN, so only the redacted DSN is printed.
-    let cfg = parse_dsn(&driver).map_err(|_| format!("dbinspect: parse dsn {}: invalid DSN", redact_dsn(dsn)))?;
+    let cfg = parse_dsn(&driver).map_err(|e| {
+        if e.starts_with(REFUSED) {
+            format!("dbinspect: parse dsn {}: {e}", redact_dsn(dsn))
+        } else {
+            format!("dbinspect: parse dsn {}: invalid DSN", redact_dsn(dsn))
+        }
+    })?;
+    for k in &cfg.ignored {
+        eprintln!("warning: ignoring unknown MySQL DSN parameter {k:?}");
+    }
     // database/sql connects lazily, so Go reports connect and auth failures from the first SET.
     let mut conn = Client::connect(&cfg, timeout).map_err(|e| format!("dbinspect: force read-only session: {e}"))?;
-    setup_session(&mut conn)?;
+    setup_session(&mut conn, &cfg.session)?;
     Ok(Box::new(conn))
 }
 
 /// Go's `setupMySQLSession`.
-fn setup_session(c: &mut Client) -> Result<(), Error> {
+fn setup_session(c: &mut Client, params: &[(String, String)]) -> Result<(), Error> {
     c.exec("SET SESSION TRANSACTION READ ONLY").map_err(|e| format!("dbinspect: force read-only session: {e}"))?;
     if c.exec("SET SESSION max_execution_time = 5000").is_err() {
         let _ = c.exec("SET SESSION max_statement_time = 5");
     }
     let _ = c.exec("SET SESSION innodb_lock_wait_timeout = 2");
+    let no_backslash = c.status & SERVER_STATUS_NO_BACKSLASH_ESCAPES != 0;
+    for (k, v) in params {
+        let sql = session_set(k, v, no_backslash);
+        c.exec(&sql).map_err(|e| format!("dbinspect: set session {k}: {e}"))?;
+    }
     Ok(())
+}
+
+/// The `SET` for one allowlisted DSN parameter, with the value quoted.
+fn session_set(k: &str, v: &str, no_backslash: bool) -> String {
+    let mut q = String::new();
+    quote(&mut q, v, no_backslash);
+    match k {
+        "charset" => format!("SET NAMES {q}"),
+        "collation" => format!("SET SESSION collation_connection = {q}"),
+        _ => format!("SET SESSION {k} = {q}"),
+    }
 }
 
 /// The server's greeting.
