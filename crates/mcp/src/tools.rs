@@ -19,18 +19,26 @@
 //! | [`db`] | `db` (PostgreSQL, MySQL, SQLite, MongoDB and Redis) |
 //!
 //! | [`watch`] | `host_health`, `alerts` (the running daemon's host monitoring) |
+//!
+//! Every handler runs under its tool's [`deadline`] (Go's per-handler `context.WithTimeout`) and
+//! against [`Deps::bind`]'s seams, so a call that times out or is cancelled kills the commands it
+//! runs (JDK tools, `ps`, ...) and ends its sleeps instead of running on underneath.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use serde::Serialize;
+use serde_json::value::RawValue;
+use spectra_base::clock::Clock;
 use spectra_base::gojson::{self, GoTime};
 use spectra_base::hostos::{Kind, Unsupported};
 use spectra_cli::api::Ctx;
 use spectra_cli::command::Command;
 
 use crate::artifacts::Artifacts;
+use crate::ctx::{CallCtx, with_deadline};
 use crate::daemon::Link;
-use crate::registry::Registry;
+use crate::registry::{Registry, ToolHandler};
 use crate::result::{ToolResult, tool_error, tool_text, tool_text_error};
 
 pub mod apps;
@@ -71,6 +79,14 @@ impl Deps {
     pub fn with_artifacts(mut self, artifacts: Artifacts) -> Deps {
         self.artifacts = Arc::new(artifacts);
         self
+    }
+
+    /// These seams as `call` runs them: every command is killed and every sleep ends once the
+    /// call is cancelled or its deadline passes, and `Ctx::cancel` is the call's.
+    #[must_use]
+    pub fn bind(&self, call: &CallCtx) -> Deps {
+        let cli = spectra_cli::daemon::collectors::bound(&self.cli, &call.cancel.token());
+        Deps { cli: Arc::new(cli), ..self.clone() }
     }
 
     /// Go's `s.now()`: the clock's time in UTC.
@@ -145,7 +161,36 @@ pub fn failed(err: impl std::fmt::Display) -> ToolResult {
     tool_error(err.to_string())
 }
 
-/// Registers every tool this crate can serve on `reg`.
+/// The longest a call of a tool without a deadline of its own in Go runs: above every capture
+/// bound (60s) plus a JDK tool's own `proc::DEFAULT_TIMEOUT` (120s).
+pub const DEFAULT_DEADLINE: Duration = Duration::from_secs(5 * 60);
+
+/// How long a call of `tool` with these arguments may run (Go's `context.WithTimeout` values:
+/// `load` a minute, `orphans`, `lineage`, `devices` and `owner` 30s, `spawns` its trace plus
+/// 15s); [`DEFAULT_DEADLINE`] for the tools Go left unbounded.
+pub fn deadline(tool: &str, raw: Option<&RawValue>) -> Duration {
+    match tool {
+        "load" => Duration::from_secs(60),
+        "orphans" | "lineage" | "devices" | "owner" => Duration::from_secs(30),
+        "spawns" => report::spawns_deadline(raw),
+        _ => DEFAULT_DEADLINE,
+    }
+}
+
+/// The text of a call that ran past its deadline (Go's `<tool>: context deadline exceeded`).
+pub fn deadline_exceeded(tool: &str) -> String {
+    format!("{tool}: context deadline exceeded")
+}
+
+/// `handler` under `tool`'s [`deadline`], timed by `clock`.
+fn bounded(tool: &str, clock: &Arc<dyn Clock>, handler: ToolHandler) -> ToolHandler {
+    let (tool, clock) = (tool.to_string(), Arc::clone(clock));
+    Arc::new(move |call: &CallCtx, raw: Option<&RawValue>| {
+        with_deadline(call, &clock, deadline(&tool, raw), |c| handler(c, raw)).unwrap_or_else(|| tool_error(deadline_exceeded(&tool)))
+    })
+}
+
+/// Registers every tool this crate can serve on `reg`, each under its [`deadline`].
 pub fn register_all(reg: &mut Registry, deps: &Deps) {
     crate::protocol::register(reg, deps);
     report::register(reg, deps);
@@ -158,6 +203,8 @@ pub fn register_all(reg: &mut Registry, deps: &Deps) {
     diagnose::register(reg, deps);
     db::register(reg, deps);
     watch::register(reg, deps);
+    let clock = Arc::clone(&deps.cli.clock);
+    reg.wrap(|tool, handler| bounded(tool, &clock, handler));
 }
 
 /// The registry of every served tool over `cli`'s seams.
@@ -173,6 +220,9 @@ pub fn registry_with(cli: Ctx, artifacts: Artifacts) -> Registry {
     register_all(&mut reg, &Deps::new(cli).with_artifacts(artifacts));
     reg
 }
+
+#[cfg(test)]
+pub(crate) mod tests;
 
 /// A value's compact JSON (Go's `json.Marshal`), for text that embeds it.
 pub fn compact_json<T: Serialize + ?Sized>(value: &T) -> String {

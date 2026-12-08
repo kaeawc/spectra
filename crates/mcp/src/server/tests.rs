@@ -383,3 +383,37 @@ fn frames_over_the_limit_end_the_session() {
     let mut r = FrameReader::new("{\"a\":".as_bytes());
     assert_eq!(r.next_value().expect_err("cut short"), "unexpected EOF");
 }
+
+/// A `notifications/cancelled` for a served tool kills the JDK command running under it.
+#[test]
+fn cancel_kills_the_command_under_a_served_tool() {
+    use crate::tools::tests::{BlockingRunner, ctx, fake_clock};
+    let (runner, started) = BlockingRunner::new();
+    let reg = crate::tools::registry(ctx(runner.clone(), Arc::new(spectra_base::clock::FakeSleeper::new()), fake_clock()));
+    let mut w = start(reg, test_config());
+    w.call("dump", "jvm", r#"{"operation":"thread_dump","pid":42}"#);
+    let cmd = started.recv_timeout(Duration::from_secs(10)).expect("jcmd started");
+    w.cancel("dump");
+    wait_for("the command to be killed", || runner.killed() == [cmd.clone()]);
+    w.send(r#"{"jsonrpc":"2.0","id":"after","method":"ping"}"#);
+    w.reply("after");
+    w.close().expect("clean end");
+}
+
+/// A served tool past its deadline answers with the timeout error.
+#[test]
+fn a_served_tool_past_its_deadline_answers_with_the_timeout() {
+    use crate::tools::tests::{BlockingRunner, ctx, fake_clock};
+    let (runner, started) = BlockingRunner::new();
+    let clock = fake_clock();
+    let reg = crate::tools::registry(ctx(runner.clone(), Arc::new(spectra_base::clock::FakeSleeper::new()), clock.clone()));
+    let mut w = start(reg, test_config());
+    w.call("dump", "jvm", r#"{"operation":"thread_dump","pid":42}"#);
+    started.recv_timeout(Duration::from_secs(10)).expect("jcmd started");
+    clock.advance(crate::tools::DEFAULT_DEADLINE);
+    let r = w.reply("dump");
+    assert_eq!(r["result"]["isError"], true);
+    assert_eq!(r["result"]["content"][0]["text"], "jvm: context deadline exceeded");
+    assert_eq!(runner.killed(), ["jcmd 42 Thread.print"]);
+    w.close().expect("clean end");
+}

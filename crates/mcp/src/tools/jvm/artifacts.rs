@@ -2,13 +2,16 @@
 //! and `flamegraph`. Each needs `confirm_sensitive=true`; the results link what they wrote
 //! through the artifact store ([`crate::artifacts`]) as `resource_link` items.
 
+use std::io::Read;
 use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
 use spectra_base::fs::FileType;
 use spectra_base::gojson::GoDuration;
-use spectra_jvm::heap::{LeakOptions, Limits, compute_retained, leak_suspects, parse_object_graph_file};
+use spectra_base::proc::CancelToken;
+use spectra_jvm::goio;
+use spectra_jvm::heap::{LeakOptions, Limits, ObjectGraph, compute_retained, leak_suspects, parse_object_graph};
 use spectra_jvm::jvm::jcmd;
 use spectra_jvm::jvm::profiler::{self, FlamegraphOptions};
 
@@ -80,16 +83,47 @@ pub(super) fn heap_leak_suspects(deps: &Deps, p: &Params) -> ToolResult {
     if let Err(e) = validate_hprof_path(deps, &p.dest) {
         return tool_error(e);
     }
-    let graph = match parse_object_graph_file(deps.cli.fs.as_ref(), &p.dest, Limits::default()) {
+    let graph = match parse_heap(deps, &p.dest) {
         Ok(g) => g,
         Err(e) => return tool_error(format!("parse heap dump: {e}")),
     };
+    if cancelled(deps) {
+        return tool_error("parse heap dump: context canceled");
+    }
     let rep = leak_suspects(&compute_retained(graph), LeakOptions { threshold_percent: 0.0, max_suspects: p.limit });
     let evidence: Vec<String> = rep.suspects.iter().map(|s| s.description.clone()).collect();
     let next_actions =
         if rep.suspects.is_empty() { Vec::new() } else { vec![format!("spectra jvm heap-hprof --leak-suspects --file-issues {}", p.dest)] };
     let summary = format!("{} leak suspect(s) in {} (reachable heap {} bytes)", rep.suspects.len(), p.dest, rep.reachable_bytes);
     envelope(deps, summary, evidence, next_actions, Some(&rep))
+}
+
+/// Go's `ParseObjectGraphFile`, stopping at its next read once the call is cancelled.
+fn parse_heap(deps: &Deps, path: &str) -> Result<ObjectGraph, String> {
+    let f = goio::open(deps.cli.fs.as_ref(), path).map_err(|e| format!("open heap dump: {e}"))?;
+    match &deps.cli.cancel {
+        Some(token) => parse_object_graph(CancelRead { inner: f, token }, Limits::default()),
+        None => parse_object_graph(f, Limits::default()),
+    }
+}
+
+fn cancelled(deps: &Deps) -> bool {
+    deps.cli.cancel.as_ref().is_some_and(CancelToken::is_cancelled)
+}
+
+/// A reader that fails once its token is cancelled, so a long parse ends with the call.
+pub(super) struct CancelRead<'a, R> {
+    pub(super) inner: R,
+    pub(super) token: &'a CancelToken,
+}
+
+impl<R: Read> Read for CancelRead<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.token.is_cancelled() {
+            return Err(std::io::Error::other("context canceled"));
+        }
+        self.inner.read(buf)
+    }
 }
 
 /// Go's `Duration.Round(100 * time.Millisecond)` of a non-negative elapsed time, in nanoseconds.

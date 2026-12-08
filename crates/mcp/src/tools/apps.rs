@@ -29,13 +29,13 @@ mod triage;
 /// Registers this module's tools.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register_job("process", move |ctx, raw| process::tool(&d, ctx, raw), process::validate);
+    let _ = reg.register_job("process", move |ctx, raw| process::tool(&d.bind(ctx), ctx, raw), process::validate);
     let d = deps.clone();
-    let _ = reg.register("inspect_app", move |ctx, raw| inspect::tool(&d, ctx, raw));
+    let _ = reg.register("inspect_app", move |ctx, raw| inspect::tool(&d.bind(ctx), ctx, raw));
     let d = deps.clone();
-    let _ = reg.register_job("snapshot", move |ctx, raw| snapshot::tool(&d, ctx, raw), snapshot::validate);
+    let _ = reg.register_job("snapshot", move |ctx, raw| snapshot::tool(&d.bind(ctx), ctx, raw), snapshot::validate);
     let d = deps.clone();
-    let _ = reg.register_job("triage", move |ctx, raw| triage::tool(&d, ctx, raw), triage::validate);
+    let _ = reg.register_job("triage", move |ctx, raw| triage::tool(&d.bind(ctx), ctx, raw), triage::validate);
 }
 
 /// A tool's envelope with its evidence and next actions: Go's `toolText(toolEnvelope{...})`.

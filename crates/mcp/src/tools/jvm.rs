@@ -11,10 +11,9 @@
 //! `next_actions`, `raw` only with `include_raw` for the collections that offer it, `timestamp`)
 //! or, for the agent-backed ones, the structured `agent_not_attached` error.
 //!
-//! Known gaps against the Go server: Go's per-call `context.WithTimeout` has no counterpart over
-//! the synchronous command layer, and a call's cancellation is not seen by the JDK tools it runs
-//! (the server drops a cancelled call's reply instead), nor by the sleeps between `explain`
-//! samples.
+//! The handler runs over the call's bound seams ([`crate::tools::Deps::bind`]): a cancelled or
+//! timed-out call kills the JDK tools it runs, ends the sleeps between `explain` samples, and
+//! stops a heap dump's parse at its next read.
 
 use serde::{Serialize, Serializer};
 use serde_json::value::RawValue;
@@ -118,7 +117,7 @@ fn params(raw: Option<&RawValue>) -> Result<Params, String> {
 /// Registers this module's tools.
 pub fn register(reg: &mut Registry, deps: &Deps) {
     let d = deps.clone();
-    let _ = reg.register_job("jvm", move |ctx, raw| jvm(&d, ctx, raw), validate);
+    let _ = reg.register_job("jvm", move |ctx, raw| jvm(&d.bind(ctx), ctx, raw), validate);
 }
 
 /// Go's `toolJVM`.
