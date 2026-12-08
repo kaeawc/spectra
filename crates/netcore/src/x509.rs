@@ -240,12 +240,23 @@ enum Digest {
 pub struct Name {
     pub text: String,
     pub common_name: String,
+    /// Every decodable common name and organization value, space-joined. The RFC 4514 text renders
+    /// BMPString and similar values as `#hex`, so name matching searches this as well.
+    pub decoded: String,
 }
 
 impl Name {
-    fn new(n: &x509_cert::name::Name) -> Name {
-        let common_name = n.iter().filter(|a| a.oid == oid("2.5.4.3")).filter_map(|a| attribute_text(&a.value)).last();
-        Name { text: n.to_string(), common_name: common_name.unwrap_or_default() }
+    pub(crate) fn new(n: &x509_cert::name::Name) -> Name {
+        // The last CN decides; one that cannot be decoded leaves the name empty rather than
+        // falling back to an earlier CN.
+        let common_name = n.iter().filter(|a| a.oid == oid("2.5.4.3")).last().and_then(|a| attribute_text(&a.value));
+        let decoded = n
+            .iter()
+            .filter(|a| a.oid == oid("2.5.4.3") || a.oid == oid("2.5.4.10"))
+            .filter_map(|a| attribute_text(&a.value))
+            .collect::<Vec<_>>()
+            .join(" ");
+        Name { text: n.to_string(), common_name: common_name.unwrap_or_default(), decoded }
     }
 }
 
