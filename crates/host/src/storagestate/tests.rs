@@ -18,7 +18,7 @@ use super::mounts::{DarwinMount, convert_mounts};
 use super::snapshots::{classify_snapshot_name, parse_apfs_snapshots};
 use super::spotlight::{SpotlightStatus, collect_spotlight, parse_mdutil_status, spotlight_for_path};
 use super::volumes::{parse_df, parse_mount_infos, parse_proc_mounts};
-use super::walk::{disk_bytes, walk_tree};
+use super::walk::{disk_bytes, walk_tree, walk_tree_lstat};
 use super::*;
 use crate::process::test_dir;
 
@@ -358,6 +358,50 @@ fn walk_tree_sparse_file_uses_blocks() {
     let u = walk_tree(&OsFs, &s(&root), &[]);
     assert_eq!(u.total, lstat_bytes(&path));
     std::fs::remove_dir_all(root).expect("cleanup");
+}
+
+/// The bulk walk (getattrlistbulk on macOS) and the lstat walk agree on every total, top-level
+/// split and tracked subtree, across files, nested dirs, a symlink, hard links within and across
+/// tracked subtrees, a sparse file, an empty file and an unreadable directory.
+#[test]
+fn walk_tree_bulk_matches_lstat_walk() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = test_dir("ss-bulk");
+    write_sized(&root.join("loose.bin"), 3_000);
+    write_sized(&root.join("empty.bin"), 0);
+    write_sized(&root.join("A/x/y/deep.bin"), 70_000);
+    for i in 0..300 {
+        write_sized(&root.join(format!("Wide/f{i:03}.bin")), 1_000 + i * 37);
+    }
+    write_sized(&root.join("Caches/c1.bin"), 20_000);
+    std::fs::hard_link(root.join("Caches/c1.bin"), root.join("A/c1-link.bin")).expect("link");
+    std::fs::hard_link(root.join("A/x/y/deep.bin"), root.join("A/deep-link.bin")).expect("link");
+    std::os::unix::fs::symlink("A/x", root.join("sym")).expect("symlink");
+    let f = std::fs::File::create(root.join("Caches/sparse.img")).expect("create");
+    f.set_len(1 << 30).expect("truncate");
+    drop(f);
+    let locked = root.join("locked");
+    write_sized(&locked.join("hidden.bin"), 50_000);
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o0)).expect("chmod");
+
+    let tracked = [s(&root.join("Caches")), s(&root.join("A")), s(&root.join("A/x"))];
+    let bulk = walk_tree(&OsFs, &s(&root), &tracked);
+    let lstat = walk_tree_lstat(&OsFs, &s(&root), &tracked);
+    assert_eq!(bulk, lstat);
+    assert!(bulk.total > 0 && bulk.tracked.iter().all(|&t| t > 0), "{bulk:?}");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    std::fs::remove_dir_all(root).expect("cleanup");
+}
+
+/// Compares the bulk and lstat walks on a real tree named by `SPECTRA_WALK_COMPARE_ROOT`
+/// (read-only), for checking the bulk walk against a large live directory by hand.
+#[test]
+#[ignore = "walks a real tree named by SPECTRA_WALK_COMPARE_ROOT"]
+fn walk_tree_bulk_matches_lstat_walk_on_a_named_tree() {
+    let Ok(root) = std::env::var("SPECTRA_WALK_COMPARE_ROOT") else { return };
+    let bulk = walk_tree(&OsFs, &root, &[]);
+    let lstat = walk_tree_lstat(&OsFs, &root, &[]);
+    assert_eq!(bulk, lstat);
 }
 
 // Go: TestWalkTreeMissingRoot.
