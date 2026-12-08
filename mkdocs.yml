@@ -82,6 +82,7 @@ nav:
       - Rust port: design/rust-port.md
       - Mobile core API: design/mobile-core-api.md
       - Cutover gate audit: design/cutover-gate.md
+      - Verified answers: design/verified-answers.md
   - Detection:
       - Overview: detection/overview.md
       - Framework signal table: detection/frameworks.md
