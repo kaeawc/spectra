@@ -12,6 +12,8 @@ mod spawn;
 mod subqueue;
 mod sustained;
 mod sustained_service;
+#[cfg(spectra_loom)]
+mod ticker;
 
 use spectra_base::gojson::GoTime;
 

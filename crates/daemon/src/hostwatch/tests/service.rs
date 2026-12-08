@@ -17,7 +17,7 @@ use super::common::{ConstCollector, RunningServer, SequenceCollector, SlowCollec
 use crate::hostwatch::{Collector, FixedSys, KindStat, LimitUsage, Sample, Sampler, Service, ServiceOptions, SpawnState, register_methods};
 use crate::metrics;
 use crate::server::Server;
-use crate::stop::Stop;
+use crate::stop::{Stop, Timer};
 use spectra_base::proc::CancelToken as Token;
 
 fn capture() -> Arc<Capture> {
@@ -194,6 +194,18 @@ fn a_slow_collector_is_never_run_twice_at_once() {
     done.recv_timeout(Duration::from_secs(3)).expect("run stuck").expect("run");
 }
 
+/// A timer whose bounded waits never run out: they end only when their flag rises.
+struct NeverTimesOut;
+
+impl Timer for NeverTimesOut {
+    fn wait(&self, stop: &Stop, d: Duration) -> bool {
+        if !d.is_zero() {
+            stop.wait();
+        }
+        stop.is_stopped()
+    }
+}
+
 // Go: TestServiceCancellationWaitsForStoreWrite.
 #[test]
 fn cancellation_waits_for_the_tick_in_flight() {
@@ -211,9 +223,9 @@ fn cancellation_waits_for_the_tick_in_flight() {
     }));
     let log = capture();
     let svc = Service::new(ServiceOptions {
-        // Long enough that the tick deadline cannot pass before the test stops the service on a
-        // slow runner (#854); the first tick runs at once regardless.
-        interval: Duration::from_secs(10),
+        // The tick's deadline never passes, however slow the runner (#854, #1160): only the
+        // stop below can end the wait for it.
+        timer: Some(Arc::new(NeverTimesOut)),
         logger: Some(log.clone()),
         ..opts(store.clone(), Arc::new(SequenceCollector::new(vec![base_sample(0)])))
     });

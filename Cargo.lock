@@ -932,6 +932,7 @@ dependencies = [
  "kae-spectra-rules",
  "kae-spectra-store",
  "kae-spectra-sys",
+ "loom",
  "regex",
  "saphyr-parser",
  "serde",

@@ -43,6 +43,7 @@ jobs:
       desktop: ${{ steps.scope.outputs.desktop }}
       flow: ${{ steps.scope.outputs.flow }}
       mobile: ${{ steps.scope.outputs.mobile }}
+      concurrency: ${{ steps.scope.outputs.concurrency }}
     steps:
       # A pull request's checkout is its merge commit; its first parent is the base branch. A
       # rename lists both paths (--no-renames), so moving a file the workspace reads counts.
@@ -60,7 +61,7 @@ jobs:
           fi
           if ! scope > scope.txt; then
             echo "::warning::rust-ci-scope.sh failed: running every job"
-            printf 'rust=true\ndesktop=true\nflow=true\nmobile=true\n' > scope.txt
+            printf 'rust=true\ndesktop=true\nflow=true\nmobile=true\nconcurrency=true\n' > scope.txt
           fi
           cat scope.txt
           cat scope.txt >> "$GITHUB_OUTPUT"
@@ -173,13 +174,14 @@ jobs:
       - name: Run each target for 30 s
         run: ./scripts/fuzz.sh 30 kae-spectra-flow
 
-  # The interleaving models (#1224): scripts/concurrency.sh runs each `loom_*` test under
+  # The interleaving models (#1224, #1248): scripts/concurrency.sh runs each `loom_*` test under
   # `--cfg spectra_loom`, where the crate's locks are loom's and loom explores every schedule of
-  # them (today: two racing mobile-core persists). Exhaustive and deterministic, so a failure
-  # reproduces locally with the same command; LOOM_LOG=1 prints the schedule.
+  # them (today: two racing mobile-core persists, and daemon shutdown against the host-watch
+  # ticks). Exhaustive and deterministic, so a failure reproduces locally with the same command;
+  # LOOM_LOG=1 prints the schedule.
   concurrency:
     needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    if: needs.changes.outputs.concurrency == 'true'
     runs-on: ubuntu-latest
     cache-mode: write
     timeout-minutes: 15
