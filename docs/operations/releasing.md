@@ -53,7 +53,10 @@ darwin archives (and `Spectra.app` in the desktop ones) with the hardened runtim
 (`scripts/sign-darwin-archives.sh`), and notarizes them with an App Store
 Connect API key (`scripts/notarize-archives.sh`). notarytool accepts only zip,
 dmg and pkg files, so the binaries go up in one zip; Apple records each
-binary's hash, so the tarballs that ship them are covered. Bare binaries
+binary's hash, so the tarballs that ship them are covered. Once Apple accepts,
+the script staples the ticket to `Spectra.app` (`xcrun stapler staple`, then
+`xcrun stapler validate`), repacks the desktop archives with the stapled app and
+rewrites `SHA256SUMS`; a stapler failure fails the job. Bare binaries
 cannot be stapled, so Gatekeeper checks the ticket online the first time a
 quarantined copy runs. Each signed binary must pass what `spectra
 install-helper --require-signed` checks: a `Developer ID Application`

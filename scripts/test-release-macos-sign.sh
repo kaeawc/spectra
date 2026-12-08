@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Tests the control flow of scripts/sign-darwin-archives.sh,
 # scripts/notarize-archives.sh and scripts/verify-darwin-signature.sh with
-# fake codesign, xcrun, plutil, ditto and spctl on PATH. Runs on Linux and
+# fake codesign, xcrun (notarytool and stapler), plutil, ditto and spctl on PATH. Runs on Linux and
 # macOS; no Apple credentials or network. Real signing is exercised only by
 # the release workflow's codesign job.
 
@@ -20,11 +20,12 @@ mkdir -p "$SHIMS"
 export FAKE_LOG="$WORK/calls.log"
 
 # codesign marks a "binary" by appending a line, so the mark survives tar. A
-# .app bundle is marked in its executable.
+# .app bundle is marked in its executable and in its own seal file; checks read
+# the seal, so a signed executable in an unsigned bundle reads as unsigned.
 cat > "$SHIMS/codesign" <<'EOF'
 #!/usr/bin/env bash
 mark_file() {
-    if [[ -d "$1" ]]; then echo "$1/Contents/MacOS/spectra-desktop"; else echo "$1"; fi
+    if [[ -d "$1" ]]; then echo "$1/Contents/_CodeSignature/seal"; else echo "$1"; fi
 }
 case "$1" in
 --force)
@@ -38,7 +39,14 @@ case "$1" in
         shift
     done
     for f in "$@"; do
-        echo "FAKESIG id=$id runtime=${FAKE_RUNTIME:-1}" >> "$(mark_file "$f")"
+        runtime="${FAKE_RUNTIME:-1}"
+        # FAKE_BUNDLE_RUNTIME overrides FAKE_RUNTIME for .app bundles only.
+        if [[ -d "$f" && -n "${FAKE_BUNDLE_RUNTIME:-}" ]]; then runtime="$FAKE_BUNDLE_RUNTIME"; fi
+        if [[ -d "$f" ]]; then
+            echo "FAKESIG id=$id runtime=$runtime" >> "$f/Contents/MacOS/spectra-desktop"
+            mkdir -p "$f/Contents/_CodeSignature"
+        fi
+        echo "FAKESIG id=$id runtime=$runtime" >> "$(mark_file "$f")"
     done
     ;;
 -dv)
@@ -68,6 +76,19 @@ EOF
 
 cat > "$SHIMS/xcrun" <<'EOF'
 #!/usr/bin/env bash
+if [[ "$1" == stapler ]]; then
+    echo "stapler $2 $3" >> "$FAKE_LOG"
+    case "$2" in
+    staple)
+        [[ "${FAKE_STAPLE_FAIL:-}" != 1 ]] || { echo "Error 65: no ticket for $3" >&2; exit 65; }
+        echo ticket > "$3/Contents/CodeResources.ticket"
+        ;;
+    validate)
+        [[ -f "$3/Contents/CodeResources.ticket" ]] || exit 1
+        ;;
+    esac
+    exit 0
+fi
 [[ "$1" == notarytool ]] || exit 1
 shift
 echo "notarytool $*" >> "$FAKE_LOG"
@@ -213,7 +234,11 @@ cp "$WORK/out" "$WORK/sign.out"
 check "runtime failure is named" pass "$(passes grep -q 'hardened runtime not enabled' "$WORK/sign.out")"
 check "failed sign leaves archives alone" "$before" "$(cat "$D/checksums.txt" "$D/SHA256SUMS")"
 make_dist "$D"
-check "sign fails on a desktop bundle without hardened runtime" fail "$(passes env FAKE_RUNTIME=0 CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
+# FAKE_BUNDLE_RUNTIME=0 turns the hardened runtime off for the bundle signing
+# call alone, so the failure has to come from Spectra.app, not a CLI binary.
+check "sign fails on a desktop bundle without hardened runtime" fail "$(passes env FAKE_BUNDLE_RUNTIME=0 CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
+cp "$WORK/out" "$WORK/sign.out"
+check "bundle runtime failure names the bundle" pass "$(passes grep -q 'FAIL .*Spectra\.app: hardened runtime not enabled' "$WORK/sign.out")"
 check "sign needs CODESIGN_ID" fail "$(passes env CODESIGN_ID= "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D")"
 
 # A release without the desktop app signs the CLI archives alone; one desktop
@@ -273,6 +298,52 @@ make_dist "$D"
 check "unsigned binaries are not uploaded" fail "$(notarize)"
 check "nothing submitted for unsigned" 0 "$(grep -c '^notarytool submit' "$FAKE_LOG" || true)"
 
+# --- stapling ------------------------------------------------------------
+
+make_dist "$D"
+env CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D" >/dev/null 2>&1
+: > "$FAKE_LOG"
+check "stapled notarization passes" pass "$(notarize)"
+log_line() { grep -n "$1" "$FAKE_LOG" | head -n 1 | cut -d: -f1; }
+submit_at="$(log_line '^notarytool submit')"
+staple_at="$(log_line '^stapler staple')"
+validate_at="$(log_line '^stapler validate')"
+if [[ -n "$submit_at" && -n "$staple_at" && -n "$validate_at" && "$submit_at" -lt "$staple_at" && "$staple_at" -lt "$validate_at" ]]; then
+    check "staple runs after notarization, then validate" ok ok
+else
+    check "staple runs after notarization, then validate" ok "submit=$submit_at staple=$staple_at validate=$validate_at"
+fi
+check "both desktop apps stapled" 2 "$(grep -c '^stapler staple .*/Spectra.app$' "$FAKE_LOG")"
+check "both desktop apps validated" 2 "$(grep -c '^stapler validate .*/Spectra.app$' "$FAKE_LOG")"
+check "CLI binaries are never stapled" 0 "$(grep '^stapler' "$FAKE_LOG" | grep -c '/bin/' || true)"
+check "only apps are stapled" 4 "$(grep -c '^stapler' "$FAKE_LOG")"
+for arch in arm64 amd64; do
+    # The ticket is in the packaged archive, so staple ran before packaging.
+    check "$arch archive carries the stapled app" 1 "$(tar -tzf "$D/spectra-desktop_${TAG}_darwin_${arch}.tar.gz" | grep -c 'Spectra.app/Contents/CodeResources.ticket')"
+    check "$arch CLI archive has no ticket" 0 "$(tar -tzf "$D/spectra_${TAG}_darwin_${arch}.tar.gz" | grep -c 'ticket' || true)"
+done
+check "stapled archives keep their layout" "README.md Spectra.app" "$(mkdir -p "$X/stapled" && tar -xzf "$D/spectra-desktop_${TAG}_darwin_arm64.tar.gz" -C "$X/stapled" && cd "$X/stapled/spectra-desktop_${TAG}_darwin_arm64" && echo *)"
+check "no AppleDouble entries after stapling" 0 "$(tar -tzf "$D/spectra-desktop_${TAG}_darwin_arm64.tar.gz" | grep -c '/\._' || true)"
+check "checksums rewritten after stapling" pass "$(passes sh -c "cd '$D' && shasum -a 256 -c checksums.txt")"
+check "SHA256SUMS rewritten after stapling" pass "$(passes cmp "$D/SHA256SUMS" "$D/checksums.txt")"
+
+make_dist "$D"
+env CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D" >/dev/null 2>&1
+before="$(cat "$D/checksums.txt"; cat "$D"/spectra-desktop_*.tar.gz | shasum)"
+: > "$FAKE_LOG"
+check "stapler failure fails the run" fail "$(notarize FAKE_STAPLE_FAIL=1)"
+cp "$WORK/out" "$WORK/staple.out"
+check "stapler failure is named" pass "$(passes grep -q 'could not staple the notarization ticket to spectra-desktop_.*/Spectra.app' "$WORK/staple.out")"
+check "failed staple leaves archives alone" "$before" "$(cat "$D/checksums.txt"; cat "$D"/spectra-desktop_*.tar.gz | shasum)"
+check "stapler failure is retried" 3 "$(grep -c '^stapler staple' "$FAKE_LOG")"
+
+# CLI archives alone have nothing to staple.
+make_dist "$D"
+env CODESIGN_ID=ABC123 "$BASH_BIN" "$HERE/sign-darwin-archives.sh" "$TAG" "$D" >/dev/null 2>&1
+: > "$FAKE_LOG"
+check "CLI-only notarization passes" pass "$(passes env NOTARY_KEY_PATH=/tmp/key.p8 NOTARY_KEY_ID=KEYID "$BASH_BIN" "$HERE/notarize-archives.sh" "$D"/spectra_"$TAG"_darwin_*.tar.gz)"
+check "CLI-only run staples nothing" 0 "$(grep -c '^stapler' "$FAKE_LOG" || true)"
+
 # --- release-darwin-targets.sh ------------------------------------------
 
 check "CLI archives list their three binaries" "/s/bin/spectra /s/bin/spectra-mcp /s/bin/spectra-helper" \
@@ -301,7 +372,13 @@ check "bundle is assessed as an app to run" 1 "$(grep -c -- '--type execute' "$F
 : > "$FAKE_LOG"
 "$BASH_BIN" "$HERE/verify-darwin-signature.sh" --notarized "$B/signed" >/dev/null
 check "binary is assessed as an install" 1 "$(grep -c -- '--type install' "$FAKE_LOG")"
-check "verify unsigned bundle" fail "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" "$B/Spectra.app" "$B/unsigned")"
+# A signed binary inside an unsigned bundle: only the bundle is at fault.
+mkdir -p "$B/Unsigned.app/Contents/MacOS"
+echo desktop > "$B/Unsigned.app/Contents/MacOS/spectra-desktop"
+codesign --force --timestamp --options runtime --sign ABC123 "$B/Unsigned.app/Contents/MacOS/spectra-desktop"
+check "verify unsigned bundle" fail "$(passes "$BASH_BIN" "$HERE/verify-darwin-signature.sh" "$B/Spectra.app" "$B/Unsigned.app")"
+cp "$WORK/out" "$WORK/verify.out"
+check "unsigned bundle is named" pass "$(passes grep -q "FAIL $B/Unsigned.app: not signed" "$WORK/verify.out")"
 check "verify not notarized" fail "$(passes env "FAKE_SPCTL_SOURCE=Unnotarized Developer ID" "$BASH_BIN" "$HERE/verify-darwin-signature.sh" --notarized "$B/signed")"
 
 exit "$fail"
