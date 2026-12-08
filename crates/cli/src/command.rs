@@ -119,6 +119,7 @@ pub const COMMANDS: &[&Command] = &[
     &crate::alerts::COMMAND,
     &crate::anomalies::COMMAND,
     &crate::baseline::COMMAND,
+    #[cfg(feature = "rules")]
     &crate::bisect::COMMAND,
     &crate::cache::COMMAND,
     &crate::capabilities::COMMAND,
@@ -130,6 +131,7 @@ pub const COMMANDS: &[&Command] = &[
     &crate::diff::COMMAND,
     &crate::dispatch::VERSION,
     &crate::du::COMMAND,
+    #[cfg(feature = "rules")]
     &crate::fleet::COMMAND,
     &crate::fswatch::COMMAND,
     &crate::help::COMMAND,
@@ -138,6 +140,7 @@ pub const COMMANDS: &[&Command] = &[
     &crate::inspect::COMMAND,
     &crate::inspect::LIST,
     &crate::install_helper::COMMAND,
+    #[cfg(feature = "rules")]
     &crate::issues::COMMAND,
     &crate::jvm::COMMAND,
     &crate::lineage::COMMAND,
@@ -159,7 +162,9 @@ pub const COMMANDS: &[&Command] = &[
     &crate::pressure::COMMAND,
     &crate::procdiag::COMMAND,
     &crate::process::COMMAND,
+    #[cfg(feature = "rules")]
     &crate::reconcile::COMMAND,
+    #[cfg(feature = "rules")]
     &crate::rules::COMMAND,
     &crate::runtime::COMMAND,
     &crate::schedule::COMMAND,

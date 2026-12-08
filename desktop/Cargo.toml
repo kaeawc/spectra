@@ -18,6 +18,7 @@ rune-kit = { git = "https://github.com/anomalyco/rune", rev = "abfa9dbb48d365445
 # and the host collectors' types it answers in. Their dependencies resolve against the root
 # workspace, which excludes desktop/.
 # Without `db`: the desktop has no `spectra db` view, so tokio-postgres stays out of its graph.
+# Without `rules`: no rules, fleet, bisect, reconcile or issues commands, so CEL stays out too.
 kae-spectra = { path = "../crates/cli", default-features = false }
 kae-spectra-host = { path = "../crates/host" }
 # The macOS inspection types (bundles, startup items, launchd jobs, the unified log, Time
@@ -29,8 +30,9 @@ kae-spectra-jvm = { path = "../crates/jvm" }
 # The stored-history types the command layer answers in: snapshot rows, a snapshot diff, memory
 # anomalies and the timeline. Without `db`, as the command layer is built here.
 kae-spectra-store = { path = "../crates/store", default-features = false }
-# The ranked "what's wrong" report the command layer answers in.
-kae-spectra-rules = { path = "../crates/rules" }
+# The ranked "what's wrong" report the command layer answers in. Without `rules`, as the command
+# layer is built here: no CEL rule catalog, so antlr4rust's bit-set, bit-vec and nom stay out (#859).
+kae-spectra-rules = { path = "../crates/rules", default-features = false }
 # The seams a command-layer call runs on (its subprocess runner, sleeper and environment), which
 # the desktop wraps so a reading stops at its deadline or when the app quits.
 kae-spectra-base = { path = "../crates/base" }

@@ -6,13 +6,12 @@ use std::io::{self, Write};
 
 use spectra_rules::fleet::{self, DriftCell, FleetFinding, HostSnapshot, SymptomRollup};
 use spectra_rules::rules::{self as rules, Rule};
-use spectra_store::snapshot::Snapshot;
-use spectra_store::snapshotquery;
 use spectra_store::store::{self, Db, HostRow};
 
 use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
+use crate::storeutil::{decode_snapshot, open_store};
 
 /// One `spectra fleet` subcommand.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -77,23 +76,11 @@ pub fn catalog(ctx: &Ctx) -> Vec<Rule> {
     rules::builtins(&seams(ctx))
 }
 
-/// Go's `store.DefaultPath` and `store.Open` with the loaders' error texts.
-pub(crate) fn open_store(ctx: &Ctx) -> Result<Db, String> {
-    let path = store::default_path(ctx.env.as_ref()).map_err(|e| format!("resolve store path: {e}"))?;
-    Db::open(&ctx.local.path(&path)).map_err(|e| format!("open store {}: {e}", path.display()))
-}
-
 /// The latest stored snapshot JSON for `machine_uuid`: `Ok(None)` when none is stored.
 pub(crate) fn latest_snapshot_json(db: &Db, machine_uuid: &str) -> Result<Option<Vec<u8>>, store::Error> {
     let snaps = db.list_snapshots(machine_uuid)?;
     let Some(first) = snaps.first() else { return Ok(None) };
     Ok(Some(db.get_snapshot_json(&first.id)?.unwrap_or_default()))
-}
-
-/// Go's `json.Unmarshal` of a stored blob into a `snapshot.Snapshot`.
-pub(crate) fn decode_snapshot(raw: &[u8]) -> Result<Snapshot, String> {
-    snapshotquery::decodes_as_snapshot(raw)?;
-    snapshotquery::decode::<Snapshot>(raw)
 }
 
 /// Go's `defaultFleetLoader`: each stored host with its latest snapshot.

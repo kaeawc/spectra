@@ -19,6 +19,7 @@ use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
 use crate::snapshot::RulesLiveOptions;
+use crate::storeutil::encode;
 
 #[cfg(test)]
 mod tests;
@@ -94,7 +95,7 @@ pub fn load_stored_snapshot(ctx: &Ctx, id: &str) -> Result<Snapshot, String> {
         Ok(None) => return Err(format!("snapshot {q} has no JSON blob (taken before this version)")),
         Err(e) => return Err(format!("snapshot {q}: {e}")),
     };
-    crate::fleet::decode_snapshot(&raw).map_err(|e| format!("unmarshal snapshot {q}: {e}"))
+    crate::storeutil::decode_snapshot(&raw).map_err(|e| format!("unmarshal snapshot {q}: {e}"))
 }
 
 /// Go's `attachCLIHistory`: saves the snapshot's JVM and open-fd samples and loads their recent
@@ -254,11 +255,6 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     }
     let _ = write_findings(cli.stdout, &report.findings);
     0
-}
-
-/// Go's `json.NewEncoder` with `SetIndent("", "  ")`.
-pub(crate) fn encode<T: serde::Serialize + ?Sized>(w: &mut dyn Write, v: &T) -> Result<(), spectra_base::gojson::Error> {
-    spectra_base::gojson::Encoder { indent: true, escape_html: true }.encode(w, v)
 }
 
 /// Go's `printFindings`.

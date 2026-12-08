@@ -7,6 +7,7 @@ pub mod alerts;
 pub mod anomalies;
 pub mod api;
 pub mod baseline;
+#[cfg(feature = "rules")]
 pub mod bisect;
 pub mod cache;
 pub mod capabilities;
@@ -20,6 +21,7 @@ pub mod diff;
 pub mod dispatch;
 pub mod du;
 pub mod flags;
+#[cfg(feature = "rules")]
 pub mod fleet;
 pub mod fswatch;
 pub mod help;
@@ -27,6 +29,7 @@ pub mod idle;
 pub mod impact;
 pub mod inspect;
 pub mod install_helper;
+#[cfg(feature = "rules")]
 pub mod issues;
 pub mod jsonerror;
 pub mod jvm;
@@ -46,8 +49,10 @@ pub mod power;
 pub mod pressure;
 pub mod procdiag;
 pub mod process;
+#[cfg(feature = "rules")]
 pub mod reconcile;
 pub mod reports;
+#[cfg(feature = "rules")]
 pub mod rules;
 pub mod runtime;
 pub mod schedule;
@@ -58,6 +63,7 @@ pub mod snapshot;
 pub mod spawns;
 pub mod startup;
 pub mod storage;
+pub mod storeutil;
 pub mod symbolicate;
 pub mod system;
 pub mod tabwriter;

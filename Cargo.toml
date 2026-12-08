@@ -34,7 +34,8 @@ spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", versi
 spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0", default-features = false }
 spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
 spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", version = "0.3.0" }
-spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0" }
+# Without default features: members that need the rule catalog, fleet and issues ask for `rules`.
+spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0", default-features = false }
 spectra-flow = { package = "kae-spectra-flow", path = "crates/flow", version = "0.3.0" }
 spectra-netcore = { package = "kae-spectra-netcore", path = "crates/netcore", version = "0.3.0" }
 spectra-intel = { package = "kae-spectra-intel", path = "crates/intel", version = "0.3.0" }

@@ -80,14 +80,14 @@ pub fn nearest_snapshot(crash_at: &IpsTime, rows: &[SnapshotRow], window: GoDura
 
 /// Go's `openStoreDB`.
 fn open_store(ctx: &Ctx) -> Result<Db, String> {
-    crate::fleet::open_store(ctx)
+    crate::storeutil::open_store(ctx)
 }
 
 /// Go's `storeSnapshotRows`: the host's name and its snapshots.
 fn snapshot_rows(ctx: &Ctx, host: &str) -> Result<(String, Vec<SnapshotRow>), String> {
     let db = open_store(ctx)?;
     let hosts = db.list_hosts().map_err(|e| format!("list hosts: {e}"))?;
-    let hr = crate::bisect::resolve_host(&hosts, host)?;
+    let hr = crate::storeutil::resolve_host(&hosts, host)?;
     let rows = db.list_snapshots(&hr.machine_uuid).map_err(|e| format!("list snapshots: {e}"))?;
     Ok((hr.hostname, rows))
 }
@@ -96,7 +96,7 @@ fn snapshot_rows(ctx: &Ctx, host: &str) -> Result<(String, Vec<SnapshotRow>), St
 fn full_snapshot(ctx: &Ctx, id: &str) -> Result<Snapshot, String> {
     let db = open_store(ctx)?;
     let data = db.get_snapshot_json(id).map_err(|e| e.to_string())?.unwrap_or_default();
-    crate::fleet::decode_snapshot(&data)
+    crate::storeutil::decode_snapshot(&data)
 }
 
 /// Runs `opts` (Go's `runCrashStateWithDeps` without the printing). Errors are Go's stderr line.

@@ -14,7 +14,7 @@ doctest = false
 
 [dependencies]
 # Match expressions: cel-go's grammar, macros and evaluation, without chrono/regex/base64.
-cel = { workspace = true }
+cel = { workspace = true, optional = true }
 # The electron release table's dates and the trend rules' sample ages.
 jiff = { workspace = true }
 # Build-file scans (Go regexp syntax) and CEL's `matches`.
@@ -32,6 +32,13 @@ spectra-jvm = { workspace = true }
 spectra-macos = { workspace = true }
 # The snapshot model rules evaluate, and its history and duration helpers.
 spectra-store = { workspace = true }
+
+[features]
+default = ["rules"]
+# The rule catalog (CEL match expressions), the fleet rollups and persisted issues. The desktop
+# builds without it: it only needs the "what's wrong" report types, and CEL's antlr4rust tree
+# would duplicate bit-set, bit-vec and nom in its graph (#859).
+rules = ["dep:cel"]
 
 [lints]
 workspace = true

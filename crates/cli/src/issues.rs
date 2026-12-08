@@ -14,7 +14,8 @@ use crate::api::{Cli, Ctx};
 use crate::command::Command;
 use crate::flags::FlagSet;
 use crate::process::truncate;
-use crate::rules::{CatalogOptions, encode};
+use crate::rules::CatalogOptions;
+use crate::storeutil::encode;
 
 #[cfg(test)]
 mod tests;
