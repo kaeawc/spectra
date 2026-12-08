@@ -9,6 +9,7 @@ kani crates/protocol/src/framing.rs
 kani crates/flow/src/tls.rs
 kani crates/flow/src/quic.rs
 kani crates/flow/src/dns.rs
+kani crates/flow/src/bytes.rs
 file scripts/check-frozen-properties.sh
 file .github/workflows/frozen-properties.yml
 file scripts/kani.sh
