@@ -152,7 +152,8 @@ impl Engine {
     /// Writes the report at `now_micros` to the store as a `mobile` snapshot and reconciles its
     /// findings with the store's issues; returns the touched issue ids. Fails when no store path
     /// was configured, or with [`MobileError::InvalidTimestamp`] (writing nothing) when
-    /// `now_micros` is not later than this engine's last successful persist. With
+    /// `now_micros` is not later than this engine's last successful persist, or when a snapshot at
+    /// `now_micros` is already stored for this device. With
     /// [`EngineConfig::keep_snapshots`], then deletes this device's older `mobile` snapshots; a
     /// failure there is a [`MobileError::Store`] after the snapshot was saved, and the next
     /// persist prunes again.
