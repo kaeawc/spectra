@@ -55,6 +55,17 @@ impl Capabilities {
             packet_capture: cfg!(feature = "tier-developer"),
         }
     }
+
+    /// What this build offers now: [`Capabilities::compiled`], less tracker attribution when
+    /// the embedded dataset failed to load (its error is in [`IntelInfo::load_error`]).
+    pub fn current() -> Capabilities {
+        Capabilities::with_intel(crate::engine::intel_info().as_ref())
+    }
+
+    pub(crate) fn with_intel(intel: Option<&IntelInfo>) -> Capabilities {
+        let c = Capabilities::compiled();
+        Capabilities { trackers: c.trackers && intel.is_some_and(|i| i.load_error.is_none()), ..c }
+    }
 }
 
 /// How an [`crate::Engine`] is set up. Sizes are `u32` (UniFFI has no `usize`).
@@ -322,6 +333,11 @@ pub struct Stats {
 pub struct IntelInfo {
     pub dataset_version: String,
     pub attribution: String,
+    /// Why the embedded dataset did not load (a build defect); `None` when it did. Then no
+    /// tracker is attributed and [`Capabilities::trackers`] is false. Omitted from the report
+    /// JSON when `None`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub load_error: Option<String>,
 }
 
 /// A serializable summary ([`crate::Engine::report_json`] is its JSON text).

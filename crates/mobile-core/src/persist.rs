@@ -7,7 +7,10 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicI64, Ordering};
 
+use jiff::Timestamp;
+use spectra_base::clock::Clock;
 use spectra_base::gojson::GoTime;
 use spectra_store::store::{AppInput, Db, FindingInput, Options, SnapshotInput};
 
@@ -15,6 +18,24 @@ use crate::types::{AppMetadata, Finding, MobileError, Report};
 
 /// The snapshot kind mobile snapshots are stored under.
 pub const SNAPSHOT_KIND: &str = "mobile";
+
+/// The store's clock: the `now_micros` the shell passed to the persist in progress, so issue
+/// timestamps agree with the report's. [`crate::Engine::persist`] sets it under its persist lock
+/// before each save.
+#[derive(Debug, Default)]
+pub(crate) struct PersistClock(AtomicI64);
+
+impl PersistClock {
+    pub(crate) fn set(&self, micros: u64) {
+        self.0.store(i64::try_from(micros).unwrap_or(i64::MAX), Ordering::SeqCst);
+    }
+}
+
+impl Clock for PersistClock {
+    fn now(&self) -> Timestamp {
+        Timestamp::from_microsecond(self.0.load(Ordering::SeqCst)).unwrap_or(Timestamp::UNIX_EPOCH)
+    }
+}
 
 pub(crate) fn open(path: &str, opts: Options) -> Result<Db, MobileError> {
     if path.is_empty() {
@@ -57,7 +78,7 @@ pub(crate) fn save(
         ..SnapshotInput::default()
     };
     let findings: Vec<FindingInput> = report.findings.iter().map(finding_input).collect();
-    db.save_snapshot_and_upsert_issues(&snap, device_id, &findings).map_err(|e| MobileError::Store(e.to_string()))
+    db.save_snapshot_and_refresh_issues(&snap, device_id, &findings).map_err(|e| MobileError::Store(e.to_string()))
 }
 
 /// The id [`save`] gives the snapshot of `device_id`'s report generated at `micros`.

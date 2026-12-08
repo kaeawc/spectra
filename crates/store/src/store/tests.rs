@@ -336,6 +336,22 @@ fn upsert_issues_new_and_refresh() {
 }
 
 #[test]
+fn refresh_issues_updates_the_open_message_but_plain_upsert_keeps_it() {
+    let db = open_test_db();
+    let snap = sample_input();
+    let first = [finding("rule-A", "S1", "medium", "first text", "")];
+    let ids = db.save_snapshot_and_upsert_issues(&snap, "TEST-UUID-1234", &first).expect("save");
+    let later = [finding("rule-A", "S1", "medium", "better text", "")];
+    assert_eq!(db.upsert_issues("TEST-UUID-1234", &snap.id, &later).expect("plain"), ids);
+    assert_eq!(db.list_issues("TEST-UUID-1234", "").expect("list")[0].message, "first text");
+    let mut next = sample_input();
+    next.id = format!("{}-2", snap.id);
+    assert_eq!(db.save_snapshot_and_refresh_issues(&next, "TEST-UUID-1234", &later).expect("refresh"), ids);
+    let rows = db.list_issues("TEST-UUID-1234", "").expect("list");
+    assert_eq!((rows.len(), rows[0].message.as_str()), (1, "better text"));
+}
+
+#[test]
 fn list_issues_filter_by_status() {
     let db = open_test_db();
     let snap = seed_snapshot(&db);
