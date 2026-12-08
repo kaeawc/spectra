@@ -283,10 +283,12 @@ See the Electron and Flutter tests in `crates/macos/src/detect/tests.rs` for the
 ## Frozen properties
 
 Agents may write proofs and harnesses but not change what is proved. `verification/frozen.txt`
-lists the frozen files, one `<mode> <path>` per line: `kani` freezes the assert, assume, proof,
-unwind, stub and `kani::any` lines of the file's `#[cfg(kani)]` block, `file` freezes a whole
-file (a TLA+ spec and its config). `scripts/check-frozen-properties.sh <base> [head]` fails when
+lists the frozen files, one `<mode> <path>` per line: `kani` freezes each `#[cfg(kani)]` block of
+the file whole, from the attribute to its closing brace, compared with whitespace normalised;
+`file` freezes a whole file (a TLA+ spec and its config, the check script and its workflow, and
+the Kani runner and its workflow). `scripts/check-frozen-properties.sh <base> [head]` fails when
 a frozen region differs between the two refs or an entry is dropped from the manifest; adding
-entries or harnesses in new files is free. The owner approves a deliberate change by applying
-the `property-change-approved` label to the PR, which the `frozen-properties` workflow reads. The
+entries or harnesses in new files is free. The `frozen-properties` workflow runs the script as it
+is at the PR's base commit, so a PR cannot weaken the check it is judged by. The owner approves a
+deliberate change by applying the `property-change` label to the PR, which the workflow reads. The
 script's test is `scripts/test-check-frozen-properties.sh`.

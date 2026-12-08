@@ -1,10 +1,15 @@
 # Frozen property files (#1229): what a proof or model checker asserts is the owner's to change.
 # One entry per line: `<mode> <path>`. Agents may add harnesses and proofs, but a PR that changes
 # a frozen region, or drops an entry here, fails `scripts/check-frozen-properties.sh` unless it
-# carries the owner-applied label `property-change-approved`.
+# carries the owner-applied label `property-change`.
 #
-#   kani  the assert, assume, proof, unwind and stub lines of the file's `#[cfg(kani)]` block
-#   file  the whole file (TLA+ specs and their configs)
+#   kani  every `#[cfg(kani)]` block of the file, whole, whitespace-normalised
+#   file  the whole file (TLA+ specs and their configs, the check and the Kani runner)
 kani crates/protocol/src/framing.rs
 kani crates/flow/src/tls.rs
 kani crates/flow/src/quic.rs
+kani crates/flow/src/dns.rs
+file scripts/check-frozen-properties.sh
+file .github/workflows/frozen-properties.yml
+file scripts/kani.sh
+file .github/workflows/kani.yml

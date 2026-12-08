@@ -2,8 +2,10 @@ name: Frozen properties
 
 # Property files are frozen (#1229): agents may write proofs and harnesses but not change what is
 # proved. verification/frozen.txt lists the files; scripts/check-frozen-properties.sh fails the
-# check when a PR changes one (or drops an entry) unless the owner applied the
-# `property-change-approved` label, which is the sign-off. Read-only: no write token, no secrets.
+# check when a PR changes one (or drops an entry) unless the owner applied the `property-change`
+# label, which is the sign-off. The script runs as it is at the base commit, so a PR cannot weaken
+# the check it is judged by (the script and this workflow are frozen `file` entries too).
+# Read-only: no write token, no secrets.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -32,5 +34,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PROPERTY_CHANGE_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'property-change-approved') && '1' || '0' }}
-        run: ./scripts/check-frozen-properties.sh "$BASE_SHA" "$HEAD_SHA"
+          PROPERTY_CHANGE_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'property-change') && '1' || '0' }}
+        run: |
+          if ! git cat-file -e "$BASE_SHA":scripts/check-frozen-properties.sh 2>/dev/null; then
+            echo "no check script at the base commit: nothing is frozen yet"
+            exit 0
+          fi
+          git show "$BASE_SHA":scripts/check-frozen-properties.sh | bash -s -- "$BASE_SHA" "$HEAD_SHA"
