@@ -318,7 +318,14 @@ fn on_shutdown_runs_before_drain() {
             let _ = cancel.send(());
             (start, c)
         };
-        let (result, (start, c)) = tokio::join!(server, client);
+        tokio::pin!(server);
+        // A server that stops before the handler starts (a failed bind, say) fails the test
+        // instead of leaving the client retrying the connect forever.
+        let (start, c) = tokio::select! {
+            r = &mut server => panic!("the server stopped before the handler started: {:?}", r.err()),
+            v = client => v,
+        };
+        let result = server.await;
         // On the paused clock: read inside the runtime.
         (result, start.elapsed(), c)
     });
