@@ -98,3 +98,41 @@ impl<'a> Reader<'a> {
 pub(crate) fn u16_list(b: &[u8]) -> Vec<u16> {
     b.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c)).collect()
 }
+
+/// Kani proofs (`scripts/kani.sh kae-spectra-flow`); compiled only under `cargo kani`.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// `Reader::varint` never panics on any input of up to 9 bytes. When it returns `Some(v)`
+    /// the bytes consumed are 1, 2, 4 or 8 per the two prefix bits of the first byte, and `v`
+    /// is the RFC 9000 section 16 value: the remaining bits of those bytes read big-endian with
+    /// the prefix bits masked off. The reference is written out inline. No stubs. Unwind 10
+    /// covers the fold over at most 8 bytes.
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn varint_matches_rfc_9000_16() {
+        const N: usize = 9;
+        let bytes: [u8; N] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= N);
+        let input = &bytes[..len];
+        let mut r = Reader::new(input);
+        if let Some(v) = r.varint() {
+            let expected_len = match input[0] >> 6 {
+                0 => 1,
+                1 => 2,
+                2 => 4,
+                _ => 8,
+            };
+            assert!(r.position() == expected_len);
+            let mut reference = u64::from(input[0] & 0x3f);
+            let mut i = 1;
+            while i < expected_len {
+                reference = (reference << 8) | u64::from(input[i]);
+                i += 1;
+            }
+            assert!(v == reference);
+        }
+    }
+}
