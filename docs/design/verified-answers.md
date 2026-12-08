@@ -37,13 +37,18 @@ on was encoded exactly. One unsupported rule that could affect the query makes t
 interface or address family that the query pins) may be skipped, and the answer lists what was
 skipped and why.
 
-Verified answers read what Spectra already collects. They add no new collection, no new privileges
-and no network access, so the [threat model](threat-model.md) is unchanged: the helper's existing
-read-only `helper.firewall.rules` is still the only privileged input.
+Verified answers read what Spectra already collects, with one exception: reachability (below) needs
+pf state the helper does not return today (pf enabled or disabled, anchor contents, a source for
+`set skip`). Each is a new narrow, read-only helper method and is listed in the reachability section.
+They add no new privilege class and no network access, but they do widen the helper's surface, so
+the [threat model](threat-model.md) and [privileged helper](privileged-helper.md) pages are updated
+in the PR that adds them. Whether to add them is an **owner decision** (see the reachability
+section). Rule-set lint, privacy queries and service graphs need no new collection.
 
 ## The questions
 
-Five features, one per child issue of #1217. Four use a solver; the service-graph checks do not.
+Four features, one per child issue of #1217 that this page covers. Two use a solver (rule-set lint,
+reachability); the privacy queries and the service-graph checks do not.
 
 ### 1. Rule-set lint ([#1231](https://github.com/kaeawc/spectra/issues/1231))
 
@@ -82,11 +87,27 @@ contradict one another, in `crates/rules` CEL/YAML rules and user rule files
 
 "Can any process signed by X reach `host:port`?", for every possible packet. Witness: a packet.
 
-- **Inputs already collected:** pf rules from `helper.firewall.rules`, the application firewall
-  state, and per-app declared hosts (`DeclaredHost` in `crates/mobile-core`: Android network security
-  config domains and iOS ATS exception domains, with `include_subdomains` and `cleartext_allowed`).
-  Note the helper currently returns the rules only as text (`raw_rules`), so this feature owns a pf
-  parser that turns it into a typed rule list, and fails `unsupported` on text it does not parse.
+- **Inputs already collected:** the main ruleset from `helper.firewall.rules`, which runs only
+  `pfctl -s rules` (`crates/helper/src/methods.rs`) and returns it as text (`raw_rules`); the
+  application firewall state; and per-app declared hosts (`DeclaredHost` in `crates/mobile-core`:
+  Android network security config domains and iOS ATS exception domains, with `include_subdomains`
+  and `cleartext_allowed`). This feature owns a pf parser that turns the text into a typed rule list
+  and fails `unsupported` on text it does not parse.
+- **Inputs that are not collected today** (each would be a new narrow, read-only helper method,
+  validated like the existing ones; none exists yet):
+  - *pf enabled or disabled* (`pfctl -s info`, the `Status:` line). Without it a disabled pf with
+    block rules loaded would yield a wrong `proved`. Mandatory: no pf state, no answer.
+  - *Anchor rules* (`pfctl -s rules -a <anchor>`) and the anchor list (`pfctl -s Anchors -a <parent>`,
+    recursive) so wildcard anchors can be enumerated. Stock macOS loads `anchor "com.apple/*"`;
+    without enumeration every `network reach` on a default Mac is `unsupported`.
+  - *`set skip on <if>`* is not part of `pfctl -s rules` output. A read-only source (for example
+    `pfctl -s Interfaces -v`) has not been confirmed and must be checked on a lab host before
+    implementation. Until one is confirmed, reachability cannot rule out a skipped interface and
+    reports `unsupported` for queries whose packet could use an interface other than loopback.
+  - **Owner decision needed:** add these helper methods (recommended; they are read-only `pfctl -s`
+    calls), or ship reachability with the limitation stated plainly: on a default Mac, and wherever
+    pf state is unreadable, `network reach` returns `unsupported`. Until the owner decides, this page
+    plans for the methods.
 - **Encoding:** pure SAT over a bit-blasted packet header: direction (1), address family (1), protocol
   (8), source and destination address (32 or 128 bits), ports (16 each), interface (index into the
   interfaces named in the rules), TCP flags and state-relevance bit. Each rule is a predicate over
@@ -103,11 +124,12 @@ contradict one another, in `crates/rules` CEL/YAML rules and user rule files
   | Non-`quick` rules | Encoded (last match wins). |
   | Tables (`<name>` with literal addresses and CIDRs) | Encoded by expansion into an address disjunction. A table filled at runtime (`persist`, `pfctl -t ... -T add`, or a file we cannot read) is `unsupported`. |
   | Macros | Already expanded in `pfctl -sr` output, so seen as literals. |
-  | Anchors | Encoded when the helper reports the anchor's rules (`pfctl -sr -a <anchor>`) and the anchor is a plain `anchor "name"` with no `on`/`proto`/address filter on the anchor line, evaluated at its position. A filtered anchor, a wildcard anchor (`anchor "x/*"`), or an anchor whose rules we could not read is `unsupported`. |
+  | pf disabled | Needs the new `pfctl -s info` input. If pf is disabled, every packet passes regardless of loaded rules; if its state is unknown, `unsupported`. |
+| Anchors | Needs the new anchor inputs. Encoded when the anchor's rules were read (`pfctl -s rules -a <anchor>`) and the anchor line has no `on`/`proto`/address filter, evaluated at its position. A wildcard (`anchor "com.apple/*"`) is encoded when every child was enumerated and read. A filtered anchor, or any anchor whose rules were not read, is `unsupported`. Without the new methods all anchors are `unsupported`. |
   | `keep state`, `no state`, `flags` | Packet-level only: we model whether a packet *may be admitted*, not connection state. Rules whose verdict depends on state (`flags S/SA` with `keep state` on a reply path) make a query about a reply packet `unsupported`; queries about the initiating packet are exact. |
   | `rdr`, `nat`, `binat`, `af-to`, `route-to`, `reply-to`, `dup-to`, `divert-to` | `unsupported` (they rewrite or reroute the packet). A query is `unsupported` if any such rule can match a packet of that query. |
   | `user`/`group` match, `os`, `tag`/`tagged`, `label` conditions | `unsupported` where the condition can change the verdict (`label` alone does not). |
-  | `set skip on`, `scrub`/`match`, `antispoof` | `antispoof` and `set skip` expanded to their equivalent rules; others `unsupported` if they affect the verdict. |
+  | `set skip on`, `scrub`/`match`, `antispoof` | `set skip` is not in `pfctl -s rules`, so it is `unsupported` unless a read-only source is confirmed (see inputs). `antispoof` is expanded to its equivalent rules, which appear in the listing; `scrub`/`match` are `unsupported` if they affect the verdict. |
   | Hostnames in rules (resolved at load) | Already resolved to addresses in the loaded rule listing; if the listing keeps a name, `unsupported`. |
   | Application firewall (macOS ALF) | Encoded as a per-application allow/deny on the signing identity, intersected with pf. Only the documented states (off, on, block-all, per-app allow) are modelled. |
   | Declared hosts (ATS / network security config) | Encoded as an allow-list over the hostname for the cleartext and TLS verdict; wildcard subdomains per `include_subdomains`. |
@@ -226,7 +248,7 @@ Data from the crates.io API and each repository, read 2026-12-08.
 
 | Option | Kind | Version, last release | Licence | Direct deps (normal) | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| [batsat](https://docs.rs/crate/batsat) ([repo](https://github.com/c-cube/batsat)) | CDCL SAT (MiniSat port); assumptions, unsat cores, DRAT output | 0.6.0, 2025-01-20; repo commit 2026-05 | MIT | `bit-vec`; `log` optional | **Recommended.** In the allow list; tiny. |
+| [batsat](https://docs.rs/crate/batsat) ([repo](https://github.com/c-cube/batsat)) | CDCL SAT (MiniSat port); assumptions, unsat cores, DRAT output | 0.6.0, 2025-01-20; repo commit 2026-05 | MIT | `bit-vec`; `log` optional | **Recommended solver.** Licence allowed; duplicate `bit-vec` needs an owner decision (below). |
 | [varisat](https://docs.rs/crate/varisat) ([repo](https://github.com/jix/varisat)) | CDCL SAT; incremental, proofs, checker | 0.2.2, 2020-09-09; last repo commit 2022-11 | MIT/Apache-2.0 | about 12 (`anyhow`, `serde`, `partial_ref`, `vec_mut_scan`, ...) | Allowed licence, but unmaintained for years and a larger tree. Fallback only. |
 | [splr](https://docs.rs/crate/splr) ([repo](https://github.com/shnarazk/splr)) | CDCL SAT, modern heuristics | 0.19.0, 2026-08-22 | **MPL-2.0** | `bitflags` | Active, but MPL-2.0 is not on the allow list. Using it needs an owner exception in `deny.toml`; not recommended. |
 | [rustsat](https://docs.rs/crate/rustsat) ([repo](https://github.com/chrjabs/rustsat)) | Encodings and an interface to external solvers | 0.7.5, 2026-01-30 | MIT | many | A toolbox; its useful solvers are C/C++ bindings. Skipped. |
@@ -244,9 +266,11 @@ record the result; a failure there reopens this decision.
 
 ### Recommendation: `batsat`
 
-- **Policy fit.** MIT is on the allow list. The only normal dependency is `bit-vec` (MIT/Apache-2.0
-  per its crates.io listing, to be confirmed by `cargo deny`). `log` is optional and stays off. One
-  small tree means little risk under `multiple-versions = "deny"`.
+- **Policy fit.** MIT is on the allow list, but the tree is **not** clean under
+  `multiple-versions = "deny"` (`deny.toml`). batsat 0.6.0's only normal dependency is `bit-vec ^0.5.0`
+  (`log` is optional and stays off), while the workspace locks `bit-vec 0.10.2`, pulled in by
+  `bit-set 0.11.1`, a normal dependency of the CEL parser's `antlr4rust`. A second `bit-vec` fails
+  `cargo deny check bans` unless handled; see the owner decision below.
 - **Features we need.** Incremental solving under assumptions, unsat cores as a subset of the
   assumptions (which is how "these rules made the query impossible" is reported), and DRAT proof
   production for optional hardening, per the project README.
@@ -264,8 +288,23 @@ record the result; a failure there reopens this decision.
   conflict budget plus `unknown`. (4) A later need for strings or arithmetic: out of scope until a
   concrete feature asks, and then it is a new design decision, not a creeping encoding.
 
-If the implementing PR finds batsat unacceptable under `cargo deny` or on a target, the order of
-fallback is varisat (allowed licence, stale), then splr with an owner-approved MPL-2.0 exception.
+#### Owner decision: the duplicate `bit-vec`
+
+Routes, none chosen here:
+
+1. **Owner-approved `skip`** in `deny.toml` for `bit-vec@0.5`, with a reason, as done for
+   `fallible-iterator@0.2` and `syn@2`. Smallest change: one small crate compiled twice.
+2. **Patched or vendored batsat** on `bit-vec 0.10`. The solver is a small MiniSat port, so
+   vendoring is feasible, but the repo then owns its maintenance and any `bit-vec` API change
+   between 0.5 and 0.10 must be checked.
+3. **varisat.** Its dependency tree was checked from the crates.io listing for 0.2.2 (2026-12-08)
+   and is **worse**: normal dependencies include `thiserror ^1` (workspace: 2.0.21), `rustc-hash ^1`
+   (workspace: 2.1.4) and `itoa ^0.4` (workspace: 1.0.19), each a duplicate, plus `ordered-float ^2`,
+   `leb128`, `partial_ref` and `vec_mut_scan`, which are not in the workspace. At least three
+   duplicates versus batsat's one, and it has had no release since 2020. Not a way out.
+
+`splr` (MPL-2.0) would additionally need a licence exception and is not a fallback. The
+implementing PR must run `cargo deny check` with the chosen route and record the result.
 
 **No dependency is added by this PR.** `Cargo.toml`, `Cargo.lock` and `deny.toml` are untouched.
 The first PR to use the solver adds `batsat` to root `[workspace.dependencies]` with
@@ -275,7 +314,7 @@ The first PR to use the solver adds `batsat` to root `[workspace.dependencies]` 
 
 1. [#1234](https://github.com/kaeawc/spectra/issues/1234) service graphs: no solver, can start now.
 2. [#1233](https://github.com/kaeawc/spectra/issues/1233) privacy queries: no solver (relational
-   checks), so it can proceed in parallel despite being listed as blocked on this page.
+   checks), so it can proceed in parallel despite being blocked by #1230.
 3. Add `kae-spectra-verify` with batsat and the bit-blaster, with its own property tests
    (circuit versus direct evaluation).
 4. [#1231](https://github.com/kaeawc/spectra/issues/1231) rule-set lint.
