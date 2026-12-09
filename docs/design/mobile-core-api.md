@@ -141,7 +141,8 @@ The flow-only surface is the absence of `full`, not a feature of its own: Cargo 
 additive, so a `flow-only` feature could not remove `intel` once anything else enabled it.
 
 The store-mobile job in `.github/workflows/rust.yml` checks the four builds for
-`aarch64-linux-android` and `aarch64-apple-ios`.
+`aarch64-linux-android`, and the `store-mobile (aarch64-apple-ios)` step of `ci.yml`'s macOS
+`test` job checks them for `aarch64-apple-ios`.
 
 ### Flow-only memory
 
@@ -269,9 +270,9 @@ four Rust targets (`aarch64-linux-android armv7-linux-androideabi x86_64-linux-a
 i686-linux-android`). R8/ProGuard must keep JNA and the bindings' classes
 (`-keep class com.sun.jna.** { *; }`, `-keep class uniffi.spectra_mobile_core.** { *; }`).
 
-**CI.** The `mobile-bindings` job in `.github/workflows/rust.yml` runs the script on every pull
-request the mobile scope covers (`ios` on macOS, `android` on Linux with the runner image's NDK)
-and uploads `target/mobile/<platform>` as the `spectra-mobile-ios` and `spectra-mobile-android`
+**CI.** On every pull request the mobile scope covers, the script runs as `ios` in a step of
+`ci.yml`'s macOS `test` job and as `android` in the `mobile-bindings` job of
+`.github/workflows/rust.yml` (Linux, with the runner image's NDK); they upload `target/mobile/<platform>` as the `spectra-mobile-ios` and `spectra-mobile-android`
 workflow artifacts. Publishing them with a release is #1175.
 
 ## Report JSON schema

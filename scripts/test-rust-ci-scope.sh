@@ -31,7 +31,7 @@ expect true true false true true docs/index.md crates/sys/src/darwin.rs
 expect true false true true true scripts/rust-ci-scope.sh
 expect true false false false false scripts/check_no_remote_rust.sh
 expect false false false false false docs/design/rust-port.md README.md
-expect false false false false false .github/workflows/ci.yml
+expect false true false true false .github/workflows/ci.yml
 expect false false false false false
 expect false false false false false scripts/dist.sh
 expect false false false false false cmdline.txt internal.md

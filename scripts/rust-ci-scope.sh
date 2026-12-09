@@ -14,8 +14,10 @@
 # scripts/mobile/: the mobile-bindings job); and `concurrency=true|false`: whether one can reach
 # the interleaving models (scripts/concurrency.sh and the packages it lists, kae-spectra-mobile-core
 # and kae-spectra-daemon, with their workspace dependencies: the concurrency job). A docs-only or
-# other-workflow change skips those jobs, so it doesn't take a macOS runner it doesn't need. Pushes to main and manual runs pass
-# --all. The workflow fails safe: if this script fails, every job runs.
+# other-workflow change skips those jobs. ci.yml's `test` job reads the desktop and mobile scopes
+# to decide its macOS extras (the desktop on macOS, the iOS checks and bindings), so a change
+# that can't reach them doesn't spend scarce macOS time on them. Pushes to main and manual runs
+# pass --all. The workflow fails safe: if this script fails, every job runs.
 set -euo pipefail
 
 # Paths the Rust workspace reads: its sources and manifests, the toolchain and lint configs, this
@@ -31,10 +33,11 @@ affects_rust() {
 }
 
 # Paths the desktop app reads: its own tree, the workspace crates it depends on, and the
-# lockfile and toolchain pin it shares.
+# lockfile and toolchain pin it shares; and ci.yml, which runs it on macOS.
 affects_desktop() {
   case $1 in
     desktop/* | crates/* | Cargo.lock | rust-toolchain.toml) return 0 ;;
+    .github/workflows/ci.yml) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -52,7 +55,7 @@ affects_flow() {
 # Paths kae-spectra-store builds from with --no-default-features (the store and the workspace
 # crates it still depends on), kae-spectra-netcore, kae-spectra-intel, kae-spectra-flow and
 # kae-spectra-mobile-core, the bindings build, the workspace manifest, lock, toolchain pin and
-# cargo config, and this workflow.
+# cargo config, this workflow, and ci.yml (its iOS steps).
 affects_mobile() {
   case $1 in
     crates/store/* | crates/base/* | crates/host/* | crates/jvm/* | crates/macos/* | crates/sys/*) return 0 ;;
@@ -60,6 +63,7 @@ affects_mobile() {
     crates/mobile-core/* | crates/mobile-bindgen/* | scripts/mobile-bindings.sh | scripts/mobile/*) return 0 ;;
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/*) return 0 ;;
     .github/workflows/rust.yml | .github/actions/rust-toolchain/* | scripts/rust-ci-scope.sh) return 0 ;;
+    .github/workflows/ci.yml) return 0 ;;
     *) return 1 ;;
   esac
 }

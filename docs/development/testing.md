@@ -219,7 +219,7 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
 
 | Job | What it runs |
 | --- | --- |
-| `test` | macOS: `cargo clippy -D warnings`, `cargo nextest run` with its JUnit report published as `JUnit Test Report`, then `spectra` against `/System/Applications/Calculator.app` and `Chess.app` |
+| `test` | macOS: `cargo clippy -D warnings`, `cargo nextest run` with its JUnit report published as `JUnit Test Report`, then `spectra` against `/System/Applications/Calculator.app` and `Chess.app`; then, when `scripts/rust-ci-scope.sh` says a change reaches them, the desktop workspace's clippy and tests, the iOS `cargo check`s and the iOS bindings (`spectra-mobile-ios` artifact) |
 | `test-linux` | Linux: `cargo nextest run`, then the OS-aware commands against the runner's host |
 | `linux-distros (<image>)` | Static musl `spectra` and the Linux-backend crates' test binaries (built once by `linux-distros-build`) run inside each distro as an unprivileged user (`scripts/linux-distro-ci.sh`) |
 | `linux-systemd` | The per-user daemon as a systemd `--user` unit and the privileged helper as a system unit |
@@ -231,9 +231,14 @@ it goes in prose with its issue in [the Rust port design](../design/rust-port.md
 | `core-boundary` | `scripts/check_no_remote_rust.sh` |
 | `docs` | mkdocs nav, lychee and `mkdocs build --strict` |
 
-`.github/workflows/rust.yml` runs the scoped extras: `cargo fmt --check`, the desktop workspace
-on macOS and Linux, `cargo package`, and the interleaving models
+`.github/workflows/rust.yml` runs the scoped extras, all on Linux: `cargo fmt --check`, the
+desktop workspace, `cargo package`, the Android checks and bindings, and the interleaving models
 ([Interleaving models](#interleaving-models)).
+
+**One macOS job per pull request.** macOS runners are the scarcest CI capacity (the account runs
+five at once), so `ci.yml`'s `test` is the only macOS job a pull request starts: macOS work goes
+there as a scoped step, never as a new job. `ci.yml` cancels a pull request's superseded run;
+runs on `main` are never cancelled.
 `.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
 `.github/workflows/frozen-properties.yml` fails a PR that changes a frozen property file
 ([Frozen properties](#frozen-properties)); not required yet.

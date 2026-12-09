@@ -4,7 +4,9 @@ name: Rust
 # deny, the core boundary): formatting, the desktop workspace and crate packaging. Conventions
 # from rust-build (one job per signal, rust-cache saved only from main, debuginfo-free `ci`
 # profile, `--locked`, prebuilt tools, superseded runs cancelled) and from simee (change scoping,
-# a cached macOS toolchain, one summary check).
+# one summary check). Every job here runs on Linux: macOS runners are the scarcest capacity, so
+# the macOS halves (the desktop on macOS, the iOS checks and bindings) are steps of ci.yml's
+# `test`, the one macOS job a pull request runs. Don't add a macOS job here.
 on:
   push:
     branches: [main]
@@ -94,32 +96,6 @@ jobs:
       - uses: ./.github/actions/rust-toolchain
       - run: find desktop/src -name '*.rs' -print0 | xargs -0 rustfmt --check --edition 2024
 
-  # The desktop app (desktop/, its own workspace and lockfile) on macOS, its real target:
-  # clippy then tests in desktop/'s debuginfo-free `ci` profile, from desktop/'s own cache. Runs
-  # only when a change can reach the desktop (desktop/, crates/, Cargo.lock, rust-toolchain.toml).
-  desktop-macos:
-    needs: changes
-    if: needs.changes.outputs.desktop == 'true'
-    runs-on: macos-26
-    cache-mode: write
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: desktop
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/rust-toolchain
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: desktop
-          shared-key: desktop-macos
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' && env.CARGO_COLD_RETRY != 'true' }}
-      - run: ../scripts/cargo-cold-retry.sh cargo clippy --locked --profile ci --all-targets -- -D warnings
-      - run: ../scripts/cargo-cold-retry.sh cargo test --locked --profile ci
-
   # The window and its view tests also build on Linux (the macOS-only parts compile to stubs),
   # so a Linux-only break shows without a Mac. libxkbcommon-dev is what linking the tests needs;
   # Wayland, X11 and fontconfig load at run time, so no other packages.
@@ -200,7 +176,7 @@ jobs:
   # The mobile core (#1162) links kae-spectra-store without its default `db` feature (no
   # PostgreSQL, MySQL, MongoDB or Redis clients): check that it builds for Android and iOS. A
   # check, not a build, so no linker is needed; the C compiler builds the bundled SQLite and
-  # ring. Android uses the runner image's NDK clang, iOS Xcode's. The same job checks
+  # ring with the runner image's NDK clang. The iOS check is a step of ci.yml's `test`. The same job checks
   # kae-spectra-netcore, the network analysis the mobile core links, kae-spectra-intel, its
   # tracker and SDK lookups, and kae-spectra-flow, its packet-to-flow parser. Runs only when a
   # change can reach the store's dependency closure, netcore, intel or flow.
@@ -213,8 +189,6 @@ jobs:
         include:
           - target: aarch64-linux-android
             os: ubuntu-latest
-          - target: aarch64-apple-ios
-            os: macos-26
     name: store-mobile (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     cache-mode: write
@@ -270,10 +244,8 @@ jobs:
               --no-default-features --features "$features" --target "$TARGET"
           done
 
-  # The Kotlin and Swift bindings (#1174) through the script `make mobile-bindings` runs, on every
-  # PR the mobile scope covers: the iOS SpectraMobileCore (full) and SpectraMobileFlow
-  # (flow-only, for the network extension) XCFrameworks on macOS, with their Swift files
-  # typechecked for the simulator and the full core's Swift run against a host build; the
+  # The Kotlin bindings (#1174) through the script `make mobile-bindings` runs, on every PR the
+  # mobile scope covers (the iOS XCFrameworks are a step of ci.yml's `test`): the
   # Android SpectraMobileCore.aar (arm64-v8a, armeabi-v7a, x86_64, x86 through cargo-ndk and the
   # runner image's NDK) and its Kotlin file on Linux. The artifacts are uploaded for the app
   # repositories to try; releases are #1175's job.
@@ -284,9 +256,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: ios
-            os: macos-26
-            targets: aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
           - platform: android
             os: ubuntu-latest
             targets: aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
@@ -330,7 +299,7 @@ jobs:
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, package, desktop-macos, desktop-linux, fuzz-flow, concurrency, store-mobile, mobile-bindings]
+    needs: [changes, fmt, fmt-desktop, package, desktop-linux, fuzz-flow, concurrency, store-mobile, mobile-bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
