@@ -355,6 +355,15 @@ impl Db {
         })
     }
 
+    /// The ids of `machine_uuid`'s snapshots of `kind`, oldest first (by `taken_at`, then id),
+    /// with no row limit: a caller that keeps every snapshot of a kind can read them all back.
+    pub fn list_snapshot_ids_of_kind(&self, machine_uuid: &str, kind: &str) -> Result<Vec<String>, Error> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare("SELECT id FROM snapshots WHERE machine_uuid=?1 AND kind=?2 ORDER BY taken_at ASC, id ASC")?;
+        let rows = stmt.query_map(params![machine_uuid, kind], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     fn prune_where(&self, keep_n: i64, filter: &str) -> Result<i64, Error> {
         let keep_n = if keep_n <= 0 { 100 } else { keep_n };
         let conn = self.conn();

@@ -279,6 +279,22 @@ fn prune_snapshots_of_kind_keeps_the_newest_of_that_kind_and_machine() {
 }
 
 #[test]
+fn list_snapshot_ids_of_kind_lists_one_machine_and_kind_oldest_first() {
+    let db = open_test_db();
+    for (id, at) in [("snap-mobile-b", "2026-05-03T12:02:00Z"), ("snap-mobile-a", "2026-05-03T12:01:00Z")] {
+        db.save_snapshot(&with(|s| (s.id, s.kind, s.taken_at) = (id.into(), "mobile".into(), t(at)))).expect("mobile");
+    }
+    db.save_snapshot(&with(|s| (s.id, s.kind) = ("snap-live".into(), "live".into()))).expect("live");
+    db.save_snapshot(&with(|s| {
+        (s.id, s.kind, s.machine_uuid) = ("snap-mobile-other".into(), "mobile".into(), "OTHER-UUID".into());
+    }))
+    .expect("other machine");
+
+    assert_eq!(db.list_snapshot_ids_of_kind("TEST-UUID-1234", "mobile").expect("list"), ["snap-mobile-a", "snap-mobile-b"]);
+    assert!(db.list_snapshot_ids_of_kind("NO-SUCH", "mobile").expect("none").is_empty());
+}
+
+#[test]
 fn most_recent_snapshot_older_than() {
     let db = open_test_db();
     for (id, at) in [("snap-old", "2026-05-01T12:00:00Z"), ("snap-want", "2026-05-02T12:00:00Z"), ("snap-new", "2026-05-03T12:00:00Z")] {
