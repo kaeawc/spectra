@@ -273,7 +273,55 @@ i686-linux-android`). R8/ProGuard must keep JNA and the bindings' classes
 **CI.** On every pull request the mobile scope covers, the script runs as `ios` in a step of
 `ci.yml`'s macOS `test` job and as `android` in the `mobile-bindings` job of
 `.github/workflows/rust.yml` (Linux, with the runner image's NDK); they upload `target/mobile/<platform>` as the `spectra-mobile-ios` and `spectra-mobile-android`
-workflow artifacts. Publishing them with a release is #1175.
+workflow artifacts, kept for 14 days. The app repositories pin a prerelease instead.
+
+### Prereleases
+
+`.github/workflows/mobile-prerelease.yml` publishes the bindings as a GitHub prerelease tagged
+`mobile-core-v<X.Y.Z>-dev.<N>` at the dispatched commit. It runs only when dispatched by hand,
+never on a push or a merge, and only its publish job can write to the repository. It is always a
+prerelease and never marked latest; a stable `mobile-core` tag needs the owner's yes each time
+and is not made by this workflow.
+
+To publish one, run it from the Actions tab (Mobile prerelease, Run workflow, pick the branch,
+normally `main`) or with `gh workflow run mobile-prerelease.yml --ref main`. `X.Y.Z` is the
+workspace version of `kae-spectra-mobile-core`. `N` is the `n` input, or one past the highest
+existing `dev.<N>` of that version when `n` is blank (`dev.1` for the first). A tag that already
+exists fails the run before anything is built. The run builds iOS on one macOS runner and Android
+on Linux with `scripts/mobile-bindings.sh`, then creates the tag and the prerelease with these
+assets (`scripts/mobile-prerelease.sh` does each step; `scripts/test-mobile-prerelease.sh`
+tests the tag choice, the sums and the notes):
+
+| Asset | What it is |
+| --- | --- |
+| `SpectraMobileCore.xcframework.zip`, `SpectraMobileFlow.xcframework.zip` | Each XCFramework zipped with `ditto --keepParent`, the layout a SwiftPM `binaryTarget` reads |
+| `SpectraMobileCore.xcframework.zip.checksum`, `SpectraMobileFlow.xcframework.zip.checksum` | Each zip's `swift package compute-checksum`, also listed in the release notes |
+| `SpectraMobileCore.swift`, `SpectraMobileFlow.swift` | The Swift bindings |
+| `SpectraMobileCore.aar`, `spectra_mobile_core.kt` | The Android library and its Kotlin bindings |
+| `SHA256SUMS` | The SHA-256 of every other asset |
+
+An app repository pins one tag and moves to a newer one on purpose. On iOS, the package declares
+each XCFramework as a binary target with the release URL and the checksum from the release
+notes, and adds the matching Swift file to a target that depends on it:
+
+```swift
+.binaryTarget(
+    name: "SpectraMobileCore",
+    url: "https://github.com/kaeawc/spectra/releases/download/mobile-core-v0.3.0-dev.1/SpectraMobileCore.xcframework.zip",
+    checksum: "<SpectraMobileCore.xcframework.zip.checksum>"
+),
+```
+
+On Android, the build downloads `SpectraMobileCore.aar` and `spectra_mobile_core.kt` for the
+pinned tag (checking them against `SHA256SUMS`), puts the `.aar` in `libs/` and the Kotlin file
+in the module's sources, and declares JNA as in [Android](#bindings) above:
+
+```sh
+tag=mobile-core-v0.3.0-dev.1
+gh release download "$tag" --repo kaeawc/spectra \
+  --pattern SpectraMobileCore.aar --pattern spectra_mobile_core.kt --pattern SHA256SUMS
+grep -E ' (SpectraMobileCore\.aar|spectra_mobile_core\.kt)$' SHA256SUMS | sha256sum -c -
+```
 
 ## Report JSON schema
 
