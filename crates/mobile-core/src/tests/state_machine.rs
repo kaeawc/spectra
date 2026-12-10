@@ -58,6 +58,10 @@ enum Op {
     Reopen(Keep),
     /// A config with `keep_snapshots: Some(0)` is refused and the running engine is unaffected.
     RejectedKeepZero,
+    /// A resolved connection to a tracker host, so persists raise issues (with `intel`).
+    Tracker(u8),
+    /// Acknowledge (even) or dismiss (odd) one of the store's open or acknowledged issues.
+    Triage(u8),
 }
 
 struct TempDir(PathBuf);
@@ -77,15 +81,17 @@ impl Drop for TempDir {
     }
 }
 
-fn options() -> Options {
+/// `ids` is the run's one issue-id sequence: a fresh one per reopen would hand out ids the
+/// store already holds.
+fn options(ids: &Arc<Sequence>) -> Options {
     let start = jiff::Timestamp::from_second(1_700_000_000).expect("time");
-    Options { clock: Some(Arc::new(FakeClock::new(start))), ids: Some(Arc::new(Sequence::new("issue"))) }
+    Options { clock: Some(Arc::new(FakeClock::new(start))), ids: Some(ids.clone()) }
 }
 
-fn open(path: &str, keep: Option<u32>) -> Result<Engine, MobileError> {
+fn open(path: &str, keep: Option<u32>, ids: &Arc<Sequence>) -> Result<Engine, MobileError> {
     let config =
         EngineConfig { store_path: Some(path.to_string()), device_id: DEVICE.into(), keep_snapshots: keep, ..EngineConfig::default() };
-    Engine::with_store_options(config, options())
+    Engine::with_store_options(config, options(ids))
 }
 
 /// What the store should hold, and what the engine accepted last.
@@ -98,6 +104,8 @@ struct Model {
     last: Option<u64>,
     /// The newest accepted persist of the run, across reopens.
     latest: Option<u64>,
+    /// Every accepted persist of the run, pruned or not.
+    accepted: BTreeSet<u64>,
     /// Every timestamp the run has used, accepted or not.
     max_used: u64,
     keep: Option<u32>,
@@ -127,6 +135,7 @@ impl Model {
 struct Run {
     _dir: TempDir,
     path: String,
+    ids: Arc<Sequence>,
     engine: Engine,
     model: Model,
     log: Vec<String>,
@@ -139,8 +148,9 @@ impl Run {
     fn new() -> Run {
         let dir = TempDir::new();
         let path = dir.0.join("mobile.db").display().to_string();
-        let engine = open(&path, None).expect("engine");
-        Run { _dir: dir, path, engine, model: Model::default(), log: Vec::new(), clock: T0, pruned: false }
+        let ids = Arc::new(Sequence::new("issue"));
+        let engine = open(&path, None, &ids).expect("engine");
+        Run { _dir: dir, path, ids, engine, model: Model::default(), log: Vec::new(), clock: T0, pruned: false }
     }
 
     fn fail(&self, what: &str) -> ! {
@@ -163,13 +173,38 @@ impl Run {
             }
             Op::Persist(at) => self.persist(at),
             Op::Reopen(keep) => {
-                let engine = open(&self.path, keep.get()).unwrap_or_else(|e| self.fail(&format!("reopen: {e}")));
+                let engine = open(&self.path, keep.get(), &self.ids).unwrap_or_else(|e| self.fail(&format!("reopen: {e}")));
                 self.engine = engine;
                 self.model.last = None;
                 self.model.keep = keep.get();
             }
+            Op::Tracker(b) => {
+                self.clock += 1_000;
+                let host = ["t.appsflyer.com", "googleads.g.doubleclick.net"][usize::from(b % 2)];
+                resolve_and_connect(
+                    &self.engine,
+                    self.clock,
+                    host,
+                    TRACKER_ADDR,
+                    41_000 + u16::from(b % 4),
+                    Some(10_000 + u32::from(b % 3)),
+                );
+            }
+            Op::Triage(b) => {
+                let db = Db::open(std::path::Path::new(&self.path)).expect("store");
+                let live: Vec<_> = db
+                    .list_issues(DEVICE, "")
+                    .expect("issues")
+                    .into_iter()
+                    .filter(|r| r.status == "open" || r.status == "acknowledged")
+                    .collect();
+                if !live.is_empty() {
+                    let status = if b % 2 == 0 { "acknowledged" } else { "dismissed" };
+                    db.update_issue_status(&live[usize::from(b) % live.len()].id, status).expect("triage");
+                }
+            }
             Op::RejectedKeepZero => {
-                let err = open(&self.path, Some(0)).err();
+                let err = open(&self.path, Some(0), &self.ids).err();
                 if err != Some(MobileError::InvalidConfig("keep_snapshots must be at least 1".into())) {
                     self.fail(&format!("keep_snapshots 0 gave {err:?}"));
                 }
@@ -190,6 +225,7 @@ impl Run {
                 self.model.save(ts, report);
                 self.model.last = Some(ts);
                 self.model.latest = Some(ts);
+                self.model.accepted.insert(ts);
                 self.pruned = true;
             }
             (Err(MobileError::InvalidTimestamp(_)), true) => {}
@@ -224,6 +260,56 @@ impl Run {
             if json != report.as_bytes() {
                 self.fail(&format!("the stored report at {ts} differs from the one persisted"));
             }
+        }
+        self.check_read_back(&db);
+    }
+
+    /// The engine's read-back (#1269) agrees with the model and with the store's own rows.
+    fn check_read_back(&self, db: &Db) {
+        let read = |since, until| self.engine.stored_reports(since, until).unwrap_or_else(|e| self.fail(&format!("stored_reports: {e}")));
+        let json = |reports: Vec<Report>| -> Vec<String> { reports.iter().map(|r| serde_json::to_string(r).expect("json")).collect() };
+        let all: Vec<String> = self.model.saved.values().cloned().collect();
+        if json(read(0, u64::MAX)) != all {
+            self.fail("stored_reports over every time differs from the persisted reports, oldest first");
+        }
+        for ts in self.model.saved.keys() {
+            if json(read(*ts, *ts)) != [self.model.saved[ts].clone()] {
+                self.fail(&format!("stored_reports({ts}, {ts}) is not the one report persisted then"));
+            }
+        }
+        if let (Some(first), Some(last)) = (self.model.saved.keys().next(), self.model.saved.keys().next_back())
+            && first < last
+        {
+            let inner: Vec<String> = self.model.saved.range(first + 1..*last).map(|(_, r)| r.clone()).collect();
+            if json(read(first + 1, last - 1)) != inner {
+                self.fail(&format!(
+                    "stored_reports({}, {}) is not the reports strictly between the oldest and newest",
+                    first + 1,
+                    last - 1
+                ));
+            }
+        }
+        let issues = self.engine.stored_issues().unwrap_or_else(|e| self.fail(&format!("stored_issues: {e}")));
+        let live: Vec<(String, bool)> = db
+            .list_issues(DEVICE, "")
+            .expect("issues")
+            .into_iter()
+            .filter(|r| r.status == "open" || r.status == "acknowledged")
+            .map(|r| (r.id, r.status == "acknowledged"))
+            .collect();
+        // As sets: issues touched by one persist share updated_at, and SQLite leaves ties unordered.
+        let mut got: Vec<(String, bool)> = issues.iter().map(|i| (i.id.clone(), i.acknowledged)).collect();
+        let mut live = live;
+        got.sort();
+        live.sort();
+        if got != live {
+            self.fail(&format!("stored_issues {issues:?} are not the store's open and acknowledged issues {live:?}"));
+        }
+        if let Some(i) = issues
+            .iter()
+            .find(|i| !self.model.accepted.contains(&i.first_seen_micros) || !self.model.accepted.contains(&i.last_seen_micros))
+        {
+            self.fail(&format!("issue {i:?} names a persist that was never accepted; accepted: {:?}", self.model.accepted));
         }
     }
 }

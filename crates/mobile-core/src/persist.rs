@@ -12,9 +12,11 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use jiff::Timestamp;
 use spectra_base::clock::Clock;
 use spectra_base::gojson::GoTime;
-use spectra_store::store::{AppInput, Db, FindingInput, Options, SnapshotInput};
+use spectra_store::store::{AppInput, Db, FindingInput, IssueRow, Options, SnapshotInput};
 
-use crate::types::{AppMetadata, Finding, MobileError, Report};
+use crate::types::{
+    AppMetadata, Finding, MobileError, Report, Severity, StoredIssue, TRACKER_CONTACT_RULE, TRACKER_WITHOUT_PERMISSION_RULE,
+};
 
 /// The snapshot kind mobile snapshots are stored under.
 pub const SNAPSHOT_KIND: &str = "mobile";
@@ -93,6 +95,74 @@ pub(crate) fn snapshot_id(device_id: &str, micros: u64) -> String {
 /// points at the snapshot just saved, which is always kept.
 pub(crate) fn prune(db: &Db, device_id: &str, keep: u32, keep_id: &str) -> Result<i64, MobileError> {
     db.prune_snapshots_of_kind(device_id, SNAPSHOT_KIND, keep, Some(keep_id)).map_err(|e| MobileError::Store(e.to_string()))
+}
+
+/// `device_id`'s open and acknowledged tracker issues, newest-updated first. Each status is
+/// listed on its own (the store caps a listing at 500), so dismissed and fixed issues, which are
+/// never deleted, cannot crowd open ones out. Issues of other rules sharing the store are skipped.
+pub(crate) fn stored_issues(db: &Db, device_id: &str) -> Result<Vec<StoredIssue>, MobileError> {
+    let list = |status| db.list_issues(device_id, status).map_err(|e| MobileError::Store(e.to_string()));
+    let mut rows = list("open")?;
+    rows.extend(list("acknowledged")?);
+    rows.retain(|r| r.rule_id == TRACKER_CONTACT_RULE || r.rule_id == TRACKER_WITHOUT_PERMISSION_RULE);
+    rows.sort_by(|a, b| b.updated_at.instant.cmp(&a.updated_at.instant).then_with(|| a.id.cmp(&b.id)));
+    rows.iter().map(|r| stored_issue(device_id, r)).collect()
+}
+
+fn stored_issue(device_id: &str, r: &IssueRow) -> Result<StoredIssue, MobileError> {
+    let severity = match r.severity.as_str() {
+        "info" => Severity::Info,
+        "warning" => Severity::Warning,
+        other => return Err(MobileError::Store(format!("issue {}: unknown severity {other:?}", r.id))),
+    };
+    let (app, tracker) = r.subject.split_once('/').ok_or_else(|| MobileError::Store(format!("issue {}: subject {:?}", r.id, r.subject)))?;
+    let app_uid = match app.strip_prefix("uid:") {
+        Some(uid) => Some(uid.parse().map_err(|_| MobileError::Store(format!("issue {}: subject {:?}", r.id, r.subject)))?),
+        None => None,
+    };
+    Ok(StoredIssue {
+        id: r.id.clone(),
+        rule_id: r.rule_id.clone(),
+        severity,
+        app_uid,
+        tracker: tracker.to_string(),
+        message: r.message.clone(),
+        acknowledged: r.status == "acknowledged",
+        first_seen_micros: snapshot_micros(device_id, &r.first_seen_snapshot_id, r.created_at),
+        last_seen_micros: snapshot_micros(device_id, &r.last_seen_snapshot_id, r.updated_at),
+    })
+}
+
+/// The `now_micros` of the persist that wrote snapshot `id` ([`snapshot_id`]), exact even after
+/// the snapshot was pruned. `fallback` (to the whole second) covers an id this crate did not
+/// write.
+fn snapshot_micros(device_id: &str, id: &str, fallback: GoTime) -> u64 {
+    id.strip_prefix(&format!("{SNAPSHOT_KIND}-{device_id}-"))
+        .and_then(|m| m.parse().ok())
+        .unwrap_or_else(|| u64::try_from(fallback.instant.as_microsecond()).unwrap_or(0))
+}
+
+/// `device_id`'s stored reports generated from `since_micros` through `until_micros`
+/// (inclusive), oldest first. The range is read from the snapshot ids [`save`] wrote, so only
+/// the reports in it are loaded.
+pub(crate) fn stored_reports(db: &Db, device_id: &str, since_micros: u64, until_micros: u64) -> Result<Vec<Report>, MobileError> {
+    let store = |e: spectra_store::store::Error| MobileError::Store(e.to_string());
+    let prefix = format!("{SNAPSHOT_KIND}-{device_id}-");
+    let mut ids: Vec<(u64, String)> = db
+        .list_snapshot_ids_of_kind(device_id, SNAPSHOT_KIND)
+        .map_err(store)?
+        .into_iter()
+        .filter_map(|id| Some((id.strip_prefix(&prefix)?.parse().ok()?, id)))
+        .filter(|(at, _)| (since_micros..=until_micros).contains(at))
+        .collect();
+    ids.sort();
+    ids.into_iter()
+        .filter_map(|(_, id)| match db.get_snapshot_json(&id) {
+            Ok(Some(json)) => Some(serde_json::from_slice(&json).map_err(|e| MobileError::Serialize(format!("snapshot {id}: {e}")))),
+            Ok(None) | Err(spectra_store::store::Error::NotFound) => None,
+            Err(e) => Some(Err(store(e))),
+        })
+        .collect()
 }
 
 /// Mobile apps have no bundle path; the uid keys the snapshot's app row instead.

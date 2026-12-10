@@ -48,8 +48,8 @@ feature, so the Rust API and every other build are unchanged without it.
   (`MobileException.InvalidConfig` in Kotlin, `MobileError.InvalidConfig` in Swift).
   `EngineConfig`'s fields carry its defaults (`uniffi(default)`, held equal to
   `EngineConfig::default` by a test), so `EngineConfig()` works in both languages.
-- `persist` and `export_pcap` are exported only by builds with `persist` and `tier-developer`:
-  the flow-only Swift module has no `persist`.
+- `persist`, `stored_issues` and `stored_reports` are exported only by builds with `persist`, and
+  `export_pcap` only by builds with `tier-developer`: the flow-only Swift module has no store calls.
 
 ## Types
 
@@ -69,6 +69,7 @@ feature, so the Rust API and every other build are unchanged without it.
 | `Stats` | record | `packets`, `decode_errors`, `fragments`, `flows_active`, `flows_created`, `flows_evicted`, `flows_expired`, `dns_responses`, `tls_client_hellos`, `quic_client_hellos` |
 | `IntelInfo` | record | `dataset_version`, `attribution` (the ODbL attribution to show with tracker results), `load_error: Option<String>` (why the embedded dataset did not load, a build defect; `None` when it did. Then no tracker is attributed and `Capabilities.trackers` is `false`) |
 | `Report` | record | `generated_at_micros`, `capabilities: Capabilities`, `stats: Stats`, `apps: Vec<AppSummary>`, `findings: Vec<Finding>`, `intel: Option<IntelInfo>` |
+| `StoredIssue` | record | `id` (the store's issue id), `rule_id`, `severity: Severity`, `app_uid: Option<u32>` (`None`: unattributed), `tracker` (the tracker's name), `message`, `acknowledged: bool`, `first_seen_micros`, `last_seen_micros` (the `now_micros` of the first and the latest persist that found it) |
 | `Capabilities` | record | `tier: Tier`, `trackers: bool`, `persistence: bool`, `packet_capture: bool` |
 | `Tier` | enum | `Store`, `Direct`, `Developer` |
 | `MobileError` | error enum | `InvalidAddress(String)`, `InvalidConfig(String)`, `InvalidTimestamp(String)`, `NotCompiled(String)`, `Store(String)`, `Serialize(String)` |
@@ -114,6 +115,8 @@ issue (same subject, its own rule id). The declared hosts are carried, not yet j
 | `engine.report(now_micros)` | `Report` | The summary; `now_micros` only stamps it. |
 | `engine.report_json(now_micros)` | `Result<String, MobileError>` | The report as JSON, fields in the order above. |
 | `engine.persist(now_micros)` | `Result<Vec<String>, MobileError>` | `persist` only. Writes the report as a `mobile` snapshot for `device_id` (registered apps as its apps) and reconciles the findings with the store's issues (subject `uid:<uid>/<tracker>` or `unattributed/<tracker>`, stable once the app's metadata arrives; the message of an open or acknowledged issue is refreshed on each persist, so one opened before the metadata arrived takes the app id once it is known), in one transaction, with the store's clock set to `now_micros` (issue timestamps agree with the report's; the store keeps whole seconds); returns the touched issue ids. Snapshot app rows are keyed `mobile:uid:<uid>`. Calls are serialized; a `now_micros` not after the last successful persist, or one at which this device's `mobile` snapshot is already stored (for example after a reopen), is refused with `InvalidTimestamp` before any write. With `keep_snapshots: Some(n)`, it then deletes this device's `mobile` snapshots beyond the newest `n` (other kinds and devices untouched); a failure there returns `Store` after the snapshot was saved, and the next persist prunes again. |
+| `engine.stored_issues()` | `Result<Vec<StoredIssue>, MobileError>` | `persist` only. This device's open and acknowledged issues from every earlier persist, this engine's or one before a restart, newest-updated first (at most 500 of each status). Dismissed, fixed and closed issues, and issues of other rules sharing the store, are left out. `InvalidConfig` without a store path. |
+| `engine.stored_reports(since_micros, until_micros)` | `Result<Vec<Report>, MobileError>` | `persist` only. This device's persisted reports whose `generated_at_micros` is in `since_micros..=until_micros`, oldest first; snapshots pruned by `keep_snapshots` are gone. The range is read from the snapshot ids, so only the reports in it are loaded. `Serialize` when a stored report no longer reads; `InvalidConfig` without a store path. |
 | `engine.export_pcap()` | `Result<Vec<u8>, MobileError>` | `tier-developer` only. The capture ring as a pcap (LINKTYPE_RAW, microseconds). `InvalidTimestamp` when a held packet is past pcap's 32-bit seconds (2106). |
 
 ## Features and tiers
@@ -182,6 +185,10 @@ finished flows, for a history list.
 **Saving.** In the full app, `persist(now)` when the app goes to the background and on a slow
 timer, with `keep_snapshots` set so the store does not grow without bound.
 
+**Launch.** A new engine starts with no traffic, so `findings()` is empty until packets arrive.
+The app shows `stored_issues()` for what earlier runs found and `stored_reports(since, until)`
+for history, then the live `findings()` as they come.
+
 ## Persistence and pruning
 
 `persist` reuses the desktop tables: one `snapshots` row of kind `mobile` per call (id
@@ -227,9 +234,9 @@ The script resolves cargo's target directory from `cargo metadata`, so `CARGO_TA
 `build.target-dir` apply to the build outputs; the bindings still land in the repository's
 `target/mobile/`.
 
-`persist` (and the pruning that follows it) runs SQLite synchronously on the calling thread, so
-the apps must call it off the main thread (a background queue on iOS, a non-main dispatcher on
-Android).
+`persist` (and the pruning that follows it), `stored_issues` and `stored_reports` run SQLite
+synchronously on the calling thread, so the apps must call them off the main thread (a
+background queue on iOS, a non-main dispatcher on Android).
 
 | Artifact | Built from | For |
 | --- | --- | --- |
