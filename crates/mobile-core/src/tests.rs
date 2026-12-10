@@ -861,6 +861,33 @@ mod persist {
         assert!(after.iter().all(|i| i.id != unattributed.id), "a dismissed issue is not listed");
     }
 
+    #[cfg(feature = "intel")]
+    #[test]
+    fn stored_issues_skip_other_rules_and_outlast_many_triaged_issues() {
+        use spectra_store::store::FindingInput;
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        e.persist(T0 + 10_000).expect("persist");
+        let db = Db::open(&path).expect("store");
+        // 600 triaged issues updated after the open one, and one of a rule this crate never writes.
+        let other = |i: usize| FindingInput {
+            rule_id: "desktop-rule".into(),
+            subject: format!("no slash {i}"),
+            severity: "critical".into(),
+            message: String::new(),
+            fix: String::new(),
+        };
+        let triaged: Vec<FindingInput> = (0..600).map(other).collect();
+        for id in db.upsert_issues("device-1", "snap-x", &triaged).expect("upsert") {
+            db.update_issue_status(&id, "dismissed").expect("dismiss");
+        }
+        db.upsert_issues("device-1", "snap-x", &[other(1_000)]).expect("open other rule");
+        let issues = e.stored_issues().expect("issues");
+        assert_eq!(issues.len(), 1, "{issues:?}");
+        assert_eq!(issues[0].tracker, "AppsFlyer");
+    }
+
     fn pruning_engine(dir: &TempDir, keep: Option<u32>) -> (Engine, PathBuf) {
         let path = dir.0.join("mobile.db");
         let config = EngineConfig {

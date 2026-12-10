@@ -14,7 +14,9 @@ use spectra_base::clock::Clock;
 use spectra_base::gojson::GoTime;
 use spectra_store::store::{AppInput, Db, FindingInput, IssueRow, Options, SnapshotInput};
 
-use crate::types::{AppMetadata, Finding, MobileError, Report, Severity, StoredIssue};
+use crate::types::{
+    AppMetadata, Finding, MobileError, Report, Severity, StoredIssue, TRACKER_CONTACT_RULE, TRACKER_WITHOUT_PERMISSION_RULE,
+};
 
 /// The snapshot kind mobile snapshots are stored under.
 pub const SNAPSHOT_KIND: &str = "mobile";
@@ -95,10 +97,16 @@ pub(crate) fn prune(db: &Db, device_id: &str, keep: u32, keep_id: &str) -> Resul
     db.prune_snapshots_of_kind(device_id, SNAPSHOT_KIND, keep, Some(keep_id)).map_err(|e| MobileError::Store(e.to_string()))
 }
 
-/// `device_id`'s open and acknowledged issues, newest-updated first (the store lists at most 500).
+/// `device_id`'s open and acknowledged tracker issues, newest-updated first. Each status is
+/// listed on its own (the store caps a listing at 500), so dismissed and fixed issues, which are
+/// never deleted, cannot crowd open ones out. Issues of other rules sharing the store are skipped.
 pub(crate) fn stored_issues(db: &Db, device_id: &str) -> Result<Vec<StoredIssue>, MobileError> {
-    let rows = db.list_issues(device_id, "").map_err(|e| MobileError::Store(e.to_string()))?;
-    rows.iter().filter(|r| r.status == "open" || r.status == "acknowledged").map(|r| stored_issue(device_id, r)).collect()
+    let list = |status| db.list_issues(device_id, status).map_err(|e| MobileError::Store(e.to_string()));
+    let mut rows = list("open")?;
+    rows.extend(list("acknowledged")?);
+    rows.retain(|r| r.rule_id == TRACKER_CONTACT_RULE || r.rule_id == TRACKER_WITHOUT_PERMISSION_RULE);
+    rows.sort_by(|a, b| b.updated_at.instant.cmp(&a.updated_at.instant).then_with(|| a.id.cmp(&b.id)));
+    rows.iter().map(|r| stored_issue(device_id, r)).collect()
 }
 
 fn stored_issue(device_id: &str, r: &IssueRow) -> Result<StoredIssue, MobileError> {

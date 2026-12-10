@@ -297,7 +297,12 @@ impl Run {
             .filter(|r| r.status == "open" || r.status == "acknowledged")
             .map(|r| (r.id, r.status == "acknowledged"))
             .collect();
-        if issues.iter().map(|i| (i.id.clone(), i.acknowledged)).collect::<Vec<_>>() != live {
+        // As sets: issues touched by one persist share updated_at, and SQLite leaves ties unordered.
+        let mut got: Vec<(String, bool)> = issues.iter().map(|i| (i.id.clone(), i.acknowledged)).collect();
+        let mut live = live;
+        got.sort();
+        live.sort();
+        if got != live {
             self.fail(&format!("stored_issues {issues:?} are not the store's open and acknowledged issues {live:?}"));
         }
         if let Some(i) = issues
