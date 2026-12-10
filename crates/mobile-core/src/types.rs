@@ -3,11 +3,11 @@
 
 use std::fmt;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// The distribution channel this build was compiled for. Each tier is a superset of the one
 /// before it; [`Tier::compiled`] is the highest one enabled.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ffi", derive(uniffi::Enum))]
 pub enum Tier {
@@ -34,7 +34,7 @@ impl Tier {
 }
 
 /// What this build compiled in, so a shell can hide what it cannot ask for.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Capabilities {
     pub tier: Tier,
@@ -141,7 +141,7 @@ pub struct AppMetadata {
 }
 
 /// One host an app's network policy names.
-#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct DeclaredHost {
     pub host: String,
@@ -193,7 +193,7 @@ pub enum NameSource {
 }
 
 /// A tracker from the Exodus list.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct TrackerRef {
     /// The Exodus tracker id.
@@ -235,7 +235,7 @@ pub struct FlowRecord {
     pub trackers: Vec<TrackerRef>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "ffi", derive(uniffi::Enum))]
 pub enum Severity {
@@ -253,7 +253,7 @@ impl Severity {
 }
 
 /// One app's contact with one tracker, over every flow the engine has seen (live and finished).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Finding {
     /// [`TRACKER_CONTACT_RULE`], or [`TRACKER_WITHOUT_PERMISSION_RULE`] for the same contact
@@ -283,7 +283,7 @@ pub const TRACKER_WITHOUT_PERMISSION_RULE: &str = "mobile-tracker-without-permis
 pub const MAX_FINDING_HOSTS: usize = 16;
 
 /// Distinct trackers in one category.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct CategoryCount {
     pub category: String,
@@ -291,7 +291,7 @@ pub struct CategoryCount {
 }
 
 /// One app's traffic, live and finished.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct AppSummary {
     pub app_uid: Option<u32>,
@@ -311,7 +311,7 @@ pub struct AppSummary {
 }
 
 /// Engine totals since it was created.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Stats {
     pub packets: u64,
@@ -328,7 +328,7 @@ pub struct Stats {
 
 /// The tracker dataset behind the findings, with the attribution its licence (ODbL) requires
 /// wherever its results are shown.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct IntelInfo {
     pub dataset_version: String,
@@ -336,12 +336,12 @@ pub struct IntelInfo {
     /// Why the embedded dataset did not load (a build defect); `None` when it did. Then no
     /// tracker is attributed and [`Capabilities::trackers`] is false. Omitted from the report
     /// JSON when `None`.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub load_error: Option<String>,
 }
 
 /// A serializable summary ([`crate::Engine::report_json`] is its JSON text).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct Report {
     pub generated_at_micros: u64,
@@ -352,6 +352,31 @@ pub struct Report {
     pub findings: Vec<Finding>,
     /// `None` without the `intel` feature.
     pub intel: Option<IntelInfo>,
+}
+
+/// A tracker finding the store kept as an issue ([`crate::Engine::stored_issues`]): one app's
+/// contact with one tracker, across every persist that found it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+pub struct StoredIssue {
+    /// The store's issue id ([`crate::Engine::persist`] returns these).
+    pub id: String,
+    /// [`TRACKER_CONTACT_RULE`] or [`TRACKER_WITHOUT_PERMISSION_RULE`].
+    pub rule_id: String,
+    pub severity: Severity,
+    /// `None`: traffic the shell did not attribute.
+    pub app_uid: Option<u32>,
+    /// The tracker's name, as [`TrackerRef::name`].
+    pub tracker: String,
+    /// The message from the persist that opened the issue, refreshed once the app's metadata
+    /// names it.
+    pub message: String,
+    /// `true` once the issue was acknowledged; both open and acknowledged issues are listed.
+    pub acknowledged: bool,
+    /// The `now_micros` of the first and the latest persist that found it. Persists at a clock
+    /// that went backwards can leave the latest one earlier than the first.
+    pub first_seen_micros: u64,
+    pub last_seen_micros: u64,
 }
 
 /// A failed call. One flat enum so it maps onto one UniFFI error type.

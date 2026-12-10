@@ -7,6 +7,8 @@ use spectra_flow::{Endpoint, Flow, FlowConfig, FlowKey, FlowName, FlowTable};
 
 use crate::agg::{self, Aggregates};
 use crate::sync::{Mutex, MutexGuard, PoisonError};
+#[cfg(feature = "persist")]
+use crate::types::StoredIssue;
 use crate::types::{AppMetadata, Capabilities, EngineConfig, Finding, FlowKeyRecord, FlowRecord, MobileError, NameSource, Report};
 
 /// Packets and app metadata in; flows, findings and reports out. Every method takes `&self`
@@ -184,6 +186,33 @@ impl Engine {
             crate::persist::prune(&db, &device_id, keep, &crate::persist::snapshot_id(&device_id, now_micros))?;
         }
         Ok(ids)
+    }
+
+    /// The store's open and acknowledged issues for this device, newest-updated first: what
+    /// earlier persists found, including those of an engine before a restart. Fails when no
+    /// store path was configured.
+    pub fn stored_issues(&self) -> Result<Vec<StoredIssue>, MobileError> {
+        let (db, device_id) = self.store()?;
+        crate::persist::stored_issues(&db, &device_id)
+    }
+
+    /// The reports this device persisted with `now_micros` from `since_micros` through
+    /// `until_micros` (inclusive), oldest first; those pruned by
+    /// [`EngineConfig::keep_snapshots`] are gone. Fails when no store path was configured, or
+    /// with [`MobileError::Serialize`] when a stored report no longer reads.
+    pub fn stored_reports(&self, since_micros: u64, until_micros: u64) -> Result<Vec<Report>, MobileError> {
+        let (db, device_id) = self.store()?;
+        crate::persist::stored_reports(&db, &device_id, since_micros, until_micros)
+    }
+}
+
+#[cfg(feature = "persist")]
+impl Engine {
+    /// The store and this device's id, taken under the state lock and used after it drops.
+    fn store(&self) -> Result<(std::sync::Arc<spectra_store::store::Db>, String), MobileError> {
+        let s = self.lock();
+        let db = s.db.clone().ok_or_else(|| MobileError::InvalidConfig("no store_path configured".to_string()))?;
+        Ok((db, s.config.device_id.clone()))
     }
 }
 

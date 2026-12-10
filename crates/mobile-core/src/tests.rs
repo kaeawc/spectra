@@ -781,6 +781,86 @@ mod persist {
         assert!(issues[0].message.starts_with("com.example.app contacted AppsFlyer"), "{}", issues[0].message);
     }
 
+    #[test]
+    fn read_back_without_a_store_path_fails() {
+        let e = engine();
+        assert!(matches!(e.stored_issues(), Err(MobileError::InvalidConfig(_))));
+        assert!(matches!(e.stored_reports(0, u64::MAX), Err(MobileError::InvalidConfig(_))));
+    }
+
+    #[test]
+    fn a_restarted_engine_reads_back_the_reports_it_persisted() {
+        let dir = TempDir::new();
+        let (e, _) = store_engine(&dir);
+        e.set_app_metadata(app_meta());
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        let reports = [e.report(T0 + 10_000), e.report(T0 + 20_000), e.report(T0 + 30_000)];
+        for r in &reports {
+            e.persist(r.generated_at_micros).expect("persist");
+        }
+        drop(e);
+
+        let (e, _) = store_engine(&dir);
+        assert!(e.findings().is_empty(), "a new engine starts with no traffic");
+        assert_eq!(e.stored_reports(0, u64::MAX).expect("all"), reports);
+        assert_eq!(e.stored_reports(T0 + 10_001, T0 + 30_000).expect("range"), reports[1..]);
+        assert_eq!(e.stored_reports(T0 + 20_000, T0 + 20_000).expect("one"), reports[1..2]);
+        assert!(e.stored_reports(T0 + 30_001, u64::MAX).expect("after").is_empty());
+        assert!(e.stored_reports(T0 + 20_000, T0 + 10_000).expect("inverted").is_empty());
+    }
+
+    #[test]
+    fn stored_reports_are_this_devices_only() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        e.persist(T0).expect("persist");
+        drop(e);
+        let config = EngineConfig { store_path: Some(path.display().to_string()), device_id: "device-2".into(), ..EngineConfig::default() };
+        let other = Engine::with_store_options(config, options()).expect("other device");
+        assert!(other.stored_reports(0, u64::MAX).expect("other").is_empty());
+        assert!(other.stored_issues().expect("other").is_empty());
+    }
+
+    #[cfg(feature = "intel")]
+    #[test]
+    fn a_restarted_engine_reads_back_open_and_acknowledged_issues() {
+        let dir = TempDir::new();
+        let (e, path) = store_engine(&dir);
+        e.set_app_metadata(app_meta());
+        resolve_and_connect(&e, T0, "t.appsflyer.com", TRACKER_ADDR, 40000, Some(APP_UID));
+        resolve_and_connect(&e, T0 + 1, "googleads.g.doubleclick.net", AD_ADDR, 40002, None);
+        let ids = e.persist(T0 + 10_001).expect("persist");
+        e.persist(T0 + 20_002).expect("persist again");
+        let findings = e.findings();
+        drop(e);
+
+        let (e, _) = store_engine(&dir);
+        let issues = e.stored_issues().expect("issues");
+        assert_eq!(issues.len(), findings.len());
+        let mut got: Vec<_> = issues.iter().map(|i| i.id.clone()).collect();
+        let mut want = ids.clone();
+        got.sort();
+        want.sort();
+        assert_eq!(got, want);
+        let flyer = issues.iter().find(|i| i.tracker == "AppsFlyer").expect("AppsFlyer issue");
+        let finding = findings.iter().find(|f| f.tracker.name == "AppsFlyer").expect("AppsFlyer finding");
+        assert_eq!(flyer.app_uid, Some(APP_UID));
+        assert_eq!((flyer.rule_id.as_str(), flyer.severity), (finding.rule_id.as_str(), finding.severity));
+        assert_eq!(flyer.message, finding.message);
+        // Exact to the microsecond: the persists' own timestamps, not the store's whole seconds.
+        assert_eq!((flyer.first_seen_micros, flyer.last_seen_micros), (T0 + 10_001, T0 + 20_002));
+        assert!(!flyer.acknowledged);
+        let unattributed = issues.iter().find(|i| i.app_uid.is_none()).expect("unattributed issue");
+
+        let db = Db::open(&path).expect("store");
+        db.update_issue_status(&flyer.id, "acknowledged").expect("ack");
+        db.update_issue_status(&unattributed.id, "dismissed").expect("dismiss");
+        let after = e.stored_issues().expect("issues after triage");
+        // Triage moves the store's updated_at, not when the tracker was last seen.
+        assert!(after.iter().any(|i| i.id == flyer.id && i.acknowledged && i.last_seen_micros == T0 + 20_002));
+        assert!(after.iter().all(|i| i.id != unattributed.id), "a dismissed issue is not listed");
+    }
+
     fn pruning_engine(dir: &TempDir, keep: Option<u32>) -> (Engine, PathBuf) {
         let path = dir.0.join("mobile.db");
         let config = EngineConfig {
