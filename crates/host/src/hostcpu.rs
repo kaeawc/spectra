@@ -93,9 +93,13 @@ pub fn between(prev: &Ticks, cur: &Ticks) -> Option<HostCpu> {
         return None;
     }
     let share = |n: u64| n as f64 / total as f64;
-    let user = share(d.user + d.nice);
-    let system = share(d.system + d.irq + d.softirq + d.steal);
-    Some(HostCpu { user, system, idle: 1.0 - user - system, iowait: share(d.iowait) })
+    // Each share is its own tick count over the total, so none can round below 0 or above 1.
+    Some(HostCpu {
+        user: share(d.user + d.nice),
+        system: share(d.system + d.irq + d.softirq + d.steal),
+        idle: share(d.idle + d.iowait),
+        iowait: share(d.iowait),
+    })
 }
 
 /// Keeps the last sample, so each call reads the window since the one before.

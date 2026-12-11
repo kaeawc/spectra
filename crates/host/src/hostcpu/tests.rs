@@ -44,6 +44,21 @@ fn a_counter_reset_skips_one_window_then_measures_from_the_new_sample() {
 }
 
 #[test]
+fn a_fully_busy_window_has_no_negative_idle() {
+    // Counterexamples from a property test: user + system rounded to just under 1.
+    for (nice, steal) in [(6114, 176_996), (19106, 142_408)] {
+        let cur = Ticks { nice, steal, ..Ticks::default() };
+        let c = between(&Ticks::default(), &cur).expect("a reading");
+        for share in [c.user, c.system, c.idle, c.iowait, c.busy()] {
+            assert!((0.0..=1.0).contains(&share), "{c:?}");
+        }
+        assert_eq!(c.idle, 0.0, "{c:?}");
+        assert_eq!(c.busy(), 1.0, "{c:?}");
+        assert!(close(c.user + c.system + c.idle, 1.0), "{c:?}");
+    }
+}
+
+#[test]
 fn no_time_passed_reads_nothing() {
     let t = Ticks { user: 5, idle: 5, ..Ticks::default() };
     assert_eq!(between(&t, &t), None);
