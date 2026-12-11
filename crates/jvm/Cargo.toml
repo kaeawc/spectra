@@ -13,19 +13,20 @@ name = "spectra_jvm"
 doctest = false
 
 [dependencies]
-jiff = { workspace = true }
-serde = { workspace = true }
 spectra-base = { workspace = true }
 # JDK attribution (toolchain's JDK inventory), a process's argv, and Go's error texts.
 spectra-host = { workspace = true }
-# Thread-dump headers, lock lines and deadlock sections (Go regexp syntax).
-regex = { workspace = true }
+spectra-macos = { workspace = true }
+
 # A jar's META-INF/MANIFEST.MF, usually deflated, for the -jar manifest Class-Path.
 flate2 = { workspace = true }
+jiff = { workspace = true }
+# Thread-dump headers, lock lines and deadlock sections (Go regexp syntax).
+regex = { workspace = true }
+serde = { workspace = true }
 # The agent's answers: Go's json.Unmarshal (gojsondecode) into `any` values, and the MBean catalog
 # (appinspect); Go-exact case folding (gostrings).
 serde_json = { workspace = true }
-spectra-macos = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

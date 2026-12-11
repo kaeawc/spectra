@@ -13,22 +13,24 @@ name = "spectra_host"
 doctest = false
 
 [dependencies]
-jiff = { workspace = true }
-serde = { workspace = true }
-# The classify disk cache entries are JSON (Go's exeEntry).
-serde_json = { workspace = true }
 spectra-base = { workspace = true }
 # The certificate reader, given-roots verification, chain analysis and protocol parsers.
 spectra-netcore = { workspace = true }
 spectra-sys = { workspace = true }
+
+jiff = { workspace = true }
 # `network diagnose` (netdiag): TLS handshakes (ring provider) and OS trust-store verification.
 rustls = { workspace = true }
 rustls-platform-verifier = { workspace = true }
+serde = { workspace = true }
+# The classify disk cache entries are JSON (Go's exeEntry).
+serde_json = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 # The x509-verify-* parity cases replayed through FixedProbes.
 spectra-contract = { workspace = true }
+
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

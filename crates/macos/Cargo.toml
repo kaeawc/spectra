@@ -13,22 +13,23 @@ name = "spectra_macos"
 doctest = false
 
 [dependencies]
-jiff = { workspace = true }
-serde = { workspace = true }
-# plutil's JSON conversion of Info.plist, package.json and tauri.conf.json.
-serde_json = { workspace = true }
 spectra-base = { workspace = true }
 # Go's sort.Slice order and the process table (sourcemap, xpcattr); owner attribution through the
 # process classifier and Go's error texts (startup).
 spectra-host = { workspace = true }
-# The BTM store's NSKeyedArchiver archive (UID references), read without root.
-plist = { workspace = true }
 # The user database (getpwuid_r) for startup's home and owner lookups; the user's groups for
 # uninstall's write-permission checks (Go's os.Getgid and os.Getgroups).
 spectra-sys = { workspace = true }
+
 # Rotated install logs and Go regexp filters (updates, logquery).
 flate2 = { workspace = true }
+jiff = { workspace = true }
+# The BTM store's NSKeyedArchiver archive (UID references), read without root.
+plist = { workspace = true }
 regex = { workspace = true }
+serde = { workspace = true }
+# plutil's JSON conversion of Info.plist, package.json and tauri.conf.json.
+serde_json = { workspace = true }
 # The bundle file fingerprint in the seal cache key.
 sha2 = { workspace = true }
 

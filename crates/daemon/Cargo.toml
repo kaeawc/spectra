@@ -13,13 +13,6 @@ name = "spectra_daemon"
 doctest = false
 
 [dependencies]
-jiff = { workspace = true }
-# The sustained-CPU alert detail's `since` and `started` stamps (Go's `regexp`).
-regex = { workspace = true }
-# `watch.yml`.
-saphyr-parser = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
 spectra-base = { workspace = true }
 # Go's path joins and error texts (`os.PathError`, errno).
 spectra-host = { workspace = true }
@@ -29,6 +22,14 @@ spectra-jvm = { workspace = true }
 spectra-store = { workspace = true }
 # Peer credentials (getpeereid / SO_PEERCRED) and the detached spawn's setsid.
 spectra-sys = { workspace = true }
+
+jiff = { workspace = true }
+# The sustained-CPU alert detail's `since` and `started` stamps (Go's `regexp`).
+regex = { workspace = true }
+# `watch.yml`.
+saphyr-parser = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 # The server's runtime; the client is plain std so the CLI starts no runtime to ask for status.
 tokio = { workspace = true }
 
@@ -37,6 +38,7 @@ tokio = { workspace = true }
 spectra-contract = { workspace = true }
 # The end-to-end trend check evaluates the built-in rules over the stored history.
 spectra-rules = { workspace = true, features = ["rules"] }
+
 # Paused time on a current-thread runtime, for the shutdown tests' timeouts.
 tokio = { workspace = true, features = ["test-util"] }
 

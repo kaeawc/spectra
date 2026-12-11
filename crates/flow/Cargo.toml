@@ -14,10 +14,10 @@ name = "spectra_flow"
 doctest = false
 
 [dependencies]
-# JA4's truncated SHA-256 of the sorted cipher and extension lists.
-sha2 = { workspace = true }
 # QUIC Initial packets: HKDF, AES-128-GCM and the AES header-protection mask.
 ring = { workspace = true }
+# JA4's truncated SHA-256 of the sorted cipher and extension lists.
+sha2 = { workspace = true }
 
 [dev-dependencies]
 # One harness per parser (tests/fuzz.rs): a property test under `cargo test`, a libFuzzer target
