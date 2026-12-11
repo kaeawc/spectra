@@ -124,6 +124,49 @@ fn snapshot_create_scratch(case: &Case) -> std::path::PathBuf {
     scratch
 }
 
+/// `collect::build` on a create case's seams, printed as `snapshot --json` prints it.
+fn collected_json(case: &Case) -> Vec<u8> {
+    let input: SnapshotCreateInput = case.input();
+    let scratch = snapshot_create_scratch(case);
+    let ctx = snapshot_create_ctx(case, &input, &scratch);
+    let opts = spectra_cli::snapshot::collect::Options { skip_apps: input.args.iter().any(|a| a == "--no-apps"), ..Default::default() };
+    let snap = spectra_cli::snapshot::collect::build(&ctx, &opts);
+    let mut out = Vec::new();
+    spectra_base::gojson::Encoder { indent: true, escape_html: true }.encode(&mut out, &snap).expect("encode");
+    let _ = std::fs::remove_dir_all(&scratch);
+    out
+}
+
+/// A `snapshot-collector` case: one top-level value of the snapshot `collect::build` makes on
+/// another case's seams.
+#[derive(Deserialize)]
+struct CollectorInput {
+    fixture_from: String,
+    section: String,
+}
+
+/// One collector, one golden: each section of the Linux snapshot against its own case, which the
+/// aggregate cases (`snapshot/create-json-linux`, `mcp/tool-apps-snapshot-linux`) refer to with
+/// `"$section:..."`. A collector change re-records only its case.
+#[test]
+fn snapshot_collectors_match_their_cases() {
+    let cases = spectra_contract::cases("snapshot-collector");
+    assert_eq!(cases.len(), 11, "snapshot-collector cases");
+    let failed: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let input: CollectorInput = case.input();
+            let fixture = Case { name: input.fixture_from.clone(), dir: spectra_contract::cases_dir().join(&input.fixture_from) };
+            let section = spectra_contract::sections::section_of(&collected_json(&fixture), &input.section)
+                .unwrap_or_else(|e| panic!("{}: {e}", case.dir.display()));
+            std::panic::catch_unwind(|| case.assert_stdout(&section))
+                .err()
+                .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))
+        })
+        .collect();
+    assert!(failed.is_empty(), "{} of {} collector cases differ:\n{}", failed.len(), cases.len(), failed.join("\n"));
+}
+
 /// The collectors alone: `collect::build` on each `--json --no-store` create case's seams, printed
 /// as `snapshot --json` prints it, against the Go build's stdout.
 #[test]
@@ -136,15 +179,7 @@ fn snapshot_create_collectors_match_go() {
     let failed: Vec<String> = cases
         .iter()
         .filter_map(|case| {
-            let input: SnapshotCreateInput = case.input();
-            let scratch = snapshot_create_scratch(case);
-            let ctx = snapshot_create_ctx(case, &input, &scratch);
-            let opts =
-                spectra_cli::snapshot::collect::Options { skip_apps: input.args.iter().any(|a| a == "--no-apps"), ..Default::default() };
-            let snap = spectra_cli::snapshot::collect::build(&ctx, &opts);
-            let mut out = Vec::new();
-            spectra_base::gojson::Encoder { indent: true, escape_html: true }.encode(&mut out, &snap).expect("encode");
-            let _ = std::fs::remove_dir_all(&scratch);
+            let out = collected_json(case);
             std::panic::catch_unwind(|| case.assert_stdout(&out))
                 .err()
                 .map(|e| e.downcast_ref::<String>().cloned().unwrap_or_else(|| case.name.clone()))

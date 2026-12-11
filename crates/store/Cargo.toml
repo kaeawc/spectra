@@ -65,5 +65,9 @@ db = [
     "dep:stringprep",
 ]
 
+[dev-dependencies]
+# The recorded snapshot documents, with their per-collector sections put back.
+spectra-contract = { workspace = true }
+
 [lints]
 workspace = true
