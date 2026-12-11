@@ -63,7 +63,13 @@ fn printed_snapshots() -> Vec<(String, String)> {
             if !(name.starts_with("create-json") || name.starts_with("show-") && name.ends_with("-json")) {
                 continue;
             }
-            let Ok(text) = OsFs.read_to_string(&case.join("expected.stdout")) else { continue };
+            if !OsFs.exists(&case.join("expected.stdout")) {
+                continue;
+            }
+            // Through the contract crate, which puts back the per-collector sections an aggregate
+            // case refers to.
+            let recorded = spectra_contract::Case { name: name.clone(), dir: case.clone() }.expected_stdout();
+            let Ok(text) = String::from_utf8(recorded) else { continue };
             if text.trim_start().starts_with("{\n  \"id\"") {
                 out.push((format!("{kind}/{name}"), text));
             }

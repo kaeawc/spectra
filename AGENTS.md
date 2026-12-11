@@ -118,6 +118,9 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
   files and fixtures in the same PR, listed in the PR body; new behaviour with no case yet gets
   a new case. `contract/known-divergences.json` lists the few accepted differences from a
   recording that is still right (`crates/contract/tests/known_divergences.rs` caps it).
+  `make contract-update` (`SPECTRA_CONTRACT_UPDATE=1`, never in CI) re-records the cases a run
+  differs from and prints each diff; the PR still lists every changed case and why. The Linux
+  snapshot aggregates refer to per-collector cases in `contract/cases/snapshot-collector/`.
 - `agent/`: the Java agent's source and `spectra-agent.jar` (`make build-agent`);
   `crates/jvm/agent/spectra-agent.jar` is an identical copy the crate embeds.
 - `packaging/`, `scripts/dist.sh`, `scripts/release-*.sh`: release archives, signing, Homebrew.

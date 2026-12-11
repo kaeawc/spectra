@@ -1,7 +1,7 @@
 .PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
 	release-check validate-workflows test-hive-setup mobile-bindings mobile-bindings-ios mobile-bindings-android \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
-	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools desktop-deny
+	rust-check rust-test contract-update rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools desktop-deny
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 BIN ?= spectra
@@ -113,6 +113,13 @@ rust-test:        ## nextest when installed, else cargo test
 	else \
 		cargo test; \
 	fi
+
+# Never in CI. The first pass may fail where a section case it re-records is stale in an
+# aggregate; the second folds re-recorded section cases into the aggregates that refer
+# to them (docs/development/testing.md).
+contract-update:  ## re-record the contract cases a run differs from, printing each change
+	-SPECTRA_CONTRACT_UPDATE=1 cargo test --workspace --no-fail-fast
+	SPECTRA_CONTRACT_UPDATE=1 cargo test --workspace
 
 rust-lint:
 	cargo clippy --all-targets -- -D warnings

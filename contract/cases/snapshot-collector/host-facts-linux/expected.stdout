@@ -1,0 +1,17 @@
+{
+  "hostname": "fixture-host",
+  "architecture": "arm64",
+  "os_product_name": "Fixture Linux",
+  "os_product_version": "24.04",
+  "hardware": {
+    "chip": "Fixture CPU @ 3.00GHz",
+    "hardware_uuid": "0123456789abcdef0123456789abcdef",
+    "cpu_cores": 2,
+    "memory_bytes": 4096000000
+  },
+  "boot_time": "0001-01-01T00:00:00Z",
+  "uptime": 93600000000000,
+  "load_averages": {
+    "at": "0001-01-01T00:00:00Z"
+  }
+}
