@@ -182,6 +182,9 @@ impl ThermalState {
 pub type Thermal = spectra_cli::thermal::Report;
 /// `spectra load --top 1`; the page reads its 1-minute load and CPU count.
 pub type Load = spectra_cli::load::Report;
+
+/// Host-wide user, system and idle CPU over the last fast round, as fractions of all cores.
+pub type HostCpu = spectra_host::hostcpu::Usage;
 /// `spectra power`: the battery, and the thermal pressure macOS reports with it.
 pub type Power = spectra_cli::power::Report;
 /// `spectra storage`, read with an empty home so only the volumes are measured.
@@ -411,6 +414,9 @@ pub enum Reading {
     Memory(Result<MemoryState, Fail>),
     Thermal(Result<Thermal, Fail>),
     Load(Result<Load, Fail>),
+    /// Sent just before each load reading: `None` where this OS has no host-wide reading yet,
+    /// or none could be taken this round.
+    HostCpu(Option<HostCpu>),
     Power(Result<Power, Fail>),
     Storage(Result<Storage, Fail>),
     Network(Result<Network, Fail>),
@@ -685,6 +691,10 @@ fn start(ctx: Arc<Ctx>, tx: Sender<Reading>, wake: rune::Waker, bin: String, spa
         let job = move || {
             let (tx, wake) = (job_tx, job_wake);
             let mut skip_storage = 0;
+            let mut host_cpu = spectra_host::hostcpu::Sampler::new(ctx.os);
+            if kinds.contains(&Kind::Load) {
+                host_cpu.sample(&*ctx.fs);
+            }
             loop {
                 while PAUSED.load(Ordering::SeqCst) && !CANCEL.load(Ordering::SeqCst) {
                     std::thread::sleep(Duration::from_millis(500));
@@ -698,6 +708,13 @@ fn start(ctx: Arc<Ctx>, tx: Sender<Reading>, wake: rune::Waker, bin: String, spa
                         continue;
                     }
                     let (reading, timed_out) = fetch(&ctx, &bin, kind, deadline);
+                    if kind == Kind::Load
+                        && tx
+                            .send(Reading::HostCpu(host_cpu.sample(&*ctx.fs)))
+                            .is_err()
+                    {
+                        return;
+                    }
                     if kind == Kind::Storage {
                         skip_storage = if timed_out {
                             STORAGE_BACKOFF
@@ -810,11 +827,11 @@ pub struct MemPoint {
     pub compressions: f64,
 }
 
-/// CPU in use (summed over every process, from the process feed) and the 1-minute load, read
-/// together every `FAST`.
+/// CPU in use and the 1-minute load, read together every `FAST`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CpuPoint {
-    /// None when there was no process feed to sum it from.
+    /// Host-wide busy percent of all cores where the OS gives it; otherwise the sum over every
+    /// process from the process feed (100 per busy core). None when there was neither.
     pub cpu: Option<f64>,
     pub load1: f64,
     /// The window clock when it landed: readings rest while the window is hidden and can fail,
@@ -826,6 +843,26 @@ pub struct CpuPoint {
 /// machine restarted, or Spectra's source reset) counts as nothing rather than negative.
 pub fn counter_deltas(values: &[f64]) -> Vec<f64> {
     values.windows(2).map(|w| (w[1] - w[0]).max(0.0)).collect()
+}
+
+/// The load tile's caption. Load counts threads waiting in the kernel as well as threads that
+/// want a core, so it only speaks of a CPU shortage when the host-wide idle time agrees.
+pub fn load_caption(load1: f64, cores: usize, host: Option<&HostCpu>) -> String {
+    use spectra_host::hostcpu::{LoadMeaning, load_meaning};
+    let per_core = load1 / cores.max(1) as f64;
+    match (load_meaning(per_core, host), host) {
+        (LoadMeaning::Waiting, Some(u)) => format!(
+            "{:.0}% idle: threads are waiting in the kernel (I/O or locks), not short of CPU",
+            u.idle * 100.0
+        ),
+        (LoadMeaning::Starved, Some(u)) => {
+            format!(
+                "CPU-starved: {per_core:.1} per core, {:.0}% idle",
+                u.idle * 100.0
+            )
+        }
+        _ => format!("{per_core:.1} running or waiting per core"),
+    }
 }
 
 /// Normal memory readings in a row before a pressure finding clears.
@@ -861,6 +898,9 @@ pub struct System {
     pub network: Section<Network>,
     pub mem_history: VecDeque<MemPoint>,
     pub cpu_history: VecDeque<CpuPoint>,
+    /// The last host-wide CPU reading; `None` where the OS has none, so CPU falls back to the
+    /// process sum.
+    pub host_cpu: Option<HostCpu>,
     /// The memory pressure a finding is showing, and the Normal readings in a row since.
     pub held_pressure: Option<Pressure>,
     pub calm_readings: u32,
@@ -895,6 +935,7 @@ impl System {
             network: Section::new(SLOW),
             mem_history: VecDeque::new(),
             cpu_history: VecDeque::new(),
+            host_cpu: None,
             held_pressure: None,
             calm_readings: 0,
             full_mounts: HashSet::new(),
@@ -904,7 +945,8 @@ impl System {
     }
 
     /// Lands a reading at window time `now`; `cpu` is the CPU in use the process feed last saw,
-    /// or `None` when there is no process feed.
+    /// or `None` when there is no process feed. A load reading charts the host-wide CPU instead
+    /// when there is one.
     pub fn land(&mut self, r: Reading, now: f64, cpu: impl Into<Option<f64>>) {
         let cpu = cpu.into();
         match r {
@@ -931,13 +973,14 @@ impl System {
                     push(
                         &mut self.cpu_history,
                         CpuPoint {
-                            cpu,
+                            cpu: self.host_cpu.map(|u| u.busy() * 100.0).or(cpu),
                             load1: l.load1,
                             at: now,
                         },
                     );
                 }
             }
+            Reading::HostCpu(u) => self.host_cpu = u,
             Reading::Thermal(t) => {
                 self.thermal.land(t, now);
             }
@@ -1734,6 +1777,7 @@ pub mod tests {
                 Reading::Power(r) => r.as_ref().err().cloned(),
                 Reading::Storage(r) => r.as_ref().err().cloned(),
                 Reading::Network(r) => r.as_ref().err().cloned(),
+                Reading::HostCpu(_) => None,
             };
             assert!(
                 !matches!(failed, Some(Fail::Failed(_))),
@@ -1816,5 +1860,107 @@ pub mod tests {
         s.land(load(2.0), 5.0, 40.0);
         let cpus: Vec<_> = s.cpu_history.iter().map(|p| p.cpu).collect();
         assert_eq!(cpus, [None, Some(40.0)]);
+    }
+
+    /// A `/proc/stat` whose aggregate line is `cpu`; every other path is missing.
+    struct ProcStat(&'static str);
+
+    impl Fs for ProcStat {
+        fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+            if path == std::path::Path::new("/proc/stat") {
+                Ok(
+                    format!("{}\ncpu0 1 1 1 1 0 0 0 0 0 0\nbtime 1600000000\n", self.0)
+                        .into_bytes(),
+                )
+            } else {
+                Err(std::io::ErrorKind::NotFound.into())
+            }
+        }
+        fn read_dir(&self, _: &std::path::Path) -> std::io::Result<Vec<DirEntry>> {
+            Err(std::io::ErrorKind::NotFound.into())
+        }
+        fn metadata(&self, _: &std::path::Path) -> std::io::Result<FileInfo> {
+            Err(std::io::ErrorKind::NotFound.into())
+        }
+        fn symlink_metadata(&self, _: &std::path::Path) -> std::io::Result<FileInfo> {
+            Err(std::io::ErrorKind::NotFound.into())
+        }
+        fn read_link(&self, _: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+            Err(std::io::ErrorKind::NotFound.into())
+        }
+    }
+
+    const STAT_START: &str = "cpu  0 0 0 0 0 0 0 0 0 0";
+
+    /// The host CPU `os` reports between [`STAT_START`] and `then`.
+    fn host_cpu(os: HostKind, then: &'static str) -> Option<HostCpu> {
+        let mut sampler = spectra_host::hostcpu::Sampler::new(os);
+        sampler.sample(&ProcStat(STAT_START));
+        sampler.sample(&ProcStat(then))
+    }
+
+    /// 1000 ticks: 250 user, 50 system, 700 idle of which 500 iowait.
+    const WAITING: &str = "cpu  250 0 50 200 500 0 0 0 0 0";
+    /// 1000 ticks: 900 user, 80 system, 20 idle.
+    const BUSY: &str = "cpu  900 0 80 20 0 0 0 0 0 0";
+
+    fn cpu_point(os: HostKind, then: &'static str) -> Option<f64> {
+        let mut s = System::new();
+        s.land(Reading::HostCpu(host_cpu(os, then)), 0.0, None);
+        s.land(
+            Reading::Load(Ok(Load {
+                load1: 2.0,
+                cpus: 8,
+                ..Load::default()
+            })),
+            0.0,
+            420.0,
+        );
+        s.cpu_history.back().and_then(|p| p.cpu)
+    }
+
+    #[test]
+    fn the_host_reading_charts_cpu_over_the_process_sum() {
+        let cpu = cpu_point(HostKind::Linux, BUSY).unwrap();
+        assert!((cpu - 98.0).abs() < 1e-9, "{cpu}");
+    }
+
+    #[test]
+    fn darwin_falls_back_to_the_process_sum() {
+        assert_eq!(host_cpu(HostKind::Darwin, BUSY), None);
+        assert_eq!(cpu_point(HostKind::Darwin, BUSY), Some(420.0));
+    }
+
+    #[test]
+    fn high_load_with_high_idle_reads_as_waiting_in_the_kernel() {
+        let u = host_cpu(HostKind::Linux, WAITING);
+        assert_eq!(
+            load_caption(24.0, 8, u.as_ref()),
+            "70% idle: threads are waiting in the kernel (I/O or locks), not short of CPU"
+        );
+    }
+
+    #[test]
+    fn high_load_with_low_idle_reads_as_cpu_starved() {
+        let u = host_cpu(HostKind::Linux, BUSY);
+        assert_eq!(
+            load_caption(24.0, 8, u.as_ref()),
+            "CPU-starved: 3.0 per core, 2% idle"
+        );
+    }
+
+    #[test]
+    fn the_load_caption_is_neutral_otherwise() {
+        let plain = "0.5 running or waiting per core";
+        assert_eq!(
+            load_caption(4.0, 8, host_cpu(HostKind::Linux, BUSY).as_ref()),
+            plain
+        );
+        assert_eq!(load_caption(4.0, 8, None), plain);
+        assert_eq!(
+            load_caption(24.0, 8, None),
+            "3.0 running or waiting per core",
+            "no host reading: never a shortage"
+        );
     }
 }

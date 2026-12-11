@@ -126,7 +126,14 @@ fn memory_by_kind(s: &App, k: &Kit) -> El {
 
 /// Process count, CPU in use, and where the memory goes.
 fn summary(s: &App, k: &Kit) -> El {
-    let (cpu, apps) = (s.stats.cpu, s.stats.apps);
+    let apps = s.stats.apps;
+    let (cpu, cpu_note) = super::system::cpu_in_use(s, s.cores).unwrap_or_else(|| {
+        let cpu = s.stats.cpu;
+        (
+            format!("{cpu:.0}%"),
+            format!("about {:.1} of {} cores", cpu / 100.0, s.cores),
+        )
+    });
     row()
         .key("summary")
         .w_full()
@@ -139,13 +146,7 @@ fn summary(s: &App, k: &Kit) -> El {
             format!("{} apps open", fmt_count(apps as u64)),
             k,
         ))
-        .child(tile(
-            "summary-cpu",
-            "CPU in use",
-            format!("{cpu:.0}%"),
-            format!("about {:.1} of {} cores", cpu / 100.0, s.cores),
-            k,
-        ))
+        .child(tile("summary-cpu", "CPU in use", cpu, cpu_note, k))
         .child(memory_by_kind(s, k))
 }
 

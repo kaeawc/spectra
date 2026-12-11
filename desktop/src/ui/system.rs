@@ -16,7 +16,7 @@ use crate::findings::Severity;
 use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
 use crate::system::{
     Fail, MemoryFigures, NetworkFigures, PowerFigures, Pressure, Section, ThermalFigures,
-    ThermalState, VolumeFigures, counter_deltas, fmt_size,
+    ThermalState, VolumeFigures, counter_deltas, fmt_size, load_caption,
 };
 
 /// Processes in each top-consumer list.
@@ -153,22 +153,15 @@ fn cpu(s: &App, k: &Kit) -> El {
     let cores = sys.load.last.as_ref().map_or(0, |l| l.cpus as usize);
     let cores = if cores > 0 { cores } else { s.cores };
     let mut tiles = row().w_full().flex_wrap().gaps(8.0, 8.0);
-    if s.has_processes() {
-        let cpu = s.stats.cpu;
-        tiles = tiles.child(tile(
-            "sys-cpu-use",
-            "CPU in use",
-            format!("{cpu:.0}%"),
-            format!("about {:.1} of {cores} cores", cpu / 100.0),
-            k,
-        ));
+    if let Some((value, note)) = cpu_in_use(s, cores) {
+        tiles = tiles.child(tile("sys-cpu-use", "CPU in use", value, note, k));
     }
     if let Some(l) = &sys.load.last {
         tiles = tiles.child(tile(
             "sys-load1",
             "Load, last minute",
             format!("{:.2}", l.load1),
-            format!("{:.1} per core", l.load1 / cores.max(1) as f64),
+            load_caption(l.load1, cores, sys.host_cpu.as_ref()),
             k,
         ));
     }
@@ -183,8 +176,9 @@ fn cpu(s: &App, k: &Kit) -> El {
     if !sys.load.unsupported() {
         let h = &sys.cpu_history;
         let mut all = Vec::new();
-        // The CPU lane needs the process feed; without it there is no number to draw.
-        if s.has_processes() {
+        // The CPU lane needs the host reading or the process feed; without them there is no
+        // number to draw.
+        if sys.host_cpu.is_some() || s.has_processes() {
             all.push(Lane {
                 key: "sys-lane-cpu",
                 label: "CPU in use",
@@ -203,6 +197,33 @@ fn cpu(s: &App, k: &Kit) -> El {
         body = body.child(lanes("sys-cpu", h.len(), &all, None, k.c.text_accent, k));
     }
     body
+}
+
+/// The CPU tile's value and caption: host-wide busy time split into user, system and idle
+/// where the OS gives it, else the sum over processes, which misses work no listed process owns.
+pub(super) fn cpu_in_use(s: &App, cores: usize) -> Option<(String, String)> {
+    if let Some(u) = &s.system.host_cpu {
+        let p = |f: f64| f * 100.0;
+        return Some((
+            format!("{:.0}%", p(u.busy())),
+            format!(
+                "user {:.0}% · system {:.0}% · idle {:.0}%",
+                p(u.user),
+                p(u.system),
+                p(u.idle)
+            ),
+        ));
+    }
+    let cpu = s.stats.cpu;
+    s.has_processes().then(|| {
+        (
+            format!("{cpu:.0}%"),
+            format!(
+                "about {:.1} of {cores} cores, summed over processes",
+                cpu / 100.0
+            ),
+        )
+    })
 }
 
 fn pressure_ink(p: Pressure, k: &Kit) -> Color {
