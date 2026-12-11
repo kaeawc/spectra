@@ -1,0 +1,20 @@
+[package]
+name = "spectra-tear-models"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+kae-spectra-base = { path = "../crates/base" }
+kae-spectra-protocol = { path = "../crates/protocol" }
+kae-spectra-host = { path = "../crates/host" }
+kae-spectra-store = { path = "../crates/store" }
+kae-spectra-rules = { path = "../crates/rules" }
+
+[dev-dependencies]
+tear-pbt = { git = "https://github.com/anomalyco/tear", branch = "dev" }
