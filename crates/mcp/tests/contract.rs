@@ -50,5 +50,7 @@ fn tools_list_is_gos_bytes() {
     case.assert_stdout(&got);
     let line = got.split(|&c| c == b'\n').rfind(|l| !l.is_empty()).map(<[u8]>::to_vec).unwrap_or_default();
     let tools: serde_json::Value = serde_json::from_slice(&line).expect("json");
-    assert_eq!(tools["result"]["tools"].as_array().map(Vec::len), Some(36), "Go's tools/list has 36 tools");
+    let names: Vec<&str> =
+        tools["result"]["tools"].as_array().expect("tools").iter().map(|t| t["name"].as_str().unwrap_or_default()).collect();
+    assert_eq!(names, spectra_mcp::surface::tool_names(), "the golden lists every schemas/*.json tool, in order");
 }
