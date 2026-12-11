@@ -15,7 +15,7 @@ set -euo pipefail
 
 # Exact pin: a bump is a dated, reviewed change here and in docs/development/testing.md.
 TLA2TOOLS_VERSION=1.8.0
-TLA2TOOLS_SHA256=
+TLA2TOOLS_SHA256=774754af3f523cc7c33185fe54af8db09323031c838aa04f27722340254a9017
 TLA2TOOLS_URL="https://github.com/tlaplus/tlaplus/releases/download/v$TLA2TOOLS_VERSION/tla2tools.jar"
 
 root=$(cd "$(dirname "$0")/.." && pwd)
