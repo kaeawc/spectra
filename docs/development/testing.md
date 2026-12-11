@@ -166,7 +166,9 @@ for another reason (session gating, params handling) sets `"stdout_surface_from"
 "mcp/tools-list"` in its `case.json` and writes `"$surface"` in its `expected.stdout` where the
 `tools` array goes; `Case::expected_stdout` puts that case's array back before comparing. A
 schema change (`crates/mcp/schemas/<name>.json`, one file per tool) re-records only
-`mcp/tools-list`.
+`mcp/tools-list`. A new tool adds its schema file (`crates/mcp/build.rs` lists the directory, in
+name order, into the `tools/list` table) and its handler module, and re-records the same one
+golden; the tests compare tool names with that directory, not with a count.
 
 `contract/known-divergences.json` lists the cases whose Rust replay may still differ from the
 frozen Go recording. It starts empty. One entry per case, sorted by `case`:

@@ -8,52 +8,15 @@
 //! construction, and the contract cases prove it (`mcp/tools-list` is the one golden of the
 //! whole surface; the other cases that list tools refer to it).
 //!
-//! A new tool adds its schema file and one line to [`SCHEMAS`], sorted by name.
+//! A new tool adds its schema file and nothing else here: `build.rs` lists `schemas/*.json` into
+//! [`SCHEMAS`], sorted by file name.
 
 use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
-/// Every tool's definition, one file per tool, sorted by name: the `tools/list` order.
-const SCHEMAS: [&str; 36] = [
-    include_str!("../schemas/alerts.json"),
-    include_str!("../schemas/cache.json"),
-    include_str!("../schemas/core.json"),
-    include_str!("../schemas/db.json"),
-    include_str!("../schemas/devices.json"),
-    include_str!("../schemas/diagnose.json"),
-    include_str!("../schemas/host_health.json"),
-    include_str!("../schemas/idle.json"),
-    include_str!("../schemas/inspect_app.json"),
-    include_str!("../schemas/issues.json"),
-    include_str!("../schemas/job_cancel.json"),
-    include_str!("../schemas/job_list.json"),
-    include_str!("../schemas/job_result.json"),
-    include_str!("../schemas/job_start.json"),
-    include_str!("../schemas/job_status.json"),
-    include_str!("../schemas/jvm.json"),
-    include_str!("../schemas/lineage.json"),
-    include_str!("../schemas/load.json"),
-    include_str!("../schemas/logs.json"),
-    include_str!("../schemas/memory.json"),
-    include_str!("../schemas/metrics.json"),
-    include_str!("../schemas/network.json"),
-    include_str!("../schemas/orphans.json"),
-    include_str!("../schemas/owner.json"),
-    include_str!("../schemas/playbook.json"),
-    include_str!("../schemas/power.json"),
-    include_str!("../schemas/process.json"),
-    include_str!("../schemas/services.json"),
-    include_str!("../schemas/snapshot.json"),
-    include_str!("../schemas/spawns.json"),
-    include_str!("../schemas/storage.json"),
-    include_str!("../schemas/system.json"),
-    include_str!("../schemas/timemachine.json"),
-    include_str!("../schemas/toolchain.json"),
-    include_str!("../schemas/triage.json"),
-    include_str!("../schemas/updates.json"),
-];
+include!(concat!(env!("OUT_DIR"), "/schemas.rs"));
 
 /// The tools that run in the background under `job_start`, sorted (Go's `jobToolNames`).
 pub const JOB_WRAPPED_TOOLS: [&str; 9] = ["diagnose", "idle", "jvm", "load", "orphans", "process", "snapshot", "spawns", "triage"];
@@ -124,7 +87,7 @@ mod tests {
         let mut files: Vec<String> = OsFs.read_dir(&dir).expect("schemas dir").into_iter().map(|e| e.name).collect();
         files.sort();
         let want: Vec<String> = tool_names().iter().map(|n| format!("{n}.json")).collect();
-        assert_eq!(files, want, "each schemas/<name>.json is listed in SCHEMAS, in name order");
+        assert_eq!(files, want, "each schemas/<name>.json defines the tool <name>");
         let mut sorted = tool_names().to_vec();
         sorted.dedup();
         assert_eq!(sorted, tool_names(), "tool names are unique");
