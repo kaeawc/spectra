@@ -96,6 +96,7 @@ fn setup(s: &mut App, wake: rune::Waker) {
         });
     }
     if let Some(tx) = s.system.tx.take() {
+        s.system.watch_host_cpu(s.ctx.os, s.ctx.fs.clone());
         system::spawn(s.ctx.clone(), tx, wake.clone());
     }
     s.wake = Some(wake.clone());
@@ -244,9 +245,11 @@ fn poll(s: &mut App, clock: f64, tx: &mut Tx) -> bool {
 fn land_machine(s: &mut App) -> bool {
     let findings = finding_keys(&s.findings);
     let shown = shown_reading(s);
+    let host_cpu = s.system.host_cpu;
     s.land_system()
         && (s.nav == groups::Nav::System
             || shown_reading(s) != shown
+            || (s.nav == groups::Nav::Overview && s.system.host_cpu != host_cpu)
             || finding_keys(&s.findings) != findings)
 }
 

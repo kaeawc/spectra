@@ -16,7 +16,7 @@ use crate::findings::Severity;
 use crate::procs::{Info, ProcRow, fmt_count, fmt_cpu, fmt_mem};
 use crate::system::{
     Fail, MemoryFigures, NetworkFigures, PowerFigures, Pressure, Section, ThermalFigures,
-    ThermalState, VolumeFigures, counter_deltas, fmt_size,
+    ThermalState, VolumeFigures, counter_deltas, cpu_in_use, fmt_size, load_caption,
 };
 
 /// Processes in each top-consumer list.
@@ -153,22 +153,41 @@ fn cpu(s: &App, k: &Kit) -> El {
     let cores = sys.load.last.as_ref().map_or(0, |l| l.cpus as usize);
     let cores = if cores > 0 { cores } else { s.cores };
     let mut tiles = row().w_full().flex_wrap().gaps(8.0, 8.0);
-    if s.has_processes() {
-        let cpu = s.stats.cpu;
-        tiles = tiles.child(tile(
-            "sys-cpu-use",
-            "CPU in use",
-            format!("{cpu:.0}%"),
-            format!("about {:.1} of {cores} cores", cpu / 100.0),
-            k,
-        ));
+    let host = sys.host_cpu;
+    let proc_sum = s.has_processes().then_some(s.stats.cpu);
+    if let Some((value, note)) = cpu_in_use(host, proc_sum, cores) {
+        tiles = tiles.child(tile("sys-cpu-use", "CPU in use", value, note, k));
+    }
+    if let Some(h) = host {
+        tiles = tiles
+            .child(tile(
+                "sys-cpu-user",
+                "User",
+                pct(h.user * 100.0),
+                "of all cores".into(),
+                k,
+            ))
+            .child(tile(
+                "sys-cpu-system",
+                "System",
+                pct(h.system * 100.0),
+                "kernel, interrupts, steal".into(),
+                k,
+            ))
+            .child(tile(
+                "sys-cpu-idle",
+                "Idle",
+                pct(h.idle * 100.0),
+                format!("{} waiting on I/O", pct(h.iowait * 100.0)),
+                k,
+            ));
     }
     if let Some(l) = &sys.load.last {
         tiles = tiles.child(tile(
             "sys-load1",
             "Load, last minute",
             format!("{:.2}", l.load1),
-            format!("{:.1} per core", l.load1 / cores.max(1) as f64),
+            load_caption(l.load1, cores, host),
             k,
         ));
     }
@@ -183,8 +202,9 @@ fn cpu(s: &App, k: &Kit) -> El {
     if !sys.load.unsupported() {
         let h = &sys.cpu_history;
         let mut all = Vec::new();
-        // The CPU lane needs the process feed; without it there is no number to draw.
-        if s.has_processes() {
+        // The CPU lane needs the host reading or the process feed; without either there is no
+        // number to draw.
+        if host.is_some() || s.has_processes() {
             all.push(Lane {
                 key: "sys-lane-cpu",
                 label: "CPU in use",

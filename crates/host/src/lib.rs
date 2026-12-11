@@ -16,6 +16,7 @@
 //! - [`syslimits`]: kernel resource limits against current usage (Go's `internal/syslimits`).
 //! - [`hostload`]: the admit/hold/backoff verdict and per-worktree load attribution (Go's
 //!   `internal/hostload`).
+//! - [`hostcpu`]: host-wide CPU split into user, system and idle, from tick deltas.
 //! - [`netstate`]: routes, DNS, proxies, hosts overrides, listening ports, VPN tunnels, active
 //!   sockets and per-process throughput (Go's `internal/netstate`).
 //! - [`netproto`] and [`netcap`]: DNS, TLS ClientHello and HTTP/1.x metadata parsers, and the
@@ -60,6 +61,7 @@ pub mod fswatch;
 pub use spectra_base::goerr;
 pub mod gosort;
 pub mod helperclient;
+pub mod hostcpu;
 pub mod hostload;
 pub mod idle;
 pub mod lineage;
