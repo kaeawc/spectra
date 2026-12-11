@@ -14,6 +14,7 @@
 //! - [`sysinfo`]: kernel tunables, battery and thermal state, per-process energy (Go's
 //!   `internal/sysinfo`).
 //! - [`syslimits`]: kernel resource limits against current usage (Go's `internal/syslimits`).
+//! - [`hostcpu`]: host-wide user, system and idle CPU from kernel tick counters (#1280).
 //! - [`hostload`]: the admit/hold/backoff verdict and per-worktree load attribution (Go's
 //!   `internal/hostload`).
 //! - [`netstate`]: routes, DNS, proxies, hosts overrides, listening ports, VPN tunnels, active
@@ -60,6 +61,7 @@ pub mod fswatch;
 pub use spectra_base::goerr;
 pub mod gosort;
 pub mod helperclient;
+pub mod hostcpu;
 pub mod hostload;
 pub mod idle;
 pub mod lineage;
