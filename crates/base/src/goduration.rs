@@ -196,15 +196,21 @@ pub fn round(d: GoDuration, m: GoDuration) -> GoDuration {
     let r = d.0 % m.0;
     if d.0 < 0 {
         let r = -r;
-        if r + r < m.0 {
+        if less_than_half(r, m.0) {
             return GoDuration(d.0 + r);
         }
         return d.0.checked_sub(m.0 - r).map_or(GoDuration(i64::MIN), GoDuration);
     }
-    if r + r < m.0 {
+    if less_than_half(r, m.0) {
         return GoDuration(d.0 - r);
     }
     d.0.checked_add(m.0 - r).map_or(GoDuration(i64::MAX), GoDuration)
+}
+
+/// Go's `lessThanHalf`: `x+x < y` with the add done in `u64`, so a multiple above 2^62 does not
+/// overflow.
+fn less_than_half(x: i64, y: i64) -> bool {
+    (x as u64).wrapping_add(x as u64) < y as u64
 }
 
 #[cfg(test)]
@@ -380,6 +386,11 @@ mod tests {
             (i64::MAX - 1, 2, i64::MAX - 1),
             (i64::MAX, i64::MAX, i64::MAX),
             (i64::MIN + 1, i64::MAX, -i64::MAX),
+            (1 << 62, (1 << 62) + 1, (1 << 62) + 1),
+            (-(1 << 62), (1 << 62) + 1, -(1 << 62) - 1),
+            ((1 << 62) - 1, i64::MAX, 0),
+            (-(1 << 62) + 1, i64::MAX, 0),
+            (1 << 62, i64::MAX, i64::MAX),
         ];
         for &(d, m, want) in cases {
             assert_eq!(round(GoDuration(d), GoDuration(m)), GoDuration(want), "round({d},{m})");
