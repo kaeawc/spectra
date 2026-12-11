@@ -64,8 +64,23 @@ pub(crate) trait GoStruct: Default {
 /// syntax error and Go's otherwise.
 pub(crate) fn from_slice<T: GoStruct>(data: &[u8]) -> Result<T, String> {
     serde_json::from_slice::<IgnoredAny>(data).map_err(|e| e.to_string())?;
-    // Go reads each byte of invalid UTF-8 as U+FFFD.
-    from_valid(&String::from_utf8_lossy(data))
+    from_valid(&lossy_per_byte(data))
+}
+
+/// `data` with each byte of invalid UTF-8 replaced by U+FFFD, as Go's decoder reads a string
+/// (`String::from_utf8_lossy` writes one per invalid run). Valid JSON has no such byte outside a
+/// string, so a raw value keeps its text up to the same replacement: a `RawValue` holds only
+/// UTF-8, and the strings it holds then decode as Go decodes them.
+pub(crate) fn lossy_per_byte(data: &[u8]) -> std::borrow::Cow<'_, str> {
+    if let Ok(s) = std::str::from_utf8(data) {
+        return std::borrow::Cow::Borrowed(s);
+    }
+    let mut out = String::with_capacity(data.len() + 8);
+    for chunk in data.utf8_chunks() {
+        out.push_str(chunk.valid());
+        out.extend(std::iter::repeat_n('\u{fffd}', chunk.invalid().len()));
+    }
+    std::borrow::Cow::Owned(out)
 }
 
 /// [`from_slice`] of text already known to be one valid JSON value.
@@ -480,6 +495,21 @@ mod tests {
         assert_eq!(got, Pair { name: "b".into(), n: 1 });
         let got: Pair = from_slice(br#"{"name":"a\ud800b\ud83d\ude00\udc00"}"#).expect("decode");
         assert_eq!(got.name, "a\u{fffd}b\u{1f600}\u{fffd}");
+    }
+
+    #[test]
+    fn invalid_utf8_reads_as_one_replacement_per_byte() {
+        let with = |bytes: &[u8]| [br#"{"name":"a"#.as_slice(), bytes, br#"b"}"#].concat();
+        for (bytes, want) in [
+            (b"\xf0\xac".as_slice(), "a\u{fffd}\u{fffd}b"),
+            (b"\x80", "a\u{fffd}b"),
+            (b"\xed\xa0\x80", "a\u{fffd}\u{fffd}\u{fffd}b"),
+            (b"\xf0\xac\x41\xe2\x82", "a\u{fffd}\u{fffd}A\u{fffd}\u{fffd}b"),
+        ] {
+            let got: Pair = from_slice(&with(bytes)).expect("decode");
+            assert_eq!(got.name, want, "{bytes:02x?}");
+        }
+        assert_eq!(lossy_per_byte(b"\xc3\xa9"), "\u{e9}");
     }
 
     #[test]

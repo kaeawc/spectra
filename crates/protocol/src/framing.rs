@@ -134,6 +134,22 @@ mod tests {
         assert!(matches!(read_message(&mut r, 4), Err(FramingError::TooLarge)));
     }
 
+    // Go's decoder reads each byte of invalid UTF-8 as U+FFFD, in a string and in a raw value.
+    #[test]
+    fn invalid_utf8_decodes_one_replacement_per_byte() {
+        let bad: &[u8] = b"\xf0\xac|\x80|\xed\xa0\x80";
+        let want = "\u{fffd}\u{fffd}|\u{fffd}|\u{fffd}\u{fffd}\u{fffd}";
+        let line =
+            [br#"{"protocol_version":"v1","request_id":"r","error":{"code":"internal","message":""#.as_slice(), bad, br#""}}"#].concat();
+        let resp = decode_response(&line).expect("response");
+        assert_eq!(resp.error.expect("error").message, want);
+        let line =
+            [br#"{"protocol_version":"v1","request_id":"r","operation":"health","params":{"s":""#.as_slice(), bad, br#""}}"#].concat();
+        let req = decode_request(&line).expect("request");
+        let params: std::collections::BTreeMap<String, String> = serde_json::from_str(req.params.expect("params").get()).expect("params");
+        assert_eq!(params["s"], want);
+    }
+
     #[test]
     fn raw_values_are_compacted_into_one_line() {
         let raw = serde_json::value::RawValue::from_string("{\n \"ok\" : true,\t\"s\": \"a \\\" b\\\\\" \r\n}".into()).expect("raw");
