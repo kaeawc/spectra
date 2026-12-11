@@ -43,7 +43,7 @@ same PR, and the PR body lists every changed case and why.
   functions are short and single-purpose; new sub-detections add their own functions rather
   than overloading existing ones.
 - Filesystem writes that must survive crashes go through `spectra_base::fsutil`'s atomic write.
-- New dependencies go in root `[workspace.dependencies]` with `default-features = false` and
+- New dependencies go in root `[workspace.dependencies]`, in sorted place (`make dep-order`), with `default-features = false` and
   only the features used; crates reference them with `{ workspace = true }`. `cargo deny check`
   must pass (one version per crate, no aws-lc/OpenSSL, advisories, licenses). Keep `Cargo.lock`
   committed; when a `crates/*/Cargo.toml` dependency changes, refresh `desktop/Cargo.lock` too

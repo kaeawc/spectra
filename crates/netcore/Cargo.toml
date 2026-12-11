@@ -13,6 +13,9 @@ name = "spectra_netcore"
 doctest = false
 
 [dependencies]
+# gojson (the report types' omitempty) and goerr (Go's integer-parse texts).
+spectra-base = { workspace = true }
+
 # PEM bodies and SPKI pins.
 base64 = { workspace = true }
 jiff = { workspace = true }
@@ -24,15 +27,14 @@ rustls-webpki = { workspace = true }
 serde = { workspace = true }
 # The shipped affected-CA table.
 serde_json = { workspace = true }
-# gojson (the report types' omitempty) and goerr (Go's integer-parse texts).
-spectra-base = { workspace = true }
 # Certificate decoding.
 x509-cert = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 # The x509-parse parity cases (the certificate reader's accept/reject set).
 spectra-contract = { workspace = true }
+
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

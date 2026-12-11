@@ -28,6 +28,7 @@ repository root. `make build-all` is the same target.
 | `make ci` | `rust-ci` (clippy + cargo-deny + tests + `cargo fmt --check`) + `core-boundary` + docs |
 | `make all` | build + clippy + test + docs |
 | `make core-boundary` | `scripts/check_no_remote_rust.sh`: no Tailscale, Nebula or spectra-proxy crate in the shipped binaries |
+| `make dep-order` | `scripts/check-dep-order.py`: every `Cargo.toml`'s dependency tables in the expected order (see [Dependencies and lockfiles](#dependencies-and-lockfiles)) |
 | `make fmt` / `make lint` | `cargo fmt --all` / `cargo clippy --all-targets -D warnings` |
 | `make complexity` | clippy's `cognitive_complexity` at the threshold in `clippy.toml` (15) |
 | `make security` / `make licenses` | `cargo deny check advisories bans sources` / `cargo deny check licenses` |
@@ -38,6 +39,40 @@ repository root. `make build-all` is the same target.
 Spectra was first written in Go; that build was removed in
 [#818](https://github.com/kaeawc/spectra/issues/818) and the Rust workspace under `crates/`
 is the only one.
+
+## Dependencies and lockfiles
+
+`Cargo.toml`, `Cargo.lock` and `desktop/Cargo.lock` change in more PRs than any other files,
+so both are kept in a shape that merges cleanly.
+
+**Dependency tables are sorted.** Every `[dependencies]`, `[dev-dependencies]`,
+`[build-dependencies]`, `[workspace.dependencies]` and `[target.'...'.*dependencies]` table, in
+the root manifest, each `crates/*/Cargo.toml` and `desktop/Cargo.toml`, lists:
+
+- one entry per line (no inline table or array spanning lines);
+- internal crates first (`spectra-*`, `kae-spectra*`), then third-party, alphabetical within each
+  group, one blank line between the groups;
+- a comment directly above the entry it describes, so it moves with that entry.
+
+A new dependency goes in its sorted place, so two PRs that each add one touch different lines
+instead of both appending at the tail. `python3 scripts/check-dep-order.py` (`make dep-order`)
+checks every tracked manifest and prints the diff; `--fix` rewrites them. Rust's `dep-order` job
+runs it on every PR that can reach the workspace or the desktop. `[features]` and
+`[patch.crates-io]` are not checked.
+
+**A lockfile conflict is regenerated, never hand-merged.** Take the base branch's lockfiles and
+let cargo re-resolve what your branch's manifests add. With the conflict in front of you (a merge
+of `main` or a rebase onto it):
+
+```bash
+git checkout origin/main -- Cargo.lock desktop/Cargo.lock && cargo metadata --format-version 1 >/dev/null && (cd desktop && cargo metadata --format-version 1 >/dev/null) && git add Cargo.lock desktop/Cargo.lock
+```
+
+Naming `origin/main` instead of `--ours`/`--theirs` avoids the trap that the two swap meaning
+between a merge and a rebase. `cargo metadata` keeps every version the base pinned and resolves
+only what is new, so the result is the base's lock plus your branch's additions. If your branch
+deliberately moved a pinned version (`cargo update -p <crate>`), run that command again
+afterwards. The desktop step fetches Rune's git source the first time.
 
 ## Cross-compiling and Linux
 

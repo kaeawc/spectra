@@ -23,89 +23,92 @@ publish = false
 # names carry the crates.io prefix, so renaming it touches only this table and the package names.
 [workspace.dependencies]
 spectra-base = { package = "kae-spectra-base", path = "crates/base", version = "0.3.0" }
-spectra-protocol = { package = "kae-spectra-protocol", path = "crates/protocol", version = "0.3.0" }
-spectra-contract = { path = "crates/contract" }
-spectra-sys = { package = "kae-spectra-sys", path = "crates/sys", version = "0.3.0" }
 spectra-cli = { package = "kae-spectra", path = "crates/cli", version = "0.3.0" }
-spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "0.3.0" }
-spectra-macos = { package = "kae-spectra-macos", path = "crates/macos", version = "0.3.0" }
-spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3.0" }
+spectra-contract = { path = "crates/contract" }
 spectra-daemon = { package = "kae-spectra-daemon", path = "crates/daemon", version = "0.3.0" }
-spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0", default-features = false }
-spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
+spectra-flow = { package = "kae-spectra-flow", path = "crates/flow", version = "0.3.0" }
 spectra-helper = { package = "kae-spectra-helper", path = "crates/helper", version = "0.3.0" }
+spectra-host = { package = "kae-spectra-host", path = "crates/host", version = "0.3.0" }
+spectra-intel = { package = "kae-spectra-intel", path = "crates/intel", version = "0.3.0" }
+spectra-jvm = { package = "kae-spectra-jvm", path = "crates/jvm", version = "0.3.0" }
+spectra-macos = { package = "kae-spectra-macos", path = "crates/macos", version = "0.3.0" }
+spectra-mcp = { package = "kae-spectra-mcp", path = "crates/mcp", version = "0.3.0" }
+spectra-netcore = { package = "kae-spectra-netcore", path = "crates/netcore", version = "0.3.0" }
+spectra-protocol = { package = "kae-spectra-protocol", path = "crates/protocol", version = "0.3.0" }
 # Without default features: members that need the rule catalog, fleet and issues ask for `rules`.
 spectra-rules = { package = "kae-spectra-rules", path = "crates/rules", version = "0.3.0", default-features = false }
-spectra-flow = { package = "kae-spectra-flow", path = "crates/flow", version = "0.3.0" }
-spectra-netcore = { package = "kae-spectra-netcore", path = "crates/netcore", version = "0.3.0" }
-spectra-intel = { package = "kae-spectra-intel", path = "crates/intel", version = "0.3.0" }
+spectra-store = { package = "kae-spectra-store", path = "crates/store", version = "0.3.0", default-features = false }
+spectra-sys = { package = "kae-spectra-sys", path = "crates/sys", version = "0.3.0" }
 
 base64 = { version = "0.23", default-features = false, features = ["std"] }
+# Fuzz targets (dev-dependency of crates/flow and crates/protocol): property tests on stable,
+# libFuzzer through cargo-bolero on nightly, Kani later. Locked at 0.13.4: 0.13.7 pins indexmap
+# =2.11.2, below what plist needs.
+bolero = { version = "0.13", default-features = false, features = ["std"] }
+# CEL predicates in YAML rule files (crates/rules), without chrono/regex/base64 extensions.
+cel = { version = "=0.16.1", default-features = false }
+# Rotated macOS install logs (install.log.N.gz), decoded in pure Rust.
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+# Random SCRAM nonces for `spectra db`'s wire clients (see sha1 below).
+getrandom = { version = "0.4", default-features = false }
+# SCRAM's HMAC for `spectra db`'s wire clients (see sha1 below).
+hmac = { version = "0.13", default-features = false }
 jiff = { version = "1", default-features = false, features = ["std"] }
 # Argument cursor for the Go `flag`-compatible parser (crates/cli/src/flags.rs).
 lexopt = { version = "0.3", default-features = false }
 libc = { version = "0.2", default-features = false, features = ["std"] }
+# Exhaustive interleaving checks of std-style sync code (dev-dependency of crates/mobile-core,
+# only under `--cfg spectra_loom`; scripts/concurrency.sh).
+loom = { version = "0.7", default-features = false }
+# The MongoDB MD5 password digest for `spectra db`'s wire clients (see sha1 below).
+md-5 = { version = "0.11", default-features = false }
 plist = { version = "1.10", default-features = false }
-ryu = "1"
-serde = { version = "1", default-features = false, features = ["std", "derive"] }
-serde_json = { version = "1", default-features = false, features = ["std", "raw_value", "float_roundtrip"] }
-# Rotated macOS install logs (install.log.N.gz), decoded in pure Rust.
-flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 # Go `regexp` filters (`spectra updates --history --grep`, `spectra logs --grep`).
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
-# The per-user daemon's socket server (crates/daemon only): Unix listener, per-connection tasks,
-# timers and SIGTERM. Elsewhere only crates/store's `db` feature uses it, as the current-thread
-# runtime tokio-postgres needs.
-tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
+ring = { version = "0.17", default-features = false }
 # The local SQLite store (crates/store), with SQLite compiled in (no system library); the declared
 # column types tell `spectra db` which TEXT cells modernc would hand out as times.
 rusqlite = { version = "0.43", default-features = false, features = ["bundled", "column_decltype"] }
-# `spectra db` against PostgreSQL (crates/store, `db` feature): a read-only session, TLS through
-# tokio-rustls (below).
-tokio-postgres = { version = "0.7.18", default-features = false, features = ["runtime"] }
-# The async TLS stream under tokio-postgres (`sslmode=require`/`verify-ca`/`verify-full`), on the
-# same rustls and ring as everything else.
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
-# CEL predicates in YAML rule files (crates/rules), without chrono/regex/base64 extensions.
-cel = { version = "=0.16.1", default-features = false }
-# YAML rule and profile files with line numbers (crates/rules): the event parser reports positions.
-saphyr-parser = { version = "0.4", default-features = false }
 # `spectra network diagnose`: TLS handshakes (TLS 1.2 and 1.3 on the ring provider; no aws-lc, no
 # OpenSSL), chain verification against the OS trust store, and the signature and digest primitives
 # the certificate signature check needs (crates/host netdiag).
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# The certificate, server-name and time types rustls-webpki takes (crates/netcore), without rustls.
+rustls-pki-types = { version = "1.16", default-features = false }
 rustls-platform-verifier = { version = "0.7", default-features = false }
 # Chain verification of recorded chains and Linux system roots (the same rustls-webpki rustls uses).
 rustls-webpki = { version = "0.103", default-features = false, features = ["ring", "alloc"] }
-ring = { version = "0.17", default-features = false }
-# The certificate, server-name and time types rustls-webpki takes (crates/netcore), without rustls.
-rustls-pki-types = { version = "1.16", default-features = false }
-# X.509 certificate decoding for `spectra network diagnose` (crates/host netdiag): RustCrypto's
-# DER types, on the const-oid the digest crates already bring.
-x509-cert = { version = "0.3", default-features = false }
+ryu = "1"
+# YAML rule and profile files with line numbers (crates/rules): the event parser reports positions.
+saphyr-parser = { version = "0.4", default-features = false }
+serde = { version = "1", default-features = false, features = ["std", "derive"] }
+serde_json = { version = "1", default-features = false, features = ["std", "raw_value", "float_roundtrip"] }
 # `spectra db`'s own read-only wire clients for MySQL, MongoDB and Redis (crates/store dbwire, `db`
 # feature): SCRAM-SHA-1/256, mysql_native_password, caching_sha2_password and the MongoDB MD5
 # password digest, on the RustCrypto versions postgres-protocol already uses (one family); random
 # nonces from getrandom 0.4, the version rand already brings.
 sha1 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
-hmac = { version = "0.13", default-features = false }
-md-5 = { version = "0.11", default-features = false }
 # SASLprep of SCRAM-SHA-256 passwords (RFC 4013), as Go's MongoDB driver does; already in the lock
 # through postgres-protocol.
 stringprep = { version = "0.1", default-features = false }
-getrandom = { version = "0.4", default-features = false }
+# The per-user daemon's socket server (crates/daemon only): Unix listener, per-connection tasks,
+# timers and SIGTERM. Elsewhere only crates/store's `db` feature uses it, as the current-thread
+# runtime tokio-postgres needs.
+tokio = { version = "1.54", default-features = false, features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
+# `spectra db` against PostgreSQL (crates/store, `db` feature): a read-only session, TLS through
+# tokio-rustls (below).
+tokio-postgres = { version = "0.7.18", default-features = false, features = ["runtime"] }
+# The async TLS stream under tokio-postgres (`sslmode=require`/`verify-ca`/`verify-full`), on the
+# same rustls and ring as everything else.
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 # Kotlin and Swift bindings for kae-spectra-mobile-core (#1174), proc-macro approach. The library
 # takes only the runtime and scaffolding macros (its `ffi` feature); the bindgen CLI lives in
 # crates/mobile-bindgen, which is never shipped.
 uniffi = { version = "0.33", default-features = false }
-# Fuzz targets (dev-dependency of crates/flow and crates/protocol): property tests on stable,
-# libFuzzer through cargo-bolero on nightly, Kani later. Locked at 0.13.4: 0.13.7 pins indexmap
-# =2.11.2, below what plist needs.
-bolero = { version = "0.13", default-features = false, features = ["std"] }
-# Exhaustive interleaving checks of std-style sync code (dev-dependency of crates/mobile-core,
-# only under `--cfg spectra_loom`; scripts/concurrency.sh).
-loom = { version = "0.7", default-features = false }
+# X.509 certificate decoding for `spectra network diagnose` (crates/host netdiag): RustCrypto's
+# DER types, on the const-oid the digest crates already bring.
+x509-cert = { version = "0.3", default-features = false }
 
 [workspace.lints.rust]
 # kae-spectra-sys (FFI) is the one crate that opts out of this, with its own [lints] table.

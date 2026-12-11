@@ -14,18 +14,19 @@ name = "spectra_mobile_core"
 doctest = false
 
 [dependencies]
+spectra-base = { workspace = true, optional = true }
 # The packet-to-flow table the engine wraps.
 spectra-flow = { workspace = true }
-# The report's shape and its JSON text.
-serde = { workspace = true }
-serde_json = { workspace = true }
 # `intel`: tracker attribution from the embedded Exodus list.
 spectra-intel = { workspace = true, optional = true }
 # `persist`: the SQLite store at the path the shell passes (snapshots and issues), and the time
 # types its rows take.
 spectra-store = { workspace = true, optional = true }
-spectra-base = { workspace = true, optional = true }
+
 jiff = { workspace = true, optional = true }
+# The report's shape and its JSON text.
+serde = { workspace = true }
+serde_json = { workspace = true }
 # `ffi`: the UniFFI scaffolding the Kotlin and Swift bindings call (#1174).
 uniffi = { workspace = true, optional = true, features = ["macro-scaffolding"] }
 

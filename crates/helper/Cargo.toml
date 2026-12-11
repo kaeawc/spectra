@@ -19,9 +19,6 @@ path = "src/main.rs"
 # No networking, database, MCP or async runtime: the root boundary stays small. Connections are
 # served on std threads, as Go's helper serves them on goroutines.
 [dependencies]
-jiff = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
 spectra-base = { workspace = true }
 # The client's framing and the launchd result types; tcpdump's validated argv (netcap); Go's
 # error texts (goerr).
@@ -30,10 +27,15 @@ spectra-host = { workspace = true }
 spectra-macos = { workspace = true }
 # Peer credentials, the socket group, termination signals and open flags.
 spectra-sys = { workspace = true }
+
 base64 = { workspace = true }
+jiff = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 spectra-contract = { workspace = true }
+
 # Large fixture files in the recorded cases are gzipped.
 flate2 = { workspace = true }
 

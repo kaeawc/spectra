@@ -13,14 +13,6 @@ name = "spectra_store"
 doctest = false
 
 [dependencies]
-# MongoDB binary values as Go's encoding/json writes a []byte; SCRAM payloads.
-base64 = { workspace = true }
-jiff = { workspace = true }
-# The local database (~/.spectra/spectra.db), with SQLite compiled in as the Go build's
-# modernc.org/sqlite is.
-rusqlite = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
 spectra-base = { workspace = true }
 spectra-host = { workspace = true }
 spectra-jvm = { workspace = true }
@@ -29,21 +21,30 @@ spectra-macos = { workspace = true }
 # unix.Sysctl*).
 spectra-sys = { workspace = true }
 
+# MongoDB binary values as Go's encoding/json writes a []byte; SCRAM payloads.
+base64 = { workspace = true }
+# The optional getrandom, hmac, md-5, ring, rustls, rustls-platform-verifier, sha1, sha2 and
+# stringprep are the MySQL, MongoDB and Redis wire clients (dbwire): TLS on rustls with ring, and
+# the authentication digests.
+getrandom = { workspace = true, optional = true }
+hmac = { workspace = true, optional = true }
+jiff = { workspace = true }
+md-5 = { workspace = true, optional = true }
+ring = { workspace = true, optional = true }
+# The local database (~/.spectra/spectra.db), with SQLite compiled in as the Go build's
+# modernc.org/sqlite is.
+rusqlite = { workspace = true }
+rustls = { workspace = true, optional = true }
+rustls-platform-verifier = { workspace = true, optional = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha1 = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+stringprep = { workspace = true, optional = true }
 # `spectra db` against PostgreSQL; tokio is the current-thread runtime it runs on.
 tokio = { workspace = true, optional = true }
 tokio-postgres = { workspace = true, optional = true }
 tokio-rustls = { workspace = true, optional = true }
-# The MySQL, MongoDB and Redis wire clients (dbwire): TLS on rustls with ring, and the
-# authentication digests.
-getrandom = { workspace = true, optional = true }
-hmac = { workspace = true, optional = true }
-md-5 = { workspace = true, optional = true }
-stringprep = { workspace = true, optional = true }
-ring = { workspace = true, optional = true }
-rustls = { workspace = true, optional = true }
-rustls-platform-verifier = { workspace = true, optional = true }
-sha1 = { workspace = true, optional = true }
-sha2 = { workspace = true, optional = true }
 
 [features]
 default = ["db"]
