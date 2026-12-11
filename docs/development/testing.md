@@ -111,6 +111,7 @@ properties) and `MC<Name>.cfg` (which of them TLC checks, and the bounds):
 | Model | Properties | Bound |
 | --- | --- | --- |
 | `PublishCrates` (`scripts/publish-crates.sh` resume) | no crate uploaded twice or before its dependencies; a crate already on crates.io is never uploaded; a successful job published every crate; reruns end in a successful job | four crates, any already-published subset, up to two crashes or 429s, five cargo runs per job |
+| `HelperTokens` (the helper's confirmation tokens: [launchd mutation](../design/helper-launchd-mutation.md), [process terminate](../design/helper-process-terminate.md)) | single use, even when refused busy or rate-limited; no act on a target whose bound facts changed; no token accepted 60 s or more after prepare, by the clock read when the execution takes it (as `launchd.rs` does); at most four live tokens per uid per store; no launchd token valid for terminate, nor for another uid | `MCHelperTokens`: two concurrent requests, two uids, two tokens, one fact change; `MCHelperTokensEviction` (same properties): one request, one uid, five tokens |
 
 The PlusCal translation is not committed: `scripts/tlc.sh` copies the specs to a scratch
 directory, translates them there and runs TLC on every `MC*.cfg`, so the checked TLA+ always
@@ -120,10 +121,19 @@ sha256 the script pins (1.8.0):
 ```bash
 scripts/tlc.sh                    # every model
 scripts/tlc.sh MCPublishCrates
+scripts/test-tlc.sh               # the HelperTokens mutants each property must catch
 ```
 
-`tlc.yml` runs on pull requests and pushes to `main` that touch `verification/tla`, the script or
-the workflow, and on demand. It is not a required check yet.
+`HelperTokens` abstracts a target's facts to one version per pid, the rate limit to a
+nondeterministic refusal, and the final re-check and signal to one step: the design's remaining
+race between the kqueue poll and `kill(2)` is out of scope. `scripts/test-tlc.sh` breaks one rule
+of the model at a time and requires TLC to report the property that protects it, so a property
+that no longer checks anything fails CI.
+
+`tlc.yml` runs on pull requests and pushes to `main` that touch `verification/tla`,
+`scripts/tlc.sh` or `tlc.yml`, and on demand. `tlc-mutants.yml` runs `scripts/test-tlc.sh` on those
+paths except `tlc.yml`, plus `scripts/test-tlc.sh` and `tlc-mutants.yml`, so a change to the
+mutation script alone starts only the mutants. Neither is a required check yet.
 
 ## Interleaving models
 
@@ -290,7 +300,8 @@ five at once), so `ci.yml`'s `test` is the only macOS job a pull request starts:
 there as a scoped step, never as a new job. `ci.yml` cancels a pull request's superseded run;
 runs on `main` are never cancelled.
 `.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
-`.github/workflows/tlc.yml` checks the TLA+ models ([TLA+ models](#tla-models)); not required yet.
+`.github/workflows/tlc.yml` checks the TLA+ models ([TLA+ models](#tla-models)) and
+`.github/workflows/tlc-mutants.yml` the `HelperTokens` mutants; not required yet.
 `.github/workflows/frozen-properties.yml` fails a PR that changes a frozen property file
 ([Frozen properties](#frozen-properties)); not required yet.
 
