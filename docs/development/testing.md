@@ -101,6 +101,37 @@ package with harnesses goes into `KANI_PACKAGES` and the workflow's path filter.
 manifests or the workflow, and on demand; failed proofs are uploaded to code scanning as SARIF.
 It is not a required check yet: it joins the green-main ruleset after a week of green runs.
 
+## TLA+ design models
+
+[TLA+](https://lamport.azurewebsites.net/tla/tla.html) models, written in PlusCal and checked by
+TLC, cover protocols that span requests rather than one function. They live in
+`verification/tla`: the model in `<Name>.tla`, its properties in `<Name>Properties.tla` (which
+extends the model), and TLC configurations `<Root>.cfg` or `<Root>.<variant>.cfg`, each checking
+the root module `<Root>.tla`. The properties and configs are frozen ([Frozen
+properties](#frozen-properties)).
+
+| Model | Checks | Bound |
+| --- | --- | --- |
+| `HelperTokens` | The helper's confirmation tokens ([launchd mutation](../design/helper-launchd-mutation.md), [process terminate](../design/helper-process-terminate.md)): single use, even when refused busy or rate-limited; no act on a target whose bound facts changed; no token accepted 60 s after prepare; at most four live tokens per uid per store; no launchd token valid for terminate, nor for another uid | two concurrent requests, two uids, two tokens, one fact change; and one request, one uid, five tokens |
+
+The model abstracts a target's facts to one version per pid, the rate limit to a
+nondeterministic refusal, and the final re-check and signal to one step: the design's remaining
+race between the kqueue poll and `kill(2)` is out of scope. TLC is pinned by version and sha256 in
+`scripts/tlc.sh` (tla2tools 1.8.0), which fetches it once and needs Java 11 or newer:
+
+```bash
+scripts/tlc.sh                                       # every config in verification/tla
+scripts/tlc.sh HelperTokensProperties.eviction.cfg   # the named configs only
+scripts/test-tlc.sh                                  # the mutants each property must catch
+```
+
+`scripts/tlc.sh` first fails when a module's PlusCal translation is stale; after editing the
+algorithm, run `java -cp ~/.cache/spectra/tla/tla2tools-1.8.0.jar pcal.trans -nocfg <Name>.tla`
+in `verification/tla` and commit the result. `scripts/test-tlc.sh` breaks one rule of the model
+at a time and requires TLC to report the property that protects it, so a property that no longer
+checks anything fails CI. `.github/workflows/tla.yml` runs both on pull requests and pushes to
+`main` that touch the models or scripts; it is not a required check yet.
+
 ## Interleaving models
 
 [loom](https://github.com/tokio-rs/loom) runs a test under every schedule of the locks it
@@ -240,6 +271,8 @@ five at once), so `ci.yml`'s `test` is the only macOS job a pull request starts:
 there as a scoped step, never as a new job. `ci.yml` cancels a pull request's superseded run;
 runs on `main` are never cancelled.
 `.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
+`.github/workflows/tla.yml` checks the TLA+ models ([TLA+ design models](#tla-design-models)); not
+required yet.
 `.github/workflows/frozen-properties.yml` fails a PR that changes a frozen property file
 ([Frozen properties](#frozen-properties)); not required yet.
 
@@ -294,7 +327,7 @@ Agents may write proofs and harnesses but not change what is proved. `verificati
 lists the frozen files, one `<mode> <path>` per line: `kani` freezes each `#[cfg(kani)]` block of
 the file whole, from the attribute to its closing brace, compared with whitespace normalised;
 `file` freezes a whole file (a TLA+ spec and its config, the check script and its workflow, and
-the Kani runner and its workflow). `scripts/check-frozen-properties.sh <base> [head]` fails when
+the Kani and TLC runners and their workflows). `scripts/check-frozen-properties.sh <base> [head]` fails when
 a frozen region differs between the two refs or an entry is dropped from the manifest; adding
 entries or harnesses in new files is free. The `frozen-properties` workflow runs the script as it
 is at the PR's base commit, so a PR cannot weaken the check it is judged by. The owner approves a
