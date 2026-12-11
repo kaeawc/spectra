@@ -816,8 +816,10 @@ pub struct MemPoint {
 /// CPU in use and the 1-minute load, read together every `FAST`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CpuPoint {
-    /// Host-wide busy time as a percent of all cores where Spectra reads it ([`HostCpu`]),
-    /// else the sum over every process from the process feed; None when there was neither.
+    /// CPU in use in percent of one core, so 100 per busy core: host-wide busy time
+    /// ([`HostCpu`]) times the cores where Spectra reads it, else the sum over every process
+    /// from the process feed. Both on one scale, so a switch between them draws no step. None
+    /// when there was neither.
     pub cpu: Option<f64>,
     pub load1: f64,
     /// The window clock when it landed: readings rest while the window is hidden and can fail,
@@ -989,7 +991,7 @@ impl System {
         if matches!(r, Reading::Load(_)) {
             self.sample_host_cpu();
         }
-        let cpu = self.host_cpu.map(|h| h.busy() * 100.0).or(cpu.into());
+        let proc_sum = cpu.into();
         match r {
             Reading::Memory(m) => {
                 if self.memory.land(m, now)
@@ -1014,7 +1016,10 @@ impl System {
                     push(
                         &mut self.cpu_history,
                         CpuPoint {
-                            cpu,
+                            cpu: self
+                                .host_cpu
+                                .map(|h| h.busy() * 100.0 * l.cpus.max(1) as f64)
+                                .or(proc_sum),
                             load1: l.load1,
                             at: now,
                         },
@@ -1963,7 +1968,11 @@ pub mod tests {
         let s = linux_window(600, 0, 2.0);
         let h = s.host_cpu.expect("a Linux window");
         assert!((h.busy() - 0.4).abs() < 1e-9, "{h:?}");
-        assert_eq!(s.cpu_history.back().and_then(|p| p.cpu), Some(40.0));
+        assert_eq!(
+            s.cpu_history.back().and_then(|p| p.cpu),
+            Some(320.0),
+            "40% of 8 cores, on the process sum's scale"
+        );
         let (value, note) = cpu_in_use(s.host_cpu, Some(700.0), 8).unwrap();
         assert_eq!(value, "40%");
         assert!(note.contains("host-wide"), "{note}");

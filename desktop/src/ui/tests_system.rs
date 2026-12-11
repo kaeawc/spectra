@@ -282,6 +282,12 @@ fn a_host_wide_reading_splits_the_cpu_tile() {
         Some("30%"),
         "busy, without the process feed"
     );
+    rt.state.nav = Nav::Overview;
+    rt.frame(1.0 / 60.0);
+    assert!(
+        has(&mut rt, "summary-cpu"),
+        "the Overview keeps the host reading without the process feed"
+    );
 }
 
 #[test]

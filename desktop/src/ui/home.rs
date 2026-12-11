@@ -322,6 +322,19 @@ pub fn home(s: &App, k: &Kit) -> El {
     if let Some(section) = right_now(s, &now, k) {
         list = list.child(section);
     }
+    if !s.has_processes()
+        && let Some(h) = s.system.host_cpu
+        && let Some((value, _)) = cpu_in_use(Some(h), None, s.cores)
+    {
+        // The host reading doesn't need the process feed.
+        list = list.child(row().key("summary").w_full().child(tile(
+            "summary-cpu",
+            "CPU in use",
+            value,
+            cpu_split(h),
+            k,
+        )));
+    }
     if s.has_processes() {
         if let Some(status) = feed_status(s, k) {
             list = list.child(status);
