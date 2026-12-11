@@ -10,6 +10,7 @@ use crate::app::App;
 use crate::findings::Finding;
 use crate::groups::{Category, Nav};
 use crate::procs::{ProcError, ProcRow, fmt_count, fmt_mem};
+use crate::system::{cpu_in_use, cpu_split};
 use crate::whatswrong::{Action, Item};
 
 /// A boxed message that sits above other content.
@@ -126,7 +127,13 @@ fn memory_by_kind(s: &App, k: &Kit) -> El {
 
 /// Process count, CPU in use, and where the memory goes.
 fn summary(s: &App, k: &Kit) -> El {
-    let (cpu, apps) = (s.stats.cpu, s.stats.apps);
+    let apps = s.stats.apps;
+    let host = s.system.host_cpu;
+    let (cpu_value, mut cpu_note) =
+        cpu_in_use(host, Some(s.stats.cpu), s.cores).unwrap_or_default();
+    if let Some(h) = host {
+        cpu_note = cpu_split(h);
+    }
     row()
         .key("summary")
         .w_full()
@@ -139,13 +146,7 @@ fn summary(s: &App, k: &Kit) -> El {
             format!("{} apps open", fmt_count(apps as u64)),
             k,
         ))
-        .child(tile(
-            "summary-cpu",
-            "CPU in use",
-            format!("{cpu:.0}%"),
-            format!("about {:.1} of {} cores", cpu / 100.0, s.cores),
-            k,
-        ))
+        .child(tile("summary-cpu", "CPU in use", cpu_value, cpu_note, k))
         .child(memory_by_kind(s, k))
 }
 

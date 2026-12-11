@@ -17,7 +17,10 @@ use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use spectra_base::fs::Fs;
+use spectra_base::hostos::Kind as HostOs;
 use spectra_cli::Ctx;
+use spectra_host::hostcpu::{self, HostCpu};
 use spectra_host::memstate::{MemoryState, PressureLevel};
 use spectra_host::thermal::Verdict;
 use spectra_host::{netstate, storagestate};
@@ -810,11 +813,11 @@ pub struct MemPoint {
     pub compressions: f64,
 }
 
-/// CPU in use (summed over every process, from the process feed) and the 1-minute load, read
-/// together every `FAST`.
+/// CPU in use and the 1-minute load, read together every `FAST`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CpuPoint {
-    /// None when there was no process feed to sum it from.
+    /// Host-wide busy time as a percent of all cores where Spectra reads it ([`HostCpu`]),
+    /// else the sum over every process from the process feed; None when there was neither.
     pub cpu: Option<f64>,
     pub load1: f64,
     /// The window clock when it landed: readings rest while the window is hidden and can fail,
@@ -826,6 +829,62 @@ pub struct CpuPoint {
 /// machine restarted, or Spectra's source reset) counts as nothing rather than negative.
 pub fn counter_deltas(values: &[f64]) -> Vec<f64> {
     values.windows(2).map(|w| (w[1] - w[0]).max(0.0)).collect()
+}
+
+/// Load per core above this means more threads want to run, or are blocked, than there are cores.
+pub const LOAD_PER_CORE_HIGH: f64 = 1.0;
+/// With high load, idle above this share means the threads are waiting in the kernel.
+pub const IDLE_WAITING: f64 = 0.20;
+/// Idle under this share is the only time the CPU counts as starved.
+pub const IDLE_STARVED: f64 = 0.05;
+
+/// The "CPU in use" tile's value and caption: host-wide busy time where Spectra reads it, else
+/// the sum over processes (`proc_sum`, in percent of one core), saying which.
+pub fn cpu_in_use(
+    host: Option<HostCpu>,
+    proc_sum: Option<f64>,
+    cores: usize,
+) -> Option<(String, String)> {
+    if let Some(h) = host {
+        return Some((
+            format!("{:.0}%", h.busy() * 100.0),
+            format!("of all {cores} cores, host-wide"),
+        ));
+    }
+    let cpu = proc_sum?;
+    Some((
+        format!("{cpu:.0}%"),
+        format!(
+            "about {:.1} of {cores} cores, summed over processes",
+            cpu / 100.0
+        ),
+    ))
+}
+
+/// User, system and idle as one line, for a caption.
+pub fn cpu_split(h: HostCpu) -> String {
+    format!(
+        "user {:.0}% · system {:.0}% · idle {:.0}%",
+        h.user * 100.0,
+        h.system * 100.0,
+        h.idle * 100.0
+    )
+}
+
+/// The load tile's caption. Load counts threads running, ready to run and blocked in the
+/// kernel, so it reads as a shortage of CPU only when the cores have almost no idle time.
+pub fn load_caption(load1: f64, cores: usize, host: Option<HostCpu>) -> String {
+    let per_core = load1 / cores.max(1) as f64;
+    match host {
+        Some(h) if per_core > LOAD_PER_CORE_HIGH && h.idle < IDLE_STARVED => {
+            "CPU-starved: more threads ready than cores, almost no idle".into()
+        }
+        Some(h) if per_core > LOAD_PER_CORE_HIGH && h.idle > IDLE_WAITING => format!(
+            "threads waiting in the kernel (I/O or locks), not short of CPU: {:.0}% idle",
+            h.idle * 100.0
+        ),
+        _ => format!("threads running or waiting, across {cores} cores"),
+    }
 }
 
 /// Normal memory readings in a row before a pressure finding clears.
@@ -861,6 +920,11 @@ pub struct System {
     pub network: Section<Network>,
     pub mem_history: VecDeque<MemPoint>,
     pub cpu_history: VecDeque<CpuPoint>,
+    /// Host-wide CPU over the last window, where this OS has a backend.
+    pub host_cpu: Option<HostCpu>,
+    host_ticks: hostcpu::Sampler,
+    /// Where each load reading samples host-wide CPU from; unset, it never does.
+    host_source: Option<(HostOs, Arc<dyn Fs>)>,
     /// The memory pressure a finding is showing, and the Normal readings in a row since.
     pub held_pressure: Option<Pressure>,
     pub calm_readings: u32,
@@ -895,6 +959,9 @@ impl System {
             network: Section::new(SLOW),
             mem_history: VecDeque::new(),
             cpu_history: VecDeque::new(),
+            host_cpu: None,
+            host_ticks: hostcpu::Sampler::default(),
+            host_source: None,
             held_pressure: None,
             calm_readings: 0,
             full_mounts: HashSet::new(),
@@ -903,10 +970,26 @@ impl System {
         }
     }
 
+    /// From here on each load reading also reads host-wide CPU through `fs`, over the window
+    /// since the one before. Takes the first sample now, so the first load reading has a window.
+    pub fn watch_host_cpu(&mut self, os: HostOs, fs: Arc<dyn Fs>) {
+        self.host_source = Some((os, fs));
+        self.sample_host_cpu();
+    }
+
+    fn sample_host_cpu(&mut self) {
+        if let Some((os, fs)) = &self.host_source {
+            self.host_cpu = self.host_ticks.sample(*os, &**fs);
+        }
+    }
+
     /// Lands a reading at window time `now`; `cpu` is the CPU in use the process feed last saw,
-    /// or `None` when there is no process feed.
+    /// or `None` when there is no process feed. The host-wide reading, when there is one, wins.
     pub fn land(&mut self, r: Reading, now: f64, cpu: impl Into<Option<f64>>) {
-        let cpu = cpu.into();
+        if matches!(r, Reading::Load(_)) {
+            self.sample_host_cpu();
+        }
+        let cpu = self.host_cpu.map(|h| h.busy() * 100.0).or(cpu.into());
         match r {
             Reading::Memory(m) => {
                 if self.memory.land(m, now)
@@ -1816,5 +1899,124 @@ pub mod tests {
         s.land(load(2.0), 5.0, 40.0);
         let cpus: Vec<_> = s.cpu_history.iter().map(|p| p.cpu).collect();
         assert_eq!(cpus, [None, Some(40.0)]);
+    }
+
+    /// A `/proc/stat` whose aggregate line is `cpu`, changed with [`ProcStat::set`].
+    #[derive(Default)]
+    struct ProcStat(std::sync::Mutex<String>);
+
+    impl ProcStat {
+        fn set(&self, cpu: &str) {
+            *self.0.lock().unwrap() =
+                format!("cpu  {cpu}\ncpu0 0 0 0 0 0 0 0 0\nbtime 1600000000\n");
+        }
+    }
+
+    impl Fs for ProcStat {
+        fn read(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+            if path == std::path::Path::new("/proc/stat") {
+                return Ok(self.0.lock().unwrap().clone().into_bytes());
+            }
+            Err(std::io::Error::from(std::io::ErrorKind::NotFound))
+        }
+        fn read_dir(&self, _: &std::path::Path) -> std::io::Result<Vec<DirEntry>> {
+            Err(std::io::Error::from(std::io::ErrorKind::NotFound))
+        }
+        fn metadata(&self, _: &std::path::Path) -> std::io::Result<FileInfo> {
+            Err(std::io::Error::from(std::io::ErrorKind::NotFound))
+        }
+        fn symlink_metadata(&self, _: &std::path::Path) -> std::io::Result<FileInfo> {
+            Err(std::io::Error::from(std::io::ErrorKind::NotFound))
+        }
+        fn read_link(&self, _: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+            Err(std::io::Error::from(std::io::ErrorKind::NotFound))
+        }
+    }
+
+    fn load_of(load1: f64, cpus: i64) -> Reading {
+        Reading::Load(Ok(Load {
+            load1,
+            cpus,
+            ..Load::default()
+        }))
+    }
+
+    /// Two `/proc/stat` samples 1000 ticks apart with `idle` of them idle (`iowait` of those
+    /// waiting on I/O), landed with a load reading.
+    fn linux_window(idle: u64, iowait: u64, load1: f64) -> System {
+        let mut s = System::new();
+        let stat = Arc::new(ProcStat::default());
+        stat.set("0 0 0 0 0 0 0 0");
+        s.watch_host_cpu(HostKind::Linux, stat.clone());
+        let busy = 1000 - idle;
+        let (user, system) = (busy * 3 / 4, busy - busy * 3 / 4);
+        stat.set(&format!(
+            "{user} 0 {system} {} {iowait} 0 0 0",
+            idle - iowait
+        ));
+        s.land(load_of(load1, 8), 5.0, 700.0);
+        s
+    }
+
+    #[test]
+    fn host_wide_cpu_wins_over_the_process_sum() {
+        let s = linux_window(600, 0, 2.0);
+        let h = s.host_cpu.expect("a Linux window");
+        assert!((h.busy() - 0.4).abs() < 1e-9, "{h:?}");
+        assert_eq!(s.cpu_history.back().and_then(|p| p.cpu), Some(40.0));
+        let (value, note) = cpu_in_use(s.host_cpu, Some(700.0), 8).unwrap();
+        assert_eq!(value, "40%");
+        assert!(note.contains("host-wide"), "{note}");
+        assert_eq!(cpu_split(h), "user 30% · system 10% · idle 60%");
+    }
+
+    #[test]
+    fn high_load_with_high_idle_is_waiting_in_the_kernel() {
+        let s = linux_window(700, 500, 24.0);
+        let caption = load_caption(24.0, 8, s.host_cpu);
+        assert!(
+            caption.contains("waiting in the kernel (I/O or locks)"),
+            "{caption}"
+        );
+        assert!(!caption.contains("starved"), "{caption}");
+        assert!(!caption.contains("per core"), "{caption}");
+    }
+
+    #[test]
+    fn high_load_with_low_idle_is_cpu_starved() {
+        let s = linux_window(20, 0, 24.0);
+        let caption = load_caption(24.0, 8, s.host_cpu);
+        assert!(caption.starts_with("CPU-starved"), "{caption}");
+    }
+
+    #[test]
+    fn load_captions_stay_neutral_otherwise() {
+        // High load with idle between the two bounds, low load with no idle, and no host reading.
+        for (idle, load1) in [(100, 24.0), (10, 2.0)] {
+            let s = linux_window(idle, 0, load1);
+            let caption = load_caption(load1, 8, s.host_cpu);
+            assert_eq!(caption, "threads running or waiting, across 8 cores");
+        }
+        assert_eq!(
+            load_caption(24.0, 8, None),
+            "threads running or waiting, across 8 cores"
+        );
+    }
+
+    #[test]
+    fn darwin_falls_back_to_the_process_sum() {
+        let mut s = System::new();
+        let stat = Arc::new(ProcStat::default());
+        stat.set("0 0 0 0 0 0 0 0");
+        s.watch_host_cpu(HostKind::Darwin, stat.clone());
+        s.land(load_of(24.0, 8), 5.0, 250.0);
+        stat.set("100 0 100 800 0 0 0 0");
+        s.land(load_of(24.0, 8), 10.0, 250.0);
+        assert_eq!(s.host_cpu, None);
+        assert_eq!(s.cpu_history.back().and_then(|p| p.cpu), Some(250.0));
+        let (value, note) = cpu_in_use(s.host_cpu, Some(250.0), 8).unwrap();
+        assert_eq!(value, "250%");
+        assert!(note.contains("summed over processes"), "{note}");
+        assert!(!load_caption(24.0, 8, s.host_cpu).contains("starved"));
     }
 }

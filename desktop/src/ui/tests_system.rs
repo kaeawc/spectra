@@ -250,6 +250,41 @@ fn on_linux_what_spectra_doesnt_read_is_left_out() {
 }
 
 #[test]
+fn a_host_wide_reading_splits_the_cpu_tile() {
+    let mut rt = scene(system_scene);
+    assert!(
+        !has(&mut rt, "sys-cpu-user"),
+        "no split without a host reading"
+    );
+    rt.state.system.host_cpu = Some(spectra_host::hostcpu::HostCpu {
+        user: 0.25,
+        system: 0.05,
+        idle: 0.70,
+        iowait: 0.40,
+    });
+    rt.state.procs.clear();
+    rt.frame(1.0 / 60.0);
+    for key in [
+        "sys-cpu-user",
+        "sys-cpu-system",
+        "sys-cpu-idle",
+        "sys-lane-cpu",
+    ] {
+        assert!(has(&mut rt, key), "{key}");
+    }
+    let value = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("sys-cpu-use-value"))
+        .and_then(|e| e.text);
+    assert_eq!(
+        value.as_deref(),
+        Some("30%"),
+        "busy, without the process feed"
+    );
+}
+
+#[test]
 fn the_cpu_lane_needs_the_process_feed() {
     let mut rt = scene(system_scene);
     assert!(rt.state.has_processes());

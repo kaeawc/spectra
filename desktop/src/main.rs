@@ -96,6 +96,7 @@ fn setup(s: &mut App, wake: rune::Waker) {
         });
     }
     if let Some(tx) = s.system.tx.take() {
+        s.system.watch_host_cpu(s.ctx.os, s.ctx.fs.clone());
         system::spawn(s.ctx.clone(), tx, wake.clone());
     }
     s.wake = Some(wake.clone());
