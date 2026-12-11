@@ -10,7 +10,8 @@ set -euo pipefail
 #   publish-crates.sh                        publish (needs CARGO_REGISTRY_TOKEN)
 #
 # A publish resumes: a crate whose version is already on crates.io (an earlier run, or a crate
-# whose own version did not change) is excluded and the rest go on. crates.io rate-limits new
+# whose own version did not change) is excluded and the rest go on; when every crate is, the run
+# is done. verification/tla/PublishCrates.tla models this resume. crates.io rate-limits new
 # crates (HTTP 429): the script waits until the time the response names, or backs off, and
 # tries again. Other failures stop the run.
 #
@@ -70,6 +71,14 @@ rate_limit_wait() {
   echo "$fallback"
 }
 
+# Succeeds when every publishable crate is in the exclude list ("--exclude <name>" pairs).
+all_excluded() {
+  local excluded=" $* " name version
+  while read -r name version; do
+    [[ "$excluded" == *" --exclude $name "* ]] || return 1
+  done < <(publishable)
+}
+
 # Prints the crate the failed run found already published, or nothing.
 already_published() {
   local log="$1" name
@@ -108,6 +117,12 @@ publish() {
       fi
       echo "::notice::$name is already on crates.io; continuing without it"
       excludes+=(--exclude "$name")
+      # A run that crashed after its last upload leaves nothing to publish, and cargo refuses a
+      # workspace with every member excluded: the rerun is done, not failed (#1228).
+      if all_excluded "${excludes[@]}"; then
+        echo "every publishable crate is already on crates.io"
+        return 0
+      fi
       continue
     fi
     if grep -qE 'status 429|Too Many Requests' "$log"; then

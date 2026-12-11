@@ -113,6 +113,11 @@ check "resume excludes one crate per run" "--workspace --locked
 --workspace --locked --exclude kae-spectra-base
 --workspace --locked --exclude kae-spectra-base --exclude kae-spectra-sys" "$calls"
 
+run exists:kae-spectra-protocol exists:kae-spectra --
+check "a rerun with every crate published succeeds" 0 "$status"
+check "a rerun with every crate published stops before an empty cargo run" "--workspace --locked
+--workspace --locked --exclude kae-spectra-protocol" "$calls"
+
 run uploaded:kae-spectra-host ok --
 check "already uploaded resumes from the Uploading line" "--workspace --locked
 --workspace --locked --exclude kae-spectra-host" "$calls"
