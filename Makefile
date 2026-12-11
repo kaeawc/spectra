@@ -1,4 +1,4 @@
-.PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary \
+.PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
 	release-check validate-workflows test-hive-setup mobile-bindings mobile-bindings-ios mobile-bindings-android \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
 	rust-check rust-test rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools desktop-deny
@@ -65,6 +65,10 @@ licenses:
 core-boundary:
 	bash scripts/check_no_remote_rust.sh
 
+# Every Cargo.toml's dependency tables sorted (scripts/check-dep-order.py; --fix rewrites them).
+dep-order:
+	python3 -I scripts/check-dep-order.py
+
 ci: rust-ci core-boundary docs-validate
 
 # The Spectra Mobile bindings into target/mobile/ (scripts/mobile-bindings.sh): the iOS
@@ -91,6 +95,7 @@ validate-workflows:
 	bash scripts/test-rust-ci-scope.sh
 	bash scripts/test-intel-refresh.sh
 	bash scripts/test-check-frozen-properties.sh
+	bash scripts/test-check-dep-order.sh
 	bash scripts/validate-workflows.sh
 
 test-hive-setup:

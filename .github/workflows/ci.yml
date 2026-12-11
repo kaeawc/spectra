@@ -548,6 +548,8 @@ jobs:
         run: ./scripts/test-intel-refresh.sh
       - name: Test the frozen-properties check
         run: ./scripts/test-check-frozen-properties.sh
+      - name: Test the dependency-order check
+        run: ./scripts/test-check-dep-order.sh
       - name: Test the Actions cache prune script
         run: ./scripts/test-actions-cache-prune.sh
       # The desktop is its own cargo workspace and states its own version: a bump of the
