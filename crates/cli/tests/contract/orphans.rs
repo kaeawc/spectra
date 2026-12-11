@@ -35,5 +35,5 @@ fn origins_ctx(case: &Case) -> (Ctx, Vec<String>) {
 /// daemon's recorded origins (and their absence), and its flag errors.
 #[test]
 fn orphans_matches_go_through_dispatch() {
-    replay_cases("orphans", 27, &origins_ctx);
+    replay_cases("orphans", 28, &origins_ctx);
 }

@@ -25,6 +25,13 @@ to review; the command never kills anything. Processes with an unreadable
 working directory are skipped and counted. Exit codes: `0` none found, `3`
 non-daemon orphans found, `1` runtime or output error, `2` usage error.
 
+On Linux the parent test reads the cgroup: a child of init counts unless its
+cgroup is under a `.service` unit, and a child of `systemd --user` counts when it
+sits in a `.scope`. Inside a `.service` cgroup, a child of init still counts when
+it is not that cgroup's earliest process (the unit's main process): that is
+what a CI step's `nohup cmd &` or a tool run by a service-run agent leaves
+behind.
+
 Each candidate also carries an `origin` from the running daemon's spawn
 records (see [Daemon](../daemon.md)); the command never starts the daemon.
 `known: true` means the daemon saw the process with its original parent:

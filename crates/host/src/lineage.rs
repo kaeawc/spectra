@@ -235,7 +235,7 @@ pub fn unit_of(cgroup: &str) -> Unit {
 }
 
 /// Some segment of the cgroup path is a `.service` unit.
-fn under_service(cgroup: &str) -> bool {
+pub(crate) fn under_service(cgroup: &str) -> bool {
     cgroup.split('/').any(|seg| seg.ends_with(".service"))
 }
 

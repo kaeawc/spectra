@@ -99,9 +99,10 @@ pub fn find(procs: &[Info], cwds: &BTreeMap<i64, String>, opts: &Options<'_>) ->
     let mut res = FindResult::default();
     let mut groups: BTreeMap<(String, String), Group> = BTreeMap::new();
     let by_pid: HashMap<i64, &Info> = procs.iter().map(|p| (p.pid, p)).collect();
+    let first = first_in_cgroup(procs, opts);
     for p in procs {
         if excluded.contains_key(&p.pid)
-            || lineage::reparented_on(opts.os, p, by_pid.get(&p.ppid).copied()).is_empty()
+            || (lineage::reparented_on(opts.os, p, by_pid.get(&p.ppid).copied()).is_empty() && !left_in_service(p, &first, opts))
             || too_young(p, opts)
         {
             continue;
@@ -194,6 +195,36 @@ fn self_and_ancestors(procs: &[Info], self_pid: i64) -> HashMap<i64, ()> {
         }
     }
     out
+}
+
+/// Linux: a child of init inside a `.service` cgroup that is not the cgroup's earliest process.
+/// The unit's main process is a child of init that started first; anything its job left behind
+/// (a CI step's `nohup cmd &`, a tool run by a service-run agent) was reparented to init but
+/// stays in the unit's cgroup, so [`lineage::reparented_on`] does not flag it.
+fn left_in_service(p: &Info, first: &HashMap<&str, i64>, opts: &Options<'_>) -> bool {
+    opts.os.resolve() == Kind::Linux
+        && p.pid > 1
+        && p.ppid == 1
+        && lineage::under_service(&p.cgroup)
+        && age(p, &opts.now) > 0
+        && first.get(p.cgroup.as_str()).is_some_and(|&pid| pid != p.pid)
+}
+
+/// The earliest-started process of each cgroup (the lower pid on a tie); processes of unknown
+/// age are left out, so they neither win nor lose.
+fn first_in_cgroup<'a>(procs: &'a [Info], opts: &Options<'_>) -> HashMap<&'a str, i64> {
+    let mut oldest: HashMap<&str, (i64, i64)> = HashMap::new();
+    for p in procs.iter().filter(|p| !p.cgroup.is_empty()) {
+        let a = age(p, &opts.now);
+        if a <= 0 {
+            continue;
+        }
+        let e = oldest.entry(p.cgroup.as_str()).or_insert((a, p.pid));
+        if a > e.0 || (a == e.0 && p.pid < e.1) {
+            *e = (a, p.pid);
+        }
+    }
+    oldest.into_iter().map(|(cg, (_, pid))| (cg, pid)).collect()
 }
 
 /// Go's `age`: zero when the collector recorded neither a start time nor elapsed.
