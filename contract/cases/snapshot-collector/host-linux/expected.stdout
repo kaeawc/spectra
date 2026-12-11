@@ -1,0 +1,55 @@
+{
+  "hostname": "fixture-host",
+  "machine_uuid": "0123456789abcdef0123456789abcdef",
+  "os_name": "Fixture Linux",
+  "os_version": "24.04",
+  "cpu_brand": "Fixture CPU @ 3.00GHz",
+  "cpu_cores": 2,
+  "ram_bytes": 4096000000,
+  "architecture": "arm64",
+  "uptime_seconds": 93600,
+  "spectra_version": "dev",
+  "memory": {
+    "physical_bytes": 4096000000,
+    "page_size_bytes": 4096,
+    "wired": 4096,
+    "active": 1126400000,
+    "inactive": 1536000000,
+    "speculative": 0,
+    "free": 1024000000,
+    "purgeable": 0,
+    "file_backed": 2048000000,
+    "anonymous": 409600000,
+    "compressor_occupied": 102400000,
+    "compressor_stored": 307200000,
+    "compressor_ratio": 3,
+    "swap": {
+      "total_bytes": 2048000000,
+      "used_bytes": 512000000,
+      "free_bytes": 1536000000,
+      "encrypted": false
+    },
+    "pressure_level": "Normal",
+    "pressure_free_percent": 75,
+    "compressions": 0,
+    "decompressions": 0,
+    "swap_ins": 0,
+    "swap_outs": 0,
+    "collected_at": "2026-11-23T10:00:00Z",
+    "os": "linux",
+    "available_bytes": 3072000000,
+    "pressure_reason": "75.0% of memory available"
+  },
+  "time_machine": {
+    "status": {
+      "running": false,
+      "percent": 0,
+      "first_backup": false
+    },
+    "destinations": null,
+    "local_snapshots": null,
+    "auto_backup_enabled": false,
+    "scheduler_loaded": false,
+    "collected_at": "0001-01-01T00:00:00Z"
+  }
+}

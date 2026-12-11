@@ -81,6 +81,21 @@ jobs:
       - uses: ./.github/actions/rust-toolchain
       - run: cargo fmt --all --check
 
+  # Every manifest's dependency tables stay sorted (internal crates, then third-party,
+  # alphabetical, one entry per line), so two PRs that each add a dependency don't both append at
+  # the tail and conflict (#1086). Python's standard library only: nothing to install or build.
+  # Fix with `python3 scripts/check-dep-order.py --fix`.
+  dep-order:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I scripts/check-dep-order.py
+
   # The desktop is its own workspace (it fetches Rune), so cargo fmt can't run there without a
   # fetch; rustfmt over its sources needs none. desktop/rustfmt.toml keeps it on rustfmt's
   # defaults instead of the root width of 140. Runs for any change that can reach the desktop.
@@ -299,7 +314,7 @@ jobs:
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, fmt-desktop, package, desktop-linux, fuzz-flow, concurrency, store-mobile, mobile-bindings]
+    needs: [changes, fmt, dep-order, fmt-desktop, package, desktop-linux, fuzz-flow, concurrency, store-mobile, mobile-bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

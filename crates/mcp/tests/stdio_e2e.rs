@@ -190,19 +190,19 @@ fn stdio_end_to_end() {
     check_exit_on_eof(&mut c);
 }
 
-/// tools/list: 31 tools and 5 job tools, each well formed, with the ones agent harnesses route
-/// their checks through.
+/// tools/list: every `schemas/*.json` tool, job tools included, in order and each well formed,
+/// with the ones agent harnesses route their checks through.
 fn check_tools_list(c: &mut Client) {
     let id = c.send("tools/list", json!({}));
     let r = c.reply(id, Duration::from_secs(10));
     let tools = r["result"]["tools"].as_array().expect("tools");
-    assert_eq!(tools.len(), 36, "31 tools and 5 job tools");
     let mut names = Vec::new();
     for tool in tools {
         let name = tool["name"].as_str().unwrap_or_default().to_string();
         check_tool_definition(&name, tool);
         names.push(name);
     }
+    assert_eq!(names, spectra_mcp::surface::tool_names(), "the binary lists every schemas/*.json tool");
     check_mcpcheck_error_rules(tools);
     // The host tools agent harnesses (waaagh) route their checks through.
     for want in [

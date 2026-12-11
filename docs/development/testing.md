@@ -37,8 +37,8 @@ real filesystem or `/Applications`, so every Layer 1 marker gets a fast unit tes
 
 Every parser that reads untrusted bytes has a [bolero](https://github.com/camshaft/bolero) fuzz
 target, one harness for three engines: `crates/flow/tests/fuzz.rs` (IPv4/IPv6, TCP/UDP, DNS,
-TLS ClientHello with ECH, QUIC Initial headers and decryption, the pcap reader, the whole flow
-table) and `crates/protocol/tests/fuzz.rs` (NDJSON framing, request and response decoding). Each
+TLS ClientHello with ECH, QUIC Initial headers and decryption, the CRYPTO-stream reassembly and
+ClientHello bound behind built Initials, the pcap reader, the whole flow table) and `crates/protocol/tests/fuzz.rs` (NDJSON framing, request and response decoding). Each
 `fuzz_*` test asserts that the parser never panics on any input of up to 64 KiB; the
 `*_roundtrip` targets build a packet, capture or frame with the synthetic builders and assert
 that parsing returns what was built.
@@ -101,36 +101,38 @@ package with harnesses goes into `KANI_PACKAGES` and the workflow's path filter.
 manifests or the workflow, and on demand; failed proofs are uploaded to code scanning as SARIF.
 It is not a required check yet: it joins the green-main ruleset after a week of green runs.
 
-## TLA+ design models
+## TLA+ models
 
-[TLA+](https://lamport.azurewebsites.net/tla/tla.html) models, written in PlusCal and checked by
-TLC, cover protocols that span requests rather than one function. They live in
-`verification/tla`: the model in `<Name>.tla`, its properties in `<Name>Properties.tla` (which
-extends the model), and TLC configurations `<Root>.cfg` or `<Root>.<variant>.cfg`, each checking
-the root module `<Root>.tla`. The properties and configs are frozen ([Frozen
-properties](#frozen-properties)).
+Design models in TLA+ (PlusCal), checked by [TLC](https://github.com/tlaplus/tlaplus), cover
+flows where ordering and a crash at any step matter. Each model is a PlusCal spec in
+`verification/tla/<Name>.tla` with a frozen `MC<Name>.tla` (constants, invariants, temporal
+properties) and `MC<Name>.cfg` (which of them TLC checks, and the bounds):
 
-| Model | Checks | Bound |
+| Model | Properties | Bound |
 | --- | --- | --- |
-| `HelperTokens` | The helper's confirmation tokens ([launchd mutation](../design/helper-launchd-mutation.md), [process terminate](../design/helper-process-terminate.md)): single use, even when refused busy or rate-limited; no act on a target whose bound facts changed; no token accepted 60 s after prepare; at most four live tokens per uid per store; no launchd token valid for terminate, nor for another uid | two concurrent requests, two uids, two tokens, one fact change; and one request, one uid, five tokens |
+| `PublishCrates` (`scripts/publish-crates.sh` resume) | no crate uploaded twice or before its dependencies; a crate already on crates.io is never uploaded; a successful job published every crate; reruns end in a successful job | four crates, any already-published subset, up to two crashes or 429s, five cargo runs per job |
+| `HelperTokens` (the helper's confirmation tokens: [launchd mutation](../design/helper-launchd-mutation.md), [process terminate](../design/helper-process-terminate.md)) | single use, even when refused busy or rate-limited; no act on a target whose bound facts changed; no token accepted 60 s after prepare; at most four live tokens per uid per store; no launchd token valid for terminate, nor for another uid | `MCHelperTokens`: two concurrent requests, two uids, two tokens, one fact change; `MCHelperTokensEviction` (same properties): one request, one uid, five tokens |
 
-The model abstracts a target's facts to one version per pid, the rate limit to a
-nondeterministic refusal, and the final re-check and signal to one step: the design's remaining
-race between the kqueue poll and `kill(2)` is out of scope. TLC is pinned by version and sha256 in
-`scripts/tlc.sh` (tla2tools 1.8.0), which fetches it once and needs Java 11 or newer:
+The PlusCal translation is not committed: `scripts/tlc.sh` copies the specs to a scratch
+directory, translates them there and runs TLC on every `MC*.cfg`, so the checked TLA+ always
+matches the algorithm. It needs Java 11 or later and fetches `tla2tools.jar` at the version and
+sha256 the script pins (1.8.0):
 
 ```bash
-scripts/tlc.sh                                       # every config in verification/tla
-scripts/tlc.sh HelperTokensProperties.eviction.cfg   # the named configs only
-scripts/test-tlc.sh                                  # the mutants each property must catch
+scripts/tlc.sh                    # every model
+scripts/tlc.sh MCPublishCrates
+scripts/test-tlc.sh               # the HelperTokens mutants each property must catch
 ```
 
-`scripts/tlc.sh` first fails when a module's PlusCal translation is stale; after editing the
-algorithm, run `java -cp ~/.cache/spectra/tla/tla2tools-1.8.0.jar pcal.trans -nocfg <Name>.tla`
-in `verification/tla` and commit the result. `scripts/test-tlc.sh` breaks one rule of the model
-at a time and requires TLC to report the property that protects it, so a property that no longer
-checks anything fails CI. `.github/workflows/tla.yml` runs both on pull requests and pushes to
-`main` that touch the models or scripts; it is not a required check yet.
+`HelperTokens` abstracts a target's facts to one version per pid, the rate limit to a
+nondeterministic refusal, and the final re-check and signal to one step: the design's remaining
+race between the kqueue poll and `kill(2)` is out of scope. `scripts/test-tlc.sh` breaks one rule
+of the model at a time and requires TLC to report the property that protects it, so a property
+that no longer checks anything fails CI.
+
+`tlc.yml` runs on pull requests and pushes to `main` that touch `verification/tla`, the script or
+the workflow, and on demand; `tlc-mutants.yml` runs `scripts/test-tlc.sh` on the same paths. Neither
+is a required check yet.
 
 ## Interleaving models
 
@@ -197,7 +199,33 @@ for another reason (session gating, params handling) sets `"stdout_surface_from"
 "mcp/tools-list"` in its `case.json` and writes `"$surface"` in its `expected.stdout` where the
 `tools` array goes; `Case::expected_stdout` puts that case's array back before comparing. A
 schema change (`crates/mcp/schemas/<name>.json`, one file per tool) re-records only
-`mcp/tools-list`.
+`mcp/tools-list`. A new tool adds its schema file (`crates/mcp/build.rs` lists the directory, in
+name order, into the `tools/list` table) and its handler module, and re-records the same one
+golden; the tests compare tool names with that directory, not with a count.
+
+The Linux snapshot works the same way per collector. Each top-level value of the snapshot
+(`host`, `processes`, `system_limits`, `storage`, ...) has its own case under
+`contract/cases/snapshot-collector/`, whose `case.json` names the fixture it is collected from
+(`"fixture_from": "snapshot/create-json-linux"`) and the `section`. The aggregate cases
+(`snapshot/create-json-linux`, `mcp/tool-apps-snapshot-linux`) write
+`"$section:snapshot-collector/<name>"` where that value goes, and `Case::expected_stdout` puts
+the section back, laid out as the placeholder's surroundings say: indented to its line, inside an
+indented document carried as a JSON string (an MCP tool's `text`), or compact. A collector change
+re-records only its own case.
+
+### Re-recording cases
+
+`make contract-update` (`SPECTRA_CONTRACT_UPDATE=1` on `cargo test --workspace`) re-records what
+a run differs from instead of failing: `Case::check` writes the Rust output over the layer it
+compared (`expected.stdout`, `expected.stderr` or `expected.exit`) and prints the change as a line
+diff. It keeps the `"$surface"` and `"$section:..."` placeholders, leaves a listed known
+divergence alone, and refuses to run when `CI` is set. The target runs twice: the first pass may
+re-record a section case after an aggregate that shows it was compared, and the second folds it
+in. A conflict in a golden is resolved by taking either side and running it.
+
+The output it records is Rust's, so the PR that re-records cases lists every changed case and why,
+as for any intended output change; a replay that compares outside `Case::check` (a shape check,
+a value derived from a recording) is not re-recorded.
 
 `contract/known-divergences.json` lists the cases whose Rust replay may still differ from the
 frozen Go recording. It starts empty. One entry per case, sorted by `case`:
@@ -271,8 +299,8 @@ five at once), so `ci.yml`'s `test` is the only macOS job a pull request starts:
 there as a scoped step, never as a new job. `ci.yml` cancels a pull request's superseded run;
 runs on `main` are never cancelled.
 `.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
-`.github/workflows/tla.yml` checks the TLA+ models ([TLA+ design models](#tla-design-models)); not
-required yet.
+`.github/workflows/tlc.yml` checks the TLA+ models ([TLA+ models](#tla-models)) and
+`.github/workflows/tlc-mutants.yml` their mutants; not required yet.
 `.github/workflows/frozen-properties.yml` fails a PR that changes a frozen property file
 ([Frozen properties](#frozen-properties)); not required yet.
 
@@ -326,8 +354,9 @@ See the Electron and Flutter tests in `crates/macos/src/detect/tests.rs` for the
 Agents may write proofs and harnesses but not change what is proved. `verification/frozen.txt`
 lists the frozen files, one `<mode> <path>` per line: `kani` freezes each `#[cfg(kani)]` block of
 the file whole, from the attribute to its closing brace, compared with whitespace normalised;
-`file` freezes a whole file (a TLA+ spec and its config, the check script and its workflow, and
-the Kani and TLC runners and their workflows). `scripts/check-frozen-properties.sh <base> [head]` fails when
+`file` freezes a whole file (a TLA+ model's properties and config, the TLC runner and its
+workflow, the check script and its workflow, and the Kani runner and its workflow).
+`scripts/check-frozen-properties.sh <base> [head]` fails when
 a frozen region differs between the two refs or an entry is dropped from the manifest; adding
 entries or harnesses in new files is free. The `frozen-properties` workflow runs the script as it
 is at the PR's base commit, so a PR cannot weaken the check it is judged by. The owner approves a

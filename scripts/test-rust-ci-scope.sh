@@ -30,6 +30,7 @@ expect true false false false false contract/cases/unsupported/vmmap/expected.st
 expect true true false true true docs/index.md crates/sys/src/darwin.rs
 expect true false true true true scripts/rust-ci-scope.sh
 expect true false false false false scripts/check_no_remote_rust.sh
+expect true false false false false scripts/check-dep-order.py
 expect false false false false false docs/design/rust-port.md README.md
 expect false true false true false .github/workflows/ci.yml
 expect false false false false false

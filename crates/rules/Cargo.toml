@@ -13,6 +13,15 @@ name = "spectra_rules"
 doctest = false
 
 [dependencies]
+spectra-base = { workspace = true }
+spectra-host = { workspace = true }
+# Tracker and SDK lookups (the tracker facts adapter).
+spectra-intel = { workspace = true }
+spectra-jvm = { workspace = true }
+spectra-macos = { workspace = true }
+# The snapshot model rules evaluate, and its history and duration helpers.
+spectra-store = { workspace = true }
+
 # Match expressions: cel-go's grammar, macros and evaluation, without chrono/regex/base64.
 cel = { workspace = true, optional = true }
 # The electron release table's dates and the trend rules' sample ages.
@@ -24,14 +33,6 @@ saphyr-parser = { workspace = true }
 serde = { workspace = true }
 # The embedded electron release table and CEL declarations.
 serde_json = { workspace = true }
-spectra-base = { workspace = true }
-spectra-host = { workspace = true }
-# Tracker and SDK lookups (the tracker facts adapter).
-spectra-intel = { workspace = true }
-spectra-jvm = { workspace = true }
-spectra-macos = { workspace = true }
-# The snapshot model rules evaluate, and its history and duration helpers.
-spectra-store = { workspace = true }
 
 [features]
 default = ["rules"]

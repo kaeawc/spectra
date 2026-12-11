@@ -14,8 +14,12 @@ file scripts/check-frozen-properties.sh
 file .github/workflows/frozen-properties.yml
 file scripts/kani.sh
 file .github/workflows/kani.yml
-file verification/tla/HelperTokensProperties.tla
-file verification/tla/HelperTokensProperties.cfg
-file verification/tla/HelperTokensProperties.eviction.cfg
+file verification/tla/MCPublishCrates.tla
+file verification/tla/MCPublishCrates.cfg
+file verification/tla/MCHelperTokens.tla
+file verification/tla/MCHelperTokens.cfg
+file verification/tla/MCHelperTokensEviction.tla
+file verification/tla/MCHelperTokensEviction.cfg
 file scripts/tlc.sh
-file .github/workflows/tla.yml
+file .github/workflows/tlc.yml
+file .github/workflows/tlc-mutants.yml

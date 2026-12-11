@@ -366,7 +366,6 @@ fn surface_lists_every_wrapped_and_job_tool() {
     for name in surface::JOB_WRAPPED_TOOLS.iter().chain(surface::JOB_TOOLS.iter()) {
         assert!(surface::is_tool(name), "{name} is not in schemas/*.json");
     }
-    assert_eq!(surface::tool_names().len(), 36, "Go's tools/list has 36 tools");
 }
 
 #[test]

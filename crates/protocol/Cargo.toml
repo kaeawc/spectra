@@ -21,6 +21,7 @@ serde_json = { workspace = true }
 # The Go-recorded protocol-wire cases (tests/wire_cases.rs) and Go's encoding for comparing them.
 spectra-base = { workspace = true }
 spectra-contract = { workspace = true }
+
 # One harness per decoder (tests/fuzz.rs): a property test under `cargo test`, a libFuzzer target
 # under `cargo bolero test`.
 bolero = { workspace = true }

@@ -25,8 +25,11 @@
 (*  - the clock jumps to just before or to some token's expiry: the token  *)
 (*    rules compare times only with expiries, so no other instant differs. *)
 (*                                                                         *)
-(* The invariants are in HelperTokensProperties.tla, which is frozen       *)
+(* The invariants are in MCHelperTokens.tla, which is frozen              *)
 (* (verification/frozen.txt). Check with scripts/tlc.sh.                   *)
+(*                                                                         *)
+(* The translation is not committed: scripts/tlc.sh translates the         *)
+(* algorithm before every check, so the checked TLA+ always matches it.    *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets, Sequences
 
@@ -167,158 +170,6 @@ Act:
     Done();
 end process;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "1bb53440" /\ chksum(tla) = "45c1388")
-VARIABLES pc, now, nextId, gen, changes, store, mutex, taken, takes, acted
-
-(* define statement *)
-Ids(S) == {b.id : b \in S}
-Live(S) == {b \in S : now < b.expires}
-Mine(S, u) == {b \in S : b.uid = u}
-Oldest(S) == CHOOSE b \in S : \A c \in S : b.created < c.created \/ (b.created = c.created /\ b.id <= c.id)
-
-
-Put(S, b) ==
-    LET live == Live(S)
-        mine == Mine(live, b.uid)
-    IN  IF Cardinality(mine) >= MaxLive
-        THEN (live \ {Oldest(mine)}) \cup {b}
-        ELSE live \cup {b}
-
-Find(S, id) == IF id \in Ids(S) THEN CHOOSE b \in S : b.id = id ELSE NoToken
-
-
-Expiries == UNION {{b.expires : b \in store[m]} : m \in Methods}
-Times == {e - 1 : e \in Expiries} \cup Expiries
-
-VARIABLES uid, method, reqId, tok, at
-
-vars == << pc, now, nextId, gen, changes, store, mutex, taken, takes, acted, 
-           uid, method, reqId, tok, at >>
-
-ProcSet == {"env"} \cup (Workers)
-
-Init == (* Global variables *)
-        /\ now = 0
-        /\ nextId = 1
-        /\ gen = [p \in Pids |-> 0]
-        /\ changes = 0
-        /\ store = [m \in Methods |-> {}]
-        /\ mutex = "free"
-        /\ taken = {}
-        /\ takes = 0
-        /\ acted = {}
-        (* Process worker *)
-        /\ uid = [self \in Workers |-> "none"]
-        /\ method = [self \in Workers |-> "terminate"]
-        /\ reqId = [self \in Workers |-> 0]
-        /\ tok = [self \in Workers |-> NoToken]
-        /\ at = [self \in Workers |-> 0]
-        /\ pc = [self \in ProcSet |-> CASE self = "env" -> "Env"
-                                        [] self \in Workers -> "Idle"]
-
-Env == /\ pc["env"] = "Env"
-       /\ \/ /\ \E t \in {x \in Times : x > now /\ x <= MaxTime}:
-                  now' = t
-             /\ UNCHANGED <<gen, changes>>
-          \/ /\ changes < MaxChanges
-             /\ \E p \in Pids:
-                  gen' = [gen EXCEPT ![p] = gen[p] + 1]
-             /\ changes' = changes + 1
-             /\ now' = now
-       /\ pc' = [pc EXCEPT !["env"] = "Env"]
-       /\ UNCHANGED << nextId, store, mutex, taken, takes, acted, uid, method, 
-                       reqId, tok, at >>
-
-env == Env
-
-Idle(self) == /\ pc[self] = "Idle"
-              /\ \/ /\ nextId <= MaxTokens
-                    /\ \E u \in Uids:
-                         \E m \in Methods:
-                           \E p \in Pids:
-                             LET b == [id |-> nextId, method |-> m, uid |-> u, pid |-> p, gen |-> gen[p],
-                                       created |-> now, expires |-> now + TTL] IN
-                               store' = [store EXCEPT ![m] = Put(store[m], b)]
-                    /\ nextId' = nextId + 1
-                    /\ pc' = [pc EXCEPT ![self] = "Idle"]
-                    /\ UNCHANGED <<uid, method, reqId>>
-                 \/ /\ \E u \in Uids:
-                         \E m \in Methods:
-                           \E i \in 1..(nextId - 1):
-                             /\ uid' = [uid EXCEPT ![self] = u]
-                             /\ method' = [method EXCEPT ![self] = m]
-                             /\ reqId' = [reqId EXCEPT ![self] = i]
-                    /\ pc' = [pc EXCEPT ![self] = "Take"]
-                    /\ UNCHANGED <<nextId, store>>
-              /\ UNCHANGED << now, gen, changes, mutex, taken, takes, acted, 
-                              tok, at >>
-
-Take(self) == /\ pc[self] = "Take"
-              /\ tok' = [tok EXCEPT ![self] = Find(store[method[self]], reqId[self])]
-              /\ store' = [store EXCEPT ![method[self]] = {b \in store[method[self]] : b.id /= reqId[self]}]
-              /\ IF tok'[self] /= NoToken
-                    THEN /\ taken' = (taken \cup {reqId[self]})
-                         /\ takes' = takes + 1
-                    ELSE /\ TRUE
-                         /\ UNCHANGED << taken, takes >>
-              /\ reqId' = [reqId EXCEPT ![self] = 0]
-              /\ at' = [at EXCEPT ![self] = now]
-              /\ pc' = [pc EXCEPT ![self] = "RateLimit"]
-              /\ UNCHANGED << now, nextId, gen, changes, mutex, acted, uid, 
-                              method >>
-
-RateLimit(self) == /\ pc[self] = "RateLimit"
-                   /\ \/ /\ uid' = [uid EXCEPT ![self] = "none"]
-                         /\ method' = [method EXCEPT ![self] = "terminate"]
-                         /\ reqId' = [reqId EXCEPT ![self] = 0]
-                         /\ tok' = [tok EXCEPT ![self] = NoToken]
-                         /\ at' = [at EXCEPT ![self] = 0]
-                         /\ pc' = [pc EXCEPT ![self] = "Idle"]
-                      \/ /\ TRUE
-                         /\ pc' = [pc EXCEPT ![self] = "Lock"]
-                         /\ UNCHANGED <<uid, method, reqId, tok, at>>
-                   /\ UNCHANGED << now, nextId, gen, changes, store, mutex, 
-                                   taken, takes, acted >>
-
-Lock(self) == /\ pc[self] = "Lock"
-              /\ IF mutex /= "free"
-                    THEN /\ uid' = [uid EXCEPT ![self] = "none"]
-                         /\ method' = [method EXCEPT ![self] = "terminate"]
-                         /\ reqId' = [reqId EXCEPT ![self] = 0]
-                         /\ tok' = [tok EXCEPT ![self] = NoToken]
-                         /\ at' = [at EXCEPT ![self] = 0]
-                         /\ pc' = [pc EXCEPT ![self] = "Idle"]
-                         /\ mutex' = mutex
-                    ELSE /\ mutex' = self
-                         /\ pc' = [pc EXCEPT ![self] = "Act"]
-                         /\ UNCHANGED << uid, method, reqId, tok, at >>
-              /\ UNCHANGED << now, nextId, gen, changes, store, taken, takes, 
-                              acted >>
-
-Act(self) == /\ pc[self] = "Act"
-             /\ IF tok[self] /= NoToken /\ tok[self].uid = uid[self] /\ at[self] < tok[self].expires /\ gen[tok[self].pid] = tok[self].gen
-                   THEN /\ acted' = (acted \cup {[id |-> tok[self].id, method |-> method[self], tokenMethod |-> tok[self].method,
-                                                  uid |-> uid[self], tokenUid |-> tok[self].uid, pid |-> tok[self].pid,
-                                                  boundGen |-> tok[self].gen, gen |-> gen[tok[self].pid],
-                                                  created |-> tok[self].created, at |-> at[self]]})
-                   ELSE /\ TRUE
-                        /\ acted' = acted
-             /\ mutex' = "free"
-             /\ uid' = [uid EXCEPT ![self] = "none"]
-             /\ method' = [method EXCEPT ![self] = "terminate"]
-             /\ reqId' = [reqId EXCEPT ![self] = 0]
-             /\ tok' = [tok EXCEPT ![self] = NoToken]
-             /\ at' = [at EXCEPT ![self] = 0]
-             /\ pc' = [pc EXCEPT ![self] = "Idle"]
-             /\ UNCHANGED << now, nextId, gen, changes, store, taken, takes >>
-
-worker(self) == Idle(self) \/ Take(self) \/ RateLimit(self) \/ Lock(self)
-                   \/ Act(self)
-
-Next == env
-           \/ (\E self \in Workers: worker(self))
-
-Spec == Init /\ [][Next]_vars
-
-\* END TRANSLATION 
+\* BEGIN TRANSLATION
+\* END TRANSLATION
 =============================================================================

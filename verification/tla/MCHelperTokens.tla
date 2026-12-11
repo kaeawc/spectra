@@ -1,10 +1,10 @@
------------------------ MODULE HelperTokensProperties -----------------------
+----------------------- MODULE MCHelperTokens ---------------------------
 (***************************************************************************)
 (* What the helper's confirmation tokens guarantee (#1226). Frozen         *)
 (* (verification/frozen.txt): changing a property needs the owner's        *)
 (* `property-change` label. HelperTokens.tla is the model; checked by TLC  *)
-(* through scripts/tlc.sh with HelperTokensProperties.cfg and              *)
-(* HelperTokensProperties.eviction.cfg.                                    *)
+(* through scripts/tlc.sh with MCHelperTokens.cfg and, through             *)
+(* MCHelperTokensEviction.tla, MCHelperTokensEviction.cfg.                 *)
 (***************************************************************************)
 EXTENDS HelperTokens, TLC
 

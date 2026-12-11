@@ -1,0 +1,43 @@
+name: TLC mutants
+
+# The mutation check of the TLA+ helper-token model (#1226): scripts/test-tlc.sh breaks one rule
+# of verification/tla/HelperTokens.tla at a time and requires TLC to report the property that
+# protects it, so a property that no longer checks anything fails. tlc.yml checks the unmutated
+# models. Not a required check yet.
+on:
+  push:
+    branches: [main]
+    paths: &tlc-mutants-paths
+      - 'verification/tla/**'
+      - 'scripts/tlc.sh'
+      - 'scripts/test-tlc.sh'
+      - '.github/workflows/tlc-mutants.yml'
+  pull_request:
+    paths: *tlc-mutants-paths
+  workflow_dispatch:
+
+concurrency:
+  group: tlc-mutants-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Least-privilege Actions cache access (#1076), as in ci.yml.
+cache-mode: read
+
+jobs:
+  tlc-mutants:
+    runs-on: ubuntu-latest
+    # Each mutant stops at its first violation; all of them check in a few minutes on four cores.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner image's default Java (17); scripts/tlc.sh fetches and checks the pinned
+      # tla2tools.jar.
+      - name: Check that the properties catch their mutants
+        run: ./scripts/test-tlc.sh
