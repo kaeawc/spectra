@@ -266,7 +266,7 @@ pub fn run_until(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
+    use std::io::Write;
     use std::path::PathBuf;
 
     #[test]
@@ -296,14 +296,26 @@ pub(crate) mod tests {
         assert!(crate::procs::run_failure("spectra", e).contains("classify: timed out"));
     }
 
-    /// A shell script standing in for Spectra, in its own temp directory.
+    /// A shell script standing in for Spectra, in its own temp directory. A child `sh` writes
+    /// it: a write descriptor open in this process leaks into whatever another test thread forks
+    /// meanwhile, and running the script then fails with ETXTBSY until that child execs.
     pub fn script(name: &str, body: &str) -> PathBuf {
         let dir =
             std::env::temp_dir().join(format!("spectra-desktop-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("spectra");
-        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut sh = Command::new("sh")
+            .args(["-c", "cat > \"$1\" && chmod 755 \"$1\"", "sh"])
+            .arg(&path)
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = sh.stdin.take().unwrap();
+        stdin
+            .write_all(format!("#!/bin/sh\n{body}\n").as_bytes())
+            .unwrap();
+        drop(stdin);
+        assert!(sh.wait().unwrap().success(), "writing {}", path.display());
         path
     }
 
