@@ -141,6 +141,26 @@ fn coalesced_initials_are_all_read() {
 }
 
 #[test]
+fn coalesced_initials_derive_their_keys_once() {
+    let k = keys(QUIC_V1, &QUIC_DCID);
+    let datagram: Vec<u8> = (0..8).flat_map(|pn| support::quic_initial(QUIC_V1, &QUIC_DCID, pn, &[0x01], &k)).collect();
+    let mut cache = KeyCache::default();
+    let initials = decrypt_all_cached(&datagram, None, None, &mut cache).expect("decrypt");
+    assert_eq!(initials.len(), 8);
+    assert_eq!(cache.derived, 1);
+    // Another datagram on the same connection reuses them; a new version or connection ID does not.
+    decrypt_all_cached(&datagram, Some(&QUIC_DCID), Some(7), &mut cache).expect("decrypt");
+    assert_eq!(cache.derived, 1);
+    let v2 = support::quic_initial(QUIC_V2, &QUIC_DCID, 0, &[0x01], &keys(QUIC_V2, &QUIC_DCID));
+    decrypt_all_cached(&v2, None, None, &mut cache).expect("decrypt");
+    assert_eq!(cache.derived, 2);
+    let other = [7u8; 8];
+    let rekeyed = support::quic_initial(QUIC_V2, &other, 0, &[0x01], &keys(QUIC_V2, &other));
+    decrypt_all_cached(&rekeyed, None, None, &mut cache).expect("decrypt");
+    assert_eq!(cache.derived, 3);
+}
+
+#[test]
 fn frames_initials_may_carry_are_skipped() {
     let mut payload = vec![0x00, 0x00, 0x01];
     // ACK: largest 5, delay 0, one extra range, first range 1, gap 0, length 1.

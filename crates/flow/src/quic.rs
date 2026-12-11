@@ -124,6 +124,10 @@ impl InitialKeys {
     /// first Initial packet.
     pub fn client(version: u32, dcid: &[u8]) -> Result<Self, QuicError> {
         let v = Version::from_wire(version).ok_or(QuicError::UnsupportedVersion(version))?;
+        Self::derive(v, dcid)
+    }
+
+    fn derive(v: Version, dcid: &[u8]) -> Result<Self, QuicError> {
         let secret = Prk::new_less_safe(HKDF_SHA256, &client_initial_secret(v, dcid)?);
         let [key_label, iv_label, hp_label] = v.labels();
         let mut keys = Self { key: [0; 16], iv: [0; 12], hp: [0; 16] };
@@ -140,6 +144,47 @@ impl InitialKeys {
             *n ^= p;
         }
         Nonce::assume_unique_for_key(nonce)
+    }
+}
+
+/// [`InitialKeys`] made ready for use: the header-protection and AEAD keys expanded once.
+struct Opener {
+    nonce_iv: InitialKeys,
+    hp: HeaderProtectionKey,
+    aead: LessSafeKey,
+}
+
+impl Opener {
+    fn new(keys: InitialKeys) -> Result<Self, QuicError> {
+        let hp = HeaderProtectionKey::new(&AES_128, &keys.hp).map_err(|_| QuicError::Decrypt)?;
+        let aead = LessSafeKey::new(UnboundKey::new(&AES_128_GCM, &keys.key).map_err(|_| QuicError::Decrypt)?);
+        Ok(Self { nonce_iv: keys, hp, aead })
+    }
+}
+
+/// The keys of the last (version, connection ID) a datagram walk used. Coalesced Initials share
+/// both, so a datagram of many tiny packets derives its keys once, not once per packet.
+#[derive(Default)]
+struct KeyCache {
+    last: Option<(Version, Vec<u8>, Opener)>,
+    /// Key derivations, for the tests.
+    #[cfg(test)]
+    derived: usize,
+}
+
+impl KeyCache {
+    fn get(&mut self, version: Version, dcid: &[u8]) -> Result<&Opener, QuicError> {
+        let hit = matches!(&self.last, Some((v, d, _)) if *v == version && d == dcid);
+        if !hit {
+            self.last = None;
+            let opener = Opener::new(InitialKeys::derive(version, dcid)?)?;
+            #[cfg(test)]
+            {
+                self.derived += 1;
+            }
+            self.last = Some((version, dcid.to_vec(), opener));
+        }
+        self.last.as_ref().map(|(_, _, o)| o).ok_or(QuicError::Decrypt)
     }
 }
 
@@ -233,22 +278,24 @@ fn long_header(packet: &[u8]) -> Result<LongHeader<'_>, QuicError> {
 /// packet's own when `None`. It is taken to be the connection's first Initial, so its packet
 /// number is read as close to zero.
 pub fn decrypt_initial(datagram: &[u8], key_dcid: Option<&[u8]>) -> Result<Initial, QuicError> {
-    decrypt_initial_after(datagram, key_dcid, None)
+    decrypt_cached(datagram, key_dcid, None, &mut KeyCache::default())
 }
 
 /// [`decrypt_initial`] for a packet whose truncated packet number is expanded next to
-/// `largest`, the largest Initial packet number authenticated so far (`None` before any).
-fn decrypt_initial_after(datagram: &[u8], key_dcid: Option<&[u8]>, largest: Option<u64>) -> Result<Initial, QuicError> {
+/// `largest`, the largest Initial packet number authenticated so far (`None` before any), with
+/// keys from `cache`, derived only when its version or connection ID differs from the last
+/// packet's.
+fn decrypt_cached(datagram: &[u8], key_dcid: Option<&[u8]>, largest: Option<u64>, cache: &mut KeyCache) -> Result<Initial, QuicError> {
     let h = long_header(datagram)?;
     let wire = match h.version {
         Version::V1 => VERSION_1,
         Version::V2 => VERSION_2,
     };
-    let keys = InitialKeys::client(wire, key_dcid.unwrap_or(h.dcid))?;
+    let keys = cache.get(h.version, key_dcid.unwrap_or(h.dcid))?;
     let mut packet = datagram.get(..h.end).ok_or(QuicError::Malformed("length"))?.to_vec();
     let (pn_len, truncated) = unprotect_header(&mut packet, h.pn_offset, &keys.hp)?;
     let packet_number = decode_packet_number(largest, truncated, pn_len);
-    let payload = open(&mut packet, h.pn_offset + pn_len, &keys, packet_number)?;
+    let payload = open(&mut packet, h.pn_offset + pn_len, keys, packet_number)?;
     let crypto = crypto_frames(payload)?;
     Ok(Initial { version: wire, dcid: h.dcid.to_vec(), packet_number, crypto, len: h.end })
 }
@@ -262,12 +309,22 @@ pub fn decrypt_initials(datagram: &[u8], key_dcid: Option<&[u8]>) -> Result<Vec<
 /// [`decrypt_initials`] after `largest`, the largest Initial packet number authenticated so
 /// far; each packet that decrypts raises it for the next.
 fn decrypt_initials_after(datagram: &[u8], key_dcid: Option<&[u8]>, largest: Option<u64>) -> Result<Vec<Initial>, QuicError> {
-    let first = decrypt_initial_after(datagram, key_dcid, largest)?;
+    decrypt_all_cached(datagram, key_dcid, largest, &mut KeyCache::default())
+}
+
+/// [`decrypt_initials_after`] with keys from `cache`.
+fn decrypt_all_cached(
+    datagram: &[u8],
+    key_dcid: Option<&[u8]>,
+    largest: Option<u64>,
+    cache: &mut KeyCache,
+) -> Result<Vec<Initial>, QuicError> {
+    let first = decrypt_cached(datagram, key_dcid, largest, cache)?;
     let key_dcid = key_dcid.map_or_else(|| first.dcid.clone(), <[u8]>::to_vec);
     let mut largest = raise(largest, first.packet_number);
     let mut at = first.len;
     let mut out = vec![first];
-    while let Some(next) = datagram.get(at..).and_then(|rest| decrypt_initial_after(rest, Some(&key_dcid), largest).ok()) {
+    while let Some(next) = datagram.get(at..).and_then(|rest| decrypt_cached(rest, Some(&key_dcid), largest, cache).ok()) {
         largest = raise(largest, next.packet_number);
         at += next.len;
         out.push(next);
@@ -298,11 +355,10 @@ fn decode_packet_number(largest: Option<u64>, truncated: u64, pn_len: usize) -> 
 
 /// Removes header protection in place (RFC 9001 5.4); returns the packet number's length and
 /// value.
-fn unprotect_header(packet: &mut [u8], pn_offset: usize, hp: &[u8; 16]) -> Result<(usize, u64), QuicError> {
+fn unprotect_header(packet: &mut [u8], pn_offset: usize, hp: &HeaderProtectionKey) -> Result<(usize, u64), QuicError> {
     let sample_at = pn_offset + 4;
     let sample = packet.get(sample_at..sample_at + SAMPLE_LEN).ok_or(QuicError::Truncated("header protection sample"))?;
-    let key = HeaderProtectionKey::new(&AES_128, hp).map_err(|_| QuicError::Decrypt)?;
-    let mask = key.new_mask(sample).map_err(|_| QuicError::Decrypt)?;
+    let mask = hp.new_mask(sample).map_err(|_| QuicError::Decrypt)?;
     let first = packet.first_mut().ok_or(QuicError::NotLongHeader)?;
     *first ^= mask[0] & 0x0f;
     let pn_len = usize::from(*first & 0b11) + 1;
@@ -316,13 +372,12 @@ fn unprotect_header(packet: &mut [u8], pn_offset: usize, hp: &[u8; 16]) -> Resul
 }
 
 /// Decrypts the payload after a `header_len`-byte unprotected header, in place.
-fn open<'p>(packet: &'p mut [u8], header_len: usize, keys: &InitialKeys, pn: u64) -> Result<&'p [u8], QuicError> {
+fn open<'p>(packet: &'p mut [u8], header_len: usize, keys: &Opener, pn: u64) -> Result<&'p [u8], QuicError> {
     if packet.len() < header_len + TAG_LEN {
         return Err(QuicError::Truncated("payload"));
     }
     let (header, body) = packet.split_at_mut(header_len);
-    let key = LessSafeKey::new(UnboundKey::new(&AES_128_GCM, &keys.key).map_err(|_| QuicError::Decrypt)?);
-    let plain = key.open_in_place(keys.nonce(pn), Aad::from(&*header), body).map_err(|_| QuicError::Decrypt)?;
+    let plain = keys.aead.open_in_place(keys.nonce_iv.nonce(pn), Aad::from(&*header), body).map_err(|_| QuicError::Decrypt)?;
     Ok(plain)
 }
 

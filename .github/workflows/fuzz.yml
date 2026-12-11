@@ -1,8 +1,9 @@
 name: Fuzz
 
 # Nightly fuzzing of every parser that reads untrusted bytes: the bolero targets in
-# crates/flow/tests/fuzz.rs (IP, TCP/UDP, DNS, TLS ClientHello, QUIC Initial, pcap, the flow
-# table, and round trips through the synthetic builder) and crates/protocol/tests/fuzz.rs (NDJSON
+# crates/flow/tests/fuzz.rs (IP, TCP/UDP, DNS, TLS ClientHello, QUIC Initial and its CRYPTO
+# stream, pcap, the flow table, and round trips through the synthetic builder) and
+# crates/protocol/tests/fuzz.rs (NDJSON
 # framing and envelope decoding), each under libFuzzer for a fixed time (scripts/fuzz.sh). The
 # same targets run as property tests in every `cargo test`; the PR-time fuzz-flow job in rust.yml
 # runs the flow targets briefly. The corpus grown here carries over between runs through the
@@ -32,7 +33,7 @@ env:
 jobs:
   fuzz:
     runs-on: ubuntu-latest
-    # 15 targets at 300 s, plus builds.
+    # 16 targets at 300 s, plus builds.
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
