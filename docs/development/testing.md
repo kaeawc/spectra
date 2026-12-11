@@ -101,6 +101,30 @@ package with harnesses goes into `KANI_PACKAGES` and the workflow's path filter.
 manifests or the workflow, and on demand; failed proofs are uploaded to code scanning as SARIF.
 It is not a required check yet: it joins the green-main ruleset after a week of green runs.
 
+## TLA+ models
+
+Design models in TLA+ (PlusCal), checked by [TLC](https://github.com/tlaplus/tlaplus), cover
+flows where ordering and a crash at any step matter. Each model is a PlusCal spec in
+`verification/tla/<Name>.tla` with a frozen `MC<Name>.tla` (constants, invariants, temporal
+properties) and `MC<Name>.cfg` (which of them TLC checks, and the bounds):
+
+| Model | Properties | Bound |
+| --- | --- | --- |
+| `PublishCrates` (`scripts/publish-crates.sh` resume) | no crate uploaded twice or before its dependencies; a crate already on crates.io is never uploaded; a successful job published every crate; reruns end in a successful job | four crates, any already-published subset, up to two crashes or 429s, five cargo runs per job |
+
+The PlusCal translation is not committed: `scripts/tlc.sh` copies the specs to a scratch
+directory, translates them there and runs TLC on every `MC*.cfg`, so the checked TLA+ always
+matches the algorithm. It needs Java 11 or later and fetches `tla2tools.jar` at the version and
+sha256 the script pins (1.8.0):
+
+```bash
+scripts/tlc.sh                    # every model
+scripts/tlc.sh MCPublishCrates
+```
+
+`tlc.yml` runs on pull requests and pushes to `main` that touch `verification/tla`, the script or
+the workflow, and on demand. It is not a required check yet.
+
 ## Interleaving models
 
 [loom](https://github.com/tokio-rs/loom) runs a test under every schedule of the locks it
@@ -242,6 +266,7 @@ five at once), so `ci.yml`'s `test` is the only macOS job a pull request starts:
 there as a scoped step, never as a new job. `ci.yml` cancels a pull request's superseded run;
 runs on `main` are never cancelled.
 `.github/workflows/kani.yml` runs the Kani proofs ([Kani proofs](#kani-proofs)); not required yet.
+`.github/workflows/tlc.yml` checks the TLA+ models ([TLA+ models](#tla-models)); not required yet.
 `.github/workflows/frozen-properties.yml` fails a PR that changes a frozen property file
 ([Frozen properties](#frozen-properties)); not required yet.
 
@@ -295,8 +320,9 @@ See the Electron and Flutter tests in `crates/macos/src/detect/tests.rs` for the
 Agents may write proofs and harnesses but not change what is proved. `verification/frozen.txt`
 lists the frozen files, one `<mode> <path>` per line: `kani` freezes each `#[cfg(kani)]` block of
 the file whole, from the attribute to its closing brace, compared with whitespace normalised;
-`file` freezes a whole file (a TLA+ spec and its config, the check script and its workflow, and
-the Kani runner and its workflow). `scripts/check-frozen-properties.sh <base> [head]` fails when
+`file` freezes a whole file (a TLA+ model's properties and config, the TLC runner and its
+workflow, the check script and its workflow, and the Kani runner and its workflow).
+`scripts/check-frozen-properties.sh <base> [head]` fails when
 a frozen region differs between the two refs or an entry is dropped from the manifest; adding
 entries or harnesses in new files is free. The `frozen-properties` workflow runs the script as it
 is at the PR's base commit, so a PR cannot weaken the check it is judged by. The owner approves a
