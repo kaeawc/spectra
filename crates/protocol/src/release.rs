@@ -371,7 +371,7 @@ fn decode_strict<T: GoStruct>(data: &[u8], check: SyntaxCheck<'_>) -> Result<T, 
         None => return Err(decode("EOF".to_string())),
     }
     let end = stream.byte_offset();
-    let text = String::from_utf8_lossy(&data[..end]);
+    let text = crate::godecode::lossy_per_byte(&data[..end]);
     let value = crate::godecode::from_valid_strict::<T>(&text).map_err(decode)?;
     match stream.next() {
         None => Ok(value),
