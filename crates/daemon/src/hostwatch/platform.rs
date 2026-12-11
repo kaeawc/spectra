@@ -35,6 +35,8 @@ pub trait HostSys: Send + Sync {
     fn darwin_processes(&self) -> Result<Vec<SysProc>, String>;
     /// The raw `kern.procargs2` buffer of `pid` (macOS).
     fn darwin_procargs2(&self, pid: i64) -> Result<Vec<u8>, String>;
+    /// The working directory of `pid` (macOS `PROC_PIDVNODEPATHINFO`); empty when it has none.
+    fn darwin_cwd(&self, pid: i64) -> Result<String, String>;
     /// `kern.maxprocperuid` and `kern.maxproc` (macOS); zero when unreadable.
     fn darwin_proc_limits(&self) -> (i64, i64);
     /// The memory page size in bytes, the unit of the `rss` field of `/proc/<pid>/stat` (Linux).
@@ -183,6 +185,17 @@ impl HostSys for RealSys {
     }
 
     #[cfg(target_os = "macos")]
+    fn darwin_cwd(&self, pid: i64) -> Result<String, String> {
+        let pid = i32::try_from(pid).map_err(|_| "pid out of range".to_string())?;
+        spectra_sys::darwin::proc_cwd(pid).map_err(|e| e.to_string())
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn darwin_cwd(&self, _pid: i64) -> Result<String, String> {
+        Err(UNAVAILABLE.to_string())
+    }
+
+    #[cfg(target_os = "macos")]
     fn darwin_proc_limits(&self) -> (i64, i64) {
         let get = |k: &str| i64::from(spectra_sys::darwin::sysctl_u32(k).unwrap_or(0));
         (get("kern.maxprocperuid"), get("kern.maxproc"))
@@ -237,6 +250,8 @@ pub struct FixedSys {
     pub darwin_processes: Option<Vec<SysProc>>,
     /// `kern.procargs2` buffers by pid.
     pub darwin_procargs2: BTreeMap<i64, Vec<u8>>,
+    /// Working directories by pid.
+    pub darwin_cwds: BTreeMap<i64, String>,
     pub darwin_proc_limits: (i64, i64),
     /// Successive readings of this process's CPU time; the last repeats.
     pub cpu_nanos: std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<i64>>>,
@@ -282,6 +297,10 @@ impl HostSys for FixedSys {
 
     fn darwin_procargs2(&self, pid: i64) -> Result<Vec<u8>, String> {
         self.darwin_procargs2.get(&pid).cloned().ok_or_else(|| "no such process".to_string())
+    }
+
+    fn darwin_cwd(&self, pid: i64) -> Result<String, String> {
+        self.darwin_cwds.get(&pid).cloned().ok_or_else(|| "no such process".to_string())
     }
 
     fn darwin_proc_limits(&self) -> (i64, i64) {

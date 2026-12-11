@@ -101,13 +101,19 @@ impl Service {
 
     /// Folds one probe into the origin store, then reads argv and cwd for new parents while they
     /// are still alive. A pid can be reused between the list and the read; at one probe interval
-    /// that is accepted.
+    /// that is accepted. A parent younger than the backend's detail age is left pending, so a
+    /// later probe reads it if it is still alive then; one that exits first keeps no detail.
     fn record_origins(&self, cancel: &CancelToken, at: &GoTime, processes: &[SpawnProcess]) {
         let Some(backend) = self.backend.as_ref() else { return };
         let rows: Vec<spawnorigin::Proc<'_>> =
             processes.iter().map(|p| spawnorigin::Proc { pid: p.pid, ppid: p.ppid, uid: p.uid, comm: &p.comm, start: p.start }).collect();
         self.origins.observe(at, &rows);
-        let pending = self.origins.pending_detail(ORIGIN_DETAIL_PER_PROBE);
+        if !self.cfg.spawn.details {
+            return;
+        }
+        let born_by = at.instant.as_nanosecond() - i128::try_from(backend.detail_min_age().as_nanos()).unwrap_or(i128::MAX);
+        let pending: Vec<spawnorigin::Key> =
+            self.origins.pending_detail(0).into_iter().filter(|k| k.start <= born_by).take(ORIGIN_DETAIL_PER_PROBE).collect();
         if pending.is_empty() {
             return;
         }
@@ -132,7 +138,9 @@ impl Service {
         if !conditions.is_empty() || self.spawn_has_active() {
             if let Some(b) = backend.as_deref() {
                 attribute_spawn(&mut state, processes, b, false);
-                self.fill_spawn_argv(&mut tracker, &mut state, b);
+                if self.cfg.spawn.details {
+                    self.fill_spawn_argv(&mut tracker, &mut state, b);
+                }
             }
             let detail = spawn_detail(&state);
             for c in &mut conditions {

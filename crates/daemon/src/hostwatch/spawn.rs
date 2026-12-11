@@ -5,13 +5,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use jiff::Timestamp;
 use spectra_base::fs::Fs;
 use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
 use spectra_base::logger::{Logger, Value};
-use spectra_base::proc::{CancelToken, Cmd, Runner};
+use spectra_base::proc::CancelToken;
 use spectra_host::goerr::quote;
 
 use super::config::Config;
@@ -45,7 +46,16 @@ pub trait SpawnBackend: Send + Sync {
     fn cwds(&self, _cancel: &CancelToken, _pids: &[i64]) -> Option<BTreeMap<i64, String>> {
         None
     }
+    /// How long a process must have lived before its argv and cwd are read; younger ones wait
+    /// for a later probe. Not in Go.
+    fn detail_min_age(&self) -> Duration {
+        Duration::ZERO
+    }
 }
+
+/// The macOS [`SpawnBackend::detail_min_age`]: a just-spawned process may already be exiting,
+/// and asking the kernel for its cwd vnode then is the path a macOS kernel panic took (#1293).
+pub const DARWIN_DETAIL_MIN_AGE: Duration = Duration::from_secs(2);
 
 /// The probe's state between ticks (Go's `spawnTracker`, without its unread history of probes).
 #[derive(Default)]
@@ -361,15 +371,15 @@ impl SpawnBackend for LinuxBackend {
     }
 }
 
-/// Reads processes from the macOS kernel (Go's `spawn_darwin.go`), through [`HostSys`].
+/// Reads processes from the macOS kernel (Go's `spawn_darwin.go`), through [`HostSys`]. It
+/// forks nothing.
 pub struct DarwinBackend {
     sys: Arc<dyn HostSys>,
-    runner: Arc<dyn Runner>,
 }
 
 impl DarwinBackend {
-    pub fn new(sys: Arc<dyn HostSys>, runner: Arc<dyn Runner>) -> DarwinBackend {
-        DarwinBackend { sys, runner }
+    pub fn new(sys: Arc<dyn HostSys>) -> DarwinBackend {
+        DarwinBackend { sys }
     }
 }
 
@@ -399,34 +409,34 @@ impl SpawnBackend for DarwinBackend {
         self.sys.darwin_proc_limits()
     }
 
-    /// One `lsof` for the given pids. lsof exits 1 when some pids are gone or unreadable but still
-    /// prints the rest.
+    /// Each pid's `PROC_PIDVNODEPATHINFO`, skipping pids that are gone or unreadable. Go ran one
+    /// `lsof -a -d cwd -p <pids>`; a fork per probe that walked the kernel's process table was
+    /// dropped after #1293.
     fn cwds(&self, cancel: &CancelToken, pids: &[i64]) -> Option<BTreeMap<i64, String>> {
-        if pids.is_empty() {
-            return Some(BTreeMap::new());
+        let mut out = BTreeMap::new();
+        for &pid in pids {
+            if cancel.is_cancelled() {
+                break;
+            }
+            if let Ok(dir) = self.sys.darwin_cwd(pid)
+                && !dir.is_empty()
+            {
+                out.insert(pid, dir);
+            }
         }
-        let list: Vec<String> = pids.iter().map(ToString::to_string).collect();
-        let cmd = Cmd::new("lsof", ["-a", "-d", "cwd", "-p", list.join(",").as_str(), "-Fpn"])
-            .timeout(std::time::Duration::from_secs(2))
-            .cancel(cancel.clone());
-        match self.runner.run(&cmd) {
-            Ok(out) => Some(spectra_host::hostload::parse_lsof_cwd(&String::from_utf8_lossy(&out.stdout))),
-            Err(_) => Some(BTreeMap::new()),
-        }
+        Some(out)
+    }
+
+    fn detail_min_age(&self) -> Duration {
+        DARWIN_DETAIL_MIN_AGE
     }
 }
 
 /// The backend for `os` over the host's seams (Go's `newSpawnBackend`).
-pub fn new_spawn_backend(
-    os: Kind,
-    fs: Arc<dyn Fs>,
-    sys: Arc<dyn HostSys>,
-    runner: Arc<dyn Runner>,
-    log: Arc<dyn Logger>,
-) -> Option<Arc<dyn SpawnBackend>> {
+pub fn new_spawn_backend(os: Kind, fs: Arc<dyn Fs>, sys: Arc<dyn HostSys>, log: Arc<dyn Logger>) -> Option<Arc<dyn SpawnBackend>> {
     match os.resolve() {
         Kind::Linux => Some(Arc::new(LinuxBackend::new(fs, sys, log))),
-        Kind::Darwin => Some(Arc::new(DarwinBackend::new(sys, runner))),
+        Kind::Darwin => Some(Arc::new(DarwinBackend::new(sys))),
         Kind::Unknown => None,
     }
 }
