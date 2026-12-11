@@ -1,0 +1,43 @@
+{
+  "roots": [
+    "/home/runner/work"
+  ],
+  "groups": [
+    {
+      "root": "/home/runner/work",
+      "worktree": "/home/runner/work/repo",
+      "worktree_removed": false,
+      "processes": [
+        {
+          "pid": 300,
+          "user": "runner",
+          "age_seconds": 600,
+          "rss_kib": 98304,
+          "cpu_pct": 0.16666666666666666,
+          "cwd": "/home/runner/work/repo/fixture",
+          "cwd_missing": false,
+          "cwd_unreadable": false,
+          "command": "sleep",
+          "command_line": "sleep 600",
+          "descendants": 0,
+          "subtree_rss_kib": 98304,
+          "daemon_by_design": false,
+          "origin": {
+            "known": false,
+            "reason": "spectra daemon is not running, so no spawn origins were recorded"
+          }
+        }
+      ],
+      "rss_kib": 98304
+    }
+  ],
+  "total": 1,
+  "daemon_by_design_total": 0,
+  "skipped_unreadable_cwd": 0,
+  "limitations": [
+    "PPID 1 is a heuristic: per-user launchd/systemd services, tools that daemonize on purpose, and anything started with nohup/disown also have PPID 1.",
+    "This list is evidence, not a kill list: a candidate with descendants may be the parent of live work.",
+    "Processes whose working directory cannot be read (other users) are skipped and counted.",
+    "Origins come from the running daemon's spawn probe (every 5s by default, held in memory only): a process whose parent exited within one probe, or that started before the daemon, has an unknown origin."
+  ]
+}

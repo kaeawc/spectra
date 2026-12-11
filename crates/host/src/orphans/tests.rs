@@ -513,3 +513,24 @@ fn linux_user_services_under_home_root_not_orphans() {
     let linux = Options { os: Kind::Linux, ..opts(&["/home/me"], None) };
     assert_eq!(pids(&find(&procs, &c, &linux).groups), [30]);
 }
+
+// #1282: a process a CI job leaves behind is reparented to init but stays in the runner's
+// `.service` cgroup. It is listed; the unit's main process (the cgroup's earliest) and a lone
+// service process are not, and macOS keeps Go's rule.
+#[test]
+fn linux_leftover_in_service_cgroup() {
+    let runner = "/system.slice/actions.runner.org-repo.runner-1.service";
+    let svc = |pid: i64, ppid: i64, age: i64, cg: &str| Info { cgroup: cg.into(), ..proc(pid, ppid, 1, age) };
+    let procs = vec![
+        svc(10, 1, 2 * HOUR, runner), // runsvc.sh, the unit's main process
+        svc(11, 10, 2 * HOUR, runner),
+        svc(20, 1, HOUR, runner), // `nohup sleep 600 &` from a finished step
+        svc(30, 1, HOUR, "/system.slice/cron.service"),
+        svc(40, 1, HOUR, "/system.slice/other.service"),
+        Info { cgroup: "/system.slice/other.service".into(), ..proc(41, 1, 1, 0) }, // unknown age
+    ];
+    let c: BTreeMap<i64, String> = procs.iter().map(|p| (p.pid, "/r/wt".to_string())).collect();
+    let linux = Options { os: Kind::Linux, ..opts(&["/r"], None) };
+    assert_eq!(pids(&find(&procs, &c, &linux).groups), [20]);
+    assert_eq!(pids(&find(&procs, &c, &opts(&["/r"], None)).groups), [10, 20, 30, 40, 41]);
+}
