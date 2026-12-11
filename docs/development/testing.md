@@ -37,8 +37,8 @@ real filesystem or `/Applications`, so every Layer 1 marker gets a fast unit tes
 
 Every parser that reads untrusted bytes has a [bolero](https://github.com/camshaft/bolero) fuzz
 target, one harness for three engines: `crates/flow/tests/fuzz.rs` (IPv4/IPv6, TCP/UDP, DNS,
-TLS ClientHello with ECH, QUIC Initial headers and decryption, the pcap reader, the whole flow
-table) and `crates/protocol/tests/fuzz.rs` (NDJSON framing, request and response decoding). Each
+TLS ClientHello with ECH, QUIC Initial headers and decryption, the CRYPTO-stream reassembly and
+ClientHello bound behind built Initials, the pcap reader, the whole flow table) and `crates/protocol/tests/fuzz.rs` (NDJSON framing, request and response decoding). Each
 `fuzz_*` test asserts that the parser never panics on any input of up to 64 KiB; the
 `*_roundtrip` targets build a packet, capture or frame with the synthetic builders and assert
 that parsing returns what was built.
