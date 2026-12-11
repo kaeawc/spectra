@@ -168,6 +168,30 @@ for another reason (session gating, params handling) sets `"stdout_surface_from"
 schema change (`crates/mcp/schemas/<name>.json`, one file per tool) re-records only
 `mcp/tools-list`.
 
+The Linux snapshot works the same way per collector. Each top-level value of the snapshot
+(`host`, `processes`, `system_limits`, `storage`, ...) has its own case under
+`contract/cases/snapshot-collector/`, whose `case.json` names the fixture it is collected from
+(`"fixture_from": "snapshot/create-json-linux"`) and the `section`. The aggregate cases
+(`snapshot/create-json-linux`, `mcp/tool-apps-snapshot-linux`) write
+`"$section:snapshot-collector/<name>"` where that value goes, and `Case::expected_stdout` puts
+the section back, laid out as the placeholder's surroundings say: indented to its line, inside an
+indented document carried as a JSON string (an MCP tool's `text`), or compact. A collector change
+re-records only its own case.
+
+### Re-recording cases
+
+`make contract-update` (`SPECTRA_CONTRACT_UPDATE=1` on `cargo test --workspace`) re-records what
+a run differs from instead of failing: `Case::check` writes the Rust output over the layer it
+compared (`expected.stdout`, `expected.stderr` or `expected.exit`) and prints the change as a line
+diff. It keeps the `"$surface"` and `"$section:..."` placeholders, leaves a listed known
+divergence alone, and refuses to run when `CI` is set. The target runs twice: the first pass may
+re-record a section case after an aggregate that shows it was compared, and the second folds it
+in. A conflict in a golden is resolved by taking either side and running it.
+
+The output it records is Rust's, so the PR that re-records cases lists every changed case and why,
+as for any intended output change; a replay that compares outside `Case::check` (a shape check,
+a value derived from a recording) is not re-recorded.
+
 `contract/known-divergences.json` lists the cases whose Rust replay may still differ from the
 frozen Go recording. It starts empty. One entry per case, sorted by `case`:
 

@@ -20,16 +20,27 @@
 //! `mcp/tools-list` alone pins every tool's schema, the cases that list tools for another reason
 //! (session gating, params handling) assert only that, and a schema change re-records one file.
 //!
+//! One collector, one golden: an aggregate case (a whole snapshot) writes
+//! `"$section:<kind>/<name>"` where one top-level value goes, and [`Case::expected_stdout`] puts
+//! back that section case's `expected.stdout` (see [`sections`]). So a collector change
+//! re-records its own case, not every aggregate that shows it.
+//!
+//! `SPECTRA_CONTRACT_UPDATE=1` re-records what a run differs from instead of failing (see
+//! [`update`]).
+//!
 //! A Rust test runs the port with these seams and compares through [`Case::check`] (or
 //! [`Case::assert_stdout`], [`Case::assert_stderr`], [`Case::assert_exit`]), the one place that
 //! applies `contract/known-divergences.json` (see [`divergences`]).
 
 pub mod divergence;
 
+pub mod sections;
 pub mod shape;
 pub mod treefs;
+pub mod update;
 
 use std::collections::BTreeMap;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -127,22 +138,34 @@ impl Case {
         serde_json::from_slice(&raw).unwrap_or_else(|e| panic!("{}/case.json: {e}", self.dir.display()))
     }
 
-    /// The bytes the Go build printed, with the surface put back for a case that refers to
-    /// another for it (see the module docs).
+    /// The bytes the Go build printed, with the surface and the sections put back for a case
+    /// that refers to others for them (see the module docs).
     pub fn expected_stdout(&self) -> Vec<u8> {
         let raw = self.raw_stdout();
-        match self.surface_from() {
+        let raw = match self.surface_from() {
             None => raw,
             Some(from) => {
-                // `<cases>/<kind>/<name>`: the referred case is under the same `<cases>`.
-                let cases = self.dir.parent().and_then(Path::parent).unwrap_or(&self.dir);
-                let source = Case { name: from.rsplit('/').next().unwrap_or_default().to_string(), dir: cases.join(&from) };
-                let surface = source.surface().unwrap_or_else(|| panic!("{}: {from} lists no tools", self.dir.display()));
+                let surface = self.referred_surface(&from);
                 let raw = String::from_utf8(raw).unwrap_or_else(|e| panic!("{}/expected.stdout: {e}", self.dir.display()));
                 assert!(raw.contains(SURFACE), "{}: stdout_surface_from without {SURFACE} in expected.stdout", self.dir.display());
                 raw.replace(SURFACE, &surface).into_bytes()
             }
+        };
+        match std::str::from_utf8(&raw) {
+            Ok(text) if sections::refers(text) => sections::expand(text, self.cases_root()).into_bytes(),
+            _ => raw,
         }
+    }
+
+    /// The `contract/cases` this case is under (`<cases>/<kind>/<name>`).
+    fn cases_root(&self) -> &Path {
+        self.dir.parent().and_then(Path::parent).unwrap_or(&self.dir)
+    }
+
+    /// The `tools` array of the case `from` names.
+    fn referred_surface(&self, from: &str) -> String {
+        let source = Case { name: from.rsplit('/').next().unwrap_or_default().to_string(), dir: self.cases_root().join(from) };
+        source.surface().unwrap_or_else(|| panic!("{}: {from} lists no tools", self.dir.display()))
     }
 
     fn raw_stdout(&self) -> Vec<u8> {
@@ -206,6 +229,11 @@ impl Case {
 
     /// [`Case::check`] against `list` instead of the checked-in one.
     pub fn check_against(&self, list: &[Divergence], layer: Layer, got: &[u8]) -> Result<(), String> {
+        self.compare(list, layer, got, update::enabled())
+    }
+
+    /// [`Case::check_against`]; `rerecord` writes a differing layer instead of failing.
+    fn compare(&self, list: &[Divergence], layer: Layer, got: &[u8], rerecord: bool) -> Result<(), String> {
         let want = match layer {
             Layer::Stdout => self.expected_stdout(),
             Layer::Stderr => self.expected_stderr().unwrap_or_default(),
@@ -223,6 +251,7 @@ impl Case {
                 self.dir.display(),
                 d.issue
             )),
+            Verdict::Differs if rerecord => self.rerecord(layer, &want, got),
             Verdict::Differs => Err(match layer {
                 Layer::Exit => format!(
                     "{}: exit code differs from the Go build: go {}, rust {}",
@@ -233,6 +262,41 @@ impl Case {
                 _ => format!("{}: {layer} differs from the Go build\n{}", self.dir.display(), first_difference(&want, got)),
             }),
         }
+    }
+
+    /// Writes `got` over the recorded `layer` and prints the change (see [`update`]).
+    fn rerecord(&self, layer: Layer, want: &[u8], got: &[u8]) -> Result<(), String> {
+        let (file, body) = match layer {
+            Layer::Stdout => ("expected.stdout", self.stdout_to_record(got)?),
+            Layer::Stderr => ("expected.stderr", got.to_vec()),
+            Layer::Exit => ("expected.exit", [got, b"\n"].concat()),
+        };
+        let path = self.dir.join(file);
+        spectra_base::fsutil::write_file_atomic(&path, &body, 0o644).map_err(|e| format!("{}: {e}", path.display()))?;
+        // Straight to the stream: libtest captures `eprintln!` from a test that passes.
+        let _ = writeln!(std::io::stderr(), "{}: re-recorded {file}\n{}", self.key(), update::diff(want, got));
+        Ok(())
+    }
+
+    /// `got` as `expected.stdout` records it: with the placeholders this case's recording has
+    /// for the surface and the sections.
+    fn stdout_to_record(&self, got: &[u8]) -> Result<Vec<u8>, String> {
+        let raw = self.raw_stdout();
+        let refers_sections = std::str::from_utf8(&raw).is_ok_and(sections::refers);
+        let surface_from = self.surface_from();
+        if surface_from.is_none() && !refers_sections {
+            return Ok(got.to_vec());
+        }
+        let fail = |e: String| format!("{}: {e}", self.dir.display());
+        let mut text = String::from_utf8(got.to_vec()).map_err(|e| fail(e.to_string()))?;
+        if let Some(from) = surface_from {
+            text = text.replace(&self.referred_surface(&from), SURFACE);
+        }
+        if refers_sections {
+            let old = String::from_utf8(raw).map_err(|e| fail(e.to_string()))?;
+            text = sections::tokenize(&text, &old, self.cases_root()).map_err(fail)?;
+        }
+        Ok(text.into_bytes())
     }
 
     /// Replays `calls.json`; without it, every command fails as unmatched.
@@ -468,6 +532,38 @@ mod tests {
         );
         // The source itself, and any case that doesn't refer, read as written.
         assert_eq!(case(&list).expected_stdout(), OsFs.read(&list.join("expected.stdout")).expect("read"));
+        std::fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn rerecord_writes_the_layer_and_keeps_placeholders() {
+        use spectra_base::fsutil::write_file_atomic;
+        let root = std::env::temp_dir().join(format!("spectra-contract-rerecord-{}", std::process::id()));
+        let (list, sec, agg) = (root.join("mcp/list"), root.join("sec/procs"), root.join("mcp/agg"));
+        for d in [&list, &sec, &agg] {
+            std::fs::create_dir_all(d).expect("mkdir");
+        }
+        let w = |dir: &Path, file: &str, body: &str| write_file_atomic(&dir.join(file), body.as_bytes(), 0o644).expect("write");
+        w(&list, "expected.stdout", "{\"id\":1,\"result\":{\"tools\":[{\"name\":\"a\"}]}}\n");
+        w(&sec, "expected.stdout", "[\n  1\n]\n");
+        w(&agg, "case.json", r#"{"stdout_surface_from":"mcp/list"}"#);
+        w(&agg, "expected.stdout", "{\"tools\":\"$surface\",\"procs\":\"$section:sec/procs\",\"n\":1}\n");
+        w(&agg, "expected.exit", "0\n");
+        let case = Case { name: "agg".into(), dir: agg.clone() };
+        let got = b"{\"tools\":[{\"name\":\"a\"}],\"procs\":[1],\"n\":2}\n";
+        assert!(case.compare(&[], Layer::Stdout, got, false).is_err());
+        assert_eq!(case.compare(&[], Layer::Stdout, got, true), Ok(()));
+        let read = |file: &str| String::from_utf8(OsFs.read(&agg.join(file)).expect("read")).expect("utf8");
+        assert_eq!(read("expected.stdout"), "{\"tools\":\"$surface\",\"procs\":\"$section:sec/procs\",\"n\":2}\n");
+        assert_eq!(case.expected_stdout(), got);
+        assert_eq!(case.compare(&[], Layer::Exit, b"3", true), Ok(()));
+        assert_eq!(read("expected.exit"), "3\n");
+        assert_eq!(case.compare(&[], Layer::Stderr, b"warn\n", true), Ok(()));
+        assert_eq!(read("expected.stderr"), "warn\n");
+        // A known divergence is left as recorded.
+        let known = vec![Divergence { case: "mcp/agg".into(), layers: vec![Layer::Exit], issue: 1, reason: "r".into() }];
+        assert_eq!(case.compare(&known, Layer::Exit, b"4", true), Ok(()));
+        assert_eq!(read("expected.exit"), "3\n");
         std::fs::remove_dir_all(root).expect("cleanup");
     }
 
