@@ -1,0 +1,41 @@
+name: TLC
+
+# TLC model checking of the TLA+ design models (#1216): every verification/tla/MC*.cfg, through
+# scripts/tlc.sh, which translates the PlusCal specs and checks each model's invariants and
+# liveness properties over every reachable state. Not a required check yet: it joins the
+# green-main ruleset after a week green.
+on:
+  push:
+    branches: [main]
+    paths: &tlc-paths
+      - 'verification/tla/**'
+      - 'scripts/tlc.sh'
+      - '.github/workflows/tlc.yml'
+  pull_request:
+    paths: *tlc-paths
+  workflow_dispatch:
+
+concurrency:
+  group: tlc-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Least-privilege Actions cache access (#1076), as in ci.yml.
+cache-mode: read
+
+jobs:
+  tlc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner image's default Java (17) runs TLC; the script fetches and checks the pinned
+      # tla2tools.jar.
+      - name: Check the models
+        run: ./scripts/tlc.sh
