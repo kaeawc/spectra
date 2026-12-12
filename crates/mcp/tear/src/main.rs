@@ -342,16 +342,18 @@ fn check_job(job: u32, gate: Gate, seen: &[Seen]) -> Result<(), Failure> {
                     return Err(Failure::mismatch("results-kept-until-read", expected, (is_error, text)));
                 }
             }
-            Seen::NoResult(e) if !cancelled && (returned || settled.is_some_and(|t| t != "cancelled")) => {
-                return Err(Failure::assert("results-kept-until-read", format!("job {job} finished, then: {e}")));
-            }
-            Seen::NoStatus(e) => {
-                return Err(Failure::assert("results-kept-until-read", format!("the store dropped job {job}: {e}")));
-            }
+            // One message whichever job was dropped and whichever read saw it first (a racing
+            // read or quiet's poll), so a replay reports the same failure every time.
+            Seen::NoResult(_) if !cancelled && (returned || settled.is_some_and(|t| t != "cancelled")) => return Err(dropped()),
+            Seen::NoStatus(_) => return Err(dropped()),
             Seen::NoResult(_) | Seen::CancelRefused(_) => {}
         }
     }
     Ok(())
+}
+
+fn dropped() -> Failure {
+    Failure::assert("results-kept-until-read", "the store dropped a finished job it must keep")
 }
 
 fn check_jobs(jobs: &Jobs) -> Result<(), Failure> {
@@ -537,6 +539,7 @@ mod tests {
         )
         .expect_err("the first result is evicted unread");
         assert_eq!(err.name.as_deref(), Some("results-kept-until-read"));
+        assert_eq!(err.message, dropped().message);
         app.shut_down();
     }
 
