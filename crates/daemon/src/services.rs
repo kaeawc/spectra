@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use spectra_base::hostos::Kind;
-use spectra_base::logger::Value;
+use spectra_base::logger::{Logger, Value};
 use spectra_store::store::{self, Db};
 
 use crate::gatekeeper_refresh::{self, Refresher};
@@ -197,20 +197,34 @@ fn start_gatekeeper(server: &Server, env: &ServiceEnv) {
     });
 }
 
-/// Runs the host-watch loop beside the server and stops it, waiting for its tick and writes, as
-/// the server begins shutting down.
+/// Runs the host-watch loop beside the server once it holds the lock, and stops it, waiting for its
+/// tick and writes, as the server begins shutting down.
 fn start_watch(server: &Server, env: &ServiceEnv, watch: Arc<Service>) {
-    let stop = Stop::new();
     let logger = Arc::clone(&env.logger);
-    let done = {
-        let (watch, stop, logger) = (Arc::clone(&watch), stop.clone(), Arc::clone(&logger));
-        crate::stop::spawn_until_done(move || {
-            if let Err(e) = watch.run(&stop) {
-                logger.error("watch stopped", &[("error", Value::from(e))]);
-            }
-        })
-    };
+    watch_while_serving(server, Arc::clone(&env.logger), move |stop| {
+        if let Err(e) = watch.run(stop) {
+            logger.error("watch stopped", &[("error", Value::from(e))]);
+        }
+    });
+}
+
+/// Runs `run` on its own thread from the moment `server` holds the lock and its socket
+/// ([`Server::on_start`]) until shutdown, which raises its stop and waits up to
+/// [`WATCH_STOP_WAIT`] for it to return. A daemon refused as a second instance never runs it.
+pub(crate) fn watch_while_serving(server: &Server, logger: Arc<dyn Logger>, run: impl Fn(&Stop) + Send + Sync + 'static) {
+    let stop = Stop::new();
+    let done: Arc<std::sync::Mutex<Option<Stop>>> = Arc::default();
+    let run = Arc::new(run);
+    {
+        let (stop, done) = (stop.clone(), Arc::clone(&done));
+        server.on_start(move || {
+            let (run, stop) = (Arc::clone(&run), stop.clone());
+            let finished = crate::stop::spawn_until_done(move || run(&stop));
+            *done.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(finished);
+        });
+    }
     server.on_shutdown(move || {
+        let Some(done) = done.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() else { return };
         if !crate::stop::stop_and_wait(&stop, &done, &RealTimer, WATCH_STOP_WAIT) {
             logger.warn("watch still running after shutdown wait", &[]);
         }

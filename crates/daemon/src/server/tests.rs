@@ -268,6 +268,35 @@ fn a_fatal_accept_error_stops_the_loop_with_go_text() {
     });
 }
 
+#[test]
+fn on_start_runs_once_the_lock_is_held_and_never_in_a_refused_instance() {
+    let dir = ShortDir::new();
+    let p = Paths::in_dir(&dir.str());
+    let first = Server::new(opts(&dir));
+    let started = Arc::new(std::sync::Mutex::new(Vec::new()));
+    {
+        let started = Arc::clone(&started);
+        let pid = p.pid.clone();
+        // The pid file is written once the lock is held and the socket bound.
+        first.on_start(move || {
+            let written = std::fs::read_to_string(&pid).is_ok_and(|s| !s.is_empty());
+            started.lock().expect("started").push(("first", written));
+        });
+    }
+    let mut run = Running::start(&first, &p.pid);
+    assert!(crate::testutil::wait_until(Duration::from_secs(5), || !started.lock().expect("started").is_empty()));
+    let second = Server::new(opts(&dir));
+    {
+        let started = Arc::clone(&started);
+        second.on_start(move || started.lock().expect("started").push(("second", false)));
+    }
+    let err = second.run_blocking(std::future::pending::<()>()).expect_err("second instance");
+    assert!(err.is_already_running(), "{err}");
+    run.cancel();
+    run.wait(Duration::from_secs(10)).expect("first stops");
+    assert_eq!(*started.lock().expect("started"), [("first", true)]);
+}
+
 // Go: TestOnShutdownRunsBeforeDrain. On a current-thread runtime with paused time, the drain
 // timeout passes only if the server waits it out, never because the runner is slow: the handler
 // blocks until the hook releases it, so a hook run after the drain costs the whole timeout.
