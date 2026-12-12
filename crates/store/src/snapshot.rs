@@ -40,11 +40,14 @@ pub const KIND_BASELINE: &str = "baseline";
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Snapshot {
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub id: String,
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub taken_at: GoTime,
     /// [`KIND_LIVE`] or [`KIND_BASELINE`].
+    #[serde(deserialize_with = "gojson::null_as_zero")]
     pub kind: String,
-    #[serde(skip_serializing_if = "gojson::is_empty")]
+    #[serde(skip_serializing_if = "gojson::is_empty", deserialize_with = "gojson::null_as_zero")]
     pub tag: String,
     #[serde(deserialize_with = "gojson::null_as_zero")]
     pub host: HostInfo,

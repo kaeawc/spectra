@@ -307,7 +307,9 @@ pub fn diff_snapshots(before: &Snapshot, after: &Snapshot) -> Diff {
     }
     diff.added.sort_by_key(thread_key);
     diff.removed.sort_by_key(thread_key);
-    diff.state_changed.sort_by(|a, b| a.name.cmp(&b.name));
+    // Same-named threads tie-break on their ids: `after_by` iterates in hash order.
+    diff.state_changed
+        .sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.native_id.cmp(&b.native_id)).then_with(|| a.runtime_id.cmp(&b.runtime_id)));
     diff
 }
 

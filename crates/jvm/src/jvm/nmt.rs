@@ -440,8 +440,8 @@ pub fn parse_summary_diff(out: &str) -> Result<Diff, &'static str> {
     if let Some(m) = DIFF_TOTAL.captures(out) {
         (d.after_reserved_kib, d.delta_reserved_kib) = (atoi64(group(&m, 1)), signed_kib(group(&m, 2)));
         (d.after_committed_kib, d.delta_committed_kib) = (atoi64(group(&m, 3)), signed_kib(group(&m, 4)));
-        d.before_reserved_kib = d.after_reserved_kib - d.delta_reserved_kib;
-        d.before_committed_kib = d.after_committed_kib - d.delta_committed_kib;
+        d.before_reserved_kib = d.after_reserved_kib.saturating_sub(d.delta_reserved_kib);
+        d.before_committed_kib = d.after_committed_kib.saturating_sub(d.delta_committed_kib);
     }
     for m in DIFF_CATEGORY.captures_iter(out) {
         let mut c = CategoryDelta {
@@ -452,8 +452,8 @@ pub fn parse_summary_diff(out: &str) -> Result<Diff, &'static str> {
             delta_committed_kib: signed_kib(group(&m, 5)),
             ..CategoryDelta::default()
         };
-        c.before_reserved_kib = c.after_reserved_kib - c.delta_reserved_kib;
-        c.before_committed_kib = c.after_committed_kib - c.delta_committed_kib;
+        c.before_reserved_kib = c.after_reserved_kib.saturating_sub(c.delta_reserved_kib);
+        c.before_committed_kib = c.after_committed_kib.saturating_sub(c.delta_committed_kib);
         d.categories.push(c);
     }
     sort_category_deltas(&mut d.categories);

@@ -97,7 +97,7 @@ fn value() -> Gen<Value> {
 #[tear_pbt::test]
 fn xml_plist_decodes_to_the_model() {
     property(value(), |cx, v| {
-        cx.collect(&format!("{:?}", v.kind()));
+        cx.collect(format!("{:?}", v.kind()));
         let got = plist::decode(&document(&v));
         prop_assert_eq!(got.as_ref().ok(), Some(&v), "{:?}\n{}", got, String::from_utf8_lossy(&document(&v)));
     })

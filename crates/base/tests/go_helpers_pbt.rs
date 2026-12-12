@@ -314,13 +314,13 @@ fn rel_then_join_reaches_target() {
 
 fn scan_data() -> Gen<Vec<u8>> {
     gens::frequency([
-        (6, gens::vec(gens::constant_from([b'a', b'\n', b'\r', b'x']), 0..=12)),
+        (6, gens::vec(gens::constant_from(*b"a\n\rx"), 0..=12)),
         (
             1,
             gens::tuple((
-                gens::vec(gens::constant_from([b'a', b'\n', b'\r']), 0..=4),
+                gens::vec(gens::constant_from(*b"a\n\r"), 0..=4),
                 gens::constant_from([65_534usize, 65_535, 65_536, 65_537]),
-                gens::vec(gens::constant_from([b'a', b'\n', b'\r']), 0..=4),
+                gens::vec(gens::constant_from(*b"a\n\r"), 0..=4),
             ))
             .map(|(a, n, c)| {
                 let mut v = a;

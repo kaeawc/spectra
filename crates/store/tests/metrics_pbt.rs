@@ -133,10 +133,8 @@ fn flush_commit_sequence() {
                 c.add(Sample { taken_at: at(now), pid: 3, rss_kib: 10, cpu_pct: 1.0, vsize_kib: 0 });
             }
             let (aggs, com) = c.flush_aggregates(at(now).instant, DEFAULT_RETAIN_WINDOW);
-            if let Some(prev) = &last {
-                if adds == 0 {
-                    prop_assert_eq!(&aggs, prev, "uncommitted flush must repeat");
-                }
+            if let Some(prev) = last.as_ref().filter(|_| adds == 0) {
+                prop_assert_eq!(&aggs, prev, "uncommitted flush must repeat");
             }
             if commit {
                 com.commit();
