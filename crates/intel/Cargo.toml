@@ -23,6 +23,9 @@ serde_json = { workspace = true }
 [dev-dependencies]
 # The provenance's checksum of the embedded file.
 sha2 = { workspace = true }
+# Property tests (tests/*_pbt.rs): shrinking, replay tokens and saved failures under `cargo test`.
+tear-pbt = { workspace = true }
+
 
 [lints]
 workspace = true

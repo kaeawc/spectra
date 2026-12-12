@@ -63,6 +63,63 @@ CI runs the flow targets for 30 s each in `rust.yml`'s `fuzz-flow` job when a ch
 crate, and every target for 5 minutes in the nightly `fuzz.yml`, which keeps the grown corpus in
 the Actions cache and uploads crashing inputs as the `fuzz-crashes` artifact.
 
+## Property tests (tear-pbt)
+
+[tear-pbt](https://github.com/anomalyco/tear) (Anomaly's deterministic simulation and
+model-based testing toolkit, property-testing half) checks a property over generated input and
+**shrinks** a failure to a minimal counterexample. Properties live in `crates/<crate>/tests/<module>_pbt.rs`
+and run under plain `cargo test` and nextest, on stable. `tear-pbt` is a dev-dependency of the library
+crates; it is not on crates.io, so the root `[workspace.dependencies]` pins the git source to a
+`rev` and `deny.toml` allows only that repository under `[sources] allow-git` (owner decision,
+2026-12-07, #1288). Bump the `rev` deliberately, never to a branch.
+
+```rust
+use tear_pbt::prelude::*;
+
+#[tear_pbt::test]
+fn clean_is_idempotent() {
+    property(gens::string_of(gens::constant_from(['a', '/', '.']), 0..=12), |cx, p| {
+        cx.collect(if p.is_empty() { "empty" } else { "non-empty" });
+        prop_assert_eq!(gopath::clean(&gopath::clean(&p)), gopath::clean(&p));
+    })
+    .check();
+}
+```
+
+### Which test for what
+
+| Write | When |
+| --- | --- |
+| **Unit test** (`tests.rs`) | One known input and output, a regression for a specific bug, behaviour needing a real-shaped fixture (`make_bundle`). |
+| **Contract case** | Output that must stay byte-identical to the recorded Go build (stdout, JSON shape). |
+| **tear-pbt property** | A rule that holds for every input of a pure function: round trips (encode, decode), idempotence (`clean(clean(x))`), ordering and stability, mirror symmetry (`diff(a, b)` against `diff(b, a)`), bounds (shares in `0..=1`, no overflow), no panic on arbitrary or semi-structured text and bytes, and Go parity against a small model. Prefer it when you want the *minimal* failing input and a replay token. |
+| **bolero fuzz target** (`fuzz.rs`) | Parsers of untrusted bytes where coverage-guided libFuzzer search under nightly pays off (flow, protocol framing). Keep them; tear properties add models and shrinking, not coverage guidance. |
+| **tear model test** (#1289, not yet) | Sequences of actions against stateful code (daemon RPC, jobs, hostwatch, store lifecycle), interleavings and temporal rules. |
+| **Kani / loom / TLA+** | Proofs and exhaustive interleavings of small state machines (below). |
+
+### Profiles, replay and pinning
+
+- Default is the `pr` profile: 100 cases per property, in every nextest run. Do not set `.runs(n)` in
+  a property; the profile decides. `PBT_PROFILE=nightly` runs 1,000 cases (`make pbt`, and the
+  nightly `pbt-nightly.yml` job on Linux); `PBT_MAX_RUNS=n` overrides the count for one run.
+- **Replay.** A failure prints the shrunk input and a `PBT_REPLAY=tpbt2_...` command. Run it with the
+  token against the same test: `PBT_REPLAY=tpbt2_... cargo test -p kae-spectra-base --test
+  go_helpers_pbt duration_round_is_nearest_multiple`. `PBT_SEED=<seed>` reruns the whole campaign.
+- **Saved failures.** A failing run writes `.tear-failures/<test>.jsonl` (git-ignored) next to the
+  test; the next run replays it first. Delete the file when the fix lands, or set
+  `PBT_FAILURE_DIR=none` for throwaway runs.
+- **Pinning a known bug.** File an issue, then keep the property and add
+  `#[should_panic(expected = "Minimal counterexample")]` with `.failure_dir("none")` and a
+  `// BUG #NNNN: ...` comment. The test goes red when the bug is fixed; the fix PR removes the
+  attribute and the comment becomes `// Regression for #NNNN`. For one known-bad input, use
+  `.xfail_example(value)` instead.
+- **Keep generators small.** Short strings (`0..=12`), few elements (`0..=16`), a small alphabet that
+  hits the interesting characters (`/`, `.`, `"`, `\`, multi-byte, surrogates). Small inputs shrink
+  fast and collide more, which is what finds bugs. Use `cx.collect(..)` to see that both branches run
+  (`PBT_STATS=1`).
+- In a property, `prop_assert*!` or plain `assert*!` both work. Test helpers cannot `?`: the macros
+  panic, so a helper returns `()`. Clippy bans `.unwrap()` even in tests: use `.expect("why")`.
+
 ## Kani proofs
 
 [Kani](https://github.com/model-checking/kani) model-checks `#[kani::proof]` harnesses: where a

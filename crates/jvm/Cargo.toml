@@ -30,6 +30,9 @@ serde_json = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+# Property tests (tests/*_pbt.rs): shrinking, replay tokens and saved failures under `cargo test`.
+tear-pbt = { workspace = true }
+
 
 [lints]
 workspace = true

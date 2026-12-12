@@ -1,4 +1,4 @@
-.PHONY: build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
+.PHONY: pbt build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
 	release-check validate-workflows test-hive-setup mobile-bindings mobile-bindings-ios mobile-bindings-android \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
 	rust-check rust-test contract-update rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools desktop-deny
@@ -113,6 +113,11 @@ rust-test:        ## nextest when installed, else cargo test
 	else \
 		cargo test; \
 	fi
+
+# Every tear-pbt property at the nightly profile (1,000 cases; PBT_MAX_RUNS=n overrides), as the
+# nightly pbt-nightly.yml job runs them.
+pbt:
+	PBT_PROFILE=nightly cargo nextest run --no-fail-fast -E 'binary(/_pbt$$/)'
 
 # Never in CI. The first pass may fail where a section case it re-records is stale in an
 # aggregate; the second folds re-recorded section cases into the aggregates that refer

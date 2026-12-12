@@ -26,6 +26,8 @@ serde_json = { workspace = true }
 # under `cargo bolero test`.
 bolero = { workspace = true }
 jiff = { workspace = true }
+# Property tests (tests/*_pbt.rs): shrinking, replay tokens and saved failures under `cargo test`.
+tear-pbt = { workspace = true }
 
 [lints]
 workspace = true

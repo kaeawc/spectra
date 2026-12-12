@@ -25,6 +25,8 @@ spectra-contract = { workspace = true }
 # One harness per decoder (tests/fuzz.rs): a property test under `cargo test`, a libFuzzer target
 # under `cargo bolero test`.
 bolero = { workspace = true }
+# Property tests (tests/*_pbt.rs): shrinking, replay tokens and saved failures under `cargo test`.
+tear-pbt = { workspace = true }
 
 [lints]
 workspace = true
