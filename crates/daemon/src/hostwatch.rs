@@ -22,7 +22,7 @@ mod store;
 mod subqueue;
 mod sustained;
 mod sustained_probe;
-mod ticker;
+pub(crate) mod ticker;
 mod yaml;
 
 pub use classify::classify;
