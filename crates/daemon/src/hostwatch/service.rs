@@ -214,7 +214,7 @@ impl Service {
         let uid = opts.uid.unwrap_or_else(spectra_sys::uid);
         let backend = opts.spawn_backend.or_else(|| {
             let h = host.clone().unwrap_or_else(Host::real);
-            new_spawn_backend(h.os, h.fs, h.sys, h.runner, Arc::clone(&logger))
+            new_spawn_backend(h.os, h.fs, h.sys, Arc::clone(&logger))
         });
         let store = opts.store;
         let jvm_history = opts.jvm_history;
