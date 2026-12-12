@@ -374,8 +374,11 @@ impl DaemonApp {
         if let Some(stop) = lock(&self.stop).take() {
             let _ = stop.send(());
         }
-        let _ = lock(&self.done).recv_timeout(Duration::from_secs(10));
-        let _ = std::fs::remove_dir_all(&self.paths.dir);
+        // Removing the directory under a server that is still running would pull its socket away;
+        // a server that didn't stop in time leaves the directory behind instead.
+        if lock(&self.done).recv_timeout(Duration::from_secs(10)).is_ok() {
+            let _ = std::fs::remove_dir_all(&self.paths.dir);
+        }
     }
 }
 
