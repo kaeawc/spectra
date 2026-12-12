@@ -363,6 +363,7 @@ struct Inner {
     opts: Options,
     allow_uid: AllowUid,
     handlers: RwLock<BTreeMap<String, Handler>>,
+    on_start: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
     on_shutdown: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
     state: Mutex<State>,
     conns: AtomicUsize,
@@ -397,6 +398,7 @@ impl Server {
                 opts,
                 allow_uid,
                 handlers: RwLock::new(BTreeMap::new()),
+                on_start: Mutex::new(Vec::new()),
                 on_shutdown: Mutex::new(Vec::new()),
                 state: Mutex::new(State { started: now, last_activity: now }),
                 conns: AtomicUsize::new(0),
@@ -440,6 +442,13 @@ impl Server {
                 })
             }),
         );
+    }
+
+    /// Registers `f` to run once the server holds the lock and its socket, before it accepts
+    /// connections. Background work started here never runs in a daemon refused as a second
+    /// instance, and the shutdown hooks stop it.
+    pub fn on_start(&self, f: impl Fn() + Send + Sync + 'static) {
+        lock(&self.inner.on_start).push(Arc::new(f));
     }
 
     /// Registers `f` to run once shutdown starts, before the server waits for connections and
@@ -524,6 +533,7 @@ impl Server {
             st.last_activity = now;
         }
         inner.opts.logger.info("daemon started", &[("socket", Value::from(inner.opts.paths.socket.clone()))]);
+        self.run_start_hooks();
         let (closing_trigger, closing) = signal();
         let conns = WaitGroup::default();
         let handlers = WaitGroup::default();
@@ -572,6 +582,13 @@ impl Server {
         }
         inner.opts.logger.info("daemon stopped", &[]);
         run_err.map_or(Ok(()), Err)
+    }
+
+    fn run_start_hooks(&self) {
+        let hooks = lock(&self.inner.on_start).clone();
+        for f in hooks {
+            f();
+        }
     }
 
     fn idle(&self) -> bool {
