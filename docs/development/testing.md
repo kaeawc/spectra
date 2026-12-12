@@ -94,7 +94,7 @@ fn clean_is_idempotent() {
 | **Contract case** | Output that must stay byte-identical to the recorded Go build (stdout, JSON shape). |
 | **tear-pbt property** | A rule that holds for every input of a pure function: round trips (encode, decode), idempotence (`clean(clean(x))`), ordering and stability, mirror symmetry (`diff(a, b)` against `diff(b, a)`), bounds (shares in `0..=1`, no overflow), no panic on arbitrary or semi-structured text and bytes, and Go parity against a small model. Prefer it when you want the *minimal* failing input and a replay token. |
 | **bolero fuzz target** (`fuzz.rs`) | Parsers of untrusted bytes where coverage-guided libFuzzer search under nightly pays off (flow, protocol framing). Keep them; tear properties add models and shrinking, not coverage guidance. |
-| **tear model test** (#1289, not yet) | Sequences of actions against stateful code (daemon RPC, jobs, hostwatch, store lifecycle), interleavings and temporal rules. |
+| **tear model test** (`crates/<crate>/tear/`, below) | Sequences of actions against stateful code (daemon RPC, jobs, hostwatch, store lifecycle), concurrent rounds and temporal rules, against the real code. |
 | **Kani / loom / TLA+** | Proofs and exhaustive interleavings of small state machines (below). |
 
 ### Profiles, replay and pinning
@@ -119,6 +119,47 @@ fn clean_is_idempotent() {
   (`PBT_STATS=1`).
 - In a property, `prop_assert*!` or plain `assert*!` both work. Test helpers cannot `?`: the macros
   panic, so a helper returns `()`. Clippy bans `.unwrap()` even in tests: use `.expect("why")`.
+
+## Model tests (tear)
+
+A tear model test drives real stateful code with seeded sequences of actions, some steps running
+two actions at once, checks each reply and invariants at quiet, and shrinks a failure to the fewest
+steps with a replay token. A Rust model is a test host binary: `crates/<crate>/tear/` is its own
+never-shipped workspace member that implements `tear_host::{Host, Test}` and serves them with
+`serve_tests`; the `tear` CLI runs it. See tear's
+[Rust API](https://github.com/anomalyco/tear/blob/dev/web/book/src/content/docs/reference/rust-api.mdx).
+
+| Test | Host | Drives | Invariants | Planted bug |
+| --- | --- | --- | --- | --- |
+| `daemon-rpc` | `crates/daemon/tear` | A real daemon `Server` on a Unix socket; up to three raw clients connect, call a fast and a slow method, abandon a slow call mid-flight, close. Two actions per step. | Every request gets exactly one response with its own id; a call answers within its deadline whatever other clients do; no handler outlives its client. | `ignore-close`: the slow handler ignores `Request.done`. |
+| `hostwatch-alerts` | `crates/daemon/tear` | `hostwatch::evaluate` and the engine's slow scope on a fake clock: load and memory-pressure samples, acknowledgements. | An alert fires once per episode, only after its debounce, resolves after two clean evaluations; an ack never resolves or refires it. | `no-debounce`: `sustain` 1. |
+| `mcp-jobs` | `crates/mcp/tear` | The real `JobStore` on a fake clock; each job's tool blocks until finished or cancelled; start, finish, cancel, poll, read, advance time. | One terminal state per job; a cancelled job never succeeds; queued jobs run in start order; results stay readable until their ttl. | `result-dropped`: zero ttl. |
+
+Install the CLI once with `scripts/tear-install.sh` (into `~/.local/bin`). It uses the tear checkout
+Cargo pins for `tear-host`, so the CLI and the hosts agree: that checkout's `install.sh` checks a
+prebuilt against its pinned SHA-256, or builds `tear-cli --locked` where none is pinned. Then:
+
+```bash
+make tear                                               # every model (200 runs) + every planted bug must fail
+tear test crates/mcp/tear/Cargo.toml --runs 500         # one host's tests
+tear test crates/daemon/tear/Cargo.toml --test hostwatch-alerts --plant-bug
+tear test crates/daemon/tear/Cargo.toml --test daemon-rpc --replay tpbt1_... --twice
+```
+
+- **Keep the oracle small.** Track only what the code can't report about itself (the ids sent, the
+  statuses a job must have, the sample history), start with one host, a handful of actions and one
+  or two named invariants, and about 10 steps.
+- **Seams.** Models with no I/O run on `FakeClock` and `Sequence` ids, so they replay exactly.
+  `daemon-rpc` uses a real socket and runtime, so it runs on wall time with deadlines wide enough
+  that only a stuck server misses them.
+- **Planted bugs.** Each test declares one (`TestInfo::bug`, selected with `--plant-bug`) that its
+  invariants must catch; `scripts/tear-models.sh` fails if one is not caught.
+- **Findings.** File each as its own issue; until it is fixed, mask it in the test with
+  `Failure::known_bug(name).with_issue("#NNNN")`, which ends the trial cleanly under the default
+  `--masks skip`.
+- CI: `rust.yml`'s `tear-models` job runs `scripts/tear-models.sh` (200 runs per model, then the
+  planted bugs) for any change that reaches the workspace; the nightly `pbt-nightly.yml` runs 1,000
+  trials per model with `--schedule pct`.
 
 ## Kani proofs
 

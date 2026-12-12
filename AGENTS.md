@@ -48,10 +48,12 @@ same PR, and the PR body lists every changed case and why.
   must pass (one version per crate, no aws-lc/OpenSSL, advisories, licenses). Keep `Cargo.lock`
   committed; when a `crates/*/Cargo.toml` dependency changes, refresh `desktop/Cargo.lock` too
   (`cargo metadata --format-version 1 >/dev/null` in `desktop/`).
-- `tear-pbt` (property tests, `crates/*/tests/*_pbt.rs`) is the one git dependency, a dev-dependency pinned
-  to a `rev` in root `[workspace.dependencies]` and named in `deny.toml` `[sources] allow-git`
-  (owner decision 2026-12-07, #1288). Any other git source stays denied. See
-  [docs/development/testing.md](docs/development/testing.md) for when to write a property.
+- `tear-pbt` (property tests, `crates/*/tests/*_pbt.rs`) and `tear-host` (model-test hosts,
+  `crates/*/tear/`) are the only git dependencies, both from one repository pinned to one `rev` in
+  root `[workspace.dependencies]` and named in `deny.toml` `[sources] allow-git` (owner decision
+  2026-12-07, #1288). `tear-pbt` is a dev-dependency; `tear-host` is used only by the
+  never-shipped `crates/*/tear` hosts. Any other git source stays denied. See
+  [docs/development/testing.md](docs/development/testing.md) for when to write a property or a model.
 - `github.com/kaeawc/spectra-protocol` defines the capabilities contract that
   `kae-spectra-protocol` implements, and the release manifest format (`release/v1`) that
   `kae-spectra-protocol::release` and the `spectra-release` tool (`crates/release`, run by
@@ -108,10 +110,12 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 | `crates/netcore/` | `kae-spectra-netcore` | Network analysis without I/O: X.509 reader, given-roots chain verification, chain analysis, DNS/TLS/HTTP parsers; builds for Android and iOS. `host::netdiag` and `host::netproto` re-export it |
 | `crates/intel/` | `kae-spectra-intel` | Tracker and SDK intelligence: the embedded Exodus Privacy tracker list (data is ODbL 1.0, see `crates/intel/data/PROVENANCE.json`), hostname and class-name lookups, category summaries; no I/O, builds for Android and iOS. Refresh with `scripts/intel-refresh.sh` |
 | `crates/daemon/` | `kae-spectra-daemon` | Per-user Unix-socket JSON-RPC daemon, typed client, hostwatch, peer UID checks |
+| `crates/daemon/tear/` | `spectra-daemon-tear` | Test-only: tear model-test host for the daemon's RPC and host-watch alerts (`make tear`, never shipped) |
 | `crates/helper/` | `kae-spectra-helper` | Privileged helper (`spectra-helper`), kept small |
 | `crates/release/` | `kae-spectra-release` | `spectra-release`: writes, signs and verifies the release manifest (release tooling, not shipped) |
 | `crates/cli/` | `kae-spectra` | Command layer (library) and the `spectra` binary |
 | `crates/mcp/` | `kae-spectra-mcp` | MCP server (`spectra-mcp`) and its tools |
+| `crates/mcp/tear/` | `spectra-mcp-tear` | Test-only: tear model-test host for the detached jobs (`make tear`, never shipped) |
 | `crates/contract/` | `spectra-contract` | Test-only: replays `contract/cases` (never published) |
 | `desktop/` | `spectra-desktop` | Rune desktop app; calls the command layer and the daemon's typed client directly |
 
@@ -170,8 +174,8 @@ ruleset in the same change ([docs/development/testing.md](docs/development/testi
 on `main`, daily and on demand; its one job has `actions: write` to delete superseded cache entries.
 
 `.github/workflows/rust.yml` runs the scoped extras (`scripts/rust-ci-scope.sh`), all on Linux:
-`cargo fmt --check`, the desktop workspace, `cargo package`, the Android checks and bindings, and
-the `rust-ok` summary.
+`cargo fmt --check`, the desktop workspace, `cargo package`, the Android checks and bindings, the
+tear model tests (`tear-models`, `scripts/tear-models.sh`), and the `rust-ok` summary.
 
 `docs` can also run on Buildkite's hosted Linux agents (`.buildkite/pipeline.yml`, a trial).
 While the repository variable `CI_ON_BUILDKITE` is `true`, the `buildkite` job starts a Buildkite
