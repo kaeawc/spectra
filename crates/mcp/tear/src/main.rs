@@ -76,6 +76,8 @@ enum Seen {
         text: String,
     },
     NoResult(String),
+    /// `job_status` did not know the job: the store dropped a record it must keep.
+    NoStatus(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -191,16 +193,20 @@ impl JobsApp {
                 Ok(rec) => vec![Seen::CancelAccepted, Seen::Status(rec.status.as_str().to_string())],
                 Err(e) => vec![Seen::CancelRefused(e)],
             }),
-            Action::Status { job } => self.on_job(job, |id| match self.store.status(OWNER, id) {
-                Ok(rec) => vec![Seen::Status(rec.status.as_str().to_string())],
-                Err(e) => vec![Seen::NoResult(e)],
-            }),
+            Action::Status { job } => self.status(job),
             Action::Result { job } => self.on_job(job, |id| match self.store.result(OWNER, id) {
                 Ok(r) => vec![Seen::Result { is_error: r.is_error, text: r.text() }],
                 Err(e) => vec![Seen::NoResult(e)],
             }),
         }
         Ack::Ok
+    }
+
+    fn status(&self, job: u32) {
+        self.on_job(job, |id| match self.store.status(OWNER, id) {
+            Ok(rec) => vec![Seen::Status(rec.status.as_str().to_string())],
+            Err(e) => vec![Seen::NoStatus(e)],
+        });
     }
 
     fn start(&self, job: u32) {
@@ -233,9 +239,20 @@ impl JobsApp {
         }
     }
 
+    /// How many holders each job's tool has, to tell whether a worker ended during a scan.
+    fn holders(&self) -> Vec<usize> {
+        lock(&self.jobs).jobs.values().map(|j| j.handler.strong_count()).collect()
+    }
+
     /// Whether every worker that can finish has: a live tool is one still gated and not
-    /// cancelled, or one queued behind such workers.
+    /// cancelled, or one queued behind such workers. A worker that ends during the scan may
+    /// have just launched a queued job the scan already passed, so that scan doesn't count.
     fn quiet(&self) -> bool {
+        let before = self.holders();
+        self.scan() && self.holders() == before
+    }
+
+    fn scan(&self) -> bool {
         let jobs = lock(&self.jobs);
         jobs.jobs.values().all(|j| {
             if j.handler.strong_count() == 0 {
@@ -249,15 +266,23 @@ impl JobsApp {
         })
     }
 
-    fn settle(&self) {
+    /// Waits for quiet, then polls every job once, so a record the store dropped is seen at the
+    /// same point whatever order the step's actions ran in. A worker that never stops (a cancel
+    /// that did not reach its tool) is a `no-quiet` failure.
+    fn settle(&self) -> Result<(), String> {
         let clock = SystemClock;
         let start = clock.now();
         while !self.quiet() {
             if clock.now().duration_since(start) > jiff::SignedDuration::try_from(SETTLE).unwrap_or(jiff::SignedDuration::MAX) {
-                return;
+                return Err(format!("a job's worker was still running after {SETTLE:?}"));
             }
             SystemSleeper.sleep(Duration::from_millis(2));
         }
+        let jobs: Vec<u32> = lock(&self.jobs).jobs.keys().copied().collect();
+        for job in jobs {
+            self.status(job);
+        }
+        Ok(())
     }
 
     fn shut_down(&self) {
@@ -320,6 +345,9 @@ fn check_job(job: u32, gate: Gate, seen: &[Seen]) -> Result<(), Failure> {
             Seen::NoResult(e) if !cancelled && (returned || settled.is_some_and(|t| t != "cancelled")) => {
                 return Err(Failure::assert("results-kept-until-read", format!("job {job} finished, then: {e}")));
             }
+            Seen::NoStatus(e) => {
+                return Err(Failure::assert("results-kept-until-read", format!("the store dropped job {job}: {e}")));
+            }
             Seen::NoResult(_) | Seen::CancelRefused(_) => {}
         }
     }
@@ -357,8 +385,7 @@ impl Host for JobsHost {
     }
 
     fn settle(&self, app: &mut JobsApp, _ctx: &HostCtx) -> Result<(), String> {
-        app.settle();
-        Ok(())
+        app.settle()
     }
 
     fn close(&self, app: JobsApp, _ctx: &HostCtx) {
@@ -455,7 +482,7 @@ mod tests {
     fn run(app: &JobsApp, actions: &[Action]) -> Result<(), Failure> {
         for a in actions {
             app.apply(*a);
-            app.settle();
+            app.settle().map_err(|e| Failure::assert("no-quiet", e))?;
             check_jobs(&lock(&app.jobs))?;
         }
         Ok(())
@@ -486,7 +513,9 @@ mod tests {
         )
         .expect("the store keeps its promises");
         let jobs = lock(&app.jobs);
-        assert_eq!(jobs.jobs[&2].seen.last(), Some(&Seen::Result { is_error: false, text: expected_text(2) }));
+        // Quiet polls every job after each action, so the last answer is a status.
+        assert!(jobs.jobs[&2].seen.contains(&Seen::Result { is_error: false, text: expected_text(2) }));
+        assert_eq!(jobs.jobs[&2].seen.last(), Some(&Seen::Status("completed".into())));
         assert_eq!(jobs.jobs[&1].seen.last(), Some(&Seen::Status("cancelled".into())));
         drop(jobs);
         app.shut_down();

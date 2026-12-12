@@ -238,7 +238,10 @@ impl DaemonApp {
             slots: (0..CLIENTS).map(|_| Mutex::new(Slot { client: None, epoch: 0 })).collect(),
             shared,
         };
-        app.wait_for_socket()?;
+        if let Err(e) = app.wait_for_socket() {
+            app.shut_down();
+            return Err(e);
+        }
         Ok(app)
     }
 
@@ -393,6 +396,9 @@ pub fn check_shared(s: &Shared) -> Result<(), Failure> {
             }
             None if s.is_closed(call) => {
                 return Err(Failure::assert("one-response", format!("held call {token} still waits after its client closed")));
+            }
+            None if !s.active.contains(token) => {
+                return Err(Failure::assert("one-response", format!("held call {token} never reached its handler")));
             }
             _ => {}
         }

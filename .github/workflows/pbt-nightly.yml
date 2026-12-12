@@ -95,6 +95,7 @@ jobs:
         env:
           RUNS: ${{ inputs.tear_runs }}
         run: |
+          set -o pipefail
           make tear TEAR_ARGS="--schedule pct --runs ${RUNS:-1000} --keep-going" 2>&1 | tee tear.log
       - name: Print the replay commands
         if: failure()
