@@ -188,6 +188,34 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: ./scripts/concurrency.sh
 
+  # The tear model tests (#1289; crates/*/tear, docs/development/testing.md): seeded sequences of
+  # actions against the daemon's socket server, its host-watch alerts and the MCP jobs store, with
+  # two actions at once where the model asks. Every model must pass its runs and every planted bug
+  # must be caught. The tear CLI comes from the checkout Cargo pins (scripts/tear-install.sh). A
+  # failure prints its shrunk steps and the `tear test ... --replay` command.
+  tear-models:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    cache-mode: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tear-models
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install tear
+        run: |
+          ./scripts/tear-install.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the models
+        run: ./scripts/tear-models.sh
+
   # The mobile core (#1162) links kae-spectra-store without its default `db` feature (no
   # PostgreSQL, MySQL, MongoDB or Redis clients): check that it builds for Android and iOS. A
   # check, not a build, so no linker is needed; the C compiler builds the bundled SQLite and
@@ -314,7 +342,7 @@ jobs:
   # `changes` fails it too, though the jobs after it show as skipped).
   rust-ok:
     if: always()
-    needs: [changes, fmt, dep-order, fmt-desktop, package, desktop-linux, fuzz-flow, concurrency, store-mobile, mobile-bindings]
+    needs: [changes, fmt, dep-order, fmt-desktop, package, desktop-linux, fuzz-flow, concurrency, tear-models, store-mobile, mobile-bindings]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -347,12 +375,14 @@ jobs:
       # Only kae-spectra's dependency closure is publishable (the release workflow's
       # publish-crates job); the rest keep the workspace's `publish = false`, and cargo won't
       # resolve one unpublishable workspace crate from another. So this job lifts that default in
-      # its own throwaway checkout to package every crate; spectra-contract (test-only, never
-      # published) stays out.
+      # its own throwaway checkout to package every crate; spectra-contract and the tear model
+      # hosts (test-only, never published; the hosts' tear-host is a git dependency) stay out.
       # kae-spectra-jvm embeds the agent jar from inside its own directory so it packages; the
       # copy must stay identical to the one agent/ builds.
       - name: The jvm crate's agent jar matches agent/
         run: cmp agent/spectra-agent.jar crates/jvm/agent/spectra-agent.jar
       - name: Allow packaging in this checkout only
         run: sed -i 's/^publish = false$/publish = true/' Cargo.toml
-      - run: ./scripts/cargo-cold-retry.sh cargo package --workspace --locked --allow-dirty --exclude spectra-contract
+      - run: |
+          ./scripts/cargo-cold-retry.sh cargo package --workspace --locked --allow-dirty --exclude spectra-contract \
+            --exclude spectra-daemon-tear --exclude spectra-mcp-tear

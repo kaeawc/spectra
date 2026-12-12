@@ -1,4 +1,4 @@
-.PHONY: pbt build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
+.PHONY: pbt tear build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
 	release-check validate-workflows test-hive-setup mobile-bindings mobile-bindings-ios mobile-bindings-android \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
 	rust-check rust-test contract-update rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools desktop-deny
@@ -118,6 +118,12 @@ rust-test:        ## nextest when installed, else cargo test
 # nightly pbt-nightly.yml job runs them.
 pbt:
 	PBT_PROFILE=nightly cargo nextest run --no-fail-fast -E 'binary(/_pbt$$/)'
+
+# The tear model tests (crates/*/tear, #1289) as CI's tear-models job runs them: every model must
+# pass and every planted bug must be caught (TEAR_RUNS=n, default 200). Needs the tear CLI:
+# scripts/tear-install.sh.
+tear:
+	./scripts/tear-models.sh
 
 # Never in CI. The first pass may fail where a section case it re-records is stale in an
 # aggregate; the second folds re-recorded section cases into the aggregates that refer

@@ -4,13 +4,15 @@ name: PBT nightly
 # `nightly` profile: 1,000 cases each instead of the `pr` profile's 100, with fresh seeds. The same
 # properties run at the `pr` profile in every CI nextest run. Linux only. A failure prints its
 # replay command (`PBT_REPLAY=tpbt2_...`) in the job summary and uploads the saved failures.
+# The `tear-models` job runs the tear model tests (crates/*/tear, #1289) the same way: 1,000 trials
+# each with fresh seeds and PCT scheduling, against the 200 rust.yml's `tear-models` runs per PR.
 on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
       runs:
-        description: Cases per property (PBT_MAX_RUNS); empty keeps the nightly profile's 1,000
+        description: Cases per property (PBT_MAX_RUNS) and trials per tear model (TEAR_RUNS); empty keeps 1,000
         required: false
         default: ''
 
@@ -69,3 +71,36 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 30
+
+  tear-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tear-models-nightly
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install tear
+        run: |
+          ./scripts/tear-install.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the models
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          set -o pipefail
+          TEAR_SKIP_PLANTED=1 TEAR_RUNS="${RUNS:-1000}" ./scripts/tear-models.sh --schedule pct 2>&1 | tee tear.log
+      - name: Print the replay commands
+        if: failure()
+        run: |
+          {
+            echo '### tear model failures'
+            echo '```'
+            grep -E 'replay: tear test|^FAIL|failed: ' tear.log | sort -u | head -50
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

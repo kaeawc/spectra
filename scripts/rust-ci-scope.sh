@@ -28,6 +28,7 @@ affects_rust() {
     Cargo.toml | Cargo.lock | rust-toolchain.toml | rustfmt.toml | clippy.toml | deny.toml) return 0 ;;
     .github/workflows/rust.yml | .github/actions/rust-toolchain/*) return 0 ;;
     scripts/rust-ci-scope.sh | scripts/check_no_remote_rust.sh | scripts/check-dep-order.py) return 0 ;;
+    scripts/tear-install.sh | scripts/tear-models.sh) return 0 ;;
     *) return 1 ;;
   esac
 }
