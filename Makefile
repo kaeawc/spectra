@@ -1,4 +1,4 @@
-.PHONY: pbt build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
+.PHONY: pbt tear build build-mcp mcp-smoke build-helper build-agent agent build-all dist notarize test fmt lint complexity security licenses ci clean all core-boundary dep-order \
 	release-check validate-workflows test-hive-setup mobile-bindings mobile-bindings-ios mobile-bindings-android \
 	docs-validate docs-nav docs-lychee docs-build docs-serve docs-install \
 	rust-check rust-test contract-update rust-lint rust-fmt rust-deny rust-ci rust-heal rust-watch rust-tools desktop-deny
@@ -118,6 +118,15 @@ rust-test:        ## nextest when installed, else cargo test
 # nightly pbt-nightly.yml job runs them.
 pbt:
 	PBT_PROFILE=nightly cargo nextest run --no-fail-fast -E 'binary(/_pbt$$/)'
+
+# The tear model tests (crates/daemon/tear, crates/mcp/tear; #1289) at 200 trials each, as CI's
+# `tear` job runs them. Needs the `tear` CLI (scripts/tear-install.sh). TEAR_ARGS adds flags:
+# `make tear TEAR_ARGS='--plant-bug'` shows each model failing, `--schedule pct --runs 1000` is
+# the nightly run.
+TEAR_MODELS := crates/daemon/tear crates/mcp/tear
+TEAR_ARGS ?= --runs 200
+tear:
+	tear test $(TEAR_MODELS) $(TEAR_ARGS)
 
 # Never in CI. The first pass may fail where a section case it re-records is stale in an
 # aggregate; the second folds re-recorded section cases into the aggregates that refer

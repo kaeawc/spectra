@@ -221,6 +221,28 @@ jobs:
             echo "expected inspect to report unsupported on Linux"; exit 1
           fi
 
+  # The tear model tests (#1289; docs/development/testing.md): daemon RPC, detached jobs and
+  # host-watch alerts, 200 seeded trials each. The CLI is built from the tear checkout Cargo.lock
+  # pins (scripts/tear-install.sh). A failure prints its shrunk steps and a replay command. Not a
+  # required check.
+  tear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tear
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install tear
+        run: ./scripts/tear-install.sh
+      - name: tear test
+        run: make tear
+
   # Builds the static (musl) spectra binaries and the Linux-backend crates' test binaries once;
   # each linux-distros entry runs them inside its distro. Not a required check by itself.
   linux-distros-build:
