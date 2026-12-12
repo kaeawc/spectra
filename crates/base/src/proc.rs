@@ -4,12 +4,12 @@
 
 use std::fmt;
 use std::io::{self, Read, Write};
-use std::path::PathBuf;
-use std::process::{Child, Stdio};
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::process::{Child, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::clock::lock;
 
@@ -172,7 +172,7 @@ impl CancelToken {
     }
 }
 
-/// Runs real processes.
+/// Runs real processes. At most one `lsof` runs at a time in this process (see [`gate_for`]).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct OsRunner;
 
@@ -182,43 +182,19 @@ const POLL: Duration = Duration::from_millis(5);
 impl Runner for OsRunner {
     #[allow(clippy::disallowed_methods)] // the one place real processes are started and timed
     fn run(&self, cmd: &Cmd) -> Result<Output, RunError> {
-        let mut c = std::process::Command::new(&cmd.name);
-        c.args(&cmd.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        if let Some(dir) = &cmd.dir {
-            c.current_dir(dir);
-        }
-        if let Some(env) = &cmd.env {
-            c.env_clear().envs(env.iter().map(|(k, v)| (k, v)));
-        }
-        let mut child = c.spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?;
-        let stdin = feed_stdin(&mut child, cmd.stdin.clone());
-        let stdout = drain(child.stdout.take());
-        let stderr = drain(child.stderr.take());
-
-        let started = std::time::Instant::now();
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(status)) => break Ok(status),
-                Ok(None) => {}
-                Err(source) => break Err(RunError::Io { cmd: cmd.display(), source }),
-            }
-            if cmd.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
-                break Err(RunError::Cancelled { cmd: cmd.display() });
-            }
-            if let Some(after) = cmd.timeout.filter(|t| started.elapsed() >= *t) {
-                break Err(RunError::TimedOut { cmd: cmd.display(), after });
-            }
-            std::thread::sleep(POLL);
-        };
-        if status.is_err() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-        let _ = stdin.map(JoinHandle::join);
-        let stdout = join(stdout);
-        let stderr = join(stderr);
-        let status = status?;
-        Ok(Output { stdout, stderr, exit_code: status.code().unwrap_or(-1) })
+        let started = Instant::now();
+        exclusive(gate_for(&cmd.name), cmd, started, || {
+            let mut child = Reaped(command(cmd).spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?);
+            let stdin = feed_stdin(&mut child.0, cmd.stdin.clone());
+            let stdout = drain(child.0.stdout.take());
+            let stderr = drain(child.0.stderr.take());
+            let status = supervise(&mut child.0, cmd, started, &mut || std::thread::sleep(POLL));
+            let _ = stdin.map(JoinHandle::join);
+            let stdout = join(stdout);
+            let stderr = join(stderr);
+            let status = status?;
+            Ok(Output { stdout, stderr, exit_code: status.code().unwrap_or(-1) })
+        })
     }
 
     fn run_streaming(&self, cmd: &Cmd, on_stdout: &mut dyn FnMut(&[u8])) -> Result<Output, RunError> {
@@ -229,62 +205,177 @@ impl Runner for OsRunner {
 impl OsRunner {
     #[allow(clippy::disallowed_methods)] // the one place real processes are started and timed
     fn stream(&self, cmd: &Cmd, on_stdout: &mut dyn FnMut(&[u8])) -> Result<Output, RunError> {
-        let mut c = std::process::Command::new(&cmd.name);
-        c.args(&cmd.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        if let Some(dir) = &cmd.dir {
-            c.current_dir(dir);
-        }
-        if let Some(env) = &cmd.env {
-            c.env_clear().envs(env.iter().map(|(k, v)| (k, v)));
-        }
-        let mut child = c.spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?;
-        let stdin = feed_stdin(&mut child, cmd.stdin.clone());
-        let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
-        let reader = child.stdout.take().map(|mut pipe| {
-            std::thread::spawn(move || {
-                let mut buf = [0u8; 16 * 1024];
-                while let Ok(n) = pipe.read(&mut buf) {
-                    if n == 0 || tx.send(buf[..n].to_vec()).is_err() {
-                        break;
+        let started = Instant::now();
+        exclusive(gate_for(&cmd.name), cmd, started, || {
+            let mut child = Reaped(command(cmd).spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?);
+            let stdin = feed_stdin(&mut child.0, cmd.stdin.clone());
+            let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
+            let reader = child.0.stdout.take().map(|mut pipe| {
+                std::thread::spawn(move || {
+                    let mut buf = [0u8; 16 * 1024];
+                    while let Ok(n) = pipe.read(&mut buf) {
+                        if n == 0 || tx.send(buf[..n].to_vec()).is_err() {
+                            break;
+                        }
                     }
+                })
+            });
+            let stderr = drain(child.0.stderr.take());
+            let status = supervise(&mut child.0, cmd, started, &mut || {
+                if let Ok(chunk) = rx.recv_timeout(POLL) {
+                    on_stdout(&chunk);
                 }
-            })
-        });
-        let stderr = drain(child.stderr.take());
-        let started = std::time::Instant::now();
-        let status = loop {
+                while let Ok(chunk) = rx.try_recv() {
+                    on_stdout(&chunk);
+                }
+            });
+            let _ = reader.map(JoinHandle::join);
+            // What the child printed before it exited (or was killed) is still delivered.
             while let Ok(chunk) = rx.try_recv() {
                 on_stdout(&chunk);
             }
-            match child.try_wait() {
-                Ok(Some(status)) => break Ok(status),
-                Ok(None) => {}
-                Err(source) => break Err(RunError::Io { cmd: cmd.display(), source }),
-            }
-            if cmd.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
-                break Err(RunError::Cancelled { cmd: cmd.display() });
-            }
-            if let Some(after) = cmd.timeout.filter(|t| started.elapsed() >= *t) {
-                break Err(RunError::TimedOut { cmd: cmd.display(), after });
-            }
-            if let Ok(chunk) = rx.recv_timeout(POLL) {
-                on_stdout(&chunk);
-            }
-        };
-        if status.is_err() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-        let _ = reader.map(JoinHandle::join);
-        // What the child printed before it exited (or was killed) is still delivered.
-        while let Ok(chunk) = rx.try_recv() {
-            on_stdout(&chunk);
-        }
-        let _ = stdin.map(JoinHandle::join);
-        let stderr = join(stderr);
-        let status = status?;
-        Ok(Output { stdout: Vec::new(), stderr, exit_code: status.code().unwrap_or(-1) })
+            let _ = stdin.map(JoinHandle::join);
+            let stderr = join(stderr);
+            let status = status?;
+            Ok(Output { stdout: Vec::new(), stderr, exit_code: status.code().unwrap_or(-1) })
+        })
     }
+}
+
+#[allow(clippy::disallowed_methods)] // the one place real processes are started
+fn command(cmd: &Cmd) -> std::process::Command {
+    let mut c = std::process::Command::new(&cmd.name);
+    c.args(&cmd.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    if let Some(dir) = &cmd.dir {
+        c.current_dir(dir);
+    }
+    if let Some(env) = &cmd.env {
+        c.env_clear().envs(env.iter().map(|(k, v)| (k, v)));
+    }
+    c
+}
+
+/// A started child that is killed and reaped when dropped unless it already exited. `supervise`
+/// reaps it on every normal path; this covers a panic between `spawn` and `supervise` (a pipe
+/// thread that cannot start), so unwinding never releases a [`Gate`] turn over a live child: the
+/// child is declared inside the turn's body and drops before the turn does.
+struct Reaped(Child);
+
+impl Drop for Reaped {
+    fn drop(&mut self) {
+        if matches!(self.0.try_wait(), Ok(None)) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+}
+
+/// What [`supervise`] needs of a started child, so the kill-then-reap order is testable.
+trait Supervised {
+    fn try_wait(&mut self) -> io::Result<Option<ExitStatus>>;
+    fn kill(&mut self) -> io::Result<()>;
+    fn wait(&mut self) -> io::Result<ExitStatus>;
+}
+
+impl Supervised for Child {
+    fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+        Child::try_wait(self)
+    }
+
+    fn kill(&mut self) -> io::Result<()> {
+        Child::kill(self)
+    }
+
+    fn wait(&mut self) -> io::Result<ExitStatus> {
+        Child::wait(self)
+    }
+}
+
+/// Waits for `child` to exit, calling `pause` between checks, until `cmd`'s timeout (counted
+/// from `started`) or cancel. A child that did not exit is killed and reaped before this
+/// returns, so a caller holding a [`Gate`] turn never releases it over a live child.
+fn supervise(child: &mut dyn Supervised, cmd: &Cmd, started: Instant, pause: &mut dyn FnMut()) -> Result<ExitStatus, RunError> {
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) => {}
+            Err(source) => break Err(RunError::Io { cmd: cmd.display(), source }),
+        }
+        if cmd.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
+            break Err(RunError::Cancelled { cmd: cmd.display() });
+        }
+        if let Some(after) = cmd.timeout.filter(|t| started.elapsed() >= *t) {
+            break Err(RunError::TimedOut { cmd: cmd.display(), after });
+        }
+        pause();
+    };
+    if status.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    status
+}
+
+/// Lets one child of a program run at a time across the whole process.
+struct Gate {
+    busy: Mutex<bool>,
+    freed: Condvar,
+}
+
+impl Gate {
+    const fn new() -> Gate {
+        Gate { busy: Mutex::new(false), freed: Condvar::new() }
+    }
+}
+
+/// `lsof` walks every process's open files in the kernel. A macOS kernel panic (spectra #1293)
+/// hit while two of the daemon's `lsof` children ran at once, so this process never runs two.
+static LSOF: Gate = Gate::new();
+
+/// The gate a command's program runs under, by base name: only `lsof` has one.
+fn gate_for(name: &str) -> Option<&'static Gate> {
+    (Path::new(name).file_name().is_some_and(|n| n == "lsof")).then_some(&LSOF)
+}
+
+/// A held turn of a [`Gate`]; dropping it lets the next waiter start.
+struct Turn<'a>(&'a Gate);
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        *lock(&self.0.busy) = false;
+        self.0.freed.notify_one();
+    }
+}
+
+/// Runs `body` holding a turn of `gate` (none: at once). Waiting for the turn counts against
+/// `cmd`'s timeout from `started` and stops when `cmd` is cancelled, so a bounded caller is never
+/// held past its budget by someone else's child.
+fn exclusive<T>(gate: Option<&Gate>, cmd: &Cmd, started: Instant, body: impl FnOnce() -> Result<T, RunError>) -> Result<T, RunError> {
+    let _turn = match gate {
+        Some(gate) => Some(take_turn(gate, cmd, started)?),
+        None => None,
+    };
+    body()
+}
+
+fn take_turn<'a>(gate: &'a Gate, cmd: &Cmd, started: Instant) -> Result<Turn<'a>, RunError> {
+    let mut busy = lock(&gate.busy);
+    // Cancel and timeout are checked before every grant, including the first and after each wake,
+    // so a waiter whose budget ran out while it waited never starts a child.
+    loop {
+        if cmd.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
+            return Err(RunError::Cancelled { cmd: cmd.display() });
+        }
+        if let Some(after) = cmd.timeout.filter(|t| started.elapsed() >= *t) {
+            return Err(RunError::TimedOut { cmd: cmd.display(), after });
+        }
+        if !*busy {
+            break;
+        }
+        busy = gate.freed.wait_timeout(busy, POLL).unwrap_or_else(PoisonError::into_inner).0;
+    }
+    *busy = true;
+    Ok(Turn(gate))
 }
 
 fn feed_stdin(child: &mut Child, data: Vec<u8>) -> Option<JoinHandle<()>> {
@@ -444,6 +535,129 @@ mod tests {
         let mut got = Vec::new();
         let out = fake.run_streaming(&Cmd::new("log", ["stream"]), &mut |b| got.extend_from_slice(b)).expect("run");
         assert_eq!((got.as_slice(), out.stdout.len()), (&b"x\ny\n"[..], 0));
+    }
+
+    #[test]
+    fn only_lsof_runs_under_the_gate() {
+        assert!(gate_for("lsof").is_some() && gate_for("/usr/sbin/lsof").is_some());
+        assert!(gate_for("ps").is_none() && gate_for("lsofx").is_none() && gate_for("/opt/lsof/bin/fuser").is_none());
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // real threads and instants
+    fn a_second_gated_caller_waits_for_the_first() {
+        let gate = Gate::new();
+        let lsof = Cmd::new("lsof", ["-a", "-d", "cwd"]);
+        let (entered, first_in) = std::sync::mpsc::channel();
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        let (second_entered, second_in) = std::sync::mpsc::channel();
+        let (gate, lsof) = (&gate, &lsof);
+        std::thread::scope(|s| {
+            let first = s.spawn(move || {
+                exclusive(Some(gate), lsof, Instant::now(), || {
+                    let _ = entered.send(());
+                    let _ = released.recv();
+                    Ok(())
+                })
+            });
+            first_in.recv().expect("first caller entered");
+            let second = s.spawn(move || exclusive(Some(gate), lsof, Instant::now(), || Ok(second_entered.send(()))));
+            assert!(second_in.recv_timeout(Duration::from_millis(150)).is_err(), "two gated callers ran at once");
+            let other = Cmd::new("ps", ["-o", "pid"]).timeout(Duration::from_secs(5));
+            assert!(exclusive(None, &other, Instant::now(), || Ok(())).is_ok(), "an ungated program waited");
+            release.send(()).expect("release");
+            assert!(first.join().expect("first").is_ok());
+            second_in.recv_timeout(Duration::from_secs(5)).expect("the second caller ran once the first finished");
+            assert!(second.join().expect("second").is_ok());
+        });
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // real threads and instants
+    fn a_gated_caller_gives_up_at_its_timeout_or_cancel() {
+        let gate = Gate::new();
+        let _held = take_turn(&gate, &Cmd::new("lsof", ["-p", "1"]), Instant::now()).expect("turn");
+        let bounded = Cmd::new("lsof", ["-p", "2"]).timeout(Duration::from_millis(30));
+        let err = exclusive(Some(&gate), &bounded, Instant::now(), || Ok(())).expect_err("timed out waiting");
+        assert!(matches!(err, RunError::TimedOut { .. }), "{err}");
+        let token = CancelToken::new();
+        token.cancel();
+        let err = exclusive(Some(&gate), &Cmd::new("lsof", ["-p", "3"]).cancel(token), Instant::now(), || Ok(())).expect_err("cancelled");
+        assert!(matches!(err, RunError::Cancelled { .. }), "{err}");
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // real instants
+    fn a_free_gate_is_not_granted_past_the_budget() {
+        // The gate is free, but the waiter's budget is already spent: no turn, so no child.
+        let gate = Gate::new();
+        let expired = Cmd::new("lsof", ["-p", "4"]).timeout(Duration::ZERO);
+        let err = take_turn(&gate, &expired, Instant::now()).err().expect("timed out before the grant");
+        assert!(matches!(err, RunError::TimedOut { .. }), "{err}");
+        let token = CancelToken::new();
+        token.cancel();
+        let err = take_turn(&gate, &Cmd::new("lsof", ["-p", "5"]).cancel(token), Instant::now()).err().expect("cancelled before the grant");
+        assert!(matches!(err, RunError::Cancelled { .. }), "{err}");
+        assert!(!*lock(&gate.busy), "a refused waiter leaves the gate free");
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // a real child, the one this guard exists for
+    fn a_dropped_live_child_is_killed_and_reaped() {
+        let child = std::process::Command::new("/bin/sleep").arg("5").spawn().expect("spawn sleep");
+        let pid = child.id();
+        drop(Reaped(child));
+        // Reaped: the pid no longer names a live process (kill -0 fails).
+        let alive = std::process::Command::new("/bin/kill").args(["-0", &pid.to_string()]).status().expect("kill -0").success();
+        assert!(!alive, "the child outlived its Reaped guard");
+    }
+
+    /// A child that never exits on its own, recording what the runner does to it.
+    struct Stuck(Arc<Mutex<Vec<&'static str>>>);
+
+    impl Supervised for Stuck {
+        fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+            Ok(None)
+        }
+
+        fn kill(&mut self) -> io::Result<()> {
+            lock(&self.0).push("kill");
+            Ok(())
+        }
+
+        fn wait(&mut self) -> io::Result<ExitStatus> {
+            lock(&self.0).push("reap");
+            Err(io::Error::other("stub child has no real status"))
+        }
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // real threads and instants
+    fn a_timed_out_lsof_is_killed_and_reaped_before_the_next_one_starts() {
+        let gate = Gate::new();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let slow = Cmd::new("lsof", ["-a", "-d", "cwd"]).timeout(Duration::from_millis(20));
+        let (entered, first_in) = std::sync::mpsc::channel();
+        std::thread::scope(|s| {
+            let first = s.spawn(|| {
+                let started = Instant::now();
+                exclusive(Some(&gate), &slow, started, || {
+                    let _ = entered.send(());
+                    supervise(&mut Stuck(Arc::clone(&log)), &slow, started, &mut std::thread::yield_now)
+                })
+            });
+            first_in.recv().expect("first lsof started");
+            let next = s.spawn(|| {
+                exclusive(Some(&gate), &Cmd::new("lsof", ["-p", "1"]), Instant::now(), || {
+                    lock(&log).push("next");
+                    Ok(())
+                })
+            });
+            let err = first.join().expect("first").expect_err("the stuck lsof times out");
+            assert!(matches!(err, RunError::TimedOut { .. }), "{err}");
+            assert!(next.join().expect("next").is_ok());
+        });
+        assert_eq!(*lock(&log), ["kill", "reap", "next"]);
     }
 
     #[test]

@@ -107,9 +107,14 @@ never inherits another process's record: the parent it had when first seen
 (kept after reparenting), that parent's name, and the first probe that no
 longer saw it (the exit was at most one probe earlier). For processes that are
 some recorded process's parent it also reads argv and cwd while they live, at
-most 32 per probe; on Linux by reading `/proc`, on macOS with one batched
-`lsof -p` call per probe that finds new parents (the only fork the probe
-makes). The store is memory only and bounded to 4,096 records (argv and cwd
+most 32 per probe; on Linux by reading `/proc`, on macOS with `kern.procargs2`
+and `proc_pidinfo(PROC_PIDVNODEPATHINFO)`, so the probe never forks. On macOS a
+parent is read only once it has lived two seconds: a younger one stays pending
+and is read by a later probe if it is still alive, so a parent that exits within
+about two seconds keeps no argv or cwd. (The probe used to run `lsof` on
+just-spawned pids, and a macOS kernel panic hit inside one, #1293.) Setting
+`spawn.details: false` turns these reads off, along with the top-parent argv of
+spawn alerts. The store is memory only and bounded to 4,096 records (argv and cwd
 truncated): exited records no live process descends from are dropped after 24
 hours or evicted first when full, then exited ancestors of live processes,
 then the oldest live records. Records are lost when the daemon restarts, and a
@@ -202,7 +207,8 @@ Thresholds can be overridden in `<daemon directory>/watch.yml`. Sections are
 snake case names in the defaults, such as `load.warn_multiple` or
 `disk.critical_gb`. The `spawn` keys are `interval` (duration, minimum `1s`),
 `rate_warn`, `rate_critical`, `uid_warn_pct`, `uid_critical_pct`,
-`total_warn_pct`, and `total_critical_pct`. The `sustained` keys are `cpu_pct`
+`total_warn_pct`, `total_critical_pct`, and `details` (default `true`; `false`
+skips the per-process argv and cwd reads). The `sustained` keys are `cpu_pct`
 (default 50), `window` (duration, default `15m`, at least 16 watch intervals), `min_fraction`
 (above 0.5 up to 1, default 0.9), and `allowlist`, a list of case-insensitive
 process-name patterns for expected long-running work, for example
@@ -627,6 +633,11 @@ are an object; durations are milliseconds; paths must be absolute, because the
 daemon's working directory is not the caller's. Bad parameters are an
 invalid-params error (-32602). An error the CLI prints on stderr comes back as
 the error message, with the same text.
+
+Every Spectra process (the daemon, the CLI, the MCP server) runs at most one
+`lsof` at a time: a second waits until the first has exited, or, if the first
+timed out or was cancelled, until it has been killed and reaped. The wait counts
+against the waiting call's own timeout and ends when that call is cancelled.
 
 The daemon runs as the caller's user, so processes owned by other users are
 as visible, or as hidden, as they are to the CLI run without `sudo`.

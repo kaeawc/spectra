@@ -15,7 +15,7 @@ use spectra_base::logger::{Capture, Level};
 use spectra_base::proc::CancelToken;
 use spectra_host::spawnorigin::{self, Query};
 
-use super::common::{ConstCollector, FakeSpawnBackend, ScriptRunner, TestStore, test_db};
+use super::common::{ConstCollector, FakeSpawnBackend, TestStore, test_db};
 use crate::hostwatch::{DarwinBackend, FixedSys, LinuxBackend, Service, ServiceOptions, SpawnBackend, SpawnProcess, join_proc_args2};
 
 fn t0() -> Timestamp {
@@ -241,10 +241,10 @@ fn the_darwin_backend_lists_processes_and_reads_argv_through_the_sys_seam() {
         ]),
         darwin_procargs2: BTreeMap::from([(10, proc_args2(2, "/bin/zsh", 1, &["zsh", "-l"], &["A=1"]))]),
         darwin_proc_limits: (2666, 8000),
+        darwin_cwds: BTreeMap::from([(10, "/Users/jane/My App".to_string()), (12, String::new())]),
         ..FixedSys::default()
     };
-    let runner = ScriptRunner::new(String::new);
-    let backend = DarwinBackend::new(Arc::new(sys), runner);
+    let backend = DarwinBackend::new(Arc::new(sys));
     let rows = backend.list().expect("list");
     assert_eq!(rows.len(), 2);
     assert!(rows[0].comm == "zsh" && rows[0].uid == 501, "{:?}", rows[0]);
@@ -253,6 +253,77 @@ fn the_darwin_backend_lists_processes_and_reads_argv_through_the_sys_seam() {
     assert_eq!(backend.argv(10).expect("argv"), "zsh -l");
     assert!(backend.argv(11).is_err());
     assert_eq!(backend.limits(), (2666, 8000));
+    let cwds = backend.cwds(&CancelToken::new(), &[10, 11, 12]).expect("cwds");
+    assert_eq!(cwds, BTreeMap::from([(10, "/Users/jane/My App".to_string())]), "gone and empty cwds are left out");
+    let cancelled = CancelToken::new();
+    cancelled.cancel();
+    assert_eq!(backend.cwds(&cancelled, &[10]), Some(BTreeMap::new()));
+    assert_eq!(backend.detail_min_age(), crate::hostwatch::spawn::DARWIN_DETAIL_MIN_AGE);
+}
+
+/// A storeless service probing `b`, with the spawn config `details`; no probe here fires an alert.
+fn origin_service(b: &Arc<FakeSpawnBackend>, clk: &Arc<FakeClock>, details: bool) -> Arc<Service> {
+    let mut config = crate::hostwatch::Config::default();
+    config.spawn.details = details;
+    Service::new(ServiceOptions {
+        spawn_backend: Some(b.clone()),
+        uid: Some(501),
+        clock: Some(clk.clone()),
+        collector: Some(Arc::new(ConstCollector)),
+        config: Some(config),
+        ..ServiceOptions::default()
+    })
+}
+
+#[test]
+fn a_parent_younger_than_the_detail_age_is_read_on_a_later_probe() {
+    let clk = Arc::new(FakeClock::new(t0()));
+    let b = Arc::new(FakeSpawnBackend {
+        reads_cwds: true,
+        detail_min_age: Duration::from_secs(2),
+        uid_limit: 1000,
+        total_limit: 10000,
+        ..FakeSpawnBackend::default()
+    });
+    b.set_argv(100, "make -j8");
+    b.set_argv(200, "cargo test");
+    b.cwds.lock().expect("lock").extend([(100, "/w/old".to_string()), (200, "/w/young".to_string())]);
+    let svc = origin_service(&b, &clk, true);
+    let old = SpawnProcess { pid: 100, ppid: 1, uid: 501, comm: "make".into(), start: plus(t0(), -60_000) };
+    let young = SpawnProcess { pid: 200, ppid: 100, uid: 501, comm: "cargo".into(), start: plus(t0(), -500) };
+    let child = SpawnProcess { pid: 300, ppid: 200, uid: 501, comm: "rustc".into(), start: plus(t0(), -100) };
+    b.set(vec![old.clone(), young.clone(), child.clone()]);
+    svc.tick_spawn(&CancelToken::new()).expect("probe");
+    assert_eq!(*b.cwd_batches.lock().expect("lock"), [vec![100]], "the half-second-old parent was read");
+    let answer = |pid, start| {
+        let mut r = svc.origins(&[Query { pid, start_time: start }]);
+        r.resolve();
+        r.answers.remove(0).record.expect("record")
+    };
+    assert!(answer(200, young.start).cwd.is_empty() && answer(200, young.start).argv.is_empty());
+
+    clk.advance(Duration::from_secs(5));
+    svc.tick_spawn(&CancelToken::new()).expect("probe");
+    assert_eq!(*b.cwd_batches.lock().expect("lock"), [vec![100], vec![200]], "the young parent was kept pending, then read");
+    let r = answer(200, young.start);
+    assert!(r.cwd == "/w/young" && r.argv == "cargo test", "{r:?}");
+    svc.stop_spawn_persister();
+}
+
+#[test]
+fn spawn_details_off_reads_no_argv_or_cwd() {
+    let clk = Arc::new(FakeClock::new(t0()));
+    let b = Arc::new(FakeSpawnBackend { reads_cwds: true, uid_limit: 1000, total_limit: 10000, ..FakeSpawnBackend::default() });
+    let svc = origin_service(&b, &clk, false);
+    let parent = SpawnProcess { pid: 100, ppid: 1, uid: 501, comm: "make".into(), start: plus(t0(), -60_000) };
+    let child = SpawnProcess { pid: 101, ppid: 100, uid: 501, comm: "cc".into(), start: plus(t0(), -10_000) };
+    b.set(vec![parent, child]);
+    svc.tick_spawn(&CancelToken::new()).expect("probe");
+    clk.advance(Duration::from_secs(5));
+    svc.tick_spawn(&CancelToken::new()).expect("probe");
+    assert_eq!(b.cwd_calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert_eq!(b.argv_calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    svc.stop_spawn_persister();
 }
 
 #[test]

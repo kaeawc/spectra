@@ -73,6 +73,9 @@ pub struct SpawnConfig {
     pub uid_critical_pct: f64,
     pub total_warn_pct: f64,
     pub total_critical_pct: f64,
+    /// Whether the probe reads per-process details (argv and cwd of new parents, argv of top
+    /// parents). Not in Go.
+    pub details: bool,
 }
 
 /// Tunes the sustained per-process CPU detector (Go's `SustainedConfig`).
@@ -178,6 +181,7 @@ impl Default for Config {
                 uid_critical_pct: 70.0,
                 total_warn_pct: 50.0,
                 total_critical_pct: 80.0,
+                details: true,
             },
             sustained: SustainedConfig::default(),
             jvm_history: JvmHistoryConfig::default(),
@@ -520,6 +524,7 @@ impl Decoder {
                 "uid_critical_pct" => d.float(v, &mut c.uid_critical_pct),
                 "total_warn_pct" => d.float(v, &mut c.total_warn_pct),
                 "total_critical_pct" => d.float(v, &mut c.total_critical_pct),
+                "details" => d.boolean(v, &mut c.details),
                 _ => return false,
             }
             true

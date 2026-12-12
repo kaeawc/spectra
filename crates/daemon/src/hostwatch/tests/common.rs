@@ -196,6 +196,7 @@ pub struct FakeSpawnBackend {
     pub cwd_batches: Mutex<Vec<Vec<i64>>>,
     /// Whether this backend reads working directories.
     pub reads_cwds: bool,
+    pub detail_min_age: std::time::Duration,
 }
 
 impl FakeSpawnBackend {
@@ -234,6 +235,10 @@ impl SpawnBackend for FakeSpawnBackend {
         self.cwd_batches.lock().unwrap_or_else(PoisonError::into_inner).push(pids.to_vec());
         let all = self.cwds.lock().unwrap_or_else(PoisonError::into_inner);
         Some(pids.iter().filter_map(|p| all.get(p).map(|d| (*p, d.clone()))).collect())
+    }
+
+    fn detail_min_age(&self) -> std::time::Duration {
+        self.detail_min_age
     }
 }
 

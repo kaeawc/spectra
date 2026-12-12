@@ -97,6 +97,18 @@ fn jvm_history_section_and_clamping() {
 }
 
 #[test]
+fn spawn_details_default_on_and_can_be_turned_off() {
+    assert!(Config::default().spawn.details);
+    let (c, err) = load("spawn:\n  details: false\n  rate_warn: 50\n");
+    assert!(err.is_none(), "{err:?}");
+    assert!(!c.spawn.details);
+    assert_eq!(c.spawn.rate_warn, 50.0, "other spawn keys still load");
+    let (c, err) = load("spawn:\n  details: maybe\n");
+    assert!(err.is_some(), "a non-boolean is an error");
+    assert_eq!(c, Config::default());
+}
+
+#[test]
 fn yaml_one_one_booleans_and_float_ints_decode_like_yaml_v3() {
     let (c, err) = load("jvm_history:\n  enabled: yes\nload:\n  sustain: 3.0\n");
     assert!(err.is_none(), "{err:?}");

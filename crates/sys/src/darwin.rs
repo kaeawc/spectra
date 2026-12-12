@@ -260,6 +260,22 @@ pub fn proc_pidpath(pid: i32) -> io::Result<String> {
     String::from_utf8(buf).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
+/// The current working directory of `pid` (`PROC_PIDVNODEPATHINFO`'s `pvi_cdir`); empty when the
+/// kernel reports no path. Unlike `lsof -d cwd` it forks nothing and walks no other process.
+pub fn proc_cwd(pid: i32) -> io::Result<String> {
+    let mut info = MaybeUninit::<libc::proc_vnodepathinfo>::zeroed();
+    let size = size_of::<libc::proc_vnodepathinfo>() as c_int;
+    // SAFETY: `info` is a zeroed `proc_vnodepathinfo` of `size` bytes, the struct this flavor fills.
+    let n = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDVNODEPATHINFO, 0, info.as_mut_ptr().cast::<c_void>(), size) };
+    if n != size {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: the call filled the whole struct (n == size), which holds only integers and arrays.
+    let info = unsafe { info.assume_init() };
+    let path: Vec<u8> = info.pvi_cdir.vip_path.iter().flatten().map(|&c| c as u8).take_while(|&b| b != 0).collect();
+    String::from_utf8(path).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
 /// What `PROC_PIDTASKALLINFO` says about a process that `spectra process` reports.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TaskAllInfo {
@@ -486,7 +502,15 @@ mod tests {
     }
 
     #[test]
+    fn own_cwd_matches_the_current_dir() {
+        let cwd = proc_cwd(own_pid()).expect("own cwd");
+        let want = std::env::current_dir().expect("current dir").canonicalize().expect("canonical");
+        assert_eq!(std::path::Path::new(&cwd).canonicalize().expect("canonical cwd"), want);
+    }
+
+    #[test]
     fn missing_process_is_an_error() {
+        assert!(proc_cwd(i32::MAX).is_err());
         assert!(proc_pidpath(i32::MAX).is_err());
         assert!(matches!(proc_pid_rusage(i32::MAX), Err(RusageError::Other(_))));
     }
