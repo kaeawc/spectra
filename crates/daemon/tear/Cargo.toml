@@ -1,0 +1,29 @@
+[package]
+name = "spectra-daemon-tear"
+description = "Test-only: tear model tests of the daemon's JSON-RPC server and host-watch alerts, served to `tear test` (make tear)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+# Never published or shipped: a host binary that only `tear test` runs.
+publish = false
+
+[[bin]]
+name = "spectra-daemon-tear"
+path = "src/main.rs"
+
+[dependencies]
+spectra-base = { workspace = true }
+spectra-daemon = { workspace = true }
+spectra-store = { workspace = true }
+
+jiff = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tear-host = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true
