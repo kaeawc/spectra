@@ -106,11 +106,23 @@ fn reads_nameservers() {
     assert_eq!(nameservers(""), ["127.0.0.1:53".parse().expect("a value")]);
 }
 
+/// A UDP socket and a TCP listener on the same loopback port. Another process can hold the TCP
+/// side of the port UDP picked, so try a few ports rather than fail on the first.
+fn udp_and_tcp_on_one_port() -> (UdpSocket, std::net::TcpListener) {
+    for _ in 0..50 {
+        let sock = UdpSocket::bind("127.0.0.1:0").expect("bind");
+        let addr = sock.local_addr().expect("addr");
+        if let Ok(tcp) = std::net::TcpListener::bind(addr) {
+            return (sock, tcp);
+        }
+    }
+    panic!("no loopback port free for both UDP and TCP");
+}
+
 #[test]
 fn queries_a_udp_server_and_falls_back_to_tcp_when_truncated() {
-    let sock = UdpSocket::bind("127.0.0.1:0").expect("bind");
+    let (sock, tcp) = udp_and_tcp_on_one_port();
     let addr = sock.local_addr().expect("addr");
-    let tcp = std::net::TcpListener::bind(addr).expect("bind tcp");
     let h = thread::spawn(move || {
         let mut buf = [0u8; 512];
         // First question: answered over UDP.
