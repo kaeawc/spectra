@@ -184,11 +184,11 @@ impl Runner for OsRunner {
     fn run(&self, cmd: &Cmd) -> Result<Output, RunError> {
         let started = Instant::now();
         exclusive(gate_for(&cmd.name), cmd, started, || {
-            let mut child = command(cmd).spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?;
-            let stdin = feed_stdin(&mut child, cmd.stdin.clone());
-            let stdout = drain(child.stdout.take());
-            let stderr = drain(child.stderr.take());
-            let status = supervise(&mut child, cmd, started, &mut || std::thread::sleep(POLL));
+            let mut child = Reaped(command(cmd).spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?);
+            let stdin = feed_stdin(&mut child.0, cmd.stdin.clone());
+            let stdout = drain(child.0.stdout.take());
+            let stderr = drain(child.0.stderr.take());
+            let status = supervise(&mut child.0, cmd, started, &mut || std::thread::sleep(POLL));
             let _ = stdin.map(JoinHandle::join);
             let stdout = join(stdout);
             let stderr = join(stderr);
@@ -207,10 +207,10 @@ impl OsRunner {
     fn stream(&self, cmd: &Cmd, on_stdout: &mut dyn FnMut(&[u8])) -> Result<Output, RunError> {
         let started = Instant::now();
         exclusive(gate_for(&cmd.name), cmd, started, || {
-            let mut child = command(cmd).spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?;
-            let stdin = feed_stdin(&mut child, cmd.stdin.clone());
+            let mut child = Reaped(command(cmd).spawn().map_err(|source| RunError::Spawn { cmd: cmd.display(), source })?);
+            let stdin = feed_stdin(&mut child.0, cmd.stdin.clone());
             let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
-            let reader = child.stdout.take().map(|mut pipe| {
+            let reader = child.0.stdout.take().map(|mut pipe| {
                 std::thread::spawn(move || {
                     let mut buf = [0u8; 16 * 1024];
                     while let Ok(n) = pipe.read(&mut buf) {
@@ -220,8 +220,8 @@ impl OsRunner {
                     }
                 })
             });
-            let stderr = drain(child.stderr.take());
-            let status = supervise(&mut child, cmd, started, &mut || {
+            let stderr = drain(child.0.stderr.take());
+            let status = supervise(&mut child.0, cmd, started, &mut || {
                 if let Ok(chunk) = rx.recv_timeout(POLL) {
                     on_stdout(&chunk);
                 }
@@ -253,6 +253,21 @@ fn command(cmd: &Cmd) -> std::process::Command {
         c.env_clear().envs(env.iter().map(|(k, v)| (k, v)));
     }
     c
+}
+
+/// A started child that is killed and reaped when dropped unless it already exited. `supervise`
+/// reaps it on every normal path; this covers a panic between `spawn` and `supervise` (a pipe
+/// thread that cannot start), so unwinding never releases a [`Gate`] turn over a live child: the
+/// child is declared inside the turn's body and drops before the turn does.
+struct Reaped(Child);
+
+impl Drop for Reaped {
+    fn drop(&mut self) {
+        if matches!(self.0.try_wait(), Ok(None)) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
 }
 
 /// What [`supervise`] needs of a started child, so the kill-then-reap order is testable.
@@ -345,12 +360,17 @@ fn exclusive<T>(gate: Option<&Gate>, cmd: &Cmd, started: Instant, body: impl FnO
 
 fn take_turn<'a>(gate: &'a Gate, cmd: &Cmd, started: Instant) -> Result<Turn<'a>, RunError> {
     let mut busy = lock(&gate.busy);
-    while *busy {
+    // Cancel and timeout are checked before every grant, including the first and after each wake,
+    // so a waiter whose budget ran out while it waited never starts a child.
+    loop {
         if cmd.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
             return Err(RunError::Cancelled { cmd: cmd.display() });
         }
         if let Some(after) = cmd.timeout.filter(|t| started.elapsed() >= *t) {
             return Err(RunError::TimedOut { cmd: cmd.display(), after });
+        }
+        if !*busy {
+            break;
         }
         busy = gate.freed.wait_timeout(busy, POLL).unwrap_or_else(PoisonError::into_inner).0;
     }
@@ -564,6 +584,32 @@ mod tests {
         token.cancel();
         let err = exclusive(Some(&gate), &Cmd::new("lsof", ["-p", "3"]).cancel(token), Instant::now(), || Ok(())).expect_err("cancelled");
         assert!(matches!(err, RunError::Cancelled { .. }), "{err}");
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // real instants
+    fn a_free_gate_is_not_granted_past_the_budget() {
+        // The gate is free, but the waiter's budget is already spent: no turn, so no child.
+        let gate = Gate::new();
+        let expired = Cmd::new("lsof", ["-p", "4"]).timeout(Duration::ZERO);
+        let err = take_turn(&gate, &expired, Instant::now()).err().expect("timed out before the grant");
+        assert!(matches!(err, RunError::TimedOut { .. }), "{err}");
+        let token = CancelToken::new();
+        token.cancel();
+        let err = take_turn(&gate, &Cmd::new("lsof", ["-p", "5"]).cancel(token), Instant::now()).err().expect("cancelled before the grant");
+        assert!(matches!(err, RunError::Cancelled { .. }), "{err}");
+        assert!(!*lock(&gate.busy), "a refused waiter leaves the gate free");
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // a real child, the one this guard exists for
+    fn a_dropped_live_child_is_killed_and_reaped() {
+        let child = std::process::Command::new("/bin/sleep").arg("5").spawn().expect("spawn sleep");
+        let pid = child.id();
+        drop(Reaped(child));
+        // Reaped: the pid no longer names a live process (kill -0 fails).
+        let alive = std::process::Command::new("/bin/kill").args(["-0", &pid.to_string()]).status().expect("kill -0").success();
+        assert!(!alive, "the child outlived its Reaped guard");
     }
 
     /// A child that never exits on its own, recording what the runner does to it.
