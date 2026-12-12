@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+# `crates/*/tear` are the tear model-test hosts (#1289): binaries `tear test` runs, never shipped.
+members = ["crates/*", "crates/*/tear"]
 # The Rune desktop app (wave 2) is its own workspace: it pulls a ~170 MB git dependency and a GPU
 # stack. Keeping it out means `cargo check`/`test` here never fetch, resolve or feature-unify it.
 exclude = ["desktop"]
@@ -92,6 +93,9 @@ sha2 = { version = "0.11", default-features = false }
 # SASLprep of SCRAM-SHA-256 passwords (RFC 4013), as Go's MongoDB driver does; already in the lock
 # through postgres-protocol.
 stringprep = { version = "0.1", default-features = false }
+# Model tests (#1289): the host protocol the `crates/*/tear` test hosts speak to the `tear` CLI. Same
+# repository and rev as tear-pbt; only those never-shipped host binaries depend on it.
+tear-host = { git = "https://github.com/anomalyco/tear", rev = "695788dcfbdb1fefc7060e66b47790cad859880f", default-features = false }
 # Property tests (`tests/*_pbt.rs` in the library crates; dev-dependency only, never shipped). Not on
 # crates.io, so a git source pinned to a rev, not a branch; `[sources] allow-git` in deny.toml names the
 # repository. Owner-approved in chat 2026-12-07 (#1288).

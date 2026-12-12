@@ -85,6 +85,7 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# tear-pbt (dev-dependency, #1288) is not on crates.io; the workspace pins it to a rev. Owner decision
-# 2026-12-07. Any other git source stays denied.
+# tear-pbt (dev-dependency, #1288) and tear-host (the model-test hosts in crates/*/tear, #1289) are not
+# on crates.io; the workspace pins both to one rev. Owner decision 2026-12-07. Any other git source
+# stays denied.
 allow-git = ["https://github.com/anomalyco/tear"]

@@ -1,0 +1,30 @@
+[package]
+name = "spectra-mcp-tear"
+description = "tear model tests for the MCP server's detached jobs (job_start, job_status, job_cancel, job_result). A test host binary that `tear test` runs; never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+# A test host: never published, even after the rest of the workspace is.
+publish = false
+
+[[bin]]
+name = "spectra-mcp-tear"
+path = "src/main.rs"
+test = false
+doctest = false
+
+[dependencies]
+spectra-base = { workspace = true }
+spectra-mcp = { workspace = true }
+
+jiff = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# The tear host protocol: `Host`, `Test`, `serve_tests` (#1289).
+tear-host = { workspace = true }
+
+[lints]
+workspace = true
