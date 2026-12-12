@@ -94,7 +94,7 @@ fn clean_is_idempotent() {
 | **Contract case** | Output that must stay byte-identical to the recorded Go build (stdout, JSON shape). |
 | **tear-pbt property** | A rule that holds for every input of a pure function: round trips (encode, decode), idempotence (`clean(clean(x))`), ordering and stability, mirror symmetry (`diff(a, b)` against `diff(b, a)`), bounds (shares in `0..=1`, no overflow), no panic on arbitrary or semi-structured text and bytes, and Go parity against a small model. Prefer it when you want the *minimal* failing input and a replay token. |
 | **bolero fuzz target** (`fuzz.rs`) | Parsers of untrusted bytes where coverage-guided libFuzzer search under nightly pays off (flow, protocol framing). Keep them; tear properties add models and shrinking, not coverage guidance. |
-| **tear model test** (#1289, not yet) | Sequences of actions against stateful code (daemon RPC, jobs, hostwatch, store lifecycle), interleavings and temporal rules. |
+| **tear model test** (`crates/*/tear`) | Sequences of actions against stateful code (daemon RPC, jobs, hostwatch, store lifecycle), interleavings and temporal rules. See [Model tests (tear)](#model-tests-tear). |
 | **Kani / loom / TLA+** | Proofs and exhaustive interleavings of small state machines (below). |
 
 ### Profiles, replay and pinning
@@ -119,6 +119,41 @@ fn clean_is_idempotent() {
   (`PBT_STATS=1`).
 - In a property, `prop_assert*!` or plain `assert*!` both work. Test helpers cannot `?`: the macros
   panic, so a helper returns `()`. Clippy bans `.unwrap()` even in tests: use `.expect("why")`.
+
+## Model tests (tear)
+
+A tear model test drives a real piece of stateful code with seeded sequences of actions, some steps
+running two actions at once on scoped threads, and checks named invariants at quiet. A failure
+**shrinks** to the fewest steps and prints a `--replay tpbt1_...` command. Each model is a host
+binary on [`tear-host`](https://github.com/anomalyco/tear/blob/dev/web/book/src/content/docs/reference/rust-api.mdx)
+(`serve_tests`), a test-only workspace member that `tear test` builds and runs. `tear-host` comes
+from the same pinned tear `rev` as `tear-pbt` (#1289).
+
+| Test | Host | Drives | Invariants | Planted bug |
+| --- | --- | --- | --- | --- |
+| `daemon-rpc` | `crates/daemon/tear` | A real daemon `Server` on a Unix socket; up to three `Client`s connect, echo, hold a call, close mid-call and reconnect, two actions per step | `one-response`, `closed-client-isolated`, `no-leaked-handlers` | `ignore-done`: a handler ignores `Request::done` |
+| `hostwatch-alerts` | `crates/daemon/tear` | The host-watch `Service::tick` with a scripted sampler, a fake `Clock`, an in-memory store and notifier; load and memory levels, and clock gaps longer than the two-hour window | `fires-once-per-episode`, `debounce`, `clears-after-recovery` | `no-debounce`: a sustain count of one |
+| `mcp-jobs` | `crates/mcp/tear` | `JobStore` on a fake clock; gated tools start, finish, fail, cancel, are polled and are read, two actions per step | `one-terminal-state`, `cancelled-never-succeeds`, `results-kept-until-read` | `evict-early`: one finished job kept instead of 32 |
+
+```bash
+scripts/tear-install.sh          # the tear CLI, from the checkout Cargo.lock pins (~/.cargo/bin)
+make tear                        # every model, 200 trials each (CI's `tear` job)
+make tear TEAR_ARGS='--plant-bug --runs 50'   # each model fails on its planted bug
+tear test crates/mcp/tear --test mcp-jobs --replay tpbt1_... --twice   # replay a failure twice
+```
+
+- The nightly `pbt-nightly.yml` runs the models under the PCT schedule (`--schedule pct`) with
+  1,000 trials each.
+- Track only what the code can't report: the model keeps the inputs it sent and judges the code's
+  own answers. Keep replies deterministic (judge racy answers in the host and reply `Ok`), so
+  `--twice` compares equal.
+- No wall clock in the model: time-driven code takes the fake `Clock`. A host waits for its own
+  threads in `settle`, against a deadline on the clock, never a count of polls.
+- Start a new model with one host, two to four actions, one or two invariants and about ten steps;
+  add `concurrency` once it is green. Plant one bug (`TestInfo::bug`, read from `HostCtx::bug`) so
+  the model is known to fail, and cover the planted bug in the host's unit tests too.
+- Anything a model finds gets its own issue, masked with `Failure::known_bug(..).with_issue(..)`
+  until it is fixed.
 
 ## Kani proofs
 
