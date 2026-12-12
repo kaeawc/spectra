@@ -6,7 +6,7 @@ use std::io::{self, BufRead, Read};
 
 use spectra_base::gojson;
 use spectra_base::logger::Value as SJ;
-use spectra_protocol::{FramingError, decode_request, decode_response, read_message, write_encoded, write_message};
+use spectra_protocol::{FramingError, Request, decode_request, decode_response, read_message, write_encoded, write_message};
 use tear_pbt::prelude::*;
 
 struct Chunked {
@@ -58,7 +58,7 @@ fn model_lines(data: &[u8], limit: usize) -> Vec<Read1> {
 
 #[tear_pbt::test]
 fn chunked_reads_match_line_split_model() {
-    let data = gens::vec(gens::constant_from([b'a', b'\n', b'x', b'\r']), 0..=20);
+    let data = gens::vec(gens::constant_from(*b"a\nx\r"), 0..=20);
     property((data, gens::usize_range(1..=5), gens::usize_range(0..=8)), |cx, (data, chunk, limit)| {
         let mut r = Chunked { data: data.clone(), pos: 0, chunk };
         let mut got = Vec::new();
@@ -107,14 +107,17 @@ fn leaf() -> Gen<SJ> {
 
 fn object() -> Gen<SJ> {
     let inner = gens::recursive(leaf(), |g| {
-        gens::one_of([gens::vec(g.clone(), 0..=3).map(SJ::from), gens::btree_map(tricky_string(), g, 0..=3).map(|m| m.into_iter().collect::<SJ>())])
+        gens::one_of([
+            gens::vec(g.clone(), 0..=3).map(SJ::from),
+            gens::btree_map(tricky_string(), g, 0..=3).map(|m| m.into_iter().collect::<SJ>()),
+        ])
     });
     gens::btree_map(tricky_string(), inner, 0..=3).map(|m| m.into_iter().collect::<SJ>())
 }
 
 /// The value as JSON text reads back: Go writes 0.0 as `0`, which reads as an integer.
 fn norm(v: &SJ) -> SJ {
-    std::str::from_utf8(&gojson::to_vec(v).unwrap()).unwrap().parse().unwrap()
+    std::str::from_utf8(&gojson::to_vec(v).expect("ok")).expect("ok").parse().expect("ok")
 }
 
 #[derive(Clone, Debug)]
@@ -129,7 +132,8 @@ fn req_model() -> Gen<ReqModel> {
     const ID: &[char] = &['a', 'Z', '0', '.', '_', ':', '-'];
     gens::tuple((
         ident(ID, 10),
-        gens::tuple((gens::constant_from(['a', 'z']), gens::string_of(gens::constant_from(['a', '0', '_', '.']), 0..=6))).map(|(c, s)| format!("{c}{s}")),
+        gens::tuple((gens::constant_from(['a', 'z']), gens::string_of(gens::constant_from(['a', '0', '_', '.']), 0..=6)))
+            .map(|(c, s)| format!("{c}{s}")),
         gens::frequency([(1, gens::constant(0)), (2, gens::i64_range(0..=600_000))]),
         gens::option(object()),
     ))
@@ -150,6 +154,28 @@ fn req_text(m: &ReqModel) -> Vec<u8> {
     gojson::to_vec_indent(&o).expect("encode")
 }
 
+/// write_message (serde_json + raw compaction) and gojson both give one decodable line.
+fn check_frame(label: &str, bytes: Option<Vec<u8>>, req: &Request, params: &Option<SJ>) {
+    let mut frame = Vec::new();
+    match bytes {
+        None => write_message(&mut frame, req, 1 << 20).expect("write"),
+        Some(b) => write_encoded(&mut frame, &b, 1 << 20).expect("write"),
+    }
+    prop_assert_eq!(frame.iter().filter(|&&b| b == b'\n').count(), 1, "{label}");
+    let mut r = Chunked { data: frame.clone(), pos: 0, chunk: 3 };
+    let line = read_message(&mut r, 1 << 20).expect("read").expect("line");
+    let back = decode_request(&line).expect("re-decode");
+    prop_assert_eq!(&back.request_id, &req.request_id);
+    prop_assert_eq!(&back.operation, &req.operation);
+    prop_assert_eq!(back.timeout_ms, req.timeout_ms);
+    prop_assert_eq!(&back.params.as_ref().map(|p| p.get().parse::<SJ>().expect("ok")), params, "{label}");
+    // Frames over the limit are refused before anything is written.
+    let mut out = Vec::new();
+    let small = line.len().saturating_sub(1);
+    prop_assert!(matches!(write_message(&mut out, req, small), Err(FramingError::TooLarge)));
+    prop_assert!(out.is_empty());
+}
+
 #[tear_pbt::test]
 fn request_round_trips_through_frames() {
     property(req_model(), |cx, m| {
@@ -160,26 +186,8 @@ fn request_round_trips_through_frames() {
         let params = req.params.as_ref().map(|p| p.get().parse::<SJ>().expect("raw params parse"));
         prop_assert_eq!(&params, &m.params.as_ref().map(norm));
 
-        // write_message (serde_json + raw compaction) and gojson both give one decodable line.
         for (label, bytes) in [("write_message", None), ("gojson", Some(gojson::to_vec(&req).expect("gojson")))] {
-            let mut frame = Vec::new();
-            match bytes {
-                None => write_message(&mut frame, &req, 1 << 20).expect("write"),
-                Some(b) => write_encoded(&mut frame, &b, 1 << 20).expect("write"),
-            }
-            prop_assert_eq!(frame.iter().filter(|&&b| b == b'\n').count(), 1, "{label}");
-            let mut r = Chunked { data: frame.clone(), pos: 0, chunk: 3 };
-            let line = read_message(&mut r, 1 << 20).expect("read").expect("line");
-            let back = decode_request(&line).expect("re-decode");
-            prop_assert_eq!(&back.request_id, &req.request_id);
-            prop_assert_eq!(&back.operation, &req.operation);
-            prop_assert_eq!(back.timeout_ms, req.timeout_ms);
-            prop_assert_eq!(back.params.as_ref().map(|p| p.get().parse::<SJ>().unwrap()), params.clone(), "{label}");
-            // Frames over the limit are refused before anything is written.
-            let mut out = Vec::new();
-            let small = line.len().saturating_sub(1);
-            prop_assert!(matches!(write_message(&mut out, &req, small), Err(FramingError::TooLarge)));
-            prop_assert!(out.is_empty());
+            check_frame(label, bytes, &req, &params);
         }
         cx.collect(if m.params.is_some() { "params" } else { "no params" });
     })
@@ -195,18 +203,21 @@ fn response_round_trips_through_frames() {
         o.insert("request_id".to_string(), SJ::from("r1"));
         match &result {
             Some(r) => o.insert("result".to_string(), r.clone()),
-            None => o.insert("error".to_string(), [("code", SJ::from("internal")), ("message", SJ::from(msg.clone()))].into_iter().collect::<SJ>()),
+            None => o.insert(
+                "error".to_string(),
+                [("code", SJ::from("internal")), ("message", SJ::from(msg.clone()))].into_iter().collect::<SJ>(),
+            ),
         };
-        let text = gojson::to_vec_indent(&o).unwrap();
+        let text = gojson::to_vec_indent(&o).expect("ok");
         let resp = decode_response(&text).expect("valid response");
         let mut frame = Vec::new();
         write_message(&mut frame, &resp, 1 << 20).expect("write");
-        let line = read_message(&mut io::BufReader::with_capacity(2, &frame[..]), 1 << 20).unwrap().unwrap();
+        let line = read_message(&mut io::BufReader::with_capacity(2, &frame[..]), 1 << 20).expect("ok").expect("ok");
         let back = decode_response(&line).expect("re-decode");
-        prop_assert_eq!(back.result.as_ref().map(|r| r.get().parse::<SJ>().unwrap()), result.as_ref().map(norm));
+        prop_assert_eq!(back.result.as_ref().map(|r| r.get().parse::<SJ>().expect("ok")), result.as_ref().map(norm));
         prop_assert_eq!(back.error.as_ref().map(|e| e.message.clone()), resp.error.as_ref().map(|e| e.message.clone()));
         if result.is_none() {
-            prop_assert_eq!(back.error.unwrap().message, msg);
+            prop_assert_eq!(back.error.expect("ok").message, msg);
         }
     })
     .check();
@@ -269,7 +280,7 @@ fn invalid_utf8_in_wire_strings_reads_as_go_does() {
             cx.collect("rejected");
             return;
         };
-        prop_assert_eq!(resp.error.unwrap().message, go_lossy(&msg));
+        prop_assert_eq!(resp.error.expect("ok").message, go_lossy(&msg));
     })
     .check();
 }
@@ -285,7 +296,7 @@ fn base_decoder_reads_the_same_bytes_as_go() {
             spectra_base::gojsondecode::Value::String(s) => Ok(s.to_string()),
             _ => Err("not a string".into()),
         })
-        .unwrap();
+        .expect("ok");
         prop_assert_eq!(got, go_lossy(&msg));
     })
     .check();
@@ -294,8 +305,31 @@ fn base_decoder_reads_the_same_bytes_as_go() {
 #[tear_pbt::test]
 fn decoders_never_panic() {
     let tok = gens::constant_from([
-        "{", "}", "[", "]", ",", ":", "\"protocol_version\"", "\"v1\"", "\"request_id\"", "\"r\"", "\"operation\"", "\"health\"", "\"params\"",
-        "\"result\"", "\"error\"", "\"code\"", "\"message\"", "\"timeout_ms\"", "null", "1", "1e400", "-0", "1.5", "\"\\ud800\"", "\"\u{ff}\"",
+        "{",
+        "}",
+        "[",
+        "]",
+        ",",
+        ":",
+        "\"protocol_version\"",
+        "\"v1\"",
+        "\"request_id\"",
+        "\"r\"",
+        "\"operation\"",
+        "\"health\"",
+        "\"params\"",
+        "\"result\"",
+        "\"error\"",
+        "\"code\"",
+        "\"message\"",
+        "\"timeout_ms\"",
+        "null",
+        "1",
+        "1e400",
+        "-0",
+        "1.5",
+        "\"\\ud800\"",
+        "\"\u{ff}\"",
         " ",
     ]);
     let soup = gens::vec(tok, 0..=14).map(|v| v.concat().into_bytes());
@@ -334,22 +368,22 @@ fn strip_ws_outside_strings(s: &str) -> String {
 fn raw_params_reindent_under_gojson_indent() {
     property(req_model(), |_cx, m| {
         let req = decode_request(&req_text(&m)).expect("valid");
-        let compact = String::from_utf8(gojson::to_vec(&req).unwrap()).unwrap();
-        let indent = String::from_utf8(gojson::to_vec_indent(&req).unwrap()).unwrap();
+        let compact = String::from_utf8(gojson::to_vec(&req).expect("ok")).expect("ok");
+        let indent = String::from_utf8(gojson::to_vec_indent(&req).expect("ok")).expect("ok");
         prop_assert_eq!(strip_ws_outside_strings(&indent), compact.clone());
         prop_assert!(indent.lines().all(|l| !l.ends_with(' ')), "{indent}");
         let back = decode_request(indent.as_bytes()).expect("indented decodes");
-        prop_assert_eq!(back.params.map(|p| p.get().parse::<SJ>().unwrap()), req.params.map(|p| p.get().parse::<SJ>().unwrap()));
+        prop_assert_eq!(back.params.map(|p| p.get().parse::<SJ>().expect("ok")), req.params.map(|p| p.get().parse::<SJ>().expect("ok")));
         // Indent of the compact text must equal what MarshalIndent writes for an equivalent
         // value parsed by serde_json (raw re-indent matches the formatter's own layout).
-        let as_value: SJ = compact.parse().unwrap();
-        let via_value = String::from_utf8(gojson::to_vec_indent(&as_value).unwrap()).unwrap();
-        let key_sorted = |s: &str| s.parse::<SJ>().unwrap();
+        let as_value: SJ = compact.parse().expect("ok");
+        let via_value = String::from_utf8(gojson::to_vec_indent(&as_value).expect("ok")).expect("ok");
+        let key_sorted = |s: &str| s.parse::<SJ>().expect("ok");
         prop_assert_eq!(key_sorted(&indent), key_sorted(&via_value));
         // Byte-exact: params is the last field, so its text is what follows `"params": `.
         if let Some(p) = &m.params {
             let tail = indent.split_once("\"params\": ").map(|(_, t)| t.strip_suffix("\n}").unwrap_or(t).to_string());
-            let want = String::from_utf8(gojson::to_vec_indent(p).unwrap()).unwrap().replace('\n', "\n  ");
+            let want = String::from_utf8(gojson::to_vec_indent(p).expect("ok")).expect("ok").replace('\n', "\n  ");
             prop_assert_eq!(tail, Some(want));
         }
     })

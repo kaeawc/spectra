@@ -2,7 +2,6 @@
 //! dicts; the decoder never panics on arbitrary or semi-structured binary/XML bytes (Info.plist
 //! files come from app bundles, which anyone can ship).
 
-
 use spectra_base::plist::{self, Value};
 use tear_pbt::prelude::*;
 
@@ -61,7 +60,13 @@ fn document(v: &Value) -> Vec<u8> {
 }
 
 fn text() -> Gen<String> {
-    gens::string_of(gens::frequency([(3, gens::constant_from(['a', '<', '&', '>', '"', '\'', '.', '\u{e9}', '\u{1f600}'])), (1, gens::char_range('\u{20}'..='\u{d7ff}'))]), 0..=6)
+    gens::string_of(
+        gens::frequency([
+            (3, gens::constant_from(['a', '<', '&', '>', '"', '\'', '.', '\u{e9}', '\u{1f600}'])),
+            (1, gens::char_range('\u{20}'..='\u{d7ff}')),
+        ]),
+        0..=6,
+    )
 }
 
 fn value() -> Gen<Value> {
@@ -71,8 +76,18 @@ fn value() -> Gen<Value> {
         gens::f64_range(-1e300..=1e300).map(Value::Float),
         gens::bool().map(Value::Bool),
         gens::bytes_len(0..=7).map(Value::Data),
-        gens::tuple((gens::i64_range(1900..=2200), gens::u8_range(1..=12), gens::u8_range(1..=28), gens::u8_range(0..=23), gens::u8_range(0..=59)))
-            .map(|(y, mo, d, h, mi)| Value::Date(spectra_base::gojson::GoTime::parse_rfc3339(&format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:07Z")).unwrap().instant)),
+        gens::tuple((
+            gens::i64_range(1900..=2200),
+            gens::u8_range(1..=12),
+            gens::u8_range(1..=28),
+            gens::u8_range(0..=23),
+            gens::u8_range(0..=59),
+        ))
+        .map(|(y, mo, d, h, mi)| {
+            Value::Date(
+                spectra_base::gojson::GoTime::parse_rfc3339(&format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:07Z")).expect("ok").instant,
+            )
+        }),
     ]);
     gens::recursive(leaf, |g| {
         gens::one_of([gens::vec(g.clone(), 0..=3).map(Value::Array), gens::btree_map(text(), g, 0..=3).map(Value::Dict)])
@@ -124,35 +139,69 @@ fn be(n: u64, size: usize) -> Vec<u8> {
 /// sizes, so the parser goes past its first checks.
 fn binary_plist() -> Gen<Vec<u8>> {
     let marker = gens::frequency([
-        (4, gens::constant_from([0x00u8, 0x08, 0x09, 0x10, 0x11, 0x13, 0x14, 0x23, 0x33, 0x41, 0x4f, 0x51, 0x5f, 0x61, 0x80, 0x81, 0xa1, 0xa2, 0xaf, 0xd1, 0xdf, 0x01, 0x02, 0x10, 0xff])),
+        (
+            4,
+            gens::constant_from([
+                0x00u8, 0x08, 0x09, 0x10, 0x11, 0x13, 0x14, 0x23, 0x33, 0x41, 0x4f, 0x51, 0x5f, 0x61, 0x80, 0x81, 0xa1, 0xa2, 0xaf, 0xd1,
+                0xdf, 0x01, 0x02, 0x10, 0xff,
+            ]),
+        ),
         (1, gens::u8_range(0..=255)),
     ]);
     let size = gens::frequency([(4, gens::usize_range(1..=2)), (1, gens::constant_from([0usize, 3, 4, 8, 9]))]);
     let big = gens::frequency([(6, gens::u64_range(0..=8)), (1, gens::constant_from([u64::MAX, 1 << 32, 1 << 62, 255, 65535]))]);
-    gens::tuple((gens::vec(marker, 0..=16), gens::vec(gens::u64_range(0..=24), 0..=6), size.clone(), size, big.clone(), big.clone(), gens::option(big))).map(
-        |(objects, offsets, off_size, ref_size, num, top, table_at)| {
-            let mut out = b"bplist00".to_vec();
-            out.extend(objects);
-            let table = out.len() as u64;
-            for o in &offsets {
-                out.extend(be(*o + 8, off_size));
-            }
-            out.extend([0u8; 6]);
-            out.push(off_size as u8);
-            out.push(ref_size as u8);
-            out.extend(num.to_be_bytes());
-            out.extend(top.to_be_bytes());
-            out.extend(table_at.unwrap_or(table).to_be_bytes());
-            out
-        },
-    )
+    gens::tuple((
+        gens::vec(marker, 0..=16),
+        gens::vec(gens::u64_range(0..=24), 0..=6),
+        size.clone(),
+        size,
+        big.clone(),
+        big.clone(),
+        gens::option(big),
+    ))
+    .map(|(objects, offsets, off_size, ref_size, num, top, table_at)| {
+        let mut out = b"bplist00".to_vec();
+        out.extend(objects);
+        let table = out.len() as u64;
+        for o in &offsets {
+            out.extend(be(*o + 8, off_size));
+        }
+        out.extend([0u8; 6]);
+        out.push(off_size as u8);
+        out.push(ref_size as u8);
+        out.extend(num.to_be_bytes());
+        out.extend(top.to_be_bytes());
+        out.extend(table_at.unwrap_or(table).to_be_bytes());
+        out
+    })
 }
 
 fn xml_soup() -> Gen<Vec<u8>> {
     let tok = gens::constant_from([
-        "<plist>", "</plist>", "<dict>", "</dict>", "<array>", "</array>", "<key>k</key>", "<string>s</string>", "<integer>9223372036854775808</integer>",
-        "<integer>-1</integer>", "<integer>0x10</integer>", "<real>nan</real>", "<real>1e999</real>", "<date>0000-01-01T00:00:00Z</date>",
-        "<date>99999-01-01T00:00:00Z</date>", "<data>@@</data>", "<data>AA</data>", "<true/>", "<uid>", "&amp;", "&#0;", "&#xFFFFFFFF;", "<", ">",
+        "<plist>",
+        "</plist>",
+        "<dict>",
+        "</dict>",
+        "<array>",
+        "</array>",
+        "<key>k</key>",
+        "<string>s</string>",
+        "<integer>9223372036854775808</integer>",
+        "<integer>-1</integer>",
+        "<integer>0x10</integer>",
+        "<real>nan</real>",
+        "<real>1e999</real>",
+        "<date>0000-01-01T00:00:00Z</date>",
+        "<date>99999-01-01T00:00:00Z</date>",
+        "<data>@@</data>",
+        "<data>AA</data>",
+        "<true/>",
+        "<uid>",
+        "&amp;",
+        "&#0;",
+        "&#xFFFFFFFF;",
+        "<",
+        ">",
     ]);
     gens::vec(tok, 0..=12).map(|v| format!("<?xml version=\"1.0\"?>{}", v.concat()).into_bytes())
 }

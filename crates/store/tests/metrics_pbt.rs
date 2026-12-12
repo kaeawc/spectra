@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 
 use spectra_base::gojson::GoTime;
-use spectra_store::metrics::{parse_sample_line, Collector, RingBuffer, Sample, DEFAULT_RETAIN_WINDOW, MAX_SAMPLES};
+use spectra_store::metrics::{Collector, DEFAULT_RETAIN_WINDOW, MAX_SAMPLES, RingBuffer, Sample, parse_sample_line};
 use tear_pbt::prelude::*;
 
 fn at(secs: i64) -> GoTime {
@@ -16,7 +16,11 @@ const WINDOW_SECS: i64 = DEFAULT_RETAIN_WINDOW.0 / 1_000_000_000;
 enum Op {
     /// Advance the clock by this many seconds (may be negative: a wall-clock jump back) and add
     /// `count` samples at the new time.
-    Add { step: i64, count: usize, rss: i64 },
+    Add {
+        step: i64,
+        count: usize,
+        rss: i64,
+    },
     Recent(i64),
 }
 
@@ -103,8 +107,8 @@ fn aggregates_partition_samples() {
             prop_assert_eq!(m % 60, 0);
             let in_min: Vec<_> = v.iter().filter(|x| at(x.0).instant.as_second() / 60 * 60 == m).collect();
             prop_assert_eq!(in_min.len() as i64, a.sample_count);
-            let lo = in_min.iter().map(|x| x.1).min().unwrap();
-            let hi = in_min.iter().map(|x| x.1).max().unwrap();
+            let lo = in_min.iter().map(|x| x.1).min().expect("ok");
+            let hi = in_min.iter().map(|x| x.1).max().expect("ok");
             prop_assert!(lo <= a.avg_rss_kib && a.avg_rss_kib <= hi, "{a:?} not in {lo}..={hi}");
             prop_assert!(a.max_rss_kib == hi.max(0), "{a:?} max vs {hi}");
             let cmax = in_min.iter().map(|x| x.2).fold(0.0, f64::max);
@@ -156,7 +160,13 @@ fn flush_commit_sequence() {
 #[tear_pbt::test]
 fn sample_line_round_trips_and_never_panics() {
     property(
-        (gens::i64_range(-3..=i64::MAX), gens::i64_range(i64::MIN..=i64::MAX), gens::i64_range(0..=1 << 40), gens::u64_range(0..=9999), gens::usize_range(1..=4)),
+        (
+            gens::i64_range(-3..=i64::MAX),
+            gens::i64_range(i64::MIN..=i64::MAX),
+            gens::i64_range(0..=1 << 40),
+            gens::u64_range(0..=9999),
+            gens::usize_range(1..=4),
+        ),
         |_cx, (pid, rss, vsz, cpu10, pad)| {
             let sp = " ".repeat(pad);
             let line = format!("{sp}{pid}{sp}{rss}{sp}{vsz}{sp}{}.{}", cpu10 / 10, cpu10 % 10);

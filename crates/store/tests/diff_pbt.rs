@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 use spectra_host::netstate::ListeningPort;
 use spectra_host::toolchain::{BrewFormula, RuntimeInstall};
-use spectra_store::diff::{compare, Change, ChangeKind};
+use spectra_store::diff::{Change, ChangeKind, compare};
 use spectra_store::snapshot::Snapshot;
 use tear_pbt::prelude::*;
 
@@ -113,7 +113,7 @@ fn keyed_sections_report_each_key_once() {
                 prop_assert!(seen.insert(c.key.clone()), "{} repeats {}", sec.name, c.key);
             }
         }
-        let sys = r.sections.iter().find(|s| s.name == "sysctls").unwrap();
+        let sys = r.sections.iter().find(|s| s.name == "sysctls").expect("ok");
         for c in &sys.changes {
             match c.kind {
                 ChangeKind::Added => prop_assert!(!pa.sysctls.contains_key(&c.key) && pb.sysctls.contains_key(&c.key)),

@@ -48,6 +48,10 @@ same PR, and the PR body lists every changed case and why.
   must pass (one version per crate, no aws-lc/OpenSSL, advisories, licenses). Keep `Cargo.lock`
   committed; when a `crates/*/Cargo.toml` dependency changes, refresh `desktop/Cargo.lock` too
   (`cargo metadata --format-version 1 >/dev/null` in `desktop/`).
+- `tear-pbt` (property tests, `crates/*/tests/*_pbt.rs`) is the one git dependency, a dev-dependency pinned
+  to a `rev` in root `[workspace.dependencies]` and named in `deny.toml` `[sources] allow-git`
+  (owner decision 2026-12-07, #1288). Any other git source stays denied. See
+  [docs/development/testing.md](docs/development/testing.md) for when to write a property.
 - `github.com/kaeawc/spectra-protocol` defines the capabilities contract that
   `kae-spectra-protocol` implements, and the release manifest format (`release/v1`) that
   `kae-spectra-protocol::release` and the `spectra-release` tool (`crates/release`, run by

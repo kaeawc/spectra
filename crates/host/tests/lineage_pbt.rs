@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use spectra_base::hostos::Kind;
-use spectra_host::lineage::{build_on, Node};
+use spectra_host::lineage::{Node, build_on};
 use spectra_host::process::Info;
 use tear_pbt::prelude::*;
 
@@ -58,7 +58,7 @@ fn lineage_terminates_and_never_duplicates() {
         let mut seen = HashSet::new();
         prop_assert!(l.ancestors.iter().all(|a| seen.insert(a.pid)), "ancestor repeated: {:?}", l.ancestors);
         // The chain ends at pid 1, a non-positive ppid, a missing parent or a cycle.
-        let last = l.ancestors.last().unwrap();
+        let last = l.ancestors.last().expect("ok");
         let ends = last.pid == 1 || last.ppid <= 0 || seen.contains(&last.ppid) || !procs.iter().any(|p| p.pid == last.ppid);
         prop_assert!(ends, "chain stopped early at {last:?}");
         // Tree: rooted at the target, each pid once, totals consistent.

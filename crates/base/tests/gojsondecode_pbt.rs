@@ -7,8 +7,34 @@ use tear_pbt::prelude::*;
 
 fn token_soup() -> Gen<String> {
     let tok = gens::constant_from([
-        "{", "}", "[", "]", ",", ":", " ", "\"a\"", "\"", "\\", "\"\\u00e9\"", "\"\\ud83d\"", "\"\\u12", "1", "-", "0", ".", "e", "E", "+",
-        "true", "nul", "null", "false", "01", "\t", "\n", "x",
+        "{",
+        "}",
+        "[",
+        "]",
+        ",",
+        ":",
+        " ",
+        "\"a\"",
+        "\"",
+        "\\",
+        "\"\\u00e9\"",
+        "\"\\ud83d\"",
+        "\"\\u12",
+        "1",
+        "-",
+        "0",
+        ".",
+        "e",
+        "E",
+        "+",
+        "true",
+        "nul",
+        "null",
+        "false",
+        "01",
+        "\t",
+        "\n",
+        "x",
     ]);
     gens::vec(tok, 0..=10).map(|v| v.concat())
 }
@@ -44,7 +70,10 @@ fn same(got: &Value<'_>, want: &SJ) -> bool {
         (Value::String(a), SJ::String(b)) => &***a == b,
         (Value::Array(a), SJ::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same(x, y)),
         // Go keeps every member in order; serde_json keeps the last of duplicate keys.
-        (Value::Object(a), SJ::Object(b)) => a.iter().all(|(k, _)| b.contains_key(k)) && b.iter().all(|(k, v)| a.iter().rev().find(|(ka, _)| ka == k).is_some_and(|(_, va)| same(va, v))),
+        (Value::Object(a), SJ::Object(b)) => {
+            a.iter().all(|(k, _)| b.contains_key(k))
+                && b.iter().all(|(k, v)| a.iter().rev().find(|(ka, _)| ka == k).is_some_and(|(_, va)| same(va, v)))
+        }
         _ => false,
     }
 }
@@ -121,11 +150,14 @@ fn surrogate_escapes_read_as_go_does() {
 fn decode_never_panics_on_bytes() {
     let g = gens::frequency([
         (1, gens::bytes_len(0..=24)),
-        (3, gens::tuple((token_soup(), string_body_bytes())).map(|(s, b)| {
-            let mut v = s.into_bytes();
-            v.extend(b);
-            v
-        })),
+        (
+            3,
+            gens::tuple((token_soup(), string_body_bytes())).map(|(s, b)| {
+                let mut v = s.into_bytes();
+                v.extend(b);
+                v
+            }),
+        ),
     ]);
     property(g, |_cx, data| {
         let r = gojsondecode::decode(&data, |v| Ok(format!("{v:?}")));

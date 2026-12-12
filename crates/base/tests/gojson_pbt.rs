@@ -36,7 +36,27 @@ impl J {
 
 fn tricky_char() -> Gen<char> {
     gens::frequency([
-        (3, gens::constant_from(['<', '>', '&', '\u{2028}', '\u{2029}', '"', '\\', '\n', '\u{1}', '\u{7f}', '\u{8}', '\u{c}', 'a', '/', '\u{fffd}', '\u{1f600}'])),
+        (
+            3,
+            gens::constant_from([
+                '<',
+                '>',
+                '&',
+                '\u{2028}',
+                '\u{2029}',
+                '"',
+                '\\',
+                '\n',
+                '\u{1}',
+                '\u{7f}',
+                '\u{8}',
+                '\u{c}',
+                'a',
+                '/',
+                '\u{fffd}',
+                '\u{1f600}',
+            ]),
+        ),
         (1, gens::char()),
     ])
 }
@@ -50,7 +70,23 @@ fn finite_f64() -> Gen<f64> {
         (2, gens::u64_range(0..=u64::MAX).map(f64::from_bits).filter(|f| f.is_finite())),
         (
             2,
-            gens::constant_from([0.0, -0.0, 1e21, 1e-6, 9.999999999999999e20, 1e21 - 65536.0, 9.99999999999e-7, 1e-7, 5e-324, f64::MAX, f64::MIN_POSITIVE, 0.1, 100.0, 123456789.0, 1e20]),
+            gens::constant_from([
+                0.0,
+                -0.0,
+                1e21,
+                1e-6,
+                9.999999999999999e20,
+                1e21 - 65536.0,
+                9.99999999999e-7,
+                1e-7,
+                5e-324,
+                f64::MAX,
+                f64::MIN_POSITIVE,
+                0.1,
+                100.0,
+                123456789.0,
+                1e20,
+            ]),
         ),
         (1, gens::f64_range(-1e25..=1e25)),
     ])
@@ -65,10 +101,7 @@ fn json() -> Gen<J> {
         tricky_string().map(J::Str),
     ]);
     gens::recursive(leaf, |inner| {
-        gens::one_of([
-            gens::vec(inner.clone(), 0..=3).map(J::Arr),
-            gens::btree_map(tricky_string(), inner, 0..=3).map(J::Obj),
-        ])
+        gens::one_of([gens::vec(inner.clone(), 0..=3).map(J::Arr), gens::btree_map(tricky_string(), inner, 0..=3).map(J::Obj)])
     })
 }
 
@@ -151,13 +184,9 @@ fn go_expect_f64(f: f64) -> String {
         return format!("{f}");
     }
     let e = format!("{f:e}");
-    let (m, exp) = e.split_once('e').unwrap();
-    let n: i32 = exp.parse().unwrap();
-    if n < 0 {
-        format!("{m}e-{}", -n)
-    } else {
-        format!("{m}e+{n:02}")
-    }
+    let (m, exp) = e.split_once('e').expect("ok");
+    let n: i32 = exp.parse().expect("ok");
+    if n < 0 { format!("{m}e-{}", -n) } else { format!("{m}e+{n:02}") }
 }
 
 fn go_expect_f32(f: f32) -> String {
@@ -166,13 +195,9 @@ fn go_expect_f32(f: f32) -> String {
         return format!("{f}");
     }
     let e = format!("{f:e}");
-    let (m, exp) = e.split_once('e').unwrap();
-    let n: i32 = exp.parse().unwrap();
-    if n < 0 {
-        format!("{m}e-{}", -n)
-    } else {
-        format!("{m}e+{n:02}")
-    }
+    let (m, exp) = e.split_once('e').expect("ok");
+    let n: i32 = exp.parse().expect("ok");
+    if n < 0 { format!("{m}e-{}", -n) } else { format!("{m}e+{n:02}") }
 }
 
 fn same_but_tie(out: &str, want: &str) -> bool {
@@ -181,7 +206,7 @@ fn same_but_tie(out: &str, want: &str) -> bool {
     }
     let (o, w) = (out.as_bytes(), want.as_bytes());
     o.len() == w.len() && o.iter().zip(w).filter(|(a, b)| a != b).count() == 1 && {
-        let i = o.iter().zip(w).position(|(a, b)| a != b).unwrap();
+        let i = o.iter().zip(w).position(|(a, b)| a != b).expect("ok");
         // the differing digit is the last significant one
         o[i + 1..].iter().all(|c| !c.is_ascii_digit() || o[i + 1..].contains(&b'e')) && (o[i] as i32 - w[i] as i32).abs() == 1
     }
@@ -236,13 +261,13 @@ fn strip_ws_outside_strings(s: &str) -> String {
 fn indent_is_compact_plus_whitespace() {
     property(json(), |_cx, j| {
         let v = j.to_sj();
-        let compact = String::from_utf8(gojson::to_vec(&v).unwrap()).unwrap();
-        let indent = String::from_utf8(gojson::to_vec_indent(&v).unwrap()).unwrap();
+        let compact = String::from_utf8(gojson::to_vec(&v).expect("ok")).expect("ok");
+        let indent = String::from_utf8(gojson::to_vec_indent(&v).expect("ok")).expect("ok");
         prop_assert_eq!(strip_ws_outside_strings(&indent), compact);
         // Go's MarshalIndent: no trailing space on any line, empty containers kept on one line.
         prop_assert!(indent.lines().all(|l| !l.ends_with(' ')), "{indent}");
         let mut buf = Vec::new();
-        gojson::to_writer_encoder(&mut buf, &v, Layout::Compact).unwrap();
+        gojson::to_writer_encoder(&mut buf, &v, Layout::Compact).expect("ok");
         prop_assert_eq!(buf, format!("{compact}\n").into_bytes());
     })
     .check();

@@ -1,6 +1,6 @@
 //! anomaly: the EWMA z-score detector.
 use spectra_base::gojson::GoTime;
-use spectra_store::anomaly::{detect, Point, Series};
+use spectra_store::anomaly::{Point, Series, detect};
 use tear_pbt::prelude::*;
 
 fn at(secs: i64) -> GoTime {
@@ -26,9 +26,9 @@ fn findings_respect_threshold_guard_and_order() {
         for f in &out {
             prop_assert!(f.z.abs() >= thr && f.std_dev > 0.0, "{f:?}");
             prop_assert!(f.samples >= min, "{f:?}");
-            let s = ss.iter().find(|s| s.key == f.key).unwrap();
+            let s = ss.iter().find(|s| s.key == f.key).expect("ok");
             prop_assert_eq!(f.samples as usize, s.points.len() - 1);
-            prop_assert_eq!(f.latest, s.points.last().unwrap().value);
+            prop_assert_eq!(f.latest, s.points.last().expect("ok").value);
             prop_assert!(f.z.is_finite() && f.mean.is_finite(), "{f:?}");
         }
         prop_assert!(out.windows(2).all(|w| w[0].z.abs() >= w[1].z.abs()));

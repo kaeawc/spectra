@@ -1,5 +1,5 @@
 //! hostcpu: /proc/stat parsing and the tick-delta split.
-use spectra_host::hostcpu::{between, parse_proc_stat, Ticks};
+use spectra_host::hostcpu::{Ticks, between, parse_proc_stat};
 use tear_pbt::prelude::*;
 
 fn ticks_gen(max: u64) -> Gen<Ticks> {

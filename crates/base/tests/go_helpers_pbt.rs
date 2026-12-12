@@ -66,10 +66,7 @@ fn duration_format_shape_matches_go_string_rules() {
 }
 
 fn dur_text() -> Gen<String> {
-    gens::string_of(
-        gens::constant_from(['0', '1', '9', '.', '-', '+', 'h', 'm', 's', 'n', 'u', '\u{b5}', '\u{3bc}', 'e', ' ']),
-        0..=12,
-    )
+    gens::string_of(gens::constant_from(['0', '1', '9', '.', '-', '+', 'h', 'm', 's', 'n', 'u', '\u{b5}', '\u{3bc}', 'e', ' ']), 0..=12)
 }
 
 #[tear_pbt::test]
@@ -120,10 +117,7 @@ fn check_round(d: i64, m: i64) {
 
 #[tear_pbt::test]
 fn duration_round_is_nearest_multiple() {
-    let m = gens::frequency([
-        (3, gens::constant_from([1, 2, 3, 7, 10, US, MS, S, M, H])),
-        (1, gens::i64_range(-5..=(1 << 62))),
-    ]);
+    let m = gens::frequency([(3, gens::constant_from([1, 2, 3, 7, 10, US, MS, S, M, H])), (1, gens::i64_range(-5..=(1 << 62)))]);
     property((dur(), m), |_cx, (d, m)| check_round(d, m)).runs(2000).check();
 }
 
@@ -133,8 +127,7 @@ fn duration_round_is_nearest_multiple() {
 // as uint64 precisely to avoid this. Today's callers pass m = 1s/1m/1h, so it is latent.
 #[tear_pbt::test]
 fn duration_round_huge_multiple() {
-    property((dur(), gens::i64_range((1 << 62)..=i64::MAX)), |_cx, (d, m)| check_round(d, m))
-        .check();
+    property((dur(), gens::i64_range((1 << 62)..=i64::MAX)), |_cx, (d, m)| check_round(d, m)).check();
 }
 
 // ---------- goquote ----------
@@ -186,8 +179,29 @@ fn tricky_string() -> Gen<String> {
             3,
             gens::string_of(
                 gens::constant_from([
-                    'a', '"', '\'', '\\', '\n', '\t', '\0', '\u{7}', '\u{7f}', '\u{80}', '\u{85}', '\u{a0}', '\u{ad}', '\u{e9}',
-                    '\u{378}', '\u{2028}', '\u{feff}', '\u{fffd}', '\u{ffff}', '\u{10000}', '\u{1f600}', '\u{e0001}', '\u{10ffff}',
+                    'a',
+                    '"',
+                    '\'',
+                    '\\',
+                    '\n',
+                    '\t',
+                    '\0',
+                    '\u{7}',
+                    '\u{7f}',
+                    '\u{80}',
+                    '\u{85}',
+                    '\u{a0}',
+                    '\u{ad}',
+                    '\u{e9}',
+                    '\u{378}',
+                    '\u{2028}',
+                    '\u{feff}',
+                    '\u{fffd}',
+                    '\u{ffff}',
+                    '\u{10000}',
+                    '\u{1f600}',
+                    '\u{e0001}',
+                    '\u{10ffff}',
                 ]),
                 0..=8,
             ),
@@ -224,10 +238,7 @@ fn quote_rune_agrees_with_quote() {
 fn path() -> Gen<String> {
     gens::frequency([
         (4, gens::string_of(gens::constant_from(['a', 'b', '/', '.']), 0..=10)),
-        (
-            1,
-            gens::vec(gens::constant_from(["", ".", "..", "a", "b.c", "...", ".x"]), 0..=5).map(|v| v.join("/")),
-        ),
+        (1, gens::vec(gens::constant_from(["", ".", "..", "a", "b.c", "...", ".x"]), 0..=5).map(|v| v.join("/"))),
     ])
 }
 
@@ -351,8 +362,12 @@ fn size() -> Gen<u64> {
         (2, gens::u64_range(0..=5 * K * K * K)),
         (
             3,
-            gens::tuple((gens::constant_from([K, K * K, K * K * K, K * K * K * K]), gens::u64_range(0..=1100), gens::i64_range(-600..=600)))
-                .map(|(u, k, d)| (u * k).saturating_add_signed(d)),
+            gens::tuple((
+                gens::constant_from([K, K * K, K * K * K, K * K * K * K]),
+                gens::u64_range(0..=1100),
+                gens::i64_range(-600..=600),
+            ))
+            .map(|(u, k, d)| (u * k).saturating_add_signed(d)),
         ),
     ])
 }
@@ -393,4 +408,3 @@ fn iec_is_monotonic_and_close() {
     })
     .check();
 }
-

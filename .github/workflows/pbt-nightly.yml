@@ -1,0 +1,71 @@
+name: PBT nightly
+
+# Every tear-pbt property (the `*_pbt` test binaries, see docs/development/testing.md) at the
+# `nightly` profile: 1,000 cases each instead of the `pr` profile's 100, with fresh seeds. The same
+# properties run at the `pr` profile in every CI nextest run. Linux only. A failure prints its
+# replay command (`PBT_REPLAY=tpbt2_...`) in the job summary and uploads the saved failures.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Cases per property (PBT_MAX_RUNS); empty keeps the nightly profile's 1,000
+        required: false
+        default: ''
+
+concurrency:
+  group: pbt-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PBT_PROFILE: nightly
+  CARGO_TERM_COLOR: never
+
+jobs:
+  pbt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: pbt-nightly
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-nextest
+      - name: Run the properties
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if [ -n "$RUNS" ]; then export PBT_MAX_RUNS="$RUNS"; fi
+          ./scripts/cargo-cold-retry.sh cargo nextest run --locked --cargo-profile ci --profile ci \
+            --hide-progress-bar --no-tests=warn --no-fail-fast -E 'binary(/_pbt$/)' 2>&1 | tee pbt.log
+      - name: Print the replay commands
+        if: failure()
+        run: |
+          {
+            echo '### tear-pbt failures'
+            echo 'Replay one locally with `PBT_REPLAY=<token> cargo test -p <crate> --test <binary> <test>`:'
+            echo '```'
+            grep -E 'PBT_REPLAY=|tpbt2_|Minimal counterexample' pbt.log | sort -u | head -50
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: tear-failures
+          path: |
+            pbt.log
+            **/.tear-failures
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 30

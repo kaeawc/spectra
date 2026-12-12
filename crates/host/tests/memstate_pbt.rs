@@ -74,7 +74,9 @@ fn meminfo_round_trips() {
             if let Some(a) = avail {
                 text += &format!("MemAvailable:{sp}{a} kB\n");
             }
-            text += &format!("Buffers: {buffers} kB\nCached: {cached} kB\nSwapTotal: {swap_total} kB\nSwapFree: {swap_free} kB\nHugePages_Total: 0\n");
+            text += &format!(
+                "Buffers: {buffers} kB\nCached: {cached} kB\nSwapTotal: {swap_total} kB\nSwapFree: {swap_free} kB\nHugePages_Total: 0\n"
+            );
             let ms = parse_meminfo(text.as_bytes()).expect("MemTotal is set");
             cx.collect(if avail.is_some() { "MemAvailable" } else { "pre-3.14" });
             prop_assert_eq!(ms.physical_bytes, total * 1024);
@@ -100,18 +102,21 @@ fn meminfo_without_memtotal_is_an_error() {
 
 #[tear_pbt::test]
 fn xsw_usage_short_is_error_long_round_trips() {
-    property((gens::bytes(), gens::u64_range(0..=u64::MAX), gens::u64_range(0..=u64::MAX), gens::bool()), |_cx, (junk, total, used, enc)| {
-        if junk.len() < 28 {
-            prop_assert!(parse_xsw_usage(&junk).is_err());
-        }
-        let mut b = Vec::new();
-        b.extend_from_slice(&total.to_le_bytes());
-        b.extend_from_slice(&total.wrapping_sub(used).to_le_bytes());
-        b.extend_from_slice(&used.to_le_bytes());
-        b.extend_from_slice(&u32::from(enc).to_le_bytes());
-        b.extend_from_slice(&junk);
-        let s = parse_xsw_usage(&b).expect("28 bytes");
-        prop_assert_eq!((s.total_bytes, s.used_bytes, s.encrypted), (total, used, enc));
-    })
+    property(
+        (gens::bytes(), gens::u64_range(0..=u64::MAX), gens::u64_range(0..=u64::MAX), gens::bool()),
+        |_cx, (junk, total, used, enc)| {
+            if junk.len() < 28 {
+                prop_assert!(parse_xsw_usage(&junk).is_err());
+            }
+            let mut b = Vec::new();
+            b.extend_from_slice(&total.to_le_bytes());
+            b.extend_from_slice(&total.wrapping_sub(used).to_le_bytes());
+            b.extend_from_slice(&used.to_le_bytes());
+            b.extend_from_slice(&u32::from(enc).to_le_bytes());
+            b.extend_from_slice(&junk);
+            let s = parse_xsw_usage(&b).expect("28 bytes");
+            prop_assert_eq!((s.total_bytes, s.used_bytes, s.encrypted), (total, used, enc));
+        },
+    )
     .check();
 }
