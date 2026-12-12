@@ -47,6 +47,9 @@ tokio = { workspace = true, features = ["test-util"] }
 # never compile loom.
 [target.'cfg(spectra_loom)'.dev-dependencies]
 loom = { workspace = true }
+# Property tests (tests/*_pbt.rs): shrinking, replay tokens and saved failures under `cargo test`.
+tear-pbt = { workspace = true }
+
 
 [lints]
 workspace = true

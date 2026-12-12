@@ -913,6 +913,7 @@ dependencies = [
  "ryu",
  "serde",
  "serde_json",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -932,6 +933,7 @@ dependencies = [
  "serde",
  "serde_json",
  "spectra-contract",
+ "tear-pbt",
  "tokio",
 ]
 
@@ -942,6 +944,7 @@ dependencies = [
  "bolero",
  "ring",
  "sha2",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -973,6 +976,7 @@ dependencies = [
  "serde",
  "serde_json",
  "spectra-contract",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -983,6 +987,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -997,6 +1002,7 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -1013,6 +1019,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -1063,6 +1070,7 @@ dependencies = [
  "serde",
  "serde_json",
  "spectra-contract",
+ "tear-pbt",
  "x509-cert",
 ]
 
@@ -1075,6 +1083,7 @@ dependencies = [
  "serde",
  "serde_json",
  "spectra-contract",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -1105,6 +1114,7 @@ dependencies = [
  "saphyr-parser",
  "serde",
  "serde_json",
+ "tear-pbt",
 ]
 
 [[package]]
@@ -1131,6 +1141,7 @@ dependencies = [
  "sha2",
  "spectra-contract",
  "stringprep",
+ "tear-pbt",
  "tokio",
  "tokio-postgres",
  "tokio-rustls",
@@ -2103,6 +2114,35 @@ name = "target-lexicon"
 version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
+
+[[package]]
+name = "tear-pbt"
+version = "0.1.0"
+source = "git+https://github.com/anomalyco/tear?rev=695788dcfbdb1fefc7060e66b47790cad859880f#695788dcfbdb1fefc7060e66b47790cad859880f"
+dependencies = [
+ "serde_json",
+ "tear-pbt-core",
+ "tear-pbt-macros",
+]
+
+[[package]]
+name = "tear-pbt-core"
+version = "0.1.0"
+source = "git+https://github.com/anomalyco/tear?rev=695788dcfbdb1fefc7060e66b47790cad859880f#695788dcfbdb1fefc7060e66b47790cad859880f"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tear-pbt-macros"
+version = "0.1.0"
+source = "git+https://github.com/anomalyco/tear?rev=695788dcfbdb1fefc7060e66b47790cad859880f#695788dcfbdb1fefc7060e66b47790cad859880f"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "tempfile"

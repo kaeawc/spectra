@@ -14,3 +14,7 @@ helper-vm-results
 
 # bolero fuzz corpora and crashes (scripts/fuzz.sh); the seeds come from committed fixtures.
 __fuzz__/
+
+# tear-pbt saved failures (replayed first on the next run; see docs/development/testing.md).
+/.tear-failures/
+**/.tear-failures/

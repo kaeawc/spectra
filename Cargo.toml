@@ -92,6 +92,10 @@ sha2 = { version = "0.11", default-features = false }
 # SASLprep of SCRAM-SHA-256 passwords (RFC 4013), as Go's MongoDB driver does; already in the lock
 # through postgres-protocol.
 stringprep = { version = "0.1", default-features = false }
+# Property tests (`tests/*_pbt.rs` in the library crates; dev-dependency only, never shipped). Not on
+# crates.io, so a git source pinned to a rev, not a branch; `[sources] allow-git` in deny.toml names the
+# repository. Owner-approved in chat 2026-12-07 (#1288).
+tear-pbt = { git = "https://github.com/anomalyco/tear", rev = "695788dcfbdb1fefc7060e66b47790cad859880f", default-features = false }
 # The per-user daemon's socket server (crates/daemon only): Unix listener, per-connection tasks,
 # timers and SIGTERM. Elsewhere only crates/store's `db` feature uses it, as the current-thread
 # runtime tokio-postgres needs.
