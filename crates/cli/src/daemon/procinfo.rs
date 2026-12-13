@@ -154,7 +154,7 @@ mod tests {
             },
         );
         runner.on(
-            Box::new(|c| c.name == "systemctl" && c.args.first().map(String::as_str) == Some("--property=Id,LoadState,MainPID,ExecMainStatus,FragmentPath,Restart,UnitFileState,ExecStart,Unit,TimersCalendar,TimersMonotonic")),
+            Box::new(|c| c.name == "systemctl" && c.args.first().map(String::as_str) == Some("show") && c.args.get(1).map(String::as_str) == Some("--property=Id,LoadState,MainPID,ExecMainStatus,FragmentPath,Restart,UnitFileState,ExecStart,Unit,TimersCalendar,TimersMonotonic")),
             Output { stdout: b"Id=ssh.service\nLoadState=loaded\nMainPID=812\nUnitFileState=enabled\n".to_vec(), ..Output::default() },
         );
         let ctx = Ctx { os: Kind::Linux, runner: runner.clone(), ..Ctx::system("test") };

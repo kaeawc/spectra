@@ -56,7 +56,7 @@ fn system_runner() -> FakeRunner {
     let runner = FakeRunner::new();
     runner.on_stdout(match_prefix(SYSTEMCTL, &["list-units"]), LIST_UNITS);
     runner.on_stdout(match_prefix(SYSTEMCTL, &["list-unit-files"]), LIST_UNIT_FILES);
-    runner.on_stdout(match_prefix(SYSTEMCTL, &[SHOW_PROPERTIES]), SHOW);
+    runner.on_stdout(match_prefix(SYSTEMCTL, &["show", SHOW_PROPERTIES]), SHOW);
     runner
 }
 
@@ -89,10 +89,19 @@ fn services_map_to_jobs_with_their_timers() {
     assert!(ssh.run_at_load && ssh.keep_alive && !ssh.on_demand, "{ssh:?}");
     assert!(!ssh.plist_mtime.is_zero(), "the unit file's time is read through the filesystem seam");
     assert_eq!(inv.collected_at, GoTime::utc(now()));
+}
 
+#[test]
+fn one_show_call_names_the_listed_units_after_its_verb() {
+    let fs = MemFs::new();
+    let runner = system_runner();
+    let tz = TimeZone::UTC;
+    let deps = Deps { fs: &fs, runner: &runner, tz: &tz, now: now() };
+    let _ = crate::services::list(&deps, &linux("system"));
     let calls = runner.calls();
     assert_eq!(calls.len(), 3, "{calls:?}");
     let show = &calls[2].args;
+    assert_eq!(show[..2], ["show", SHOW_PROPERTIES], "systemctl's verb comes first: {show:?}");
     assert_eq!(&show[show.len() - 3..], ["backup.timer", "ghost.service", "ssh.service"], "sorted names, templates and sockets left out");
 }
 
@@ -102,7 +111,10 @@ fn user_and_all_domains_ask_the_user_manager() {
     let runner = system_runner();
     runner.on_stdout(match_prefix(SYSTEMCTL, &["--user", "list-units"]), r#"[{"unit":"pipewire.service"}]"#);
     runner.on_stdout(match_prefix(SYSTEMCTL, &["--user", "list-unit-files"]), "[]");
-    runner.on_stdout(match_prefix(SYSTEMCTL, &["--user", SHOW_PROPERTIES]), "Id=pipewire.service\nMainPID=1500\nUnitFileState=disabled\n");
+    runner.on_stdout(
+        match_prefix(SYSTEMCTL, &["--user", "show", SHOW_PROPERTIES]),
+        "Id=pipewire.service\nMainPID=1500\nUnitFileState=disabled\n",
+    );
     let tz = TimeZone::UTC;
     let deps = Deps { fs: &fs, runner: &runner, tz: &tz, now: now() };
 
@@ -160,10 +172,21 @@ fn show_blocks_split_on_blank_lines_and_keep_repeats() {
 }
 
 #[test]
-fn listings_that_do_not_decode_name_nothing() {
-    assert!(parse_list_units(b"not json").is_empty());
+fn listings_that_do_not_decode_name_no_units() {
+    assert!(parse_list_units(b"not json").iter().all(|n| !is_listed_unit(n)));
     assert!(parse_list_unit_files(b"").is_empty());
     assert_eq!(parse_list_unit_files(br#"[{"unit_file":"/etc/systemd/system/x.service"}]"#), ["x.service"]);
+}
+
+#[test]
+fn listings_printed_as_tables_still_name_units() {
+    // systemd 247 (Debian 11) prints its table whatever --output says.
+    let units = b"  UNIT                 LOAD   ACTIVE SUB     DESCRIPTION\n\xe2\x97\x8f docker.service       loaded failed failed  Docker\n  ssh.service          loaded active running OpenBSD Secure Shell server\n\nLOAD   = Reflects whether the unit definition was properly loaded.\n2 loaded units listed.\n";
+    let names: Vec<String> = parse_list_units(units).into_iter().filter(|n| is_listed_unit(n)).collect();
+    assert_eq!(names, ["docker.service", "ssh.service"]);
+    let files = b"UNIT FILE          STATE    VENDOR PRESET\ncron.service       enabled  enabled\napt-daily.timer    enabled  enabled\n\n2 unit files listed.\n";
+    let names: Vec<String> = parse_list_unit_files(files).into_iter().filter(|n| is_listed_unit(n)).collect();
+    assert_eq!(names, ["cron.service", "apt-daily.timer"]);
 }
 
 #[test]

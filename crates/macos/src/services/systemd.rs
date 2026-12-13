@@ -2,8 +2,8 @@
 //! `launchctl` and the job plists produce on macOS.
 //!
 //! The unit names come from `systemctl list-units --all` (loaded units) and `list-unit-files`
-//! (installed ones), both as JSON; one `systemctl show` over the services and timers among them
-//! supplies the rest. `--user` selects the user manager; `all` reads both managers.
+//! (installed ones), both as JSON (or their table, which systemd before 248 prints instead); one
+//! `systemctl show` over the services and timers among them supplies the rest. `--user` selects the user manager; `all` reads both managers.
 //!
 //! A service maps as follows: the unit name is the label, `MainPID` the pid, `ExecMainStatus`
 //! the last exit status, `FragmentPath` (and its modification time) the plist path. A
@@ -68,7 +68,7 @@ fn scope_jobs(deps: &Deps<'_>, scope: &str) -> Vec<LaunchJob> {
         return Vec::new();
     }
     let mut args = scope_args(scope);
-    args.extend([SHOW_PROPERTIES.to_string(), "--no-pager".into(), "--".into()]);
+    args.extend(["show".to_string(), SHOW_PROPERTIES.into(), "--no-pager".into(), "--".into()]);
     args.extend(names);
     let Ok(out) = proc::output(deps.runner, &Cmd::new(SYSTEMCTL, args)) else {
         return Vec::new();
@@ -106,15 +106,29 @@ fn is_listed_unit(name: &str) -> bool {
 /// The unit names in `systemctl list-units --output=json`; output that does not decode names
 /// none.
 pub fn parse_list_units(data: &[u8]) -> Vec<String> {
-    serde_json::from_slice::<Vec<UnitRow>>(data).map(|rows| rows.into_iter().map(|r| r.unit).collect()).unwrap_or_default()
+    match serde_json::from_slice::<Vec<UnitRow>>(data) {
+        Ok(rows) => rows.into_iter().map(|r| r.unit).collect(),
+        Err(_) => table_unit_names(data),
+    }
 }
 
 /// The unit names in `systemctl list-unit-files --output=json` (the base name, should a row
 /// hold a path).
 pub fn parse_list_unit_files(data: &[u8]) -> Vec<String> {
-    serde_json::from_slice::<Vec<UnitFileRow>>(data)
-        .map(|rows| rows.into_iter().map(|r| r.unit_file.rsplit('/').next().unwrap_or_default().to_string()).collect())
-        .unwrap_or_default()
+    match serde_json::from_slice::<Vec<UnitFileRow>>(data) {
+        Ok(rows) => rows.into_iter().map(|r| r.unit_file.rsplit('/').next().unwrap_or_default().to_string()).collect(),
+        Err(_) => table_unit_names(data),
+    }
+}
+
+/// The first column of a listing printed as a table: systemd before 248 ignores `--output=json`
+/// for `list-units` and `list-unit-files`. A leading state marker (`●`, `*`) is skipped; header
+/// and legend words are dropped later, as they are not service or timer names.
+fn table_unit_names(data: &[u8]) -> Vec<String> {
+    String::from_utf8_lossy(data)
+        .lines()
+        .filter_map(|line| line.split_whitespace().find(|w| !matches!(*w, "●" | "*")).map(String::from))
+        .collect()
 }
 
 /// Splits `systemctl show` output into one property map per unit: blocks are separated by a
