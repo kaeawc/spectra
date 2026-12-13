@@ -3,7 +3,7 @@
     "idempotentHint": false,
     "readOnlyHint": true
   },
-  "description": "Install/update history (macOS) and install log (install.log; on Linux the dpkg, dnf or pacman log, the default there). Ask: \"When was the last OS update?\"",
+  "description": "Install/update history (macOS only, the default there) and install log (install.log; on Linux the dpkg, dnf or pacman log, the default there). Ask: \"When was the last OS update?\"",
   "inputSchema": {
     "properties": {
       "grep": {
@@ -15,7 +15,6 @@
         "type": "integer"
       },
       "operation": {
-        "default": "history",
         "enum": [
           "history",
           "log"
