@@ -30,7 +30,7 @@ fn darwin_only_tools_are_sorted_listed_and_gated() {
 fn linux_lists_every_tool_but_the_macos_only_ones() {
     assert_eq!(tool_names_for(Kind::Darwin), tool_names());
     let linux = tool_names_for(Kind::Linux);
-    let want: Vec<&String> = tool_names().iter().filter(|n| !["inspect_app", "timemachine", "updates"].contains(&n.as_str())).collect();
+    let want: Vec<&String> = tool_names().iter().filter(|n| !["inspect_app", "timemachine"].contains(&n.as_str())).collect();
     assert_eq!(linux.iter().collect::<Vec<_>>(), want);
     let listed: Vec<serde_json::Value> = serde_json::from_str(tools_for(Kind::Linux).get()).expect("json");
     let names: Vec<&str> = listed.iter().map(|t| t["name"].as_str().expect("name")).collect();

@@ -1,5 +1,5 @@
 //! `logs` (a bounded unified-log or journal query) and `updates` (macOS install history and install-log
-//! entries): Go's `toolLogs` and `toolUpdates`.
+//! entries, or the package manager's log on Linux): Go's `toolLogs` and `toolUpdates`.
 
 use serde_json::value::RawValue;
 use spectra_base::gojson::{GoDuration, GoTime};
@@ -74,6 +74,8 @@ fn updates(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         Err(e) => return tool_error(e),
     };
     match a.string("operation").as_str() {
+        // On Linux there is no install history: the log is what the tool reads by default.
+        "" if d.os() == Kind::Linux => install_log(d, &a.string("process"), &a.string("grep"), a.int("max_lines")),
         "history" | "" => history(d),
         "log" => install_log(d, &a.string("process"), &a.string("grep"), a.int("max_lines")),
         other => tool_error(format!("unknown updates operation: {other}")),
@@ -102,11 +104,20 @@ fn history(d: &Deps) -> ToolResult {
 /// `updates.QueryInstallLog`: no look-back window, unlike `spectra updates`, which defaults to
 /// 30 days.
 fn install_log(d: &Deps, process: &str, grep: &str, max_lines: i64) -> ToolResult {
-    let q = updates::Query { os: d.os(), process: process.to_string(), grep: grep.to_string(), max_lines, ..updates::Query::default() };
+    let q = updates::Query {
+        os: d.os(),
+        process: process.to_string(),
+        grep: grep.to_string(),
+        max_lines,
+        tz: Some(d.cli.tz.clone()),
+        ..updates::Query::default()
+    };
     match updates::query_install_log(d.cli.fs.as_ref(), &q) {
+        Ok(result) if d.os() == Kind::Linux => d.envelope("queried package manager log", Some(&result)),
         Ok(result) => d.envelope("queried macOS install log", Some(&result)),
         Err(LogError::Unsupported(u)) => unsupported(&u, ""),
         Err(LogError::NeedsFullDiskAccess) => tool_error("needs full disk access"),
+        Err(LogError::Denied(path)) => tool_error(format!("read {path}: permission denied ({})", updates::LINUX_DENIED_REMEDIATION)),
     }
 }
 

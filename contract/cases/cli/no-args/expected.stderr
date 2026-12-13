@@ -26,7 +26,7 @@ Subcommands:
   services   Show launchd jobs or systemd services
   startup    List what launches at login or boot; disable or enable user launch agents [macOS only]
   logs       Run bounded unified log queries
-  updates    Show macOS install/update log entries [macOS only]
+  updates    Show install/update log entries
   system     Show system resource limits and saturation
   load       Admit, hold or back off a new job from load and memory, with per-worktree attribution
   uninstall  Plan (read-only) and apply a conservative app uninstall that moves only your own files to the Trash [macOS only]
