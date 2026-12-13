@@ -41,11 +41,8 @@ pub const CAPABILITIES: &str = r#"{"completions":{},"prompts":{},"resources":{"s
 /// The tools that stand for a CLI command, sorted by tool, one per line: each is listed off macOS
 /// only while its command runs there, so it follows the command's descriptor (a Linux backend that
 /// drops the command's macOS-only gate lists the tool too).
-pub const DARWIN_ONLY_TOOLS: &[(&str, &Command)] = &[
-    ("inspect_app", &spectra_cli::inspect::COMMAND),
-    ("timemachine", &spectra_cli::timemachine::COMMAND),
-    ("updates", &spectra_cli::updates::COMMAND),
-];
+pub const DARWIN_ONLY_TOOLS: &[(&str, &Command)] =
+    &[("inspect_app", &spectra_cli::inspect::COMMAND), ("timemachine", &spectra_cli::timemachine::COMMAND)];
 
 struct Surface {
     tools: Box<RawValue>,

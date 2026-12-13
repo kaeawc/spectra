@@ -84,11 +84,13 @@ fn collect_history_uses_runner_once() {
     assert_eq!(collect(Kind::Darwin, &failing, GoTime::zero()).err().as_deref(), Some("exit status 1"));
 }
 
-// Go: TestQueryInstallLogUnsupportedOffDarwin.
+// Go: TestQueryInstallLogUnsupportedOffDarwin. Linux reads its package managers' logs now
+// (#1028), so with none there it finds nothing rather than refusing.
 #[test]
-fn query_install_log_unsupported_off_darwin() {
+fn query_install_log_on_linux_reads_no_install_log() {
     let fs = MemFs::new();
-    assert!(matches!(query_install_log(&fs, &Query { os: Kind::Linux, ..Query::default() }), Err(LogError::Unsupported(_))));
+    fs.file(INSTALL_LOG, "2026-05-01 10:00:00-05 mac installd[1]: PackageKit: Installed x\n");
+    assert_eq!(query_install_log(&fs, &Query { os: Kind::Linux, ..Query::default() }), Ok(LogResult::default()));
 }
 
 // Go: TestParseInstallLogLine.

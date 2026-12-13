@@ -1,6 +1,7 @@
 //! macOS installs and updates (Go's `internal/updates`): `/var/log/install.log` and its rotated
 //! `install.log.N.gz` copies, read through [`spectra_base::fs::Fs`], and `system_profiler`'s
-//! install history, run through [`spectra_base::proc::Runner`]. macOS only.
+//! install history, run through [`spectra_base::proc::Runner`]. On Linux, the install log is
+//! the package manager's log instead ([`linux`]); the install history stays macOS-only.
 
 use crate::gostrings::go_to_lower;
 use std::io::Read;
@@ -84,8 +85,11 @@ pub struct Query {
     pub grep: String,
     /// 0 or less is 5000.
     pub max_lines: i64,
-    /// The files to read; empty is `/var/log/install.log` and `install.log.*.gz`.
+    /// The files to read; empty is `/var/log/install.log` and `install.log.*.gz` on macOS, the
+    /// package managers' logs on Linux.
     pub paths: Vec<String>,
+    /// Places Linux log times that carry no offset (dpkg's); `None` is UTC.
+    pub tz: Option<jiff::tz::TimeZone>,
 }
 
 /// The install-log entries (Go's `updates.Result`).
@@ -129,7 +133,12 @@ pub enum LogError {
     Unsupported(Unsupported),
     /// A log file was denied (Go's `ErrNeedsFullDiskAccess`).
     NeedsFullDiskAccess,
+    /// A Linux package-manager log was denied: the path.
+    Denied(String),
 }
+
+/// What to tell someone whose Linux package log was denied.
+pub const LINUX_DENIED_REMEDIATION: &str = "run as root, or as a member of the adm group";
 
 /// Reads install history from `system_profiler -xml SPInstallHistoryDataType` (Go's
 /// `updates.Collect`). `Err` is Go's error text; a non-zero exit is `exit status N`, as Go's
@@ -260,25 +269,31 @@ pub fn filter_history(history: &InstallHistory, q: &HistoryQuery) -> Result<Inst
 }
 
 /// The install-log entries `q` matches, oldest first unless truncated (Go's
-/// `QueryInstallLog`). Files that cannot be read are skipped; a denied one stops the read.
+/// `QueryInstallLog`). Files that cannot be read are skipped; a denied one stops the read. On
+/// Linux it reads the package managers' logs ([`linux`]).
 pub fn query_install_log(fs: &dyn Fs, q: &Query) -> Result<LogResult, LogError> {
     let os = q.os.resolve();
-    if os != Kind::Darwin {
-        return Err(LogError::Unsupported(Unsupported::new("macOS install log", os)));
-    }
+    let utc = jiff::tz::TimeZone::UTC;
+    let tz = q.tz.as_ref().unwrap_or(&utc);
+    let format = match os {
+        Kind::Darwin => LogFormat::Darwin,
+        Kind::Linux => LogFormat::Linux(tz),
+        Kind::Unknown => return Err(LogError::Unsupported(Unsupported::new("macOS install log", os))),
+    };
     let max = if q.max_lines <= 0 { DEFAULT_MAX_LINES } else { q.max_lines };
     let max = usize::try_from(max).unwrap_or(usize::MAX);
-    let paths = if q.paths.is_empty() { default_install_log_paths(fs) } else { q.paths.clone() };
+    let paths = if q.paths.is_empty() { format.default_paths(fs) } else { q.paths.clone() };
     let mut result = LogResult::default();
     for path in &paths {
         let lines = match read_install_log_file(fs, path) {
             Ok(l) => l,
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && os == Kind::Linux => return Err(LogError::Denied(path.clone())),
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => return Err(LogError::NeedsFullDiskAccess),
             Err(_) => continue,
         };
         result.files_read.get_or_insert_with(Vec::new).push(path.clone());
         for line in lines {
-            let Some(entry) = parse_install_log_line(&line) else { continue };
+            let Some(entry) = format.parse(&line) else { continue };
             if !matches_query(&entry, q) {
                 continue;
             }
@@ -294,6 +309,29 @@ pub fn query_install_log(fs: &dyn Fs, q: &Query) -> Result<LogResult, LogError> 
         gosort::slice(entries, |a, b| a.timestamp.instant < b.timestamp.instant);
     }
     Ok(result)
+}
+
+/// Which install log an OS keeps.
+enum LogFormat<'a> {
+    Darwin,
+    /// The package managers' logs; the zone places dpkg's offset-less times.
+    Linux(&'a jiff::tz::TimeZone),
+}
+
+impl LogFormat<'_> {
+    fn default_paths(&self, fs: &dyn Fs) -> Vec<String> {
+        match self {
+            LogFormat::Darwin => default_install_log_paths(fs),
+            LogFormat::Linux(_) => linux::default_paths(fs),
+        }
+    }
+
+    fn parse(&self, line: &str) -> Option<InstallLogEntry> {
+        match self {
+            LogFormat::Darwin => parse_install_log_line(line),
+            LogFormat::Linux(tz) => linux::parse_line(line, tz),
+        }
+    }
 }
 
 /// `/var/log/install.log`, then `filepath.Glob("/var/log/install.log.*.gz")` sorted.
@@ -424,6 +462,8 @@ pub fn parse_os_controller_transition(line: &str) -> Option<OsControllerTransiti
     let at = parse_install_log_line(line).map(|e| e.timestamp).unwrap_or_default();
     Some(OsControllerTransition { previous_label: previous, current_label: current, at })
 }
+
+pub mod linux;
 
 #[cfg(test)]
 mod tests;

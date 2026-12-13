@@ -1,0 +1,48 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/var",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/dpkg.log",
+      "type": "file",
+      "size": 495,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/dpkg.log.1",
+      "type": "file",
+      "size": 147,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/var/log/dpkg.log.2.gz",
+      "type": "file",
+      "size": 85,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    }
+  ]
+}

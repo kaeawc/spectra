@@ -1,12 +1,14 @@
 //! `spectra updates` (`cmd/spectra/updates.go`): macOS install-log entries from
 //! `/var/log/install.log` and its rotated copies (through `ctx.fs`), or with `--history` the
-//! install history `system_profiler` reports (through `ctx.runner`). macOS only; the dispatch
-//! gate answers elsewhere.
+//! install history `system_profiler` reports (through `ctx.runner`). On Linux, the entries come
+//! from the dpkg, dnf or pacman log (`spectra_macos::updates::linux`) and `--history` is
+//! refused as unsupported.
 
 use std::io::{self, Write};
 
 use jiff::{SignedDuration, Timestamp};
 use spectra_base::gojson::{Encoder, GoDuration, GoTime};
+use spectra_base::hostos::{Kind, Unsupported};
 use spectra_macos::updates::{self, HistoryQuery, InstallHistory, LogError, LogResult, Query};
 
 use crate::api::{Cli, Ctx};
@@ -44,7 +46,14 @@ fn ago(now: Timestamp, d: GoDuration) -> Timestamp {
 pub fn collect(ctx: &Ctx, opts: &Options) -> Result<LogResult, LogError> {
     let now = ctx.clock.now();
     let since = if opts.since.0 > 0 { ago(now, opts.since) } else { ago(now, GoDuration(30 * 24 * 3_600_000_000_000)) };
-    let q = Query { os: ctx.os, since: Some(since), grep: opts.grep.clone(), max_lines: opts.max_lines, ..Query::default() };
+    let q = Query {
+        os: ctx.os,
+        since: Some(since),
+        grep: opts.grep.clone(),
+        max_lines: opts.max_lines,
+        tz: Some(ctx.tz.clone()),
+        ..Query::default()
+    };
     updates::query_install_log(ctx.fs.as_ref(), &q)
 }
 
@@ -65,8 +74,10 @@ pub fn collect_history(ctx: &Ctx, opts: &HistoryOptions) -> Result<InstallHistor
 }
 
 /// The `updates` command.
-pub const COMMAND: Command =
-    Command::new("updates", 200, "Show macOS install/update log entries", run).macos_only("macOS install history", "");
+pub const COMMAND: Command = Command::new("updates", 200, "Show install/update log entries", run);
+
+/// The hint `--history` gives off macOS.
+pub const LINUX_HISTORY_HINT: &str = "on Linux, spectra updates without --history lists the package manager's log";
 
 /// Go's `runUpdatesWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
@@ -81,6 +92,10 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         return 2;
     }
     let enc = Encoder { indent: true, escape_html: true };
+    if history.get() && cli.os.resolve() != Kind::Darwin {
+        let err = Unsupported::new("macOS install history", cli.os.resolve());
+        return crate::unsupported::report(cli, "updates", &err, LINUX_HISTORY_HINT, as_json.get());
+    }
     if history.get() {
         let opts = HistoryOptions { since: since.get(), source: source.get(), grep: grep.get() };
         return match collect_history(cli.ctx, &opts) {
@@ -102,6 +117,10 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     match collect(cli.ctx, &opts) {
         Err(LogError::NeedsFullDiskAccess) => {
             let _ = writeln!(cli.stderr, "{}", updates::FULL_DISK_ACCESS_REMEDIATION);
+            1
+        }
+        Err(LogError::Denied(path)) => {
+            let _ = writeln!(cli.stderr, "spectra updates: read {path}: permission denied ({})", updates::LINUX_DENIED_REMEDIATION);
             1
         }
         Err(LogError::Unsupported(e)) => {

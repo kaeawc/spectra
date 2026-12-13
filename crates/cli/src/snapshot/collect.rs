@@ -360,8 +360,11 @@ impl Collectors for CtxCollectors<'_> {
 
     fn updates(&self) -> LogResult {
         let ctx = self.ctx;
-        let mut result =
-            updates::query_install_log(ctx.fs.as_ref(), &updates::Query { os: ctx.os, ..updates::Query::default() }).unwrap_or_default();
+        let mut result = updates::query_install_log(
+            ctx.fs.as_ref(),
+            &updates::Query { os: ctx.os, tz: Some(ctx.tz.clone()), ..updates::Query::default() },
+        )
+        .unwrap_or_default();
         if let Ok(history) = updates::collect(ctx.os, ctx.runner.as_ref(), self.local_now()) {
             result.history = history;
         }

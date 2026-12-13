@@ -3,7 +3,7 @@
     "idempotentHint": false,
     "readOnlyHint": true
   },
-  "description": "macOS only. Install/update history and install.log. Ask: \"When was the last OS update?\"",
+  "description": "Install/update history (macOS only, the default there) and install log (install.log; on Linux the dpkg, dnf or pacman log, the default there). Ask: \"When was the last OS update?\"",
   "inputSchema": {
     "properties": {
       "grep": {
@@ -11,11 +11,10 @@
         "type": "string"
       },
       "max_lines": {
-        "description": "Max install.log lines (log).",
+        "description": "Max log lines (log).",
         "type": "integer"
       },
       "operation": {
-        "default": "history",
         "enum": [
           "history",
           "log"

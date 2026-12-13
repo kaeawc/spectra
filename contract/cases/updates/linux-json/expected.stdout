@@ -1,7 +1,33 @@
 {
-  "command": "updates",
-  "error": "unsupported_platform",
-  "feature": "macOS install history",
-  "os": "linux",
-  "message": "macOS install history: unsupported on host OS (linux)"
+  "entries": [
+    {
+      "timestamp": "2026-11-02T12:00:00-06:00",
+      "process": "dpkg",
+      "message": "upgrade openssl:amd64 3.0.2-0ubuntu1.18 3.0.2-0ubuntu1.19"
+    },
+    {
+      "timestamp": "2026-11-20T08:14:03-06:00",
+      "process": "dpkg",
+      "message": "upgrade libc6:amd64 2.35-0ubuntu3.10 2.35-0ubuntu3.11"
+    },
+    {
+      "timestamp": "2026-11-21T17:40:11-06:00",
+      "process": "dpkg",
+      "message": "install htop:amd64 \u003cnone\u003e 3.0.5-7build2"
+    },
+    {
+      "timestamp": "2026-11-22T09:02:47-06:00",
+      "process": "dpkg",
+      "message": "remove nano:amd64 6.2-1 \u003cnone\u003e"
+    }
+  ],
+  "history": {
+    "entries": null,
+    "collected_at": "0001-01-01T00:00:00Z"
+  },
+  "files_read": [
+    "/var/log/dpkg.log",
+    "/var/log/dpkg.log.1",
+    "/var/log/dpkg.log.2.gz"
+  ]
 }

@@ -74,8 +74,8 @@ fn tools_list_on_linux_leaves_out_macos_only_tools() {
     assert_eq!(exit, 0);
     let golden = listed_tools(&case.expected_stdout());
     let want: Vec<&serde_json::Value> =
-        golden.iter().filter(|t| !["inspect_app", "timemachine", "updates"].contains(&t["name"].as_str().unwrap_or_default())).collect();
-    assert_eq!(want.len(), golden.len() - 3, "the golden lists the three macOS-only tools");
+        golden.iter().filter(|t| !["inspect_app", "timemachine"].contains(&t["name"].as_str().unwrap_or_default())).collect();
+    assert_eq!(want.len(), golden.len() - 2, "the golden lists the two macOS-only tools");
     let got = listed_tools(&got);
     assert_eq!(got.iter().collect::<Vec<_>>(), want);
 }
