@@ -196,6 +196,29 @@ fn the_darwin_sampler_still_runs_the_same_ps_commands() {
     assert_eq!(s.kinds.expect("kinds")["java"].count, 1);
 }
 
+#[test]
+fn the_darwin_sampler_reads_host_cpu_from_the_sys_seam() {
+    let runner = Arc::new(FakeRunner::new());
+    runner.on(match_exact("ps", &["-Ao", "pid=,ppid=,rss=,%cpu=,comm="]), Output::default());
+    // user, system, idle, nice: 30 + 10 busy ticks out of 100 over the window.
+    let ticks = [[100, 50, 800, 0], [120, 60, 860, 10]];
+    let sys = FixedSys { ncpu: 8, darwin_cpu_ticks: Arc::new(std::sync::Mutex::new(ticks.into())), ..FixedSys::default() };
+    let c = Collector::new(
+        Kind::Darwin,
+        runner,
+        Arc::new(FakeClock::new(now())),
+        proc_fs(&[], &[]),
+        Arc::new(sys),
+        Arc::new(Capture::new(Level::Debug)),
+    );
+    assert_eq!(c.collect(&CancelToken::new()).expect("collect").host_cpu_pct, None, "the first sample has no window");
+    assert_eq!(c.collect(&CancelToken::new()).expect("collect").host_cpu_pct, Some(40.0));
+    assert_eq!(c.collect(&CancelToken::new()).expect("collect").host_cpu_pct, None, "no ticks passed");
+    let none = collector(Kind::Darwin, Arc::new(FakeRunner::new()), proc_fs(&[], &[]));
+    none.collect(&CancelToken::new()).expect("collect");
+    assert_eq!(none.collect(&CancelToken::new()).expect("collect").host_cpu_pct, None, "a recorded host without ticks has none");
+}
+
 fn probe_service(kind: Kind, runner: Arc<FakeRunner>, fs: Arc<ProcFnFs>) -> (Arc<Service>, super::common::KeepAlive) {
     let (db, dir) = test_db();
     let svc = Service::new(ServiceOptions {

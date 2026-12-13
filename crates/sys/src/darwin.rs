@@ -111,6 +111,23 @@ pub fn vm_statistics64() -> Result<VmStatistics64, i32> {
     Ok(unsafe { stats.assume_init() })
 }
 
+/// Reads the host's `host_statistics(HOST_CPU_LOAD_INFO)` ticks since boot, summed over every
+/// logical core, indexed by `CPU_STATE_USER`, `_SYSTEM`, `_IDLE` and `_NICE`. They are 32-bit
+/// and wrap. The error carries the Mach `kern_return_t`.
+// `mach_host_self` is deprecated in libc only; see `vm_statistics64`.
+#[allow(deprecated)]
+pub fn host_cpu_load_ticks() -> Result<[u32; 4], i32> {
+    let mut info = MaybeUninit::<libc::host_cpu_load_info>::zeroed();
+    let mut count = libc::HOST_CPU_LOAD_INFO_COUNT;
+    // SAFETY: as in `vm_statistics64`; `info` has room for HOST_CPU_LOAD_INFO_COUNT integers.
+    let kr = unsafe { libc::host_statistics(libc::mach_host_self(), libc::HOST_CPU_LOAD_INFO, info.as_mut_ptr().cast(), &mut count) };
+    if kr != libc::KERN_SUCCESS {
+        return Err(kr);
+    }
+    // SAFETY: the call succeeded and filled the struct, which holds only integers.
+    Ok(unsafe { info.assume_init() }.cpu_ticks)
+}
+
 /// Energy, wakeups, CPU time and disk I/O for one process (`proc_pid_rusage`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Rusage {
@@ -474,6 +491,8 @@ mod tests {
         assert!(swap.used <= swap.total);
         let vm = vm_statistics64().expect("host_statistics64");
         assert!(vm.free_count > 0 || vm.active_count > 0);
+        let ticks = host_cpu_load_ticks().expect("host_statistics");
+        assert!(ticks.iter().any(|&t| t > 0), "{ticks:?}");
         assert!(page_size() >= 4096);
     }
 

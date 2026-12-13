@@ -3,7 +3,8 @@
 //! long-lived process and can't overcount short ones.
 //!
 //! - Linux reads the aggregate `cpu` line of `/proc/stat`.
-//! - macOS has no backend yet and reads `None`.
+//! - macOS reads `host_statistics(HOST_CPU_LOAD_INFO)`, which the caller passes in through
+//!   [`from_mach`] and [`Sampler::observe`], so a recorded host never reads the live one.
 
 use std::path::Path;
 
@@ -59,7 +60,16 @@ pub fn parse_proc_stat(text: &str) -> Option<Ticks> {
     Some(Ticks { user, nice, system, idle, iowait, irq, softirq, steal })
 }
 
-/// The host's ticks now, or `None` where there is no backend or it couldn't be read.
+/// Mach's `HOST_CPU_LOAD_INFO` ticks, indexed user, system, idle, nice. Mach counts no iowait,
+/// irq, softirq or steal, so those read as zero. The counters are 32-bit and wrap; [`between`]
+/// drops the one window a wrap lands in, as it does a reset.
+pub fn from_mach(ticks: [u32; 4]) -> Ticks {
+    let [user, system, idle, nice] = ticks.map(u64::from);
+    Ticks { user, nice, system, idle, ..Ticks::default() }
+}
+
+/// The host's ticks now from `/proc/stat` (Linux), or `None` where it can't be read. macOS
+/// ticks come from [`from_mach`].
 pub fn read(os: Kind, fs: &dyn Fs) -> Option<Ticks> {
     match os.resolve() {
         Kind::Linux => {
@@ -112,7 +122,12 @@ impl Sampler {
     /// Reads the ticks and returns the split since the previous call. The first call, a failed
     /// read and a counter reset return `None`; the next call measures from the new sample.
     pub fn sample(&mut self, os: Kind, fs: &dyn Fs) -> Option<HostCpu> {
-        let Some(cur) = read(os, fs) else {
+        self.observe(read(os, fs))
+    }
+
+    /// [`Sampler::sample`] for ticks read elsewhere; `None` is a failed read.
+    pub fn observe(&mut self, cur: Option<Ticks>) -> Option<HostCpu> {
+        let Some(cur) = cur else {
             self.last = None;
             return None;
         };

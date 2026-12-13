@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use spectra_host::hostcpu::{self, Ticks};
+
 use super::model::LimitUsage;
 #[cfg(target_os = "macos")]
 use super::model::usage;
@@ -39,6 +41,10 @@ pub trait HostSys: Send + Sync {
     fn darwin_cwd(&self, pid: i64) -> Result<String, String>;
     /// `kern.maxprocperuid` and `kern.maxproc` (macOS); zero when unreadable.
     fn darwin_proc_limits(&self) -> (i64, i64);
+    /// The host's `HOST_CPU_LOAD_INFO` ticks (macOS). A recorded host has none unless given.
+    fn darwin_cpu_ticks(&self) -> Option<Ticks> {
+        None
+    }
     /// The memory page size in bytes, the unit of the `rss` field of `/proc/<pid>/stat` (Linux).
     /// A recorded host uses 4096.
     fn page_size(&self) -> u64 {
@@ -115,6 +121,11 @@ impl HostSys for RealSys {
     #[cfg(not(target_os = "macos"))]
     fn darwin_memory(&self) -> Result<(String, f64, f64), String> {
         Err(UNAVAILABLE.to_string())
+    }
+
+    #[cfg(target_os = "macos")]
+    fn darwin_cpu_ticks(&self) -> Option<Ticks> {
+        spectra_sys::darwin::host_cpu_load_ticks().ok().map(hostcpu::from_mach)
     }
 
     #[cfg(target_os = "macos")]
@@ -255,6 +266,9 @@ pub struct FixedSys {
     pub darwin_proc_limits: (i64, i64),
     /// Successive readings of this process's CPU time; the last repeats.
     pub cpu_nanos: std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<i64>>>,
+    /// Successive `HOST_CPU_LOAD_INFO` readings, as Mach's user, system, idle and nice ticks;
+    /// the last repeats, and none reads `None`.
+    pub darwin_cpu_ticks: std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<[u32; 4]>>>,
 }
 
 impl HostSys for FixedSys {
@@ -289,6 +303,12 @@ impl HostSys for FixedSys {
             1 => Ok(q[0]),
             _ => Ok(q.pop_front().unwrap_or(0)),
         }
+    }
+
+    fn darwin_cpu_ticks(&self) -> Option<Ticks> {
+        let mut q = self.darwin_cpu_ticks.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let t = if q.len() > 1 { q.pop_front() } else { q.front().copied() };
+        t.map(hostcpu::from_mach)
     }
 
     fn darwin_processes(&self) -> Result<Vec<SysProc>, String> {

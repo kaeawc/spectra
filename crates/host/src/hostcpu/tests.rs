@@ -73,10 +73,33 @@ fn a_failed_read_drops_the_baseline() {
 }
 
 #[test]
-fn darwin_has_no_backend_yet() {
+fn darwin_reads_no_proc_stat_its_ticks_come_through_observe() {
     let mut s = Sampler::default();
     let fs = stat("1 0 1 8 0 0 0 0");
     assert_eq!(read(Kind::Darwin, &fs), None);
     assert_eq!(s.sample(Kind::Darwin, &fs), None);
     assert_eq!(s.sample(Kind::Darwin, &fs), None);
+}
+
+#[test]
+fn mach_ticks_map_user_system_idle_nice() {
+    let t = from_mach([10, 20, 30, 4]);
+    assert_eq!(t, Ticks { user: 10, system: 20, idle: 30, nice: 4, ..Ticks::default() });
+    let mut s = Sampler::default();
+    assert_eq!(s.observe(Some(t)), None, "the first sample only baselines");
+    // Over the window: user 20 + nice 10, system 10, idle 60.
+    let c = s.observe(Some(from_mach([30, 30, 90, 14]))).expect("a reading");
+    assert!(close(c.user, 0.3) && close(c.system, 0.1) && close(c.idle, 0.6), "{c:?}");
+    assert_eq!(c.iowait, 0.0);
+}
+
+#[test]
+fn a_wrapped_mach_counter_skips_one_window() {
+    let mut s = Sampler::default();
+    s.observe(Some(from_mach([u32::MAX - 5, 0, 100, 0])));
+    assert_eq!(s.observe(Some(from_mach([5, 0, 110, 0]))), None, "user wrapped past u32::MAX");
+    let c = s.observe(Some(from_mach([15, 0, 120, 0]))).expect("a reading");
+    assert!(close(c.busy(), 0.5), "{c:?}");
+    assert_eq!(s.observe(None), None, "a failed read");
+    assert_eq!(s.observe(Some(from_mach([25, 0, 130, 0]))), None, "and the next read baselines again");
 }
