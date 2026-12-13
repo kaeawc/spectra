@@ -45,6 +45,11 @@ impl IpsTime {
         (self.secs, self.nsec) < (o.secs, o.nsec)
     }
 
+    /// The offset from UTC the time was written with, in seconds east.
+    pub fn offset_seconds(&self) -> i64 {
+        days_from_civil(self.year, self.month, self.day) * 86_400 + self.hour * 3600 + self.min * 60 + self.sec - self.secs
+    }
+
     /// `Format("2006-01-02 15:04")`.
     pub fn format_minute(&self) -> String {
         format!("{}-{:02}-{:02} {:02}:{:02}", go_year(self.year), self.month, self.day, self.hour, self.min)

@@ -174,6 +174,7 @@ fn timeline_fn(input: &Input, now: GoTime) -> TimelineFn {
                         _ => Severity::Info,
                     },
                     summary: e.summary.clone(),
+                    ref_: None,
                 })
                 .collect(),
         })
@@ -268,6 +269,7 @@ fn replay(case: &Case) {
             Ok(RawValue::from_string("{}".to_string()).expect("json"))
         })),
         timeline: Some(timeline),
+        timeline_range: None,
         snapshots: Some(Arc::new(Store { rows, error: input.store_error.clone(), snapshots })),
         snapshot_diff: Some(snapshot_diff),
         logger: None,

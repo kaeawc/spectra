@@ -98,6 +98,7 @@ impl Services for HostServices {
         daemoninventory::Service::new(daemoninventory::Options {
             toolchain: env.toolchain.clone(),
             timeline: env.timeline.clone(),
+            timeline_range: env.timeline_range.clone(),
             snapshots: Some(snapshots),
             snapshot_diff: env.snapshot_diff.clone(),
             logger: Some(Arc::clone(&env.logger)),
@@ -264,6 +265,7 @@ mod tests {
             gatekeeper_apps: None,
             gatekeeper_refresh: None,
             timeline: None,
+            timeline_range: None,
             snapshot_diff: None,
             profile: Default::default(),
             profile_create_perm: 0,

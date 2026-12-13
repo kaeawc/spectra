@@ -759,6 +759,32 @@ fn pragmas_and_default_path() {
 }
 
 #[test]
+fn scan_host_samples_visits_the_range_oldest_first_and_stops_when_asked() {
+    let db = open_test_db();
+    for (at, json) in
+        [("2026-01-01T09:59:59Z", "before"), ("2026-01-01T10:30:00Z", "b"), ("2026-01-01T10:00:00Z", "a"), ("2026-01-01T11:00:00Z", "c")]
+    {
+        db.save_host_sample(t(at), json.as_bytes()).expect("save");
+    }
+    let (from, until) = (t("2026-01-01T10:00:00Z"), t("2026-01-01T11:00:00Z"));
+    let mut seen = Vec::new();
+    db.scan_host_samples(from, until, &mut |at, json| {
+        seen.push((at.instant, String::from_utf8_lossy(json).into_owned()));
+        true
+    })
+    .expect("scan");
+    let want = [("2026-01-01T10:00:00Z", "a"), ("2026-01-01T10:30:00Z", "b"), ("2026-01-01T11:00:00Z", "c")];
+    assert_eq!(seen, want.map(|(at, j)| (t(at).instant, j.to_string())));
+    let mut n = 0;
+    db.scan_host_samples(from, until, &mut |_, _| {
+        n += 1;
+        false
+    })
+    .expect("scan");
+    assert_eq!(n, 1);
+}
+
+#[test]
 fn hostwatch_store_crud_and_prune() {
     let at = "2026-01-01T00:00:00Z";
     let db = open_test_db_with(Options { clock: Some(fake_clock(at)), ids: None });

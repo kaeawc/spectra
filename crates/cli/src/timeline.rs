@@ -1,5 +1,9 @@
 //! `spectra timeline` (`cmd/spectra/timeline.go`, with Go's `timeline.HostSources`): process
-//! starts, unified-log errors and installs merged into one chronological incident view.
+//! starts, unified-log errors and installs merged into one chronological incident view. With
+//! `--from`, `--until`, `--source` or `--bucket` it reads an absolute range instead, adding the
+//! stored alerts, snapshots, crash reports and host metrics ([`window`]).
+
+pub mod window;
 
 use spectra_base::gojson::{Encoder, GoDuration, GoTime};
 use spectra_base::hostos::Kind;
@@ -41,12 +45,27 @@ pub struct Report {
 /// the systemd journal on Linux; install history is macOS only.
 pub fn host_sources<'a>(ctx: &'a Ctx, kind: Kind) -> (Vec<Box<dyn Source + 'a>>, String) {
     let os = kind.resolve();
-    let mut sources: Vec<Box<dyn Source + 'a>> = vec![Box::new(ProcessStartSource { procs: move || user_processes(ctx, os) })];
+    let mut sources = vec![process_source(ctx, os)];
     if !matches!(os, Kind::Darwin | Kind::Linux) {
         let note = format!("unified-log errors and install history are macOS-only; showing process starts only ({os})");
         return (sources, note);
     }
-    sources.push(Box::new(LogSource {
+    sources.push(log_source(ctx, os));
+    if os == Kind::Linux {
+        return (sources, format!("install history is macOS-only; showing process starts and journal errors ({os})"));
+    }
+    sources.push(install_source(ctx, os));
+    (sources, String::new())
+}
+
+/// Process starts from the process table.
+pub(crate) fn process_source(ctx: &Ctx, os: Kind) -> Box<dyn Source + '_> {
+    Box::new(ProcessStartSource { procs: move || user_processes(ctx, os) })
+}
+
+/// Log errors from the unified log (macOS) or the systemd journal (Linux).
+pub(crate) fn log_source(ctx: &Ctx, os: Kind) -> Box<dyn Source + '_> {
+    Box::new(LogSource {
         run: move |q: &logquery::Query| {
             let q = logquery::Query { os, ..q.clone() };
             match logquery::run(ctx.runner.as_ref(), ctx.clock.as_ref(), &q) {
@@ -55,18 +74,18 @@ pub fn host_sources<'a>(ctx: &'a Ctx, kind: Kind) -> (Vec<Box<dyn Source + 'a>>,
             }
         },
         now: move || ctx.clock.now(),
-    }));
-    if os == Kind::Linux {
-        return (sources, format!("install history is macOS-only; showing process starts and journal errors ({os})"));
-    }
-    sources.push(Box::new(InstallSource {
+    })
+}
+
+/// Installs from macOS install history.
+pub(crate) fn install_source(ctx: &Ctx, os: Kind) -> Box<dyn Source + '_> {
+    Box::new(InstallSource {
         fetch: move || {
             let now = ctx.clock.now();
             let collected = GoTime { instant: now, offset: ctx.tz.to_offset(now) };
             updates::collect(os, ctx.runner.as_ref(), collected).map(|h| h.entries.unwrap_or_default())
         },
-    }));
-    (sources, String::new())
+    })
 }
 
 /// The process table without Linux kernel threads, which all "start" at boot and say nothing
@@ -107,13 +126,24 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     run_with(cli, args, &refs)
 }
 
-/// Go's `runTimelineWithIO`.
+/// Go's `runTimelineWithIO`; a range flag reads [`window`]'s sources instead of `sources`.
 pub fn run_with(cli: &mut Cli<'_>, args: &[String], sources: &[&dyn Source]) -> i32 {
     let mut fs = FlagSet::new("spectra timeline");
     let since = fs.duration("since", Options::default().since, "Only show events within this window (e.g. 30m, 2h)");
     let as_json = fs.bool("json", false, "Emit JSON instead of a text timeline");
+    let range = window::Flags::define(&mut fs);
     if fs.parse(args, cli.stderr).is_err() {
         return 2;
+    }
+    if range.any_set(&fs) {
+        if fs.narg() != 0 {
+            let _ = writeln!(
+                cli.stderr,
+                "usage: spectra timeline [--from <rfc3339>] [--until <rfc3339>] [--source a,b] [--bucket <dur>] [--json]"
+            );
+            return 2;
+        }
+        return window::run(cli, &fs, since.get(), &range, as_json.get());
     }
     if since.get().0 <= 0 {
         let _ = writeln!(cli.stderr, "timeline: --since must be positive");

@@ -297,6 +297,8 @@ pub struct ServiceEnv {
     pub gatekeeper_refresh: Option<crate::gatekeeper_refresh::RefreshFn>,
     /// What `timeline.report` collects.
     pub timeline: Option<crate::daemoninventory::TimelineFn>,
+    /// What a `timeline.report` call that names a range reads.
+    pub timeline_range: Option<crate::daemoninventory::TimelineRangeFn>,
     /// What `snapshot.diff` compares.
     pub snapshot_diff: Option<crate::daemoninventory::SnapshotDiffFn>,
     /// What the `profile.*` jobs capture.

@@ -85,6 +85,27 @@ impl Db {
         rows.collect::<rusqlite::Result<_>>().map_err(|e| Error::wrap("store: scan host sample", super::sqlite_text(&e)))
     }
 
+    /// Each sample in `[from, until]`, oldest first, handed to `visit` one row at a time so a
+    /// week of samples is never held at once. `visit` returning false stops the scan.
+    pub fn scan_host_samples(&self, from: GoTime, until: GoTime, visit: &mut dyn FnMut(GoTime, &[u8]) -> bool) -> Result<(), Error> {
+        let wrap = |e: rusqlite::Error| Error::wrap("store: scan host samples", super::sqlite_text(&e));
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare("SELECT at_nano,sample_json FROM host_samples WHERE at_nano>=? AND at_nano<=? ORDER BY at_nano ASC")
+            .map_err(wrap)?;
+        let mut rows = stmt.query(params![unix_nano(from.instant), unix_nano(until.instant)]).map_err(wrap)?;
+        while let Some(r) = rows.next().map_err(wrap)? {
+            let json = match r.get_ref(1).map_err(wrap)? {
+                rusqlite::types::ValueRef::Blob(b) | rusqlite::types::ValueRef::Text(b) => b,
+                _ => &[],
+            };
+            if !visit(from_unix_nano(r.get(0).map_err(wrap)?), json) {
+                break;
+            }
+        }
+        Ok(())
+    }
+
     /// Go's `PruneHostSamples`: samples older than `keep_days` (0 keeps 7).
     pub fn prune_host_samples(&self, keep_days: i64) -> Result<i64, Error> {
         let keep_days = if keep_days <= 0 { 7 } else { keep_days };

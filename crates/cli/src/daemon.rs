@@ -202,6 +202,7 @@ fn run_server(cli: &mut Cli<'_>, args: &[String], paths: &Paths) -> Result<(), S
         gatekeeper_apps: Some(gatekeeper_apps),
         gatekeeper_refresh: Some(gatekeeper_refresh),
         timeline: Some(collectors::timeline_collector(ctx)),
+        timeline_range: Some(collectors::timeline_range_collector(ctx)),
         snapshot_diff: Some(collectors::snapshot_diff_collector(ctx)),
         profile: profile::profile_collectors(ctx),
         profile_create_perm: profile::umask_create_perm(ctx),
