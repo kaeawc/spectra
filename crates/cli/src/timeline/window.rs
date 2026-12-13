@@ -10,10 +10,11 @@ use spectra_base::gojson::{Encoder, GoDuration, GoTime};
 use spectra_base::hostos::Kind;
 use spectra_base::proc::CancelToken;
 use spectra_daemon::daemoninventory::TimelineRange;
+use spectra_host::artifact::{self, JsonStore, Reads, Store as _};
 use spectra_macos::crashquery;
 use spectra_store::store::{self, Db};
 use spectra_store::timeline::window::{
-    self, Agg, AlertSource, CrashSource, Metric, MetricScan, MetricSource, Report, SnapshotSource, Unavailable, Window,
+    self, Agg, AlertSource, ArtifactSource, CrashSource, Metric, MetricScan, MetricSource, Report, SnapshotSource, Unavailable, Window,
 };
 use spectra_store::timeline::{Source, Timeline};
 
@@ -27,6 +28,8 @@ pub const SOURCES: &[&str] = &["process", "log", "update", "alert", "snapshot", 
 pub const ALERT_CAP: i64 = 2000;
 /// The most snapshots read, newest first, from the window.
 pub const SNAPSHOT_CAP: i64 = 100;
+/// The most recorded artifacts read, newest first, from the window.
+pub const ARTIFACT_CAP: i64 = 1000;
 
 /// The range flags; setting any of them turns the command into a range read.
 pub struct Flags {
@@ -211,7 +214,7 @@ pub fn sources<'a>(ctx: &'a Ctx, kind: Kind, wanted: &[String], cancel: &CancelT
     let os = kind.resolve();
     let stored = Rc::new(Stored { ctx, db: OnceCell::new(), cancel: cancel.clone() });
     let names: Vec<&str> = if wanted.is_empty() {
-        SOURCES.iter().copied().filter(|n| *n != "artifact" && supported(n, os)).collect()
+        SOURCES.iter().copied().filter(|n| supported(n, os)).collect()
     } else {
         SOURCES.iter().copied().filter(|n| wanted.iter().any(|w| w == n)).collect()
     };
@@ -281,8 +284,18 @@ fn source<'a>(ctx: &'a Ctx, os: Kind, name: &'static str, stored: &Rc<Stored<'a>
                 },
             })
         }
-        _ => Box::new(Unavailable { name, why: "the artifact store is not available yet".into() }),
+        "artifact" => Box::new(ArtifactSource { fetch: move || artifact_records(ctx), cap: ARTIFACT_CAP }),
+        _ => Box::new(Unavailable { name, why: format!("unknown source {name}") }),
     }
+}
+
+/// Every record in the artifact manifest (`~/.spectra/artifacts.json`). No `$HOME` or no
+/// manifest yet is no history; a range read never writes one.
+fn artifact_records(ctx: &Ctx) -> Result<Vec<artifact::Record>, String> {
+    let Ok(path) = artifact::default_manifest_path(ctx.env.as_ref()) else {
+        return Ok(Vec::new());
+    };
+    JsonStore::new(path, Reads::Fs(ctx.fs.as_ref()), ctx.artifacts.as_ref()).list()
 }
 
 /// The range read over `sources`.

@@ -163,6 +163,54 @@ fn snapshots_name_their_kind_and_label_and_refer_by_id() {
     assert!(!r.sources[0].truncated);
 }
 
+fn record(id: &str, kind: &str, pid: i64, created: &str) -> Record {
+    Record {
+        id: id.into(),
+        kind: kind.into(),
+        command: format!("spectra {kind}"),
+        path: format!("/Users/user/.spectra/{id}"),
+        pid,
+        created_at: utc(created),
+        ..Record::default()
+    }
+}
+
+#[test]
+fn artifacts_in_the_window_refer_by_id_and_path_newest_kept_at_the_cap() {
+    let src = ArtifactSource {
+        fetch: || {
+            Ok(vec![
+                record("art-old", "heap_dump", 7, "2026-01-01T08:00:00Z"),
+                record("art-1", "flamegraph", 42, "2026-01-01T10:10:00Z"),
+                record("art-2", "packet_capture", 0, "2026-01-01T10:20:00Z"),
+                record("art-3", "process_sample", 42, "2026-01-01T10:30:00Z"),
+                record("art-late", "jfr", 9, "2026-01-01T12:00:01Z"),
+            ])
+        },
+        cap: 2,
+    };
+    let r = report(&window("2026-01-01T09:00:00Z", "2026-01-01T12:00:00Z", 5), &[&src], &CancelToken::new());
+    assert_eq!(summaries(&r), ["packet_capture (spectra packet_capture)", "process_sample of pid 42 (spectra process_sample)"]);
+    assert_eq!(
+        r.events[1].ref_,
+        Some(Ref { kind: "artifact".into(), id: "art-3".into(), pid: 42, path: "/Users/user/.spectra/art-3".into(), ..Ref::default() })
+    );
+    assert_eq!((r.sources[0].count, r.sources[0].truncated, r.sources[0].cap), (2, true, 2), "art-1 is cut");
+
+    let all = ArtifactSource { fetch: src.fetch, cap: 3 };
+    let r = report(&window("2026-01-01T09:00:00Z", "2026-01-01T12:00:00Z", 5), &[&all], &CancelToken::new());
+    assert_eq!((r.sources[0].count, r.sources[0].truncated), (3, false), "exactly the cap is not cut");
+    let json = String::from_utf8(gojson::to_vec(&r.events[1].ref_).expect("writes")).expect("utf8");
+    assert_eq!(json, r#"{"kind":"artifact","id":"art-2","path":"/Users/user/.spectra/art-2"}"#, "no pid is left out");
+}
+
+#[test]
+fn an_unreadable_manifest_is_the_artifact_sources_error() {
+    let src = ArtifactSource { fetch: || Err("artifact manifest decode: bad".to_string()), cap: 10 };
+    let r = report(&window("2026-01-01T09:00:00Z", "2026-01-01T12:00:00Z", 5), &[&src], &CancelToken::new());
+    assert_eq!(r.errors(), ["artifact: artifact manifest decode: bad"]);
+}
+
 fn swept(file: &str, report: CrashReport) -> Swept {
     Swept { file: file.into(), report }
 }

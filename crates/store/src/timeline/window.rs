@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use spectra_base::goduration::format_duration;
 use spectra_base::gojson::{self, GoDuration, GoTime};
 use spectra_base::proc::CancelToken;
+use spectra_host::artifact::Record;
 use spectra_macos::crashquery::{self, Swept};
 
 use super::{CONTEXT_CANCELED, Event, Ref, Severity, Source, merge};
@@ -220,6 +221,55 @@ impl<F: Fn(&Window) -> Result<Vec<SnapshotRow>, String>> Source for SnapshotSour
             })
             .collect();
         Ok(Batch { events, truncated, cap: self.cap, ..Batch::default() })
+    }
+}
+
+/// Recorded artifacts (heap dumps, samples, flame graphs, captures) from the artifact manifest.
+/// `fetch` returns every record; the newest `cap` created in the window are kept.
+pub struct ArtifactSource<F: Fn() -> Result<Vec<Record>, String>> {
+    pub fetch: F,
+    pub cap: i64,
+}
+
+/// A record's event: its kind, the process it is about, and its command.
+fn artifact_event(r: &Record) -> Event {
+    let mut summary = r.kind.clone();
+    if r.pid > 0 {
+        summary.push_str(&format!(" of pid {}", r.pid));
+    }
+    if !r.command.is_empty() {
+        summary.push_str(&format!(" ({})", r.command));
+    }
+    Event {
+        time: r.created_at,
+        source: "artifact".into(),
+        severity: Severity::Info,
+        summary,
+        ref_: Some(Ref { kind: "artifact".into(), id: r.id.clone(), pid: r.pid, path: r.path.clone(), ..Ref::default() }),
+    }
+}
+
+impl<F: Fn() -> Result<Vec<Record>, String>> Source for ArtifactSource<F> {
+    fn name(&self) -> &str {
+        "artifact"
+    }
+
+    fn events(&self, since: Timestamp) -> Result<Vec<Event>, String> {
+        Ok(self.window(&since_window(since))?.events)
+    }
+
+    fn window(&self, w: &Window) -> Result<Batch, String> {
+        let mut rows: Vec<Record> = (self.fetch)()?
+            .into_iter()
+            .filter(|r| r.created_at.instant >= w.from.instant && r.created_at.instant <= w.until.instant)
+            .collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.created_at.instant));
+        let limit = usize::try_from(self.cap).unwrap_or(usize::MAX);
+        let truncated = self.cap > 0 && rows.len() > limit;
+        if self.cap > 0 {
+            rows.truncate(limit);
+        }
+        Ok(Batch { events: rows.iter().map(artifact_event).collect(), truncated, cap: self.cap, ..Batch::default() })
     }
 }
 
