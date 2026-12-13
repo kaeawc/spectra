@@ -323,7 +323,12 @@ impl Collector {
 
     /// The host's busy share since the previous sample, from the kernel's tick counters.
     fn collect_host_cpu(&self, kind: Kind, s: &mut Sample) {
-        s.host_cpu_pct = lock(&self.host_cpu).sample(kind, self.fs.as_ref()).map(|c| 100.0 * c.busy());
+        let mut sampler = lock(&self.host_cpu);
+        let cpu = match kind {
+            Kind::Darwin => sampler.observe(self.sys.darwin_cpu_ticks()),
+            _ => sampler.sample(kind, self.fs.as_ref()),
+        };
+        s.host_cpu_pct = cpu.map(|c| 100.0 * c.busy());
     }
 }
 
