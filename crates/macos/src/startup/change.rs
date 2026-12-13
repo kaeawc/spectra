@@ -81,8 +81,11 @@ pub fn enable(deps: &Deps<'_>, opts: &Options, label: &str, scope: &str) -> (Cha
 }
 
 fn change(deps: &Deps<'_>, opts: &Options, action: &str, label: &str, scope: &str) -> (ChangeResult, Option<String>) {
-    let mut res = ChangeResult { action: action.into(), label: label.into(), ..ChangeResult::default() };
     let os = deps.os.resolve();
+    if os == Kind::Linux {
+        return super::systemd::change(deps, action, label, scope);
+    }
+    let mut res = ChangeResult { action: action.into(), label: label.into(), ..ChangeResult::default() };
     if os != Kind::Darwin {
         return (res, Some(Unsupported::new(format!("startup {action}"), os).to_string()));
     }

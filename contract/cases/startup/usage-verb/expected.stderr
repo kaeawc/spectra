@@ -23,5 +23,10 @@ spectra prints the target and the exact commands, and asks for confirmation
 on a terminal; --yes confirms without asking and is required without a
 terminal. Without the helper, the sudo launchctl commands are printed.
 
+On Linux the items are systemd service and timer units with an [Install]
+section, from systemctl list-unit-files and show (system and --user
+managers). disable and enable run systemctl --user disable|enable --now on a
+user unit; a system unit is refused with the sudo systemctl command to run.
+
 Exit codes: 0 ok, 1 error (or the re-read state does not match the change),
 2 usage, 3 refused.

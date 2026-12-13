@@ -40,6 +40,6 @@ fn capabilities_json_decodes_with_the_protocol_crate() {
         let m = spectra_protocol::decode_spectra_capabilities(&out).unwrap_or_else(|e| panic!("{}: {e}", case.name));
         assert_eq!((m.os.as_str(), m.arch.as_str(), m.spectra_version.as_str()), (input.os.as_str(), "arm64", input.version.as_str()));
         assert_eq!(m.interface("inspect").is_some(), input.os == "darwin", "{}", case.name);
-        assert_eq!(m.interface("startup").is_some(), input.os == "darwin", "{}", case.name);
+        assert!(m.interface("startup").is_some(), "{}: startup runs on macOS and Linux", case.name);
     }
 }

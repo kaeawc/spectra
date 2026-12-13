@@ -33,7 +33,7 @@ fn startup_ctx(case: &Case) -> (Ctx, Vec<String>) {
 /// launchctl outcomes of a change, usage errors and the Linux refusal.
 #[test]
 fn startup_matches_go_through_dispatch() {
-    replay_cases("startup", 56, &startup_ctx);
+    replay_cases("startup", 57, &startup_ctx);
 }
 
 /// A `startup-system` case's terminal and its input.

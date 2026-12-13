@@ -1,0 +1,457 @@
+{
+  "cwd": "/",
+  "nodes": [
+    {
+      "path": "/Applications",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 104,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Notes.txt",
+      "type": "file",
+      "size": 10,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 118,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Vendor",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 115,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Vendor/Other.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 114,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Vendor/Other.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 113,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Vendor/Other.app/Contents/Info.plist",
+      "type": "file",
+      "size": 300,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 112,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Vendor/Other.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 117,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Vendor/Other.app/Contents/MacOS/Other",
+      "type": "file",
+      "size": 17,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 116,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Widget.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 103,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Widget.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 102,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Widget.app/Contents/Info.plist",
+      "type": "file",
+      "size": 306,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 101,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Widget.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 106,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/Widget.app/Contents/MacOS/Widget",
+      "type": "file",
+      "size": 17,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 105,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/WidgetPro.app",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 109,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/WidgetPro.app/Contents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 108,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/WidgetPro.app/Contents/Info.plist",
+      "type": "file",
+      "size": 313,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 107,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/WidgetPro.app/Contents/MacOS",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 111,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Applications/WidgetPro.app/Contents/MacOS/WidgetPro",
+      "type": "file",
+      "size": 17,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 110,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 141,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 140,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents/com.example.dup.plist",
+      "type": "file",
+      "size": 283,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 142,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents/com.example.global.plist",
+      "type": "file",
+      "size": 308,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 139,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchAgents/com.example.meet.updater.plist",
+      "type": "file",
+      "size": 335,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 143,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 145,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.daemon.plist",
+      "type": "file",
+      "size": 317,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 144,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Library/LaunchDaemons/com.example.vpnd.plist",
+      "type": "file",
+      "size": 347,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 146,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 150,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 149,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 148,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchAgents/com.apple.thing.plist",
+      "type": "file",
+      "size": 264,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 147,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchAgents/com.example.sshagent.plist",
+      "type": "file",
+      "size": 291,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 151,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchDaemons",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 153,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/System/Library/LaunchDaemons/com.apple.backupd.plist",
+      "type": "file",
+      "size": 321,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 152,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 123,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 122,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 121,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 120,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/README.txt",
+      "type": "file",
+      "size": 7,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 137,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.apple.user.thing.plist",
+      "type": "file",
+      "size": 283,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 130,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.agent.plist",
+      "type": "file",
+      "size": 347,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 119,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.args.plist",
+      "type": "file",
+      "size": 361,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 124,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.cal.plist",
+      "type": "file",
+      "size": 362,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 127,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.demand.plist",
+      "type": "file",
+      "size": 311,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 128,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.dup.plist",
+      "type": "file",
+      "size": 281,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 133,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.interval.plist",
+      "type": "file",
+      "size": 334,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 126,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.keep.plist",
+      "type": "file",
+      "size": 379,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 125,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.ondemand.plist",
+      "type": "file",
+      "size": 283,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 129,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.toolbox.plist",
+      "type": "file",
+      "size": 367,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 134,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/com.example.widget.pro.helper.plist",
+      "type": "file",
+      "size": 297,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 131,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/empty.plist",
+      "type": "file",
+      "dev": 1,
+      "ino": 136,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/folder.plist",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 138,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/net.assoc.job.plist",
+      "type": "file",
+      "size": 359,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 132,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/Users/user/Library/LaunchAgents/nolabel.plist",
+      "type": "file",
+      "size": 230,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 135,
+      "mtime": 1780000000
+    }
+  ]
+}

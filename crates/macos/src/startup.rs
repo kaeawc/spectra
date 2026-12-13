@@ -1,7 +1,7 @@
 //! What launches at login or boot on macOS (Go's `internal/startup`): one row per item, merged
 //! from launchd plists, launchctl's disabled and loaded state, and Background Task Management
 //! (the Login Items list in System Settings), plus disabling and enabling user-scope launchd
-//! items with launchctl. Plists, bundles and the BTM store are read through
+//! items with launchctl ([`systemd`] answers the same on Linux). Plists, bundles and the BTM store are read through
 //! [`spectra_base::fs::Fs`]; `launchctl`, `sfltool`, `dscl` and `codesign` run through
 //! [`spectra_base::proc::Runner`]; who runs it comes from [`Accounts`].
 
@@ -13,6 +13,7 @@ mod gourl;
 pub mod launchctl;
 mod owner;
 pub mod plistlabel;
+pub mod systemd;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -843,6 +844,9 @@ fn fill_from_btm(r: &mut Item) {
 /// (otherwise the BTM store is read). Unreadable sources are reported in `Report::sources`.
 pub fn list(deps: &Deps<'_>, opts: &Options) -> Result<Report, Unsupported> {
     let os = deps.os.resolve();
+    if os == Kind::Linux {
+        return Ok(systemd::list(deps, opts));
+    }
     if os != Kind::Darwin {
         return Err(Unsupported::new("startup items", os));
     }

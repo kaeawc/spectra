@@ -24,7 +24,7 @@ Subcommands:
   fswatch    Watch a directory tree by polling and report which files and directories keep changing
   timemachine Show Time Machine status, destinations, and local snapshots [macOS only]
   services   Show launchd jobs or systemd services
-  startup    List what launches at login or boot; disable or enable user launch agents [macOS only]
+  startup    List what launches at login or boot; disable or enable user launch agents
   logs       Run bounded unified log queries
   updates    Show install/update log entries
   system     Show system resource limits and saturation

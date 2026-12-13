@@ -658,9 +658,10 @@ window_ms number
 
 ## spectra.startup
 
-`spectra startup list --json` (macOS) emits one object listing launchd agents,
-daemons, login items and background-task-management entries, with the state of
-each source that was read.
+`spectra startup list --json` emits one object listing launchd agents,
+daemons, login items and background-task-management entries on macOS, or
+systemd service and timer units (`kind` `service` or `timer`) on Linux, with
+the state of each source that was read.
 
 <!-- fields: spectra.startup v1 -->
 ```text
@@ -728,9 +729,9 @@ uid number
 
 ## spectra.startup.change
 
-`spectra startup disable|enable <label> --json` (macOS) emits one object with
-the launchctl `commands` run and the item `before` and `after` the change,
-re-read from launchd. `refused` with `reason` explains a change that was not
+`spectra startup disable|enable <label> --json` emits one object with
+the launchctl (macOS) or `systemctl --user` (Linux) `commands` run and the item
+`before` and `after` the change, re-read from launchd or systemd. `refused` with `reason` explains a change that was not
 made (with `suggested_commands` to run yourself); `mismatch` explains one that
 did not take effect. Exit 0
 ok, 1 error or mismatch, 3 refused.

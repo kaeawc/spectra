@@ -1,0 +1,10 @@
+=== Startup items (5) ===
+  SCOPE   KIND           LABEL                                         TRIGGER     STATE                 PID  OWNER
+  system  timer          apt-daily.timer                               calendar    enabled,loaded          -  -
+  system  service        cups.service                                  on_demand   disabled                -  -
+  user    service        pipewire.service                              login       enabled,running      1500  -
+  system  service        ssh.service                                   keep_alive  enabled,running       812  -
+  user    service        syncthing.service                             keep_alive  enabled,running      4242  -
+Sources:
+  systemctl                  ok: 3 units
+  systemctl --user           ok: 2 units

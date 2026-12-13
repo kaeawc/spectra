@@ -86,3 +86,29 @@ fn usage_errors_come_before_the_helper() {
     assert_eq!(run_with(&ctx, &["startup", "disable", "--scope", "system"]).0, 2);
     assert!(helper.sent().is_empty());
 }
+
+// On Linux, --scope system is answered from systemd with the sudo command, never by the launchd
+// helper.
+#[test]
+fn linux_system_scope_never_asks_the_helper() {
+    use spectra_base::proc::{FakeRunner, match_prefix};
+    let runner = FakeRunner::new();
+    runner.on_stdout(match_prefix("systemctl", &["list-unit-files"]), r#"[{"unit_file":"ssh.service","state":"enabled"}]"#);
+    runner.on_stdout(
+        match_prefix("systemctl", &["show"]),
+        "Id=ssh.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/ssh.service\nUnitFileState=enabled\n",
+    );
+    runner.on_stdout(match_prefix("systemctl", &["--user", "list-unit-files"]), "[]");
+    let helper = Arc::new(RecordedHelper::new(Vec::new()));
+    let ctx = Ctx {
+        os: Kind::Linux,
+        helper: Arc::clone(&helper) as _,
+        runner: Arc::new(runner),
+        stdin: Arc::new(FixedStdin(Vec::new())),
+        ..Ctx::system("test")
+    };
+    let (code, out, err) = run_with(&ctx, &["startup", "disable", "ssh.service", "--scope", "system", "--yes"]);
+    assert_eq!((code, err.as_str()), (3, ""));
+    assert!(out.ends_with("Run:\n  sudo systemctl disable --now -- ssh.service\n"), "{out}");
+    assert!(helper.sent().is_empty());
+}
