@@ -7,7 +7,7 @@
 # Triggers: a published release, and the Release workflow finishing a tag push. The second is the
 # one that fires today: release.yml publishes with GITHUB_TOKEN, and a release that token creates
 # starts no workflow. Both carry the tag; prereleases are verified too. workflow_dispatch takes a
-# tag, to re-check a release by hand.
+# tag, to re-check a release by hand; without one it checks the latest release.
 name: Release verify
 
 on:
@@ -19,9 +19,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to verify (for example v0.3.2)
-        required: true
+        description: Release tag to verify (for example v0.3.2; empty for the latest release)
+        required: false
         type: string
+        default: ""
 
 permissions:
   contents: read
@@ -50,9 +51,14 @@ jobs:
       - name: Select and validate the tag
         id: tag
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name || github.event.workflow_run.head_branch || inputs.tag }}
         run: |
           set -euo pipefail
+          if [[ -z "$TAG" ]]; then
+            TAG="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+          fi
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
             echo "tag must be vX.Y.Z or vX.Y.Z-<pre>" >&2
             exit 1

@@ -181,7 +181,8 @@ its Ed25519-signed manifest verified, `SHA256SUMS`, the build attestation,
 handshake with `tools/list`. On macOS it also reports the codesign and
 Gatekeeper result for the binaries and `Spectra.app`; that fails the run only
 when `SPECTRA_REQUIRE_MACOS_SIGNING` is `true`. It publishes nothing. To re-check
-a release by hand, run it from the Actions tab with the tag, or locally:
+a release by hand, run it from the Actions tab with the tag (empty: the latest
+release), or locally:
 `scripts/release-verify.sh <tag>` (attestation needs `gh` signed in).
 
 ## Key rotation
