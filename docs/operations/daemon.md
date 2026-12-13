@@ -614,8 +614,8 @@ or `bucket_ms` is a range read, the `spectra timeline --from <t> --until <t>
 has no store yet. `metric` gives the stored host-watch samples' `load1`,
 `mem_free_pct`, `swap_used_mb` and `memory_pressure` (0 normal, 1 warn,
 2 critical; the worst reading in a bucket) as one point per bucket, plus
-`cpu_percent` (the host's busy CPU share, 0 to 100) from samples that read it,
-which is Linux today; with no
+`cpu_percent` (the host's busy CPU share, 0 to 100) from samples that read it
+(`/proc/stat` on Linux, `HOST_CPU_LOAD_INFO` on macOS); with no
 `bucket_ms` the bucket is sized for about 300 points. `ref` names what an event
 is about: a crash report's path, a snapshot or alert id, or a process's `pid`
 and `start_time`. A source that cannot finish or does not exist on this OS has
