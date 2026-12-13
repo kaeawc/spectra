@@ -29,6 +29,8 @@ fn ctx(os: Kind, dir: &Path) -> Ctx {
         clock: Arc::new(FakeClock::new(at("2026-01-01T12:00:00Z"))),
         tz: jiff::tz::TimeZone::UTC,
         local: Arc::new(spectra_store::RootedDisk(dir.to_path_buf())),
+        // Files such as the artifact manifest come from the scratch root, never the host.
+        fs: Arc::new(spectra_base::fs::RootedFs::new(dir)),
         ..Ctx::system("test")
     }
 }
@@ -169,7 +171,8 @@ fn the_stored_sources_read_the_daemons_alerts_and_samples() {
 #[test]
 fn the_artifact_source_reads_the_manifest_and_never_writes_one() {
     let dir = scratch("artifacts");
-    let c = Ctx { fs: Arc::new(spectra_base::fs::RootedFs::new(&dir)), ..ctx(Kind::Linux, &dir) };
+    let writer = Arc::new(spectra_host::artifact::MemWriter::default());
+    let c = Ctx { artifacts: writer.clone(), ..ctx(Kind::Linux, &dir) };
     let opts = Options::parse(&c, "2026-01-01T10:00:00Z", "", GoDuration(0), GoDuration(0), "artifact").expect("valid");
     let r = collect(&c, &opts, &CancelToken::new());
     assert!(r.errors().is_empty() && r.events.is_empty(), "no manifest is no history: {:?}", r.errors());
@@ -197,6 +200,7 @@ fn the_artifact_source_reads_the_manifest_and_never_writes_one() {
     let r = collect(&c, &opts, &CancelToken::new());
     assert_eq!(r.errors().len(), 1);
     assert!(r.errors()[0].starts_with("artifact: artifact manifest decode: "), "{:?}", r.errors());
+    assert!(writer.writes().is_empty(), "reading the manifest writes nothing");
 }
 
 #[test]
