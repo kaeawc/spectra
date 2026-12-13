@@ -190,7 +190,7 @@ fn stdio_end_to_end() {
     check_exit_on_eof(&mut c);
 }
 
-/// tools/list: every `schemas/*.json` tool, job tools included, in order and each well formed,
+/// tools/list: every `schemas/*.json` tool this host runs, job tools included, in order and each well formed,
 /// with the ones agent harnesses route their checks through.
 fn check_tools_list(c: &mut Client) {
     let id = c.send("tools/list", json!({}));
@@ -202,7 +202,8 @@ fn check_tools_list(c: &mut Client) {
         check_tool_definition(&name, tool);
         names.push(name);
     }
-    assert_eq!(names, spectra_mcp::surface::tool_names(), "the binary lists every schemas/*.json tool");
+    let want = spectra_mcp::surface::tool_names_for(spectra_base::hostos::Kind::current());
+    assert_eq!(names, want, "the binary lists every schemas/*.json tool this host runs");
     check_mcpcheck_error_rules(tools);
     // The host tools agent harnesses (waaagh) route their checks through.
     for want in [

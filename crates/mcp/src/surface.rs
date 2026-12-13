@@ -10,11 +10,17 @@
 //!
 //! A new tool adds its schema file and nothing else here: `build.rs` lists `schemas/*.json` into
 //! [`SCHEMAS`], sorted by file name.
+//!
+//! Off macOS, `tools/list` leaves out the tools that only answer there ([`DARWIN_ONLY_TOOLS`]):
+//! a client is never offered a tool that can only refuse (#1028). Calling one still answers the
+//! structured unsupported report.
 
 use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::value::RawValue;
+use spectra_base::hostos::Kind;
+use spectra_cli::command::Command;
 
 include!(concat!(env!("OUT_DIR"), "/schemas.rs"));
 
@@ -32,9 +38,21 @@ pub const PROTOCOL_VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-2
 /// completions, without logging.
 pub const CAPABILITIES: &str = r#"{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}}"#;
 
+/// The tools that stand for a CLI command, sorted by tool, one per line: each is listed off macOS
+/// only while its command runs there, so it follows the command's descriptor (a Linux backend that
+/// drops the command's macOS-only gate lists the tool too).
+pub const DARWIN_ONLY_TOOLS: &[(&str, &Command)] = &[
+    ("inspect_app", &spectra_cli::inspect::COMMAND),
+    ("timemachine", &spectra_cli::timemachine::COMMAND),
+    ("updates", &spectra_cli::updates::COMMAND),
+];
+
 struct Surface {
     tools: Box<RawValue>,
     names: Vec<String>,
+    /// The `tools` array and names off macOS.
+    portable: Box<RawValue>,
+    portable_names: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -48,18 +66,37 @@ fn surface() -> &'static Surface {
         let array = format!("[{}]", SCHEMAS.map(str::trim_end).join(","));
         let tools: Box<RawValue> = serde_json::from_str(&array).expect("schemas/*.json are valid JSON");
         let named: Vec<NamedTool> = serde_json::from_str(&array).expect("schemas/*.json are named tools");
-        Surface { tools, names: named.into_iter().map(|t| t.name).collect() }
+        let names: Vec<String> = named.into_iter().map(|t| t.name).collect();
+        let (portable_schemas, portable_names): (Vec<&str>, Vec<String>) =
+            SCHEMAS.iter().zip(&names).filter(|(_, n)| !darwin_only(n)).map(|(s, n)| (s.trim_end(), n.clone())).unzip();
+        let portable = serde_json::from_str(&format!("[{}]", portable_schemas.join(","))).expect("schemas/*.json are valid JSON");
+        Surface { tools, names, portable, portable_names }
     })
 }
 
-/// The `tools` array exactly as Go lists it (compacted when written).
+/// Whether `tool` answers only on macOS: its command has a macOS-only gate.
+pub fn darwin_only(tool: &str) -> bool {
+    DARWIN_ONLY_TOOLS.iter().any(|(t, cmd)| *t == tool && cmd.darwin_gate().is_some())
+}
+
+/// The `tools` array exactly as Go lists it (compacted when written): every tool, as on macOS.
 pub fn tools() -> &'static RawValue {
     &surface().tools
+}
+
+/// The `tools` array a server on `os` lists: off macOS, without the [`darwin_only`] tools.
+pub fn tools_for(os: Kind) -> &'static RawValue {
+    if os.resolve() == Kind::Darwin { &surface().tools } else { &surface().portable }
 }
 
 /// Every tool name, in `tools/list` order.
 pub fn tool_names() -> &'static [String] {
     &surface().names
+}
+
+/// The tool names [`tools_for`] lists on `os`, in order.
+pub fn tool_names_for(os: Kind) -> &'static [String] {
+    if os.resolve() == Kind::Darwin { &surface().names } else { &surface().portable_names }
 }
 
 pub fn is_tool(name: &str) -> bool {
@@ -76,20 +113,4 @@ pub fn negotiate(requested: &str) -> &'static str {
 }
 
 #[cfg(test)]
-mod tests {
-    use spectra_base::fs::{Fs, OsFs};
-
-    use super::*;
-
-    #[test]
-    fn schemas_are_one_file_per_tool_sorted_by_name() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas");
-        let mut files: Vec<String> = OsFs.read_dir(&dir).expect("schemas dir").into_iter().map(|e| e.name).collect();
-        files.sort();
-        let want: Vec<String> = tool_names().iter().map(|n| format!("{n}.json")).collect();
-        assert_eq!(files, want, "each schemas/<name>.json defines the tool <name>");
-        let mut sorted = tool_names().to_vec();
-        sorted.dedup();
-        assert_eq!(sorted, tool_names(), "tool names are unique");
-    }
-}
+mod tests;

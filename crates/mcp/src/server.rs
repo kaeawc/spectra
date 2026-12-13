@@ -17,6 +17,7 @@ use serde::Serialize;
 use serde_json::value::RawValue;
 use spectra_base::clock::{Clock, SystemClock};
 use spectra_base::gojson::{self, GoFormatter, Layout};
+use spectra_base::hostos::Kind;
 use spectra_base::logger::{self, Logger};
 
 use crate::ctx::{CallCtx, Cancel, PROGRESS_EVERY, Progress, ProgressUpdate, lock};
@@ -46,6 +47,8 @@ pub struct Config {
     pub progress_every: Duration,
     /// Lifecycle records (`--verbose`); discards them by default.
     pub logger: Arc<dyn Logger>,
+    /// The OS `tools/list` lists for ([`surface::tools_for`]); the host's by default.
+    pub os: Kind,
 }
 
 impl Config {
@@ -57,6 +60,7 @@ impl Config {
             progress_clock: Arc::new(SystemClock),
             progress_every: PROGRESS_EVERY,
             logger: logger::discard(),
+            os: Kind::Unknown,
         }
     }
 }
@@ -493,7 +497,7 @@ impl Session {
             "initialize" => Some(self.initialize(params)),
             "ping" => Some(Ok(empty_object())),
             "logging/setLevel" => Some(Ok(empty_object())),
-            "tools/list" => Some(tools_list(params)),
+            "tools/list" => Some(tools_list(params, self.cfg.os)),
             "tools/call" => {
                 let id = req.id.clone()?;
                 self.call_tool(id, params, sessionless)
@@ -655,7 +659,7 @@ impl Session {
     }
 }
 
-fn tools_list(params: Option<&RawValue>) -> Reply {
+fn tools_list(params: Option<&RawValue>, os: Kind) -> Reply {
     if let Some(p) = params
         && let Some(cursor) = string_member("tools/list", "ListToolsParams", p.get(), "cursor")?
         && !cursor.is_empty()
@@ -663,7 +667,7 @@ fn tools_list(params: Option<&RawValue>) -> Reply {
         return rpc(CODE_INVALID_PARAMS, "invalid params");
     }
     let mut out = br#"{"ttlMs":0,"cacheScope":"public","tools":"#.to_vec();
-    out.extend_from_slice(surface::tools().get().as_bytes());
+    out.extend_from_slice(surface::tools_for(os).get().as_bytes());
     out.push(b'}');
     // The checked-in list is indented: compact it as the SDK's encoder does a RawMessage.
     let mut compact = Vec::with_capacity(out.len());
