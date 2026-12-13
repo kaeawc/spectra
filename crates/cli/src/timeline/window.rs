@@ -258,20 +258,27 @@ fn source<'a>(ctx: &'a Ctx, os: Kind, name: &'static str, stored: &Rc<Stored<'a>
                 scan: move |w: &Window, visit: &mut MetricScan<'_>| s.with((), |db| scan_metrics(db, w, visit, &s.cancel)),
             })
         }
-        "crash" => Box::new(CrashSource {
-            fetch: move || {
-                let dir = crate::crash::default_dir(ctx, os);
-                // A missing directory is no history; one that cannot be read is an error.
-                match ctx.fs.read_dir(std::path::Path::new(&dir)) {
-                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                        return Err(spectra_host::goerr::path_error("open", &dir, &e));
+        "crash" => {
+            let cancel = stored.cancel.clone();
+            Box::new(CrashSource {
+                fetch: move || {
+                    let dir = crate::crash::default_dir(ctx, os);
+                    // A missing directory is no history; one that cannot be read is an error.
+                    match ctx.fs.read_dir(std::path::Path::new(&dir)) {
+                        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                            return Err(spectra_host::goerr::path_error("open", &dir, &e));
+                        }
+                        _ => {}
                     }
-                    _ => {}
-                }
-                let files = crashquery::find_ips_files(ctx.fs.as_ref(), &dir);
-                Ok(crashquery::sweep(&files, &|p| ctx.fs.read(std::path::Path::new(p))).0)
-            },
-        }),
+                    let canceled = || cancel.is_cancelled();
+                    let files = crashquery::find_ips_files_until(ctx.fs.as_ref(), &dir, &canceled);
+                    if canceled() {
+                        return Err("context canceled".into());
+                    }
+                    Ok(crashquery::sweep_until(&files, &|p| ctx.fs.read(std::path::Path::new(p)), &canceled)?.0)
+                },
+            })
+        }
         _ => Box::new(Unavailable { name, why: "the artifact store is not available yet".into() }),
     }
 }

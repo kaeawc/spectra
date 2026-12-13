@@ -243,3 +243,18 @@ fn a_daemon_range_is_checked_as_the_flags_are() {
     let o = Options::from_range(&c, &range).expect("valid");
     assert_eq!((o.from, o.until, o.bucket), (range.from.expect("from"), range.until.expect("until"), range.bucket));
 }
+
+#[test]
+fn a_cancelled_crash_sweep_stops_and_says_so() {
+    let dir = scratch("crash-cancel");
+    let c = ctx(Kind::Darwin, &dir);
+    let cancel = CancelToken::new();
+    let built = sources(&c, Kind::Darwin, &["crash".to_string()], &cancel);
+    cancel.cancel();
+    let w = Window {
+        from: GoTime::utc(at("2026-01-01T10:00:00Z")),
+        until: GoTime::utc(at("2026-01-01T11:00:00Z")),
+        bucket: GoDuration(60_000_000_000),
+    };
+    assert_eq!(built[0].window(&w).expect_err("cancelled"), "context canceled");
+}
