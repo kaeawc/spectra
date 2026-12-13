@@ -25,6 +25,7 @@
   {
     "name": "systemctl",
     "args": [
+      "show",
       "--property=Id,LoadState,MainPID,ExecMainStatus,FragmentPath,Restart,UnitFileState,ExecStart,Unit,TimersCalendar,TimersMonotonic",
       "--no-pager",
       "--",

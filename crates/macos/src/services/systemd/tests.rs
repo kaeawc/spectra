@@ -56,7 +56,7 @@ fn system_runner() -> FakeRunner {
     let runner = FakeRunner::new();
     runner.on_stdout(match_prefix(SYSTEMCTL, &["list-units"]), LIST_UNITS);
     runner.on_stdout(match_prefix(SYSTEMCTL, &["list-unit-files"]), LIST_UNIT_FILES);
-    runner.on_stdout(match_prefix(SYSTEMCTL, &[SHOW_PROPERTIES]), SHOW);
+    runner.on_stdout(match_prefix(SYSTEMCTL, &["show", SHOW_PROPERTIES]), SHOW);
     runner
 }
 
@@ -102,7 +102,10 @@ fn user_and_all_domains_ask_the_user_manager() {
     let runner = system_runner();
     runner.on_stdout(match_prefix(SYSTEMCTL, &["--user", "list-units"]), r#"[{"unit":"pipewire.service"}]"#);
     runner.on_stdout(match_prefix(SYSTEMCTL, &["--user", "list-unit-files"]), "[]");
-    runner.on_stdout(match_prefix(SYSTEMCTL, &["--user", SHOW_PROPERTIES]), "Id=pipewire.service\nMainPID=1500\nUnitFileState=disabled\n");
+    runner.on_stdout(
+        match_prefix(SYSTEMCTL, &["--user", "show", SHOW_PROPERTIES]),
+        "Id=pipewire.service\nMainPID=1500\nUnitFileState=disabled\n",
+    );
     let tz = TimeZone::UTC;
     let deps = Deps { fs: &fs, runner: &runner, tz: &tz, now: now() };
 
