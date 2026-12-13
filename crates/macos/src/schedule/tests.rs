@@ -2,7 +2,7 @@ use super::*;
 use spectra_base::proc::{FakeRunner, Output, match_exact};
 
 fn seams<'a>(source: &'a FixedSchedule, runner: &'a FakeRunner, out: &'a mut Vec<u8>, err: &'a mut Vec<u8>) -> Seams<'a> {
-    Seams { source, runner, home: Ok("/home/tester".into()), uid: "501".into(), stdout: out, stderr: err }
+    Seams { source, runner, home: Ok("/home/tester".into()), config_home: None, uid: "501".into(), stdout: out, stderr: err }
 }
 
 fn ok_runner() -> FakeRunner {

@@ -1,1 +1,29 @@
-null
+[
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "enable",
+      "spectra-snapshot.timer"
+    ],
+    "stderr": "Created symlink /home/user/.config/systemd/user/timers.target.wants/spectra-snapshot.timer → /home/user/.config/systemd/user/spectra-snapshot.timer.\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "restart",
+      "spectra-snapshot.timer"
+    ],
+    "exit_code": 0
+  }
+]

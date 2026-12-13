@@ -98,9 +98,9 @@ mod tests {
     // Go: TestGateDarwinOnlyText.
     #[test]
     fn gate_text() {
-        let (code, out, err) = gate_on(&linux(), "schedule", &["install"]);
+        let (code, out, err) = gate_on(&linux(), "xattr-inspect", &["/tmp/x"]);
         assert_eq!((code, out.as_str()), (Some(1), ""));
-        assert!(err.contains("unsupported on host OS (linux)") && err.contains("systemd timer"), "{err}");
+        assert!(err.contains("unsupported on host OS (linux)") && err.contains("getfattr"), "{err}");
     }
 
     // Go: TestGateDarwinOnlyPassesThrough.
@@ -108,7 +108,7 @@ mod tests {
     fn gate_passes_through() {
         let darwin = Ctx { os: Kind::Darwin, ..Ctx::system("test") };
         assert_eq!(gate_on(&darwin, "vmmap", &[]), (None, String::new(), String::new()));
-        for cmd in ["load", "process", "memory", "orphans", "jvm", "logs"] {
+        for cmd in ["load", "process", "memory", "orphans", "jvm", "logs", "schedule"] {
             assert_eq!(gate_on(&linux(), cmd, &["--json"]).0, None, "{cmd} gated on Linux");
         }
         for h in ["-h", "--help", "-help"] {

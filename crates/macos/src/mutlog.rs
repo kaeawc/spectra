@@ -57,8 +57,9 @@ pub fn mode_text(mode: u32) -> String {
 }
 
 /// The programs whose calls change the host: `kill` signals a process, `launchctl` boots jobs in
-/// and out (its `print` is logged too, so a schedule case shows every launchctl call in order).
-pub const MUTATING_PROGRAMS: &[&str] = &["kill", "launchctl"];
+/// and out (its `print` is logged too, so a schedule case shows every launchctl call in order),
+/// and `systemctl` enables and stops the Linux schedule's timer (its `show` is logged likewise).
+pub const MUTATING_PROGRAMS: &[&str] = &["kill", "launchctl", "systemctl"];
 
 /// A [`Runner`] that logs every call to a [`MUTATING_PROGRAMS`] program, then runs it through
 /// `inner`.

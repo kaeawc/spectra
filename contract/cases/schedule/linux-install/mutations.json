@@ -1,1 +1,45 @@
-null
+[
+  {
+    "op": "mkdir_all",
+    "path": "/home/user/.config/systemd/user",
+    "mode": "0700"
+  },
+  {
+    "op": "write",
+    "path": "/home/user/.config/systemd/user/spectra-snapshot.service",
+    "mode": "0644",
+    "data": "[Unit]\nDescription=Spectra periodic snapshot\n\n[Service]\nType=oneshot\nExecStart=\"/usr/local/bin/spectra\" snapshot\n"
+  },
+  {
+    "op": "write",
+    "path": "/home/user/.config/systemd/user/spectra-snapshot.timer",
+    "mode": "0644",
+    "data": "[Unit]\nDescription=Spectra periodic snapshot timer\n\n[Timer]\nOnActiveSec=1s\nOnUnitActiveSec=3600s\n\n[Install]\nWantedBy=timers.target\n"
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "daemon-reload"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "enable",
+      "spectra-snapshot.timer"
+    ]
+  },
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "restart",
+      "spectra-snapshot.timer"
+    ]
+  }
+]
