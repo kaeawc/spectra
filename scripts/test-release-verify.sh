@@ -44,6 +44,7 @@ cat >"$STUBS/gh" <<'EOF'
 #!/bin/sh
 [ "$1 $2" = "attestation verify" ] || exit 2
 [ -z "${FAKE_ATTEST_FAIL:-}" ] || { echo "no attestations found" >&2; exit 1; }
+[ "$HOME" = "$FAKE_REAL_HOME" ] || { echo "gh ran with HOME=$HOME, not the real one" >&2; exit 1; }
 echo "Verification succeeded"
 EOF
 cat >"$WORK/signature-check.sh" <<'EOF'
@@ -66,7 +67,7 @@ make_release() {
 #!/bin/sh
 v="\${FAKE_VERSION:-$TAG}"
 case "\$1" in
-    version) echo "\$v" ;;
+    version) echo "\$v"; [ -z "\${FAKE_VERSION_EXIT:-}" ] || exit 1 ;;
     capabilities) echo "{\"spectra_version\":\"\$v\"}" ;;
     memory|process|inspect) echo '{}' ;;
     system) echo "open files 1024" ;;
@@ -86,7 +87,7 @@ while IFS= read -r line; do
     esac
 done
 EOF
-        printf '#!/bin/sh\necho "spectra-helper %s"\n' "$TAG" >"$WORK/build/$name/bin/spectra-helper"
+        printf '#!/bin/sh\necho "%s"\n' "$TAG" >"$WORK/build/$name/bin/spectra-helper"
         chmod +x "$WORK/build/$name/bin/"*
         tar -czf "$dir/$TAG/$name.tar.gz" -C "$WORK/build" "$name"
         if [[ "$platform" == darwin_* ]]; then
@@ -118,7 +119,7 @@ verify() {
     if env PATH="$STUBS:$PATH" FAKE_UNAME_S=Linux FAKE_UNAME_M=x86_64 \
         SPECTRA_BASE_URL="file://$R" SPECTRA_INSTALL_SH_URL="file://$HERE/install.sh" \
         SPECTRA_RELEASE_PUBKEY_URL="file://$WORK/release.pub" SIGNATURE_CHECK="$WORK/signature-check.sh" \
-        GITHUB_STEP_SUMMARY="$WORK/summary.md" MCP_TIMEOUT=10 \
+        GITHUB_STEP_SUMMARY="$WORK/summary.md" MCP_TIMEOUT=10 HOME="$WORK/realhome" FAKE_REAL_HOME="$WORK/realhome" \
         "$@" bash "$HERE/release-verify.sh" "$TAG" >"$WORK/out" 2>&1; then
         echo pass
     else
@@ -133,7 +134,10 @@ check "Linux runs no inspect and no signing check" 0 "$(grep -c 'inspect\|Develo
 check "the step summary has a table" 1 "$(grep -c "^### Release $TAG on linux_amd64$" "$WORK/summary.md")"
 
 check "a wrong version fails" fail "$(verify FAKE_VERSION=v9.9.9)"
-check "it names the version check" 1 "$(grep -c "^FAIL spectra version: printed 'v9.9.9'$" "$WORK/out")"
+check "it names the version check" 1 "$(grep -c "^FAIL spectra version: printed 'v9.9.9', expected '$TAG'$" "$WORK/out")"
+check "a right version with a non-zero exit fails" fail "$(verify FAKE_VERSION_EXIT=1)"
+check "it names the exit" 1 "$(grep -c '^FAIL spectra version: exited non-zero$' "$WORK/out")"
+check "spectra-mcp --version is checked whole" 1 "$(grep -c "^ok   spectra-mcp --version is spectra-mcp $TAG$" "$WORK/out")"
 check "a missing attestation fails" fail "$(verify FAKE_ATTEST_FAIL=1)"
 check "an MCP server with no tools fails" fail "$(verify FAKE_NO_TOOLS=1)"
 check "the darwin happy path passes unsigned when signing is not required" pass "$(verify FAKE_UNAME_S=Darwin FAKE_UNAME_M=arm64 FAKE_UNSIGNED=1)"

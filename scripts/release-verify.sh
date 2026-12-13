@@ -71,6 +71,8 @@ fi
 PLATFORM="${OS}_${ARCH}"
 NAME="spectra_${TAG}_${PLATFORM}"
 
+# gh reads its login from the real HOME; the release binaries get the temp one.
+REAL_HOME="${HOME:-}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 export HOME="$WORK/home"
@@ -121,7 +123,7 @@ check_archive() {
     else
         ok "$file matches SHA256SUMS"
     fi
-    if out="$(gh attestation verify "$WORK/dl/$file" --repo "$REPO" 2>&1)"; then
+    if out="$(HOME="$REAL_HOME" gh attestation verify "$WORK/dl/$file" --repo "$REPO" 2>&1)"; then
         ok "$file attestation"
     else
         printf '%s\n' "$out" >&2
@@ -167,12 +169,22 @@ fi
 
 # 3. The CLI.
 if [[ -x "$BIN/spectra" ]]; then
-    got="$("$BIN/spectra" version 2>&1)" || true
-    if [[ "$got" == "$TAG" ]]; then ok "spectra version is $TAG"; else bad "spectra version" "printed '$got'"; fi
-    for b in spectra-mcp spectra-helper; do
-        got="$("$BIN/$b" --version 2>&1)" || true
-        if [[ "$got" == *"$TAG"* ]]; then ok "$b --version"; else bad "$b --version" "printed '$got'"; fi
-    done
+    # version_is <label> <want> <cmd...>: exit 0 and exactly <want> on stdout.
+    version_is() {
+        local label="$1" want="$2" got
+        shift 2
+        if ! got="$("$@" 2>"$WORK/err")"; then
+            cat "$WORK/err" >&2
+            bad "$label" "exited non-zero"
+        elif [[ "$got" == "$want" ]]; then
+            ok "$label is $want"
+        else
+            bad "$label" "printed '$got', expected '$want'"
+        fi
+    }
+    version_is "spectra version" "$TAG" "$BIN/spectra" version
+    version_is "spectra-mcp --version" "spectra-mcp $TAG" "$BIN/spectra-mcp" --version
+    version_is "spectra-helper --version" "$TAG" "$BIN/spectra-helper" --version
 
     # run_json <label> <args...>: exit 0 and a JSON document on stdout.
     run_json() {
