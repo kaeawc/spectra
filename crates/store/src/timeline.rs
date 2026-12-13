@@ -51,8 +51,8 @@ pub struct Event {
     pub ref_: Option<Ref>,
 }
 
-/// The thing behind an event: a crash report, snapshot or alert by id, or a process by pid and
-/// start time.
+/// The thing behind an event: a crash report, snapshot or alert by id, a process by pid and
+/// start time, or a recorded artifact by id with its file.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Ref {
@@ -63,6 +63,9 @@ pub struct Ref {
     pub pid: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_time: Option<GoTime>,
+    /// The file an artifact was written to.
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub path: String,
 }
 
 /// Produces events at or after a cutoff (Go's `Source`).

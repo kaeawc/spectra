@@ -61,6 +61,10 @@ Spectra uses two storage roots:
 - `~/.cache/spectra/v1/` for content-addressed cache entries managed by
   `spectra cache`.
 
+`spectra timeline --source artifact` (and the daemon's `timeline.report`
+range read) lists the manifest's records created in a time range, each
+with its id, pid and file path; it only reads the manifest.
+
 Both roots are per-user. Spectra does not write shared system-wide
 artifact stores for normal CLI operation. The privileged
 helper may create root-only packet-capture files while a capture is

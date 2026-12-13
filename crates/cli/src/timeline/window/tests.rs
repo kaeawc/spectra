@@ -53,10 +53,13 @@ fn names(sources: &[Box<dyn Source + '_>]) -> Vec<String> {
 fn each_os_reads_the_sources_it_has_unless_told_otherwise() {
     let dir = scratch("names");
     let (linux, darwin) = (ctx(Kind::Linux, &dir), ctx(Kind::Darwin, &dir));
-    assert_eq!(names(&sources(&linux, Kind::Linux, &[], &CancelToken::new())), ["process", "log", "alert", "snapshot", "metric"]);
+    assert_eq!(
+        names(&sources(&linux, Kind::Linux, &[], &CancelToken::new())),
+        ["process", "log", "alert", "snapshot", "metric", "artifact"]
+    );
     assert_eq!(
         names(&sources(&darwin, Kind::Darwin, &[], &CancelToken::new())),
-        ["process", "log", "update", "alert", "snapshot", "crash", "metric"]
+        ["process", "log", "update", "alert", "snapshot", "crash", "metric", "artifact"]
     );
     let wanted = ["metric".to_string(), "crash".to_string(), "artifact".to_string()];
     assert_eq!(names(&sources(&linux, Kind::Linux, &wanted, &CancelToken::new())), ["crash", "metric", "artifact"], "in report order");
@@ -70,9 +73,11 @@ fn a_source_asked_for_that_this_os_lacks_says_why() {
         .expect("valid");
     let r = collect(&c, &opts, &CancelToken::new());
     let errors = r.errors();
-    assert_eq!(errors.len(), 3, "{errors:?}");
+    assert_eq!(errors.len(), 2, "{errors:?}");
     assert_eq!(errors[0], "update: this source is macOS-only (linux)");
-    assert_eq!(errors[2], "artifact: the artifact store is not available yet");
+    assert_eq!(errors[1], "crash: this source is macOS-only (linux)");
+    assert_eq!(r.sources[2].source, "artifact");
+    assert_eq!(r.sources[2].error, "", "the artifact manifest is read on every OS");
 }
 
 #[test]
@@ -162,6 +167,39 @@ fn the_stored_sources_read_the_daemons_alerts_and_samples() {
 }
 
 #[test]
+fn the_artifact_source_reads_the_manifest_and_never_writes_one() {
+    let dir = scratch("artifacts");
+    let c = Ctx { fs: Arc::new(spectra_base::fs::RootedFs::new(&dir)), ..ctx(Kind::Linux, &dir) };
+    let opts = Options::parse(&c, "2026-01-01T10:00:00Z", "", GoDuration(0), GoDuration(0), "artifact").expect("valid");
+    let r = collect(&c, &opts, &CancelToken::new());
+    assert!(r.errors().is_empty() && r.events.is_empty(), "no manifest is no history: {:?}", r.errors());
+    let manifest = dir.join("Users/user/.spectra/artifacts.json");
+    assert!(!manifest.exists());
+
+    std::fs::create_dir_all(manifest.parent().expect("dir")).expect("mkdir");
+    let write = |body: &str| spectra_base::fsutil::write_file_atomic(&manifest, body.as_bytes(), 0o600).expect("manifest");
+    write(
+        r#"[
+  {"id": "art-a", "kind": "flamegraph", "sensitivity": "medium-high", "command": "spectra jvm flamegraph",
+   "path": "/Users/user/.spectra/42-x.html", "pid": 42, "created_at": "2026-01-01T10:30:00Z"},
+  {"id": "art-b", "kind": "heap_dump", "sensitivity": "very-high", "created_at": "2026-01-01T09:00:00Z"}
+]"#,
+    );
+    let r = collect(&c, &opts, &CancelToken::new());
+    assert!(r.errors().is_empty(), "{:?}", r.errors());
+    let summaries: Vec<&str> = r.events.iter().map(|e: &Event| e.summary.as_str()).collect();
+    assert_eq!(summaries, ["flamegraph of pid 42 (spectra jvm flamegraph)"]);
+    let r#ref = r.events[0].ref_.as_ref().expect("ref");
+    assert_eq!((r#ref.id.as_str(), r#ref.path.as_str()), ("art-a", "/Users/user/.spectra/42-x.html"));
+    assert_eq!((r.sources[0].count, r.sources[0].cap), (1, ARTIFACT_CAP));
+
+    write("{");
+    let r = collect(&c, &opts, &CancelToken::new());
+    assert_eq!(r.errors().len(), 1);
+    assert!(r.errors()[0].starts_with("artifact: artifact manifest decode: "), "{:?}", r.errors());
+}
+
+#[test]
 fn an_old_window_finds_its_alerts_past_newer_ones_and_a_clearing_inside_it() {
     let dir = scratch("old-window");
     {
@@ -214,9 +252,9 @@ fn a_range_flag_prints_the_range_report() {
     assert_eq!((code, err.as_str()), (0, ""));
     let want = "{\n  \"from\": \"2026-01-01T10:00:00Z\",\n  \"until\": \"2026-01-01T12:00:00Z\",\n  \"bucket\": \"1m0s\",\n  \"events\": [],\n  \"series\": [],\n  \"sources\": [\n    {\n      \"source\": \"alert\",\n      \"count\": 0,\n      \"truncated\": false,\n      \"cap\": 2000\n    }\n  ]\n}\n";
     assert_eq!(out, want);
-    let (code, out, err) = run_timeline(&c, &["--until", "2026-01-01T12:00:00Z", "--source", "artifact"]);
+    let (code, out, err) = run_timeline(&c, &["--until", "2026-01-01T12:00:00Z", "--source", "update"]);
     assert_eq!((code, out.as_str()), (0, "(no events in the window)\n"));
-    assert_eq!(err, "timeline: artifact: the artifact store is not available yet\n");
+    assert_eq!(err, "timeline: update: this source is macOS-only (linux)\n");
 }
 
 #[test]

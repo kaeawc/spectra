@@ -610,15 +610,16 @@ or `bucket_ms` is a range read, the `spectra timeline --from <t> --until <t>
 `until` defaults to now and `from` to `since_ms` before it. The sources are
 `process`, `log`, `update`, `alert` (raised, acknowledged and cleared),
 `snapshot`, `crash` (crash, hang and memory-kill reports), `metric` and
-`artifact`; without `sources`, every one the OS has except `artifact`, which
-has no store yet. `metric` gives the stored host-watch samples' `load1`,
+`artifact` (the newest 1000 records of the artifact manifest,
+`~/.spectra/artifacts.json`, created in the window); without `sources`, every
+one the OS has. `metric` gives the stored host-watch samples' `load1`,
 `mem_free_pct`, `swap_used_mb` and `memory_pressure` (0 normal, 1 warn,
 2 critical; the worst reading in a bucket) as one point per bucket, plus
 `cpu_percent` (the host's busy CPU share, 0 to 100) from samples that read it,
 which is Linux today; with no
 `bucket_ms` the bucket is sized for about 300 points. `ref` names what an event
-is about: a crash report's path, a snapshot or alert id, or a process's `pid`
-and `start_time`. A source that cannot finish or does not exist on this OS has
+is about: a crash report's path, a snapshot or alert id, a process's `pid`
+and `start_time`, or an artifact's `id`, `pid` and file `path`. A source that cannot finish or does not exist on this OS has
 an `error` in `sources` instead of failing the call. A bad time, bucket or
 source name is an invalid-params error.
 
