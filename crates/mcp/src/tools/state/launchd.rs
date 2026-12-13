@@ -1,7 +1,8 @@
-//! `services` (launchd jobs and plist schedules) and `timemachine` (Time Machine status,
+//! `services` (launchd jobs and plist schedules; systemd services on Linux) and `timemachine` (Time Machine status,
 //! destinations and local snapshots): Go's `toolServices` and `toolTimeMachine`.
 
 use serde_json::value::RawValue;
+use spectra_base::hostos::Kind;
 use spectra_base::plist::prefs;
 use spectra_base::proc::Cmd;
 use spectra_macos::gostrings::go_to_lower;
@@ -25,7 +26,8 @@ pub fn register(reg: &mut Registry, deps: &Deps) {
     let _ = reg.register("timemachine", move |ctx: &CallCtx, raw: Option<&RawValue>| timemachine(&d.bind(ctx), ctx, raw));
 }
 
-/// Go's `toolServices`: `services.List` with the default options (the system domain, no filter).
+/// Go's `toolServices`: `services.List` with the default options (the system domain, no filter);
+/// systemd's system services on Linux.
 fn services(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     if let Err(e) = decode_args(raw, NO_ARGS) {
         return tool_error(e);
@@ -34,7 +36,8 @@ fn services(d: &Deps, _ctx: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
         return res;
     }
     let inv = spectra_cli::services::collect(&d.cli, &spectra_cli::services::Options::default());
-    d.envelope("collected launchd jobs and plist schedules", Some(&inv))
+    let summary = if d.os() == Kind::Linux { "collected systemd services" } else { "collected launchd jobs and plist schedules" };
+    d.envelope(summary, Some(&inv))
 }
 
 /// Go's `toolTimeMachine`.

@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use spectra_base::gojson::GoDuration;
 use spectra_base::goregexp;
-use spectra_base::hostos::{Kind, Unsupported};
 use spectra_daemon::daemonprocinfo::{
     Collectors, DEFAULT_LOGS_LAST, DEFAULT_LOGS_TOP, LogsFn, LogsParams, OwnerQuery, ServicesFn, ServicesParams,
 };
@@ -16,18 +15,6 @@ use spectra_macos::{logquery, services};
 
 use super::collectors::bound;
 use crate::api::Ctx;
-use crate::command::Command;
-
-/// A macOS-only method answered off macOS: the error the CLI reports, with the `spectra <cmd>
-/// --json` unsupported object as its data (Go's `unsupportedError`).
-fn darwin_only(ctx: &Ctx, cmd: &Command) -> Result<(), HandlerError> {
-    let os = ctx.os.resolve();
-    let Some(d) = cmd.darwin_gate().filter(|_| os != Kind::Darwin) else {
-        return Ok(());
-    };
-    let err = Unsupported::new(d.feature, os);
-    Err(HandlerError::internal(err.to_string()).with_data(&err.command_report(cmd.name, d.hint)))
-}
 
 fn encode<T: serde::Serialize>(v: &T) -> HandlerResult {
     to_raw(v).map_err(|e| HandlerError::internal(format!("json: {e}")))
@@ -60,7 +47,6 @@ fn services_fn(ctx: &Ctx) -> ServicesFn {
             return Err(HandlerError::invalid_params("domain must be system, user, or all"));
         }
         let ctx = bound(&c, token);
-        darwin_only(&ctx, &crate::services::COMMAND)?;
         let domain = if p.domain.is_empty() { "system".to_string() } else { p.domain.clone() };
         let filter = services::Filter { label: p.label.clone(), running: p.running, on_demand: p.on_demand };
         encode(&crate::services::collect(&ctx, &crate::services::Options { domain, filter }))
@@ -108,6 +94,7 @@ mod tests {
     use spectra_base::proc::{CancelToken, FakeRunner, Output};
 
     use super::*;
+    use spectra_base::hostos::Kind;
 
     // Go: TestDefaultsMatchCLIFlags.
     #[test]
@@ -157,9 +144,24 @@ mod tests {
     }
 
     #[test]
-    fn services_stays_macos_only() {
-        let ctx = Ctx { os: Kind::Linux, runner: Arc::new(FakeRunner::new()), ..Ctx::system("test") };
-        let err = services_fn(&ctx)(&ServicesParams::default(), &CancelToken::new()).expect_err("unsupported off macOS");
-        assert!(format!("{err:?}").contains("unsupported_platform"), "{err:?}");
+    fn a_linux_services_call_reads_systemd() {
+        let runner = Arc::new(FakeRunner::new());
+        runner.on(
+            Box::new(|c| c.name == "systemctl" && c.args.first().map(String::as_str) == Some("list-units")),
+            Output {
+                stdout: br#"[{"unit":"ssh.service","load":"loaded","active":"active","sub":"running"}]"#.to_vec(),
+                ..Output::default()
+            },
+        );
+        runner.on(
+            Box::new(|c| c.name == "systemctl" && c.args.first().map(String::as_str) == Some("show") && c.args.get(1).map(String::as_str) == Some("--property=Id,LoadState,MainPID,ExecMainStatus,FragmentPath,Restart,UnitFileState,ExecStart,Unit,TimersCalendar,TimersMonotonic")),
+            Output { stdout: b"Id=ssh.service\nLoadState=loaded\nMainPID=812\nUnitFileState=enabled\n".to_vec(), ..Output::default() },
+        );
+        let ctx = Ctx { os: Kind::Linux, runner: runner.clone(), ..Ctx::system("test") };
+        let raw = services_fn(&ctx)(&ServicesParams::default(), &CancelToken::new()).unwrap_or_else(|e| panic!("services failed: {e:?}"));
+        let got: serde_json::Value = serde_json::from_str(raw.get()).expect("json");
+        assert_eq!(got["jobs"][0]["label"], "ssh.service", "{got}");
+        assert_eq!(got["jobs"][0]["pid"], 812, "{got}");
+        assert!(runner.calls().iter().all(|c| c.name == "systemctl"), "{:?}", runner.calls());
     }
 }

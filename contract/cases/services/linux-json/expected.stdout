@@ -1,8 +1,91 @@
 {
-  "command": "services",
-  "error": "unsupported_platform",
-  "feature": "launchd services",
-  "os": "linux",
-  "message": "launchd services: unsupported on host OS (linux)",
-  "hint": "on Linux, use systemctl list-units"
+  "jobs": [
+    {
+      "label": "apt-daily.service",
+      "domain": "system",
+      "program": "/usr/lib/apt/apt.systemd.daily",
+      "program_arguments": [
+        "/usr/lib/apt/apt.systemd.daily",
+        "update"
+      ],
+      "plist_path": "/lib/systemd/system/apt-daily.service",
+      "plist_mtime": "0001-01-01T00:00:00Z",
+      "start_interval": 43200,
+      "start_calendar": "*-*-* 06,18:00:00"
+    },
+    {
+      "label": "cron.service",
+      "domain": "system",
+      "pid": 640,
+      "keep_alive": true,
+      "run_at_load": true,
+      "program": "/usr/sbin/cron",
+      "program_arguments": [
+        "/usr/sbin/cron",
+        "-f",
+        "-P",
+        "$EXTRA_OPTS"
+      ],
+      "plist_path": "/lib/systemd/system/cron.service",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "docker.service",
+      "domain": "system",
+      "last_exit_status": 1,
+      "keep_alive": true,
+      "run_at_load": true,
+      "program": "/usr/bin/dockerd",
+      "program_arguments": [
+        "/usr/bin/dockerd",
+        "-H",
+        "fd://",
+        "--containerd=/run/containerd/containerd.sock"
+      ],
+      "plist_path": "/lib/systemd/system/docker.service",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "rsync.service",
+      "domain": "system",
+      "on_demand": true,
+      "disabled": true,
+      "program": "/usr/bin/rsync",
+      "program_arguments": [
+        "/usr/bin/rsync",
+        "--daemon",
+        "--no-detach"
+      ],
+      "plist_path": "/lib/systemd/system/rsync.service",
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    },
+    {
+      "label": "ssh.service",
+      "domain": "system",
+      "pid": 812,
+      "keep_alive": true,
+      "run_at_load": true,
+      "program": "/usr/sbin/sshd",
+      "program_arguments": [
+        "/usr/sbin/sshd",
+        "-D",
+        "$SSHD_OPTS"
+      ],
+      "plist_path": "/lib/systemd/system/ssh.service",
+      "plist_mtime": "2026-05-28T14:26:40-06:00"
+    },
+    {
+      "label": "systemd-journald.service",
+      "domain": "system",
+      "pid": 298,
+      "keep_alive": true,
+      "program": "/lib/systemd/systemd-journald",
+      "program_arguments": [
+        "/lib/systemd/systemd-journald"
+      ],
+      "plist_path": "/lib/systemd/system/systemd-journald.service",
+      "plist_mtime": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
 }

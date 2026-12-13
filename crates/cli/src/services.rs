@@ -1,6 +1,7 @@
 //! `spectra services` (`cmd/spectra/services.go`): launchd jobs from the job plists under the
 //! launchd directories (through `ctx.fs`) merged with `launchctl list` (through `ctx.runner`),
-//! filtered by label, running and on-demand. macOS only; the dispatch gate answers elsewhere.
+//! filtered by label, running and on-demand. On Linux, systemd's service units through
+//! `systemctl` in the same shape (#1028).
 
 use std::io::{self, Write};
 
@@ -21,16 +22,16 @@ pub struct Options {
 }
 
 /// Lists the jobs of `opts.domain` and keeps those `opts.filter` matches (Go's
-/// `services.Report`). The user's LaunchAgents directory is under `$HOME`.
+/// `services.Report`). The user's LaunchAgents directory is under `$HOME`; `ctx.os` picks launchd
+/// or systemd.
 pub fn collect(ctx: &Ctx, opts: &Options) -> LaunchInventory {
     let deps = Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), tz: &ctx.tz, now: ctx.clock.now() };
     let home = ctx.env.var("HOME").unwrap_or_default();
-    services::report(&deps, &services::Options { domain: opts.domain.clone(), home, plist_dirs: Vec::new() }, &opts.filter)
+    services::report(&deps, &services::Options { domain: opts.domain.clone(), home, plist_dirs: Vec::new(), os: ctx.os }, &opts.filter)
 }
 
 /// The `services` command.
-pub const COMMAND: Command = Command::new("services", 170, "Show launchd jobs and plist schedules", run)
-    .macos_only(spectra_macos::services::FEATURE, spectra_macos::services::OFF_DARWIN_HINT);
+pub const COMMAND: Command = Command::new("services", 170, "Show launchd jobs or systemd services", run);
 
 /// Go's `runServicesWithIO`.
 pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {

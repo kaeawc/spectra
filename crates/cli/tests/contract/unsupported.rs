@@ -32,11 +32,12 @@ fn unsupported_json_matches_go_through_dispatch() {
     }
 }
 
-/// Commands Go gated off macOS that now run on Linux: `logs` reads the systemd journal (#1028).
-/// Their recorded unsupported answers stay as the record of the Go build; the replay checks that
-/// the gate lets them through instead (`logs/linux-*` cover what they print now).
+/// Commands Go gated off macOS that now run on Linux: `logs` reads the systemd journal and
+/// `services` systemd's units (#1028). Their recorded unsupported answers stay as the record of
+/// the Go build; the replay checks that the gate lets them through instead (`logs/linux-*` and
+/// `services/linux-*` cover what they print now).
 fn ungated(command: &str) -> Option<&str> {
-    (command == "logs").then_some(command)
+    matches!(command, "logs" | "services").then_some(command)
 }
 
 #[derive(Deserialize)]

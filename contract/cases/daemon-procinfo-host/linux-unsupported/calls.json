@@ -1,0 +1,83 @@
+[
+  {
+    "name": "systemctl",
+    "args": [
+      "list-units",
+      "--all",
+      "--type=service,timer",
+      "--output=json",
+      "--no-pager"
+    ],
+    "stdout": "[{\"unit\": \"apt-daily.timer\", \"load\": \"loaded\", \"active\": \"active\", \"sub\": \"waiting\", \"description\": \"Daily apt download activities\"}, {\"unit\": \"cron.service\", \"load\": \"loaded\", \"active\": \"active\", \"sub\": \"running\", \"description\": \"Regular background program processing daemon\"}, {\"unit\": \"docker.service\", \"load\": \"loaded\", \"active\": \"failed\", \"sub\": \"failed\", \"description\": \"Docker Application Container Engine\"}, {\"unit\": \"ssh.service\", \"load\": \"loaded\", \"active\": \"active\", \"sub\": \"running\", \"description\": \"OpenBSD Secure Shell server\"}, {\"unit\": \"systemd-journald.service\", \"load\": \"loaded\", \"active\": \"active\", \"sub\": \"running\", \"description\": \"Journal Service\"}, {\"unit\": \"vboxadd.service\", \"load\": \"not-found\", \"active\": \"inactive\", \"sub\": \"dead\", \"description\": \"vboxadd.service\"}]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "list-unit-files",
+      "--type=service,timer",
+      "--output=json",
+      "--no-pager"
+    ],
+    "stdout": "[{\"unit_file\": \"apt-daily.service\", \"state\": \"static\", \"vendor_preset\": null}, {\"unit_file\": \"apt-daily.timer\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"cron.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"docker.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"getty@.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"rsync.service\", \"state\": \"disabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"ssh.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"systemd-journald.service\", \"state\": \"static\", \"vendor_preset\": null}]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "show",
+      "--property=Id,LoadState,MainPID,ExecMainStatus,FragmentPath,Restart,UnitFileState,ExecStart,Unit,TimersCalendar,TimersMonotonic",
+      "--no-pager",
+      "--",
+      "apt-daily.service",
+      "apt-daily.timer",
+      "cron.service",
+      "docker.service",
+      "rsync.service",
+      "ssh.service",
+      "systemd-journald.service",
+      "vboxadd.service"
+    ],
+    "stdout": "Restart=no\nMainPID=0\nExecMainStatus=0\nExecStart={ path=/usr/lib/apt/apt.systemd.daily ; argv[]=/usr/lib/apt/apt.systemd.daily update ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=apt-daily.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/apt-daily.service\nUnitFileState=static\n\nUnit=apt-daily.service\nTimersMonotonic={ OnUnitActiveUSec=12h ; next_elapse=0 }\nTimersCalendar={ OnCalendar=*-*-* 06,18:00:00 ; next_elapse=Tue 2026-11-24 06:00:00 UTC }\nId=apt-daily.timer\nLoadState=loaded\nFragmentPath=/lib/systemd/system/apt-daily.timer\nUnitFileState=enabled\n\nRestart=on-failure\nMainPID=640\nExecMainStatus=0\nExecStart={ path=/usr/sbin/cron ; argv[]=/usr/sbin/cron -f -P $EXTRA_OPTS ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=cron.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/cron.service\nUnitFileState=enabled\n\nRestart=always\nMainPID=0\nExecMainStatus=1\nExecStart={ path=/usr/bin/dockerd ; argv[]=/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=docker.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/docker.service\nUnitFileState=enabled\n\nRestart=no\nMainPID=0\nExecMainStatus=0\nExecStart={ path=/usr/bin/rsync ; argv[]=/usr/bin/rsync --daemon --no-detach ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=rsync.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/rsync.service\nUnitFileState=disabled\n\nRestart=on-failure\nMainPID=812\nExecMainStatus=0\nExecStart={ path=/usr/sbin/sshd ; argv[]=/usr/sbin/sshd -D $SSHD_OPTS ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=ssh.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/ssh.service\nUnitFileState=enabled\n\nRestart=always\nMainPID=298\nExecMainStatus=0\nExecStart={ path=/lib/systemd/systemd-journald ; argv[]=/lib/systemd/systemd-journald ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=systemd-journald.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/systemd-journald.service\nUnitFileState=static\n\nId=vboxadd.service\nLoadState=not-found\nUnitFileState=\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "list-units",
+      "--all",
+      "--type=service,timer",
+      "--output=json",
+      "--no-pager"
+    ],
+    "stdout": "[{\"unit\": \"pipewire.service\", \"load\": \"loaded\", \"active\": \"active\", \"sub\": \"running\", \"description\": \"PipeWire Multimedia Service\"}]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "list-unit-files",
+      "--type=service,timer",
+      "--output=json",
+      "--no-pager"
+    ],
+    "stdout": "[{\"unit_file\": \"pipewire.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"syncthing.service\", \"state\": \"disabled\", \"vendor_preset\": \"enabled\"}]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "show",
+      "--property=Id,LoadState,MainPID,ExecMainStatus,FragmentPath,Restart,UnitFileState,ExecStart,Unit,TimersCalendar,TimersMonotonic",
+      "--no-pager",
+      "--",
+      "pipewire.service",
+      "syncthing.service"
+    ],
+    "stdout": "Restart=no\nMainPID=1500\nExecMainStatus=0\nExecStart={ path=/usr/bin/pipewire ; argv[]=/usr/bin/pipewire ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=pipewire.service\nLoadState=loaded\nFragmentPath=/usr/lib/systemd/user/pipewire.service\nUnitFileState=enabled\n\nRestart=on-failure\nMainPID=0\nExecMainStatus=0\nExecStart={ path=/usr/bin/syncthing ; argv[]=/usr/bin/syncthing serve --no-browser --no-restart --logflags=0 ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nId=syncthing.service\nLoadState=loaded\nFragmentPath=/usr/lib/systemd/user/syncthing.service\nUnitFileState=disabled\n",
+    "exit_code": 0
+  }
+]

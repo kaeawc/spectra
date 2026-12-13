@@ -68,8 +68,11 @@ fn replay(case: &Case) {
     let input: Input = case.input();
     let os = if input.os == "darwin" { Kind::Darwin } else { Kind::Linux };
     // A case without `calls.json` runs no command: every request is answered before the host is
-    // asked anything. Linux `logs.query` reads the journal through the recorded journalctl answers.
-    let ctx = Ctx { os, runner: Arc::new(case.runner()), clock: Arc::new(case.clock()), ..Ctx::system("dev") };
+    // asked anything. Linux `logs.query` reads the journal and `services.list` systemd's units
+    // through the recorded journalctl and systemctl answers; files come from the case alone, so
+    // the host's unit files never leak into the answer.
+    let ctx =
+        Ctx { os, runner: Arc::new(case.runner()), clock: Arc::new(case.clock()), fs: Arc::new(case.tree_fs()), ..Ctx::system("dev") };
     let dir = format!("/tmp/spdi-c-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst));
     std::fs::create_dir_all(&dir).expect("temp dir");
     let _cleanup = Cleanup(dir.clone());
