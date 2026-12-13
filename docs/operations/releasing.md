@@ -171,6 +171,19 @@ scripts/spectra-release.sh verify \
 
 Successful verification prints `ok <version> <keyid>`.
 
+Once a tag's Release run succeeds, the Release verify workflow
+(`.github/workflows/release-verify.yml`) checks the published release on a clean
+`macos-26`, `macos-26-intel`, `ubuntu-24.04` and `ubuntu-24.04-arm` runner with
+`scripts/release-verify.sh`: the published `install.sh` into a temp prefix with
+its Ed25519-signed manifest verified, `SHA256SUMS`, the build attestation,
+`spectra version` against the tag, `capabilities`, `memory`, `process`,
+`system limits`, `inspect` on a system app (macOS), and a `spectra-mcp` stdio
+handshake with `tools/list`. On macOS it also reports the codesign and
+Gatekeeper result for the binaries and `Spectra.app`; that fails the run only
+when `SPECTRA_REQUIRE_MACOS_SIGNING` is `true`. It publishes nothing. To re-check
+a release by hand, run it from the Actions tab with the tag, or locally:
+`scripts/release-verify.sh <tag>` (attestation needs `gh` signed in).
+
 ## Key rotation
 
 Generate a new key pair and ship its public key in Spectra Proxy's trusted
