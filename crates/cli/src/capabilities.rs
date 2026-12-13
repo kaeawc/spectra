@@ -159,13 +159,26 @@ mod tests {
         let m = build("test-version", Kind::Linux, "amd64");
         let json = spectra_base::gojson::to_vec(&m).expect("encode");
         decode_spectra_capabilities(&json).expect("protocol accepts the linux manifest");
-        for name in ["inspect", "startup", "startup.disable", "startup.enable", "uninstall.plan", "uninstall.apply"] {
+        for name in ["inspect", "uninstall.plan", "uninstall.apply"] {
             assert!(m.interface(name).is_none(), "linux manifest advertises {name}");
         }
-        for name in ["load", "orphans", "owner", "owner.under", "lineage", "spawns", "idle", "devices"] {
+        let linux = [
+            "load",
+            "orphans",
+            "owner",
+            "owner.under",
+            "lineage",
+            "spawns",
+            "idle",
+            "devices",
+            "startup",
+            "startup.disable",
+            "startup.enable",
+        ];
+        for name in linux {
             assert!(m.interface(name).is_some(), "linux manifest omits {name}");
         }
-        assert_eq!(names(&m).len(), 11);
+        assert_eq!(names(&m).len(), 14);
     }
 
     // Go: TestResultSchemaVersion.

@@ -2,7 +2,8 @@
 //! or enabling user launch agents with launchctl. Plists, bundles and the BTM store are read
 //! through `ctx.fs`; `launchctl`, `sfltool`, `dscl` and `codesign` run through `ctx.runner`; who
 //! runs it comes from `ctx.accounts`. `--scope system` changes go through the privileged helper
-//! (`ctx.helper`, see [`system`]). macOS only; the dispatch gate answers elsewhere.
+//! (`ctx.helper`, see [`system`]). On Linux the items are systemd units
+//! ([`spectra_macos::startup::systemd`]) and only user units are changed.
 
 pub mod system;
 
@@ -10,7 +11,7 @@ use std::io::{self, Write};
 
 use serde::Serialize;
 use spectra_base::gojson::Encoder;
-use spectra_base::hostos::Unsupported;
+use spectra_base::hostos::{Kind, Unsupported};
 use spectra_macos::startup::{self, ChangeResult, Deps, Item, Report};
 
 use crate::api::{Cli, Ctx};
@@ -47,6 +48,11 @@ install-helper), for administrators only. The helper verifies the daemon,
 spectra prints the target and the exact commands, and asks for confirmation
 on a terminal; --yes confirms without asking and is required without a
 terminal. Without the helper, the sudo launchctl commands are printed.
+
+On Linux the items are systemd service and timer units with an [Install]
+section, from systemctl list-unit-files and show (system and --user
+managers). disable and enable run systemctl --user disable|enable --now on a
+user unit; a system unit is refused with the sudo systemctl command to run.
 
 Exit codes: 0 ok, 1 error (or the re-read state does not match the change),
 2 usage, 3 refused.
@@ -90,7 +96,6 @@ pub fn change(ctx: &Ctx, enable: bool, label: &str, scope: &str) -> (ChangeResul
 
 /// The `startup` command.
 pub const COMMAND: Command = Command::new("startup", 180, "List what launches at login or boot; disable or enable user launch agents", run)
-    .macos_only("startup items", "")
     .interfaces(&[
         Interface::json(
             170,
@@ -183,7 +188,7 @@ fn run_change(cli: &mut Cli<'_>, verb: &str, args: &[String]) -> i32 {
         fs.usage(cli.stderr);
         return EXIT_USAGE;
     }
-    if scope.get() == "system" {
+    if scope.get() == "system" && cli.ctx.os.resolve() != Kind::Linux {
         return system::run(cli, &system::Request { verb, label: &label, as_json: as_json.get(), yes: yes.get() });
     }
     let (res, err) = change(cli.ctx, verb == "enable", &label, &scope.get());

@@ -1,1 +1,53 @@
-null
+[
+  {
+    "name": "systemctl",
+    "args": [
+      "list-unit-files",
+      "--type=service,timer",
+      "--output=json",
+      "--no-pager"
+    ],
+    "stdout": "[{\"unit_file\": \"apt-daily.timer\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"apt-daily.service\", \"state\": \"static\", \"vendor_preset\": null}, {\"unit_file\": \"cups.service\", \"state\": \"disabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"getty@.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"ssh.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"systemd-journald.service\", \"state\": \"static\", \"vendor_preset\": null}]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "show",
+      "--property=Id,LoadState,ActiveState,MainPID,ExecMainStatus,FragmentPath,UnitFileState,Restart,ExecStart,TimersCalendar,TimersMonotonic",
+      "--no-pager",
+      "--",
+      "apt-daily.timer",
+      "cups.service",
+      "ssh.service"
+    ],
+    "stdout": "Id=apt-daily.timer\nLoadState=loaded\nActiveState=active\nMainPID=0\nExecMainStatus=0\nFragmentPath=/lib/systemd/system/apt-daily.timer\nUnitFileState=enabled\nRestart=no\nTimersCalendar={ OnCalendar=*-*-* 06,18:00:00 ; next_elapse=Mon 2026-11-23 18:00:00 UTC }\n\nId=cups.service\nLoadState=loaded\nActiveState=inactive\nMainPID=0\nExecMainStatus=1\nFragmentPath=/lib/systemd/system/cups.service\nUnitFileState=disabled\nRestart=no\nExecStart={ path=/usr/sbin/cupsd ; argv[]=/usr/sbin/cupsd -l ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n\nId=ssh.service\nLoadState=loaded\nActiveState=active\nMainPID=812\nExecMainStatus=0\nFragmentPath=/lib/systemd/system/ssh.service\nUnitFileState=enabled\nRestart=on-failure\nExecStart={ path=/usr/sbin/sshd ; argv[]=/usr/sbin/sshd -D ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "list-unit-files",
+      "--type=service,timer",
+      "--output=json",
+      "--no-pager"
+    ],
+    "stdout": "[{\"unit_file\": \"pipewire.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}, {\"unit_file\": \"syncthing.service\", \"state\": \"enabled\", \"vendor_preset\": \"enabled\"}]\n",
+    "exit_code": 0
+  },
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "show",
+      "--property=Id,LoadState,ActiveState,MainPID,ExecMainStatus,FragmentPath,UnitFileState,Restart,ExecStart,TimersCalendar,TimersMonotonic",
+      "--no-pager",
+      "--",
+      "pipewire.service",
+      "syncthing.service"
+    ],
+    "stdout": "Id=pipewire.service\nLoadState=loaded\nActiveState=active\nMainPID=1500\nExecMainStatus=0\nFragmentPath=/usr/lib/systemd/user/pipewire.service\nUnitFileState=enabled\nRestart=no\nExecStart={ path=/usr/bin/pipewire ; argv[]=/usr/bin/pipewire ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n\nId=syncthing.service\nLoadState=loaded\nActiveState=active\nMainPID=4242\nExecMainStatus=0\nFragmentPath=/usr/lib/systemd/user/syncthing.service\nUnitFileState=enabled\nRestart=on-failure\nExecStart={ path=/usr/bin/syncthing ; argv[]=/usr/bin/syncthing serve --no-browser ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n",
+    "exit_code": 0
+  }
+]

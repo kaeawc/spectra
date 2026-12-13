@@ -558,15 +558,16 @@ fn list_runs_no_mutating_command() {
     assert!(mutating_calls(&t.f.calls()).is_empty(), "{:?}", mutating_calls(&t.f.calls()));
 }
 
-// Go: TestListUnsupportedOffDarwin.
+// Go: TestListUnsupportedOffDarwin. On Linux systemd answers instead (`systemd` tests); launchd is
+// never asked.
 #[test]
-fn unsupported_off_darwin() {
+fn linux_never_asks_launchd() {
     let t = Tree::new();
     let deps = Deps { os: Kind::Linux, ..t.deps() };
-    assert!(list(&deps, &t.opts).is_err());
-    let (_, err) = disable(&deps, &t.opts, "x", "");
-    assert!(err.is_some_and(|e| e.contains("unsupported on host OS")));
-    assert!(t.f.calls().is_empty());
+    let _ = list(&deps, &t.opts);
+    let _ = disable(&deps, &t.opts, "x", "");
+    let calls = t.f.calls();
+    assert!(calls.iter().all(|(name, _)| name == "systemctl"), "{calls:?}");
 }
 
 // Go: TestReportJSONShape.

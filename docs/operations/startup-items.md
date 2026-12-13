@@ -1,8 +1,8 @@
 # Startup items
 
 `spectra startup` answers "what launches at login or boot, who put it there,
-and is it running?" with one row per item. It is macOS only; on Linux it
-exits with an unsupported-OS error.
+and is it running?" with one row per item. On macOS the items are launchd
+jobs and Login Items; on Linux they are systemd units ([Linux](#linux)).
 
 ```bash
 spectra startup                      # same as: spectra startup list
@@ -164,3 +164,40 @@ modes](../design/helper-launchd-mutation.md#failure-modes).
 - Two plists that define the same label in the same domain are two rows, each
   with `duplicate_of` naming the other plist; the table prints a
   `duplicate label` line under each.
+
+## Linux
+
+On Linux the items are the service and timer units systemd starts at boot or
+login: those `systemctl list-unit-files --type=service,timer` reports as
+`enabled`, `disabled`, `masked` or `linked` (and their `-runtime` forms).
+`static`, `indirect`, `generated`, `transient` and `alias` units are started
+by something else and are left out, as are templates (`name@.service`). One
+`systemctl show` per manager supplies the rest. `--scope system` reads the
+system manager (`systemctl`), `user` the user manager (`systemctl --user`),
+`all` both; each is one entry in `sources`, and a manager that cannot be
+reached (no user bus under `sudo`, say) is an `error` source, not a failure.
+`--include-apple` has no effect.
+
+| Field | From |
+|---|---|
+| `label` | the unit name (`Id`) |
+| `kind` | `service` or `timer` |
+| `plist_path` | `FragmentPath`, the unit file |
+| `program`, `program_arguments` | the first `ExecStart` |
+| `trigger`, `triggers` | `keep_alive` (`Restart=` other than `no`), `login` (an enabled user unit), `boot` (an enabled system unit), `interval` (a timer's `OnUnitActiveSec`/`OnUnitInactiveSec`), `calendar` (a timer's `OnCalendar`), else `on_demand` |
+| `disabled`, `disabled_by` | `UnitFileState` `disabled` or `masked` |
+| `run_at_load` | `UnitFileState` `enabled` |
+| `loaded` | `ActiveState` `active`, `activating` or `reloading` (a waiting timer is active) |
+| `running`, `pid` | `MainPID` |
+| `last_exit` | a non-zero `ExecMainStatus` |
+
+`spectra startup disable <unit>` runs `systemctl --user disable --now --
+<unit>`, which removes the unit's `[Install]` links and stops it; `enable`
+runs `systemctl --user enable --now -- <unit>`, which links and starts it.
+Both re-read the state afterwards: `mismatch` is set when a disabled unit is
+still enabled or active, or an enabled one still disabled. A system unit is
+refused (`system_scope`, exit `3`) with the `sudo systemctl disable|enable
+--now -- <unit>` command to run, with or without `--scope system`: the
+privileged helper changes launchd daemons only. An unknown unit is
+`unknown_label`, and a `--scope` other than `user` or `system` is
+`unsupported_scope`.

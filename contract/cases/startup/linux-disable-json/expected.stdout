@@ -1,0 +1,70 @@
+{
+  "action": "disable",
+  "label": "syncthing.service",
+  "domain": "user",
+  "refused": false,
+  "commands": [
+    {
+      "argv": [
+        "systemctl",
+        "--user",
+        "disable",
+        "--now",
+        "--",
+        "syncthing.service"
+      ],
+      "exit_code": 0,
+      "stderr": "Removed \"/home/user/.config/systemd/user/default.target.wants/syncthing.service\"."
+    }
+  ],
+  "before": {
+    "label": "syncthing.service",
+    "kind": "service",
+    "scope": "user",
+    "domain": "user",
+    "plist_path": "/usr/lib/systemd/user/syncthing.service",
+    "program": "/usr/bin/syncthing",
+    "program_arguments": [
+      "/usr/bin/syncthing",
+      "serve",
+      "--no-browser"
+    ],
+    "trigger": "keep_alive",
+    "triggers": [
+      "keep_alive",
+      "login"
+    ],
+    "run_at_load": true,
+    "disabled": false,
+    "loaded": true,
+    "running": true,
+    "pid": 4242,
+    "sources": [
+      "systemctl"
+    ]
+  },
+  "after": {
+    "label": "syncthing.service",
+    "kind": "service",
+    "scope": "user",
+    "domain": "user",
+    "plist_path": "/usr/lib/systemd/user/syncthing.service",
+    "program": "/usr/bin/syncthing",
+    "program_arguments": [
+      "/usr/bin/syncthing",
+      "serve",
+      "--no-browser"
+    ],
+    "trigger": "keep_alive",
+    "triggers": [
+      "keep_alive"
+    ],
+    "disabled": true,
+    "disabled_by": "unit file state disabled",
+    "loaded": false,
+    "running": false,
+    "sources": [
+      "systemctl"
+    ]
+  }
+}

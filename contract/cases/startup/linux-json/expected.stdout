@@ -1,7 +1,134 @@
 {
-  "command": "startup",
-  "error": "unsupported_platform",
-  "feature": "startup items",
-  "os": "linux",
-  "message": "startup items: unsupported on host OS (linux)"
+  "uid": 501,
+  "items": [
+    {
+      "label": "apt-daily.timer",
+      "kind": "timer",
+      "scope": "system",
+      "domain": "system",
+      "plist_path": "/lib/systemd/system/apt-daily.timer",
+      "trigger": "calendar",
+      "triggers": [
+        "calendar"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": false,
+      "sources": [
+        "systemctl"
+      ]
+    },
+    {
+      "label": "cups.service",
+      "kind": "service",
+      "scope": "system",
+      "domain": "system",
+      "plist_path": "/lib/systemd/system/cups.service",
+      "program": "/usr/sbin/cupsd",
+      "program_arguments": [
+        "/usr/sbin/cupsd",
+        "-l"
+      ],
+      "trigger": "on_demand",
+      "triggers": [
+        "on_demand"
+      ],
+      "disabled": true,
+      "disabled_by": "unit file state disabled",
+      "loaded": false,
+      "running": false,
+      "last_exit": "1",
+      "sources": [
+        "systemctl"
+      ]
+    },
+    {
+      "label": "pipewire.service",
+      "kind": "service",
+      "scope": "user",
+      "domain": "user",
+      "plist_path": "/usr/lib/systemd/user/pipewire.service",
+      "program": "/usr/bin/pipewire",
+      "program_arguments": [
+        "/usr/bin/pipewire"
+      ],
+      "trigger": "login",
+      "triggers": [
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 1500,
+      "sources": [
+        "systemctl"
+      ]
+    },
+    {
+      "label": "ssh.service",
+      "kind": "service",
+      "scope": "system",
+      "domain": "system",
+      "plist_path": "/lib/systemd/system/ssh.service",
+      "program": "/usr/sbin/sshd",
+      "program_arguments": [
+        "/usr/sbin/sshd",
+        "-D"
+      ],
+      "trigger": "keep_alive",
+      "triggers": [
+        "keep_alive",
+        "boot"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 812,
+      "sources": [
+        "systemctl"
+      ]
+    },
+    {
+      "label": "syncthing.service",
+      "kind": "service",
+      "scope": "user",
+      "domain": "user",
+      "plist_path": "/usr/lib/systemd/user/syncthing.service",
+      "program": "/usr/bin/syncthing",
+      "program_arguments": [
+        "/usr/bin/syncthing",
+        "serve",
+        "--no-browser"
+      ],
+      "trigger": "keep_alive",
+      "triggers": [
+        "keep_alive",
+        "login"
+      ],
+      "run_at_load": true,
+      "disabled": false,
+      "loaded": true,
+      "running": true,
+      "pid": 4242,
+      "sources": [
+        "systemctl"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "systemctl",
+      "status": "ok",
+      "detail": "3 units"
+    },
+    {
+      "name": "systemctl --user",
+      "status": "ok",
+      "detail": "2 units"
+    }
+  ],
+  "collected_at": "2026-11-23T10:00:00Z"
 }

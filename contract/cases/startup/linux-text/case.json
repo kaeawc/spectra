@@ -16,9 +16,7 @@
     }
   },
   "args": [
-    "startup",
-    "disable",
-    "x"
+    "startup"
   ],
   "env": {
     "HOME": "/Users/user",

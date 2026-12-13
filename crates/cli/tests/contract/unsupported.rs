@@ -33,12 +33,13 @@ fn unsupported_json_matches_go_through_dispatch() {
 }
 
 /// Commands Go gated off macOS that now run on Linux: `logs` reads the systemd journal,
-/// `services` systemd's units, `schedule` drives a systemd user timer and `updates` reads the
-/// package manager's log (#1028). Their recorded unsupported answers stay as the record of the Go
-/// build; the replay checks that the gate lets them through instead (`logs/linux-*`,
-/// `services/linux-*`, `schedule/linux-*` and `updates/linux-*` cover what they print now).
+/// `services` systemd's units, `schedule` drives a systemd user timer, `startup` lists and
+/// changes systemd units and `updates` reads the package manager's log (#1028). Their recorded
+/// unsupported answers stay as the record of the Go build; the replay checks that the gate lets
+/// them through instead (`logs/linux-*`, `services/linux-*`, `schedule/linux-*`,
+/// `startup/linux-*` and `updates/linux-*` cover what they print now).
 fn ungated(command: &str) -> Option<&str> {
-    matches!(command, "logs" | "schedule" | "services" | "updates").then_some(command)
+    matches!(command, "logs" | "schedule" | "services" | "startup" | "updates").then_some(command)
 }
 
 #[derive(Deserialize)]
