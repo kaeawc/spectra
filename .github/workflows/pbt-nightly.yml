@@ -4,6 +4,8 @@ name: PBT nightly
 # `nightly` profile: 1,000 cases each instead of the `pr` profile's 100, with fresh seeds. The same
 # properties run at the `pr` profile in every CI nextest run. Linux only. A failure prints its
 # replay command (`PBT_REPLAY=tpbt2_...`) in the job summary and uploads the saved failures.
+# The `tear` job runs the tear model tests (`make tear`, #1289) under the PCT schedule with 1,000
+# trials each and prints each failure's replay command in its summary.
 on:
   schedule:
     - cron: '17 4 * * *'
@@ -11,6 +13,10 @@ on:
     inputs:
       runs:
         description: Cases per property (PBT_MAX_RUNS); empty keeps the nightly profile's 1,000
+        required: false
+        default: ''
+      tear_runs:
+        description: Trials per tear model test; empty keeps 1,000
         required: false
         default: ''
 
@@ -69,3 +75,34 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 30
+
+  tear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: tear
+          cache-on-failure: true
+          save-if: false
+      - name: Install tear
+        run: ./scripts/tear-install.sh
+      - name: tear test (PCT schedule)
+        env:
+          RUNS: ${{ inputs.tear_runs }}
+        run: |
+          set -o pipefail
+          make tear TEAR_ARGS="--schedule pct --runs ${RUNS:-1000} --keep-going" 2>&1 | tee tear.log
+      - name: Print the replay commands
+        if: failure()
+        run: |
+          {
+            echo '### tear model test failures'
+            echo '```'
+            grep -E '^(FAIL|  failed:)|replay: ' tear.log | head -50
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

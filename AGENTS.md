@@ -50,8 +50,9 @@ same PR, and the PR body lists every changed case and why.
   (`cargo metadata --format-version 1 >/dev/null` in `desktop/`).
 - `tear-pbt` (property tests, `crates/*/tests/*_pbt.rs`) is the one git dependency, a dev-dependency pinned
   to a `rev` in root `[workspace.dependencies]` and named in `deny.toml` `[sources] allow-git`
-  (owner decision 2026-12-07, #1288). Any other git source stays denied. See
-  [docs/development/testing.md](docs/development/testing.md) for when to write a property.
+  (owner decision 2026-12-07, #1288). `tear-host`, from the same repository and `rev`, is used only by
+  the test-only model-test hosts (`crates/*/tear`, #1289). Any other git source stays denied. See
+  [docs/development/testing.md](docs/development/testing.md) for when to write a property or a model.
 - `github.com/kaeawc/spectra-protocol` defines the capabilities contract that
   `kae-spectra-protocol` implements, and the release manifest format (`release/v1`) that
   `kae-spectra-protocol::release` and the `spectra-release` tool (`crates/release`, run by
@@ -67,6 +68,7 @@ Toolchain pinned in `rust-toolchain.toml`.
 make build       # cargo build --release: spectra, spectra-helper, spectra-mcp
 make test        # cargo nextest run (cargo test without nextest)
 make ci          # rust-ci + core-boundary + docs-validate
+make tear        # tear model tests (needs scripts/tear-install.sh)
 make all         # build + clippy + test + docs-validate
 
 cargo c          # check --all-targets (the inner loop)
@@ -108,10 +110,12 @@ For docs changes: `make docs-validate` (mkdocs nav + lychee link check).
 | `crates/netcore/` | `kae-spectra-netcore` | Network analysis without I/O: X.509 reader, given-roots chain verification, chain analysis, DNS/TLS/HTTP parsers; builds for Android and iOS. `host::netdiag` and `host::netproto` re-export it |
 | `crates/intel/` | `kae-spectra-intel` | Tracker and SDK intelligence: the embedded Exodus Privacy tracker list (data is ODbL 1.0, see `crates/intel/data/PROVENANCE.json`), hostname and class-name lookups, category summaries; no I/O, builds for Android and iOS. Refresh with `scripts/intel-refresh.sh` |
 | `crates/daemon/` | `kae-spectra-daemon` | Per-user Unix-socket JSON-RPC daemon, typed client, hostwatch, peer UID checks |
+| `crates/daemon/tear/` | `spectra-daemon-tear` | Test-only: tear model tests of the daemon's RPC server and host-watch alerts (`make tear`) |
 | `crates/helper/` | `kae-spectra-helper` | Privileged helper (`spectra-helper`), kept small |
 | `crates/release/` | `kae-spectra-release` | `spectra-release`: writes, signs and verifies the release manifest (release tooling, not shipped) |
 | `crates/cli/` | `kae-spectra` | Command layer (library) and the `spectra` binary |
 | `crates/mcp/` | `kae-spectra-mcp` | MCP server (`spectra-mcp`) and its tools |
+| `crates/mcp/tear/` | `spectra-mcp-tear` | Test-only: tear model test of the MCP server's detached jobs (`make tear`) |
 | `crates/contract/` | `spectra-contract` | Test-only: replays `contract/cases` (never published) |
 | `desktop/` | `spectra-desktop` | Rune desktop app; calls the command layer and the daemon's typed client directly |
 
@@ -149,6 +153,7 @@ Living docs in `docs/`. mkdocs nav at `mkdocs.yml`. Validation:
   macOS job a PR runs: macOS runners are the scarcest capacity, so add macOS work as a step
   here, never as a new job. Superseded PR runs are cancelled; `main` runs are not.
 - `test-linux` — Linux: `cargo nextest run` and OS-aware smoke commands.
+- `tear` — the tear model tests (`make tear`, 200 trials each; not required).
 - `linux-distros (<image>)` — static musl binaries and the Linux-backend crates' test binaries
   (built once by `linux-distros-build`) run inside Ubuntu, Debian, Fedora and Alpine
   (`scripts/linux-distro-ci.sh`).
