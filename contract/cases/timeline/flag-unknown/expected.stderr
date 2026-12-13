@@ -1,6 +1,14 @@
 flag provided but not defined: -nope
 Usage of spectra timeline:
+  -bucket duration
+    	Metric bucket width for a range read; defaults to about 300 points
+  -from string
+    	Start of an absolute range (RFC3339); defaults to --until minus --since
   -json
     	Emit JSON instead of a text timeline
   -since duration
     	Only show events within this window (e.g. 30m, 2h) (default 1h0m0s)
+  -source string
+    	Comma-separated sources for a range read: process, log, update, alert, snapshot, crash, metric, artifact
+  -until string
+    	End of an absolute range (RFC3339); defaults to now

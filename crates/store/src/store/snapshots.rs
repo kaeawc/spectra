@@ -233,6 +233,21 @@ impl Db {
         Ok(rows)
     }
 
+    /// The snapshots taken within `[from, until]`, newest first, at most `limit`. `taken_at` is
+    /// stored as text with its own offset, so the window is applied to each parsed time rather
+    /// than in SQL.
+    pub fn list_snapshots_between(&self, from: GoTime, until: GoTime, limit: usize) -> Result<Vec<SnapshotRow>, Error> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare(&format!("SELECT {SNAPSHOT_COLUMNS} FROM snapshots"))?;
+        let mut rows: Vec<SnapshotRow> = stmt
+            .query_map([], snapshot_row)?
+            .filter(|r| r.as_ref().map_or(true, |r| r.taken_at.instant >= from.instant && r.taken_at.instant <= until.instant))
+            .collect::<rusqlite::Result<_>>()?;
+        rows.sort_by_key(|r| std::cmp::Reverse(r.taken_at.instant));
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
     /// Go's `GetSnapshot`; [`Error::NotFound`] when absent.
     pub fn get_snapshot(&self, id: &str) -> Result<SnapshotRow, Error> {
         let conn = self.conn();

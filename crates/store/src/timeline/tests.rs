@@ -9,7 +9,7 @@ fn at(s: &str) -> Timestamp {
 }
 
 fn ev(time: &str, source: &str, summary: &str) -> Event {
-    Event { time: GoTime::utc(at(time)), source: source.into(), severity: Severity::Info, summary: summary.into() }
+    Event { time: GoTime::utc(at(time)), source: source.into(), severity: Severity::Info, summary: summary.into(), ref_: None }
 }
 
 fn summaries(t: &Timeline) -> Vec<&str> {

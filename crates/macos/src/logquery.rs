@@ -21,7 +21,8 @@ pub const FEATURE: &str = "unified log queries";
 /// Go's `logquery.OffDarwinHint`.
 pub const OFF_DARWIN_HINT: &str = "on Linux, use journalctl";
 const LOG: &str = "/usr/bin/log";
-const DEFAULT_MAX_ROWS: i64 = 5000;
+/// The rows a query returns when it names no `max_rows`.
+pub const DEFAULT_MAX_ROWS: i64 = 5000;
 const HOUR: i64 = 3_600_000_000_000;
 const MINUTE: i64 = 60_000_000_000;
 const SECOND: i64 = 1_000_000_000;

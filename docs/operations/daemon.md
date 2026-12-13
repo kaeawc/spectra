@@ -595,6 +595,31 @@ errors, and install history; on Linux, process starts only, as with the CLI.
 A source that fails is left out, as in the CLI; the CLI prints the error on
 stderr and the daemon writes it to its log. Capped at 2 minutes.
 
+A call that also names `from` or `until` (RFC3339), `sources` (comma-separated)
+or `bucket_ms` is a range read, the `spectra timeline --from <t> --until <t>
+--source <a,b> --bucket <d> --json` object:
+
+```json
+{"from": "...", "until": "...", "bucket": "5m0s",
+ "events": [{"time": "...", "source": "crash", "severity": "error", "summary": "...",
+             "ref": {"kind": "crash", "id": "/path/to/report.ips"}}],
+ "series": [{"name": "load1", "points": [["...", 1.5]]}],
+ "sources": [{"source": "log", "count": 5000, "truncated": true, "cap": 5000}]}
+```
+
+`until` defaults to now and `from` to `since_ms` before it. The sources are
+`process`, `log`, `update`, `alert` (raised, acknowledged and cleared),
+`snapshot`, `crash` (crash, hang and memory-kill reports), `metric` and
+`artifact`; without `sources`, every one the OS has except `artifact`, which
+has no store yet. `metric` gives the stored host-watch samples' `load1`,
+`mem_free_pct`, `swap_used_mb` and `memory_pressure` (0 normal, 1 warn,
+2 critical; the worst reading in a bucket) as one point per bucket; with no
+`bucket_ms` the bucket is sized for about 300 points. `ref` names what an event
+is about: a crash report's path, a snapshot or alert id, or a process's `pid`
+and `start_time`. A source that cannot finish or does not exist on this OS has
+an `error` in `sources` instead of failing the call. A bad time, bucket or
+source name is an invalid-params error.
+
 ### `snapshot.list`
 
 Takes optional `kind` (`live` or `baseline`) and returns the

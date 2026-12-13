@@ -1,15 +1,19 @@
 //! One chronological incident view merged from independent sources (Go's `internal/timeline`):
 //! process starts, unified-log errors, install history. It reads only.
 //!
-//! A source is a [`Source`]; the three the CLI uses are built here over closures that fetch
+//! A source is a [`Source`]; the ones the CLI uses are built here over closures that fetch
 //! their data, so the caller wires the process table, `log show` and `system_profiler` to its own
 //! seams. Collection is best effort: a failing source is reported and the others still count.
+//! [`window`] reads an absolute range with the stored sources (alerts, snapshots, crash reports,
+//! host metrics) and per-source counts.
+
+pub mod window;
 
 use std::io::{self, Write};
 
 use jiff::{Timestamp, tz::TimeZone};
 use serde::{Deserialize, Serialize};
-use spectra_base::gojson::{GoDuration, GoTime};
+use spectra_base::gojson::{self, GoDuration, GoTime};
 use spectra_base::proc::CancelToken;
 use spectra_host::process;
 use spectra_macos::logquery::{LogEntry, Query};
@@ -41,6 +45,24 @@ pub struct Event {
     pub source: String,
     pub severity: Severity,
     pub summary: String,
+    /// What the event is about, so a viewer can open it without matching on `summary`. Only a
+    /// [`window`] report carries it; the `--since` timeline keeps its recorded shape.
+    #[serde(rename = "ref", default, skip_serializing_if = "Option::is_none")]
+    pub ref_: Option<Ref>,
+}
+
+/// The thing behind an event: a crash report, snapshot or alert by id, or a process by pid and
+/// start time.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ref {
+    pub kind: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub id: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub pid: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start_time: Option<GoTime>,
 }
 
 /// Produces events at or after a cutoff (Go's `Source`).
@@ -49,6 +71,11 @@ pub trait Source {
     fn name(&self) -> &str;
     /// This source's events no earlier than `since`.
     fn events(&self, since: Timestamp) -> Result<Vec<Event>, String>;
+    /// This source's events, series and truncation within `w`; by default [`Source::events`]
+    /// from `w.from`, which the window report then bounds by `w.until`.
+    fn window(&self, w: &window::Window) -> Result<window::Batch, String> {
+        Ok(window::Batch { events: self.events(w.from.instant)?, ..window::Batch::default() })
+    }
 }
 
 /// Events in chronological order (Go's `Timeline`). `Merge` of nothing prints `null` for Go's nil
@@ -129,7 +156,11 @@ pub fn collect_until(since: Timestamp, sources: &[&dyn Source], cancel: &CancelT
             Err(e) => errs.push(format!("{}: {e}", s.name())),
         }
     }
-    (merge(groups).since(since), errs)
+    let mut timeline = merge(groups).since(since);
+    for e in &mut timeline.events {
+        e.ref_ = None;
+    }
+    (timeline, errs)
 }
 
 /// Go's `context.Canceled` text.
@@ -201,6 +232,7 @@ impl<F: Fn() -> Vec<process::Info>> Source for ProcessStartSource<F> {
                     source: "process".into(),
                     severity: Severity::Info,
                     summary: format!("{name} [{}] started", p.pid),
+                    ref_: Some(Ref { kind: "process".into(), pid: p.pid, start_time: Some(p.start_time), ..Ref::default() }),
                 }
             })
             .collect())
@@ -227,9 +259,19 @@ impl<F: Fn(&Query) -> Result<Vec<LogEntry>, String>, N: Fn() -> Timestamp> Sourc
             .into_iter()
             .map(|e| {
                 let summary = if e.process.is_empty() { e.event_message.clone() } else { format!("{}: {}", e.process, e.event_message) };
-                Event { severity: log_severity(&e), time: e.timestamp, source: "log".into(), summary }
+                Event { severity: log_severity(&e), time: e.timestamp, source: "log".into(), summary, ref_: None }
             })
             .collect())
+    }
+
+    /// The query ends at `w.until`; a read that reached `log show`'s row cap says it was cut.
+    fn window(&self, w: &window::Window) -> Result<window::Batch, String> {
+        let until = w.until.instant;
+        let bounded = LogSource { run: &self.run, now: move || until };
+        let events = bounded.events(w.from.instant)?;
+        let cap = spectra_macos::logquery::DEFAULT_MAX_ROWS;
+        let truncated = i64::try_from(events.len()).unwrap_or(i64::MAX) >= cap;
+        Ok(window::Batch { events, truncated, cap, ..window::Batch::default() })
     }
 }
 
@@ -259,7 +301,7 @@ impl<F: Fn() -> Result<Vec<InstallEntry>, String>> Source for InstallSource<F> {
                     summary.push(' ');
                     summary.push_str(&e.version);
                 }
-                Event { time: e.install_date, source: "update".into(), severity: Severity::Info, summary }
+                Event { time: e.install_date, source: "update".into(), severity: Severity::Info, summary, ref_: None }
             })
             .collect())
     }

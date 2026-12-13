@@ -224,6 +224,60 @@ fn the_timeline_defaults_to_an_hour_and_rejects_a_negative_window() {
     }
 }
 
+/// A range read that answers with the range it was given, and refuses the source `nope`.
+fn range_of_call() -> TimelineRangeFn {
+    Arc::new(|r, _| {
+        if r.sources.iter().any(|s| s == "nope") {
+            return Err(HandlerError::invalid_params("unknown source \"nope\""));
+        }
+        let time = |t: Option<GoTime>| t.map_or(String::new(), |t| t.instant.to_string());
+        let text = serde_json::json!({
+            "from": time(r.from), "until": time(r.until), "since_ms": r.since.0 / 1_000_000,
+            "bucket_ms": r.bucket.0 / 1_000_000, "sources": r.sources,
+        });
+        Ok(TimelineAnswer { timeline: raw(&text.to_string()), errors: Vec::new() })
+    })
+}
+
+#[test]
+fn a_timeline_call_that_names_a_range_is_a_range_read() {
+    let opts = Options { timeline: Some(timeline_of_window()), timeline_range: Some(range_of_call()), ..Options::default() };
+    let (_running, c) = serve(opts);
+    let got = call(
+        &c,
+        METHOD_TIMELINE,
+        Some(r#"{"from":"2026-01-01T10:00:00Z","until":"2026-01-01T11:00:00Z","sources":"alert, metric","bucket_ms":60000}"#),
+    )
+    .expect("range");
+    let want = serde_json::json!({"from": "2026-01-01T10:00:00Z", "until": "2026-01-01T11:00:00Z", "since_ms": 3_600_000, "bucket_ms": 60_000, "sources": ["alert", "metric"]});
+    assert_eq!(got, want);
+    assert_eq!(
+        call(&c, METHOD_TIMELINE, Some(r#"{"since_ms":1500}"#)).expect("legacy"),
+        serde_json::json!({"since_ms": 1500}),
+        "no range, no range read"
+    );
+    let got = call(&c, METHOD_TIMELINE, Some(r#"{"bucket_ms":0}"#)).expect("zero bucket");
+    assert_eq!(got["bucket_ms"], 0, "a named range key with its zero value is still a range read");
+    let got = call(&c, METHOD_TIMELINE, Some(r#"{"since_ms":7200000,"sources":"crash"}"#)).expect("since range");
+    assert_eq!(got["since_ms"], 7_200_000);
+    for (params, message) in [
+        (r#"{"from":"yesterday"}"#, "from must be RFC3339"),
+        (r#"{"until":"soon"}"#, "until must be RFC3339"),
+        (r#"{"bucket_ms":-1}"#, "bucket_ms must be positive"),
+        (r#"{"sources":"nope"}"#, "unknown source \"nope\""),
+    ] {
+        let (code, got) = rpc_error(call(&c, METHOD_TIMELINE, Some(params)).expect_err(params));
+        assert_eq!((code, got.as_str()), (CODE_INVALID_PARAMS, message), "{params}");
+    }
+}
+
+#[test]
+fn a_daemon_without_range_reads_refuses_a_range() {
+    let (_running, c) = serve(Options { timeline: Some(timeline_of_window()), ..Options::default() });
+    let (code, got) = rpc_error(call(&c, METHOD_TIMELINE, Some(r#"{"sources":"alert"}"#)).expect_err("refused"));
+    assert_eq!((code, got.as_str()), (CODE_INVALID_PARAMS, "this daemon does not read timeline ranges"));
+}
+
 #[test]
 fn a_failed_timeline_source_is_logged_not_returned() {
     let capture = Arc::new(spectra_base::logger::Capture::new(spectra_base::logger::Level::Debug));

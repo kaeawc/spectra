@@ -85,6 +85,27 @@ impl Db {
         rows.collect::<rusqlite::Result<_>>().map_err(|e| Error::wrap("store: scan host sample", super::sqlite_text(&e)))
     }
 
+    /// Each sample in `[from, until]`, oldest first, handed to `visit` one row at a time so a
+    /// week of samples is never held at once. `visit` returning false stops the scan.
+    pub fn scan_host_samples(&self, from: GoTime, until: GoTime, visit: &mut dyn FnMut(GoTime, &[u8]) -> bool) -> Result<(), Error> {
+        let wrap = |e: rusqlite::Error| Error::wrap("store: scan host samples", super::sqlite_text(&e));
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare("SELECT at_nano,sample_json FROM host_samples WHERE at_nano>=? AND at_nano<=? ORDER BY at_nano ASC")
+            .map_err(wrap)?;
+        let mut rows = stmt.query(params![unix_nano(from.instant), unix_nano(until.instant)]).map_err(wrap)?;
+        while let Some(r) = rows.next().map_err(wrap)? {
+            let json = match r.get_ref(1).map_err(wrap)? {
+                rusqlite::types::ValueRef::Blob(b) | rusqlite::types::ValueRef::Text(b) => b,
+                _ => &[],
+            };
+            if !visit(from_unix_nano(r.get(0).map_err(wrap)?), json) {
+                break;
+            }
+        }
+        Ok(())
+    }
+
     /// Go's `PruneHostSamples`: samples older than `keep_days` (0 keeps 7).
     pub fn prune_host_samples(&self, keep_days: i64) -> Result<i64, Error> {
         let keep_days = if keep_days <= 0 { 7 } else { keep_days };
@@ -116,6 +137,21 @@ impl Db {
             )
             .map_err(|e| Error::wrap("store: upsert alert", super::sqlite_text(&e)))?;
         Ok(())
+    }
+
+    /// The alerts that fired, were acknowledged or were cleared within `[from, until]`, newest
+    /// fired first, at most `limit`.
+    pub fn list_alerts_between(&self, from: GoTime, until: GoTime, limit: i64) -> Result<Vec<AlertRow>, Error> {
+        let wrap = |e: rusqlite::Error| Error::wrap("store: list alerts", super::sqlite_text(&e));
+        let (from, until) = (unix_nano(from.instant), unix_nano(until.instant));
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare(&format!(
+                "SELECT {ALERT_COLUMNS} FROM alerts WHERE fired_at_nano BETWEEN ?1 AND ?2 OR acked_at_nano BETWEEN ?1 AND ?2 OR resolved_at_nano BETWEEN ?1 AND ?2 ORDER BY fired_at_nano DESC LIMIT ?3"
+            ))
+            .map_err(wrap)?;
+        let rows = stmt.query_map(params![from, until, limit], alert_row).map_err(wrap)?;
+        rows.collect::<rusqlite::Result<_>>().map_err(wrap)
     }
 
     /// Go's `ListAlerts`: newest fired first; `state` "" or `all` lists every state.

@@ -161,6 +161,25 @@ fn idempotent_save() {
 }
 
 #[test]
+fn list_snapshots_between_applies_the_window_before_the_limit() {
+    let db = open_test_db();
+    let at = |id: &str, taken: &str| with(|s| (s.id, s.taken_at) = (id.into(), GoTime::parse_rfc3339(taken).expect("time")));
+    db.save_snapshot(&at("before", "2026-01-01T09:59:00Z")).expect("before");
+    db.save_snapshot(&at("early", "2026-01-01T10:30:00Z")).expect("early");
+    db.save_snapshot(&at("inside", "2026-01-01T10:45:00Z")).expect("inside");
+    db.save_snapshot(&at("newer", "2026-01-02T00:00:00Z")).expect("newer");
+    let ids = |limit| {
+        db.list_snapshots_between(t("2026-01-01T10:00:00Z"), t("2026-01-01T11:00:00Z"), limit)
+            .expect("list")
+            .into_iter()
+            .map(|r| r.id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(10), ["inside", "early"]);
+    assert_eq!(ids(1), ["inside"]);
+}
+
+#[test]
 fn list_snapshots_by_machine() {
     let db = open_test_db();
     db.save_snapshot(&with(|s| (s.id, s.machine_uuid) = ("snap-A".into(), "UUID-A".into()))).expect("a");
@@ -756,6 +775,57 @@ fn pragmas_and_default_path() {
     let env = spectra_base::env::MapEnv::new([("HOME", "/Users/user")]);
     assert_eq!(default_path(&env), Ok(PathBuf::from("/Users/user/.spectra/spectra.db")));
     assert_eq!(default_path(&spectra_base::env::MapEnv::default()).map_err(|e| e.to_string()), Err("$HOME is not defined".to_string()));
+}
+
+#[test]
+fn scan_host_samples_visits_the_range_oldest_first_and_stops_when_asked() {
+    let db = open_test_db();
+    for (at, json) in
+        [("2026-01-01T09:59:59Z", "before"), ("2026-01-01T10:30:00Z", "b"), ("2026-01-01T10:00:00Z", "a"), ("2026-01-01T11:00:00Z", "c")]
+    {
+        db.save_host_sample(t(at), json.as_bytes()).expect("save");
+    }
+    let (from, until) = (t("2026-01-01T10:00:00Z"), t("2026-01-01T11:00:00Z"));
+    let mut seen = Vec::new();
+    db.scan_host_samples(from, until, &mut |at, json| {
+        seen.push((at.instant, String::from_utf8_lossy(json).into_owned()));
+        true
+    })
+    .expect("scan");
+    let want = [("2026-01-01T10:00:00Z", "a"), ("2026-01-01T10:30:00Z", "b"), ("2026-01-01T11:00:00Z", "c")];
+    assert_eq!(seen, want.map(|(at, j)| (t(at).instant, j.to_string())));
+    let mut n = 0;
+    db.scan_host_samples(from, until, &mut |_, _| {
+        n += 1;
+        false
+    })
+    .expect("scan");
+    assert_eq!(n, 1);
+}
+
+#[test]
+fn list_alerts_between_keeps_only_alerts_with_an_event_in_the_window_before_the_limit() {
+    let db = open_test_db();
+    let alert = |id: &str, fired: &str, acked: Option<&str>, resolved: Option<&str>| AlertRow {
+        id: id.into(),
+        fired_at: t(fired),
+        acked_at: acked.map(t),
+        resolved_at: resolved.map(t),
+        ..AlertRow::default()
+    };
+    db.upsert_alert(&alert("cleared-inside", "2026-01-01T08:00:00Z", None, Some("2026-01-01T10:10:00Z"))).expect("a");
+    db.upsert_alert(&alert("acked-after", "2026-01-01T09:00:00Z", Some("2026-01-01T12:00:00Z"), None)).expect("b");
+    db.upsert_alert(&alert("cleared-after", "2026-01-01T09:30:00Z", None, Some("2026-01-01T12:00:00Z"))).expect("c");
+    db.upsert_alert(&alert("fired-after", "2026-01-01T11:30:00Z", None, None)).expect("d");
+    let ids = |limit| {
+        db.list_alerts_between(t("2026-01-01T10:00:00Z"), t("2026-01-01T11:00:00Z"), limit)
+            .expect("list")
+            .into_iter()
+            .map(|a| a.id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(1), ["cleared-inside"], "an alert whose only events fall outside the window takes no slot");
+    assert_eq!(ids(10), ["cleared-inside"]);
 }
 
 #[test]

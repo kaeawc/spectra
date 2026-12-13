@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::value::RawValue;
-use spectra_base::gojson::GoDuration;
+use spectra_base::gojson::{GoDuration, GoTime};
 use spectra_base::logger::{Logger, Value};
 use spectra_base::proc::CancelToken;
 use spectra_store::snapshotquery::{self, DiffOptions, Reader};
@@ -21,7 +21,8 @@ use crate::server::{HandlerError, HandlerResult, Request, Server};
 
 /// `spectra toolchain --json`.
 pub const METHOD_TOOLCHAIN: &str = "toolchain.current";
-/// `spectra timeline --since <d> --json`.
+/// `spectra timeline --since <d> --json`, or with `from`, `until`, `sources` or `bucket_ms`,
+/// `spectra timeline --from <t> --until <t> --source <a,b> --bucket <d> --json`.
 pub const METHOD_TIMELINE: &str = "timeline.report";
 /// `spectra snapshot list --json`.
 pub const METHOD_SNAPSHOT_LIST: &str = "snapshot.list";
@@ -50,6 +51,21 @@ pub struct TimelineAnswer {
 /// Collects the events of the last `since`, which Go's wrapping arithmetic can make negative.
 pub type TimelineFn = Arc<dyn Fn(GoDuration, &CancelToken) -> Result<TimelineAnswer, String> + Send + Sync>;
 
+/// What a range read of the timeline covers: the call's `from` and `until` (absent when not
+/// given), its window for a missing `from`, metric bucket (zero picks one) and sources (empty is
+/// all).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TimelineRange {
+    pub from: Option<GoTime>,
+    pub until: Option<GoTime>,
+    pub since: GoDuration,
+    pub bucket: GoDuration,
+    pub sources: Vec<String>,
+}
+
+/// Reads the timeline over a range; a bad range or source name is the call's invalid params.
+pub type TimelineRangeFn = Arc<dyn Fn(&TimelineRange, &CancelToken) -> Result<TimelineAnswer, HandlerError> + Send + Sync>;
+
 /// Compares the two snapshots `opts` names, read from the store, a `live` one captured under the
 /// token; encoded as the CLI prints the diff.
 pub type SnapshotDiffFn = Arc<dyn Fn(&dyn Reader, &DiffOptions, &CancelToken) -> Result<Box<RawValue>, String> + Send + Sync>;
@@ -74,12 +90,47 @@ impl SnapshotLister for Db {
     }
 }
 
+/// The range a `timeline.report` call names, or `None` when it names none (a `--since` read).
+fn range_params(p: &std::collections::BTreeMap<&'static str, Scalar>, since: GoDuration) -> Result<Option<TimelineRange>, HandlerError> {
+    // Naming a range key selects a range read, even with an empty or zero value.
+    if !["from", "until", "sources", "bucket_ms"].iter().any(|k| p.contains_key(k)) {
+        return Ok(None);
+    }
+    let (from, until, sources) = (Scalar::text(p, "from"), Scalar::text(p, "until"), Scalar::text(p, "sources"));
+    let bucket_ms = Scalar::int(p, "bucket_ms");
+    if bucket_ms < 0 {
+        return Err(HandlerError::invalid_params("bucket_ms must be positive"));
+    }
+    let time = |s: &str, name: &str| {
+        (!s.is_empty())
+            .then(|| GoTime::parse_rfc3339(s).map_err(|_| HandlerError::invalid_params(format!("{name} must be RFC3339"))))
+            .transpose()
+    };
+    Ok(Some(TimelineRange {
+        from: time(&from, "from")?,
+        until: time(&until, "until")?,
+        since,
+        bucket: GoDuration(bucket_ms.saturating_mul(1_000_000)),
+        sources: sources.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect(),
+    }))
+}
+
+fn log_failed_sources(logger: Option<&dyn Logger>, errors: &[String]) {
+    if let Some(logger) = logger {
+        for e in errors {
+            logger.warn("timeline source failed", &[("error", Value::from(e.clone()))]);
+        }
+    }
+}
+
 /// How a [`Service`] runs. Zero timeouts select the defaults.
 #[derive(Clone, Default)]
 pub struct Options {
     /// A method without a collector is not registered.
     pub toolchain: Option<ToolchainFn>,
     pub timeline: Option<TimelineFn>,
+    /// Serves `timeline.report` calls that name a range; without it they are refused.
+    pub timeline_range: Option<TimelineRangeFn>,
     /// The snapshot store; without one the snapshot methods are not registered.
     pub snapshots: Option<Arc<dyn SnapshotLister>>,
     pub snapshot_diff: Option<SnapshotDiffFn>,
@@ -135,23 +186,45 @@ impl Service {
     }
 
     async fn timeline_rpc(self: Arc<Self>, req: Request) -> HandlerResult {
-        const SPEC: Spec = Spec { go_type: "daemoninventory.TimelineParams", fields: &[("since_ms", Kind::Int64)] };
-        let since_ms = Scalar::int(&decode_scalars(&req, &SPEC)?, "since_ms");
+        const SPEC: Spec = Spec {
+            go_type: "daemoninventory.TimelineParams",
+            fields: &[
+                ("since_ms", Kind::Int64),
+                ("from", Kind::Str),
+                ("until", Kind::Str),
+                ("sources", Kind::Str),
+                ("bucket_ms", Kind::Int64),
+            ],
+        };
+        let p = decode_scalars(&req, &SPEC)?;
+        let since_ms = Scalar::int(&p, "since_ms");
         if since_ms < 0 {
             return Err(HandlerError::invalid_params("since_ms must be positive"));
         }
         // Go multiplies `time.Duration(since_ms)` by a millisecond without checking for overflow.
         let nanos = since_ms.wrapping_mul(1_000_000);
         let since = if nanos == 0 { GoDuration::from_std(DEFAULT_TIMELINE_SINCE) } else { GoDuration(nanos) };
+        if let Some(range) = range_params(&p, since)? {
+            return self.timeline_range_rpc(req, range).await;
+        }
         let Some(timeline) = self.opts.timeline.clone() else { return Err(HandlerError::invalid_params("method not found")) };
         let logger = self.opts.logger.clone();
         bounded(&req.done, METHOD_TIMELINE, self.opts.timeline_timeout, move |t| {
             let answer = timeline(since, t).map_err(HandlerError::internal)?;
-            if let Some(logger) = &logger {
-                for e in &answer.errors {
-                    logger.warn("timeline source failed", &[("error", Value::from(e.clone()))]);
-                }
-            }
+            log_failed_sources(logger.as_deref(), &answer.errors);
+            Ok(answer.timeline)
+        })
+        .await
+    }
+
+    async fn timeline_range_rpc(self: Arc<Self>, req: Request, range: TimelineRange) -> HandlerResult {
+        let Some(read) = self.opts.timeline_range.clone() else {
+            return Err(HandlerError::invalid_params("this daemon does not read timeline ranges"));
+        };
+        let logger = self.opts.logger.clone();
+        bounded(&req.done, METHOD_TIMELINE, self.opts.timeline_timeout, move |t| {
+            let answer = read(&range, t)?;
+            log_failed_sources(logger.as_deref(), &answer.errors);
             Ok(answer.timeline)
         })
         .await

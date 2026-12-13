@@ -200,6 +200,20 @@ pub fn timeline_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::Timelin
     })
 }
 
+/// `spectra timeline --from --until --json` over the call's range, with its commands tied to the
+/// call's cancel token; a bad range or source name is the call's invalid params.
+pub fn timeline_range_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::TimelineRangeFn {
+    use spectra_daemon::server::HandlerError;
+    let c = ctx.clone();
+    Arc::new(move |range, token| {
+        let ctx = bound(&c, token);
+        let opts = crate::timeline::window::Options::from_range(&ctx, range).map_err(HandlerError::invalid_params)?;
+        let report = crate::timeline::window::collect(&ctx, &opts, token);
+        let timeline = encode(&report).map_err(HandlerError::internal)?;
+        Ok(spectra_daemon::daemoninventory::TimelineAnswer { timeline, errors: report.errors() })
+    })
+}
+
 /// `spectra snapshot diff --json` over the daemon's own store, a `live` operand captured with its
 /// commands tied to the call's cancel token.
 pub fn snapshot_diff_collector(ctx: &Ctx) -> spectra_daemon::daemoninventory::SnapshotDiffFn {

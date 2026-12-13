@@ -24,6 +24,7 @@ fn event() -> Gen<Event> {
             source,
             severity,
             summary,
+            ref_: None,
         },
     )
 }
