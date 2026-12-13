@@ -40,6 +40,7 @@ struct Wire {
 
 fn test_config() -> Config {
     let mut cfg = Config::new("test");
+    cfg.os = spectra_base::hostos::Kind::Darwin;
     cfg.eof_wait = Duration::from_secs(10);
     cfg
 }

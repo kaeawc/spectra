@@ -54,3 +54,28 @@ fn tools_list_is_gos_bytes() {
         tools["result"]["tools"].as_array().expect("tools").iter().map(|t| t["name"].as_str().unwrap_or_default()).collect();
     assert_eq!(names, spectra_mcp::surface::tool_names(), "the golden lists every schemas/*.json tool, in order");
 }
+
+/// The tools of the last line of `stdout` that lists tools.
+fn listed_tools(stdout: &[u8]) -> Vec<serde_json::Value> {
+    let line = stdout.split(|&c| c == b'\n').rfind(|l| !l.is_empty()).map(<[u8]>::to_vec).unwrap_or_default();
+    let reply: serde_json::Value = serde_json::from_slice(&line).expect("json");
+    reply["result"]["tools"].as_array().expect("tools").clone()
+}
+
+// #1028: off macOS, `tools/list` leaves out the tools that can only refuse there, and lists every
+// other one exactly as the golden does.
+#[test]
+fn tools_list_on_linux_leaves_out_macos_only_tools() {
+    let case = spectra_contract::cases("mcp").into_iter().find(|c| c.name == "tools-list").expect("tools-list case");
+    let input: Input = case.input();
+    let mut cfg = config();
+    cfg.os = spectra_base::hostos::Kind::Linux;
+    let (got, exit) = replay(Server::new(Registry::new(), cfg), &input.requests);
+    assert_eq!(exit, 0);
+    let golden = listed_tools(&case.expected_stdout());
+    let want: Vec<&serde_json::Value> =
+        golden.iter().filter(|t| !["inspect_app", "timemachine", "updates"].contains(&t["name"].as_str().unwrap_or_default())).collect();
+    assert_eq!(want.len(), golden.len() - 3, "the golden lists the three macOS-only tools");
+    let got = listed_tools(&got);
+    assert_eq!(got.iter().collect::<Vec<_>>(), want);
+}

@@ -45,9 +45,11 @@ impl IdGen for Counter {
     }
 }
 
-/// The session settings of a recording: a fixed job clock and the counting id source.
+/// The session settings of a recording: a fixed job clock and the counting id source, listing
+/// tools as on macOS, where Go recorded them.
 pub fn config() -> Config {
     let mut cfg = Config::new("dev");
+    cfg.os = Kind::Darwin;
     cfg.jobs.clock = Arc::new(FakeClock::new(NOW.parse().expect("timestamp")));
     cfg.jobs.ids = Arc::new(Counter::default());
     cfg

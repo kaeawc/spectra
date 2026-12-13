@@ -162,7 +162,11 @@ using in-process collectors remain available without the daemon.
 
 `inspect_app`, `updates` and `timemachine`, and the `process` operations
 `by_app` and `sample`, read macOS-only sources (`.app` bundles, the install
-log, Time Machine, `sample(1)`). Their descriptions say so. Off macOS they
+log, Time Machine, `sample(1)`). Their descriptions say so. Off macOS,
+`tools/list` leaves out `inspect_app`, `updates` and `timemachine`, so a
+client is never offered a tool that can only refuse; `process` stays listed
+for its other operations. A tool is listed again as soon as its CLI command
+gains a backend for that OS. Called anyway, these tools and operations
 return a structured tool error rather than empty data or a failed exec:
 
 ```json

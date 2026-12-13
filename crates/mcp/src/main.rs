@@ -107,6 +107,7 @@ fn serve(verbose: bool) -> ExitCode {
     };
     let (clock, tz) = (Arc::clone(&ctx.clock), ctx.tz.clone());
     let mut cfg = Config::new(VERSION);
+    cfg.os = ctx.os;
     if verbose {
         // slog's text handler on stderr at its default level, as the SDK server's logger.
         cfg.logger = logger::new(logger::Config { level: Some(Level::Info), ..logger::Config::default() });
