@@ -1,0 +1,100 @@
+# Post-release verification (#1000): installs a published release on a clean runner of each
+# supported OS the way a user does, and checks it (scripts/release-verify.sh): the published
+# install.sh with its Ed25519-signed manifest, SHA256SUMS, the build attestation, the CLI, a
+# spectra-mcp stdio handshake, and on macOS the codesign/Gatekeeper result for the binaries and
+# Spectra.app. Read-only: it publishes nothing and holds no secrets.
+#
+# Triggers: a published release, and the Release workflow finishing a tag push. The second is the
+# one that fires today: release.yml publishes with GITHUB_TOKEN, and a release that token creates
+# starts no workflow. Both carry the tag; prereleases are verified too. workflow_dispatch takes a
+# tag, to re-check a release by hand; without one it checks the latest release.
+name: Release verify
+
+on:
+  release:
+    types: [published]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify (for example v0.3.2; empty for the latest release)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# Restores and saves nothing (#1076).
+cache-mode: none
+
+concurrency:
+  group: release-verify-${{ github.event.release.tag_name || github.event.workflow_run.head_branch || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    # Only spectra vX.Y.Z tags: the mobile-core-v* releases are not CLI releases, and a Release
+    # workflow dispatch is a dry run that publishes nothing.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Select and validate the tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || github.event.workflow_run.head_branch || inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TAG" ]]; then
+            TAG="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+            echo "tag must be vX.Y.Z or vX.Y.Z-<pre>" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: tag
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # macOS's /usr/bin/openssl is LibreSSL, which cannot verify Ed25519: install.sh would
+      # install without checking the signed manifest, and the verification would fail.
+      - name: Put an Ed25519-capable openssl first on PATH
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          prefix="$(brew --prefix openssl@3 2>/dev/null || true)"
+          if [[ -z "$prefix" || ! -x "$prefix/bin/openssl" ]]; then
+            brew install openssl@3
+            prefix="$(brew --prefix openssl@3)"
+          fi
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+      - name: Verify the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          REQUIRE_SIGNING: ${{ vars.SPECTRA_REQUIRE_MACOS_SIGNING }}
+        run: bash scripts/release-verify.sh "$TAG"
