@@ -113,8 +113,9 @@ fn without_a_database_the_stored_sources_are_empty_and_none_is_created() {
     assert!(!db_path(&dir).exists());
 }
 
-fn sample(load1: f64, pressure: &str) -> Vec<u8> {
-    format!(r#"{{"load1":{load1},"memory_pressure":"{pressure}","swap_used_mb":10,"mem_free_pct":40,"top_cpu":null}}"#).into_bytes()
+fn sample(load1: f64, pressure: &str, cpu: Option<f64>) -> Vec<u8> {
+    let cpu = cpu.map_or_else(String::new, |c| format!(r#","host_cpu_pct":{c}"#));
+    format!(r#"{{"load1":{load1},"memory_pressure":"{pressure}","swap_used_mb":10,"mem_free_pct":40,"top_cpu":null{cpu}}}"#).into_bytes()
 }
 
 #[test]
@@ -134,10 +135,12 @@ fn the_stored_sources_read_the_daemons_alerts_and_samples() {
             ..AlertRow::default()
         })
         .expect("alert");
-        for (t, load, p) in
-            [("2026-01-01T10:01:00Z", 1.0, "normal"), ("2026-01-01T10:02:00Z", 3.0, "warn"), ("2026-01-01T10:31:00Z", 2.0, "normal")]
-        {
-            db.save_host_sample(GoTime::utc(at(t)), &sample(load, p)).expect("sample");
+        for (t, load, p, cpu) in [
+            ("2026-01-01T10:01:00Z", 1.0, "normal", Some(10.0)),
+            ("2026-01-01T10:02:00Z", 3.0, "warn", Some(30.0)),
+            ("2026-01-01T10:31:00Z", 2.0, "normal", None),
+        ] {
+            db.save_host_sample(GoTime::utc(at(t)), &sample(load, p, cpu)).expect("sample");
         }
         db.save_host_sample(GoTime::utc(at("2026-01-01T10:40:00Z")), b"not json").expect("bad sample");
     }
@@ -153,6 +156,8 @@ fn the_stored_sources_read_the_daemons_alerts_and_samples() {
     assert_eq!(load.points, vec![(GoTime::utc(at("2026-01-01T10:00:00Z")), 2.0), (GoTime::utc(at("2026-01-01T10:30:00Z")), 2.0)]);
     let pressure = r.series.iter().find(|s| s.name == "memory_pressure").expect("pressure");
     assert_eq!(pressure.points[0].1, 1.0, "the worst level in the bucket");
+    let cpu = r.series.iter().find(|s| s.name == "cpu_percent").expect("cpu_percent");
+    assert_eq!(cpu.points, vec![(GoTime::utc(at("2026-01-01T10:00:00Z")), 20.0)], "only the buckets whose samples read the host CPU");
     assert_eq!(r.bucket, "30m0s");
 }
 
@@ -186,7 +191,7 @@ fn a_cancelled_metric_scan_stops_and_says_so() {
     let dir = scratch("cancel");
     {
         let db = Db::open(&db_path(&dir)).expect("open");
-        db.save_host_sample(GoTime::utc(at("2026-01-01T10:01:00Z")), &sample(1.0, "normal")).expect("sample");
+        db.save_host_sample(GoTime::utc(at("2026-01-01T10:01:00Z")), &sample(1.0, "normal", None)).expect("sample");
     }
     let c = ctx(Kind::Linux, &dir);
     let cancel = CancelToken::new();

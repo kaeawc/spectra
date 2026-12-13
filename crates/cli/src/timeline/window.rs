@@ -166,6 +166,7 @@ struct Reading {
     memory_pressure: String,
     swap_used_mb: f64,
     mem_free_pct: f64,
+    host_cpu_pct: Option<f64>,
 }
 
 impl Reading {
@@ -182,6 +183,7 @@ impl Reading {
             _ => None,
         };
         out.extend(level.map(|value| Metric { name: "memory_pressure", value, agg: Agg::Max }));
+        out.extend(self.host_cpu_pct.map(|value| Metric { name: "cpu_percent", value, agg: Agg::Mean }));
         out
     }
 }

@@ -11,6 +11,7 @@ use spectra_base::gojson::GoTime;
 use spectra_base::hostos::Kind;
 use spectra_base::logger::{Logger, Value};
 use spectra_base::proc::{self, CancelToken, Cmd, Runner};
+use spectra_host::hostcpu;
 use spectra_host::pressure::gopath;
 
 use super::classify::classify;
@@ -77,6 +78,7 @@ pub struct Collector {
     pub overrides: Overrides,
     spawn: Mutex<Option<SpawnSource>>,
     last: Mutex<SelfCpu>,
+    host_cpu: Mutex<hostcpu::Sampler>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -103,6 +105,7 @@ impl Collector {
             overrides: Overrides::default(),
             spawn: Mutex::new(None),
             last: Mutex::new(SelfCpu { at: None, cpu: 0 }),
+            host_cpu: Mutex::new(hostcpu::Sampler::default()),
         }
     }
 
@@ -317,6 +320,11 @@ impl Collector {
         }
         *last = SelfCpu { at: Some(s.at), cpu };
     }
+
+    /// The host's busy share since the previous sample, from the kernel's tick counters.
+    fn collect_host_cpu(&self, kind: Kind, s: &mut Sample) {
+        s.host_cpu_pct = lock(&self.host_cpu).sample(kind, self.fs.as_ref()).map(|c| 100.0 * c.busy());
+    }
 }
 
 impl Sampler for Collector {
@@ -347,6 +355,7 @@ impl Sampler for Collector {
         self.collect_load_memory(kind, &mut s);
         self.collect_resources(kind, cancel, count, &mut s);
         self.collect_self(&mut s);
+        self.collect_host_cpu(kind, &mut s);
         if cancel.is_cancelled() {
             return Err("context canceled".to_string());
         }

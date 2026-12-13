@@ -96,6 +96,10 @@ pub struct Sample {
     pub kinds: Option<BTreeMap<String, KindStat>>,
     pub top_cpu: Option<Vec<ProcStat>>,
     pub self_cpu_pct: f64,
+    /// The host's busy CPU share since the previous sample, 0 to 100 across every logical core.
+    /// Absent where there is no backend (macOS today) and on the first sample.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub host_cpu_pct: Option<f64>,
     #[serde(skip_serializing_if = "gojson::is_empty")]
     pub spawn: Option<SpawnState>,
 }

@@ -369,6 +369,7 @@ fn the_linux_collector_reads_loadavg_meminfo_and_limits_from_proc() {
     std::fs::write(root.join("proc/sys/fs/file-nr"), "1000\t0\t9000\n").expect("write");
     std::fs::write(root.join("proc/sys/fs/file-max"), "100000\n").expect("write");
     std::fs::write(root.join("proc/sys/kernel/pid_max"), "32768\n").expect("write");
+    std::fs::write(root.join("proc/stat"), "cpu  100 0 100 800 0 0 0 0 0 0\nbtime 1\n").expect("write");
     for (pid, line) in [(1, "1 (init) S 0"), (2, "2 (kthreadd) S 1")] {
         std::fs::create_dir_all(root.join(format!("proc/{pid}"))).expect("mkdir");
         let rest = " 0 0 0 -1 0 0 0 0 0 10 5 0 0 20 0 1 0 100 0 512 0\n";
@@ -403,4 +404,9 @@ fn the_linux_collector_reads_loadavg_meminfo_and_limits_from_proc() {
     assert_eq!(s.data_free_gb, 12.5);
     assert_eq!(s.ncpu, 4);
     assert!(!s.thermal_throttled, "Linux has no thermal probe");
+    assert_eq!(s.host_cpu_pct, None, "the first sample has no window");
+    // 100 more busy ticks out of 400: a quarter of the host.
+    std::fs::write(root.join("proc/stat"), "cpu  150 0 150 1100 0 0 0 0 0 0\nbtime 1\n").expect("write");
+    let s = c.collect(&CancelToken::new()).expect("collect");
+    assert_eq!(s.host_cpu_pct, Some(25.0));
 }
