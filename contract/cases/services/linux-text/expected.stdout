@@ -1,0 +1,10 @@
+=== Services ===
+jobs: 6
+  LABEL                                             DOMAIN        PID  PLIST
+  ----------------------------------------------------------------------------------------
+  apt-daily.service                                 system          -  /lib/systemd/system/apt-daily.service
+  cron.service                                      system        640  /lib/systemd/system/cron.service
+  docker.service                                    system          -  /lib/systemd/system/docker.service
+  rsync.service                                     system          -  /lib/systemd/system/rsync.service
+  ssh.service                                       system        812  /lib/systemd/system/ssh.service
+  systemd-journald.service                          system        298  /lib/systemd/system/systemd-journald.service

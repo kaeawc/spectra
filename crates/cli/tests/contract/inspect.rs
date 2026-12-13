@@ -82,7 +82,8 @@ fn web_processes_matches_go_through_dispatch() {
 
 /// `spectra services`, JSON and text, over launchd plists in every domain (`tree.json` over
 /// `root/`) and a recorded `launchctl list`: domains, filters, a failing launchctl, no home,
-/// flag errors and the Linux refusal. The cases carry `inspect`'s inputs.
+/// flag errors, and systemd's units on Linux over recorded `systemctl` answers. The cases carry
+/// `inspect`'s inputs.
 #[test]
 fn services_matches_go_through_dispatch() {
     replay_cases("services", 18, &inspect_ctx);

@@ -355,7 +355,7 @@ impl Collectors for CtxCollectors<'_> {
     fn services(&self) -> Result<LaunchInventory, String> {
         let ctx = self.ctx;
         let deps = services::Deps { fs: ctx.fs.as_ref(), runner: ctx.runner.as_ref(), tz: &ctx.tz, now: ctx.clock.now() };
-        Ok(services::list(&deps, &services::Options::default()))
+        Ok(services::list(&deps, &services::Options { os: ctx.os, ..services::Options::default() }))
     }
 
     fn updates(&self) -> LogResult {

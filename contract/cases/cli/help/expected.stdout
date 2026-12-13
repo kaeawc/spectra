@@ -23,7 +23,7 @@ Subcommands:
   du         Show the largest directories and files under a path by allocated size
   fswatch    Watch a directory tree by polling and report which files and directories keep changing
   timemachine Show Time Machine status, destinations, and local snapshots [macOS only]
-  services   Show launchd jobs and plist schedules [macOS only]
+  services   Show launchd jobs or systemd services
   startup    List what launches at login or boot; disable or enable user launch agents [macOS only]
   logs       Run bounded unified log queries
   updates    Show macOS install/update log entries [macOS only]

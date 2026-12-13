@@ -188,6 +188,57 @@
       "dev": 1,
       "ino": 121,
       "mtime": 1780000000
+    },
+    {
+      "path": "/lib",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 901,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/lib/systemd",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 902,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/lib/systemd/system",
+      "type": "dir",
+      "blocks": 8,
+      "dev": 1,
+      "ino": 903,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/lib/systemd/system/cron.service",
+      "type": "file",
+      "size": 316,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 904,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/lib/systemd/system/docker.service",
+      "type": "file",
+      "size": 1764,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 905,
+      "mtime": 1780000000
+    },
+    {
+      "path": "/lib/systemd/system/ssh.service",
+      "type": "file",
+      "size": 538,
+      "blocks": 8,
+      "dev": 1,
+      "ino": 906,
+      "mtime": 1780000000
     }
   ]
 }

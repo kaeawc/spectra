@@ -3,7 +3,7 @@
     "idempotentHint": false,
     "readOnlyHint": true
   },
-  "description": "macOS only. launchd jobs and plist schedules. Ask: \"What launch agents are installed?\"",
+  "description": "launchd jobs and plist schedules (macOS) or systemd services (Linux). Ask: \"What launch agents are installed?\"",
   "inputSchema": {
     "properties": {},
     "type": "object"

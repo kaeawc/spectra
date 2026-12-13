@@ -1,6 +1,7 @@
 //! launchd jobs (Go's `internal/services`): the job plists under the launchd directories merged
 //! with `launchctl list`'s pids and exit statuses. Plists are read through
-//! [`spectra_base::fs::Fs`] and `launchctl` runs through [`spectra_base::proc::Runner`].
+//! [`spectra_base::fs::Fs`] and `launchctl` runs through [`spectra_base::proc::Runner`]. On Linux
+//! the same listing reads systemd's service units through `systemctl` ([`systemd`]).
 
 use crate::gostrings::go_to_lower;
 use std::collections::BTreeMap;
@@ -11,16 +12,14 @@ use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 use spectra_base::fs::{FileType, Fs};
 use spectra_base::gojson::{self, GoTime};
+use spectra_base::hostos::Kind;
 use spectra_base::plist::Value;
 use spectra_base::proc::{self, Cmd, Runner};
 
 use crate::detect::gopath;
 use crate::plistany;
 
-/// What `spectra services` reports for a feature off macOS (Go's `services.Feature`).
-pub const FEATURE: &str = "launchd services";
-/// Go's `services.OffDarwinHint`.
-pub const OFF_DARWIN_HINT: &str = "on Linux, use systemctl list-units";
+pub mod systemd;
 
 const LAUNCHCTL: &str = "/bin/launchctl";
 
@@ -88,6 +87,8 @@ pub struct Options {
     pub home: String,
     /// Overrides the launchd directories (tests).
     pub plist_dirs: Vec<String>,
+    /// Which backend answers: launchd on macOS, systemd on Linux; the default is the host's.
+    pub os: Kind,
 }
 
 /// The seams [`list`] reads through.
@@ -145,8 +146,12 @@ pub fn report(deps: &Deps<'_>, opts: &Options, filter: &Filter) -> LaunchInvento
 
 /// The plist jobs of the domain merged with `launchctl list`, by label (Go's `services.List`).
 /// A plist read later replaces an earlier one with the same label; `launchctl list` supplies pid
-/// and last exit status, and with `all` adds the loaded jobs no plist describes.
+/// and last exit status, and with `all` adds the loaded jobs no plist describes. On Linux, the
+/// domain's systemd services ([`systemd::list`]).
 pub fn list(deps: &Deps<'_>, opts: &Options) -> LaunchInventory {
+    if opts.os.resolve() == Kind::Linux {
+        return systemd::list(deps, &opts.domain);
+    }
     let domain = normalize_domain(&opts.domain);
     let mut by_label: BTreeMap<String, LaunchJob> = BTreeMap::new();
     for job in read_plist_jobs(deps, opts, domain) {
@@ -281,13 +286,18 @@ fn plist_dirs(domain: &str, home: &str) -> Vec<String> {
 
 fn read_launch_plist(deps: &Deps<'_>, path: &str, domain: &str) -> Result<LaunchJob, String> {
     let data = deps.fs.read(Path::new(path)).map_err(|e| e.to_string())?;
-    let info = deps.fs.metadata(Path::new(path)).map_err(|e| e.to_string())?;
-    let mtime = info
+    let mtime = file_mtime(deps, path).map_err(|e| e.to_string())?;
+    parse_launch_plist(&data, path, domain, mtime)
+}
+
+/// The modification time of `path` in the zone of `deps`; the zero time when it has none.
+fn file_mtime(deps: &Deps<'_>, path: &str) -> std::io::Result<GoTime> {
+    let info = deps.fs.metadata(Path::new(path))?;
+    Ok(info
         .modified
         .and_then(|(s, ns)| Timestamp::new(s, i32::try_from(ns).ok()?).ok())
         .map(|t| GoTime { instant: t, offset: deps.tz.to_offset(t) })
-        .unwrap_or_default();
-    parse_launch_plist(&data, path, domain, mtime)
+        .unwrap_or_default())
 }
 
 /// Decodes the launchd job plist `data` read from `path` (Go's `services.ParseLaunchPlist`). It

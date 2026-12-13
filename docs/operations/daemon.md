@@ -670,12 +670,9 @@ against the waiting call's own timeout and ends when that call is cancelled.
 The daemon runs as the caller's user, so processes owned by other users are
 as visible, or as hidden, as they are to the CLI run without `sudo`.
 
-`services.list` is macOS-only, as is the CLI command. Off macOS it fails
-(-32603) with the CLI's message, and the error's `data` is the object
-`spectra services --json` prints there, with `command`, `error`
-(`"unsupported_platform"`), `feature`, `os`, `message` and `hint` fields.
-`logs.query` reads the systemd journal through `journalctl` on Linux, as
-`spectra logs` does.
+`services.list` reads systemd's service units through `systemctl` on Linux,
+and `logs.query` reads the systemd journal through `journalctl`, as
+`spectra services` and `spectra logs` do.
 
 ### `lineage.report`
 

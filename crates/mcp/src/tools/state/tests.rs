@@ -83,15 +83,11 @@ fn connection_evidence_matches_hosts_and_ports_as_substrings() {
 #[test]
 fn macos_tools_refuse_off_macos_with_the_structured_report() {
     let reg = registry(Kind::Linux);
-    for (tool, feature) in [("services", "launchd services"), ("timemachine", "Time Machine")] {
-        let res = call(&reg, tool, "{}");
-        assert!(res.is_error, "{tool}");
-        let text = res.text();
-        assert!(text.starts_with(r#"{"error":"unsupported_platform""#), "{tool}: {text}");
-        assert!(text.contains(&format!(r#""feature":"{feature}""#)), "{tool}: {text}");
-    }
-    // Go decodes the arguments before it checks the OS.
-    assert_eq!(call(&reg, "services", "[1]").text(), "invalid params: json: cannot unmarshal array into Go value of type struct {}");
+    let res = call(&reg, "timemachine", "{}");
+    assert!(res.is_error);
+    let text = res.text();
+    assert!(text.starts_with(r#"{"error":"unsupported_platform""#), "{text}");
+    assert!(text.contains(r#""feature":"Time Machine""#), "{text}");
 }
 
 #[test]
@@ -115,6 +111,31 @@ fn logs_reads_the_journal_on_linux() {
         res.text()
     );
     assert_eq!(runner.calls()[0].args, ["--output=json", "--no-pager", "--identifier=sshd", "--priority=info", "--since=@1795172400"]);
+}
+
+#[test]
+fn services_reads_systemd_on_linux() {
+    let runner = Arc::new(FakeRunner::new());
+    runner.on(
+        Box::new(|c| c.name == "systemctl" && c.args.first().map(String::as_str) == Some("list-units")),
+        Output { stdout: br#"[{"unit":"ssh.service"}]"#.to_vec(), ..Output::default() },
+    );
+    runner.on(
+        Box::new(|c| c.name == "systemctl" && c.args.last().map(String::as_str) == Some("ssh.service")),
+        Output { stdout: b"Id=ssh.service\nMainPID=812\n".to_vec(), ..Output::default() },
+    );
+    let cli = Ctx { os: Kind::Linux, runner: runner.clone(), ..Ctx::system("test") };
+    let mut reg = Registry::new();
+    super::register(&mut reg, &Deps::new(cli));
+    let res = call(&reg, "services", "{}");
+    assert!(!res.is_error, "{}", res.text());
+    assert!(
+        res.text().contains(r#""summary": "collected systemd services""#) && res.text().contains(r#""label": "ssh.service""#),
+        "{}",
+        res.text()
+    );
+    // Go decodes the arguments before anything else.
+    assert_eq!(call(&reg, "services", "[1]").text(), "invalid params: json: cannot unmarshal array into Go value of type struct {}");
 }
 
 #[test]
