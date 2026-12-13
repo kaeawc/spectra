@@ -147,7 +147,7 @@ impl Db {
         let conn = self.conn();
         let mut stmt = conn
             .prepare(&format!(
-                "SELECT {ALERT_COLUMNS} FROM alerts WHERE fired_at_nano<=?2 AND (fired_at_nano>=?1 OR resolved_at_nano>=?1 OR acked_at_nano>=?1) ORDER BY fired_at_nano DESC LIMIT ?3"
+                "SELECT {ALERT_COLUMNS} FROM alerts WHERE fired_at_nano BETWEEN ?1 AND ?2 OR acked_at_nano BETWEEN ?1 AND ?2 OR resolved_at_nano BETWEEN ?1 AND ?2 ORDER BY fired_at_nano DESC LIMIT ?3"
             ))
             .map_err(wrap)?;
         let rows = stmt.query_map(params![from, until, limit], alert_row).map_err(wrap)?;

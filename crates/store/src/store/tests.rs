@@ -804,6 +804,31 @@ fn scan_host_samples_visits_the_range_oldest_first_and_stops_when_asked() {
 }
 
 #[test]
+fn list_alerts_between_keeps_only_alerts_with_an_event_in_the_window_before_the_limit() {
+    let db = open_test_db();
+    let alert = |id: &str, fired: &str, acked: Option<&str>, resolved: Option<&str>| AlertRow {
+        id: id.into(),
+        fired_at: t(fired),
+        acked_at: acked.map(t),
+        resolved_at: resolved.map(t),
+        ..AlertRow::default()
+    };
+    db.upsert_alert(&alert("cleared-inside", "2026-01-01T08:00:00Z", None, Some("2026-01-01T10:10:00Z"))).expect("a");
+    db.upsert_alert(&alert("acked-after", "2026-01-01T09:00:00Z", Some("2026-01-01T12:00:00Z"), None)).expect("b");
+    db.upsert_alert(&alert("cleared-after", "2026-01-01T09:30:00Z", None, Some("2026-01-01T12:00:00Z"))).expect("c");
+    db.upsert_alert(&alert("fired-after", "2026-01-01T11:30:00Z", None, None)).expect("d");
+    let ids = |limit| {
+        db.list_alerts_between(t("2026-01-01T10:00:00Z"), t("2026-01-01T11:00:00Z"), limit)
+            .expect("list")
+            .into_iter()
+            .map(|a| a.id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(1), ["cleared-inside"], "an alert whose only events fall outside the window takes no slot");
+    assert_eq!(ids(10), ["cleared-inside"]);
+}
+
+#[test]
 fn hostwatch_store_crud_and_prune() {
     let at = "2026-01-01T00:00:00Z";
     let db = open_test_db_with(Options { clock: Some(fake_clock(at)), ids: None });
