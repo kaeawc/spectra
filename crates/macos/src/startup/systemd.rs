@@ -85,8 +85,13 @@ pub fn list(deps: &Deps<'_>, opts: &Options) -> Report {
     rep
 }
 
+/// Runs a read-only `systemctl`; a non-zero exit is reported by its code and stderr alone, as
+/// `show`'s argv names every unit.
 fn read(deps: &Deps<'_>, args: Vec<String>) -> Result<Vec<u8>, String> {
-    proc::output(deps.runner.as_ref(), &Cmd::new(SYSTEMCTL, args).timeout(READ_TIMEOUT)).map_err(|e| e.to_string())
+    proc::output(deps.runner.as_ref(), &Cmd::new(SYSTEMCTL, args).timeout(READ_TIMEOUT)).map_err(|e| match e {
+        proc::RunError::Exit { code, stderr, .. } => format!("exited {code}: {stderr}"),
+        other => other.to_string(),
+    })
 }
 
 /// The name of `scope`'s manager in `Report::sources`.
@@ -241,7 +246,8 @@ pub fn change(deps: &Deps<'_>, action: &str, label: &str, scope: &str) -> (Chang
         return (res, None);
     }
     let rep = list(deps, &Options { scope: String::new(), ..Options::default() });
-    if let Some(s) = rep.sources.iter().find(|s| s.status != STATUS_OK && s.name == source_name(Scope::User)) {
+    // A user change needs the user manager's view; a system refusal changes nothing and does not.
+    if let Some(s) = rep.sources.iter().find(|s| scope != "system" && s.status != STATUS_OK && s.name == source_name(Scope::User)) {
         return (res, Some(format!("{action} {label}: can't read systemd state ({}: {} {})", s.name, s.status, s.detail)));
     }
     let user = rep.items.iter().find(|it| it.label == label && it.scope == Scope::User).cloned();

@@ -342,9 +342,15 @@ fn unknown_labels_and_other_scopes_are_refused_without_running_anything() {
 fn a_change_needs_the_user_manager() {
     let w = World::new(FakeSystemd { no_user_bus: true, ..FakeSystemd::new() });
     let (res, err) = disable(&w.deps(), &Options::default(), "syncthing.service", "");
-    let err = err.expect("error");
-    assert!(err.starts_with("disable syncthing.service: can't read systemd state (systemctl --user: error list-unit-files:"), "{err}");
+    assert_eq!(
+        err.as_deref(),
+        Some(
+            "disable syncthing.service: can't read systemd state (systemctl --user: error list-unit-files: exited 1: Failed to connect to bus: No medium found)"
+        )
+    );
     assert!(res.commands.is_empty());
+    let (res, err) = disable(&w.deps(), &Options::default(), "ssh.service", "system");
+    assert_eq!((err, res.reason.as_str()), (None, REFUSE_SYSTEM), "a system refusal does not need the user manager");
 }
 
 #[test]
