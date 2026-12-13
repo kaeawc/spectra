@@ -121,6 +121,17 @@ pub trait HelperSource: Send + Sync {
         Err(HelperError::Unavailable)
     }
 
+    /// Verifies a system systemd unit and returns the plan and a confirmation token (Linux). The
+    /// result has the launchd shape: the unit file is the target's `plist_path`.
+    fn systemd_system_prepare(&self, _unit: &str, _action: &str) -> Result<LaunchdPrepareResult, HelperError> {
+        Err(HelperError::Unavailable)
+    }
+
+    /// Runs a prepared systemd unit disable or enable with its token (Linux).
+    fn systemd_system_change(&self, _action: &str, _token: &str) -> Result<LaunchdChangeResult, HelperError> {
+        Err(HelperError::Unavailable)
+    }
+
     /// The caller's own exec, fork and exit events over a bounded window, from the helper's
     /// `eslogger` (`spectra spawns --eslogger`). Zero asks for the helper's defaults.
     fn eslogger_sample(&self, _duration_ms: i64, _max_events: i64) -> Result<EsSample, HelperError> {
@@ -172,6 +183,14 @@ impl HelperSource for HostHelper {
 
     fn launchd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
         Client::with_path(&self.sock_path).launchd_system_change(action, token)
+    }
+
+    fn systemd_system_prepare(&self, unit: &str, action: &str) -> Result<LaunchdPrepareResult, HelperError> {
+        systemd_system_prepare_via(&Client::with_path(&self.sock_path), unit, action)
+    }
+
+    fn systemd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
+        systemd_system_change_via(&Client::with_path(&self.sock_path), action, token)
     }
 
     fn eslogger_sample(&self, duration_ms: i64, max_events: i64) -> Result<EsSample, HelperError> {
@@ -335,6 +354,22 @@ fn launchd_system_change_via(c: &(impl Call + ?Sized), action: &str, token: &str
         "disable" => wire::METHOD_LAUNCHD_DISABLE,
         "enable" => wire::METHOD_LAUNCHD_ENABLE,
         _ => return Err(HelperError::Other(format!("helperclient: unknown launchd action {}", crate::goerr::quote(action)))),
+    };
+    let raw = c.call_raw(method, &serde_json::json!({"token": token}), LAUNCHD_TIMEOUT)?;
+    go_result(raw, "helperclient: parse change result", decode::change_result)
+}
+
+fn systemd_system_prepare_via(c: &(impl Call + ?Sized), unit: &str, action: &str) -> Result<LaunchdPrepareResult, HelperError> {
+    let params = serde_json::json!({"unit": unit, "action": action});
+    let raw = c.call_raw(wire::METHOD_SYSTEMD_PREPARE, &params, LAUNCHD_TIMEOUT)?;
+    go_result(raw, "helperclient: parse prepare result", decode::prepare_result)
+}
+
+fn systemd_system_change_via(c: &(impl Call + ?Sized), action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
+    let method = match action {
+        "disable" => wire::METHOD_SYSTEMD_DISABLE,
+        "enable" => wire::METHOD_SYSTEMD_ENABLE,
+        _ => return Err(HelperError::Other(format!("helperclient: unknown systemd action {}", crate::goerr::quote(action)))),
     };
     let raw = c.call_raw(method, &serde_json::json!({"token": token}), LAUNCHD_TIMEOUT)?;
     go_result(raw, "helperclient: parse change result", decode::change_result)

@@ -87,28 +87,69 @@ fn usage_errors_come_before_the_helper() {
     assert!(helper.sent().is_empty());
 }
 
-// On Linux, --scope system is answered from systemd with the sudo command, never by the launchd
-// helper.
-#[test]
-fn linux_system_scope_never_asks_the_helper() {
+fn linux_ctx(helper: RecordedHelper, stdin: Arc<dyn crate::api::Stdin>) -> (Ctx, Arc<RecordedHelper>) {
     use spectra_base::proc::{FakeRunner, match_prefix};
     let runner = FakeRunner::new();
-    runner.on_stdout(match_prefix("systemctl", &["list-unit-files"]), r#"[{"unit_file":"ssh.service","state":"enabled"}]"#);
+    runner.on_stdout(match_prefix("systemctl", &["list-unit-files"]), r#"[{"unit_file":"docker.service","state":"enabled"}]"#);
     runner.on_stdout(
         match_prefix("systemctl", &["show"]),
-        "Id=ssh.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/ssh.service\nUnitFileState=enabled\n",
+        "Id=docker.service\nLoadState=loaded\nFragmentPath=/lib/systemd/system/docker.service\nUnitFileState=enabled\n",
     );
     runner.on_stdout(match_prefix("systemctl", &["--user", "list-unit-files"]), "[]");
-    let helper = Arc::new(RecordedHelper::new(Vec::new()));
-    let ctx = Ctx {
-        os: Kind::Linux,
-        helper: Arc::clone(&helper) as _,
-        runner: Arc::new(runner),
-        stdin: Arc::new(FixedStdin(Vec::new())),
-        ..Ctx::system("test")
+    let helper = Arc::new(helper);
+    let ctx = Ctx { os: Kind::Linux, helper: Arc::clone(&helper) as _, runner: Arc::new(runner), stdin, ..Ctx::system("test") };
+    (ctx, helper)
+}
+
+const UNIT_PLAN: &str = r#"{"label":"docker.service","action":"disable","refused":false,"token":"tok","target":{"plist_path":"/lib/systemd/system/docker.service","plist_sha256":"ab","program":"/usr/bin/dockerd","bundle_path":"","bundle_id":"","team_id":""},"before":{"loaded":true,"running":true,"disabled":false,"pid":42},"planned":[["systemctl","disable","--now","--","docker.service"]]}"#;
+
+// On Linux, --scope system asks the helper's systemd methods, never the launchd ones.
+#[test]
+fn linux_system_scope_changes_a_unit_through_the_helper() {
+    let change = Exchange {
+        method: "helper.systemd.system.disable".into(),
+        result: Some(r#"{"action":"disable","label":"docker.service","domain":"system","via":"spectra-helper","refused":false,"commands":[{"argv":["systemctl","disable","--now","--","docker.service"],"exit_code":0}],"pending":false,"after":{"loaded":false,"running":false,"disabled":true,"pid":0},"mismatch":"","outcome":"ok"}"#.into()),
+        ..Exchange::default()
     };
-    let (code, out, err) = run_with(&ctx, &["startup", "disable", "ssh.service", "--scope", "system", "--yes"]);
+    let prep = Exchange { method: "helper.systemd.system.prepare".into(), result: Some(UNIT_PLAN.into()), ..Exchange::default() };
+    let (ctx, helper) = linux_ctx(RecordedHelper::new(vec![prep, change]), Arc::new(TerminalStdin(b"y\n".to_vec())));
+    let (code, out, err) = run_with(&ctx, &["startup", "disable", "docker.service", "--scope", "system"]);
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    assert_eq!(
+        out,
+        "System unit docker.service\n  unit file: /lib/systemd/system/docker.service (sha256 ab)\n  program:   /usr/bin/dockerd\n  \
+         now:       enabled,active (pid 42)\nWill run:\n  systemctl disable --now -- docker.service\n\
+         Disable docker.service for all users? [y/N] ran: systemctl disable --now -- docker.service (exit 0) via spectra-helper\n\
+         docker.service is now disabled,inactive\n"
+    );
+    let sent = helper.sent();
+    assert_eq!(sent[0], ("helper.systemd.system.prepare".to_string(), serde_json::json!({"unit": "docker.service", "action": "disable"})));
+    assert_eq!(sent[1], ("helper.systemd.system.disable".to_string(), serde_json::json!({"token": "tok"})));
+}
+
+// Without the helper, --scope system on Linux prints the sudo command and the install hint.
+#[test]
+fn linux_system_scope_without_the_helper_prints_the_sudo_command() {
+    let unavailable = Exchange {
+        method: "helper.systemd.system.prepare".into(),
+        error: Some(ExchangeError { kind: "unavailable".into(), ..ExchangeError::default() }),
+        ..Exchange::default()
+    };
+    let (ctx, helper) = linux_ctx(RecordedHelper::new(vec![unavailable]), Arc::new(FixedStdin(Vec::new())));
+    let (code, out, err) = run_with(&ctx, &["startup", "disable", "docker.service", "--scope", "system", "--yes"]);
     assert_eq!((code, err.as_str()), (3, ""));
-    assert!(out.ends_with("Run:\n  sudo systemctl disable --now -- ssh.service\n"), "{out}");
+    assert!(
+        out.ends_with(
+            "Run:\n  sudo systemctl disable --now -- docker.service\nThe privileged helper can make this change after verifying the unit: sudo spectra install-helper\n"
+        ),
+        "{out}"
+    );
+    assert_eq!(helper.sent().len(), 1);
+
+    // Without --scope system the helper is never asked.
+    let (ctx, helper) = linux_ctx(RecordedHelper::new(Vec::new()), Arc::new(FixedStdin(Vec::new())));
+    let (code, out, _) = run_with(&ctx, &["startup", "disable", "docker.service"]);
+    assert_eq!(code, 3);
+    assert!(out.ends_with("Run:\n  sudo systemctl disable --now -- docker.service\n"), "{out}");
     assert!(helper.sent().is_empty());
 }

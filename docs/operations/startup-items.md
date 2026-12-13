@@ -195,9 +195,45 @@ reached (no user bus under `sudo`, say) is an `error` source, not a failure.
 <unit>`, which removes the unit's `[Install]` links and stops it; `enable`
 runs `systemctl --user enable --now -- <unit>`, which links and starts it.
 Both re-read the state afterwards: `mismatch` is set when a disabled unit is
-still enabled or active, or an enabled one still disabled. A system unit is
-refused (`system_scope`, exit `3`) with the `sudo systemctl disable|enable
---now -- <unit>` command to run, with or without `--scope system`: the
-privileged helper changes launchd daemons only. An unknown unit is
+still enabled or active, or an enabled one still disabled. Without `--scope
+system`, a system unit is refused (`system_scope`, exit `3`) with the `sudo
+systemctl disable|enable --now -- <unit>` command to run. An unknown unit is
 `unknown_label`, and a `--scope` other than `user` or `system` is
 `unsupported_scope`.
+
+### System units (`--scope system`)
+
+```bash
+spectra startup disable docker.service --scope system
+spectra startup enable  apt-daily.timer --scope system --yes --json
+```
+
+With `--scope system` on Linux, the privileged helper changes one system
+unit, in the same steps as a launch daemon on macOS (above): the helper
+verifies the unit and returns the plan and a single-use token, Spectra prints
+the unit file (with its SHA-256), the program, the state and the exact
+command, asks `Disable <unit> for all users? [y/N]` on a terminal (or takes
+`--yes`), and the helper checks everything again before it runs `systemctl
+disable|enable --now -- <unit>` and re-reads the state. Only uid 0 or a
+member of `sudo`, `wheel` or `admin` can do this. The helper refuses:
+
+| Reason | When |
+|---|---|
+| `not_admin` | the caller is not root and in none of those groups |
+| `denylisted` | the unit is the helper's own, systemd's (`systemd-*`), D-Bus, a login (`getty@`, `user@`), remote access (`ssh`, `sshd`), network setup, a firewall, AppArmor, SELinux relabelling or auditd |
+| `unknown_label` | systemd has no such unit |
+| `alias` | the name is an alias; name the unit itself |
+| `masked`, `not_loaded` | the unit is masked, or not loaded |
+| `no_install` | the unit file state is not `enabled` or `disabled` (`static`, `indirect`, `generated`, a `-runtime` state, ...) |
+| `system_path` | the unit file is not directly in `/etc/systemd/system`, `/usr/lib/systemd/system` or `/lib/systemd/system` (or a drop-in is not under a system unit directory) |
+| `unit_permissions` | the unit file or a drop-in is a link, not a regular file, not root's, or writable by group or others, or a directory above it is |
+| `unreadable_unit` | the unit file could not be read |
+| `program_writable` | for `enable`: the program the unit (or the service a timer triggers) starts as root is not root's, or a non-root user could replace it or a directory above it |
+| `token_invalid`, `token_expired`, `target_changed` | as on macOS; the unit's run state alone is not a change |
+
+The limits, the 60-second token and the audit log
+(`/var/log/spectra-helper.log`, events `systemd.system.prepare`,
+`.disable` and `.enable`) are the launchd methods'. Without the helper, or
+when its socket refuses the connection (only root and the `spectra` group can
+open it), the `sudo systemctl` command is printed with the hint `sudo spectra
+install-helper`, and the exit is `3`.

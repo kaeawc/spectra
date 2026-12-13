@@ -94,6 +94,7 @@ pub fn build(case: &Case, input: &Input) -> Built {
         fs_usage: Some(Arc::new(FakeStarter { output: input.fs_usage.output.clone(), error: input.fs_usage.error.clone() })),
         net_capture,
         eslogger: None,
+        systemd: crate::systemd::Options { os: kind(&input.os), host: kind(&input.host), ..Default::default() },
         launchd: launchd::Options {
             os: kind(&input.os),
             host: kind(&input.host),

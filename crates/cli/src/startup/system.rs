@@ -3,6 +3,9 @@
 //! a single-use token; spectra prints the plan, confirms on a terminal (`ctx.stdin`) or with
 //! `--yes`, then runs the change with the token. Without a helper, or with one too old to have
 //! the launchd methods, it prints the `sudo launchctl` commands to run instead.
+//!
+//! On Linux the same flow changes a system systemd unit through the helper's
+//! `helper.systemd.system.*` methods, and the fallback is the `sudo systemctl` command.
 
 use std::io::{BufRead, BufReader, Write};
 
@@ -15,6 +18,8 @@ use crate::api::Cli;
 const INSTALL_HINT: &str = "The privileged helper can make this change after verifying the daemon: sudo spectra install-helper";
 /// Go's `helperUpdateHint`.
 const UPDATE_HINT: &str = "The installed privileged helper is too old to make this change; update the helper (spectra install-helper): sudo spectra install-helper";
+/// The Linux install hint.
+const INSTALL_HINT_LINUX: &str = "The privileged helper can make this change after verifying the unit: sudo spectra install-helper";
 
 /// Go's `startupSystemRequest`.
 pub(super) struct Request<'a> {
@@ -22,14 +27,20 @@ pub(super) struct Request<'a> {
     pub label: &'a str,
     pub as_json: bool,
     pub yes: bool,
+    /// A systemd unit (Linux) rather than a launch daemon.
+    pub systemd: bool,
 }
 
 /// Go's `runStartupSystemChange`: running as root still goes through the helper, so every change
 /// is audited in one place.
 pub(super) fn run(cli: &mut Cli<'_>, req: &Request<'_>) -> i32 {
     let helper = std::sync::Arc::clone(&cli.ctx.helper);
-    let prep = match helper.launchd_system_prepare(req.label, req.verb) {
+    let prepared =
+        if req.systemd { helper.systemd_system_prepare(req.label, req.verb) } else { helper.launchd_system_prepare(req.label, req.verb) };
+    let prep = match prepared {
         Ok(p) => p,
+        Err(e) if e.is_unavailable() && req.systemd => return fallback_linux(cli, req, INSTALL_HINT_LINUX),
+        Err(e) if e.is_method_not_found() && req.systemd => return fallback_linux(cli, req, UPDATE_HINT),
         Err(e) if e.is_unavailable() => return fallback(cli, req, INSTALL_HINT),
         Err(e) if e.is_method_not_found() => return fallback(cli, req, UPDATE_HINT),
         Err(e) => return change_failed(cli, req, &e),
@@ -43,17 +54,20 @@ pub(super) fn run(cli: &mut Cli<'_>, req: &Request<'_>) -> i32 {
         return EXIT_REFUSED;
     }
     // With --json the plan and prompt go to stderr so stdout stays one object.
+    let plan = if req.systemd { write_unit_plan } else { write_plan };
     let ok = if req.as_json {
-        let _ = write_plan(cli.stderr, &prep);
+        let _ = plan(cli.stderr, &prep);
         confirm(cli, req, true)
     } else {
-        let _ = write_plan(cli.stdout, &prep);
+        let _ = plan(cli.stdout, &prep);
         confirm(cli, req, false)
     };
     if !ok {
         return EXIT_REFUSED;
     }
-    let res = match helper.launchd_system_change(req.verb, &prep.token) {
+    let changed =
+        if req.systemd { helper.systemd_system_change(req.verb, &prep.token) } else { helper.launchd_system_change(req.verb, &prep.token) };
+    let res = match changed {
         Ok(r) => r,
         Err(e) => return change_failed(cli, req, &e),
     };
@@ -63,7 +77,8 @@ pub(super) fn run(cli: &mut Cli<'_>, req: &Request<'_>) -> i32 {
             return code;
         }
     } else {
-        let _ = write_change(cli.stdout, &res);
+        let state = if req.systemd { unit_state_text } else { state_text };
+        let _ = write_change_with(cli.stdout, &res, state);
     }
     exit(cli, req, &res)
 }
@@ -143,6 +158,28 @@ fn fallback(cli: &mut Cli<'_>, req: &Request<'_>, hint: &str) -> i32 {
     EXIT_REFUSED
 }
 
+/// The Linux fallback: the system-unit refusal with the `sudo systemctl` command, and `hint`.
+fn fallback_linux(cli: &mut Cli<'_>, req: &Request<'_>, hint: &str) -> i32 {
+    let (res, err) = spectra_macos::startup::systemd::change(&super::deps(cli.ctx), req.verb, req.label, "system");
+    if let Some(e) = err {
+        let _ = writeln!(cli.stderr, "startup {}: {e}", req.verb);
+        return EXIT_ERROR;
+    }
+    let refused = res.refused;
+    if req.as_json {
+        let _ = super::write_json(cli, &res);
+        if refused {
+            let _ = writeln!(cli.stderr, "{hint}");
+        }
+    } else {
+        let _ = super::write_change(cli.stdout, &res);
+        if refused && res.reason == spectra_macos::startup::REFUSE_SYSTEM {
+            let _ = writeln!(cli.stdout, "{hint}");
+        }
+    }
+    if refused { EXIT_REFUSED } else { EXIT_ERROR }
+}
+
 /// Go's `printRefusal`.
 fn write_refusal(w: &mut dyn Write, msg: &str, suggested: &[String]) -> std::io::Result<()> {
     writeln!(w, "Not changed: {msg}")?;
@@ -171,8 +208,45 @@ pub fn write_plan(w: &mut dyn Write, p: &LaunchdPrepareResult) -> std::io::Resul
     Ok(())
 }
 
+/// The plan for a system systemd unit.
+pub fn write_unit_plan(w: &mut dyn Write, p: &LaunchdPrepareResult) -> std::io::Result<()> {
+    writeln!(w, "System unit {}", p.label)?;
+    if let Some(t) = &p.target {
+        writeln!(w, "  unit file: {} (sha256 {})", t.plist_path, t.plist_sha256)?;
+        if !t.program.is_empty() {
+            writeln!(w, "  program:   {}", t.program)?;
+        }
+    }
+    if let Some(b) = &p.before {
+        writeln!(w, "  now:       {}", unit_state_text(b))?;
+    }
+    writeln!(w, "Will run:")?;
+    for argv in &p.planned {
+        writeln!(w, "  {}", argv.join(" "))?;
+    }
+    Ok(())
+}
+
+/// A systemd unit's state: its unit file state, then whether it is active and its pid.
+pub fn unit_state_text(s: &LaunchdState) -> String {
+    let mut state = if s.disabled { "disabled" } else { "enabled" }.to_string();
+    if s.running && s.pid > 0 {
+        state.push_str(&format!(",active (pid {})", s.pid));
+    } else if s.loaded {
+        state.push_str(",active");
+    } else {
+        state.push_str(",inactive");
+    }
+    state
+}
+
 /// Go's `printSystemChange`.
 pub fn write_change(w: &mut dyn Write, res: &LaunchdChangeResult) -> std::io::Result<()> {
+    write_change_with(w, res, state_text)
+}
+
+/// [`write_change`] with the state wording of a launch daemon or a systemd unit.
+fn write_change_with(w: &mut dyn Write, res: &LaunchdChangeResult, state_text: fn(&LaunchdState) -> String) -> std::io::Result<()> {
     if res.refused {
         return write_refusal(w, &res.message, &res.suggested);
     }

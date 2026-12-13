@@ -103,6 +103,14 @@ impl HelperSource for RecordedHelper {
         super::launchd_system_change_via(self, action, token)
     }
 
+    fn systemd_system_prepare(&self, unit: &str, action: &str) -> Result<LaunchdPrepareResult, HelperError> {
+        super::systemd_system_prepare_via(self, unit, action)
+    }
+
+    fn systemd_system_change(&self, action: &str, token: &str) -> Result<LaunchdChangeResult, HelperError> {
+        super::systemd_system_change_via(self, action, token)
+    }
+
     fn eslogger_sample(&self, duration_ms: i64, max_events: i64) -> Result<EsSample, HelperError> {
         super::eslogger_sample_via(self, duration_ms, max_events)
     }

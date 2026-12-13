@@ -120,18 +120,45 @@ pub fn check_binding(b: Option<&Binding>, uid: u32, action: &str, now: Timestamp
     Ok(())
 }
 
-/// Live tokens, in memory only: a helper restart drops them (Go's `tokenStore`).
-#[derive(Default)]
-pub struct TokenStore(Mutex<HashMap<String, Binding>>);
+/// What a token store needs from a binding: whose it is and when it was made and expires.
+pub trait Bound {
+    fn uid(&self) -> u32;
+    fn created(&self) -> Timestamp;
+    fn expires(&self) -> Timestamp;
+}
 
-impl TokenStore {
+impl Bound for Binding {
+    fn uid(&self) -> u32 {
+        self.uid
+    }
+
+    fn created(&self) -> Timestamp {
+        self.created
+    }
+
+    fn expires(&self) -> Timestamp {
+        self.expires
+    }
+}
+
+/// Live tokens, in memory only: a helper restart drops them (Go's `tokenStore`). The launchd
+/// methods store [`Binding`]s; the systemd methods their own.
+pub struct TokenStore<B = Binding>(Mutex<HashMap<String, B>>);
+
+impl<B> Default for TokenStore<B> {
+    fn default() -> Self {
+        TokenStore(Mutex::new(HashMap::new()))
+    }
+}
+
+impl<B: Bound> TokenStore<B> {
     /// Stores `b` under `key`, dropping expired tokens and, when the caller already holds
     /// [`MAX_LIVE_TOKENS`], evicting its oldest.
-    pub fn put(&self, key: String, b: Binding, now: Timestamp) {
+    pub fn put(&self, key: String, b: B, now: Timestamp) {
         let mut entries = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        entries.retain(|_, e| now < e.expires);
-        while entries.values().filter(|e| e.uid == b.uid).count() >= MAX_LIVE_TOKENS {
-            let oldest = entries.iter().filter(|(_, e)| e.uid == b.uid).min_by_key(|(_, e)| e.created).map(|(k, _)| k.clone());
+        entries.retain(|_, e| now < e.expires());
+        while entries.values().filter(|e| e.uid() == b.uid()).count() >= MAX_LIVE_TOKENS {
+            let oldest = entries.iter().filter(|(_, e)| e.uid() == b.uid()).min_by_key(|(_, e)| e.created()).map(|(k, _)| k.clone());
             match oldest {
                 Some(k) => entries.remove(&k),
                 None => break,
@@ -141,7 +168,7 @@ impl TokenStore {
     }
 
     /// Removes and returns the binding for `key`.
-    pub fn take(&self, key: &str) -> Option<Binding> {
+    pub fn take(&self, key: &str) -> Option<B> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).remove(key)
     }
 
