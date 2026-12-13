@@ -65,11 +65,18 @@ including a host-OS-unsupported source (see below). `spectra load` also uses `3`
 
 Some commands read macOS-only sources. On Linux they exit `1` with an
 "unsupported on host OS (linux)" error instead of returning empty results:
-`spectra updates` (install log and history),
-`spectra schedule` (launchd; use cron or a systemd timer to run
-`spectra snapshot`), and `spectra crash` readiness. `spectra crash
-list|signatures|oom` need `--dir` with copied `.ips` reports there, while
-`crash inspect|resource|state` parse given files on any host.
+`spectra updates` (install log and history) and `spectra crash` readiness.
+`spectra crash list|signatures|oom` need `--dir` with copied `.ips` reports
+there, while `crash inspect|resource|state` parse given files on any host.
+
+`spectra schedule` uses a launchd agent on macOS and a systemd user timer on
+Linux. There, `install` writes `spectra-snapshot.service` and
+`spectra-snapshot.timer` to `$XDG_CONFIG_HOME/systemd/user` (default
+`~/.config/systemd/user`), then runs `systemctl --user daemon-reload`,
+`enable` and `restart` on the timer. The timer runs `spectra snapshot` once at
+start and then every `--interval`; its output goes to the journal. `uninstall`
+disables the timer and removes both units, `status` prints
+`systemctl --user show` of the timer, and `print-plist` prints both units.
 
 ## Cross-machine access
 

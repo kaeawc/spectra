@@ -4,7 +4,7 @@
 //!
 //! The plist and its folders are written through [`Source`], `launchctl` runs through the
 //! [`Runner`]; [`FixedSchedule`] records every write and removal in a [`Log`] instead of touching
-//! the disk. Only launchd (macOS) is implemented; the command layer refuses elsewhere.
+//! the disk. On Linux, [`systemd`] does the same with a systemd user timer.
 
 use crate::gostrings::go_to_lower;
 use std::io::{self, Write};
@@ -17,6 +17,8 @@ use spectra_host::goerr;
 use spectra_host::pressure::gopath;
 
 use crate::mutlog::{Log, Mutation, mode_text};
+
+pub mod systemd;
 
 /// The agent's launchd label.
 pub const AGENT_LABEL: &str = "dev.spectra.snapshot";
@@ -226,12 +228,13 @@ impl Source for FixedSchedule {
 }
 
 /// What the install, removal and status run against: the files, `launchctl`, the home
-/// directory (Go's `os.UserHomeDir` result), the uid and where an inherited launchctl's output
-/// goes.
+/// directory (Go's `os.UserHomeDir` result), `$XDG_CONFIG_HOME` (systemd only), the uid and
+/// where an inherited launchctl's or systemctl's output goes.
 pub struct Seams<'a> {
     pub source: &'a dyn Source,
     pub runner: &'a dyn Runner,
     pub home: Result<String, String>,
+    pub config_home: Option<String>,
     pub uid: String,
     pub stdout: &'a mut dyn Write,
     pub stderr: &'a mut dyn Write,

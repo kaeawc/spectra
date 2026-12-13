@@ -42,7 +42,7 @@ Subcommands:
   reconcile  Print an advisory plan to make one host's toolchain match another's
   anomalies  Flag processes deviating from their rolling RSS baseline
   install-helper Install the privileged helper daemon (requires sudo)
-  schedule   Schedule periodic snapshot capture via a launchd agent [macOS only]
+  schedule   Schedule periodic snapshot capture via a launchd agent or systemd timer
   daemon     Manage the local per-user diagnostic daemon
   alerts     List, acknowledge, watch, and summarize daemon alerts
   sample     Collect a user-space CPU sample of a running process [macOS only]

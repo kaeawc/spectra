@@ -1,8 +1,5 @@
-{
-  "command": "schedule",
-  "error": "unsupported_platform",
-  "feature": "launchd snapshot scheduling",
-  "os": "linux",
-  "message": "launchd snapshot scheduling: unsupported on host OS (linux)",
-  "hint": "run `spectra snapshot` from cron or a systemd timer instead"
-}
+NextElapseUSecRealtime=Sun 2026-12-13 12:15:02 UTC
+LastTriggerUSec=Sun 2026-12-13 11:15:02 UTC
+LoadState=loaded
+ActiveState=active
+UnitFileState=enabled

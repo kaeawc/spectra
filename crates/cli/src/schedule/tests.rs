@@ -37,17 +37,48 @@ fn run(c: &Ctx, args: &[&str]) -> (i32, String, String) {
     (code, String::from_utf8(out).expect("utf8"), String::from_utf8(err).expect("utf8"))
 }
 
-// Go: TestScheduleUnsupportedOffDarwin.
+/// systemd as Linux answers: `show` finds no timer, everything else succeeds.
+fn systemd_not_found() -> FakeRunner {
+    let r = FakeRunner::new();
+    r.on(
+        Box::new(|c| c.name == "systemctl" && c.args.get(1).is_some_and(|a| a == "show")),
+        Output { stdout: b"LoadState=not-found\nActiveState=inactive\n".to_vec(), ..Output::default() },
+    );
+    r.on(Box::new(|c| c.name == "systemctl"), Output::default());
+    r
+}
+
 #[test]
-fn unsupported_off_darwin() {
+fn linux_drives_a_systemd_user_timer() {
     let source = Arc::new(FixedSchedule::new("/usr/local/bin/spectra"));
-    let c = ctx(Kind::Linux, Arc::clone(&source), not_found());
-    for sub in ["install", "uninstall", "status", "print-plist"] {
-        let (code, _, err) = run(&c, &[sub]);
-        assert_eq!(code, 1, "{sub}");
-        assert!(err.contains("unsupported on host OS"), "{sub}: {err}");
-    }
-    assert!(source.log.entries().is_empty(), "nothing may be written or launched off Darwin");
+    let c = ctx(Kind::Linux, Arc::clone(&source), systemd_not_found());
+    let timer = "/home/tester/.config/systemd/user/spectra-snapshot.timer";
+    let (code, out, err) = run(&c, &["install", "--interval", "30m"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, format!("spectra snapshot systemd timer installed at {timer} (every 30m0s)\n"));
+    let written: Vec<(String, String)> = source.written().into_iter().map(|(p, d)| (p, String::from_utf8(d).expect("utf8"))).collect();
+    assert_eq!(written.len(), 2);
+    assert!(written[0].1.contains("ExecStart=\"/usr/local/bin/spectra\" snapshot"), "{:?}", written[0]);
+    assert!(written[1].0 == timer && written[1].1.contains("OnUnitActiveSec=1800s"), "{:?}", written[1]);
+    assert!(source.log.entries().iter().all(|m| !m.path.contains("Library")), "no launchd paths on Linux");
+
+    assert_eq!(run(&c, &["status"]).1, "spectra snapshot systemd timer is not loaded\n");
+    assert_eq!(run(&c, &["uninstall"]).1, format!("spectra snapshot systemd timer removed from {timer}\n"));
+    let (code, out, _) = run(&c, &["print-plist", "--interval", "15m"]);
+    assert!(code == 0 && out.contains("OnUnitActiveSec=900s") && out.contains("[Service]"), "{out}");
+    assert_eq!(run(&c, &["install", "--interval", "10s"]).0, 2, "the interval rules are the same");
+}
+
+#[test]
+fn linux_honours_xdg_config_home() {
+    let source = Arc::new(FixedSchedule::new("/x"));
+    let c = Ctx {
+        env: Arc::new(MapEnv::new([("HOME", "/home/tester"), ("XDG_CONFIG_HOME", "/home/tester/cfg")])),
+        ..ctx(Kind::Linux, Arc::clone(&source), systemd_not_found())
+    };
+    let (code, out, _) = run(&c, &["install", "--no-load"]);
+    assert_eq!(out, "spectra snapshot systemd timer installed at /home/tester/cfg/systemd/user/spectra-snapshot.timer (every 1h0m0s)\n");
+    assert_eq!(code, 0);
 }
 
 // Go: TestScheduleInstallWritesPlistAndLoads, TestScheduleInstallNoLoad.

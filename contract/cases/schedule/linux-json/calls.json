@@ -1,1 +1,14 @@
-null
+[
+  {
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "show",
+      "--property=LoadState,ActiveState,UnitFileState,NextElapseUSecRealtime,LastTriggerUSec",
+      "--",
+      "spectra-snapshot.timer"
+    ],
+    "stdout": "NextElapseUSecRealtime=Sun 2026-12-13 12:15:02 UTC\nLastTriggerUSec=Sun 2026-12-13 11:15:02 UTC\nLoadState=loaded\nActiveState=active\nUnitFileState=enabled\n",
+    "exit_code": 0
+  }
+]

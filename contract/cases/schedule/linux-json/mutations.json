@@ -1,1 +1,13 @@
-null
+[
+  {
+    "op": "run",
+    "name": "systemctl",
+    "args": [
+      "--user",
+      "show",
+      "--property=LoadState,ActiveState,UnitFileState,NextElapseUSecRealtime,LastTriggerUSec",
+      "--",
+      "spectra-snapshot.timer"
+    ]
+  }
+]
