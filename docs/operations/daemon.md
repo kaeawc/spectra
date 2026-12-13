@@ -673,6 +673,9 @@ as visible, or as hidden, as they are to the CLI run without `sudo`.
 `services.list` reads systemd's service units through `systemctl` on Linux,
 and `logs.query` reads the systemd journal through `journalctl`, as
 `spectra services` and `spectra logs` do.
+The unit listing asks `systemctl` for JSON (systemd 248 or later); an older
+systemd (Debian 11 ships 247) prints its table instead, and the unit names are
+read from its first column.
 
 ### `lineage.report`
 

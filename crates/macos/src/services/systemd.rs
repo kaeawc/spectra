@@ -68,7 +68,7 @@ fn scope_jobs(deps: &Deps<'_>, scope: &str) -> Vec<LaunchJob> {
         return Vec::new();
     }
     let mut args = scope_args(scope);
-    args.extend(["show".to_string(), SHOW_PROPERTIES.into(), "--no-pager".into(), "--".into()]);
+    args.extend(["show".to_string(), SHOW_PROPERTIES.to_string(), "--no-pager".into(), "--".into()]);
     args.extend(names);
     let Ok(out) = proc::output(deps.runner, &Cmd::new(SYSTEMCTL, args)) else {
         return Vec::new();
