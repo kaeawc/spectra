@@ -73,7 +73,7 @@ fn a_cancelled_report_names_each_source_not_asked() {
 #[test]
 fn the_report_prints_the_sketched_shape() {
     let src = AlertSource {
-        fetch: || {
+        fetch: |_: &Window| {
             Ok(vec![AlertRow {
                 id: "al-1".into(),
                 severity: "critical".into(),
@@ -118,7 +118,7 @@ fn the_report_prints_the_sketched_shape() {
 #[test]
 fn alerts_give_raise_acknowledge_and_clear_events_and_flag_the_cap() {
     let src = AlertSource {
-        fetch: || {
+        fetch: |_: &Window| {
             Ok(vec![
                 AlertRow {
                     id: "a".into(),
@@ -143,7 +143,7 @@ fn alerts_give_raise_acknowledge_and_clear_events_and_flag_the_cap() {
 #[test]
 fn snapshots_name_their_kind_and_label_and_refer_by_id() {
     let src = SnapshotSource {
-        fetch: || {
+        fetch: |_: &Window| {
             Ok(vec![
                 SnapshotRow {
                     id: "s1".into(),
@@ -265,6 +265,14 @@ fn process_starts_carry_a_pid_and_start_time_ref_in_a_window_only() {
     assert_eq!(r.events[0].ref_, Some(want));
     let (legacy, _) = crate::timeline::collect(at("2026-01-01T10:00:00Z"), &[&src]);
     assert_eq!(legacy.events[0].ref_, None, "the --since timeline keeps its recorded shape");
+}
+
+#[test]
+fn a_bucket_far_from_the_start_keeps_its_time() {
+    let start = at("1600-01-01T00:00:00Z");
+    let minute = 60_000_000_000;
+    let idx = i128::from(at("2026-11-01T00:00:00Z").duration_since(start).as_secs() / 60);
+    assert_eq!(bucket_start(start, idx, minute), at("2026-11-01T00:00:00Z"));
 }
 
 #[test]

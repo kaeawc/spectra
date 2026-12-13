@@ -138,13 +138,14 @@ fn at_cap(n: usize, cap: i64) -> bool {
 }
 
 /// The daemon's alerts: each one's raise, acknowledgement and clearing is an event. `fetch`
-/// returns the newest `cap` alerts by when they fired.
-pub struct AlertSource<F: Fn() -> Result<Vec<AlertRow>, String>> {
+/// returns the newest `cap` alerts by when they fired among those with any of the three in the
+/// window.
+pub struct AlertSource<F: Fn(&Window) -> Result<Vec<AlertRow>, String>> {
     pub fetch: F,
     pub cap: i64,
 }
 
-impl<F: Fn() -> Result<Vec<AlertRow>, String>> AlertSource<F> {
+impl<F: Fn(&Window) -> Result<Vec<AlertRow>, String>> AlertSource<F> {
     fn alert_events(a: &AlertRow) -> Vec<Event> {
         let event = |time: GoTime, severity: Severity, verb: &str| Event {
             time,
@@ -165,7 +166,7 @@ impl<F: Fn() -> Result<Vec<AlertRow>, String>> AlertSource<F> {
     }
 }
 
-impl<F: Fn() -> Result<Vec<AlertRow>, String>> Source for AlertSource<F> {
+impl<F: Fn(&Window) -> Result<Vec<AlertRow>, String>> Source for AlertSource<F> {
     fn name(&self) -> &str {
         "alert"
     }
@@ -174,8 +175,8 @@ impl<F: Fn() -> Result<Vec<AlertRow>, String>> Source for AlertSource<F> {
         Ok(self.window(&since_window(since))?.events)
     }
 
-    fn window(&self, _w: &Window) -> Result<Batch, String> {
-        let rows = (self.fetch)()?;
+    fn window(&self, w: &Window) -> Result<Batch, String> {
+        let rows = (self.fetch)(w)?;
         let truncated = at_cap(rows.len(), self.cap);
         Ok(Batch { events: rows.iter().flat_map(Self::alert_events).collect(), truncated, cap: self.cap, ..Batch::default() })
     }
@@ -186,13 +187,13 @@ fn since_window(since: Timestamp) -> Window {
     Window { from: GoTime::utc(since), until: GoTime::utc(Timestamp::MAX), bucket: GoDuration(0) }
 }
 
-/// Stored snapshots and baselines. `fetch` returns the newest `cap`.
-pub struct SnapshotSource<F: Fn() -> Result<Vec<SnapshotRow>, String>> {
+/// Stored snapshots and baselines. `fetch` returns the newest `cap` taken in the window.
+pub struct SnapshotSource<F: Fn(&Window) -> Result<Vec<SnapshotRow>, String>> {
     pub fetch: F,
     pub cap: i64,
 }
 
-impl<F: Fn() -> Result<Vec<SnapshotRow>, String>> Source for SnapshotSource<F> {
+impl<F: Fn(&Window) -> Result<Vec<SnapshotRow>, String>> Source for SnapshotSource<F> {
     fn name(&self) -> &str {
         "snapshot"
     }
@@ -201,8 +202,8 @@ impl<F: Fn() -> Result<Vec<SnapshotRow>, String>> Source for SnapshotSource<F> {
         Ok(self.window(&since_window(since))?.events)
     }
 
-    fn window(&self, _w: &Window) -> Result<Batch, String> {
-        let rows = (self.fetch)()?;
+    fn window(&self, w: &Window) -> Result<Batch, String> {
+        let rows = (self.fetch)(w)?;
         let truncated = at_cap(rows.len(), self.cap);
         let events = rows
             .iter()
@@ -306,13 +307,13 @@ impl<S: Fn(&Window, &mut MetricScan<'_>) -> Result<(), String>> Source for Metri
         let width = w.bucket.0.max(1);
         let start = w.from.instant;
         // name -> bucket index -> running aggregate; BTreeMaps keep both in order.
-        let mut acc: BTreeMap<&'static str, BTreeMap<i64, Acc>> = BTreeMap::new();
+        let mut acc: BTreeMap<&'static str, BTreeMap<i128, Acc>> = BTreeMap::new();
         (self.scan)(w, &mut |at, metrics| {
             let off = at.duration_since(start).as_nanos();
             if off < 0 {
                 return;
             }
-            let idx = i64::try_from(off / i128::from(width)).unwrap_or(i64::MAX);
+            let idx = off / i128::from(width);
             for m in metrics.iter().filter(|m| m.value.is_finite()) {
                 let a = acc.entry(m.name).or_default().entry(idx).or_insert(Acc { sum: 0.0, n: 0, max: f64::MIN, agg: m.agg });
                 a.sum += m.value;
@@ -327,7 +328,7 @@ impl<S: Fn(&Window, &mut MetricScan<'_>) -> Result<(), String>> Source for Metri
                 points: buckets
                     .into_iter()
                     .map(|(idx, a)| {
-                        let at = start.checked_add(SignedDuration::from_nanos(idx.saturating_mul(width))).unwrap_or(Timestamp::MAX);
+                        let at = bucket_start(start, idx, width);
                         let v = match a.agg {
                             Agg::Mean => a.sum / f64::from(a.n),
                             Agg::Max => a.max,
@@ -339,6 +340,14 @@ impl<S: Fn(&Window, &mut MetricScan<'_>) -> Result<(), String>> Source for Metri
             .collect();
         Ok(Batch { series, ..Batch::default() })
     }
+}
+
+/// The start of bucket `idx`, in `i128` nanoseconds so a wide range never wraps.
+fn bucket_start(start: Timestamp, idx: i128, width: i64) -> Timestamp {
+    let nanos = idx.saturating_mul(i128::from(width));
+    let secs = i64::try_from(nanos / 1_000_000_000).unwrap_or(i64::MAX);
+    let sub = i32::try_from(nanos % 1_000_000_000).unwrap_or(0);
+    start.checked_add(SignedDuration::new(secs, sub)).unwrap_or(Timestamp::MAX)
 }
 
 /// Two decimals: a chart needs no more, and the JSON stays small.

@@ -92,11 +92,12 @@ impl SnapshotLister for Db {
 
 /// The range a `timeline.report` call names, or `None` when it names none (a `--since` read).
 fn range_params(p: &std::collections::BTreeMap<&'static str, Scalar>, since: GoDuration) -> Result<Option<TimelineRange>, HandlerError> {
-    let (from, until, sources) = (Scalar::text(p, "from"), Scalar::text(p, "until"), Scalar::text(p, "sources"));
-    let bucket_ms = Scalar::int(p, "bucket_ms");
-    if from.is_empty() && until.is_empty() && sources.is_empty() && bucket_ms == 0 {
+    // Naming a range key selects a range read, even with an empty or zero value.
+    if !["from", "until", "sources", "bucket_ms"].iter().any(|k| p.contains_key(k)) {
         return Ok(None);
     }
+    let (from, until, sources) = (Scalar::text(p, "from"), Scalar::text(p, "until"), Scalar::text(p, "sources"));
+    let bucket_ms = Scalar::int(p, "bucket_ms");
     if bucket_ms < 0 {
         return Err(HandlerError::invalid_params("bucket_ms must be positive"));
     }

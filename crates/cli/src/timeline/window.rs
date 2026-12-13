@@ -25,7 +25,7 @@ pub const SOURCES: &[&str] = &["process", "log", "update", "alert", "snapshot", 
 
 /// The most alerts read: `alerts.list`'s own limit.
 pub const ALERT_CAP: i64 = 2000;
-/// The most snapshots read: the store's snapshot list keeps the newest 100.
+/// The most snapshots read, newest first, from the window.
 pub const SNAPSHOT_CAP: i64 = 100;
 
 /// The range flags; setting any of them turns the command into a range read.
@@ -132,6 +132,8 @@ impl Options {
 struct Stored<'a> {
     ctx: &'a Ctx,
     db: OnceCell<Result<Option<Db>, String>>,
+    /// Stops a metric scan when the caller goes away.
+    cancel: CancelToken,
 }
 
 impl Stored<'_> {
@@ -184,22 +186,28 @@ impl Reading {
     }
 }
 
-/// Visits every stored sample in `w`; one that does not decode is skipped.
-fn scan_metrics(db: &Db, w: &Window, visit: &mut MetricScan<'_>) -> Result<(), String> {
+/// Visits every stored sample in `w`; one that does not decode is skipped. Once `cancel` is set
+/// the scan stops and fails with `context canceled`.
+fn scan_metrics(db: &Db, w: &Window, visit: &mut MetricScan<'_>, cancel: &CancelToken) -> Result<(), String> {
     db.scan_host_samples(w.from, w.until, &mut |at, json| {
+        if cancel.is_cancelled() {
+            return false;
+        }
         if let Ok(r) = serde_json::from_slice::<Reading>(json) {
             visit(at.instant, &r.metrics());
         }
         true
     })
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?;
+    if cancel.is_cancelled() { Err("context canceled".into()) } else { Ok(()) }
 }
 
 /// The sources `wanted` names, or every one `kind` has when it names none. A source asked for
-/// by name that this OS lacks reports why instead of being left out.
-pub fn sources<'a>(ctx: &'a Ctx, kind: Kind, wanted: &[String]) -> Vec<Box<dyn Source + 'a>> {
+/// by name that this OS lacks reports why instead of being left out. A stored scan stops once
+/// `cancel` is set.
+pub fn sources<'a>(ctx: &'a Ctx, kind: Kind, wanted: &[String], cancel: &CancelToken) -> Vec<Box<dyn Source + 'a>> {
     let os = kind.resolve();
-    let stored = Rc::new(Stored { ctx, db: OnceCell::new() });
+    let stored = Rc::new(Stored { ctx, db: OnceCell::new(), cancel: cancel.clone() });
     let names: Vec<&str> = if wanted.is_empty() {
         SOURCES.iter().copied().filter(|n| *n != "artifact" && supported(n, os)).collect()
     } else {
@@ -229,24 +237,37 @@ fn source<'a>(ctx: &'a Ctx, os: Kind, name: &'static str, stored: &Rc<Stored<'a>
         "alert" => {
             let s = Rc::clone(stored);
             Box::new(AlertSource {
-                fetch: move || s.with(Vec::new(), |db| db.list_alerts("all", ALERT_CAP).map_err(|e| e.to_string())),
+                fetch: move |w: &Window| {
+                    s.with(Vec::new(), |db| db.list_alerts_between(w.from, w.until, ALERT_CAP).map_err(|e| e.to_string()))
+                },
                 cap: ALERT_CAP,
             })
         }
         "snapshot" => {
             let s = Rc::clone(stored);
             Box::new(SnapshotSource {
-                fetch: move || s.with(Vec::new(), |db| db.list_snapshots("").map_err(|e| e.to_string())),
+                fetch: move |w: &Window| {
+                    s.with(Vec::new(), |db| db.list_snapshots_between(w.from, w.until, SNAPSHOT_CAP as usize).map_err(|e| e.to_string()))
+                },
                 cap: SNAPSHOT_CAP,
             })
         }
         "metric" => {
             let s = Rc::clone(stored);
-            Box::new(MetricSource { scan: move |w: &Window, visit: &mut MetricScan<'_>| s.with((), |db| scan_metrics(db, w, visit)) })
+            Box::new(MetricSource {
+                scan: move |w: &Window, visit: &mut MetricScan<'_>| s.with((), |db| scan_metrics(db, w, visit, &s.cancel)),
+            })
         }
         "crash" => Box::new(CrashSource {
             fetch: move || {
                 let dir = crate::crash::default_dir(ctx, os);
+                // A missing directory is no history; one that cannot be read is an error.
+                match ctx.fs.read_dir(std::path::Path::new(&dir)) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                        return Err(spectra_host::goerr::path_error("open", &dir, &e));
+                    }
+                    _ => {}
+                }
                 let files = crashquery::find_ips_files(ctx.fs.as_ref(), &dir);
                 Ok(crashquery::sweep(&files, &|p| ctx.fs.read(std::path::Path::new(p))).0)
             },
@@ -262,7 +283,7 @@ pub fn collect_with(opts: &Options, sources: &[&dyn Source], cancel: &CancelToke
 
 /// The range read over the sources `opts` names.
 pub fn collect(ctx: &Ctx, opts: &Options, cancel: &CancelToken) -> Report {
-    let built = sources(ctx, ctx.os, &opts.sources);
+    let built = sources(ctx, ctx.os, &opts.sources, cancel);
     let refs: Vec<&dyn Source> = built.iter().map(|s| s.as_ref()).collect();
     collect_with(opts, &refs, cancel)
 }

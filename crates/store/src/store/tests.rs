@@ -161,6 +161,25 @@ fn idempotent_save() {
 }
 
 #[test]
+fn list_snapshots_between_applies_the_window_before_the_limit() {
+    let db = open_test_db();
+    let at = |id: &str, taken: &str| with(|s| (s.id, s.taken_at) = (id.into(), GoTime::parse_rfc3339(taken).expect("time")));
+    db.save_snapshot(&at("before", "2026-01-01T09:59:00Z")).expect("before");
+    db.save_snapshot(&at("early", "2026-01-01T10:30:00Z")).expect("early");
+    db.save_snapshot(&at("inside", "2026-01-01T10:45:00Z")).expect("inside");
+    db.save_snapshot(&at("newer", "2026-01-02T00:00:00Z")).expect("newer");
+    let ids = |limit| {
+        db.list_snapshots_between(t("2026-01-01T10:00:00Z"), t("2026-01-01T11:00:00Z"), limit)
+            .expect("list")
+            .into_iter()
+            .map(|r| r.id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(10), ["inside", "early"]);
+    assert_eq!(ids(1), ["inside"]);
+}
+
+#[test]
 fn list_snapshots_by_machine() {
     let db = open_test_db();
     db.save_snapshot(&with(|s| (s.id, s.machine_uuid) = ("snap-A".into(), "UUID-A".into()))).expect("a");

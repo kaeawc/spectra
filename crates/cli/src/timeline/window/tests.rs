@@ -53,10 +53,13 @@ fn names(sources: &[Box<dyn Source + '_>]) -> Vec<String> {
 fn each_os_reads_the_sources_it_has_unless_told_otherwise() {
     let dir = scratch("names");
     let (linux, darwin) = (ctx(Kind::Linux, &dir), ctx(Kind::Darwin, &dir));
-    assert_eq!(names(&sources(&linux, Kind::Linux, &[])), ["process", "log", "alert", "snapshot", "metric"]);
-    assert_eq!(names(&sources(&darwin, Kind::Darwin, &[])), ["process", "log", "update", "alert", "snapshot", "crash", "metric"]);
+    assert_eq!(names(&sources(&linux, Kind::Linux, &[], &CancelToken::new())), ["process", "log", "alert", "snapshot", "metric"]);
+    assert_eq!(
+        names(&sources(&darwin, Kind::Darwin, &[], &CancelToken::new())),
+        ["process", "log", "update", "alert", "snapshot", "crash", "metric"]
+    );
     let wanted = ["metric".to_string(), "crash".to_string(), "artifact".to_string()];
-    assert_eq!(names(&sources(&linux, Kind::Linux, &wanted)), ["crash", "metric", "artifact"], "in report order");
+    assert_eq!(names(&sources(&linux, Kind::Linux, &wanted, &CancelToken::new())), ["crash", "metric", "artifact"], "in report order");
 }
 
 #[test]
@@ -151,6 +154,51 @@ fn the_stored_sources_read_the_daemons_alerts_and_samples() {
     let pressure = r.series.iter().find(|s| s.name == "memory_pressure").expect("pressure");
     assert_eq!(pressure.points[0].1, 1.0, "the worst level in the bucket");
     assert_eq!(r.bucket, "30m0s");
+}
+
+#[test]
+fn an_old_window_finds_its_alerts_past_newer_ones_and_a_clearing_inside_it() {
+    let dir = scratch("old-window");
+    {
+        let db = Db::open(&db_path(&dir)).expect("open");
+        let alert = |id: &str, fired: &str, resolved: Option<&str>| AlertRow {
+            id: id.into(),
+            title: id.into(),
+            fired_at: GoTime::utc(at(fired)),
+            resolved_at: resolved.map(|t| GoTime::utc(at(t))),
+            ..AlertRow::default()
+        };
+        db.upsert_alert(&alert("early", "2025-12-31T23:00:00Z", Some("2026-01-01T10:10:00Z"))).expect("early");
+        db.upsert_alert(&alert("inside", "2026-01-01T10:20:00Z", None)).expect("inside");
+        for i in 0..5 {
+            db.upsert_alert(&alert(&format!("newer-{i}"), &format!("2026-01-01T11:3{i}:00Z"), None)).expect("newer");
+        }
+    }
+    let c = ctx(Kind::Linux, &dir);
+    let opts = Options::parse(&c, "2026-01-01T10:00:00Z", "2026-01-01T11:00:00Z", GoDuration(0), GoDuration(0), "alert").expect("valid");
+    let r = collect(&c, &opts, &CancelToken::new());
+    let summaries: Vec<&str> = r.events.iter().map(|e: &Event| e.summary.as_str()).collect();
+    assert_eq!(summaries, ["alert cleared: early", "alert raised: inside"]);
+}
+
+#[test]
+fn a_cancelled_metric_scan_stops_and_says_so() {
+    let dir = scratch("cancel");
+    {
+        let db = Db::open(&db_path(&dir)).expect("open");
+        db.save_host_sample(GoTime::utc(at("2026-01-01T10:01:00Z")), &sample(1.0, "normal")).expect("sample");
+    }
+    let c = ctx(Kind::Linux, &dir);
+    let cancel = CancelToken::new();
+    let built = sources(&c, Kind::Linux, &["metric".to_string()], &cancel);
+    let s = &built[0];
+    cancel.cancel();
+    let w = Window {
+        from: GoTime::utc(at("2026-01-01T10:00:00Z")),
+        until: GoTime::utc(at("2026-01-01T11:00:00Z")),
+        bucket: GoDuration(60_000_000_000),
+    };
+    assert_eq!(s.window(&w).expect_err("cancelled"), "context canceled");
 }
 
 #[test]

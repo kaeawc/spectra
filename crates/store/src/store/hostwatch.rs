@@ -139,6 +139,21 @@ impl Db {
         Ok(())
     }
 
+    /// The alerts that fired, were acknowledged or were cleared within `[from, until]`, newest
+    /// fired first, at most `limit`.
+    pub fn list_alerts_between(&self, from: GoTime, until: GoTime, limit: i64) -> Result<Vec<AlertRow>, Error> {
+        let wrap = |e: rusqlite::Error| Error::wrap("store: list alerts", super::sqlite_text(&e));
+        let (from, until) = (unix_nano(from.instant), unix_nano(until.instant));
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare(&format!(
+                "SELECT {ALERT_COLUMNS} FROM alerts WHERE fired_at_nano<=?2 AND (fired_at_nano>=?1 OR resolved_at_nano>=?1 OR acked_at_nano>=?1) ORDER BY fired_at_nano DESC LIMIT ?3"
+            ))
+            .map_err(wrap)?;
+        let rows = stmt.query_map(params![from, until, limit], alert_row).map_err(wrap)?;
+        rows.collect::<rusqlite::Result<_>>().map_err(wrap)
+    }
+
     /// Go's `ListAlerts`: newest fired first; `state` "" or `all` lists every state.
     pub fn list_alerts(&self, state: &str, limit: i64) -> Result<Vec<AlertRow>, Error> {
         let limit = if limit <= 0 || limit > 2000 { 2000 } else { limit };

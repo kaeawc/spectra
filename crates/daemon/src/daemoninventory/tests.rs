@@ -256,6 +256,8 @@ fn a_timeline_call_that_names_a_range_is_a_range_read() {
         serde_json::json!({"since_ms": 1500}),
         "no range, no range read"
     );
+    let got = call(&c, METHOD_TIMELINE, Some(r#"{"bucket_ms":0}"#)).expect("zero bucket");
+    assert_eq!(got["bucket_ms"], 0, "a named range key with its zero value is still a range read");
     let got = call(&c, METHOD_TIMELINE, Some(r#"{"since_ms":7200000,"sources":"crash"}"#)).expect("since range");
     assert_eq!(got["since_ms"], 7_200_000);
     for (params, message) in [
