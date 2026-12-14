@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Act as the App
-        uses: kaeawc/waaagh/actions/app-broker@805b65be6d0ca4435eff23247f7805ca8cbf4478 # v0.1.0
+        uses: kaeawc/waaagh/actions/app-broker@be3f2464f9382b5caca9d5dabb05869e238033c1 # v0.1.2
         with:
           app-id: ${{ secrets.GH_APP_ID }}
           private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
