@@ -1,12 +1,15 @@
 //! The subset of Go's `text/template` (with `Option("missingkey=zero")`) that YAML rule
 //! messages, fixes and subjects use (orchestrator decision 3): text, `{{ }}` actions with trim
-//! markers, comments, field chains, `if`/`else`/`else if`/`end`, `with`, `range` over lists (and
-//! maps, by sorted key), pipes and parentheses, string/number/bool literals, and the functions
-//! `printf`, `len`, `index`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`. A missing map
-//! key reads as nil, and printing nil prints Go's `<no value>`.
+//! markers, comments, field chains, variables (`$x`, `$`, `:=`/`=` declaration and assignment,
+//! including range variables over lists and maps), `if`/`else`/`else if`/`end`, `with`, `range`
+//! over lists (and maps, by sorted key), pipes and parentheses, string/number/bool literals, and
+//! the functions `printf`, `len`, `index`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`.
+//! A missing map key reads as nil, and printing nil prints Go's `<no value>`.
 //!
-//! Any other construct (variables, `define`/`template`/`block`, `break`/`continue`, other
-//! built-in functions) is a parse error that names it.
+//! Any other construct (`define`/`template`/`block`, `break`/`continue`, other built-in
+//! functions, two-variable `=` in `range`) is a parse error that names it. Variable uses are
+//! scope-checked at parse time, as in Go: reading or assigning an undefined variable is a parse
+//! error, and `$` cannot be redefined.
 
 use std::collections::BTreeMap;
 
@@ -19,6 +22,8 @@ enum Arg {
     Field(Vec<String>),
     /// A parenthesized pipeline, optionally followed by a field chain: `(index .m "k").name`.
     Sub(Box<Pipeline>, Vec<String>),
+    /// `$x`, `$` (the root), or `$x.a.b` / `$.a.b`: the variable name (with its `$`) and chain.
+    Var(String, Vec<String>),
     Str(String),
     Int(i64),
     Float(f64),
@@ -35,6 +40,15 @@ struct Command {
 #[derive(Clone, Debug, PartialEq)]
 struct Pipeline {
     cmds: Vec<Command>,
+    /// A leading `$v :=` (declare) or `$v =` (assign) binding the pipeline's value; range
+    /// pipelines may name two variables (index/key and element).
+    decl: Option<Decl>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Decl {
+    names: Vec<String>,
+    assign: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -153,7 +167,13 @@ enum Tok {
     RParen,
     Pipe,
     Var(String),
+    /// `:=`
+    Declare,
+    /// `=`
     Assign,
+    Comma,
+    /// A bare `:`, which Go's grammar does not accept here.
+    Colon,
 }
 
 fn tokenize(src: &str, name: &str, line: usize) -> Result<Vec<Tok>, String> {
@@ -166,7 +186,9 @@ fn tokenize(src: &str, name: &str, line: usize) -> Result<Vec<Tok>, String> {
             i += 1;
             continue;
         }
-        let joined = i > 0 && !chars[i - 1].is_whitespace() && matches!(toks.last(), Some(Tok::Field(_) | Tok::Chain(_) | Tok::RParen));
+        let joined = i > 0
+            && !chars[i - 1].is_whitespace()
+            && matches!(toks.last(), Some(Tok::Field(_) | Tok::Chain(_) | Tok::RParen | Tok::Var(_)));
         let (tok, next) = next_token(&chars, i, joined).map_err(err)?;
         toks.push(tok);
         i = next;
@@ -190,7 +212,10 @@ fn next_token(chars: &[char], i: usize, joined: bool) -> Result<(Tok, usize), St
         '(' => (Tok::LParen, i + 1),
         ')' => (Tok::RParen, i + 1),
         '|' => (Tok::Pipe, i + 1),
-        ',' | ':' | '=' => (Tok::Assign, if c == ':' && chars.get(i + 1) == Some(&'=') { i + 2 } else { i + 1 }),
+        ',' => (Tok::Comma, i + 1),
+        ':' if chars.get(i + 1) == Some(&'=') => (Tok::Declare, i + 2),
+        ':' => (Tok::Colon, i + 1),
+        '=' => (Tok::Assign, i + 1),
         '.' if chars.get(i + 1).is_some_and(|n| n.is_alphanumeric() || *n == '_') => {
             let end = word_end(chars, i + 1);
             let name = text(i + 1, end);
@@ -294,6 +319,8 @@ struct Parser<'a> {
     pos: usize,
     /// The template's last line, where Go reports an unexpected EOF.
     last_line: usize,
+    /// Variable names in scope at the current parse point (Go's `t.vars`); `$` is always present.
+    vars: Vec<String>,
 }
 
 enum Block {
@@ -306,8 +333,25 @@ impl Parser<'_> {
         format!("template: {}:{line}: {msg}", self.name)
     }
 
+    fn var_defined(&self, name: &str) -> bool {
+        self.vars.iter().any(|v| v == name)
+    }
+
+    /// Brings a pipeline's declared (`:=`) variables into scope for what follows; an assignment
+    /// (`=`) binds an already-visible variable, so it adds nothing.
+    fn push_decl_vars(&mut self, pipe: &Pipeline) {
+        if let Some(d) = &pipe.decl
+            && !d.assign
+        {
+            self.vars.extend(d.names.iter().cloned());
+        }
+    }
+
     /// Nodes up to `{{end}}`/`{{else}}` (`nested`) or the end of input.
     fn nodes(&mut self, nested: Option<&str>) -> Result<(Vec<Node>, Option<Block>), String> {
+        // Variables declared in this list go out of scope at its `{{end}}`/`{{else}}`
+        // (header variables of an enclosing block were pushed before this call and stay).
+        let mark = self.vars.len();
         let mut out = Vec::new();
         while self.pos < self.pieces.len() {
             let piece = std::mem::replace(&mut self.pieces[self.pos], Piece::Text(String::new()));
@@ -336,6 +380,7 @@ impl Parser<'_> {
                     if nested.is_none() {
                         return Err(self.err(line, "unexpected {{end}}"));
                     }
+                    self.vars.truncate(mark);
                     return Ok((out, Some(Block::End)));
                 }
                 "else" => {
@@ -343,6 +388,9 @@ impl Parser<'_> {
                         return Err(self.err(line, "unexpected {{else}}"));
                     }
                     let rest = &toks[1..];
+                    // Body-declared variables are not visible in the else branch (or an
+                    // `else if` condition); header variables (pushed before this list) are.
+                    self.vars.truncate(mark);
                     return match rest.first() {
                         None => Ok((out, Some(Block::Else(None)))),
                         Some(Tok::Ident(k)) if k == "if" => Ok((out, Some(Block::Else(Some(self.pipeline(&rest[1..], line, "if")?))))),
@@ -358,7 +406,11 @@ impl Parser<'_> {
                 "define" | "template" | "block" | "break" | "continue" => {
                     return Err(self.err(line, &format!("{{{{{keyword}}}}} is not supported by this build")));
                 }
-                _ => out.push(Node::Action(self.pipeline(&toks, line, "command")?)),
+                _ => {
+                    let pipe = self.pipeline(&toks, line, "command")?;
+                    self.push_decl_vars(&pipe);
+                    out.push(Node::Action(pipe));
+                }
             }
         }
         if nested.is_some() {
@@ -368,6 +420,9 @@ impl Parser<'_> {
     }
 
     fn block(&mut self, keyword: &str, pipe: Pipeline, line: usize) -> Result<Node, String> {
+        // Header variables are in scope for the body and the else branch, and only there.
+        let saved = self.vars.len();
+        self.push_decl_vars(&pipe);
         let (body, end) = self.nodes(Some(keyword))?;
         let else_body = match end {
             Some(Block::End) => Vec::new(),
@@ -383,6 +438,7 @@ impl Parser<'_> {
             }
             None => return Err(self.err(line, &format!("unexpected EOF in {keyword}"))),
         };
+        self.vars.truncate(saved);
         Ok(match keyword {
             "if" => Node::If(pipe, body, else_body),
             "with" => Node::With(pipe, body, else_body),
@@ -391,18 +447,62 @@ impl Parser<'_> {
     }
 
     fn pipeline(&self, toks: &[Tok], line: usize, ctx: &str) -> Result<Pipeline, String> {
-        if toks.iter().any(|t| matches!(t, Tok::Var(_) | Tok::Assign)) {
-            return Err(self.err(line, "template variables ($x) are not supported by this build"));
-        }
         if toks.is_empty() {
             return Err(self.err(line, &format!("missing value for {ctx}")));
         }
-        let mut pos = 0;
-        let pipe = self.parse_pipe(toks, &mut pos, line)?;
-        if pos < toks.len() {
-            return Err(self.err(line, &format!("unexpected {:?} in operand", toks[pos])));
+        let (decl, rest) = self.parse_decl(toks, line, ctx)?;
+        if let Some(d) = &decl {
+            self.check_decl(d, line)?;
         }
-        Ok(pipe)
+        if rest.is_empty() {
+            return Err(self.err(line, &format!("missing value for {ctx}")));
+        }
+        let mut pos = 0;
+        let pipe = self.parse_pipe(rest, &mut pos, line)?;
+        if pos < rest.len() {
+            return Err(self.err(line, &format!("unexpected {:?} in operand", rest[pos])));
+        }
+        Ok(Pipeline { cmds: pipe.cmds, decl })
+    }
+
+    /// A leading `$v :=` / `$v =` (or, for `range`, `$i, $v :=`) and the tokens after it. A
+    /// variable not followed by `:=`, `=`, or `,` is an ordinary operand, not a declaration.
+    fn parse_decl<'a>(&self, toks: &'a [Tok], line: usize, ctx: &str) -> Result<(Option<Decl>, &'a [Tok]), String> {
+        let Some(Tok::Var(name)) = toks.first() else {
+            return Ok((None, toks));
+        };
+        Ok(match toks.get(1) {
+            Some(Tok::Declare) => (Some(Decl { names: vec![name.clone()], assign: false }), &toks[2..]),
+            Some(Tok::Assign) => (Some(Decl { names: vec![name.clone()], assign: true }), &toks[2..]),
+            Some(Tok::Comma) => {
+                if ctx != "range" {
+                    return Err(self.err(line, &format!("too many declarations in {ctx}")));
+                }
+                let Some(Tok::Var(second)) = toks.get(2) else {
+                    return Err(self.err(line, "range can only initialize variables"));
+                };
+                let assign = match toks.get(3) {
+                    Some(Tok::Declare) => false,
+                    Some(Tok::Assign) => return Err(self.err(line, "two-variable assignment in range is not supported by this build")),
+                    Some(Tok::Comma) => return Err(self.err(line, "too many declarations in range")),
+                    _ => return Err(self.err(line, "range can only initialize variables")),
+                };
+                (Some(Decl { names: vec![name.clone(), second.clone()], assign }), &toks[4..])
+            }
+            _ => (None, toks),
+        })
+    }
+
+    fn check_decl(&self, d: &Decl, line: usize) -> Result<(), String> {
+        for name in &d.names {
+            if name == "$" {
+                return Err(self.err(line, &format!("cannot redefine {}", super::gofmt::quote("$"))));
+            }
+            if d.assign && !self.var_defined(name) {
+                return Err(self.err(line, &format!("undefined variable {}", super::gofmt::quote(name))));
+            }
+        }
+        Ok(())
     }
 
     fn parse_pipe(&self, toks: &[Tok], pos: &mut usize, line: usize) -> Result<Pipeline, String> {
@@ -426,7 +526,7 @@ impl Parser<'_> {
                 *pos += 1;
                 continue;
             }
-            return Ok(Pipeline { cmds });
+            return Ok(Pipeline { cmds, decl: None });
         }
     }
 
@@ -473,10 +573,19 @@ impl Parser<'_> {
                 }
                 _ => return Err(self.err(line, &format!("function {} not defined", super::gofmt::quote(&id)))),
             },
+            Tok::Var(name) => {
+                if !self.var_defined(&name) {
+                    return Err(self.err(line, &format!("undefined variable {}", super::gofmt::quote(&name))));
+                }
+                Arg::Var(name, Self::fields(toks, pos))
+            }
             Tok::RParen => return Err(self.err(line, "unexpected right paren")),
             Tok::Chain(f) => return Err(self.err(line, &format!("unexpected .{f} in operand"))),
             Tok::Pipe => return Err(self.err(line, "missing command")),
-            Tok::Var(_) | Tok::Assign => return Err(self.err(line, "template variables ($x) are not supported by this build")),
+            Tok::Declare => return Err(self.err(line, "unexpected \":=\" in operand")),
+            Tok::Assign => return Err(self.err(line, "unexpected \"=\" in operand")),
+            Tok::Comma => return Err(self.err(line, "unexpected \",\" in operand")),
+            Tok::Colon => return Err(self.err(line, "unexpected \":\" in operand")),
         })
     }
 }
@@ -492,6 +601,8 @@ fn describe(a: &Arg) -> String {
         Arg::Nil => "nil".into(),
         Arg::Func(f) => f.clone(),
         Arg::Sub(..) => "(...)".into(),
+        Arg::Var(name, chain) if chain.is_empty() => name.clone(),
+        Arg::Var(name, chain) => format!("{name}.{}", chain.join(".")),
     }
 }
 
@@ -525,7 +636,7 @@ impl Template {
     pub(crate) fn parse(name: &str, src: &str) -> Result<Template, String> {
         let pieces = lex(src, name)?;
         let last_line = 1 + src.matches('\n').count();
-        let mut p = Parser { name, pieces, pos: 0, last_line };
+        let mut p = Parser { name, pieces, pos: 0, last_line, vars: vec!["$".to_string()] };
         let (nodes, _) = p.nodes(None)?;
         Ok(Template { nodes })
     }
@@ -533,58 +644,195 @@ impl Template {
     /// Go's `Execute`; `None` is an execution error (Go's renderer then prints "").
     pub(crate) fn execute(&self, data: &Data) -> Option<String> {
         let mut out = String::new();
-        exec_nodes(&self.nodes, data, &mut out)?;
+        let mut scopes: Scopes = vec![BTreeMap::new()];
+        exec_nodes(&self.nodes, data, data, &mut scopes, &mut out)?;
         Some(out)
     }
 }
 
-fn exec_nodes(nodes: &[Node], dot: &Data, out: &mut String) -> Option<()> {
-    for node in nodes {
-        match node {
-            Node::Text(t) => out.push_str(t),
-            Node::Action(p) => {
-                let v = eval_pipeline(p, dot)?;
-                match v {
-                    Data::Null => out.push_str("<no value>"),
-                    other => out.push_str(&other.go_v()?),
-                }
-            }
-            Node::If(p, body, else_body) => {
-                let v = eval_pipeline(p, dot)?;
-                exec_nodes(if v.truthy() { body } else { else_body }, dot, out)?;
-            }
-            Node::With(p, body, else_body) => {
-                let v = eval_pipeline(p, dot)?;
-                if v.truthy() {
-                    exec_nodes(body, &v, out)?;
-                } else {
-                    exec_nodes(else_body, dot, out)?;
-                }
-            }
-            Node::Range(p, body, else_body) => {
-                let v = eval_pipeline(p, dot)?;
-                let items: Vec<Data> = match v {
-                    Data::List(items, _) => items,
-                    Data::Map(m, _) => m.into_values().collect(),
-                    Data::Null => Vec::new(),
-                    _ => return None,
-                };
-                if items.is_empty() {
-                    exec_nodes(else_body, dot, out)?;
-                }
-                for item in &items {
-                    exec_nodes(body, item, out)?;
-                }
-            }
+/// Lexical variable frames, innermost last; a list's declarations live in its own frame.
+type Scopes = Vec<BTreeMap<String, Data>>;
+
+fn lookup_var(name: &str, root: &Data, scopes: &Scopes) -> Option<Data> {
+    if name == "$" {
+        return Some(root.clone());
+    }
+    scopes.iter().rev().find_map(|f| f.get(name).cloned())
+}
+
+fn assign_var(name: &str, value: Data, scopes: &mut Scopes) -> Option<()> {
+    for frame in scopes.iter_mut().rev() {
+        if frame.contains_key(name) {
+            frame.insert(name.to_string(), value);
+            return Some(());
         }
+    }
+    None
+}
+
+fn declare_var(name: &str, value: Data, scopes: &mut Scopes) -> Option<()> {
+    scopes.last_mut()?.insert(name.to_string(), value);
+    Some(())
+}
+
+fn exec_nodes(nodes: &[Node], dot: &Data, root: &Data, scopes: &mut Scopes, out: &mut String) -> Option<()> {
+    scopes.push(BTreeMap::new());
+    let mut result = Some(());
+    for node in nodes {
+        let r = match node {
+            Node::Text(t) => {
+                out.push_str(t);
+                Some(())
+            }
+            Node::Action(p) => exec_action(p, dot, root, scopes, out),
+            Node::If(p, body, else_body) => exec_if(p, body, else_body, dot, root, scopes, out),
+            Node::With(p, body, else_body) => exec_with(p, body, else_body, dot, root, scopes, out),
+            Node::Range(p, body, else_body) => exec_range(p, body, else_body, dot, root, scopes, out),
+        };
+        if r.is_none() {
+            result = None;
+            break;
+        }
+    }
+    scopes.pop();
+    result
+}
+
+fn exec_action(p: &Pipeline, dot: &Data, root: &Data, scopes: &mut Scopes, out: &mut String) -> Option<()> {
+    let v = eval_pipeline(p, dot, root, scopes)?;
+    if let Some(d) = &p.decl {
+        // Declaration/assignment actions bind and print nothing.
+        return if d.assign { assign_var(&d.names[0], v, scopes) } else { declare_var(&d.names[0], v, scopes) };
+    }
+    match v {
+        Data::Null => out.push_str("<no value>"),
+        other => out.push_str(&other.go_v()?),
     }
     Some(())
 }
 
-fn eval_pipeline(p: &Pipeline, dot: &Data) -> Option<Data> {
+/// Binds an `if`/`with` header variable to the pipeline value; a declared variable gets a
+/// frame covering body and else, an assigned one mutates the nearest visible binding.
+/// Returns whether a frame was pushed (and must be popped by the caller).
+fn bind_header(p: &Pipeline, v: &Data, scopes: &mut Scopes) -> Option<bool> {
+    match &p.decl {
+        None => Some(false),
+        Some(d) if d.assign => {
+            assign_var(&d.names[0], v.clone(), scopes)?;
+            Some(false)
+        }
+        Some(d) => {
+            scopes.push(BTreeMap::from([(d.names[0].clone(), v.clone())]));
+            Some(true)
+        }
+    }
+}
+
+fn exec_if(p: &Pipeline, body: &[Node], else_body: &[Node], dot: &Data, root: &Data, scopes: &mut Scopes, out: &mut String) -> Option<()> {
+    let v = eval_pipeline(p, dot, root, scopes)?;
+    let pushed = bind_header(p, &v, scopes)?;
+    let branch = if v.truthy() { body } else { else_body };
+    let r = exec_nodes(branch, dot, root, scopes, out);
+    if pushed {
+        scopes.pop();
+    }
+    r
+}
+
+fn exec_with(
+    p: &Pipeline,
+    body: &[Node],
+    else_body: &[Node],
+    dot: &Data,
+    root: &Data,
+    scopes: &mut Scopes,
+    out: &mut String,
+) -> Option<()> {
+    let v = eval_pipeline(p, dot, root, scopes)?;
+    let pushed = bind_header(p, &v, scopes)?;
+    let r = if v.truthy() { exec_nodes(body, &v, root, scopes, out) } else { exec_nodes(else_body, dot, root, scopes, out) };
+    if pushed {
+        scopes.pop();
+    }
+    r
+}
+
+fn exec_range(
+    p: &Pipeline,
+    body: &[Node],
+    else_body: &[Node],
+    dot: &Data,
+    root: &Data,
+    scopes: &mut Scopes,
+    out: &mut String,
+) -> Option<()> {
+    let v = eval_pipeline(p, dot, root, scopes)?;
+    let items = range_items(v.clone())?;
+    // Go binds the pipeline value to the header variable(s) before iterating (declaring them
+    // in a frame, or assigning an existing variable); each iteration overwrites them and the
+    // else branch sees that initial value.
+    let pushed = bind_range_header(p, &v, scopes)?;
+    let r =
+        if items.is_empty() { exec_nodes(else_body, dot, root, scopes, out) } else { exec_range_loop(p, body, root, scopes, out, &items) };
+    if pushed {
+        scopes.pop();
+    }
+    r
+}
+
+fn range_items(v: Data) -> Option<Vec<(Data, Data)>> {
+    Some(match v {
+        Data::List(items, _) => items.into_iter().enumerate().map(|(i, e)| (Data::Int(i as i64), e)).collect(),
+        // BTreeMap iteration is in sorted-key order, as in Go.
+        Data::Map(m, _) => m.into_iter().map(|(k, e)| (Data::String(k), e)).collect(),
+        Data::Null => Vec::new(),
+        _ => return None,
+    })
+}
+
+fn bind_range_header(p: &Pipeline, v: &Data, scopes: &mut Scopes) -> Option<bool> {
+    match &p.decl {
+        None => Some(false),
+        Some(d) if d.assign => {
+            assign_var(&d.names[0], v.clone(), scopes)?;
+            Some(false)
+        }
+        Some(d) => {
+            scopes.push(d.names.iter().map(|n| (n.clone(), v.clone())).collect());
+            Some(true)
+        }
+    }
+}
+
+fn exec_range_loop(p: &Pipeline, body: &[Node], root: &Data, scopes: &mut Scopes, out: &mut String, items: &[(Data, Data)]) -> Option<()> {
+    for (key, elem) in items {
+        set_range_vars(p.decl.as_ref(), key, elem, scopes)?;
+        exec_nodes(body, elem, root, scopes, out)?;
+    }
+    Some(())
+}
+
+fn set_range_vars(decl: Option<&Decl>, key: &Data, elem: &Data, scopes: &mut Scopes) -> Option<()> {
+    let Some(d) = decl else {
+        return Some(());
+    };
+    if d.assign {
+        return assign_var(&d.names[0], elem.clone(), scopes);
+    }
+    let frame = scopes.last_mut()?;
+    if d.names.len() == 1 {
+        frame.insert(d.names[0].clone(), elem.clone());
+    } else {
+        frame.insert(d.names[0].clone(), key.clone());
+        frame.insert(d.names[1].clone(), elem.clone());
+    }
+    Some(())
+}
+
+fn eval_pipeline(p: &Pipeline, dot: &Data, root: &Data, scopes: &mut Scopes) -> Option<Data> {
     let mut last: Option<Data> = None;
     for cmd in &p.cmds {
-        last = Some(eval_command(cmd, dot, last)?);
+        last = Some(eval_command(cmd, dot, root, scopes, last)?);
     }
     last
 }
@@ -606,37 +854,38 @@ fn field_chain(mut v: Data, chain: &[String]) -> Option<Data> {
     Some(v)
 }
 
-fn eval_arg(a: &Arg, dot: &Data) -> Option<Data> {
+fn eval_arg(a: &Arg, dot: &Data, root: &Data, scopes: &mut Scopes) -> Option<Data> {
     match a {
         Arg::Field(chain) => field_chain(dot.clone(), chain),
-        Arg::Sub(p, chain) => field_chain(eval_pipeline(p, dot)?, chain),
+        Arg::Var(name, chain) => field_chain(lookup_var(name, root, scopes)?, chain),
+        Arg::Sub(p, chain) => field_chain(eval_pipeline(p, dot, root, scopes)?, chain),
         Arg::Str(s) => Some(Data::str(s)),
         Arg::Int(n) => Some(Data::Int(*n)),
         Arg::Float(f) => Some(Data::Double(*f)),
         Arg::Bool(b) => Some(Data::Bool(*b)),
         Arg::Nil => Some(Data::Null),
-        Arg::Func(f) => call(f, &[], dot, None),
+        Arg::Func(f) => call(f, &[], dot, root, scopes, None),
     }
 }
 
-fn eval_command(cmd: &Command, dot: &Data, piped: Option<Data>) -> Option<Data> {
+fn eval_command(cmd: &Command, dot: &Data, root: &Data, scopes: &mut Scopes, piped: Option<Data>) -> Option<Data> {
     match &cmd.args[0] {
-        Arg::Func(f) => call(f, &cmd.args[1..], dot, piped),
+        Arg::Func(f) => call(f, &cmd.args[1..], dot, root, scopes, piped),
         single => {
             // Go: a non-function command cannot take the piped value.
             if piped.is_some() {
                 return None;
             }
-            eval_arg(single, dot)
+            eval_arg(single, dot, root, scopes)
         }
     }
 }
 
-fn call(f: &str, args: &[Arg], dot: &Data, piped: Option<Data>) -> Option<Data> {
+fn call(f: &str, args: &[Arg], dot: &Data, root: &Data, scopes: &mut Scopes, piped: Option<Data>) -> Option<Data> {
     if f == "and" || f == "or" {
-        return and_or(f == "and", args, dot, piped);
+        return and_or(f == "and", args, dot, root, scopes, piped);
     }
-    let mut vals: Vec<Data> = args.iter().map(|a| eval_arg(a, dot)).collect::<Option<_>>()?;
+    let mut vals: Vec<Data> = args.iter().map(|a| eval_arg(a, dot, root, scopes)).collect::<Option<_>>()?;
     if let Some(p) = piped {
         vals.push(p);
     }
@@ -686,13 +935,13 @@ fn call(f: &str, args: &[Arg], dot: &Data, piped: Option<Data>) -> Option<Data> 
 
 /// Go's `and`/`or` (lazy since Go 1.18): the first argument that decides the result, else the
 /// last.
-fn and_or(is_and: bool, args: &[Arg], dot: &Data, piped: Option<Data>) -> Option<Data> {
+fn and_or(is_and: bool, args: &[Arg], dot: &Data, root: &Data, scopes: &mut Scopes, piped: Option<Data>) -> Option<Data> {
     if args.is_empty() && piped.is_none() {
         return None;
     }
     let mut last = None;
     for a in args {
-        let v = eval_arg(a, dot)?;
+        let v = eval_arg(a, dot, root, scopes)?;
         if v.truthy() != is_and {
             return Some(v);
         }

@@ -65,6 +65,97 @@ fn renders_fields_and_printf() {
 }
 
 #[test]
+fn variables_declare_assign_and_scope() {
+    let cases = [
+        ("{{ $v := .item.pid }}{{ $v }}", "101"),
+        ("a{{ $v := 1 }}b", "ab"),
+        ("{{ $x := .item.pid }}{{ $x | printf \"%05d\" }}", "00101"),
+        ("{{ $x := .item }}{{ $x.pid }} {{ $x.command }} {{ $x.ports }}", "101 java [8080 8443]"),
+        ("{{ $.item.pid }}", "101"),
+        ("{{ with .item }}{{ $.item.command }}:{{ .pid }}{{ end }}", "java:101"),
+        ("{{ range .list }}{{ $.item.pid }}:{{ . }};{{ end }}", "101:a;101:b;"),
+        ("{{ $v := 1 }}{{ $v = 2 }}{{ $v }}", "2"),
+        ("a{{ $v := 1 }}{{ $v = 2 }}b{{ $v }}", "ab2"),
+        ("{{ $v := 1 }}{{ if true }}{{ $v = 2 }}{{ end }}{{ $v }}", "2"),
+        ("{{ $v := 1 }}{{ if true }}{{ $v := 2 }}{{ $v }}{{ end }}{{ $v }}", "21"),
+        ("{{ $v := .item.command }}{{ if true }}{{ $v := \"x\" }}{{ $v }}{{ end }}{{ $v }}", "xjava"),
+        ("{{ $x := .item.pid }}{{ printf \"%05d\" $x }} {{ ($x) }} {{ if eq $x 101 }}yes{{ end }}", "00101 101 yes"),
+        ("{{ $v := .item.pid | printf \"%05d\" }}[{{ $v }}]", "[00101]"),
+        ("{{ if $v := .item.pid }}{{ $v }}{{ else }}no{{ end }}", "101"),
+        ("{{ if $v := .item.gc }}x{{ else }}[{{ $v }}]{{ end }}", "[<no value>]"),
+        ("{{ if $v := .item.gc }}a{{ else if $v }}b{{ else }}c{{ end }}", "c"),
+        ("{{ $v := 0 }}{{ if $v = .item.pid }}{{ $v }}{{ end }}{{ $v }}", "101101"),
+        ("{{ with $v := .item }}{{ $v.command }}:{{ .pid }}{{ else }}no{{ end }}", "java:101"),
+        ("{{ with $v := .item.gc }}x{{ else }}[{{ $v }}]{{ end }}", "[<no value>]"),
+        ("{{ with $v := .empty }}x{{ else }}{{ $v }}{{ end }}", "[]"),
+        ("{{ $l := .list }}{{ range $v := $l }}{{ $v }}{{ end }}", "ab"),
+        ("{{ $v := 0 }}{{ if .item.pid }}{{ $v = 5 }}{{ end }}{{ $v }}", "5"),
+    ];
+    for (src, want) in cases {
+        assert_eq!(render(src).as_deref(), Some(want), "{src}");
+    }
+}
+
+#[test]
+fn range_variables() {
+    let cases = [
+        ("{{ range $v := .list }}[{{ $v }}:{{ . }}]{{ end }}", "[a:a][b:b]"),
+        ("{{ range $i, $v := .list }}{{ $i }}={{ $v }};{{ end }}", "0=a;1=b;"),
+        ("{{ range $i, $v := .list }}{{ printf \"%d:%s \" $i $v }}{{ end }}", "0:a 1:b "),
+        ("{{ range $v := .item.props }}{{ $v }}{{ end }}", "/w"),
+        ("{{ range $k, $v := .item.props }}{{ $k }}={{ $v }}{{ end }}", "user.dir=/w"),
+        ("{{ range $i, $v := .item.ports }}{{ $i }}:{{ $v }}({{ . }}) {{ end }}", "0:8080(8080) 1:8443(8443) "),
+        ("{{ $v := .item.command }}{{ range $v := .list }}{{ $v }}{{ end }}{{ $v }}", "abjava"),
+        ("{{ $v := \"\" }}{{ range $v = .list }}{{ $v }}{{ end }}|{{ $v }}", "ab|b"),
+        ("{{ range $v := .list }}{{ $v = \"z\" }}{{ $v }}{{ end }}", "zz"),
+        ("{{ range $v := .empty }}x{{ else }}[{{ $v }}]{{ end }}", "[[]]"),
+        ("{{ range $i, $v := .list }}{{ $.item.command }} {{ end }}", "java java "),
+    ];
+    for (src, want) in cases {
+        assert_eq!(render(src).as_deref(), Some(want), "{src}");
+    }
+    // Map keys iterate in sorted order, with the key in the first variable.
+    let sorted = Data::Map(
+        BTreeMap::from([(
+            "m".to_string(),
+            Data::Map(
+                BTreeMap::from([("b".to_string(), Data::Int(2)), ("a".to_string(), Data::Int(1)), ("c".to_string(), Data::Int(3))]),
+                "int",
+            ),
+        )]),
+        "interface {}",
+    );
+    for (src, want) in
+        [("{{ range $k, $v := .m }}{{ $k }}={{ $v }};{{ end }}", "a=1;b=2;c=3;"), ("{{ range $v := .m }}{{ $v }}{{ end }}", "123")]
+    {
+        let got = Template::parse("message", src).expect("parse").execute(&sorted);
+        assert_eq!(got.as_deref(), Some(want), "{src}");
+    }
+}
+
+#[test]
+fn undefined_variables_are_parse_errors() {
+    // The chosen behavior for undefined variables (and `$` redefinition) is a Go-style
+    // parse error naming the variable, not an execution error.
+    let cases = [
+        ("{{ $nope }}", "undefined variable \"$nope\""),
+        ("{{ $x.field }}", "undefined variable \"$x\""),
+        ("{{ $v = 1 }}", "undefined variable \"$v\""),
+        ("{{ if true }}{{ $v := 1 }}{{ end }}{{ $v }}", "undefined variable \"$v\""),
+        ("{{ if true }}{{ $v := 1 }}{{ else }}{{ $v }}{{ end }}", "undefined variable \"$v\""),
+        ("{{ if $v := 1 }}{{ end }}{{ $v }}", "undefined variable \"$v\""),
+        ("{{ range $v := .list }}{{ end }}{{ $v }}", "undefined variable \"$v\""),
+        ("{{ $ := 1 }}", "cannot redefine \"$\""),
+        ("{{ range $i, $v = .list }}{{ end }}", "two-variable assignment in range is not supported by this build"),
+        ("{{ $v := 0 }}{{ 1 | $v := 2 }}", "unexpected \":=\" in operand"),
+    ];
+    for (src, want) in cases {
+        let err = Template::parse("message", src).expect_err(src);
+        assert!(err.starts_with("template: message:1: ") && err.ends_with(want), "{src}: {err}");
+    }
+}
+
+#[test]
 fn execution_errors_render_nothing() {
     // Go's renderer prints "" when Execute fails.
     for src in [
@@ -84,8 +175,6 @@ fn execution_errors_render_nothing() {
 #[test]
 fn unsupported_constructs_are_parse_errors_that_name_them() {
     let cases = [
-        ("{{ $x := .item }}", "template variables ($x) are not supported by this build"),
-        ("{{ range $i, $e := .list }}{{ end }}", "template variables ($x) are not supported by this build"),
         ("{{ define \"t\" }}x{{ end }}", "{{define}} is not supported by this build"),
         ("{{ template \"t\" }}", "{{template}} is not supported by this build"),
         ("{{ block \"t\" . }}x{{ end }}", "{{block}} is not supported by this build"),
