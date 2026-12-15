@@ -11,8 +11,8 @@
 #   target/mobile/ios/SpectraMobileCore.xcframework, target/mobile/ios/swift/SpectraMobileCore.swift
 #     the full core (default features: tier-store + full), for the app
 #   target/mobile/ios/SpectraMobileFlow.xcframework, target/mobile/ios/swift/SpectraMobileFlow.swift
-#     the flow-only core (--no-default-features --features tier-store), for the packet tunnel
-#     network extension's memory limit
+#     the flow-only core (--no-default-features --features tier-store), built with the
+#     size-tuned `mobile` profile, for the packet tunnel network extension's memory limit
 #
 # Android (cargo-ndk and an NDK in ANDROID_NDK_HOME): the full core as
 #   target/mobile/android/SpectraMobileCore.aar      jni/{arm64-v8a,armeabi-v7a,x86_64,x86}/
@@ -82,10 +82,10 @@ expect_engine() {
   grep -Eq "$2" "$1" || die "$1 has no Engine type (want /$2/)"
 }
 
-# ios_library NAME UNIFFI-CONFIG-ARGS... -- FEATURES...
+# ios_library PROFILE NAME UNIFFI-CONFIG-ARGS... -- FEATURES...
 ios_library() {
-  local name=$1
-  shift
+  local profile=$1 name=$2
+  shift 2
   local config=()
   while [[ $1 != -- ]]; do
     config+=("$1")
@@ -106,12 +106,14 @@ ios_library() {
   cp "$work/gen/${name}FFI.modulemap" "$work/headers/${name}FFI/module.modulemap"
   cp "$work/gen/$name.swift" "$OUT/ios/swift/"
 
+  local profile_args=(--profile "$profile")
+  if [[ $profile == release ]]; then profile_args=(--release); fi
   local target
   for target in "$IOS_DEVICE" "${IOS_SIM[@]}"; do
-    log "$name: $target"
-    "$CARGO" rustc --locked -p "$PKG" --lib --crate-type staticlib --release --target "$target" "${features[@]}"
+    log "$name: $target ($profile)"
+    "$CARGO" rustc --locked -p "$PKG" --lib --crate-type staticlib "${profile_args[@]}" --target "$target" "${features[@]}"
     mkdir -p "$work/$target"
-    cp "$TARGET/$target/release/$LIB.a" "$work/$target/"
+    cp "$TARGET/$target/$profile/$LIB.a" "$work/$target/"
   done
   mkdir -p "$work/sim"
   lipo -create "$work/${IOS_SIM[0]}/$LIB.a" "$work/${IOS_SIM[1]}/$LIB.a" -output "$work/sim/$LIB.a"
@@ -145,9 +147,9 @@ swift_host_smoke() {
 build_ios() {
   [[ $(uname -s) == Darwin ]] || die "the iOS XCFrameworks need macOS and Xcode"
   command -v xcodebuild >/dev/null || die "xcodebuild not found (install Xcode)"
-  ios_library SpectraMobileCore -- "${FULL_FEATURES[@]}"
+  ios_library release SpectraMobileCore -- "${FULL_FEATURES[@]}"
   swift_host_smoke
-  ios_library SpectraMobileFlow --config "$ROOT/scripts/mobile/uniffi-flow.toml" -- "${FLOW_FEATURES[@]}"
+  ios_library mobile SpectraMobileFlow --config "$ROOT/scripts/mobile/uniffi-flow.toml" -- "${FLOW_FEATURES[@]}"
 }
 
 # Writes a zip of DIR's contents to FILE, entries sorted, with fixed timestamps.

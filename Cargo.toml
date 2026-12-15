@@ -167,6 +167,16 @@ incremental = false
 lto = "thin"
 strip = true
 
+# The mobile bindings, tuned for size: the flow-only library ships inside the iOS network
+# extension, whose memory limit is about 50 MiB (#1167, #1212).
+[profile.mobile]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+incremental = false
+strip = true
+
 # CI: from-scratch builds never reuse incremental state, so skip writing it and skip debuginfo.
 # `cargo nextest run --cargo-profile ci`.
 [profile.ci]
