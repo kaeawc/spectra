@@ -67,6 +67,10 @@ skip = [
     # ring 0.17 (rustls) is on getrandom 0.2; tokio-postgres's rand 0.10 is on 0.4. Owner decision
     # on #814, 2026-11-28.
     { crate = "getrandom@0.2", reason = "ring 0.17 depends on getrandom 0.2" },
+    # bolero-generator (bolero, a dev-dependency for fuzz/pbt tests) and tempfile (via
+    # uniffi-bindgen, enabled only by the spectra-mobile-bindgen build tool, never shipped) are
+    # on getrandom 0.3; shipped code is on 0.2 (ring, above) and 0.4 (rand via tokio-postgres).
+    { crate = "getrandom@0.3", reason = "bolero-generator (dev-only fuzz/pbt) and tempfile (uniffi-bindgen build tool, never shipped) depend on getrandom 0.3; nothing shipped uses it" },
     # der_derive 0.8 (the `Sequence`/`Choice` derives der and x509-cert need for netdiag's certificate
     # parser, #1153) is on syn 2; the workspace's other proc macros are on syn 3. Build-time only:
     # a proc-macro dependency, nothing ships. Approved by the owner on 2026-12-06 (#1153).
