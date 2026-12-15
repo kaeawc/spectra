@@ -314,7 +314,7 @@ notes, and adds the matching Swift file to a target that depends on it:
 ```swift
 .binaryTarget(
     name: "SpectraMobileCore",
-    url: "https://github.com/kaeawc/spectra/releases/download/mobile-core-v0.3.0-dev.1/SpectraMobileCore.xcframework.zip",
+    url: "https://github.com/tinkworks/spectra/releases/download/mobile-core-v0.3.0-dev.1/SpectraMobileCore.xcframework.zip",
     checksum: "<SpectraMobileCore.xcframework.zip.checksum>"
 ),
 ```
@@ -325,7 +325,7 @@ in the module's sources, and declares JNA as in [Android](#bindings) above:
 
 ```sh
 tag=mobile-core-v0.3.0-dev.1
-gh release download "$tag" --repo kaeawc/spectra \
+gh release download "$tag" --repo tinkworks/spectra \
   --pattern SpectraMobileCore.aar --pattern spectra_mobile_core.kt --pattern SHA256SUMS
 grep -E ' (SpectraMobileCore\.aar|spectra_mobile_core\.kt)$' SHA256SUMS | sha256sum -c -
 ```

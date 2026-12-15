@@ -17,7 +17,7 @@ notarization, or Mac App Store consideration.
 Today the supported path is:
 
 ```bash
-git clone https://github.com/kaeawc/spectra.git
+git clone https://github.com/tinkworks/spectra.git
 cd spectra
 make build-all
 ./spectra version

@@ -8,7 +8,7 @@ expands into its evidence and a fix. Next to that is a list of everything runnin
 way people think of it: an app with all its helpers is one row, twelve `zsh` are one row, and
 each opens onto its processes.
 
-**Install.** Each [Spectra release](https://github.com/kaeawc/spectra/releases) has the app as
+**Install.** Each [Spectra release](https://github.com/tinkworks/spectra/releases) has the app as
 `spectra-desktop_<tag>_darwin_arm64.tar.gz` (Apple silicon) and `..._darwin_amd64.tar.gz` (Intel),
 listed in the release's `SHA256SUMS` and attested like the CLI archives. Each holds `Spectra.app`,
 signed with Spectra's Developer ID and notarized (as the CLI binaries are, when the release was
@@ -24,7 +24,7 @@ in this repository's `desktop/` directory. Its version equals the Spectra worksp
 it), and the release workflow builds, signs and notarizes it with the CLI's archives when a `v*`
 tag is pushed (`docs/operations/releasing.md` at the repository root).
 
-It reads two feeds from the [Spectra](https://github.com/kaeawc/spectra) CLI, each on its own
+It reads two feeds from the [Spectra](https://github.com/tinkworks/spectra) CLI, each on its own
 thread, so nothing needs setting up:
 
 - The process list about every 2 s (what `spectra process -json --classify` prints): every

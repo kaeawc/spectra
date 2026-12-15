@@ -11,10 +11,10 @@ set -euo pipefail
 # Usage: scripts/ci-backend.sh <buildkite|github|status>
 #
 # Needs gh with admin on the repository. Environment:
-#   REPO     owner/name (default kaeawc/spectra)
+#   REPO     owner/name (default tinkworks/spectra)
 #   RULESET  ruleset name (default green-main)
 
-REPO="${REPO:-kaeawc/spectra}"
+REPO="${REPO:-tinkworks/spectra}"
 RULESET="${RULESET:-green-main}"
 CHECKS='["docs"]'
 GITHUB_ACTIONS_APP=15368

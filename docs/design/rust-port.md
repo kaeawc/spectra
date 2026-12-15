@@ -1,6 +1,6 @@
 # Rust port
 
-**Status:** approved 2026-11-27. Cutover done: the Go implementation was removed in [#818](https://github.com/kaeawc/spectra/issues/818)
+**Status:** approved 2026-11-27. Cutover done: the Go implementation was removed in [#818](https://github.com/tinkworks/spectra/issues/818)
 and Rust is the only build. Instructions below that run Go (recording cases, the shape diff, the
 cross-wire tests) describe the port as it ran; they no longer work.
 

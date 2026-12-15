@@ -1,5 +1,5 @@
 <!-- waaagh-brief review v1. Installed by waaagh's cloud-dispatch.sh briefs install; change it only by PR. -->
-# Cloud or Hive lane: review one pull request in kaeawc/spectra
+# Cloud or Hive lane: review one pull request in tinkworks/spectra
 
 The prompt that sent you here names the PR (#P) and its issue (#N). One PR per session. You change no
 code: your output is one review comment on #P (on Hive, also a final reply with the verdict and the

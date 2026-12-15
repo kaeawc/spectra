@@ -11,8 +11,8 @@ version = "0.3.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
-repository = "https://github.com/kaeawc/spectra"
-homepage = "https://github.com/kaeawc/spectra"
+repository = "https://github.com/tinkworks/spectra"
+homepage = "https://github.com/tinkworks/spectra"
 # Unpublished by default. The crates in `kae-spectra`'s dependency closure leave out
 # `publish.workspace = true` and are published by the release workflow's `publish-crates` job
 # (#817, #819); spectra-contract, kae-spectra-release and every crate outside that closure keep

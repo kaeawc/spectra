@@ -7,14 +7,14 @@ system events to Spectra instead of Spectra polling for them. Status:
 (see [Recommendation](#recommendation)), and steps that touch the privileged
 helper or Endpoint Security are design-only until the owner approves them under
 the helper ground rules in
-[#600](https://github.com/kaeawc/spectra/issues/600).
+[#600](https://github.com/tinkworks/spectra/issues/600).
 
 The measurements are reproducible with
 `scripts/research/measure-collection.sh`
 (command and daemon cost) and
 `scripts/research/procpush`
 (a standalone Go probe of the macOS primitives; it was removed with the Go
-build in [#818](https://github.com/kaeawc/spectra/issues/818) and is in the
+build in [#818](https://github.com/tinkworks/spectra/issues/818) and is in the
 git history).
 
 ## Summary
@@ -27,7 +27,7 @@ git history).
   spawn probe returns the same process table in **0.07 ms**, about 250 times
   cheaper. Forking under heavy load at background priority is also what makes
   collection overrun, the problem behind
-  [#708](https://github.com/kaeawc/spectra/issues/708). On a saturated
+  [#708](https://github.com/tinkworks/spectra/issues/708). On a saturated
   runner under the background policy, 200 sysctl calls still finished in
   about 7 s, while `ps` did not finish a single call in 24 minutes.
 - libproc cannot replace `ps` everywhere without root. `proc_pidinfo` and
@@ -122,7 +122,7 @@ Daemon wiring is in `cmd/spectra/daemon.go`. The watch loop is
 When a host is saturated (load averages in the hundreds during emulator and
 Xcode builds), the daemon's background-priority collection could take longer
 than its 15 s budget and fail. PR
-[#718](https://github.com/kaeawc/spectra/pull/718) made `memory.current`,
+[#718](https://github.com/tinkworks/spectra/pull/718) made `memory.current`,
 `thermal.current`, `power.current`, `network.current`, `whatswrong.current`
 and `process.list` wait at most 3 s and then answer with the last good
 reading, marked `stale: true` with `sampled_at`, while the collection keeps
@@ -317,14 +317,14 @@ Ranked by benefit against cost and risk. Each step is a separate issue.
 
 | # | Step | Benefit | Cost and risk | Issue |
 |---|---|---|---|---|
-| 1 | Daemon on macOS: one `ps` per tick shared by the bulk sample and the sustained probe; pid, ppid, comm and start time from `kern.proc.all`; Java argv from `kern.procargs2`; own-uid RSS and CPU from libproc. When `ps` overruns, still publish the sysctl part (counts, own processes) instead of nothing | Halves per-tick forks (about a quarter of idle daemon CPU); under load the daemon answers fresh partial data instead of stale data (#708) | Small; libproc and sysctl are already used. Other users' RSS and CPU still need `ps` without root (libproc gives `EPERM`), or the helper's existing `ps` method when installed | [#745](https://github.com/kaeawc/spectra/issues/745) |
-| 2 | Daemon on Linux: build the same readings from `/proc` instead of `ps`, and read `/proc` files without the Go poller | Removes 2 forks per tick and most idle syscalls | Small | [#746](https://github.com/kaeawc/spectra/issues/746) |
-| 3 | `spectra spawns` and `process.CollectAll` on macOS: use `kern.proc.all` for the pid/ppid/start table instead of `ps` | 250x cheaper per poll, so a tighter interval becomes affordable | Small | [#747](https://github.com/kaeawc/spectra/issues/747) |
-| 4 | Event-driven process table on macOS: seed from `kern.proc.all`, watch every pid with `EVFILT_PROC` (`NOTE_EXIT\|NOTE_FORK\|NOTE_EXEC`), rescan on fork/exec with a rate cap, reconcile with the existing slow poll | Exact exit times; catches short-lived children and parents that polling misses (spawn origins, `orphans`, `spawns`, `spawn.rate`) | Medium; pure Go, unprivileged. Fork storms must be rate-capped, and a kqueue fallback to polling is needed | [#748](https://github.com/kaeawc/spectra/issues/748) |
-| 5 | Thermal and power by notify(3): read the `kOSThermalNotificationPressureLevelName` key with `notify_get_state` instead of `pmset -g therm` per tick, and use power-source and network-change tokens to invalidate the `power.current` and `network.current` caches | Removes the per-tick `pmset` fork; fresher cached answers | Small to medium; cgo (already used on Darwin). The pressure level is not the same signal as `pmset`'s CPU speed limit, so the mapping needs a real Mac | [#749](https://github.com/kaeawc/spectra/issues/749) |
-| 6 | Crash reports and app installs by kqueue `EVFILT_VNODE`: watch the DiagnosticReports directories and `/Applications` | New crash reports and app installs reach alerts and caches without scans | Small; pure Go, a handful of fds | [#750](https://github.com/kaeawc/spectra/issues/750) |
-| 7 | Helper `eslogger` stream: a bounded, observe-only helper method that relays exec/fork/exit for the caller's uid | System-wide exec with argv and signing info, nothing missed | Medium to high: helper change, threat-model update, schema instability. **Needs the owner's go-ahead (#600); design only** | [#751](https://github.com/kaeawc/spectra/issues/751) |
-| 8 | Native Endpoint Security client | Same as 7, with a stable API and muting | High: Apple entitlement, provisioning profile, app bundle, new install flow. **Needs the owner and Apple; decision only** | [#752](https://github.com/kaeawc/spectra/issues/752) |
+| 1 | Daemon on macOS: one `ps` per tick shared by the bulk sample and the sustained probe; pid, ppid, comm and start time from `kern.proc.all`; Java argv from `kern.procargs2`; own-uid RSS and CPU from libproc. When `ps` overruns, still publish the sysctl part (counts, own processes) instead of nothing | Halves per-tick forks (about a quarter of idle daemon CPU); under load the daemon answers fresh partial data instead of stale data (#708) | Small; libproc and sysctl are already used. Other users' RSS and CPU still need `ps` without root (libproc gives `EPERM`), or the helper's existing `ps` method when installed | [#745](https://github.com/tinkworks/spectra/issues/745) |
+| 2 | Daemon on Linux: build the same readings from `/proc` instead of `ps`, and read `/proc` files without the Go poller | Removes 2 forks per tick and most idle syscalls | Small | [#746](https://github.com/tinkworks/spectra/issues/746) |
+| 3 | `spectra spawns` and `process.CollectAll` on macOS: use `kern.proc.all` for the pid/ppid/start table instead of `ps` | 250x cheaper per poll, so a tighter interval becomes affordable | Small | [#747](https://github.com/tinkworks/spectra/issues/747) |
+| 4 | Event-driven process table on macOS: seed from `kern.proc.all`, watch every pid with `EVFILT_PROC` (`NOTE_EXIT\|NOTE_FORK\|NOTE_EXEC`), rescan on fork/exec with a rate cap, reconcile with the existing slow poll | Exact exit times; catches short-lived children and parents that polling misses (spawn origins, `orphans`, `spawns`, `spawn.rate`) | Medium; pure Go, unprivileged. Fork storms must be rate-capped, and a kqueue fallback to polling is needed | [#748](https://github.com/tinkworks/spectra/issues/748) |
+| 5 | Thermal and power by notify(3): read the `kOSThermalNotificationPressureLevelName` key with `notify_get_state` instead of `pmset -g therm` per tick, and use power-source and network-change tokens to invalidate the `power.current` and `network.current` caches | Removes the per-tick `pmset` fork; fresher cached answers | Small to medium; cgo (already used on Darwin). The pressure level is not the same signal as `pmset`'s CPU speed limit, so the mapping needs a real Mac | [#749](https://github.com/tinkworks/spectra/issues/749) |
+| 6 | Crash reports and app installs by kqueue `EVFILT_VNODE`: watch the DiagnosticReports directories and `/Applications` | New crash reports and app installs reach alerts and caches without scans | Small; pure Go, a handful of fds | [#750](https://github.com/tinkworks/spectra/issues/750) |
+| 7 | Helper `eslogger` stream: a bounded, observe-only helper method that relays exec/fork/exit for the caller's uid | System-wide exec with argv and signing info, nothing missed | Medium to high: helper change, threat-model update, schema instability. **Needs the owner's go-ahead (#600); design only** | [#751](https://github.com/tinkworks/spectra/issues/751) |
+| 8 | Native Endpoint Security client | Same as 7, with a stable API and muting | High: Apple entitlement, provisioning profile, app bundle, new install flow. **Needs the owner and Apple; decision only** | [#752](https://github.com/tinkworks/spectra/issues/752) |
 
 Not recommended:
 

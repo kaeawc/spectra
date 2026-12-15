@@ -6,7 +6,7 @@ arm64) on each tagged GitHub release, a Homebrew formula, and a source build.
 ## Release binaries
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/install.sh | sh
 ```
 
 The script downloads the archive for this OS and architecture, verifies its
@@ -25,7 +25,7 @@ are all macOS preinstalled). Source builds report `dev+<commit>` from
 `spectra version`.
 
 ```bash
-git clone https://github.com/kaeawc/spectra.git
+git clone https://github.com/tinkworks/spectra.git
 cd spectra
 make build
 ./spectra /Applications/Slack.app
