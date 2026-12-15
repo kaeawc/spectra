@@ -12,28 +12,28 @@
 # redundant), but misreads a vX.Y.Z-<pre> tag.
 class Spectra < Formula
   desc "Host-aware app and JVM diagnostics (macOS + Linux)"
-  homepage "https://github.com/kaeawc/spectra"
+  homepage "https://github.com/tinkworks/spectra"
   version "@VERSION@"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/kaeawc/spectra/releases/download/@TAG@/spectra_@TAG@_darwin_arm64.tar.gz"
+      url "https://github.com/tinkworks/spectra/releases/download/@TAG@/spectra_@TAG@_darwin_arm64.tar.gz"
       sha256 "@SHA256_DARWIN_ARM64@"
     end
     on_intel do
-      url "https://github.com/kaeawc/spectra/releases/download/@TAG@/spectra_@TAG@_darwin_amd64.tar.gz"
+      url "https://github.com/tinkworks/spectra/releases/download/@TAG@/spectra_@TAG@_darwin_amd64.tar.gz"
       sha256 "@SHA256_DARWIN_AMD64@"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/kaeawc/spectra/releases/download/@TAG@/spectra_@TAG@_linux_arm64.tar.gz"
+      url "https://github.com/tinkworks/spectra/releases/download/@TAG@/spectra_@TAG@_linux_arm64.tar.gz"
       sha256 "@SHA256_LINUX_ARM64@"
     end
     on_intel do
-      url "https://github.com/kaeawc/spectra/releases/download/@TAG@/spectra_@TAG@_linux_amd64.tar.gz"
+      url "https://github.com/tinkworks/spectra/releases/download/@TAG@/spectra_@TAG@_linux_amd64.tar.gz"
       sha256 "@SHA256_LINUX_AMD64@"
     end
   end

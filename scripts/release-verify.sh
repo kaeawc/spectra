@@ -32,7 +32,8 @@ set -euo pipefail
 #                              (default GitHub releases; file:// works); passed
 #                              on to install.sh
 #   SPECTRA_REPO               repository for `gh attestation verify`
-#                              (default kaeawc/spectra; needs GH_TOKEN in CI)
+#                              (default tinkworks/spectra, or kaeawc/spectra for
+#                              tags up to v0.3.2; needs GH_TOKEN in CI)
 #   SIGNATURE_CHECK            the signing checker (default
 #                              scripts/verify-darwin-signature.sh)
 #   INSPECT_APP                the system app to inspect on macOS (default
@@ -46,8 +47,14 @@ if [[ $# -ne 1 || ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]
     exit 2
 fi
 
-REPO="${SPECTRA_REPO:-kaeawc/spectra}"
+REPO="${SPECTRA_REPO:-tinkworks/spectra}"
 BASE_URL="${SPECTRA_BASE_URL:-https://github.com/${REPO}/releases/download}"
+# Releases up to v0.3.2 were built, and attested, in kaeawc/spectra before the move to
+# tinkworks/spectra. An explicit SPECTRA_REPO wins.
+ATTEST_REPO="$REPO"
+if [[ -z "${SPECTRA_REPO:-}" && "$TAG" != *-* && "$(printf '%s\n%s\n' "$TAG" v0.3.2 | sort -V | head -n1)" == "$TAG" ]]; then
+    ATTEST_REPO="kaeawc/spectra"
+fi
 INSTALL_SH_URL="${SPECTRA_INSTALL_SH_URL:-https://raw.githubusercontent.com/${REPO}/main/scripts/install.sh}"
 REQUIRE_SIGNING="${REQUIRE_SIGNING:-false}"
 SIGNATURE_CHECK="${SIGNATURE_CHECK:-$HERE/verify-darwin-signature.sh}"
@@ -123,7 +130,7 @@ check_archive() {
     else
         ok "$file matches SHA256SUMS"
     fi
-    if out="$(HOME="$REAL_HOME" gh attestation verify "$WORK/dl/$file" --repo "$REPO" 2>&1)"; then
+    if out="$(HOME="$REAL_HOME" gh attestation verify "$WORK/dl/$file" --repo "$ATTEST_REPO" 2>&1)"; then
         ok "$file attestation"
     else
         printf '%s\n' "$out" >&2

@@ -3,7 +3,7 @@
 ## Development loop
 
 ```bash
-git clone https://github.com/kaeawc/spectra.git
+git clone https://github.com/tinkworks/spectra.git
 cd spectra
 make build
 make test
@@ -17,7 +17,7 @@ make ci      # clippy + cargo-deny + tests + fmt + core-boundary + docs
 
 ## Code style
 
-The Rust workspace's rules are in [AGENTS.md](https://github.com/kaeawc/spectra/blob/main/AGENTS.md)
+The Rust workspace's rules are in [AGENTS.md](https://github.com/tinkworks/spectra/blob/main/AGENTS.md)
 and [the Rust port design](../design/rust-port.md). In short:
 
 - Standard library first; a new dependency goes in the root `[workspace.dependencies]` with

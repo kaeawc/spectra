@@ -1,8 +1,8 @@
 # Helper VM integration test
 
 !!! note "Status: scripted, awaiting its first run"
-    Decided by the owner (2026-12-01, issues [#650](https://github.com/kaeawc/spectra/issues/650)
-    and [#1007](https://github.com/kaeawc/spectra/issues/1007)): the VM suite runs in a disposable
+    Decided by the owner (2026-12-01, issues [#650](https://github.com/tinkworks/spectra/issues/650)
+    and [#1007](https://github.com/tinkworks/spectra/issues/1007)): the VM suite runs in a disposable
     **Tart** VM on the owner's Mac, with a **self-signed identity created inside the VM**. There is
     no real Developer ID. Run it before each release that changes the helper
     (`crates/helper`) and post `summary.txt` on the release's tracking issue. It is not part of CI.
@@ -14,7 +14,7 @@ filesystem. It can only run in a throwaway VM: it installs a fixture app in `/Ap
 plists in `/Library/LaunchDaemons`, and disables and re-enables a daemon.
 
 This is the Rust port of the Go suite removed in
-[#818](https://github.com/kaeawc/spectra/issues/818).
+[#818](https://github.com/tinkworks/spectra/issues/818).
 
 ## The one command
 

@@ -17,7 +17,7 @@ plus docs, the license and (on Linux) the systemd unit templates.
 ## One-line install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/install.sh | sh
 ```
 
 `scripts/install.sh` is POSIX `sh`. It picks the archive from `uname -s` and
@@ -46,14 +46,14 @@ steps find `spectra` on `PATH`:
 
 ```yaml
 - name: Install Spectra
-  run: curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/v0.1.0/scripts/install.sh | sh -s -- --version v0.1.0
+  run: curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/v0.1.0/scripts/install.sh | sh -s -- --version v0.1.0
 - run: spectra version
 ```
 
 Elsewhere, add the prefix to `PATH` yourself:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/v0.1.0/scripts/install.sh \
+curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/v0.1.0/scripts/install.sh \
   | sh -s -- --version v0.1.0 --prefix /opt/spectra
 export PATH="/opt/spectra/bin:$PATH"
 ```

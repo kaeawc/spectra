@@ -4,7 +4,7 @@
 
 site_name: Spectra
 repo_name: spectra
-repo_url: https://github.com/kaeawc/spectra
+repo_url: https://github.com/tinkworks/spectra
 site_description: "Local macOS app diagnostics and JVM debugging"
 site_author: Jason Pearson
 remote_branch: gh-pages

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Install a Spectra release archive for this machine.
 #
-#   curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/install.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/install.sh | sh -s -- --version v0.1.0 --prefix /usr/local
+#   curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/install.sh | sh -s -- --version v0.1.0 --prefix /usr/local
 #
 # Downloads spectra_<tag>_<os>_<arch>.tar.gz and checksums.txt from the
 # GitHub release, verifies the archive's SHA-256, and installs spectra,
@@ -14,7 +14,7 @@
 # the manifest's Ed25519 signature is checked against the release public key
 # and the archive's SHA-256 must match the signed manifest. The key is fetched
 # over HTTPS from the pinned tag path
-#   https://raw.githubusercontent.com/kaeawc/spectra/<tag>/packaging/release/spectra-release.pub
+#   https://raw.githubusercontent.com/tinkworks/spectra/<tag>/packaging/release/spectra-release.pub
 # (override: SPECTRA_RELEASE_PUBKEY_URL; file:// works). A key fetched at the
 # tag is only as trustworthy as the repository tag itself, but it is separate
 # from the release assets, so tampered assets alone cannot pass. When any of
@@ -31,7 +31,7 @@
 # Under GitHub Actions the bin directory is appended to $GITHUB_PATH.
 set -eu
 
-REPO="kaeawc/spectra"
+REPO="tinkworks/spectra"
 VERSION="${SPECTRA_VERSION:-latest}"
 PREFIX="${SPECTRA_PREFIX:-}"
 BASE_URL="${SPECTRA_BASE_URL:-https://github.com/${REPO}/releases/download}"

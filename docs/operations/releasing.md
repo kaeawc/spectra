@@ -80,8 +80,10 @@ manifest over the real archives with a throwaway key as a dry run. A manual
 `workflow_dispatch` run stops there. After `codesign` and `sign`, the `attest`
 job attaches SLSA build provenance and the SBOM to each final archive as GitHub
 artifact attestations; check one with
-`gh attestation verify spectra_<tag>_<os>_<arch>.tar.gz --repo kaeawc/spectra`
-(`spectra-desktop_<tag>_darwin_<arch>.tar.gz` the same way).
+`gh attestation verify spectra_<tag>_<os>_<arch>.tar.gz --repo tinkworks/spectra`
+(`spectra-desktop_<tag>_darwin_<arch>.tar.gz` the same way). Releases up to v0.3.2
+were built before the move to tinkworks/spectra and attest as `kaeawc/spectra`;
+`scripts/release-verify.sh` checks those against the old repository.
 
 The desktop app (`desktop/`, its own cargo workspace and lockfile) ships on the same
 release. The `desktop` matrix runs `scripts/dist-desktop.sh` on the same two native darwin

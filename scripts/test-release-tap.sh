@@ -19,7 +19,7 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 formula() {
     cat > "$2" <<EOF
 class Spectra < Formula
-  url "https://github.com/kaeawc/spectra/releases/download/$1/spectra_$1_darwin_arm64.tar.gz"
+  url "https://github.com/tinkworks/spectra/releases/download/$1/spectra_$1_darwin_arm64.tar.gz"
 end
 EOF
 }

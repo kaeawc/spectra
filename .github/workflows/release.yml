@@ -477,7 +477,7 @@ jobs:
   # Attests the final archives (after codesign repacked the darwin ones), each
   # with SLSA build provenance and with its CycloneDX SBOM: the four CLI
   # archives and the two desktop ones. Verify with
-  # `gh attestation verify <archive> --repo kaeawc/spectra`. No secrets and no
+  # `gh attestation verify <archive> --repo tinkworks/spectra`. No secrets and no
   # environment: the attestation is signed with the workflow's OIDC identity.
   attest:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')

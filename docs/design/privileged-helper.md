@@ -129,7 +129,7 @@ generated path and file size, not packet contents.
 
 ### `helper.eslogger.sample`
 
-Implemented for [#751](https://github.com/kaeawc/spectra/issues/751). It is
+Implemented for [#751](https://github.com/tinkworks/spectra/issues/751). It is
 the helper's only system-wide event source, so it is built to give each
 caller its own processes and nothing else.
 

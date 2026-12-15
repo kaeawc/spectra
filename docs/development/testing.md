@@ -409,11 +409,11 @@ a `linux-distros` image no longer strands a check. Adding a job that must
 block merges means adding it to `ci-ok`'s `needs`. To change the ruleset:
 
 ```bash
-gh api repos/kaeawc/spectra/rulesets            # find the green-main id
-gh api repos/kaeawc/spectra/rulesets/<id> > ruleset.json
+gh api repos/tinkworks/spectra/rulesets            # find the green-main id
+gh api repos/tinkworks/spectra/rulesets/<id> > ruleset.json
 # edit required_status_checks, then PUT back only name/target/enforcement/
 # conditions/rules/bypass_actors:
-gh api --method PUT repos/kaeawc/spectra/rulesets/<id> --input ruleset.json
+gh api --method PUT repos/tinkworks/spectra/rulesets/<id> --input ruleset.json
 ```
 
 `ci.yml` has no `paths` filters and no job-level `if:` on required jobs, so
