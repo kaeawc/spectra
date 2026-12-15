@@ -78,7 +78,7 @@ pub(crate) fn sqlite_text(e: &rusqlite::Error) -> String {
     match e {
         rusqlite::Error::SqliteFailure(code, msg) => {
             let rc = code.extended_code;
-            let s = rusqlite::ffi::code_to_str(rc);
+            let s = rusqlite::ffi::code_to_str(rc.get());
             let busy = if code.code == rusqlite::ErrorCode::DatabaseBusy { " (SQLITE_BUSY)" } else { "" };
             match msg.as_deref() {
                 Some(m) if m != s => format!("{s}: {m} ({rc}){busy}"),
