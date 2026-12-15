@@ -29,10 +29,12 @@ fn a_missing_root_fails_with_gos_text() {
 }
 
 #[test]
-fn the_live_source_reports_cpus_and_a_working_directory() {
+fn the_live_source_reports_cpus_a_working_directory_and_free_disk_space() {
     use super::super::source::HostLoad;
     assert!(HostLoad.cpus() >= 1);
     assert!(HostLoad.cwd().is_some_and(|c| c.starts_with('/')));
+    let free = LoadSource::disk_free_bytes(&HostLoad, "/").expect("statvfs /");
+    assert!(free > 0, "free bytes: {free}");
 }
 
 #[test]
@@ -45,10 +47,20 @@ fn a_recorded_source_answers_from_its_table() {
             ("/b".to_string(), SizeAnswer { error: "boom".into(), ..SizeAnswer::default() }),
         ]
         .into(),
+        disk_free: [("/a".to_string(), super::super::source::DiskAnswer { bytes: 42, error: String::new() })].into(),
+        host_cpu_ticks: vec![[1, 2, 3, 4], [5, 6, 7, 8]],
+        ..FixedLoad::default()
     };
     assert_eq!((src.cpus(), src.cwd().as_deref()), (8, Some("/w")));
     assert_eq!(src.root_size("/a").map(|s| (s.files, s.bytes)), Ok((3, 9)));
     assert_eq!(src.root_size("/b"), Err("boom".to_string()));
     assert!(src.root_size("/c").is_err());
+    assert_eq!(src.disk_free_bytes("/a"), Ok(42));
+    assert_eq!(src.disk_free_bytes("/b"), Err("statvfs /b: no such file or directory".to_string()));
+    let t = LoadSource::cpu_ticks(&src).expect("before ticks");
+    assert_eq!(t.user, 1);
+    let t = LoadSource::cpu_ticks(&src).expect("after ticks");
+    assert_eq!(t.user, 5);
+    assert_eq!(LoadSource::cpu_ticks(&src).map(|t| t.user), Some(5), "the last sample repeats");
     assert_eq!(FixedLoad::default().cwd(), None);
 }

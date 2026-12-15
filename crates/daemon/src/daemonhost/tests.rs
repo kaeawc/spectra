@@ -235,6 +235,24 @@ fn a_load_call_names_the_callers_cgroup() {
     assert_eq!(load.lock().expect("lock")[0].caller_pid, 4242);
 }
 
+#[test]
+fn a_load_call_passes_the_disk_options_and_defaults_them_for_old_callers() {
+    let (_running, client, load, _) = report_service();
+    let params = with(load_params(), "path", serde_json::json!("/work"));
+    let params = with(with(params, "min_free_disk_gb", 20.0.into()), "backoff_free_disk_gb", 10.0.into());
+    let _: Value = client.call(METHOD_LOAD, Some(&params), T).expect("load");
+    {
+        let seen = load.lock().expect("lock");
+        let o = &seen[0].options;
+        assert_eq!((o.path.as_str(), o.min_free_disk_gb, o.backoff_free_disk_gb), ("/work", 20.0, 10.0));
+    }
+    let old = load_params();
+    let _: Value = client.call(METHOD_LOAD, Some(&old), T).expect("old load");
+    let seen = load.lock().expect("lock");
+    let o = &seen[1].options;
+    assert_eq!((o.path.as_str(), o.min_free_disk_gb, o.backoff_free_disk_gb), ("", 0.0, 0.0));
+}
+
 // Go: TestReportParamsRejected.
 #[test]
 fn report_params_are_rejected_with_go_s_texts() {
@@ -252,7 +270,7 @@ fn report_params_are_rejected_with_go_s_texts() {
             "load invalid option",
             METHOD_LOAD,
             Some(with(load_params(), "top", 0.into())),
-            "invalid load options: need top >= 1, max_load_per_cpu > 0, min_free_gb and backoff_free_gb >= 0, sample >= 0, boot_window > 0",
+            "invalid load options: need top >= 1, max_load_per_cpu > 0, min_free_gb and backoff_free_gb >= 0, min_free_disk_gb and backoff_free_disk_gb >= 0, path when a disk threshold is set, sample >= 0, boot_window > 0",
         ),
         (
             "load wrong shape",

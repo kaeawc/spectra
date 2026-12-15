@@ -107,6 +107,7 @@ pub fn collect_with(ctx: &Ctx, opts: &Options, extras: &Extras<'_>) -> Result<Re
     let size = |p: &str| ctx.load.root_size(p);
     let deps = ReportDeps {
         host,
+        load: ctx.load.as_ref(),
         procs: &procs,
         exists: Some(&exists),
         clock: ctx.clock.as_ref(),
@@ -144,10 +145,12 @@ impl Value for StringList {
 const USAGE_HEAD: &str = "Usage: spectra load [flags]\n\nCan this machine take another job, and if not, who is using it?\n\nFlags:\n";
 const USAGE_TAIL: &str = "
 Exit codes:
-  0  admit    load and memory are within limits
+  0  admit    load, memory and free disk space are within limits
   3  hold     1-minute load is at or above its limit, available memory is below
-             --min-free-gb, or available memory could not be read
-  4  backoff  available memory is below --backoff-free-gb
+             --min-free-gb, free disk space on --path is below --min-free-disk-gb,
+             or available memory or free disk space could not be read
+  4  backoff  available memory is below --backoff-free-gb or free disk space on
+             --path is below --backoff-free-disk-gb
   1  error
   2  usage
 ";
@@ -168,6 +171,9 @@ pub const COMMAND: Command =
                 "[--max-load-per-cpu <x>]",
                 "[--min-free-gb <gib>]",
                 "[--backoff-free-gb <gib>]",
+                "[--path <dir>]",
+                "[--min-free-disk-gb <gib>]",
+                "[--backoff-free-disk-gb <gib>]",
                 "[--sample <duration>]",
             ],
         ),
@@ -196,8 +202,19 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         def.min_free_gb,
         "Hold when available memory is below this many GiB (also held when memory cannot be read)",
     );
-    let sample =
-        fs.duration("sample", def.sample, "Linux: measure CPU over this window between two /proc readings; 0 uses lifetime averages");
+    let path = fs.string("path", "", "Directory whose volume's free space is checked and reported (required when a disk threshold is set)");
+    let min_free_disk = fs.float64(
+        "min-free-disk-gb",
+        def.min_free_disk_gb,
+        "Hold when the volume of --path has less than this many GiB free (also held when it cannot be read)",
+    );
+    let backoff_disk =
+        fs.float64("backoff-free-disk-gb", def.backoff_free_disk_gb, "Back off when the volume of --path has less than this many GiB free");
+    let sample = fs.duration(
+        "sample",
+        def.sample,
+        "Window for per-process CPU on Linux (between two /proc readings) and host CPU on Linux and macOS; 0 disables sampling",
+    );
     let backoff = fs.float64("backoff-free-gb", def.backoff_free_gb, "Back off when available memory is below this many GiB");
     let boot_window =
         fs.duration("boot-window", def.boot_window, "Count a simulator or emulator as booted recently when it started within this window");
@@ -211,6 +228,9 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
         max_load_per_cpu: max_load.get(),
         min_free_gb: min_free.get(),
         backoff_free_gb: backoff.get(),
+        path: path.get(),
+        min_free_disk_gb: min_free_disk.get(),
+        backoff_free_disk_gb: backoff_disk.get(),
         sample: sample.get(),
         boot_window: boot_window.get(),
     };
@@ -232,7 +252,11 @@ pub fn run(cli: &mut Cli<'_>, args: &[String]) -> i32 {
     if as_json.get() {
         // Go's json.NewEncoder(stdout) with SetIndent("", "  "), which fails on a NaN or
         // infinity (a flag can set one) where serde_json would write null.
-        if let Some(bad) = [rep.load1, rep.load_limit, rep.min_free_gb, rep.backoff_free_gb].into_iter().find(|v| !v.is_finite()) {
+        if let Some(bad) = [rep.load1, rep.load_limit, rep.min_free_gb, rep.backoff_free_gb, rep.min_free_disk_gb, rep.backoff_free_disk_gb]
+            .into_iter()
+            .chain(rep.host_cpu_pct)
+            .find(|v| !v.is_finite())
+        {
             let _ = writeln!(cli.stderr, "spectra load: json: unsupported value: {}", hostload::verdict::fmt_f(bad, 0));
             return 1;
         }
@@ -266,6 +290,29 @@ pub fn write_text(w: &mut dyn Write, r: &Report) {
             let _ = writeln!(w, "memory   unknown  min {}, backoff {}", f(r.min_free_gb, 1), f(r.backoff_free_gb, 1));
         }
     }
+    if !r.disk_path.is_empty() {
+        match r.disk_free_bytes {
+            Some(b) => {
+                let _ = writeln!(
+                    w,
+                    "disk     {} GiB free on {}  min {}, backoff {}",
+                    f(gib(b), 1),
+                    r.disk_path,
+                    f(r.min_free_disk_gb, 1),
+                    f(r.backoff_free_disk_gb, 1)
+                );
+            }
+            None => {
+                let _ = writeln!(
+                    w,
+                    "disk     unknown  on {}  min {}, backoff {}",
+                    r.disk_path,
+                    f(r.min_free_disk_gb, 1),
+                    f(r.backoff_free_disk_gb, 1)
+                );
+            }
+        }
+    }
     write_cgroup(w, r);
     match r.cpu_basis.as_str() {
         "window" => {
@@ -276,6 +323,14 @@ pub fn write_text(w: &mut dyn Write, r: &Report) {
         }
         _ => {
             let _ = writeln!(w, "cpu      lifetime average (no recent window)");
+        }
+    }
+    if let Some(p) = r.host_cpu_pct {
+        let window = if r.host_cpu_window_ms > 0 { r.host_cpu_window_ms } else { r.cpu_window_ms };
+        if window > 0 {
+            let _ = writeln!(w, "host-cpu {}% busy over a {} ms window", f(p, 1), window);
+        } else {
+            let _ = writeln!(w, "host-cpu {}% busy", f(p, 1));
         }
     }
     let _ = writeln!(w, "cause    {}  {}", r.cause.kind, r.cause.detail);

@@ -60,8 +60,9 @@ impl HostSampler<'_> {
             sleeper: Some(self.sleeper),
             baseline: self.baseline,
             before_sleep: None,
+            cpu_ticks: None,
         };
-        let (procs, win, basis) = ls.sample(GoDuration::from_std(window));
+        let (procs, win, basis, _) = ls.sample(GoDuration::from_std(window));
         let mut s = Sample {
             window: Duration::from_nanos(u64::try_from(win.0).unwrap_or(0)),
             basis: basis.as_str().to_string(),

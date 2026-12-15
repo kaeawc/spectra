@@ -2,21 +2,39 @@
 
 `spectra load` answers "can this machine take another job?" in one call. It
 exits `0` (admit), `3` (hold: 1-minute load at or above
-`--max-load-per-cpu` x CPUs, available memory below `--min-free-gb` GiB, or
-memory that could not be read: it fails closed) or `4`
-(backoff: memory below `--backoff-free-gb` GiB), and attributes CPU and RSS to
+`--max-load-per-cpu` x CPUs, available memory below `--min-free-gb` GiB,
+memory that could not be read: it fails closed, or free disk space on
+`--path` below `--min-free-disk-gb` GiB or unreadable) or `4`
+(backoff: memory below `--backoff-free-gb` GiB or free disk space below
+`--backoff-free-disk-gb` GiB), and attributes CPU and RSS to
 processes, families and git worktrees (`--root DIR`, repeatable, names a
 worktree directory for the `roots` cause). `--json` emits stable snake_case
 fields including `elapsed_ms` and `cpu_window_ms`. On Linux, per-process CPU
 is measured over a short window (`--sample`, default `500ms`) from two
 `/proc/<pid>/stat` readings, matched by pid and start time, so a busy-now
 process outranks one that was only busy earlier; `--sample 0` falls back to
-whole-lifetime averages. `cpu_basis` says what the CPU figures mean:
+whole-lifetime averages. On macOS `--sample` measures host-wide CPU from
+two `host_statistics(HOST_CPU_LOAD_INFO)` tick readings instead of running
+`top`; `--sample 0` disables it. `host_cpu_pct` is the busy share over the
+window in percent, present only when host CPU was sampled. `cpu_basis` says what the CPU figures mean:
 `window` (Linux delta over `cpu_window_ms`), `recent` (macOS, where `ps`
 reports a decaying recent average; `cpu_window_ms` is `0`) or `lifetime`
 (Linux with `--sample 0`, or nothing could be diffed; `cpu_window_ms` is
 `0`). A process that started during the window is scored on its CPU over the
 window. The text output has a `cpu` line saying which basis applied.
+
+`--path <dir>` names the directory whose volume's free space is checked and
+reported; `--min-free-disk-gb <gib>` holds and `--backoff-free-disk-gb <gib>`
+backs off when the volume has less free space than that (default 0, off).
+Both thresholds require `--path`; with both at 0 the path is not read and no
+disk fields are emitted. The disk check reads `statvfs` (`f_bavail *
+f_frsize`) on Linux and macOS. Its JSON fields are `min_free_disk_gb`,
+`backoff_free_disk_gb`, `disk_path` and `disk_free_bytes` (omitted when
+unreadable); the text output adds a `disk` line after `memory`, and when a
+disk check decides a hold or backoff (and no cgroup CPU check escalates it)
+the cause is `disk`. Memory backoff still wins over disk backoff; within the
+holds load comes first, then memory, then the fail-closed disk checks. The
+admit reason names free disk space only when a disk threshold is set.
 
 Inside a container, CI runner or agent VM with cgroup limits, Linux also
 reports the process's cgroup slice: a `cgroup` object (CPU quota, memory
@@ -38,7 +56,7 @@ the window. `spectra-mcp` keeps the same tracker in-process for its `load`
 and `idle` tools. `--no-daemon` (or `SPECTRA_NO_DAEMON=1`) measures locally;
 a missing or older daemon falls back to local measurement silently.
 
-The `cause` kind is `indexing`, `roots`, `ci-runner`, `other` or `none`.
+The `cause` kind is `indexing`, `roots`, `ci-runner`, `disk`, `other` or `none`.
 `ci-runner` names work from a self-hosted CI runner on the host: a process
 with a GitHub Actions `Runner.Worker` / `Runner.Listener`, `gitlab-runner` or
 `buildkite-agent` ancestor, or a cwd under an `actions-runner*/_work/`

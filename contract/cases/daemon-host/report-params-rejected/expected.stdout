@@ -12,11 +12,11 @@
 {"jsonrpc":"2.0","id":12,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field LoadParams.caller_pid of type int"}}
 {"jsonrpc":"2.0","id":13,"error":{"code":-32602,"message":"root \"work\" must be absolute"}}
 {"jsonrpc":"2.0","id":14,"error":{"code":-32602,"message":"root \"a b\\\"c\" must be absolute"}}
-{"jsonrpc":"2.0","id":15,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
-{"jsonrpc":"2.0","id":16,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
-{"jsonrpc":"2.0","id":17,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
-{"jsonrpc":"2.0","id":18,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
-{"jsonrpc":"2.0","id":19,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":15,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, min_free_disk_gb and backoff_free_disk_gb \u003e= 0, path when a disk threshold is set, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":16,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, min_free_disk_gb and backoff_free_disk_gb \u003e= 0, path when a disk threshold is set, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":17,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, min_free_disk_gb and backoff_free_disk_gb \u003e= 0, path when a disk threshold is set, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":18,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, min_free_disk_gb and backoff_free_disk_gb \u003e= 0, path when a disk threshold is set, sample \u003e= 0, boot_window \u003e 0"}}
+{"jsonrpc":"2.0","id":19,"error":{"code":-32602,"message":"invalid load options: need top \u003e= 1, max_load_per_cpu \u003e 0, min_free_gb and backoff_free_gb \u003e= 0, min_free_disk_gb and backoff_free_disk_gb \u003e= 0, path when a disk threshold is set, sample \u003e= 0, boot_window \u003e 0"}}
 {"jsonrpc":"2.0","id":20,"error":{"code":-32602,"message":"params are required"}}
 {"jsonrpc":"2.0","id":21,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go value of type daemonhost.IdleParams"}}
 {"jsonrpc":"2.0","id":22,"error":{"code":-32602,"message":"invalid params: json: cannot unmarshal string into Go struct field IdleParams.pids of type []int"}}

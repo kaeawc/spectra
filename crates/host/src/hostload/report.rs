@@ -15,6 +15,7 @@ use super::cgroupcpu::{self, CgroupCpu, CpuStat, CpuWindow};
 use super::collect::Host;
 use super::devices::{DEFAULT_BOOT_WINDOW, Devices};
 use super::sample::{Baseline, Sampler};
+use super::source::LoadSource;
 use super::spotlight::{RootSpotlight, SpotlightProbe};
 use super::verdict::{Reading, Thresholds, decide};
 use crate::pressure::gopath;
@@ -37,6 +38,16 @@ pub struct Report {
     pub min_free_gb: f64,
     /// GiB.
     pub backoff_free_gb: f64,
+    /// GiB; 0 disables the disk check.
+    pub min_free_disk_gb: f64,
+    /// GiB; 0 disables disk backoff.
+    pub backoff_free_disk_gb: f64,
+    /// The directory whose volume is checked; present only when a disk threshold is set.
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    pub disk_path: String,
+    /// Free bytes on the volume of `disk_path`; present only when it could be read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_free_bytes: Option<u64>,
     pub cause: Cause,
     #[serde(deserialize_with = "gojson::null_as_zero")]
     pub top_cpu: Vec<ProcRow>,
@@ -57,6 +68,12 @@ pub struct Report {
     pub cpu_window_ms: i64,
     /// `window`, `recent` or `lifetime`.
     pub cpu_basis: String,
+    /// Host-wide busy share over the sample window, in percent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub host_cpu_pct: Option<f64>,
+    /// The measured host CPU window; used only for the text line (and omitted from JSON).
+    #[serde(skip)]
+    pub host_cpu_window_ms: i64,
     pub elapsed_ms: i64,
     pub process_count: i64,
     /// Present only on Linux when a cgroup limit applies. `cpus` and `available_gb` stay the
@@ -81,6 +98,12 @@ pub struct ReportOptions {
     pub max_load_per_cpu: f64,
     pub min_free_gb: f64,
     pub backoff_free_gb: f64,
+    /// The directory whose volume's free space is checked.
+    pub path: String,
+    /// GiB; hold when the volume of `path` has less free space.
+    pub min_free_disk_gb: f64,
+    /// GiB; back off when the volume of `path` has less free space.
+    pub backoff_free_disk_gb: f64,
     /// The CPU measurement window; 0 uses lifetime averages.
     pub sample: GoDuration,
     pub boot_window: GoDuration,
@@ -95,6 +118,9 @@ impl Default for ReportOptions {
             max_load_per_cpu: 1.5,
             min_free_gb: 8.0,
             backoff_free_gb: 4.0,
+            path: String::new(),
+            min_free_disk_gb: 0.0,
+            backoff_free_disk_gb: 0.0,
             sample: GoDuration(500_000_000),
             boot_window: DEFAULT_BOOT_WINDOW,
         }
@@ -108,7 +134,7 @@ pub struct InvalidOptions;
 impl fmt::Display for InvalidOptions {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(
-            "invalid load options: need top >= 1, max_load_per_cpu > 0, min_free_gb and backoff_free_gb >= 0, sample >= 0, boot_window > 0",
+            "invalid load options: need top >= 1, max_load_per_cpu > 0, min_free_gb and backoff_free_gb >= 0, min_free_disk_gb and backoff_free_disk_gb >= 0, path when a disk threshold is set, sample >= 0, boot_window > 0",
         )
     }
 }
@@ -122,8 +148,11 @@ impl ReportOptions {
             || self.max_load_per_cpu <= 0.0
             || self.min_free_gb < 0.0
             || self.backoff_free_gb < 0.0
+            || self.min_free_disk_gb < 0.0
+            || self.backoff_free_disk_gb < 0.0
             || self.sample.0 < 0
             || self.boot_window.0 <= 0
+            || ((self.min_free_disk_gb > 0.0 || self.backoff_free_disk_gb > 0.0) && self.path.is_empty())
         {
             return Err(InvalidOptions);
         }
@@ -136,6 +165,9 @@ type PathFn<'a> = &'a dyn Fn(&str) -> Option<String>;
 /// The seams [`build_report`] uses so tests need no real host.
 pub struct ReportDeps<'a> {
     pub host: Host<'a>,
+    /// Host facts outside the filesystem and subprocess seams (disk free bytes, macOS CPU
+    /// ticks).
+    pub load: &'a dyn LoadSource,
     pub procs: &'a dyn Fn() -> Vec<Info>,
     /// Whether a path exists, for repo detection; `None` finds nothing.
     pub exists: Option<&'a dyn Fn(&str) -> bool>,
@@ -189,13 +221,29 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
             reading.mem_known = true;
         }
     }
+    let disk_check = opts.min_free_disk_gb > 0.0 || opts.backoff_free_disk_gb > 0.0;
+    let mut disk_free_bytes = None;
+    if disk_check {
+        reading.disk_path = opts.path.clone();
+        if let Ok(bytes) = deps.load.disk_free_bytes(&opts.path) {
+            reading.disk_bytes = bytes;
+            reading.disk_known = true;
+            disk_free_bytes = Some(bytes);
+        }
+    }
     let cgroup = deps.host.cgroup();
     let (effective_cpus, effective_available_bytes) = effective_slice(cgroup.as_ref(), &reading);
-    let host = reading;
+    let host = reading.clone();
     reading.bound_by(effective_available_bytes);
     let dec = decide(
         &reading,
-        &Thresholds { max_load_per_cpu: opts.max_load_per_cpu, min_free_gb: opts.min_free_gb, backoff_free_gb: opts.backoff_free_gb },
+        &Thresholds {
+            max_load_per_cpu: opts.max_load_per_cpu,
+            min_free_gb: opts.min_free_gb,
+            backoff_free_gb: opts.backoff_free_gb,
+            min_free_disk_gb: opts.min_free_disk_gb,
+            backoff_free_disk_gb: opts.backoff_free_disk_gb,
+        },
     );
 
     let cpu_src = deps.host.cgroup_cpu_source();
@@ -218,6 +266,8 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         }
         Some(b)
     };
+    let load_source = deps.load;
+    let cpu_ticks = || load_source.cpu_ticks();
     let sampler = Sampler {
         host: deps.host,
         collect: deps.procs,
@@ -225,8 +275,9 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         sleeper: deps.sleeper,
         baseline: deps.baseline.map(|_| &baseline as &dyn Fn(Duration) -> Option<Baseline>),
         before_sleep: Some(&before_sleep),
+        cpu_ticks: Some(&cpu_ticks),
     };
-    let (procs, window, basis) = sampler.sample(opts.sample);
+    let (procs, window, basis, host_cpu) = sampler.sample(opts.sample);
     let cpu_check = cpu_src.as_ref().and_then(|src| {
         let window = first_stat.get().and_then(|(before, t0)| {
             let after = deps.host.cgroup_cpu_stat(src)?;
@@ -234,9 +285,9 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         });
         cgroupcpu::measure(deps.host.cgroup_cpu_pressure(src), src.quota_cpus, window)
     });
-    let (verdict, reason) = match cpu_check.as_ref() {
-        Some(c) if c.verdict > dec.verdict => (c.verdict, c.reason.clone().unwrap_or_default()),
-        _ => (dec.verdict, dec.reason),
+    let (verdict, reason, cpu_escalated) = match cpu_check.as_ref() {
+        Some(c) if c.verdict > dec.verdict => (c.verdict, c.reason.clone().unwrap_or_default(), true),
+        _ => (dec.verdict, dec.reason, false),
     };
     let pids: Vec<i64> = procs.iter().map(|p| p.pid).collect();
     let root_list = resolve_roots(&opts.roots, deps.abs, deps.eval_symlinks);
@@ -247,6 +298,16 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         &analyze::Options { top_n: opts.top, roots: &root_list, exists: deps.exists, now: now(deps.clock), boot_window: opts.boot_window },
     );
     let Analysis { top_cpu, top_rss, families, dirs, unknown, cause, devices } = an;
+    let cause = if dec.disk && !cpu_escalated {
+        let detail = if reading.disk_known {
+            format!("volume of {} has {} bytes free", opts.path, reading.disk_bytes)
+        } else {
+            format!("volume of {} free space could not be read", opts.path)
+        };
+        Cause { kind: analyze::CAUSE_DISK.to_string(), detail, ..Cause::default() }
+    } else {
+        cause
+    };
     let elapsed = process::sub_nanos(deps.clock.now().as_nanosecond(), start.as_nanosecond());
     let spotlight = root_spotlight(deps, &cause, &root_list);
     Ok(Report {
@@ -259,6 +320,10 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         available_gb: host.mem_known.then(|| host.avail_bytes as f64 / (1u64 << 30) as f64),
         min_free_gb: opts.min_free_gb,
         backoff_free_gb: opts.backoff_free_gb,
+        min_free_disk_gb: opts.min_free_disk_gb,
+        backoff_free_disk_gb: opts.backoff_free_disk_gb,
+        disk_path: reading.disk_path,
+        disk_free_bytes,
         cause,
         top_cpu,
         top_rss,
@@ -270,6 +335,8 @@ pub fn build_report(opts: &ReportOptions, deps: &ReportDeps<'_>) -> Result<Repor
         notes,
         cpu_window_ms: window.0 / 1_000_000,
         cpu_basis: basis.as_str().to_string(),
+        host_cpu_pct: host_cpu.map(|h| h.pct),
+        host_cpu_window_ms: host_cpu.map_or(0, |h| h.window_ms),
         elapsed_ms: elapsed / 1_000_000,
         process_count: procs.len() as i64,
         cgroup,

@@ -111,7 +111,31 @@ impl Kernel for FixedKernel {
     }
 }
 
-/// The real calls on Linux; [`NoKernel`] elsewhere.
+/// `statvfs(path)` on any Unix host (Linux and macOS); unavailable elsewhere.
+#[cfg(unix)]
+pub fn statvfs(path: &str) -> io::Result<FsStat> {
+    let cpath = std::ffi::CString::new(path).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+    // SAFETY: an all-zero statvfs is a valid value to overwrite.
+    let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `cpath` is a valid NUL-terminated string and `st` a valid, writable statvfs.
+    if unsafe { libc::statvfs(cpath.as_ptr(), &mut st) } != 0 {
+        let e = io::Error::last_os_error();
+        if e.raw_os_error() == Some(libc::ENOSYS) {
+            return Err(io::Error::new(io::ErrorKind::Unsupported, format!("statvfs: {e}")));
+        }
+        return Err(e);
+    }
+    #[allow(clippy::unnecessary_cast)] // fsblkcnt_t and c_ulong are 32-bit on some targets
+    Ok(FsStat { blocks: st.f_blocks as u64, bfree: st.f_bfree as u64, bavail: st.f_bavail as u64, frsize: st.f_frsize as u64 })
+}
+
+/// [`statvfs`] off Unix hosts: unavailable.
+#[cfg(not(unix))]
+pub fn statvfs(_path: &str) -> io::Result<FsStat> {
+    Err(unsupported("statvfs"))
+}
+
+/// The real calls on Unix; [`NoKernel`] elsewhere.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct HostKernel;
 
@@ -130,11 +154,11 @@ impl Kernel for HostKernel {
     }
 
     fn statvfs(&self, path: &str) -> io::Result<FsStat> {
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         {
-            linux::statvfs(path)
+            statvfs(path)
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(unix))]
         {
             NoKernel.statvfs(path)
         }
@@ -260,7 +284,7 @@ mod linux {
     use std::io;
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
-    use super::{FsStat, InetSocket, Proto, parse_sock_diag, sock_diag_request};
+    use super::{InetSocket, Proto, parse_sock_diag, sock_diag_request};
 
     /// One family's dump over a fresh `NETLINK_SOCK_DIAG` socket.
     pub(super) fn dump(family: u8, proto: Proto, states: u32) -> io::Result<Vec<InetSocket>> {
@@ -322,22 +346,6 @@ mod linux {
             ) => io::Error::new(io::ErrorKind::Unsupported, format!("sock_diag: {e}")),
             _ => e,
         }
-    }
-
-    pub(super) fn statvfs(path: &str) -> io::Result<FsStat> {
-        let cpath = std::ffi::CString::new(path).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
-        // SAFETY: an all-zero statvfs is a valid value to overwrite.
-        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
-        // SAFETY: `cpath` is a valid NUL-terminated string and `st` a valid, writable statvfs.
-        if unsafe { libc::statvfs(cpath.as_ptr(), &mut st) } != 0 {
-            let e = io::Error::last_os_error();
-            if e.raw_os_error() == Some(libc::ENOSYS) {
-                return Err(io::Error::new(io::ErrorKind::Unsupported, format!("statvfs: {e}")));
-            }
-            return Err(e);
-        }
-        #[allow(clippy::unnecessary_cast)] // fsblkcnt_t and c_ulong are 32-bit on some targets
-        Ok(FsStat { blocks: st.f_blocks as u64, bfree: st.f_bfree as u64, bavail: st.f_bavail as u64, frsize: st.f_frsize as u64 })
     }
 }
 

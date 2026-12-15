@@ -107,7 +107,7 @@ impl Fake {
         TestSleeper { clock: Arc::clone(&self.clock), on_sleep: Box::new(on_sleep) }
     }
 
-    fn sample(&self, os: Kind, interval: GoDuration, sleeper: &TestSleeper) -> (Vec<Info>, GoDuration, CpuBasis) {
+    fn sample(&self, os: Kind, interval: GoDuration, sleeper: &TestSleeper) -> (Vec<Info>, GoDuration, CpuBasis, Option<HostCpuSample>) {
         let runner = FakeRunner::new();
         let fs: &dyn Fs = self.fs.as_ref();
         let collect = || self.collect();
@@ -118,6 +118,7 @@ impl Fake {
             sleeper: Some(sleeper),
             baseline: None,
             before_sleep: None,
+            cpu_ticks: None,
         };
         s.sample(interval)
     }
@@ -142,7 +143,7 @@ fn recent_cpu_outranks_a_formerly_busy_process() {
     );
     let fs = Arc::clone(&f.fs);
     let sleeper = f.sleeper(move || fs.set("/proc/1/stat", stat_line(1, 1050, 5)));
-    let (procs, window, _) = f.sample(Kind::Linux, ms(500), &sleeper);
+    let (procs, window, _, _) = f.sample(Kind::Linux, ms(500), &sleeper);
     assert_eq!(window, ms(500));
     let m = by_pid(&procs);
     assert_eq!((m[&1].cpu_pct, m[&2].cpu_pct), (100.0, 0.0));
@@ -162,7 +163,7 @@ fn a_reused_pid_is_not_diffed() {
     let fs = Arc::clone(&f.fs);
     // Same pid, different start time and a lower counter: a new process.
     let sleeper = f.sleeper(move || fs.set("/proc/1/stat", stat_line(1, 10, 99)));
-    let (procs, window, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
+    let (procs, window, _, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
     assert_eq!((window, procs[0].cpu_pct), (GoDuration(0), 42.0), "collector value kept");
 }
 
@@ -179,7 +180,7 @@ fn exited_processes_are_dropped_and_new_ones_keep_the_collector_value() {
         fs.remove("/proc/2/stat");
         fs.set("/proc/3/stat", stat_line(3, 500, 8));
     });
-    let (procs, window, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
+    let (procs, window, _, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
     let m = by_pid(&procs);
     // The collector's second table lists pids 1 and 3; pid 2 is gone from it.
     assert!(!m.contains_key(&2) && procs.len() == 2, "{procs:?}");
@@ -194,7 +195,7 @@ fn sampling_is_off_for_zero_and_for_macos() {
         let f = Fake::new(&[("/proc/1/stat", stat_line(1, 100, 5))], vec![vec![info(1, 33.0)]]);
         let fs = Arc::clone(&f.fs);
         let sleeper = f.sleeper(move || fs.set("/proc/1/stat", stat_line(1, 900, 5)));
-        let (procs, window, _) = f.sample(os, interval, &sleeper);
+        let (procs, window, _, _) = f.sample(os, interval, &sleeper);
         assert_eq!((window, procs[0].cpu_pct, f.calls.get()), (GoDuration(0), 33.0, 1), "{name}");
     }
 }
@@ -211,13 +212,13 @@ fn the_basis_says_what_the_cpu_means() {
     let f = mk();
     let fs = Arc::clone(&f.fs);
     let sleeper = f.sleeper(move || fs.set("/proc/1/stat", stat_line(1, 150, 5)));
-    let (_, w, b) = f.sample(Kind::Linux, ms(1000), &sleeper);
+    let (_, w, b, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
     assert_eq!((b, w), (CpuBasis::Window, ms(1000)));
     // Nothing diffable: falls back to lifetime.
     let f = mk();
     let fs = Arc::clone(&f.fs);
     let sleeper = f.sleeper(move || fs.remove("/proc/1/stat"));
-    let (_, w, b) = f.sample(Kind::Linux, ms(1000), &sleeper);
+    let (_, w, b, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
     assert_eq!((b, w), (CpuBasis::Lifetime, GoDuration(0)), "undiffable");
     assert_eq!((CpuBasis::Window.as_str(), CpuBasis::Recent.as_str(), CpuBasis::Lifetime.as_str()), ("window", "recent", "lifetime"));
 }
@@ -246,7 +247,7 @@ fn a_process_started_inside_the_window_is_scored_on_all_its_cpu() {
         fs.set("/proc/1/stat", stat_line(1, 1090, 5)); // 90 ticks / 1s = 90%
         fs.set("/proc/3/stat", stat_line(3, 2, 8)); // 2 ticks over 1s = 2%
     });
-    let (procs, _, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
+    let (procs, _, _, _) = f.sample(Kind::Linux, ms(1000), &sleeper);
     let m = by_pid(&procs);
     assert_eq!(m[&3].cpu_pct, 2.0, "new pid cpu");
     assert_eq!(m[&2].cpu_pct, 12.0, "old unreadable pid keeps the collector value");
@@ -256,6 +257,50 @@ fn a_process_started_inside_the_window_is_scored_on_all_its_cpu() {
         &Options { top_n: 1, roots: &[], exists: None, now: GoTime::zero(), boot_window: GoDuration(0) },
     );
     assert_eq!(a.top_cpu[0].pid, 1, "steady 90% process outranks: {:?}", a.top_cpu);
+}
+
+#[test]
+fn host_cpu_on_macos_is_measured_over_the_sample_window() {
+    use crate::hostcpu::from_mach;
+    use std::cell::Cell;
+    let f = Fake::new(&[("/proc/1/stat", stat_line(1, 100, 5))], vec![vec![info(1, 33.0)]]);
+    let runner = FakeRunner::new();
+    let fs: &dyn Fs = f.fs.as_ref();
+    let collect = || f.collect();
+    let sleeper = f.sleeper(|| {});
+    // 30 user + 10 system + 60 idle ticks: 40% busy.
+    let samples = [[1000, 500, 8000, 0], [1300, 600, 8600, 0]];
+    let next = Cell::new(0usize);
+    let ticks = || {
+        let i = next.get().min(samples.len() - 1);
+        next.set(i + 1);
+        Some(from_mach(samples[i]))
+    };
+    let s = Sampler {
+        host: Host { os: Kind::Darwin, runner: &runner, fs, cpus: 1, cgroup_pid: 0 },
+        collect: &collect,
+        clock: Some(f.clock.as_ref()),
+        sleeper: Some(&sleeper),
+        baseline: None,
+        before_sleep: None,
+        cpu_ticks: Some(&ticks),
+    };
+    let (procs, window, basis, host) = s.sample(ms(500));
+    assert_eq!((procs[0].cpu_pct, window, basis), (33.0, GoDuration(0), CpuBasis::Recent));
+    let host = host.expect("host CPU");
+    assert_eq!(host.window_ms, 500);
+    assert!((host.pct - 40.0).abs() < 1e-9, "{}", host.pct);
+    // Without ticks the source is not read and the window is not slept.
+    let no_ticks = Sampler {
+        host: Host { os: Kind::Darwin, runner: &runner, fs, cpus: 1, cgroup_pid: 0 },
+        collect: &collect,
+        clock: Some(f.clock.as_ref()),
+        sleeper: Some(&sleeper),
+        baseline: None,
+        before_sleep: None,
+        cpu_ticks: None,
+    };
+    assert_eq!(no_ticks.sample(ms(500)).3, None);
 }
 
 #[test]
@@ -281,8 +326,9 @@ fn a_held_baseline_replaces_the_first_reading_and_the_sleep() {
         sleeper: None,
         baseline: Some(&baseline),
         before_sleep: None,
+        cpu_ticks: None,
     };
-    let (procs, window, basis) = s.sample(ms(500));
+    let (procs, window, basis, _) = s.sample(ms(500));
     assert_eq!((basis, window), (CpuBasis::Window, GoDuration(1_000_000_000)), "window over the 1s since the baseline");
     let m = by_pid(&procs);
     assert_eq!((m[&1].cpu_pct, m[&2].cpu_pct), (50.0, 0.0));

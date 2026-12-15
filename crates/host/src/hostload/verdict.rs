@@ -38,7 +38,7 @@ impl fmt::Display for Verdict {
 const GIB: f64 = (1u64 << 30) as f64;
 
 /// One point-in-time host measurement.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Reading {
     pub load1: f64,
     pub cpus: i64,
@@ -47,6 +47,12 @@ pub struct Reading {
     pub mem_known: bool,
     /// `avail_bytes` is the cgroup's available memory, which was below the host's.
     pub cgroup_mem: bool,
+    /// Free bytes on the volume of `disk_path`; ignored unless a disk threshold is set.
+    pub disk_bytes: u64,
+    /// False when the disk check is active and free space could not be read.
+    pub disk_known: bool,
+    /// The directory whose volume is checked, named in the reason.
+    pub disk_path: String,
 }
 
 impl Reading {
@@ -81,6 +87,16 @@ pub struct Thresholds {
     pub min_free_gb: f64,
     /// GiB.
     pub backoff_free_gb: f64,
+    /// GiB; 0 disables the disk check.
+    pub min_free_disk_gb: f64,
+    /// GiB; 0 disables disk backoff.
+    pub backoff_free_disk_gb: f64,
+}
+
+impl Thresholds {
+    fn disk_active(&self) -> bool {
+        self.min_free_disk_gb > 0.0 || self.backoff_free_disk_gb > 0.0
+    }
 }
 
 /// A verdict plus the single number that decided it.
@@ -89,6 +105,8 @@ pub struct Decision {
     pub verdict: Verdict,
     pub reason: String,
     pub load_limit: f64,
+    /// True when the disk gate decided the verdict.
+    pub disk: bool,
 }
 
 /// Go's `Decide`. A reading exactly at a threshold passes it. When the cgroup's available memory
@@ -98,9 +116,26 @@ pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
     // The OS reports load to 2 decimals; round so 1.1 x 3 is 3.30, not 3.3000000000000003.
     let limit = (t.max_load_per_cpu * cpus as f64 * 100.0).round() / 100.0;
     let avail_gb = r.avail_bytes as f64 / GIB;
+    let disk_gb = r.disk_bytes as f64 / GIB;
+    let disk_active = t.disk_active();
     let mem = if r.cgroup_mem { "cgroup available memory" } else { "available memory" };
-    let (verdict, reason) = if r.mem_known && avail_gb < t.backoff_free_gb {
-        (Verdict::Backoff, format!("{mem} {} GiB is below the backoff threshold {} GiB", fmt_f(avail_gb, 1), fmt_f(t.backoff_free_gb, 1)))
+    let (verdict, reason, disk) = if r.mem_known && avail_gb < t.backoff_free_gb {
+        (
+            Verdict::Backoff,
+            format!("{mem} {} GiB is below the backoff threshold {} GiB", fmt_f(avail_gb, 1), fmt_f(t.backoff_free_gb, 1)),
+            false,
+        )
+    } else if disk_active && r.disk_known && t.backoff_free_disk_gb > 0.0 && disk_gb < t.backoff_free_disk_gb {
+        (
+            Verdict::Backoff,
+            format!(
+                "free disk space {} GiB on {} is below the backoff threshold {} GiB",
+                fmt_f(disk_gb, 1),
+                r.disk_path,
+                fmt_f(t.backoff_free_disk_gb, 1)
+            ),
+            true,
+        )
     } else if r.load1 >= limit {
         (
             Verdict::Hold,
@@ -110,25 +145,46 @@ pub fn decide(r: &Reading, t: &Thresholds) -> Decision {
                 fmt_f(limit, 2),
                 fmt_g(t.max_load_per_cpu, 2)
             ),
+            false,
         )
     } else if !r.mem_known {
         // Fail closed: this gates starting more work.
-        (Verdict::Hold, "available memory could not be read".to_string())
+        (Verdict::Hold, "available memory could not be read".to_string(), false)
     } else if avail_gb < t.min_free_gb {
-        (Verdict::Hold, format!("{mem} {} GiB is below the minimum {} GiB", fmt_f(avail_gb, 1), fmt_f(t.min_free_gb, 1)))
-    } else {
+        (Verdict::Hold, format!("{mem} {} GiB is below the minimum {} GiB", fmt_f(avail_gb, 1), fmt_f(t.min_free_gb, 1)), false)
+    } else if disk_active && !r.disk_known {
+        // Fail closed: this gates starting more work.
+        (Verdict::Hold, format!("free disk space on {} could not be read", r.disk_path), true)
+    } else if disk_active && disk_gb < t.min_free_disk_gb {
         (
-            Verdict::Admit,
+            Verdict::Hold,
             format!(
-                "1-minute load {} is below the limit {} and {mem} {} GiB is at least {} GiB",
-                fmt_f(r.load1, 2),
-                fmt_f(limit, 2),
-                fmt_f(avail_gb, 1),
-                fmt_f(t.min_free_gb, 1)
+                "free disk space {} GiB on {} is below the minimum {} GiB",
+                fmt_f(disk_gb, 1),
+                r.disk_path,
+                fmt_f(t.min_free_disk_gb, 1)
             ),
+            true,
         )
+    } else {
+        let mut reason = format!(
+            "1-minute load {} is below the limit {} and {mem} {} GiB is at least {} GiB",
+            fmt_f(r.load1, 2),
+            fmt_f(limit, 2),
+            fmt_f(avail_gb, 1),
+            fmt_f(t.min_free_gb, 1)
+        );
+        if disk_active {
+            reason += &format!(
+                " and free disk space {} GiB on {} is at least {} GiB",
+                fmt_f(disk_gb, 1),
+                r.disk_path,
+                fmt_f(t.min_free_disk_gb, 1)
+            );
+        }
+        (Verdict::Admit, reason, false)
     };
-    Decision { verdict, reason, load_limit: limit }
+    Decision { verdict, reason, load_limit: limit, disk }
 }
 
 /// Go's `%.<prec>f`: like Rust's, except that NaN and the infinities print as Go prints them.

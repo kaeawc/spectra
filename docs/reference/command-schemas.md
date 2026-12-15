@@ -80,7 +80,12 @@ and 4), the 1-minute load and available memory against their limits, the
 likely `cause`, and the top processes, process families, root directories and
 booted simulators or emulators behind the load. `available_gb` is `null` when
 memory could not be read. `cpu_basis` is `window`, `recent` or `lifetime`;
-`cpu_window_ms` is positive only for `window`. `spotlight` (macOS) reports
+`cpu_window_ms` is positive only for `window`. `host_cpu_pct` is the
+host-wide busy share over the `--sample` window when it was sampled (Linux
+and macOS); it is omitted otherwise. With a disk threshold set,
+`min_free_disk_gb`, `backoff_free_disk_gb`, `disk_path` and (when readable)
+`disk_free_bytes` describe the volume of `--path`; the disk fields are
+omitted when both disk thresholds are 0. `spotlight` (macOS) reports
 Spotlight indexing state per `--root`.
 
 On Linux, when the process's cgroup (v2, or v1 `cpu`/`memory` controllers)
@@ -111,6 +116,7 @@ attributed to it.
 <!-- fields: spectra.load v1 -->
 ```text
 available_gb number
+backoff_free_disk_gb number
 backoff_free_gb number
 cause object
 cause.cpu_pct number
@@ -170,6 +176,8 @@ dirs[].cpu_pct number
 dirs[].dir string
 dirs[].procs number
 dirs[].rss_kib number
+disk_free_bytes number
+disk_path string
 effective_available_bytes number
 effective_cpus number
 elapsed_ms number
@@ -181,8 +189,10 @@ families[].kind string
 families[].members number
 families[].name string
 families[].rss_kib number
+host_cpu_pct number
 load1 number
 load_limit number
+min_free_disk_gb number
 min_free_gb number
 notes array
 notes[] string

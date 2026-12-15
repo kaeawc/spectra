@@ -53,6 +53,9 @@ const LOAD_ARGS: &[Arg] = &[
     Arg::new("max_load_per_cpu", "MaxLoadPerCPU", Ty::PtrFloat),
     Arg::new("min_free_gb", "MinFreeGB", Ty::PtrFloat),
     Arg::new("backoff_free_gb", "BackoffFreeGB", Ty::PtrFloat),
+    Arg::new("path", "Path", Ty::Str),
+    Arg::new("min_free_disk_gb", "MinFreeDiskGB", Ty::PtrFloat),
+    Arg::new("backoff_free_disk_gb", "BackoffFreeDiskGB", Ty::PtrFloat),
     Arg::new("top", "Top", Ty::PtrInt),
 ];
 const ORPHANS_ARGS: &[Arg] =
@@ -146,10 +149,12 @@ fn finite(values: &[f64]) -> Option<ToolResult> {
 /// Go's `toolLoad` argument checks, shared with `validateLoadArgs`.
 fn load_options(raw: Option<&RawValue>) -> Result<load::Options, String> {
     let a = decode_args(raw, LOAD_ARGS)?;
-    let mut opts = load::Options { roots: a.strings("roots"), ..load::Options::default() };
+    let mut opts = load::Options { roots: a.strings("roots"), path: a.string("path"), ..load::Options::default() };
     set_if(&mut opts.max_load_per_cpu, a.opt_float("max_load_per_cpu"));
     set_if(&mut opts.min_free_gb, a.opt_float("min_free_gb"));
     set_if(&mut opts.backoff_free_gb, a.opt_float("backoff_free_gb"));
+    set_if(&mut opts.min_free_disk_gb, a.opt_float("min_free_disk_gb"));
+    set_if(&mut opts.backoff_free_disk_gb, a.opt_float("backoff_free_disk_gb"));
     set_if(&mut opts.top, a.opt_int("top"));
     opts.validate().map_err(|e| e.to_string())?;
     if opts.top > LOAD_MAX_TOP {
@@ -167,7 +172,14 @@ fn load(deps: &Deps, call: &CallCtx, raw: Option<&RawValue>) -> ToolResult {
     call.step("reading load and memory");
     let ctx = seams::for_call(&deps.cli, call, true);
     match spectra_cli::load::collect(&ctx, &opts) {
-        Ok(rep) => finite(&[rep.load1, rep.load_limit, rep.min_free_gb, rep.backoff_free_gb]).unwrap_or_else(|| tool_text(&rep)),
+        Ok(rep) => {
+            let mut values =
+                vec![rep.load1, rep.load_limit, rep.min_free_gb, rep.backoff_free_gb, rep.min_free_disk_gb, rep.backoff_free_disk_gb];
+            if let Some(v) = rep.host_cpu_pct {
+                values.push(v);
+            }
+            finite(&values).unwrap_or_else(|| tool_text(&rep))
+        }
         Err(e) => tool_error(format!("load: {e}")),
     }
 }

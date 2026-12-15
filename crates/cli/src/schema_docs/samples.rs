@@ -167,9 +167,10 @@ filled_default!(hostload::SpotlightStatus, owner::TargetKind, startup::Scope);
 // spectra.load
 filled! {
     hostload::Report {
-        verdict, reason, exit_code, load1, load_limit, cpus, available_gb, min_free_gb, backoff_free_gb, cause, top_cpu,
-        top_rss, families, dirs, unknown, devices, spotlight, notes, cpu_window_ms, cpu_basis, elapsed_ms, process_count,
-        cgroup, effective_cpus, effective_available_bytes, cgroup_cpu,
+        verdict, reason, exit_code, load1, load_limit, cpus, available_gb, min_free_gb, backoff_free_gb, min_free_disk_gb,
+        backoff_free_disk_gb, disk_path, disk_free_bytes, cause, top_cpu, top_rss, families, dirs, unknown, devices,
+        spotlight, notes, cpu_window_ms, cpu_basis, host_cpu_pct, host_cpu_window_ms, elapsed_ms, process_count, cgroup,
+        effective_cpus, effective_available_bytes, cgroup_cpu,
     }
     hostload::Cause { kind, detail, cpu_pct, root, worktree, runner, repo }
     hostload::ProcRow { pid, command, cpu_pct, rss_kib, cwd, dir }
