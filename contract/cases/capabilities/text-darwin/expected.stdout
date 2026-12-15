@@ -4,7 +4,7 @@ NAME             OUTPUT  RESULT SCHEMA               ARGV
 version          text    -                           version
 inspect          json    spectra.inspect v1          --json <app_path>...
 snapshot         json    spectra.snapshot v1         snapshot --json [--no-apps]
-load             json    spectra.load v1             load --json [--top <n>] [--root <dir>]... [--max-load-per-cpu <x>] [--min-free-gb <gib>] [--backoff-free-gb <gib>] [--sample <duration>]
+load             json    spectra.load v1             load --json [--top <n>] [--root <dir>]... [--max-load-per-cpu <x>] [--min-free-gb <gib>] [--backoff-free-gb <gib>] [--path <dir>] [--min-free-disk-gb <gib>] [--backoff-free-disk-gb <gib>] [--sample <duration>]
 orphans          json    spectra.orphans v1          orphans --json [--root <dir>]... [--min-age <duration>]
 owner            json    spectra.owner v1            owner --json [--timeout <duration>] <target>
 owner.under      json    spectra.owner.under v1      owner --under --json [--timeout <duration>] <dir>...

@@ -8,6 +8,8 @@
   "available_gb": 2,
   "min_free_gb": 8,
   "backoff_free_gb": 4,
+  "min_free_disk_gb": 0,
+  "backoff_free_disk_gb": 0,
   "cause": {
     "kind": "ci-runner",
     "detail": "CI runner (GitHub Actions) work in /home/user/actions-runner/_work/app/app leads the CPU table; top process swift-frontend (pid 201)",
