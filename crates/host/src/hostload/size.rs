@@ -12,7 +12,7 @@ use spectra_base::fs::OsFs;
 
 use super::source::RootSize;
 use crate::diskusage;
-use crate::hostcpu::{self, Ticks};
+use crate::hostcpu::Ticks;
 
 /// How long one root is walked, so a huge worktree cannot stall the load check.
 pub const ROOT_SIZE_BOUND: Duration = Duration::from_secs(3);
@@ -58,7 +58,7 @@ pub fn disk_free_bytes(path: &str) -> Result<u64, String> {
 pub fn host_cpu_ticks() -> Option<Ticks> {
     #[cfg(target_os = "macos")]
     {
-        spectra_sys::darwin::host_cpu_load_ticks().ok().map(hostcpu::from_mach)
+        spectra_sys::darwin::host_cpu_load_ticks().ok().map(crate::hostcpu::from_mach)
     }
     #[cfg(not(target_os = "macos"))]
     {
