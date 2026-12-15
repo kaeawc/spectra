@@ -1,9 +1,11 @@
 use std::collections::BTreeMap;
 
 use spectra_intel::{Dataset, category};
+use spectra_store::snapshot::Snapshot;
 
 use super::*;
 use crate::rules::cel_env::{Activation, compile, eval_bool};
+use crate::rules::snapshot_activation;
 
 const TRACKERS: &str = r#"[
 {"id":1,"name":"Ads One","categories":["Advertisement"],"website":"","code_signature":"com.adsone.","network_signature":"adsone\\.example","creation_date":"2020-01-01"},
@@ -47,6 +49,21 @@ fn contacts_at_least_counts_ad_networks() {
 }
 
 #[test]
+fn embedded_dataset_advertisement_hosts_are_distinct() {
+    let hosts = ["appboy.com", "flurry.com", "mopub.com", "comscore.com", "applovin.com"];
+    let d = Dataset::embedded();
+    let summary = d.summarize(hosts.iter().copied(), std::iter::empty::<&str>());
+    let names: Vec<&str> = summary.trackers.iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(summary.count(category::ADVERTISEMENT), hosts.len(), "trackers: {names:?}");
+    assert_eq!(summary.trackers.len(), hosts.len(), "trackers: {names:?}");
+    for host in hosts {
+        let found = d.trackers_for_domain(host);
+        assert_eq!(found.len(), 1, "{host}: {:?}", found.iter().map(|t| &t.name).collect::<Vec<_>>());
+        assert!(found[0].has_category(category::ADVERTISEMENT), "{host}: {:?}", found[0].categories);
+    }
+}
+
+#[test]
 fn a_cel_match_reads_the_facts() {
     let d = dataset();
     let facts = tracker_facts(&d, ["adsone.example", "adstwo.example"], []);
@@ -56,6 +73,48 @@ fn a_cel_match_reads_the_facts() {
     };
     let item = Data::Map([("trackers".to_string(), facts)].into_iter().collect(), "interface {}");
     assert_eq!(eval_bool(&m, &Activation::new(&BTreeMap::new()), Some(&item)), Some(true));
+}
+
+fn projected_trackers(app: &Data) -> BTreeMap<String, Data> {
+    let Data::Map(m, _) = app else { panic!("app projection: {app:?}") };
+    let Some(Data::Map(trackers, _)) = m.get("trackers") else { panic!("app.trackers missing: {m:?}") };
+    trackers.clone()
+}
+
+#[test]
+fn snapshot_activation_projects_trackers_per_app() {
+    // `appboy.com` is Braze in the embedded dataset (Advertisement; see
+    // `embedded_dataset_advertisement_hosts_are_distinct`).
+    let tracked = spectra_macos::detect::Result {
+        network_endpoints: Some(vec!["appboy.com".to_string()]),
+        ..spectra_macos::detect::Result::default()
+    };
+    let plain = spectra_macos::detect::Result::default();
+    let s = Snapshot { apps: Some(vec![tracked, plain]), ..Snapshot::default() };
+    let act = snapshot_activation(&s);
+    let Some(Data::List(apps, _)) = act.get("apps") else { panic!("apps projection: {:?}", act.get("apps")) };
+    assert_eq!(apps.len(), 2);
+    let version = Dataset::embedded().version().to_string();
+
+    let trackers = projected_trackers(&apps[0]);
+    assert_eq!(trackers["count"], Data::Int(1));
+    let Data::Map(categories, _) = &trackers["categories"] else { panic!("categories: {:?}", trackers["categories"]) };
+    assert_eq!(categories["Advertisement"], Data::Int(1));
+    assert_eq!(trackers["dataset_version"], Data::str(&version));
+
+    let trackers = projected_trackers(&apps[1]);
+    assert_eq!(trackers["count"], Data::Int(0));
+    assert_eq!(trackers["names"], Data::List(Vec::new(), "string"));
+    let Data::Map(categories, _) = &trackers["categories"] else { panic!("categories: {:?}", trackers["categories"]) };
+    assert_eq!(categories["Advertisement"], Data::Int(0));
+    assert_eq!(trackers["dataset_version"], Data::str(&version));
+
+    let m = match compile(r#"item.trackers.categories["Advertisement"] >= 1"#) {
+        Ok(m) => m,
+        Err(e) => panic!("compile: {e}"),
+    };
+    assert_eq!(eval_bool(&m, &Activation::new(&BTreeMap::new()), Some(&apps[0])), Some(true));
+    assert_eq!(eval_bool(&m, &Activation::new(&BTreeMap::new()), Some(&apps[1])), Some(false));
 }
 
 #[test]

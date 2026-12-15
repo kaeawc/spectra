@@ -5,6 +5,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use spectra_base::fs::{Fs, OsFs, RootedFs};
 use spectra_host::storagestate::{AREA_CORE_SIMULATOR, AREA_DERIVED_DATA, AREA_XCODE_ARCHIVES};
+use spectra_intel::Dataset;
 use spectra_store::snapshot::Snapshot;
 
 use super::{builtin, empty_seams, fixture_dir, run, seams_with, snap};
@@ -607,6 +608,40 @@ fn gatekeeper_rejected_no_fire_on_inference() {
     assert!(f.is_empty());
 }
 
+#[test]
+fn app_many_trackers_fires() {
+    // Each host is a distinct Advertisement tracker in the embedded dataset:
+    // Braze, Flurry, Twitter MoPub, ComScore and AppLovin.
+    let s = apps(json!([{"Path": "/Applications/Tracked.app", "NetworkEndpoints":
+        ["appboy.com", "flurry.com", "mopub.com", "comscore.com", "applovin.com"]}]));
+    let f = run("app-many-trackers", &s);
+    assert_eq!(f.len(), 1);
+    assert_eq!(f[0].rule_id, "app-many-trackers");
+    assert_eq!(f[0].severity, Severity::Info);
+    assert_eq!(f[0].subject, "Tracked");
+    assert!(f[0].message.contains("Tracked"), "{}", f[0].message);
+    assert!(f[0].message.contains("5 Advertisement"), "{}", f[0].message);
+    for want in ["Braze", "Flurry", "Twitter MoPub", "ComScore", "AppLovin"] {
+        assert!(f[0].message.contains(want), "{} missing {want}", f[0].message);
+    }
+    assert!(f[0].message.contains(Dataset::embedded().version()), "{}", f[0].message);
+    assert!(f[0].fix.contains("privacy settings"), "{}", f[0].fix);
+}
+
+#[test]
+fn app_many_trackers_no_fire_below_threshold() {
+    let s = apps(json!([{"Path": "/Applications/Quiet.app", "NetworkEndpoints":
+        ["appboy.com", "flurry.com", "mopub.com"]}]));
+    assert!(run("app-many-trackers", &s).is_empty());
+}
+
+#[test]
+fn app_many_trackers_no_fire_without_endpoints() {
+    assert!(run("app-many-trackers", &apps(json!([{"Path": "/Applications/Plain.app"}]))).is_empty());
+    let s = apps(json!([{"Path": "/Applications/Empty.app", "NetworkEndpoints": []}]));
+    assert!(run("app-many-trackers", &s).is_empty());
+}
+
 fn brew(formulae: Value) -> Snapshot {
     base(json!({"toolchains": {"brew": {"formulae": formulae}}}))
 }
@@ -648,7 +683,7 @@ fn brew_stale_pinned_multiple() {
 #[test]
 fn v1_catalog_contains_expected_rules() {
     let catalog = builtins(&empty_seams());
-    assert_eq!(catalog.len(), 42);
+    assert_eq!(catalog.len(), 43);
     for want in [
         "brew-deprecated-formula",
         "brew-stale-pinned",
@@ -670,6 +705,7 @@ fn v1_catalog_contains_expected_rules() {
         "jvm-native-memory-growth",
         "network.proxy_configured",
         "network.hosts_override",
+        "app-many-trackers",
     ] {
         assert!(catalog.iter().any(|r| r.id == want), "V1 catalog missing {want}");
     }

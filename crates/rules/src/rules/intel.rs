@@ -2,10 +2,10 @@
 //! talks to 4 ad networks", from the hostnames an app contacts and, for an Android APK, the class
 //! names it ships.
 //!
-//! Not yet called by a shipped rule or projected into the CEL activation: the snapshot records no
-//! per-app hostnames or classes, so wiring it in waits on where those come from. Once they exist,
-//! the projection can put [`tracker_facts`] under an app (`item.trackers`), and a YAML rule can
-//! match `item.trackers.categories["Advertisement"] >= 4`.
+//! Projected into the CEL activation as `item.trackers` per app from its `network_endpoints`
+//! (see `projection::project_app`), so a YAML rule can match
+//! `item.trackers.categories["Advertisement"] >= 4`. The shipped `app-many-trackers` rule uses
+//! the same facts. Class names stay empty: there is no APK reader yet.
 
 use std::collections::BTreeMap;
 
