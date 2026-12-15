@@ -103,6 +103,11 @@ pub fn annotate(method: &str, version: &str, result: &RawValue) -> Box<RawValue>
     let (Some(shape), Some(body)) = (shape(method), result.get().strip_prefix('{').and_then(|r| r.strip_suffix('}'))) else {
         return result.to_owned();
     };
+    // A result that already carries its `resultType` (a task creation) keeps it: appending
+    // another would corrupt the result with a duplicate member.
+    if object(result.get()).is_some_and(|m| m.contains_key("resultType")) {
+        return result.to_owned();
+    }
     let meta = format!(
         r#""_meta":{{"io.modelcontextprotocol/serverInfo":{{"name":"spectra-mcp","version":{}}}}}"#,
         wire::json_string(version, true)
@@ -123,10 +128,14 @@ pub fn with_result_type(result: &RawValue) -> Box<RawValue> {
     RawValue::from_string(format!(r#"{body}{sep}"resultType":"complete"}}"#)).unwrap_or_else(|_| result.to_owned())
 }
 
-/// The result of `server/discover`: what the server serves.
+/// The result of `server/discover`: what the server serves. The capabilities are
+/// [`CAPABILITIES`] plus the Tasks extension, which only discovery advertises (sessionful
+/// negotiation tops out where the extension is not defined).
 pub fn discover() -> Box<RawValue> {
     let versions: Vec<String> = SERVED_VERSIONS.iter().map(|v| wire::json_string(v, false)).collect();
-    let body = format!(r#"{{"ttlMs":0,"cacheScope":"public","supportedVersions":[{}],"capabilities":{CAPABILITIES}}}"#, versions.join(","));
+    let caps = CAPABILITIES.strip_suffix('}').unwrap_or(CAPABILITIES);
+    let capabilities = format!("{caps},\"extensions\":{{\"io.modelcontextprotocol/tasks\":{{}}}}}}");
+    let body = format!(r#"{{"ttlMs":0,"cacheScope":"public","supportedVersions":[{}],"capabilities":{capabilities}}}"#, versions.join(","));
     RawValue::from_string(body).unwrap_or_else(|_| crate::result::empty_object())
 }
 

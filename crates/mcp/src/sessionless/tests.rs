@@ -79,3 +79,11 @@ fn a_legacy_session_that_asked_for_the_new_revision_gets_result_type_last() {
     );
     assert_eq!(with_result_type(&raw("{}")).get(), r#"{"resultType":"complete"}"#);
 }
+
+#[test]
+fn discover_advertises_the_tasks_extension_and_initialize_does_not() {
+    let body = discover().get().to_string();
+    assert!(body.contains(r#""extensions":{"io.modelcontextprotocol/tasks":{}}"#), "{body}");
+    // The sessionful capabilities stay unchanged (initialize tops out at a revision without the extension).
+    assert!(!CAPABILITIES.contains("extensions"), "{CAPABILITIES}");
+}

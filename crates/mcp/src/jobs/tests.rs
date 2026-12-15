@@ -329,6 +329,31 @@ fn job_ids_are_unguessable() {
 }
 
 #[test]
+fn snapshot_peeks_without_consuming() {
+    let st = store(JobConfig::default());
+    let b = Arc::new(Blocking::default());
+    let rec = start(&st, b.handler());
+    // While working, a snapshot is a record with no result (where `result()` errors), and
+    // taking it leaves the job untouched.
+    let (working, stored) = st.snapshot(1, &rec.job_id).expect("snapshot");
+    assert_eq!((working.status, working.result_available, stored.is_none()), (JobStatus::Working, false, true));
+    assert_eq!(st.snapshot(2, &rec.job_id).expect_err("other owner"), UNKNOWN_JOB);
+    b.release.cancel();
+    wait_for("completion", || status(&st, &rec.job_id).status == JobStatus::Completed);
+    let (done, stored) = st.snapshot(1, &rec.job_id).expect("snapshot");
+    assert!(done.result_available);
+    assert_eq!(stored.expect("stored result").text(), status_text());
+    // Peeking again, and `result()` itself, still find the result.
+    assert!(st.snapshot(1, &rec.job_id).expect("again").1.is_some());
+    assert!(st.result(1, &rec.job_id).expect("result").text().contains("\"ok\""));
+    st.close();
+}
+
+fn status_text() -> String {
+    tool_text(&BTreeMap::from([("ok", "yes")])).text()
+}
+
+#[test]
 fn records_serialize_as_go() {
     let clk = Arc::new(FakeClock::new(now()));
     let st = store(JobConfig { clock: clk, ids: Arc::new(spectra_base::idgen::Sequence::new("job")), ..JobConfig::default() });
