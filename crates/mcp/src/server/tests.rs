@@ -463,3 +463,161 @@ fn job_cancel_kills_the_command_under_a_job() {
     wait_for("the command to be killed", || runner.killed() == [cmd.clone()]);
     w.close().expect("clean end");
 }
+
+/// A client request that declares the Tasks extension in its per-request `_meta`.
+const TASKS_META: &str = r#""_meta":{"io.modelcontextprotocol/clientCapabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}}}}"#;
+
+impl Wire {
+    fn call_declared(&mut self, id: &str, tool: &str, args: &str) {
+        self.send(&format!(
+            r#"{{"jsonrpc":"2.0","id":"{id}","method":"tools/call","params":{{"name":"{tool}","arguments":{args},{TASKS_META}}}}}"#
+        ));
+    }
+
+    fn task_call(&mut self, id: &str, method: &str, task_id: &str, declared: bool) {
+        let meta = if declared { format!(",{TASKS_META}") } else { String::new() };
+        self.send(&format!(r#"{{"jsonrpc":"2.0","id":"{id}","method":"{method}","params":{{"taskId":"{task_id}"{meta}}}}}"#));
+    }
+}
+
+#[test]
+fn a_declaring_tools_call_returns_a_task_and_get_inlines_its_result() {
+    let gate = Arc::new(Gate::default());
+    let mut reg = Registry::new();
+    reg.register_job("spawns", gate.handler(), |_| Ok(String::new())).expect("register");
+    let mut w = start(reg, test_config());
+    w.call_declared("create", "spawns", "{}");
+    let created = w.reply("create");
+    assert_eq!(created["result"]["resultType"], "task");
+    assert_eq!(created["result"]["status"], "working");
+    let id = created["result"]["taskId"].as_str().expect("task id").to_string();
+    assert!(!id.is_empty());
+    // Task fields only: job-only fields stay out of the Task object.
+    for job_field in ["tool", "operation", "resultAvailable", "progress", "expiresAt"] {
+        assert!(created["result"].get(job_field).is_none(), "{job_field} leaked: {created}");
+    }
+    wait_for("the tool to start", || gate.started.load(Ordering::SeqCst) == 1);
+    w.task_call("working", "tasks/get", &id, true);
+    let working = w.reply("working");
+    assert_eq!(working["result"]["resultType"], "complete");
+    assert_eq!(working["result"]["status"], "working");
+    assert!(working["result"].get("result").is_none(), "no result while working: {working}");
+    gate.release.cancel();
+    let done = loop {
+        w.task_call("poll", "tasks/get", &id, true);
+        let r = w.reply("poll");
+        if r["result"]["status"] != "working" {
+            break r;
+        }
+    };
+    assert_eq!(done["result"]["resultType"], "complete");
+    assert_eq!(done["result"]["status"], "completed");
+    assert_eq!(done["result"]["result"]["structuredContent"], serde_json::json!({"summary": "released"}));
+    assert!(done["result"]["result"].get("isError").is_none(), "successful results omit isError: {done}");
+    // The same session's job_result still has the result and agrees with the inlined one.
+    w.call("legacy", "job_result", &format!(r#"{{"job_id":"{id}"}}"#));
+    assert_eq!(done["result"]["result"], w.reply("legacy")["result"]);
+    w.close().expect("clean end");
+}
+
+#[test]
+fn tasks_methods_require_the_declaring_client() {
+    let mut w = start(Registry::new(), test_config());
+    for (id, method) in [("get", "tasks/get"), ("cancel", "tasks/cancel"), ("update", "tasks/update")] {
+        w.task_call(id, method, "t", false);
+        let r = w.reply(id);
+        assert_eq!(r["error"]["code"], -32021, "{method}: {r}");
+        assert_eq!(r["error"]["message"], "Missing required client capability");
+        assert_eq!(
+            r["error"]["data"],
+            serde_json::json!({"requiredCapabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}}}}),
+            "{method}"
+        );
+    }
+    w.close().expect("clean end");
+}
+
+#[test]
+fn tasks_unknown_ids_and_tasks_result() {
+    let mut w = start(Registry::new(), test_config());
+    for (id, method) in [("get", "tasks/get"), ("cancel", "tasks/cancel"), ("update", "tasks/update")] {
+        w.task_call(id, method, "no-such-task", true);
+        let r = w.reply(id);
+        assert_eq!(r["error"]["code"], -32602, "{method}: {r}");
+        assert!(r["error"]["message"].as_str().unwrap_or("").contains("unknown task"), "{method}: {r}");
+    }
+    // tasks/result is removed by the 2026-07-28 extension: -32601, even when declared.
+    w.task_call("result", "tasks/result", "any", true);
+    assert_eq!(w.reply("result")["error"]["code"], -32601);
+    w.close().expect("clean end");
+}
+
+#[test]
+fn tasks_cancel_acks_and_the_poll_then_reports_cancelled() {
+    let gate = Arc::new(Gate::default());
+    let mut reg = Registry::new();
+    reg.register_job("spawns", gate.handler(), |_| Ok(String::new())).expect("register");
+    let mut w = start(reg, test_config());
+    w.call_declared("create", "spawns", "{}");
+    let id = w.reply("create")["result"]["taskId"].as_str().expect("task id").to_string();
+    wait_for("the tool to start", || gate.started.load(Ordering::SeqCst) == 1);
+    w.task_call("cancel", "tasks/cancel", &id, true);
+    assert_eq!(w.reply("cancel")["result"], serde_json::json!({"resultType": "complete"}));
+    let done = loop {
+        w.task_call("poll", "tasks/get", &id, true);
+        let r = w.reply("poll");
+        if r["result"]["status"] != "working" {
+            break r;
+        }
+    };
+    assert_eq!(done["result"]["status"], "cancelled");
+    assert_eq!(done["result"]["statusMessage"], "cancelled by the client");
+    // Cancelling a terminal task still acks; update on a known task acks.
+    w.task_call("again", "tasks/cancel", &id, true);
+    assert_eq!(w.reply("again")["result"], serde_json::json!({"resultType": "complete"}));
+    w.send(&format!(
+        r#"{{"jsonrpc":"2.0","id":"upd","method":"tasks/update","params":{{"taskId":"{id}","inputResponses":{{}},{TASKS_META}}}}}"#
+    ));
+    assert_eq!(w.reply("upd")["result"], serde_json::json!({"resultType": "complete"}));
+    w.close().expect("clean end");
+}
+
+#[test]
+fn a_declared_tools_call_whose_validation_fails_is_a_tool_error_not_a_task() {
+    let mut reg = Registry::new();
+    reg.register_job("process", quick("p"), |args| {
+        if args.is_some_and(|a| a.get().contains("\"sample\"")) {
+            Ok("sample".to_string())
+        } else {
+            Err(crate::result::tool_error("job_start wraps process only for operation sample, not \"list\""))
+        }
+    })
+    .expect("register");
+    let mut w = start(reg, test_config());
+    w.call_declared("bad", "process", r#"{"operation":"list"}"#);
+    let r = w.reply("bad");
+    assert_eq!(r["result"]["isError"], true);
+    assert_eq!(r["result"]["content"][0]["text"], "job_start wraps process only for operation sample, not \"list\"");
+    assert!(r["result"].get("taskId").is_none(), "no task was created: {r}");
+    w.call("jobs", "job_list", "{}");
+    assert_eq!(w.text("jobs"), "{\n  \"jobs\": []\n}");
+    // An unported wrapped tool answers the same not-yet-ported tool error as a direct call.
+    w.call_declared("unported", "load", "{}");
+    let u = w.reply("unported");
+    assert_eq!(u["result"]["isError"], true);
+    assert!(u["result"].get("taskId").is_none(), "{u}");
+    w.close().expect("clean end");
+}
+
+#[test]
+fn a_non_declared_tools_call_on_a_wrapped_tool_stays_a_direct_call() {
+    let mut reg = Registry::new();
+    reg.register_job("load", quick("loaded <ok>"), |_| Ok(String::new())).expect("register");
+    let mut w = start(reg, test_config());
+    w.call("direct", "load", "{}");
+    let r = w.reply("direct");
+    assert_eq!(r["result"]["structuredContent"], serde_json::json!({"summary": "loaded <ok>"}));
+    assert!(r["result"].get("resultType").is_none(), "{r}");
+    assert!(r["result"].get("taskId").is_none(), "{r}");
+    w.close().expect("clean end");
+}

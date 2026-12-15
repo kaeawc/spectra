@@ -420,6 +420,14 @@ impl JobStore {
         }
     }
 
+    /// A job's record and stored result, taken together and without consuming the result:
+    /// `result()` errors while the job still works, which task polling must not.
+    pub fn snapshot(&self, owner: Owner, id: &str) -> Result<(JobRecord, Option<ToolResult>), String> {
+        let mut st = lock(&self.state);
+        let j = self.lookup(&mut st, owner, id)?;
+        Ok((self.record(j), j.result.clone()))
+    }
+
     /// Stops a working job: it is cancelled at once and its tool's context ends; a queued job
     /// never runs.
     pub fn cancel(&self, owner: Owner, id: &str) -> Result<JobRecord, String> {

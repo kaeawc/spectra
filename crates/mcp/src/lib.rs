@@ -30,6 +30,7 @@ pub mod result;
 pub mod server;
 pub mod sessionless;
 pub mod surface;
+mod tasks;
 pub mod tools;
 pub mod wire;
 

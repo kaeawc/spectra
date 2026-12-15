@@ -28,6 +28,7 @@ use crate::registry::Registry;
 use crate::result::{empty_object, encode_call_result, raw};
 use crate::sessionless;
 use crate::surface::{self, CAPABILITIES};
+use crate::tasks;
 use crate::wire::{self, CODE_INVALID_PARAMS, CODE_INVALID_REQUEST, CODE_METHOD_NOT_FOUND, Id, Message, Request, RpcError, kind, quote};
 
 /// Go's `defaultEOFWait`.
@@ -248,6 +249,9 @@ fn method_info(method: &str) -> Option<MethodInfo> {
         "prompts/get" => (false, false, "GetPromptParams"),
         "tools/list" => (false, true, "ListToolsParams"),
         "tools/call" => (false, false, "CallToolParamsRaw"),
+        "tasks/get" => (false, false, "GetTaskParams"),
+        "tasks/cancel" => (false, false, "CancelTaskParams"),
+        "tasks/update" => (false, false, "UpdateTaskParams"),
         "resources/list" => (false, true, "ListResourcesParams"),
         "resources/templates/list" => (false, true, "ListResourceTemplatesParams"),
         "resources/read" => (false, false, "ReadResourceParams"),
@@ -322,6 +326,19 @@ fn string_member(method: &str, go_type: &str, raw: &str, key: &str) -> Result<Op
             ),
         )),
     }
+}
+
+/// Whether the request declares the Tasks extension: its `_meta` client capabilities carry
+/// `extensions` with the extension's key. The declaration is per request; malformed or absent
+/// `_meta` never declares it.
+fn declares_tasks(params: Option<&RawValue>) -> bool {
+    let Some(p) = params else { return false };
+    let Some(meta) = members(p.get()).into_iter().rev().find(|m| m.0 == "_meta").map(|m| m.2) else { return false };
+    let Some(caps) = members(meta).into_iter().rev().find(|m| m.0 == "io.modelcontextprotocol/clientCapabilities").map(|m| m.2) else {
+        return false;
+    };
+    let Some(extensions) = members(caps).into_iter().rev().find(|m| m.0 == "extensions").map(|m| m.2) else { return false };
+    members(extensions).iter().any(|m| m.0 == tasks::EXTENSION)
 }
 
 impl Session {
@@ -489,6 +506,9 @@ impl Session {
             }
             return None;
         }
+        if matches!(method, "tasks/get" | "tasks/cancel" | "tasks/update") && !declares_tasks(req.params.as_deref()) {
+            return Some(Err(tasks::missing_capability()));
+        }
         let params = match self.params(method, &info, req.params.as_deref()) {
             Ok(p) => p,
             Err(e) => return Some(Err(e)),
@@ -502,6 +522,7 @@ impl Session {
                 let id = req.id.clone()?;
                 self.call_tool(id, params, sessionless)
             }
+            "tasks/get" | "tasks/cancel" | "tasks/update" => self.task_call(method, params),
             "resources/list"
             | "resources/templates/list"
             | "resources/read"
@@ -577,6 +598,24 @@ impl Session {
         Ok(raw(result.into_bytes()))
     }
 
+    /// A `tasks/*` call: the caller already declared the extension (checked in `dispatch`), so
+    /// this decodes `taskId` and answers from the job store under the session's owner.
+    fn task_call(&self, method: &str, params: Option<&RawValue>) -> Option<Reply> {
+        let go_type = method_info(method).map_or("", |i| i.go_type);
+        let raw = params.map_or("{}", RawValue::get);
+        let task_id = match string_member(method, go_type, raw, "taskId") {
+            Ok(Some(id)) if !id.is_empty() => id,
+            Ok(_) => return Some(Err(RpcError::new(CODE_INVALID_PARAMS, "invalid params: missing required 'taskId' field"))),
+            Err(e) => return Some(Err(e)),
+        };
+        let reply = match method {
+            "tasks/get" => tasks::get(&self.jobs, self.owner, &task_id),
+            "tasks/cancel" => tasks::cancel(&self.jobs, self.owner, &task_id),
+            _ => tasks::update(&self.jobs, self.owner, &task_id),
+        };
+        Some(reply)
+    }
+
     fn call_tool(self: &Arc<Self>, id: Id, params: Option<&RawValue>, sessionless: bool) -> Option<Reply> {
         let p = params.map(RawValue::get).unwrap_or("{}");
         let name = match string_member("tools/call", "CallToolParamsRaw", p, "name") {
@@ -588,6 +627,20 @@ impl Session {
         }
         let args: Option<Box<RawValue>> =
             members(p).into_iter().rev().find(|m| m.0 == "arguments").and_then(|m| RawValue::from_string(m.2.to_string()).ok());
+        // A declaring client calling a job-wrapped tool gets a task instead of a result: the
+        // job registers synchronously (its checks mirroring `job_start`), so the reply can be
+        // the creation result at once. A failed check is a normal tool-error result, no task.
+        if declares_tasks(params) && surface::JOB_WRAPPED_TOOLS.contains(&name.as_str()) {
+            return Some(match tasks::start(&self.jobs, &self.registry, &Cancel::new(), self.owner, &name, args) {
+                Ok(rec) => Ok(tasks::create_result(&rec)),
+                Err(res) => {
+                    let encoded = encode_call_result(&res);
+                    // Sessionless annotation happens in `handle`; a legacy session that asked
+                    // for 2026-07-28 gets its `resultType` here, as the threaded path adds it.
+                    Ok(if sessionless || !self.multi_round_trip() { encoded } else { sessionless::with_result_type(&encoded) })
+                }
+            });
+        }
         let cancel = Cancel::new();
         lock(&self.calls).insert(id.clone(), cancel.clone());
         let progress = self.progress_reporter(p);

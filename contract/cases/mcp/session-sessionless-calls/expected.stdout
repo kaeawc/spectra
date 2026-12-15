@@ -1,7 +1,7 @@
 {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"spectra-mcp","version":"dev"}},"ttlMs":0,"cacheScope":"public","tools":"$surface"}}
 {"jsonrpc":"2.0","id":2,"result":{"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"spectra-mcp","version":"dev"}},"content":[{"type":"text","text":"{\n  \"jobs\": []\n}"}],"structuredContent":{"jobs":[]},"resultType":"complete"}}
 {"jsonrpc":"2.0","id":3,"result":{"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"spectra-mcp","version":"dev"}},"content":[{"type":"text","text":"unknown job_id (jobs are visible only to the session that started them, and expire after their ttl)"}],"isError":true,"resultType":"complete"}}
-{"jsonrpc":"2.0","id":4,"result":{"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"spectra-mcp","version":"dev"}},"ttlMs":0,"cacheScope":"public","supportedVersions":["2026-07-28","2025-11-25","2025-06-18","2025-03-26","2024-11-05"],"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{}}}}
+{"jsonrpc":"2.0","id":4,"result":{"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"spectra-mcp","version":"dev"}},"ttlMs":0,"cacheScope":"public","supportedVersions":["2026-07-28","2025-11-25","2025-06-18","2025-03-26","2024-11-05"],"capabilities":{"completions":{},"prompts":{},"resources":{"subscribe":true},"tools":{},"extensions":{"io.modelcontextprotocol/tasks":{}}}}}
 {"jsonrpc":"2.0","id":5,"result":{"ttlMs":0,"cacheScope":"public","tools":"$surface"}}
 {"jsonrpc":"2.0","id":6,"result":{}}
 {"jsonrpc":"2.0","id":0,"error":{"code":0,"message":"duplicate \"initialize\" received"}}
