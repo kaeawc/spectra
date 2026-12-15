@@ -11,7 +11,7 @@ mod exec;
 pub mod fs;
 mod launchctl;
 mod manage;
-mod token;
+pub(crate) mod token;
 #[cfg(spectra_vm_test)]
 mod vmtest;
 
@@ -60,10 +60,10 @@ const MAX_PLIST_BYTES: i64 = 1 << 20;
 const MAX_LABEL_SCAN: u64 = 64 << 20;
 const MAX_BTM_OUTPUT: usize = 16 << 20;
 const MAX_LABEL_LEN: usize = 200;
-const TOKEN_BYTES: usize = 16;
-const TOKEN_TTL: Duration = Duration::from_secs(60);
-const MAX_LIVE_TOKENS: usize = 4;
-const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
+pub(crate) const TOKEN_BYTES: usize = 16;
+pub(crate) const TOKEN_TTL: Duration = Duration::from_secs(60);
+pub(crate) const MAX_LIVE_TOKENS: usize = 4;
+pub(crate) const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Refusal reasons, as in the design's failure-mode table.
 pub mod reason {
@@ -503,7 +503,7 @@ fn manual_commands(action: &str, label: &str) -> Vec<String> {
 }
 
 /// Go's `strings.TrimSpace(stderr + "\n" + stdout)`.
-fn join_output(r: &Output) -> String {
+pub(crate) fn join_output(r: &Output) -> String {
     format!("{}\n{}", String::from_utf8_lossy(&r.stderr), String::from_utf8_lossy(&r.stdout)).trim().to_string()
 }
 

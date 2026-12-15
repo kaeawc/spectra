@@ -53,6 +53,8 @@ On Linux the items are systemd service and timer units with an [Install]
 section, from systemctl list-unit-files and show (system and --user
 managers). disable and enable run systemctl --user disable|enable --now on a
 user unit; a system unit is refused with the sudo systemctl command to run.
+With --scope system the privileged helper changes a system unit instead,
+after the same checks and confirmation.
 
 Exit codes: 0 ok, 1 error (or the re-read state does not match the change),
 2 usage, 3 refused.
@@ -188,8 +190,9 @@ fn run_change(cli: &mut Cli<'_>, verb: &str, args: &[String]) -> i32 {
         fs.usage(cli.stderr);
         return EXIT_USAGE;
     }
-    if scope.get() == "system" && cli.ctx.os.resolve() != Kind::Linux {
-        return system::run(cli, &system::Request { verb, label: &label, as_json: as_json.get(), yes: yes.get() });
+    if scope.get() == "system" {
+        let systemd = cli.ctx.os.resolve() == Kind::Linux;
+        return system::run(cli, &system::Request { verb, label: &label, as_json: as_json.get(), yes: yes.get(), systemd });
     }
     let (res, err) = change(cli.ctx, verb == "enable", &label, &scope.get());
     if as_json.get() {

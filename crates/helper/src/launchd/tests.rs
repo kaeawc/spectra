@@ -67,12 +67,15 @@ fn the_method_allowlist_is_exact() {
             "helper.net_capture.stop",
             "helper.powermetrics.sample",
             "helper.process.tree",
+            "helper.systemd.system.disable",
+            "helper.systemd.system.enable",
+            "helper.systemd.system.prepare",
             "helper.tcc.system.query",
         ]
     );
 }
 
-// Go: TestLaunchdMethodsNotExposedElsewhere: the mutation methods are reachable only from the
+// Go: TestLaunchdMethodsNotExposedElsewhere: the mutation methods (and the systemd ones) are reachable only from the
 // local CLI; no MCP or per-user daemon code names them.
 #[test]
 #[allow(clippy::disallowed_methods)] // reads the workspace's own sources
@@ -85,7 +88,8 @@ fn launchd_methods_are_not_exposed_elsewhere() {
                 walk(&p, hits);
             } else if p.extension().is_some_and(|x| x == "rs") {
                 let s = std::fs::read_to_string(&p).unwrap_or_default();
-                if s.contains("helper.launchd") || s.contains("launchd_system_") || s.contains("METHOD_LAUNCHD") {
+                let names = ["helper.launchd", "launchd_system_", "METHOD_LAUNCHD", "helper.systemd", "systemd_system_", "METHOD_SYSTEMD"];
+                if names.iter().any(|n| s.contains(n)) {
                     hits.push(p.display().to_string());
                 }
             }

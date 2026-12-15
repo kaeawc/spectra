@@ -6,7 +6,7 @@ A local diagnostic tool for macOS that combines deep static inspection of
 installed apps with live process state and JVM toolchain awareness.
 
 ```bash
-git clone https://github.com/kaeawc/spectra.git
+git clone https://github.com/tinkworks/spectra.git
 cd spectra
 make build
 ./spectra /Applications/Slack.app
@@ -63,7 +63,7 @@ Prebuilt binaries for macOS (arm64, amd64) and Linux (amd64, arm64), with
 SHA-256 verification:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/install.sh | sh
 ```
 
 Pin a release with `sh -s -- --version vX.Y.Z`; in GitHub Actions the bin
@@ -78,7 +78,7 @@ bare amd64 or arm64 VM with no GUI. A setup script or VM snapshot can install
 them without prompts:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/install.sh \
+curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/install.sh \
   | sh -s -- --version v0.1.1 --prefix /usr/local   # or the default ~/.local, then add ~/.local/bin to PATH
 spectra version && spectra-mcp --version
 ```

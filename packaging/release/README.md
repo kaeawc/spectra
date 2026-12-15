@@ -40,13 +40,13 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    With `gh`:
 
    ```bash
-   gh api -X PUT repos/kaeawc/spectra/environments/release \
+   gh api -X PUT repos/tinkworks/spectra/environments/release \
      -F 'deployment_branch_policy[protected_branches]=false' \
      -F 'deployment_branch_policy[custom_branch_policies]=true'
-   gh api -X POST repos/kaeawc/spectra/environments/release/deployment-branch-policies \
+   gh api -X POST repos/tinkworks/spectra/environments/release/deployment-branch-policies \
      -f name='v*' -f type=tag
    gh secret set SPECTRA_RELEASE_ED25519_KEY --env release \
-     -R kaeawc/spectra < ~/spectra-release.key
+     -R tinkworks/spectra < ~/spectra-release.key
    ```
 
 4. **Protect `v*` tags with a ruleset** (Settings, Rules, Rulesets, New tag
@@ -66,7 +66,7 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    gh repo deploy-key add ~/spectra-tap-deploy-key.pub -R kaeawc/homebrew-tap \
      --allow-write --title 'spectra release workflow'
    gh secret set HOMEBREW_TAP_DEPLOY_KEY --env release \
-     -R kaeawc/spectra < ~/spectra-tap-deploy-key
+     -R tinkworks/spectra < ~/spectra-tap-deploy-key
    rm ~/spectra-tap-deploy-key ~/spectra-tap-deploy-key.pub
    ```
 
@@ -96,12 +96,12 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    notarization.
 
    ```bash
-   base64 -i DeveloperID.p12 | gh secret set MACOS_SIGNING_P12_BASE64 --env release -R kaeawc/spectra
-   gh secret set MACOS_SIGNING_P12_PASSWORD --env release -R kaeawc/spectra
-   gh secret set APPSTORE_CONNECT_API_KEY_P8 --env release -R kaeawc/spectra < AuthKey_KEYID.p8
-   gh secret set APPSTORE_CONNECT_API_KEY_ID --env release -R kaeawc/spectra
-   gh secret set APPSTORE_CONNECT_API_ISSUER_ID --env release -R kaeawc/spectra
-   gh variable set SPECTRA_REQUIRE_MACOS_SIGNING --body true -R kaeawc/spectra
+   base64 -i DeveloperID.p12 | gh secret set MACOS_SIGNING_P12_BASE64 --env release -R tinkworks/spectra
+   gh secret set MACOS_SIGNING_P12_PASSWORD --env release -R tinkworks/spectra
+   gh secret set APPSTORE_CONNECT_API_KEY_P8 --env release -R tinkworks/spectra < AuthKey_KEYID.p8
+   gh secret set APPSTORE_CONNECT_API_KEY_ID --env release -R tinkworks/spectra
+   gh secret set APPSTORE_CONNECT_API_ISSUER_ID --env release -R tinkworks/spectra
+   gh variable set SPECTRA_REQUIRE_MACOS_SIGNING --body true -R tinkworks/spectra
    ```
 
    With none of the secrets set, releases still publish, with a warning, and
@@ -128,13 +128,13 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
      environment secret, so only the `publish-crates` job can read it.
 
    ```bash
-   gh api -X PUT repos/kaeawc/spectra/environments/crates-io --input - <<EOF
+   gh api -X PUT repos/tinkworks/spectra/environments/crates-io --input - <<EOF
    {"reviewers":[{"type":"User","id":$(gh api users/kaeawc -q .id)}],
     "deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
    EOF
-   gh api -X POST repos/kaeawc/spectra/environments/crates-io/deployment-branch-policies \
+   gh api -X POST repos/tinkworks/spectra/environments/crates-io/deployment-branch-policies \
      -f name='v*' -f type=tag
-   gh secret set CARGO_REGISTRY_TOKEN --env crates-io -R kaeawc/spectra
+   gh secret set CARGO_REGISTRY_TOKEN --env crates-io -R tinkworks/spectra
    ```
 
    Before the first publish, check that every crate name in the closure is
@@ -219,7 +219,7 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
    fix the cause and re-run that job; to publish by hand instead:
 
    ```bash
-   gh release download vX.Y.Z -R kaeawc/spectra -p spectra.rb -D /tmp/spectra-formula
+   gh release download vX.Y.Z -R tinkworks/spectra -p spectra.rb -D /tmp/spectra-formula
    # in a kaeawc/homebrew-tap checkout:
    cp /tmp/spectra-formula/spectra.rb Formula/spectra.rb
    git commit -am "spectra vX.Y.Z" && git push
@@ -228,7 +228,7 @@ in [docs/operations/releasing.md](../../docs/operations/releasing.md).
 5. Smoke the install script against the new release:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/kaeawc/spectra/vX.Y.Z/scripts/install.sh \
+   curl -fsSL https://raw.githubusercontent.com/tinkworks/spectra/vX.Y.Z/scripts/install.sh \
      | sh -s -- --version vX.Y.Z --prefix "$(mktemp -d)"
    ```
 

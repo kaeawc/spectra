@@ -1,7 +1,7 @@
 # Verified answers
 
-Status: proposed. Tracks [#1230](https://github.com/kaeawc/spectra/issues/1230), part of the
-verification epic [#1217](https://github.com/kaeawc/spectra/issues/1217). No code or dependency
+Status: proposed. Tracks [#1230](https://github.com/tinkworks/spectra/issues/1230), part of the
+verification epic [#1217](https://github.com/tinkworks/spectra/issues/1217). No code or dependency
 changes with this page.
 
 ## Framing
@@ -50,7 +50,7 @@ section). Rule-set lint, privacy queries and service graphs need no new collecti
 Four features, one per child issue of #1217 that this page covers. Two use a solver (rule-set lint,
 reachability); the privacy queries and the service-graph checks do not.
 
-### 1. Rule-set lint ([#1231](https://github.com/kaeawc/spectra/issues/1231))
+### 1. Rule-set lint ([#1231](https://github.com/tinkworks/spectra/issues/1231))
 
 Report rules that can never fire (dead), are always pre-empted by another rule (shadowed), or
 contradict one another, in `crates/rules` CEL/YAML rules and user rule files
@@ -83,7 +83,7 @@ contradict one another, in `crates/rules` CEL/YAML rules and user rule files
   `dead  net-001  never fires: ...`. JSON adds `witness` (the fact assignment, for contradictions)
   and `shadowed_by`.
 
-### 2. Reachability: can this app reach that host? ([#1232](https://github.com/kaeawc/spectra/issues/1232))
+### 2. Reachability: can this app reach that host? ([#1232](https://github.com/tinkworks/spectra/issues/1232))
 
 "Can any process signed by X reach `host:port`?", for every possible packet. Witness: a packet.
 
@@ -150,7 +150,7 @@ contradict one another, in `crates/rules` CEL/YAML rules and user rule files
   `out inet tcp 192.0.2.7:50000 -> 198.51.100.4:443 via en0` and the rule line that passed it. JSON:
   `{"outcome":"refuted","witness":{...},"matched_rule":{"line":12,"text":"..."},"skipped":[...]}`.
 
-### 3. Privacy-policy queries over TCC and MDM ([#1233](https://github.com/kaeawc/spectra/issues/1233))
+### 3. Privacy-policy queries over TCC and MDM ([#1233](https://github.com/tinkworks/spectra/issues/1233))
 
 Exhaustive queries across every installed app, not only running ones. Examples: no app holds camera or
 microphone without a declared usage string; no configuration profile grants Full Disk Access to an
@@ -176,7 +176,7 @@ unsigned or ad-hoc-signed binary. macOS only; `hostos::Unsupported` elsewhere.
   evidence (the TCC row, the missing key, the profile identifier). Results are exact; there is no
   `unknown`. A profile payload we cannot parse is `unsupported`, not skipped.
 
-### 4. Service graph checks for launchd and systemd ([#1234](https://github.com/kaeawc/spectra/issues/1234))
+### 4. Service graph checks for launchd and systemd ([#1234](https://github.com/tinkworks/spectra/issues/1234))
 
 Cycles in the dependency graph, units that can never start, and socket activation that points at
 nothing. **No solver**, so this is not blocked on the dependency decision.
@@ -312,13 +312,13 @@ The first PR to use the solver adds `batsat` to root `[workspace.dependencies]` 
 
 ## Sequencing
 
-1. [#1234](https://github.com/kaeawc/spectra/issues/1234) service graphs: no solver, can start now.
-2. [#1233](https://github.com/kaeawc/spectra/issues/1233) privacy queries: no solver (relational
+1. [#1234](https://github.com/tinkworks/spectra/issues/1234) service graphs: no solver, can start now.
+2. [#1233](https://github.com/tinkworks/spectra/issues/1233) privacy queries: no solver (relational
    checks), so it can proceed in parallel despite being blocked by #1230.
 3. Add `kae-spectra-verify` with batsat and the bit-blaster, with its own property tests
    (circuit versus direct evaluation).
-4. [#1231](https://github.com/kaeawc/spectra/issues/1231) rule-set lint.
-5. [#1232](https://github.com/kaeawc/spectra/issues/1232) reachability, with the pf parser and the
+4. [#1231](https://github.com/tinkworks/spectra/issues/1231) rule-set lint.
+5. [#1232](https://github.com/tinkworks/spectra/issues/1232) reachability, with the pf parser and the
    recorded differential cases.
 
 ## Sources

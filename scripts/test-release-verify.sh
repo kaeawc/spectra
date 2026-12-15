@@ -43,6 +43,7 @@ EOF
 cat >"$STUBS/gh" <<'EOF'
 #!/bin/sh
 [ "$1 $2" = "attestation verify" ] || exit 2
+echo "$*" >>"${FAKE_GH_LOG:-/dev/null}"
 [ -z "${FAKE_ATTEST_FAIL:-}" ] || { echo "no attestations found" >&2; exit 1; }
 [ "$HOME" = "$FAKE_REAL_HOME" ] || { echo "gh ran with HOME=$HOME, not the real one" >&2; exit 1; }
 echo "Verification succeeded"
@@ -138,6 +139,9 @@ check "it names the version check" 1 "$(grep -c "^FAIL spectra version: printed 
 check "a right version with a non-zero exit fails" fail "$(verify FAKE_VERSION_EXIT=1)"
 check "it names the exit" 1 "$(grep -c '^FAIL spectra version: exited non-zero$' "$WORK/out")"
 check "spectra-mcp --version is checked whole" 1 "$(grep -c "^ok   spectra-mcp --version is spectra-mcp $TAG$" "$WORK/out")"
+rm -f "$WORK/gh.log"
+check "a tag after v0.3.2 attests against tinkworks/spectra" pass "$(verify FAKE_GH_LOG="$WORK/gh.log")"
+check "it passes --repo tinkworks/spectra" 1 "$(grep -c -- '--repo tinkworks/spectra$' "$WORK/gh.log" | awk '$1 > 0 { print 1 }')"
 check "a missing attestation fails" fail "$(verify FAKE_ATTEST_FAIL=1)"
 check "an MCP server with no tools fails" fail "$(verify FAKE_NO_TOOLS=1)"
 check "the darwin happy path passes unsigned when signing is not required" pass "$(verify FAKE_UNAME_S=Darwin FAKE_UNAME_M=arm64 FAKE_UNSIGNED=1)"

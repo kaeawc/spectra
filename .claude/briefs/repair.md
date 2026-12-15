@@ -1,5 +1,5 @@
 <!-- waaagh-brief repair v9. Installed by waaagh's cloud-dispatch.sh briefs install; change it only by PR. -->
-# Cloud or Hive lane: repair one pull request in kaeawc/spectra
+# Cloud or Hive lane: repair one pull request in tinkworks/spectra
 
 The prompt that sent you here names the PR (#P), its issue (#N) and its branch (`work/N-auto`).
 Below, P, N and BRANCH mean those values. One PR per session. Your pushes, review replies and one

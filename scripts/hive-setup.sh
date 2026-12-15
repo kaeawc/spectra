@@ -2,7 +2,7 @@
 # Install Spectra into a Hive VM's persistent /workspaces and start the daemon.
 #
 #   curl -fsSL -o /tmp/hive-setup.sh \
-#     https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/hive-setup.sh &&
+#     https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/hive-setup.sh &&
 #     sh /tmp/hive-setup.sh --version v0.1.3
 #
 # Safe to run on every boot. Only /workspaces survives when a sleeping VM is
@@ -24,7 +24,7 @@
 #                   (SPECTRA_BASE_URL; file:// works)
 set -eu
 
-REPO="kaeawc/spectra"
+REPO="tinkworks/spectra"
 VERSION="${SPECTRA_VERSION:-latest}"
 SPECTRA_HOME="${SPECTRA_HOME:-/workspaces/.spectra}"
 START_DAEMON=1

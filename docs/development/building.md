@@ -9,7 +9,7 @@
 ## From source
 
 ```bash
-git clone https://github.com/kaeawc/spectra.git
+git clone https://github.com/tinkworks/spectra.git
 cd spectra
 make build
 ./spectra /Applications/Slack.app
@@ -37,7 +37,7 @@ repository root. `make build-all` is the same target.
 | `make clean` | Remove build artifacts |
 
 Spectra was first written in Go; that build was removed in
-[#818](https://github.com/kaeawc/spectra/issues/818) and the Rust workspace under `crates/`
+[#818](https://github.com/tinkworks/spectra/issues/818) and the Rust workspace under `crates/`
 is the only one.
 
 ## Dependencies and lockfiles

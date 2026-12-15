@@ -1,4 +1,4 @@
-# Cloud lane: implement one Rust-port issue in kaeawc/spectra
+# Cloud lane: implement one Rust-port issue in tinkworks/spectra
 
 The prompt that sent you here names the issue (#N) and your branch (BRANCH, `work/N-<slug>`).
 One pass: your PR and at most one issue comment are your only output.

@@ -41,10 +41,10 @@ cat > "$WORK/shim/curl" <<EOF
 for a in "\$@"; do url="\$a"; done
 case "\$url" in
   file://*) exec "$REAL_CURL" "\$@" ;;
-  https://github.com/kaeawc/spectra/releases/latest)
+  https://github.com/tinkworks/spectra/releases/latest)
     [ -n "\${FAKE_LATEST:-}" ] || exit 6
-    echo "https://github.com/kaeawc/spectra/releases/tag/\$FAKE_LATEST" ;;
-  https://raw.githubusercontent.com/kaeawc/spectra/*/scripts/install.sh)
+    echo "https://github.com/tinkworks/spectra/releases/tag/\$FAKE_LATEST" ;;
+  https://raw.githubusercontent.com/tinkworks/spectra/*/scripts/install.sh)
     echo "\$url" >> "\$CURL_LOG"
     while [ "\$1" != -o ]; do shift; done
     cp "$HERE/install.sh" "\$2" ;;
@@ -110,7 +110,7 @@ make_release v9.0.1
 out="$(setup --version v9.0.0)"
 version_is "fresh install" v9.0.0
 check "installs spectra-mcp" test -x "$SPECTRA_HOME/bin/spectra-mcp"
-check "fetches install.sh at the tag" grep -qx "https://raw.githubusercontent.com/kaeawc/spectra/v9.0.0/scripts/install.sh" "$CURL_LOG"
+check "fetches install.sh at the tag" grep -qx "https://raw.githubusercontent.com/tinkworks/spectra/v9.0.0/scripts/install.sh" "$CURL_LOG"
 check "starts the daemon" grep -qx "daemon start" "$DAEMON_LOG"
 output_has "prints the MCP command" "MCP server command: $SPECTRA_HOME/bin/spectra-mcp"
 

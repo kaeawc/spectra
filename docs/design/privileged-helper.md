@@ -99,6 +99,9 @@ The helper's RPC surface is intentionally narrow. It listens on
 | `helper.launchd.system.prepare(label, action)` | Verify a third-party system launch daemon and return the plan and a single-use token; admins only |
 | `helper.launchd.system.disable(token)` | `launchctl disable`, then `bootout` when loaded, for the prepared daemon |
 | `helper.launchd.system.enable(token)` | `launchctl enable`, then `bootstrap` when not loaded, for the prepared daemon |
+| `helper.systemd.system.prepare(unit, action)` | Linux: verify a system service or timer unit and return the plan and a single-use token; admins only ([checks](../operations/startup-items.md#system-units---scope-system)) |
+| `helper.systemd.system.disable(token)` | Linux: `systemctl disable --now` for the prepared unit |
+| `helper.systemd.system.enable(token)` | Linux: `systemctl enable --now` for the prepared unit |
 | `helper.process.root.prepare(pid, start_time)` | **Proposed, not implemented** (step 2): verify a root-owned process of a verified third-party bundle and return a single-use token; admins only |
 | `helper.process.root.terminate(token)` | **Proposed, not implemented** (step 2): send SIGTERM once to the prepared process and report whether it exited |
 
@@ -126,7 +129,7 @@ generated path and file size, not packet contents.
 
 ### `helper.eslogger.sample`
 
-Implemented for [#751](https://github.com/kaeawc/spectra/issues/751). It is
+Implemented for [#751](https://github.com/tinkworks/spectra/issues/751). It is
 the helper's only system-wide event source, so it is built to give each
 caller its own processes and nothing else.
 

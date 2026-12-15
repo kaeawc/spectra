@@ -24,7 +24,7 @@ Notable changes to Spectra Desktop. The format follows
 ### Added
 
 First release. A diagnosis-first desktop app for every process on this Mac, reading
-[Spectra](https://github.com/kaeawc/spectra) (its daemon where it has a reading, else the CLI):
+[Spectra](https://github.com/tinkworks/spectra) (its daemon where it has a reading, else the CLI):
 
 - Overview: what's wrong, worst first, with "Right now" causes from `spectra whatswrong`, and
   findings for sustained CPU, memory growth, code signatures, JVM heap and GC, memory pressure,

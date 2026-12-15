@@ -11,7 +11,7 @@ use crate::dispatcher::{Dispatcher, HandlerError, HandlerResult, encode};
 use crate::jsonin::{self, Spec};
 use crate::random::{OsRandom, Random};
 use crate::session::{OsStarter, Starter};
-use crate::{eslogger, fsusage, launchd, netcapture, session};
+use crate::{eslogger, fsusage, launchd, netcapture, session, systemd};
 
 /// Runs one fixed command and returns its stdout (Go's `CmdRunner`); the error is Go's text.
 pub type CmdRunner = dyn Fn(&str, &[String]) -> Result<Vec<u8>, String> + Send + Sync;
@@ -38,10 +38,12 @@ pub struct Options {
     pub net_capture: Option<netcapture::Manager>,
     pub eslogger: Option<eslogger::Manager>,
     pub launchd: launchd::Options,
+    pub systemd: systemd::Options,
 }
 
 /// Registers every helper method on `d` with the real commands, filesystem and host (Go's
-/// `RegisterAll(d, nil)`); the launchd methods are unsupported off macOS.
+/// `RegisterAll(d, nil)`); the launchd methods are unsupported off macOS, the systemd ones off
+/// Linux.
 pub fn register_all(d: &Dispatcher) -> Arc<launchd::Service> {
     register_all_with(d, Options::default())
 }
@@ -118,6 +120,7 @@ pub fn register_all_with(d: &Dispatcher, opts: Options) -> Arc<launchd::Service>
         encode(&es.sample(uid, params, cancel).map_err(HandlerError::internal)?)
     });
 
+    systemd::register(d, opts.systemd);
     launchd::register(d, opts.launchd)
 }
 

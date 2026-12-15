@@ -12,7 +12,7 @@ Run it at the start of every session, or from whatever runs at boot:
 
 ```bash
 curl -fsSL -o /tmp/hive-setup.sh \
-  https://raw.githubusercontent.com/kaeawc/spectra/main/scripts/hive-setup.sh &&
+  https://raw.githubusercontent.com/tinkworks/spectra/main/scripts/hive-setup.sh &&
   sh /tmp/hive-setup.sh --version v0.1.3
 ```
 

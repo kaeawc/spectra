@@ -87,7 +87,7 @@ privilege step, and the audit log records every prepare and execution.
 
 ## Helper eslogger stream
 
-Status: implemented ([#751](https://github.com/kaeawc/spectra/issues/751)).
+Status: implemented ([#751](https://github.com/tinkworks/spectra/issues/751)).
 Observe-only: it changes no system state. See
 `helper.eslogger.sample` in [privileged helper](privileged-helper.md).
 

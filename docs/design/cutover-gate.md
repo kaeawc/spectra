@@ -1,7 +1,7 @@
 # Cutover gate audit
 
 !!! note "Go removed"
-    Step 4 is done: [#818](https://github.com/kaeawc/spectra/issues/818) deleted the Go implementation after the Rust release v0.3.1 was
+    Step 4 is done: [#818](https://github.com/tinkworks/spectra/issues/818) deleted the Go implementation after the Rust release v0.3.1 was
     smoke-tested on macOS arm64 and Linux amd64. By owner decision there is no frozen Go binary
     and no live Go oracle; `contract/cases` and `contract/known-divergences.json` are the only
     parity record. The Go commands on this page (recording, the shape diff, the cross-wire
