@@ -86,7 +86,9 @@ Matching:
 
 `spectra_rules::rules::tracker_facts` turns a set of hostnames and classes into rule data (`count`,
 `names`, `categories` with a count per category, `dataset_version`), and
-`spectra_rules::rules::contacts_at_least` answers "at least N trackers in this category". No
-shipped rule uses them yet: snapshots do not record the hostnames an app contacts or the classes
-it ships. Once they do, the projection can expose the facts under an app so a YAML rule can match
-`item.trackers.categories["Advertisement"] >= 4`.
+`spectra_rules::rules::contacts_at_least` answers "at least N trackers in this category". The
+projection exposes the facts per app as `item.trackers`, computed from the app's recorded
+`network_endpoints`, so a YAML rule can match
+`item.trackers.categories["Advertisement"] >= 4`. The shipped `app-many-trackers` rule uses the
+same facts (at least 4 distinct Advertisement trackers) and names the dataset version in its
+finding. Class names stay empty: there is no APK reader yet.

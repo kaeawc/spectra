@@ -2,6 +2,7 @@ SEVERITY  RULE                            SOURCE
 --------------------------------------------------------------------------------
 high      app-debuggable-posture          built-in
 high      app-gatekeeper-rejected         built-in
+info      app-many-trackers               built-in
 medium    app-no-hardened-runtime         built-in
 medium    app-unsigned                    built-in
 medium    backup.destinationless_schedu…  built-in
@@ -43,4 +44,4 @@ info      storage.staged_major_update     built-in
 high      storage.system_volume_near_fu…  built-in
 info      updates.stale_major_prepared    built-in
 
-42 rule(s)
+43 rule(s)

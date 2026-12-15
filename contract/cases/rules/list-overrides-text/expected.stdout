@@ -2,6 +2,7 @@ SEVERITY  RULE                            SOURCE
 --------------------------------------------------------------------------------
 high      app-debuggable-posture          built-in
 high      app-gatekeeper-rejected         built-in
+info      app-many-trackers               built-in
 medium    app-no-hardened-runtime         built-in
 medium    backup.destinationless_schedu…  built-in
 low       brew-deprecated-formula         built-in
@@ -45,4 +46,4 @@ info      yaml-host                       rules/host.yml
 high      yaml-never                      rules/never.yml
 medium    yaml-slack                      rules/host.yml
 
-44 rule(s)
+45 rule(s)
