@@ -1,6 +1,7 @@
 //! Recent CPU on Linux (Go's `sample.go`), where the collector only supplies a whole-lifetime
-//! average. macOS `ps` already reports a decaying recent average, so [`Sampler::sample`] returns
-//! its result untouched there.
+//! average. macOS `ps` already reports a decaying recent average, so [`Sampler::sample`] leaves
+//! per-process CPU untouched there, but still measures host-wide CPU over the window when the
+//! source supplies tick readings.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -15,6 +16,7 @@ use spectra_base::hostos::Kind;
 
 use super::cgroupcpu::CpuStatReading;
 use super::collect::Host;
+use crate::hostcpu::{self, Ticks};
 use crate::process::{Info, LINUX_CLK_TCK, duration_seconds, parse_linux_cpu_times, sub_nanos};
 
 /// One process's cumulative CPU and start time, both in clock ticks.
@@ -56,6 +58,13 @@ impl CpuBasis {
     }
 }
 
+/// Host-wide CPU over the sample window: busy share in percent and the measured window.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HostCpuSample {
+    pub pct: f64,
+    pub window_ms: i64,
+}
+
 /// The whole-second precision of process start times.
 const START_TOLERANCE_NS: i128 = 1_000_000_000;
 
@@ -70,6 +79,9 @@ pub struct Sampler<'a> {
     /// Runs just before the sleep, so a caller can take its own first reading of the window.
     /// It does not run when `baseline` replaces the sleep.
     pub before_sleep: Option<&'a dyn Fn()>,
+    /// Host CPU ticks outside the filesystem seam (macOS); `None` disables host CPU sampling
+    /// there. Linux reads `/proc/stat` through `host.fs`.
+    pub cpu_ticks: Option<&'a dyn Fn() -> Option<Ticks>>,
 }
 
 impl Sampler<'_> {
@@ -78,22 +90,26 @@ impl Sampler<'_> {
     /// are matched by pid and start time so a reused pid is not diffed; processes that exited
     /// are dropped. A process that started inside the window is scored on all its CPU over the
     /// window; one that was merely unreadable in the first reading keeps the collector value.
-    /// The returned window is zero unless the basis is [`CpuBasis::Window`].
-    pub fn sample(&self, interval: GoDuration) -> (Vec<Info>, GoDuration, CpuBasis) {
+    /// The returned window is zero unless the basis is [`CpuBasis::Window`]. The host-wide CPU
+    /// sample is present only when ticks were read on both ends of a positive window.
+    pub fn sample(&self, interval: GoDuration) -> (Vec<Info>, GoDuration, CpuBasis, Option<HostCpuSample>) {
         if self.host.os() != Kind::Linux {
-            return ((self.collect)(), GoDuration(0), CpuBasis::Recent);
+            let host_cpu = self.sample_macos_host_cpu(interval);
+            return ((self.collect)(), GoDuration(0), CpuBasis::Recent, host_cpu);
         }
         let Some(clock) = self.clock.filter(|_| interval.0 > 0) else {
-            return ((self.collect)(), GoDuration(0), CpuBasis::Lifetime);
+            return ((self.collect)(), GoDuration(0), CpuBasis::Lifetime, None);
         };
         let interval_d = Duration::from_nanos(u64::try_from(interval.0).unwrap_or(0));
+        let mut before_ticks = None;
         let (before, t0) = match self.baseline.and_then(|b| b(interval_d)) {
             Some(b) => (b.times, b.at),
             None => {
                 let Some(sleeper) = self.sleeper else {
-                    return ((self.collect)(), GoDuration(0), CpuBasis::Lifetime);
+                    return ((self.collect)(), GoDuration(0), CpuBasis::Lifetime, None);
                 };
                 let before = self.read_times(&(self.collect)());
+                before_ticks = hostcpu::read(Kind::Linux, self.host.fs);
                 let t0 = clock.now();
                 if let Some(f) = self.before_sleep {
                     f();
@@ -104,10 +120,14 @@ impl Sampler<'_> {
         };
         let mut procs = (self.collect)();
         let after = self.read_times(&procs);
+        let after_ticks = before_ticks.and_then(|_| hostcpu::read(Kind::Linux, self.host.fs));
         let window = GoDuration(sub_nanos(clock.now().as_nanosecond(), t0.as_nanosecond()));
         if window.0 <= 0 {
-            return (procs, GoDuration(0), CpuBasis::Lifetime);
+            return (procs, GoDuration(0), CpuBasis::Lifetime, None);
         }
+        let host_cpu = before_ticks
+            .zip(after_ticks)
+            .and_then(|(b, a)| hostcpu::between(&b, &a).map(|c| HostCpuSample { pct: 100.0 * c.busy(), window_ms: window.0 / 1_000_000 }));
         let mut diffed = 0;
         for p in &mut procs {
             if apply_window(p, &before, &after, t0, window) {
@@ -115,9 +135,31 @@ impl Sampler<'_> {
             }
         }
         if diffed == 0 {
-            return (procs, GoDuration(0), CpuBasis::Lifetime);
+            return (procs, GoDuration(0), CpuBasis::Lifetime, host_cpu);
         }
-        (procs, window, CpuBasis::Window)
+        (procs, window, CpuBasis::Window, host_cpu)
+    }
+
+    /// Host-wide CPU on macOS: read `before` ticks, sleep out the interval, read `after` ticks.
+    /// Missing ticks or a non-positive window yield `None` without sleeping more.
+    fn sample_macos_host_cpu(&self, interval: GoDuration) -> Option<HostCpuSample> {
+        if interval.0 <= 0 {
+            return None;
+        }
+        let clock = self.clock?;
+        let sleeper = self.sleeper?;
+        let ticks = self.cpu_ticks?;
+        let before = ticks()?;
+        let t0 = clock.now();
+        let interval_d = Duration::from_nanos(u64::try_from(interval.0).ok()?);
+        sleeper.sleep(interval_d);
+        let after = ticks()?;
+        let window = sub_nanos(clock.now().as_nanosecond(), t0.as_nanosecond());
+        if window <= 0 {
+            return None;
+        }
+        let cpu = hostcpu::between(&before, &after)?;
+        Some(HostCpuSample { pct: 100.0 * cpu.busy(), window_ms: window / 1_000_000 })
     }
 
     fn read_times(&self, procs: &[Info]) -> BTreeMap<i64, CpuTimes> {

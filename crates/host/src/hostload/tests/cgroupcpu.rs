@@ -184,8 +184,10 @@ fn report_counting_sleeps(
     let runner = FakeRunner::new();
     let procs = Vec::<Info>::new;
     let tz = jiff::tz::TimeZone::UTC;
+    let load = super::super::source::FixedLoad::default();
     let deps = ReportDeps {
         host: Host { os: Kind::Linux, runner: &runner, fs: &fs, cpus, cgroup_pid: 0 },
+        load: &load,
         procs: &procs,
         exists: None,
         clock: &clock,
@@ -273,11 +275,14 @@ fn cgroup_v1_or_missing_files_change_nothing() {
     ];
     let missing = vec![("/proc/self/cgroup", "0::/job.scope\n"), ("/sys/fs/cgroup/job.scope/cgroup.controllers", "cpu\n")];
     let none: Vec<(&str, &str)> = Vec::new();
-    let th = Thresholds { max_load_per_cpu: 1.5, min_free_gb: 8.0, backoff_free_gb: 4.0 };
+    let th = Thresholds { max_load_per_cpu: 1.5, min_free_gb: 8.0, backoff_free_gb: 4.0, ..Thresholds::default() };
     for files in [v1, missing, none] {
         let r = report(64, "10.00", &files, &files, 500);
         assert_eq!(r.cgroup_cpu, None, "{files:?}");
-        let want = decide(&Reading { load1: 10.0, cpus: 64, avail_bytes: 32 << 30, mem_known: true, cgroup_mem: false }, &th);
+        let want = decide(
+            &Reading { load1: 10.0, cpus: 64, avail_bytes: 32 << 30, mem_known: true, cgroup_mem: false, ..Reading::default() },
+            &th,
+        );
         assert_eq!((r.verdict.as_str(), r.reason.as_str()), (want.verdict.as_str(), want.reason.as_str()));
     }
     let r = Host { os: Kind::Darwin, runner: &FakeRunner::new(), fs: &MapFs::new(v2("1 1\n", IDLE_PSI, "")), cpus: 8, cgroup_pid: 0 }

@@ -141,6 +141,12 @@ struct LoadParams {
     max_load_per_cpu: f64,
     min_free_gb: f64,
     backoff_free_gb: f64,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    path: String,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    min_free_disk_gb: f64,
+    #[serde(skip_serializing_if = "gojson::is_empty")]
+    backoff_free_disk_gb: f64,
     sample_ms: i64,
     boot_window_ms: i64,
     #[serde(skip_serializing_if = "gojson::is_empty")]
@@ -190,6 +196,9 @@ pub fn load_via_daemon(ctx: &Ctx, opts: &hostload::ReportOptions, stderr: &mut d
         max_load_per_cpu: opts.max_load_per_cpu,
         min_free_gb: opts.min_free_gb,
         backoff_free_gb: opts.backoff_free_gb,
+        path: opts.path.clone(),
+        min_free_disk_gb: opts.min_free_disk_gb,
+        backoff_free_disk_gb: opts.backoff_free_disk_gb,
         sample_ms: millis(opts.sample),
         boot_window_ms: millis(opts.boot_window),
         caller_pid: ctx.system.pid(),

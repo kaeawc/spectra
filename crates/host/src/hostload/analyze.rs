@@ -22,6 +22,7 @@ pub const CAUSE_INDEXING: &str = "indexing";
 pub const CAUSE_ROOTS: &str = "roots";
 pub const CAUSE_OTHER: &str = "other";
 pub const CAUSE_NONE: &str = "none";
+pub const CAUSE_DISK: &str = "disk";
 
 /// A worktree root as typed, plus its symlink-resolved form (`lsof` reports resolved cwds, such
 /// as `/private/tmp` for `/tmp`).

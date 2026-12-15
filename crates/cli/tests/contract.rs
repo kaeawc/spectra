@@ -245,6 +245,12 @@ struct LoadInput {
     exists: Vec<String>,
     #[serde(default)]
     sizes: std::collections::BTreeMap<String, spectra_host::hostload::SizeAnswer>,
+    /// Free bytes on the volume holding each path.
+    #[serde(default)]
+    disk_free: std::collections::BTreeMap<String, spectra_host::hostload::DiskAnswer>,
+    /// macOS host CPU ticks, in `from_mach` order (user, system, idle, nice), read once each.
+    #[serde(default)]
+    host_cpu_ticks: Vec<[u32; 4]>,
     #[serde(default)]
     page_size: u64,
     #[serde(default)]
@@ -308,6 +314,8 @@ fn load_ctx(case: &Case, input: &LoadInput) -> Ctx {
             slept: Arc::clone(&slept),
         };
         (Arc::new(ProcdiagSleeper { slept, clock: Arc::clone(&clock) }), Box::new(fs))
+    } else if !input.host_cpu_ticks.is_empty() {
+        (Arc::new(AdvanceSleeper(Arc::clone(&clock))), Box::new(case.fs()))
     } else {
         (Arc::new(spectra_base::clock::FakeSleeper::new()), Box::new(case.fs()))
     };
@@ -323,7 +331,14 @@ fn load_ctx(case: &Case, input: &LoadInput) -> Ctx {
             page_size: input.page_size,
             ..Default::default()
         }),
-        load: Arc::new(spectra_host::hostload::FixedLoad { cpus: input.cpus, cwd: input.cwd.clone(), sizes: input.sizes.clone() }),
+        load: Arc::new(spectra_host::hostload::FixedLoad {
+            cpus: input.cpus,
+            cwd: input.cwd.clone(),
+            sizes: input.sizes.clone(),
+            disk_free: input.disk_free.clone(),
+            host_cpu_ticks: input.host_cpu_ticks.clone(),
+            ..Default::default()
+        }),
         ..ctx(case, kind_of(&input.os), "test")
     }
 }

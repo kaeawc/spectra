@@ -6,6 +6,10 @@
   "description": "Can this machine take another job, and if not, who is using it? Same JSON as `spectra load --json`; verdict is admit, hold or backoff. On Linux under a cgroup limit it adds cgroup and effective_cpus / effective_available_bytes. Ask: \"Should I start another lane?\"",
   "inputSchema": {
     "properties": {
+      "backoff_free_disk_gb": {
+        "description": "Back off when the volume of path has less than this many GiB free (default 0).",
+        "type": "number"
+      },
       "backoff_free_gb": {
         "description": "Back off when available memory is below this many GiB (default 4).",
         "type": "number"
@@ -14,9 +18,17 @@
         "description": "Hold when 1-minute load is at or above this times the CPU count (default 1.5).",
         "type": "number"
       },
+      "min_free_disk_gb": {
+        "description": "Hold when the volume of path has less than this many GiB free (default 0).",
+        "type": "number"
+      },
       "min_free_gb": {
         "description": "Hold when available memory is below this many GiB (default 8).",
         "type": "number"
+      },
+      "path": {
+        "description": "Directory whose volume's free space is checked and reported (required when a disk threshold is set).",
+        "type": "string"
       },
       "roots": {
         "description": "Absolute directories holding worktrees; cause is \"roots\" when load leads there.",
@@ -65,6 +77,22 @@
       },
       "backoff_free_gb": {
         "type": "number"
+      },
+      "min_free_disk_gb": {
+        "type": "number"
+      },
+      "backoff_free_disk_gb": {
+        "type": "number"
+      },
+      "disk_path": {
+        "type": "string"
+      },
+      "disk_free_bytes": {
+        "type": [
+          "null",
+          "integer"
+        ],
+        "minimum": 0
       },
       "cause": {
         "type": "object",
@@ -325,6 +353,12 @@
       "cpu_basis": {
         "type": "string"
       },
+      "host_cpu_pct": {
+        "type": [
+          "null",
+          "number"
+        ]
+      },
       "elapsed_ms": {
         "type": "integer"
       },
@@ -415,6 +449,8 @@
       "available_gb",
       "min_free_gb",
       "backoff_free_gb",
+      "min_free_disk_gb",
+      "backoff_free_disk_gb",
       "cause",
       "top_cpu",
       "top_rss",

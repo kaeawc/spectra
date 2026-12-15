@@ -23,20 +23,24 @@ fn idle_of(s: &str) -> Result<idle::Options, String> {
 #[test]
 fn load_applies_arguments_over_the_cli_defaults() {
     assert_eq!(load_options(None), Ok(load::Options::default()));
-    let o = load_of(r#"{"roots":["/r"],"max_load_per_cpu":2.5,"min_free_gb":0,"backoff_free_gb":1,"top":50}"#).expect("options");
-    assert_eq!((o.roots, o.max_load_per_cpu, o.min_free_gb, o.backoff_free_gb, o.top), (vec!["/r".to_string()], 2.5, 0.0, 1.0, 50));
+    let o = load_of(r#"{"roots":["/r"],"max_load_per_cpu":2.5,"min_free_gb":0,"backoff_free_gb":1,"path":"/d","min_free_disk_gb":20,"backoff_free_disk_gb":10,"top":50}"#).expect("options");
+    assert_eq!(
+        (o.roots, o.max_load_per_cpu, o.min_free_gb, o.backoff_free_gb, o.path, o.min_free_disk_gb, o.backoff_free_disk_gb, o.top),
+        (vec!["/r".to_string()], 2.5, 0.0, 1.0, "/d".to_string(), 20.0, 10.0, 50)
+    );
     // A null leaves the default alone, like a missing key.
     assert_eq!(load_of(r#"{"top":null,"min_free_gb":null}"#), Ok(load::Options::default()));
 }
 
 #[test]
 fn load_checks_in_go_order() {
-    let invalid =
-        "invalid load options: need top >= 1, max_load_per_cpu > 0, min_free_gb and backoff_free_gb >= 0, sample >= 0, boot_window > 0";
+    let invalid = "invalid load options: need top >= 1, max_load_per_cpu > 0, min_free_gb and backoff_free_gb >= 0, min_free_disk_gb and backoff_free_disk_gb >= 0, path when a disk threshold is set, sample >= 0, boot_window > 0";
     assert_eq!(load_of(r#"{"top":0}"#), Err(invalid.to_string()));
     assert_eq!(load_of(r#"{"top":51}"#), Err("top must be 1..50".to_string()));
     // The options are validated before the roots are looked at.
     assert_eq!(load_of(r#"{"top":0,"roots":["rel"]}"#), Err(invalid.to_string()));
+    assert_eq!(load_of(r#"{"min_free_disk_gb":1}"#), Err(invalid.to_string()));
+    assert_eq!(load_of(r#"{"path":"/d","min_free_disk_gb":-1}"#), Err(invalid.to_string()));
     assert_eq!(load_of(r#"{"top":51,"roots":["rel"]}"#), Err("top must be 1..50".to_string()));
     assert_eq!(load_of(r#"{"roots":["rel"]}"#), Err(r#"roots must be absolute paths: "rel""#.to_string()));
     assert_eq!(

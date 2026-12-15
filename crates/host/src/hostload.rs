@@ -35,7 +35,7 @@ pub use collect::{Host, parse_lsof_cwd, parse_mem_available, parse_proc_loadavg,
 pub use devices::{DEFAULT_BOOT_WINDOW, Device, Devices, RootDevices, avd_name, collect_devices};
 pub use report::{InvalidOptions, Report, ReportDeps, ReportOptions, build_report, resolve_roots};
 pub use sample::{Baseline, CpuBasis, Sampler};
-pub use source::{FixedLoad, HostLoad, LoadSource, RootSize, SizeAnswer};
+pub use source::{DiskAnswer, FixedLoad, HostLoad, LoadSource, RootSize, SizeAnswer};
 pub use spotlight::{RootSpotlight, SpotlightProbe, SpotlightStatus, SpotlightVolume};
 pub use tracker::Tracker;
 pub use verdict::{Decision, Reading, Thresholds, Verdict, decide};
