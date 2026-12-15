@@ -88,7 +88,7 @@ pub fn connect_sqlite(dsn: &str, paths: &dyn SqlitePaths) -> Result<Box<dyn Conn
 /// database file (14)`). rusqlite appends the file name to some of these.
 fn driver_error(e: &rusqlite::Error) -> String {
     match e {
-        rusqlite::Error::SqliteFailure(f, _) => format!("{} ({})", rusqlite::ffi::code_to_str(f.extended_code), f.extended_code),
+        rusqlite::Error::SqliteFailure(f, _) => format!("{} ({})", rusqlite::ffi::code_to_str(f.extended_code.get()), f.extended_code),
         e => e.to_string(),
     }
 }
