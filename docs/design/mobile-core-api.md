@@ -242,12 +242,15 @@ background queue on iOS, a non-main dispatcher on Android).
 | --- | --- | --- |
 | `ios/SpectraMobileCore.xcframework` | default features + `ffi` | The iOS app |
 | `ios/swift/SpectraMobileCore.swift` | the same | Compiled into the app target |
-| `ios/SpectraMobileFlow.xcframework` | `--no-default-features --features tier-store,ffi` | The packet tunnel network extension |
+| `ios/SpectraMobileFlow.xcframework` | `--no-default-features --features tier-store,ffi`, `--profile mobile` | The packet tunnel network extension |
 | `ios/swift/SpectraMobileFlow.swift` | the same | Compiled into the extension target |
 | `android/SpectraMobileCore.aar` | default features + `ffi` | The Android app |
 | `android/kotlin/uniffi/spectra_mobile_core/spectra_mobile_core.kt` | the same | Compiled into the app module |
 
-**iOS.** Each XCFramework holds a static library with two slices: device (`aarch64-apple-ios`)
+**iOS.** `SpectraMobileFlow` is built with the workspace's `mobile` profile (`lto = true`,
+`codegen-units = 1`, `opt-level = "z"`, `strip`): it goes into the network extension, whose
+memory limit is about 50 MiB. `SpectraMobileCore` stays on `--release`. Each XCFramework holds a
+static library with two slices: device (`aarch64-apple-ios`)
 and simulator (`aarch64-apple-ios-sim` and `x86_64-apple-ios` in one fat library), and the C
 header and module map of its FFI module (`SpectraMobileCoreFFI`, `SpectraMobileFlowFFI`) under
 `Headers/<module>/`. Add the XCFramework to the target and the matching Swift file to its
