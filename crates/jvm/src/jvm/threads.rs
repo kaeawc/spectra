@@ -141,8 +141,8 @@ fn parse_lock_line(line: &str, t: &mut Thread) {
 }
 
 fn classify_wait(t: &Thread) -> &'static str {
-    let detail = t.detail.to_lowercase();
-    let block = t.raw_block.to_lowercase();
+    let detail = spectra_macos::gostrings::go_to_lower(&t.detail);
+    let block = spectra_macos::gostrings::go_to_lower(&t.raw_block);
     match t.state.as_str() {
         threadinspect::STATE_RUNNABLE => WAIT_RUNNING,
         threadinspect::STATE_BLOCKED => WAIT_MONITOR,
