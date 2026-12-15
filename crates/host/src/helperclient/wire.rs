@@ -11,6 +11,12 @@ pub const METHOD_LAUNCHD_PREPARE: &str = "helper.launchd.system.prepare";
 pub const METHOD_LAUNCHD_DISABLE: &str = "helper.launchd.system.disable";
 /// Runs a prepared enable.
 pub const METHOD_LAUNCHD_ENABLE: &str = "helper.launchd.system.enable";
+/// Verifies a system systemd unit and returns the plan and a confirmation token (Linux).
+pub const METHOD_SYSTEMD_PREPARE: &str = "helper.systemd.system.prepare";
+/// Runs a prepared `systemctl disable --now` (Linux).
+pub const METHOD_SYSTEMD_DISABLE: &str = "helper.systemd.system.disable";
+/// Runs a prepared `systemctl enable --now` (Linux).
+pub const METHOD_SYSTEMD_ENABLE: &str = "helper.systemd.system.enable";
 
 /// A change's outcome: it took effect.
 pub const OUTCOME_OK: &str = "ok";
