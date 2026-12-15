@@ -544,6 +544,24 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::disallowed_methods)] // real instants
+    fn os_runner_waits_for_the_static_lsof_gate() {
+        // Holding the process-global LSOF turn proves OsRunner::run and run_streaming both go
+        // through exclusive(gate_for(...)): without the gate they would try to spawn lsof and
+        // fail with Spawn or Exit rather than waiting out the bounded timeout.
+        let gate = gate_for("lsof").expect("lsof has a gate");
+        let held = take_turn(gate, &Cmd::new("lsof", ["-p", "1"]), Instant::now()).expect("turn");
+        let cmd = Cmd::new("lsof", ["-p", "1"]).timeout(Duration::from_millis(30));
+        let run = OsRunner.run(&cmd);
+        let mut got = Vec::new();
+        let stream = OsRunner.run_streaming(&cmd, &mut |b| got.extend_from_slice(b));
+        drop(held);
+        assert!(matches!(run, Err(RunError::TimedOut { .. })), "{run:?}");
+        assert!(matches!(stream, Err(RunError::TimedOut { .. })), "{stream:?}");
+        assert!(got.is_empty(), "stdout from a child that never started: {got:?}");
+    }
+
+    #[test]
     #[allow(clippy::disallowed_methods)] // real threads and instants
     fn a_second_gated_caller_waits_for_the_first() {
         let gate = Gate::new();

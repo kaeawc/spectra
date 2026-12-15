@@ -289,8 +289,15 @@ pub fn proc_cwd(pid: i32) -> io::Result<String> {
     }
     // SAFETY: the call filled the whole struct (n == size), which holds only integers and arrays.
     let info = unsafe { info.assume_init() };
-    let path: Vec<u8> = info.pvi_cdir.vip_path.iter().flatten().map(|&c| c as u8).take_while(|&b| b != 0).collect();
-    String::from_utf8(path).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    let path: Vec<u8> = info.pvi_cdir.vip_path.iter().flatten().map(|&c| c as u8).collect();
+    Ok(cwd_path_string(&path))
+}
+
+/// Decodes a NUL-terminated cwd path lossily, as the `lsof` parsing this replaced did, so one
+/// non-UTF-8 byte does not drop the whole pid.
+fn cwd_path_string(raw: &[u8]) -> String {
+    let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
+    String::from_utf8_lossy(&raw[..end]).into_owned()
 }
 
 /// What `PROC_PIDTASKALLINFO` says about a process that `spectra process` reports.
@@ -525,6 +532,14 @@ mod tests {
         let cwd = proc_cwd(own_pid()).expect("own cwd");
         let want = std::env::current_dir().expect("current dir").canonicalize().expect("canonical");
         assert_eq!(std::path::Path::new(&cwd).canonicalize().expect("canonical cwd"), want);
+    }
+
+    #[test]
+    fn a_non_utf8_cwd_is_decoded_lossily() {
+        assert_eq!(cwd_path_string(b"/tmp/\xff\xfe/dir\0ignored"), "/tmp/\u{fffd}\u{fffd}/dir");
+        assert_eq!(cwd_path_string(b"/plain\0"), "/plain");
+        assert_eq!(cwd_path_string(b"\0"), "");
+        assert_eq!(cwd_path_string(b""), "");
     }
 
     #[test]

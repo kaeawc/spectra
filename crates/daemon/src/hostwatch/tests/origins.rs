@@ -311,6 +311,53 @@ fn a_parent_younger_than_the_detail_age_is_read_on_a_later_probe() {
 }
 
 #[test]
+fn a_parent_born_during_the_list_is_read_on_the_first_probe_without_a_detail_age() {
+    let clk = Arc::new(FakeClock::new(t0()));
+    let b = Arc::new(FakeSpawnBackend {
+        reads_cwds: true,
+        detail_min_age: Duration::ZERO,
+        uid_limit: 1000,
+        total_limit: 10000,
+        ..FakeSpawnBackend::default()
+    });
+    b.set_argv(200, "cargo test");
+    b.cwds.lock().expect("lock").insert(200, "/w/fresh".to_string());
+    let svc = origin_service(&b, &clk, true);
+    // Born after the probe's `started` timestamp, during the list call.
+    let parent_start = plus(t0(), 500);
+    let parent = SpawnProcess { pid: 200, ppid: 1, uid: 501, comm: "cargo".into(), start: parent_start };
+    let child = SpawnProcess { pid: 300, ppid: 200, uid: 501, comm: "rustc".into(), start: plus(t0(), 700) };
+    b.set(vec![parent, child]);
+    svc.tick_spawn(&CancelToken::new()).expect("probe");
+    assert_eq!(*b.cwd_batches.lock().expect("lock"), [vec![200]], "the parent born during the list was read");
+    let mut resp = svc.origins(&[Query { pid: 200, start_time: parent_start }]);
+    resp.resolve();
+    let r = resp.answers.remove(0).record.expect("record");
+    assert!(r.cwd == "/w/fresh" && r.argv == "cargo test", "{r:?}");
+    svc.stop_spawn_persister();
+}
+
+#[test]
+fn spawn_details_off_reads_no_argv_or_cwd_for_spawn_alert_parents() {
+    let clk = Arc::new(FakeClock::new(t0()));
+    let b = Arc::new(FakeSpawnBackend { reads_cwds: true, uid_limit: 10, total_limit: 1000, ..FakeSpawnBackend::default() });
+    b.set_argv(10, "make -j8");
+    b.cwds.lock().expect("lock").insert(10, "/w/app".to_string());
+    let svc = origin_service(&b, &clk, false);
+    let mut rows = vec![SpawnProcess { pid: 10, ppid: 1, uid: 501, comm: "make".into(), start: plus(t0(), -60_000) }];
+    rows.extend((0..7).map(|i| SpawnProcess { pid: 100 + i, ppid: 10, uid: 501, comm: "cc".into(), start: plus(t0(), -10_000) }));
+    b.set(rows);
+    svc.tick_spawn(&CancelToken::new()).expect("probe");
+    let (sample, alerts) = svc.current();
+    assert!(alerts.iter().any(|a| a.key == "procs.uid"), "no spawn alert condition fired: {alerts:?}");
+    assert_eq!(b.argv_calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    assert_eq!(b.cwd_calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    let state = sample.spawn.expect("spawn state");
+    assert!(state.top_parents.iter().all(|p| p.argv.is_empty()), "top-parent argv read with details off: {:?}", state.top_parents);
+    svc.stop_spawn_persister();
+}
+
+#[test]
 fn spawn_details_off_reads_no_argv_or_cwd() {
     let clk = Arc::new(FakeClock::new(t0()));
     let b = Arc::new(FakeSpawnBackend { reads_cwds: true, uid_limit: 1000, total_limit: 10000, ..FakeSpawnBackend::default() });
