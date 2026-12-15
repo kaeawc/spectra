@@ -5,10 +5,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use spectra_base::fs::Fs;
+use spectra_intel::{Dataset, category};
 use spectra_store::snapshot::Snapshot;
 
 use super::catalog::app_display_name;
 use super::gofmt::{fixed, quote};
+use super::intel::contacts_at_least;
 use super::jvm_rules::finding;
 use super::types::{Rule, Severity};
 
@@ -197,6 +199,44 @@ pub(crate) fn gatekeeper_rejected() -> Rule {
                 )
             })
             .collect()
+    })
+}
+
+const APP_MANY_TRACKERS_ADVERTISEMENT_MIN: usize = 4;
+
+/// An app whose recorded network endpoints reach at least four distinct Advertisement trackers
+/// in the embedded Exodus dataset.
+pub(crate) fn app_many_trackers() -> Rule {
+    Rule::new("app-many-trackers", Severity::Info, |s: &Snapshot| {
+        let dataset = Dataset::embedded();
+        let mut out = Vec::new();
+        for app in apps(s) {
+            let hosts: Vec<&str> = app.network_endpoints.as_deref().unwrap_or(&[]).iter().map(String::as_str).collect();
+            if !contacts_at_least(dataset, &hosts, category::ADVERTISEMENT, APP_MANY_TRACKERS_ADVERTISEMENT_MIN) {
+                continue;
+            }
+            let summary = dataset.summarize(hosts.iter().copied(), std::iter::empty::<&str>());
+            let ad_count = summary.count(category::ADVERTISEMENT);
+            let names: Vec<&str> = summary
+                .by_category
+                .get(category::ADVERTISEMENT)
+                .map(|trackers| trackers.iter().map(|t| t.name.as_str()).collect())
+                .unwrap_or_default();
+            let name = app_display_name(&app.path);
+            out.push(finding(
+                "app-many-trackers",
+                Severity::Info,
+                name.clone(),
+                format!(
+                    "{name} contacts {ad_count} Advertisement trackers ({}) (Exodus dataset_version {}).",
+                    names.join(", "),
+                    dataset.version()
+                ),
+                "Check the app's privacy settings and consider whether this advertising contact is expected; if it is not, consider removing the app or limiting its network access."
+                    .into(),
+            ));
+        }
+        out
     })
 }
 

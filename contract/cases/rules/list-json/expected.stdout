@@ -10,6 +10,11 @@
     "source": "built-in"
   },
   {
+    "id": "app-many-trackers",
+    "severity": "info",
+    "source": "built-in"
+  },
+  {
     "id": "app-no-hardened-runtime",
     "severity": "medium",
     "source": "built-in"

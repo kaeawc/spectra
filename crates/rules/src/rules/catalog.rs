@@ -73,6 +73,7 @@ pub fn builtins(seams: &Seams) -> Vec<Rule> {
         apps::permission_mismatch(),
         apps::sparse_file_inflation(),
         apps::gatekeeper_rejected(),
+        apps::app_many_trackers(),
         fd_pressure::fd_pressure(),
         apps::process_memory_hog(),
         network::network_proxy_configured(),

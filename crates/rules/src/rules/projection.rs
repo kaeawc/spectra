@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use spectra_host::process::Info as ProcessInfo;
 use spectra_host::toolchain::{JdkInstall, Toolchains};
+use spectra_intel::Dataset;
 use spectra_jvm::jvm::{ClassStats, GcStats, Info as JvmInfo};
 use spectra_macos::detect::Result as App;
 use spectra_store::snapshot::history::samples_for;
@@ -14,6 +15,7 @@ use super::catalog::{parse_major, parse_xmx_mb};
 use super::data::Data;
 use super::gofmt::rfc3339;
 use super::history::{has_trend_for, rising_old_gen_for};
+use super::intel::tracker_facts;
 
 type Fields = BTreeMap<String, Data>;
 
@@ -104,6 +106,14 @@ fn project_app(app: &App) -> Data {
         ("storage_total_bytes", Data::Int64(app.storage.as_ref().map_or(0, |st| st.total))),
         ("login_items", opaque_list(&app.login_items, "detect.LoginItem")),
         ("network_endpoints", Data::strings(app.network_endpoints.as_deref().unwrap_or(&[]))),
+        (
+            "trackers",
+            tracker_facts(
+                Dataset::embedded(),
+                app.network_endpoints.as_deref().unwrap_or(&[]).iter().map(String::as_str),
+                std::iter::empty::<&str>(),
+            ),
+        ),
     ])
 }
 

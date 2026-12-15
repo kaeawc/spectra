@@ -4,7 +4,7 @@
 //! compile to [`Rule`] values, so [`evaluate`] has one evaluation path. Callers outside this crate
 //! (issues, playbook, whatswrong, the CLI) use:
 //!
-//! - [`builtins`] with [`Seams`]: the 42-rule V1 catalog.
+//! - [`builtins`] with [`Seams`]: the 43-rule V1 catalog.
 //! - [`load_files`] / [`load_catalog`]: YAML rule files, merged after the built-ins with duplicate
 //!   IDs refused.
 //! - [`load_overrides`] / [`apply_overrides`]: `spectra.yml` disables and severity changes.
