@@ -87,14 +87,25 @@ Limits:
   answered while jobs run. When the session ends or the server stops, every
   job is cancelled.
 
-The jobs follow the MCP Tasks extension (`io.modelcontextprotocol/tasks`,
-SEP-2663): the statuses are the task statuses (`input_required` is reserved;
-no wrapped tool asks for input), the record fields are the task fields with
-`taskId` named `jobId`, and `job_result` returns the original call's result as
-`tasks/result` does. Once the Go SDK supports the extension, a task-augmented
-`tools/call` for a wrapped tool will create a job in the same store, and
-`tasks/get`, `tasks/result`, `tasks/cancel` and `tasks/list` will read the
-same records; the job tools stay for clients without Tasks support.
+The jobs implement the MCP Tasks extension (`io.modelcontextprotocol/tasks`,
+SEP-2663, 2026-07-28 revision): the statuses are the task statuses
+(`input_required` is reserved; no wrapped tool asks for input).
+`server/discover` advertises the extension under `capabilities.extensions`
+(the sessionful `initialize` capabilities do not). A client that declares it
+in a request's `_meta` (`io.modelcontextprotocol/clientCapabilities.extensions`)
+gets a task from `tools/call` on a wrapped tool instead of a direct result:
+`resultType: "task"` with the task fields, creating a job in the same store.
+`tasks/get` polls the task — a completed task inlines the tool result, a
+tool's error result is a completed task carrying it, and only a job that ended
+with no result (its result was over the size limit) is `failed` with an
+`error` object. `tasks/cancel` and `tasks/update` acknowledge with
+`{"resultType":"complete"}` (`tasks/update` is a no-op: nothing asks for
+input). `tasks/result` is not served (-32601, removed by this revision).
+Calling `tasks/*` without declaring the extension is -32021; an unknown task
+id, or one another session started, is -32602. The job tools (`job_start`,
+`job_status`, `job_result`, `job_cancel`, `job_list`) stay for clients without
+the extension and read the same records. Status notifications
+(`notifications/tasks`) are not sent: task clients poll.
 
 ### Cancellation and end of input
 
