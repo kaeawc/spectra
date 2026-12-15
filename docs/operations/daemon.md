@@ -95,8 +95,9 @@ in memory. When a process condition fires or escalates, it queues one sample
 for background storage and includes the five busiest parents and commands in the
 `sample.spawn` payload. A full storage queue drops new writes and logs a
 rate-limited warning; probing and subscriber events continue. Parent arguments
-are read only for those five parents during an active condition. Desktop
-notification failures are logged without retrying the probe.
+are read only for those five parents while a condition is active; unlike origin
+reads they are not age-gated. Desktop notification failures are logged without
+retrying the probe.
 The fast probe logs an overrun and skips a probe if collection exceeds its
 interval; a minute of probe work over 1% daemon CPU is logged without changing
 the fast interval.
@@ -109,10 +110,11 @@ longer saw it (the exit was at most one probe earlier). For processes that are
 some recorded process's parent it also reads argv and cwd while they live, at
 most 32 per probe; on Linux by reading `/proc`, on macOS with `kern.procargs2`
 and `proc_pidinfo(PROC_PIDVNODEPATHINFO)`, so the probe never forks. On macOS a
-parent is read only once it has lived two seconds: a younger one stays pending
-and is read by a later probe if it is still alive, so a parent that exits within
-about two seconds keeps no argv or cwd. (The probe used to run `lsof` on
-just-spawned pids, and a macOS kernel panic hit inside one, #1293.) Setting
+parent is read only by the first probe that sees it at least two seconds old: a
+younger one stays pending and is read by a later probe if it is still alive, so
+one that exits before then (after up to two seconds plus `spawn.interval`)
+keeps no argv or cwd. (The probe used to run `lsof` on just-spawned pids, and a
+macOS kernel panic hit inside one, #1293.) Setting
 `spawn.details: false` turns these reads off, along with the top-parent argv of
 spawn alerts. The store is memory only and bounded to 4,096 records (argv and cwd
 truncated): exited records no live process descends from are dropped after 24

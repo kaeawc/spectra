@@ -111,9 +111,15 @@ impl Service {
         if !self.cfg.spawn.details {
             return;
         }
-        let born_by = at.instant.as_nanosecond() - i128::try_from(backend.detail_min_age().as_nanos()).unwrap_or(i128::MAX);
-        let pending: Vec<spawnorigin::Key> =
-            self.origins.pending_detail(0).into_iter().filter(|k| k.start <= born_by).take(ORIGIN_DETAIL_PER_PROBE).collect();
+        let min_age = backend.detail_min_age();
+        let born_by = (!min_age.is_zero()).then(|| at.instant.as_nanosecond() - i128::try_from(min_age.as_nanos()).unwrap_or(i128::MAX));
+        let pending: Vec<spawnorigin::Key> = self
+            .origins
+            .pending_detail(0)
+            .into_iter()
+            .filter(|k| born_by.is_none_or(|born_by| k.start <= born_by))
+            .take(ORIGIN_DETAIL_PER_PROBE)
+            .collect();
         if pending.is_empty() {
             return;
         }
