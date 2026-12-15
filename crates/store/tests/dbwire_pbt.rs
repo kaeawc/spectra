@@ -59,10 +59,9 @@ fn bson_round_trips() {
     .check();
 }
 
-// BUG #1297: bson::encode writes Binary subtype 0x02 without the inner length the old-binary
-// format requires, so decode strips the first four data bytes and the value does not round-trip.
+// Regression for #1297: bson::encode writes the inner length Binary subtype 0x02 requires, so
+// decode keeps the data bytes and the value round-trips.
 #[tear_pbt::test]
-#[should_panic(expected = "Minimal counterexample")]
 fn bson_binary_subtype_two_round_trips() {
     let bin = gens::vec(gens::u8_range(0..=255), 0..=8).map(|data| Doc(vec![("b".to_string(), Bson::Binary { subtype: 2, data })]));
     property(bin, |_cx, d| {

@@ -55,8 +55,13 @@ fn put_elem(out: &mut Vec<u8>, key: &str, v: &Bson) {
             0x04
         }
         Bson::Binary { subtype, data } => {
-            out.extend_from_slice(&(data.len() as i32).to_le_bytes());
+            // The old binary subtype repeats its length inside the data; decode strips it.
+            let inner = usize::from(*subtype == 0x02) * 4;
+            out.extend_from_slice(&((data.len() + inner) as i32).to_le_bytes());
             out.push(*subtype);
+            if *subtype == 0x02 {
+                out.extend_from_slice(&(data.len() as i32).to_le_bytes());
+            }
             out.extend_from_slice(data);
             0x05
         }

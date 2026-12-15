@@ -53,7 +53,7 @@ pub struct Event {
 /// Go's `Classify`. Order matters: "compressed class space" before "metaspace", and the
 /// native-thread phrasing varies across JDKs.
 pub fn classify(msg: &str) -> Variant {
-    let m = msg.to_lowercase();
+    let m = spectra_macos::gostrings::go_to_lower(msg);
     let has = |s: &str| m.contains(s);
     if has("compressed class space") {
         Variant::CompressedClassSpace

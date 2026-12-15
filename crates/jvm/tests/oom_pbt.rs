@@ -98,9 +98,8 @@ fn variant_names_and_texts_are_total() {
 
 /// Go lowers U+0130 (capital dotted I) to a plain `i`, so a message whose `i` is dotted still
 /// classifies; Rust's `to_lowercase` makes it `i` plus a combining dot.
-// BUG #1301: classify lowercases with str::to_lowercase, so "GC overhead lİmit exceeded" is Unknown here but GcOverhead in Go
+// Regression for #1301: classify folds like Go's strings.ToLower, so "GC overhead lİmit exceeded" is GcOverhead as in Go.
 #[tear_pbt::test]
-#[should_panic(expected = "Minimal counterexample")]
 fn dotted_capital_i_classifies_like_plain_i() {
     property(phrase(), |_cx, (p, _)| {
         let dotted = p.replace('i', "\u{130}");

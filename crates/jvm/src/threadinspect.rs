@@ -268,7 +268,7 @@ fn matches_state(t: &Thread, f: &Filter) -> bool {
 }
 
 fn contains_fold(s: &str, sub: &str) -> bool {
-    s.to_lowercase().contains(&sub.to_lowercase())
+    spectra_macos::gostrings::go_to_lower(s).contains(&spectra_macos::gostrings::go_to_lower(sub))
 }
 
 /// Go's `DiffSnapshots`: stable identities (native id, then runtime id, then name) compared.
