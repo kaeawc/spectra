@@ -182,10 +182,36 @@ pub fn mkdir_all(path: &str, mode: u32) -> Result<(), String> {
 /// session, stdin closed, output appended to `opts.log_path`) when none answers, then polling
 /// every 25ms until it does or `opts.wait` passes (Go's `EnsureRunning`). `Err` is Go's text.
 pub fn ensure_running(paths: &Paths, opts: &SpawnOptions, clock: &dyn Clock, sleeper: &dyn Sleeper) -> Result<Client, String> {
+    ensure_running_with(paths, opts.wait, &mut || spawn_detached(opts), clock, sleeper)
+}
+
+/// [`ensure_running`] with the start of the daemon as `spawn`, which the lifecycle traces replace
+/// with a server on a thread.
+pub(crate) fn ensure_running_with(
+    paths: &Paths,
+    wait: Duration,
+    spawn: &mut dyn FnMut() -> Result<(), String>,
+    clock: &dyn Clock,
+    sleeper: &dyn Sleeper,
+) -> Result<Client, String> {
     if let Some(c) = Client::discover(paths) {
         return Ok(c);
     }
-    let wait = if opts.wait.is_zero() { Duration::from_secs(5) } else { opts.wait };
+    let wait = if wait.is_zero() { Duration::from_secs(5) } else { wait };
+    spawn()?;
+    let deadline = clock.now() + jiff::SignedDuration::try_from(wait).unwrap_or(jiff::SignedDuration::MAX);
+    loop {
+        if let Some(c) = Client::discover(paths) {
+            return Ok(c);
+        }
+        if clock.now() >= deadline {
+            return Err(format!("daemon spawn: timed out waiting for {}", paths.socket));
+        }
+        sleeper.sleep(Duration::from_millis(25));
+    }
+}
+
+fn spawn_detached(opts: &SpawnOptions) -> Result<(), String> {
     if opts.exe.is_empty() {
         return Err("daemon spawn: empty executable".into());
     }
@@ -204,17 +230,11 @@ pub fn ensure_running(paths: &Paths, opts: &SpawnOptions, clock: &dyn Clock, sle
     let mut child = cmd.spawn().map_err(|e| format!("daemon spawn: fork/exec {}: {}", opts.exe, goerr::errno_text(&e)))?;
     // Reap the child whenever it exits, as Go's `go cmd.Wait()` does.
     std::thread::spawn(move || child.wait());
-    let deadline = clock.now() + jiff::SignedDuration::try_from(wait).unwrap_or(jiff::SignedDuration::MAX);
-    loop {
-        if let Some(c) = Client::discover(paths) {
-            return Ok(c);
-        }
-        if clock.now() >= deadline {
-            return Err(format!("daemon spawn: timed out waiting for {}", paths.socket));
-        }
-        sleeper.sleep(Duration::from_millis(25));
-    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod trace_tests;

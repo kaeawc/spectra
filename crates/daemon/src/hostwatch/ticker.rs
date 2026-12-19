@@ -12,10 +12,10 @@ use crate::stop::{RaiseOnDrop, Stop, Timer};
 use crate::sync::{Mutex, lock, thread};
 
 /// How long shutdown waits for the tick in flight before leaving it behind.
-pub(super) const TICK_SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
+pub(crate) const TICK_SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
 
 /// What the loop ticks: the service, or the model's stand-in.
-pub(super) trait TickHost: Send + Sync + 'static {
+pub(crate) trait TickHost: Send + Sync + 'static {
     /// One sampling pass.
     fn tick(&self, cancel: &CancelToken) -> Result<(), String>;
     /// The current interval between ticks.
@@ -32,7 +32,7 @@ struct InFlight {
 }
 
 /// Ticks at once and then every interval until `stop`, then waits for the tick in flight.
-pub(super) fn tick_loop<H: TickHost>(host: &Arc<H>, stop: &Stop, timer: &dyn Timer) {
+pub(crate) fn tick_loop<H: TickHost>(host: &Arc<H>, stop: &Stop, timer: &dyn Timer) {
     let mut in_flight: Option<InFlight> = None;
     let mut wait = Duration::ZERO;
     loop {
