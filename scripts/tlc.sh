@@ -14,8 +14,10 @@
 set -euo pipefail
 
 # Exact pin: a bump is a dated, reviewed change here and in docs/development/testing.md.
+# 2026-12-15: upstream replaced the v1.8.0 tla2tools.jar asset (rebuilt 2026.12.15);
+# previous pin 774754af... is no longer served at this URL.
 TLA2TOOLS_VERSION=1.8.0
-TLA2TOOLS_SHA256=774754af3f523cc7c33185fe54af8db09323031c838aa04f27722340254a9017
+TLA2TOOLS_SHA256=23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d
 TLA2TOOLS_URL="https://github.com/tlaplus/tlaplus/releases/download/v$TLA2TOOLS_VERSION/tla2tools.jar"
 
 root=$(cd "$(dirname "$0")/.." && pwd)
